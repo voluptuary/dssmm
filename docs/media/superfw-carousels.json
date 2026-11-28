@@ -1,19 +1,19 @@
 {
   "sources": [
     {
-      "name": "superfw-horizontal.gif",
-      "sha256": "1beac980a4bf14d99c36bb58684ca3de1bf56b5aab2be27979fdec806f686ec8"
+      "name": "dssmm-superfw-title-842.gif",
+      "sha256": "9e2c1d6bc72645bda9681afbb038d734f63caeab4ead183cd3c11e3134982bb3"
     },
     {
-      "name": "superfw-vertical.gif",
-      "sha256": "caeb0a3c07c880d0208c595a95603997e8dc811bd0eeefd7173fa6ee36e3013e"
+      "name": "dssmm-superfw-box-842.gif",
+      "sha256": "dd0e76bc479e1418d6ca059595615d31bf35494f30d052097b649d09c4f1c669"
     }
   ],
   "size": [
     480,
     320
   ],
-  "duration_ms": 12000,
-  "sha256": "449df025374e291805f2f1ae197020b5baeb6bf0b5e25d94cc03ea83b403f0bf",
+  "duration_ms": 10000,
+  "sha256": "d64143847fa80e9d96289126ef720582e0a044d736cd8051ccbe2b21b2e6e32f",
   "presentation": "Native menu captures; nearest-neighbor2x, no generated in-between frames"
 }

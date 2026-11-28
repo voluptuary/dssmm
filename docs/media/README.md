@@ -23,9 +23,9 @@ python3 ezfomegade/scripts/build-native-menu-preview.py --scene 7 --art-dir docs
 python3 scripts/record-menu-preview.py --rom ezfomegade/build/native-preview.gba --out /tmp/ezflash-horizontal.gif --keys Right,Right,Left
 # Repeat with scene 8 and --art-style box for the vertical clip.
 make superfw BOARD=chis
-python3 superfw/scripts/build-native-settings-preview.py --scene 16 --font 1 --reference --showcase --art-dir docs/media/demo-art --out superfw/build/readme-horizontal
+python3 superfw/scripts/build-native-settings-preview.py --scene 16 --font 1 --reference --showcase --topbar 6 --art-dir docs/media/demo-art --out superfw/build/readme-horizontal
 python3 scripts/record-menu-preview.py --rom superfw/build/readme-horizontal/native-settings.gba --out /tmp/superfw-horizontal.gif --keys Right,Right,Left
-# Repeat with scene19 and Down,Down,Up for the vertical Box clip.
+# Repeat with scene 19 and Down,Down,Up for the vertical Box clip.
 python3 scripts/assemble-menu-previews.py --out /tmp/carousels.gif /tmp/horizontal.gif /tmp/vertical.gif
 ```
 
