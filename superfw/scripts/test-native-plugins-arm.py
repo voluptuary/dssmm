@@ -6,7 +6,7 @@ from unicorn import Uc,UC_ARCH_ARM,UC_MODE_ARM,UC_HOOK_CODE,UC_HOOK_MEM_WRITE
 from unicorn.arm_const import *
 root=Path(__file__).resolve().parents[1];p=argparse.ArgumentParser();p.add_argument('--native-gbc',action='store_true');p.add_argument('--native-pce',action='store_true');p.add_argument('--pack',type=Path);p.add_argument('--extension');p.add_argument('--game-bytes',type=int,default=32768);a=p.parse_args();assert 0<a.game_bytes<=3*1024*1024
 elf=(root/'firmware.ewram.elf').read_bytes()
-version=struct.pack('<I',int(subprocess.check_output(['git','rev-parse','--short=8','HEAD'],cwd=root,text=True).strip(),16))
+version=(root/'superfw.gba').read_bytes()[0xc8:0xcc]
 syms={r.split()[-1]:int(r.split()[0],16) for r in subprocess.check_output(['arm-none-eabi-nm',str(root/'firmware.ewram.elf')],text=True).splitlines() if len(r.split())==3}
 entry=next(v for k,v in syms.items() if k.startswith('load_extemu_rom'))
 sms=(root/'emu/smsadvance-v2.5-scptch.gba.bin').read_bytes();pce=(root/'emu/pceadvance-v7.5-scptch.gba.bin').read_bytes()

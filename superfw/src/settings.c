@@ -48,16 +48,18 @@ const t_theme_colors themes[THEME_COUNT] = {
 
 /* Default preserves every upstream palette. Accent changes only selection roles. */
 const char * const accent_names[ACCENT_COUNT] = {
-  "Default", "Blue", "Green", "Orange", "Purple"
+  "Default", "Blue", "Green", "Orange", "Purple", "Dark", "Steel"
 };
 const char * const topbar_names[TOPBAR_COUNT] = {
-  "Default", "Blue", "Green", "Orange", "Purple", "Dark"
+  "Default", "Blue", "Green", "Orange", "Purple", "Dark", "Steel"
 };
 static const uint16_t accent_colors[ACCENT_COUNT - 1][2] = {
   { RGB2GBA(0x80b8e8), RGB2GBA(0x6098c8) },
   { RGB2GBA(0x88c898), RGB2GBA(0x589868) },
   { RGB2GBA(0xe8b878), RGB2GBA(0xb88848) },
   { RGB2GBA(0xc0a0e0), RGB2GBA(0x9878b8) },
+  { RGB2GBA(0x626262), RGB2GBA(0x404040) },
+  { RGB2GBA(0x8ca5b5), RGB2GBA(0x7394a5) },
 };
 uint8_t menu_accent = 0;
 uint8_t menu_topbar = 0;
@@ -200,9 +202,9 @@ static bool save_settings_mode(bool background) {
   if (!settings_read_ok) return false;
   if(saved_signature_valid && saved_signature==settings_signature())return true;
   menu_clock_seed=launcher_clock_get();
-  const char * const colors[]={"Pale Blue","Blue","Green","Orange","Purple"};
+  const char * const colors[]={"Pale Blue","Blue","Green","Orange","Purple","Dark Blue","Pale Blue"};
   const char * const views[]={"List","Horizontal","Vertical","List + art"};
-  const char *values[]={menu_theme==THEME_DSSMM_DARK || menu_theme==5?"Dark":"Light",colors[menu_accent<5?menu_accent:0],
+  const char *values[]={menu_theme==THEME_DSSMM_DARK || menu_theme==5?"Dark":"Light",colors[menu_accent<ACCENT_COUNT?menu_accent:0],
     hide_system_files?"On":"Off",clean_list?"On":"Off",views[shared_current(SharedView)],
     shared_current(SharedArt)==2?"Box":"Title",language_name(),menu_clock_24?"24 hour":"12 hour"};
   char common[1536];unsigned used=0;

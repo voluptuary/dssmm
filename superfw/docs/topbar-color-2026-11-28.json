@@ -1,0 +1,13 @@
+{
+  "date": "2026-11-28",
+  "scope": "SuperFW SD, Lite and Chis software validation",
+  "change": "19px top bar and ordered Default, Dark, Blue, Green, Orange, Purple, Steel color choices with old stored IDs preserved",
+  "source_before_commit": "c6fdbeeba08c91076c67484b4b8333f600347b15 (dirty)",
+  "checks": {
+    "make verify-superfw": "pass (exit 0; all three board builds, host and mGBA checks)",
+    "scripts/test-topbar.sh": "pass",
+    "scripts/test-theme-settings.sh": "pass",
+    "git diff --check": "pass"
+  },
+  "qualification": "Software and emulator only; no new physical card observation"
+}

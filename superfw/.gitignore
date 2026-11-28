@@ -15,6 +15,7 @@ build/
 coverage/
 src/menu_messages.h
 src/messages_data.h
+src/sighash.h
 
 /res/fonts-dssmm.pack
 /res/fonts-ext-dssmm.pack

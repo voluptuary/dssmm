@@ -55,7 +55,9 @@ int main(void) {
   t_theme_colors fallback = menu_theme_colors(255, 255);
   assert(memcmp(&fallback, &themes[0], sizeof(fallback)) == 0);
   parse_ui_settings(0, "accent", "4"); assert(menu_accent == 4);
-  parse_ui_settings(0, "accent", "5"); assert(menu_accent == 0);
+  parse_ui_settings(0, "accent", "5"); assert(menu_accent == 5);
+  parse_ui_settings(0, "accent", "6"); assert(menu_accent == 6);
+  parse_ui_settings(0, "accent", "7"); assert(menu_accent == 0);
   parse_ui_settings(0, "artwork", "2"); assert(artwork_mode == 2);
   parse_ui_settings(0, "artwork", "3"); assert(artwork_mode == 0);
   parse_ui_settings(0, "browser_view", "2"); assert(browser_view == 2);
@@ -122,5 +124,9 @@ int main(void) {
   read_setting("View mode","Horizontal");assert(shared_view==1);
   parse_ui_settings(0,"topbar","5");assert(menu_topbar==5);
   assert(!strcmp(topbar_names[menu_topbar],"Dark"));
+  parse_ui_settings(0,"topbar","6");assert(menu_topbar==6);
+  assert(!strcmp(topbar_names[menu_topbar],"Steel"));
+  assert(!strcmp(accent_names[5],"Dark"));
+  assert(!strcmp(accent_names[6],"Steel"));
   return 0;
 }
