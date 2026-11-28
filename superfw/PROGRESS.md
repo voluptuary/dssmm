@@ -292,3 +292,7 @@ These counts are not physical timing. Current focused36-case compositor,
 Start art/font4cases, native PCE loader+Exit mGBA, shared icon resource oracle
 and all3 icon checks pass. Final partial link256056/257024 EWRAM,15752 IWRAM.
 Next: clean commit/build all3 and integration before replacing hardware-test769.
+
+## 2026-11-28 — SuperFW 0.23 and color checkpoint
+
+Commit `e503524` aligns the top bar to 19px and adds ordered Dark and Steel choices while preserving stored IDs. Commit `62340db` integrates reviewed upstream 0.23 at `a58934a7`, including the patch matcher and SD/RTC fixes, while retaining DSSMM bounds and scan windows. The clean `62340db` full verifier passed all three boards and native/host/mGBA checks; see `docs/topbar-color-2026-11-28.json` and `docs/upstream-023-validation.json`. This is software evidence only. Next: integrate through `dssmm`, recheck final release source, and prepare numbered hardware-test/readme artifacts only from validated images.

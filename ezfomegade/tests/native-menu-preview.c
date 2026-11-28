@@ -22,13 +22,13 @@ FRESULT preview_f_getcwd(TCHAR *path,UINT size) {if(size>1){path[0]='/';path[1]=
 #define PREVIEW_SCENE 0
 #endif
 static void preview_artwork(unsigned center) {
-    folder_total=0;game_total_SD=3;
+    folder_total=0;game_total_SD=5;
     launcher_active_page=SD_list;launcher_thumbnail_style=PREVIEW_ART_STYLE;
     Launcher_ResetThumbCache();launcher_cache_center_index=center;
     LauncherThumbCache *cache[]={&launcher_cache_prev,&launcher_cache_selected,&launcher_cache_next};
     for(unsigned tile=0;tile<3;++tile) {
         cache[tile]->valid=cache[tile]->has_thumbnail=cache[tile]->custom_thumbnail=1;
-        unsigned index=(center+tile+2)%3;
+        unsigned index=(center+tile+4)%5;
         cache[tile]->absolute_index=index;
         u16 *pixels=(u16*)cache[tile]->thumb_data;
 #if PREVIEW_EXTERNAL_ART
@@ -53,9 +53,9 @@ static void preview_draw(unsigned scene,unsigned selected) {
     } else {
         gl_show_Thumbnail=scene==7?LAUNCHER_VIEW_HORIZONTAL:LAUNCHER_VIEW_VERTICAL;
         launcher_effective_show_thumbnail=gl_show_Thumbnail;
-        preview_artwork(selected%3);Launcher_DrawThemeBGFull(Launcher_GetBGImage());
-        if(scene==7){Launcher_PreScaleHorzCache();Draw_ModernLauncher_SD(0,selected%3,1);}
-        else {Launcher_PreScaleVertCache();Draw_ModernLauncher_SD_Vertical_State(0,selected%3);}
+        preview_artwork(selected%5);Launcher_DrawThemeBGFull(Launcher_GetBGImage());
+        if(scene==7){Launcher_PreScaleHorzCache();Draw_ModernLauncher_SD(0,selected%5,1);}
+        else {Launcher_PreScaleVertCache();Draw_ModernLauncher_SD_Vertical_State(0,selected%5);}
         Launcher_DrawTopbarName(SD_list);Launcher_DrawTopbarTitle(SD_list,"SD Card");Launcher_DrawStartClock(1);
     }
     volatile u8 *status=(volatile u8*)0x0e000000;
@@ -82,7 +82,7 @@ int main(void) {
         if(keys&KEY_L)scene=(scene+8)%9,selected=scene>=7?1:0;
         if(scene>=7 && (keys&(KEY_DOWN|KEY_UP|KEY_LEFT|KEY_RIGHT))) {
             int move=(keys&(KEY_DOWN|KEY_RIGHT))?1:-1;
-            unsigned next=(selected+3+move)%3;
+            unsigned next=(selected+5+move)%5;
             Launcher_AnimateCarouselMove(move,next);
             selected=next;
         } else {

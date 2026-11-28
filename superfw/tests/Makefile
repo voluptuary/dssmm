@@ -34,4 +34,5 @@ clean:
 	rm -rf coverage/
 
 cli_tests:
+	$(MAKE) -s -C .. src/sighash.h
 	$(CC) -flto -O0 -ggdb -I../src/ -Wall $(MEMCHK_FLAGS) -o cli_patchengine.bin cli_patchengine.c ../src/patchengine.c  ../src/util.c  -I../  -ffunction-sections -fdata-sections  -Wl,--gc-sections

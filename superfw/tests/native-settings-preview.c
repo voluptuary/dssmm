@@ -107,7 +107,7 @@ static void visual_scene(void) {
   }
   if(TEST_SCENE==12) {
     VAR8(NATIVE_smenu+OFFSET_menu_tab)=TEST_UI_TAB+2;
-    VAR8(NATIVE_menu_accent)=(VAR8(NATIVE_menu_accent)+1)%5;
+    VAR8(NATIVE_menu_accent)=(VAR8(NATIVE_menu_accent)+1)%7;
     ((void(*)(void))(NATIVE_settings_save_request|1u))();
     return;
   }
@@ -145,7 +145,7 @@ static void visual_scene(void) {
     } else if(TEST_SCENE==5) {
       VAR8(NATIVE_spop+OFFSET_spop_pop_num)=3;
       VAR8(NATIVE_spop+OFFSET_spop_p_update_issfw)=1;
-      VAR32(NATIVE_spop+OFFSET_spop_p_update_superfw_ver)=22;
+      VAR32(NATIVE_spop+OFFSET_spop_p_update_superfw_ver)=23;
     } else {
       VAR8(NATIVE_spop+OFFSET_spop_pop_num)=1;
       const char *name=TEST_SHOWCASE?"/Game Boy Advance/Moonlit Trail (USA).gba":"/Game Boy Advance/P/Native menu test ROM (USA).gba";
@@ -191,10 +191,13 @@ int main(void) {
     VAR8(NATIVE_menu_accent)=0;VAR8(NATIVE_browser_view)=0;VAR8(NATIVE_artwork_mode)=1;
     select_option(0);key(16);key(32); /* Theme Dark then Light. */
     select_option(2);key(16); /* Title to Box. */
-    select_option(8);key(16);key(16); /* Accent Green. */
+    select_option(8);
+    key(16);bool accent_order_ok=VAR8(NATIVE_menu_accent)==5;
+    key(16);accent_order_ok=accent_order_ok&&VAR8(NATIVE_menu_accent)==1;
+    key(16);accent_order_ok=accent_order_ok&&VAR8(NATIVE_menu_accent)==2;
     select_option(3);key(16); /* Horizontal browser. */
     key(2); /* Real menu exit invokes the real settings save transaction. */
-    ok=((bool(*)(void))(NATIVE_settings_save_poll|1u))();
+    ok=accent_order_ok&&((bool(*)(void))(NATIVE_settings_save_poll|1u))();
     ok=ok&&((bool(*)(void))(NATIVE_settings_save_pending|1u))();
     VAR8(NATIVE_launcher_page)=0;select_option(2);key(128);
     ok=ok&&VAR32(NATIVE_smenu+OFFSET_uiset_selector)==3;

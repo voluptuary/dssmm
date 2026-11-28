@@ -80,13 +80,13 @@
     {
       "name": "starlight-title",
       "system": "NES",
-      "prompt": "Same fictional 3:4 NES cover centered on a transparent 120x80 preview canvas.",
-      "source_sha256": "75298055c9470c2b6f75fc96822671a819f627db7f1b530b5dfbef1be1b33931",
+      "prompt": "Original fictional NES-era 8-bit in-game title screen for STARLIGHT CARTOGRAPHER. Landscape 3:2 pixel art with starry indigo sky, orange explorer, ringed planet, logo and PRESS START. Full-bleed 120x80; no box art or transparent margins.",
+      "source_sha256": "36784ab5c000667497cf3971a8372d7db4a8911eda23ba3b083543106f45dce2",
       "source_dimensions": [
-        1086,
-        1448
+        1536,
+        1024
       ],
-      "thumbnail_sha256": "d53a6781c2956a1da8489175e5219cb3aa9e9e50c33c71b427000c08d70aff52"
+      "thumbnail_sha256": "e9d37f01781de844af9ae0ac12d4b8de53ab01fbacecfc136367f5500594966a"
     },
     {
       "name": "mossy-box",
@@ -102,13 +102,13 @@
     {
       "name": "mossy-title",
       "system": "Game Boy",
-      "prompt": "Same fictional square Game Boy retail cover centered on a transparent 120x80 preview canvas.",
-      "source_sha256": "73442c298a498baf421af3a9881d6e174e734595611e88c2d41b1a47c1db0039",
+      "prompt": "Original fictional Game Boy Color era in-game title screen for MOSSY CLOCKWORK. Landscape 3:2 pixel art with clockwork fox, mossy forest, logo and PRESS START. Full-bleed 120x80; no retail sidebar, box art or transparent margins.",
+      "source_sha256": "72e3dbf2584ed45bd737a5561c8a156434e9e62c11c87063f9846f29bd569b7d",
       "source_dimensions": [
-        1254,
-        1254
+        1536,
+        1024
       ],
-      "thumbnail_sha256": "d72546beaa012236821b1ea5b79a787f1e8dac1e473581109bf9b5737b83104b"
+      "thumbnail_sha256": "49c57f4f9fd2d5b20632105069e46f621a6b999886b0cd6b97cc35f2ffe356f3"
     }
   ]
 }
