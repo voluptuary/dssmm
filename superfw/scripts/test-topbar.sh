@@ -37,13 +37,13 @@ int main(void) {
   menu_theme=theme;render_topbar_background((volatile uint8_t*)(image+4));
   for(unsigned i=0;i<4;++i)assert(image[i]==0xeeee && image[19204+i]==0xeeee);
   uint8_t *pixels=(uint8_t*)(image+4);
-  for(unsigned i=16*240;i<240*160;++i)assert(pixels[i]==0xee);
-  for(unsigned i=0;i<16*240;++i) {
+  for(unsigned i=19*240;i<240*160;++i)assert(pixels[i]==0xee);
+  for(unsigned i=0;i<19*240;++i) {
    if(theme<6)assert(pixels[i]==FG_COLOR);
    else assert(pixels[i]==TOP_BG || (pixels[i]>=249 && pixels[i]<=254));
   }
   if(theme>=6) {
-   assert(pixels[0]!=pixels[15*240]);
+   assert(pixels[0]!=pixels[18*240]);
    assert(pixels[240]!=pixels[241]);
   }
  }

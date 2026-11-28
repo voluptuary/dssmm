@@ -3,6 +3,7 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
+make -s -C "$root" src/sighash.h
 gcc -O1 -g -Wall -Wextra -Werror -Wno-sign-compare -fsanitize=address,undefined -fno-pie -no-pie \
  -ffunction-sections -fdata-sections -I "$root" -I "$root/src" \
  "$root/tests/patchengine-bounds-test.c" -Wl,--gc-sections -o "$tmp/test"

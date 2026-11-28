@@ -279,7 +279,7 @@ log.
   stopped on a fixed 5 s fixture marker, which was replaced with bounded polling.
   Evidence: `superfw/docs/build-827-validation.json`.
 - Build 822 (`2f73b53b`) is the current public and Chis hardware-test image:
-  `hardware-test/superfw-chis-build822.fw` / `hardware-test/build822.json`.
+  `hardware-test/superfw/superfw-chis-build822.fw` / `hardware-test/superfw/build822.json`.
   Owner observations on Chis: boots; Atari games load and Exit works; PCE games
   load and PCE Exit now works. The build adds HuCard, NGP/NGPC and Atari icons;
   the owner had reported the PCE icon as generic on Build 769, but icon
