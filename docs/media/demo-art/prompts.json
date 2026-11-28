@@ -65,6 +65,50 @@
         1024
       ],
       "thumbnail_sha256": "425e74ed78625dbb0102a36283ff3a35819ef8ca60c93627054a365024a3ae2a"
+    },
+    {
+      "name": "starlight-box",
+      "system": "NES",
+      "prompt": "Original fictional 3:4 portrait front cover for STARLIGHT CARTOGRAPHER, inspired by late 1980s NES retail science fiction art. Orange-suited explorer, star map, alien desert and ringed planet; no actual game or publisher logo. Centered at 60x80 on a transparent 80x80 canvas.",
+      "source_sha256": "75298055c9470c2b6f75fc96822671a819f627db7f1b530b5dfbef1be1b33931",
+      "source_dimensions": [
+        1086,
+        1448
+      ],
+      "thumbnail_sha256": "6812225a2bd67a7171d754621d24618ff1837487226caf0a3ce256d15cb6ee3b"
+    },
+    {
+      "name": "starlight-title",
+      "system": "NES",
+      "prompt": "Original fictional NES-era 8-bit in-game title screen for STARLIGHT CARTOGRAPHER. Landscape 3:2 pixel art with starry indigo sky, orange explorer, ringed planet, logo and PRESS START. Full-bleed 120x80; no box art or transparent margins.",
+      "source_sha256": "36784ab5c000667497cf3971a8372d7db4a8911eda23ba3b083543106f45dce2",
+      "source_dimensions": [
+        1536,
+        1024
+      ],
+      "thumbnail_sha256": "e9d37f01781de844af9ae0ac12d4b8de53ab01fbacecfc136367f5500594966a"
+    },
+    {
+      "name": "mossy-box",
+      "system": "Game Boy",
+      "prompt": "Original fictional square MOSSY CLOCKWORK cover with a silver gray vertical GAME BOY sidebar, clockwork fox, glowing mossy forest and mushrooms; no existing game or publisher logo.",
+      "source_sha256": "73442c298a498baf421af3a9881d6e174e734595611e88c2d41b1a47c1db0039",
+      "source_dimensions": [
+        1254,
+        1254
+      ],
+      "thumbnail_sha256": "d2317491b257eb90bc21a3014d2dd6b362a1bc6cd031da430998728a45b9d194"
+    },
+    {
+      "name": "mossy-title",
+      "system": "Game Boy",
+      "prompt": "Original fictional Game Boy Color era in-game title screen for MOSSY CLOCKWORK. Landscape 3:2 pixel art with clockwork fox, mossy forest, logo and PRESS START. Full-bleed 120x80; no retail sidebar, box art or transparent margins.",
+      "source_sha256": "72e3dbf2584ed45bd737a5561c8a156434e9e62c11c87063f9846f29bd569b7d",
+      "source_dimensions": [
+        1536,
+        1024
+      ],
+      "thumbnail_sha256": "49c57f4f9fd2d5b20632105069e46f621a6b999886b0cd6b97cc35f2ffe356f3"
     }
   ]
 }
