@@ -48,5 +48,6 @@ Output is log-first: full transcripts are in repository-root
 - `docs/build-827-validation.json` — workspace/RAM checkpoint and limits.
 - `docs/releases/superfw-build822-publication.json` — publication record.
 - `docs/BUILD-TRACKING.md`, `docs/UI-PARITY.md`, `docs/PLUGIN-COMPATIBILITY.md`.
+- `docs/topbar-color-2026-11-28.json` — 19px top bar and ordered Dark/Steel choices; full software verifier passed on the dirty precommit tree.
 - Pre-compaction journals:
   `docs/history/journal-pre-compaction-2026-11-26/`.
