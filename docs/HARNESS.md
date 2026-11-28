@@ -1,8 +1,18 @@
 # Harness Improvement Report: Adapting `voluptuary/pogo.gba` Patterns for DSSMM
 
-*Author: Gemini CLI Agent*  
-*Target Audience: Successor Engineering Agent / Implementer*  
+*Author: Gemini CLI Agent*
+*Target Audience: Successor Engineering Agent / Implementer*
 *Reference Source:* <https://github.com/voluptuary/pogo.gba>
+
+## 2026-11-27 source check
+
+The current `pogo.gba` harness at `3e3ac393e6f0ed6edd4de933a57560958cd1daa7`
+uses C card models and mGBA memory callbacks. Its six-profile runner restores
+the same pristine SD image before each card profile and records separate
+results. The Lua implementation described below is a proposal from the
+original investigation, not a feature found in that source. DSSMM's
+`scripts/verify-shared-sd-image.sh` adapts the shared-image workflow using
+the upstream runner executables. See `docs/shared-sd-harness.md`.
 
 ---
 
