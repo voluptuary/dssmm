@@ -1,0 +1,18 @@
+{
+  "date": "2026-11-28",
+  "upstream_base": "a58934a7fda72b24c806b6556491183a5f203410",
+  "dssmm_source": "62340db4b951b3c3a68325716d260b459432fb9b",
+  "source_dirty": false,
+  "checks": {
+    "make verify-superfw": "pass, exit 0; SD, Lite and Chis builds, native ARM, host and mGBA checks",
+    "scripts/test-patchengine-bounds.sh": "pass under address and undefined-behavior sanitizers",
+    "Steel topbar native mGBA scene 1": "pass after root sync; harness-only change to accept topbar ID 6",
+    "git diff --check": "pass"
+  },
+  "boards": {
+    "sd": {"build": 876, "bytes": 497664, "limit_bytes": 524288, "headroom_bytes": 26624, "sha256": "ddaeb48c7ee8cad26ffd7b192e84ad3b1c0f470a73de3a02e3d74f3264e9dd1c"},
+    "lite": {"build": 876, "bytes": 497152, "limit_bytes": 507904, "headroom_bytes": 10752, "sha256": "c4039dc3a0f9e7b7291344fa7141e42a1d40322d525b8402793f6891ecaa682a"},
+    "chis": {"build": 876, "bytes": 1671680, "limit_bytes": 2097152, "headroom_bytes": 425472, "sha256": "379ab4b441999b55e9a41af92b614178d86cc1f3786609029910364d8f3246b6"}
+  },
+  "qualification": "Software and emulator evidence only; no new physical card observation"
+}

@@ -987,7 +987,11 @@ static void load_patchdb_action(bool confirm) {
 
 unsigned guess_file_type(const uint8_t *header) {
   const t_rom_header *gbah = (t_rom_header*)header;
-  uint32_t sig = *(uint32_t*)header;
+  uint32_t sig;
+  memcpy(&sig, header, sizeof(sig));
+  uint32_t ngp_magic_a, ngp_magic_b;
+  memcpy(&ngp_magic_a, header + 12, sizeof(ngp_magic_a));
+  memcpy(&ngp_magic_b, header + 24, sizeof(ngp_magic_b));
 
   if (gbah->fixed == 0x96 && gbah->unit_code == 0x00 && gbah->devtype == 0x00 &&
       header[3] == 0xEA /* Starts with an unconditional branch */ &&
@@ -999,6 +1003,8 @@ unsigned guess_file_type(const uint8_t *header) {
     return FileTypeNES;
   else if (sig == 0x31424450)
     return FileTypePatchDB;
+  else if (ngp_magic_a == 0x4B4E5320 && ngp_magic_b == 0x4E4F4954)
+    return FileTypeNGP;
 
   return FileTypeUnknown;
 }
@@ -1157,6 +1163,12 @@ NOINLINE static void browser_open(const char *fn, uint32_t fs) {
             browser_open_gba(fn, fs, true); break;
           case FileTypeGB:
             start_emu_game(get_emu_info("gbc"), fn, fs);
+            break;
+          case FileTypeNES:
+            start_emu_game(get_emu_info("nes"), fn, fs);
+            break;
+          case FileTypeNGP:
+            start_emu_game(get_emu_info("ngp"), fn, fs);
             break;
           case FileTypePatchDB:
             strbcpy(spop.p.pdb_ld.fn, fn, sizeof(spop.p.pdb_ld.fn));
@@ -1351,7 +1363,7 @@ static unsigned guessicon(const char *path) {
 #pragma GCC optimize ("Os")
 
 static void draw_text_ovf_color(const char *t, volatile uint8_t *frame, unsigned x, unsigned y, unsigned maxw, uint8_t color) {
-  if(y<16 && menu_theme>=THEME_DSSMM_LIGHT)color=TOP_TEXT;
+  if(y<19 && menu_theme>=THEME_DSSMM_LIGHT)color=TOP_TEXT;
   uint8_t *basept = (uint8_t*)&frame[y * SCREEN_WIDTH + x];
   unsigned twidth = font_width(t);
   if (twidth <= maxw)
@@ -1373,10 +1385,10 @@ static void draw_text_leftovf(const char *t, volatile uint8_t *frame, unsigned x
   uint8_t *basept = (uint8_t*)&frame[y * SCREEN_WIDTH + x];
   unsigned numchars = font_width_lcap(t, maxw - THREEDOTS_WIDTH);
   if (numchars) {
-    draw_text_idx8_bus16("...", basept, SCREEN_WIDTH, (y<16 && menu_theme>=THEME_DSSMM_LIGHT?TOP_TEXT:FT_COLOR));
-    draw_text_idx8_bus16(&t[numchars], basept + THREEDOTS_WIDTH, SCREEN_WIDTH, (y<16 && menu_theme>=THEME_DSSMM_LIGHT?TOP_TEXT:FT_COLOR));
+    draw_text_idx8_bus16("...", basept, SCREEN_WIDTH, (y<19 && menu_theme>=THEME_DSSMM_LIGHT?TOP_TEXT:FT_COLOR));
+    draw_text_idx8_bus16(&t[numchars], basept + THREEDOTS_WIDTH, SCREEN_WIDTH, (y<19 && menu_theme>=THEME_DSSMM_LIGHT?TOP_TEXT:FT_COLOR));
   } else {
-    draw_text_idx8_bus16(t, basept, SCREEN_WIDTH, (y<16 && menu_theme>=THEME_DSSMM_LIGHT?TOP_TEXT:FT_COLOR));
+    draw_text_idx8_bus16(t, basept, SCREEN_WIDTH, (y<19 && menu_theme>=THEME_DSSMM_LIGHT?TOP_TEXT:FT_COLOR));
   }
 }
 
@@ -1384,7 +1396,7 @@ static void draw_text_ovf_rotate(const char *t, volatile uint8_t *frame, unsigne
   uint8_t *basept = (uint8_t*)&frame[y * SCREEN_WIDTH + x];
   unsigned twidth = font_width(t);
   if (twidth <= maxw)
-    draw_text_idx8_bus16(t, basept, SCREEN_WIDTH, (y<16 && menu_theme>=THEME_DSSMM_LIGHT?TOP_TEXT:FT_COLOR));
+    draw_text_idx8_bus16(t, basept, SCREEN_WIDTH, (y<19 && menu_theme>=THEME_DSSMM_LIGHT?TOP_TEXT:FT_COLOR));
   else {
     unsigned anim = *franim > ANIM_INITIAL_WAIT ? (*franim - ANIM_INITIAL_WAIT) >> 4 : 0;
 
@@ -1397,7 +1409,7 @@ static void draw_text_ovf_rotate(const char *t, volatile uint8_t *frame, unsigne
       *franim = ANIM_INITIAL_WAIT + ((anim - pixw) << 4);
     strcat(tmpbuf, t);
 
-    draw_text_idx8_bus16_range(tmpbuf, basept, anim, maxw, SCREEN_WIDTH, (y<16 && menu_theme>=THEME_DSSMM_LIGHT?TOP_TEXT:FT_COLOR));
+    draw_text_idx8_bus16_range(tmpbuf, basept, anim, maxw, SCREEN_WIDTH, (y<19 && menu_theme>=THEME_DSSMM_LIGHT?TOP_TEXT:FT_COLOR));
   }
 }
 
@@ -1450,27 +1462,27 @@ static void draw_button_box(
 static void draw_rightj_text(const char *t, volatile uint8_t *frame, unsigned x, unsigned y) {
   unsigned twidth = font_width(t);
   uint8_t *basept = (uint8_t*)&frame[y * SCREEN_WIDTH + x - twidth];
-  draw_text_idx8_bus16(t, basept, SCREEN_WIDTH, (y<16 && menu_theme>=THEME_DSSMM_LIGHT?TOP_TEXT:FT_COLOR));
+  draw_text_idx8_bus16(t, basept, SCREEN_WIDTH, (y<19 && menu_theme>=THEME_DSSMM_LIGHT?TOP_TEXT:FT_COLOR));
 }
 
 static void draw_central_text(const char *t, volatile uint8_t *frame, unsigned x, unsigned y) {
   unsigned twidth = font_width(t);
   uint8_t *basept = (uint8_t*)&frame[y * SCREEN_WIDTH + x - twidth / 2];
-  draw_text_idx8_bus16(t, basept, SCREEN_WIDTH, (y<16 && menu_theme>=THEME_DSSMM_LIGHT?TOP_TEXT:FT_COLOR));
+  draw_text_idx8_bus16(t, basept, SCREEN_WIDTH, (y<19 && menu_theme>=THEME_DSSMM_LIGHT?TOP_TEXT:FT_COLOR));
 }
 
 static void draw_central_text_ovf(const char *t, volatile uint8_t *frame, unsigned x, unsigned y, unsigned maxw) {
   unsigned twidth = font_width(t);
   if (twidth <= maxw) {
     uint8_t *basept = (uint8_t*)&frame[y * SCREEN_WIDTH + x - twidth / 2];
-    draw_text_idx8_bus16(t, basept, SCREEN_WIDTH, (y<16 && menu_theme>=THEME_DSSMM_LIGHT?TOP_TEXT:FT_COLOR));
+    draw_text_idx8_bus16(t, basept, SCREEN_WIDTH, (y<19 && menu_theme>=THEME_DSSMM_LIGHT?TOP_TEXT:FT_COLOR));
   } else {
     char tmpbuf[256];
     unsigned numchars = font_width_cap(t, maxw - THREEDOTS_WIDTH);
     memcpy(tmpbuf, t, numchars);
     memcpy(&tmpbuf[numchars], "...", 4);
     uint8_t *basept = (uint8_t*)&frame[y * SCREEN_WIDTH + x - maxw / 2];
-    draw_text_idx8_bus16(tmpbuf, basept, SCREEN_WIDTH, (y<16 && menu_theme>=THEME_DSSMM_LIGHT?TOP_TEXT:FT_COLOR));
+    draw_text_idx8_bus16(tmpbuf, basept, SCREEN_WIDTH, (y<19 && menu_theme>=THEME_DSSMM_LIGHT?TOP_TEXT:FT_COLOR));
   }
 }
 
@@ -1484,7 +1496,7 @@ static void draw_central_text_wrapped(const char *t, volatile uint8_t *frame, un
 
     memcpy(tmp, t, charcnt);
     tmp[charcnt] = 0;
-    draw_text_idx8_bus16(tmp, basept, SCREEN_WIDTH, (y<16 && menu_theme>=THEME_DSSMM_LIGHT?TOP_TEXT:FT_COLOR));
+    draw_text_idx8_bus16(tmp, basept, SCREEN_WIDTH, (y<19 && menu_theme>=THEME_DSSMM_LIGHT?TOP_TEXT:FT_COLOR));
 
     t += charcnt;      // Advance text
     y += 16;           // Move down in the buffer
@@ -2471,7 +2483,8 @@ void render_info(volatile uint8_t *frame) {
     npf_snprintf(tmp, sizeof(tmp), "SuperFW %lu.%lu (%08lx)", vmaj, vmin,
                  (unsigned long)VERSION_SLUG_WORD);
     draw_central_text_ovf(tmp, frame, 120, 70, 216);
-    npf_snprintf(tmp, sizeof(tmp), "DSSMM Build %lu", (unsigned long)DSSMM_BUILD_NUMBER);
+    npf_snprintf(tmp, sizeof(tmp), "DSSMM %s Build %lu", DSSMM_RELEASE_VERSION,
+                 (unsigned long)DSSMM_BUILD_NUMBER);
     draw_central_text(tmp, frame, 120, 95);
     draw_central_text(FW_FLAVOUR " variant", frame, 120, 114);
     break;
@@ -2548,14 +2561,14 @@ static uint16_t topbar_shade(uint16_t base,unsigned shade) {
   return result;
 }
 static void render_topbar_styled(volatile uint8_t *frame) {
-  for(unsigned y=0;y<16;++y) {
+  for(unsigned y=0;y<19;++y) {
     unsigned shade=MIN(y/2,6),next=shade+((y&1) && shade<6);
     dma_memset16(frame+y*240,topbar_index(shade)|(topbar_index(next)<<8),120);
   }
 }
 
 static void render_topbar_background(volatile uint8_t *frame) {
-  if(menu_theme<THEME_DSSMM_LIGHT)dma_memset16(frame,dup8(FG_COLOR),240*16/2);
+  if(menu_theme<THEME_DSSMM_LIGHT)dma_memset16(frame,dup8(FG_COLOR),240*19/2);
   else render_topbar_styled(frame);
 }
 
@@ -2570,7 +2583,7 @@ void reload_theme(unsigned thnum) {
   MEM_PALETTE[BG_COLOR] = colors.bg_color;
   MEM_PALETTE[FT_COLOR] = colors.ft_color;
   MEM_PALETTE[HI_COLOR] = colors.hi_color;
-  MEM_PALETTE[TOP_BG]=menu_topbar==ACCENT_COUNT?0x318c:
+  MEM_PALETTE[TOP_BG]=menu_topbar==5?0x318c:
       menu_topbar?menu_theme_colors(thnum,menu_topbar).hi_color:themes[THEME_DSSMM_LIGHT].fg_color;
   MEM_PALETTE[TOP_TEXT]=menu_topbar?0x7fff:0;
   MEM_PALETTE[TOP_SELECT]=menu_topbar?0x7fff:colors.hi_color;
@@ -2603,7 +2616,7 @@ static void launcher_corner_span(volatile uint8_t *frame,unsigned x,unsigned y,u
   for(unsigned px=x&~1u;px<x+width;px+=2) {
     volatile uint16_t *dest=(volatile uint16_t *)(frame+y*240+px);
     unsigned mask=(px>=x?255:0)|((px+1<x+width)?0xff00:0);
-    *dest=(*dest&~mask)|(dup8(y<16?TOP_SELECT:HI_COLOR)&mask);
+    *dest=(*dest&~mask)|(dup8(y<19?TOP_SELECT:HI_COLOR)&mask);
   }
 }
 static void launcher_corners(volatile uint8_t *frame,unsigned x,unsigned y,unsigned w,unsigned h) {
@@ -3984,6 +3997,17 @@ static void keypress_menu_settings(unsigned newkeys) {
 
 }
 
+/* Keep saved palette IDs stable while presenting Dark immediately after Default. */
+static uint8_t step_color_choice(uint8_t current, int direction, uint8_t count) {
+  static const uint8_t order[] = {0, 5, 1, 2, 3, 4, 6};
+  unsigned position = 0;
+  while (position < count && order[position] != current) ++position;
+  if (position == count) position = 0;
+  if (direction < 0 && position) --position;
+  if (direction > 0 && position + 1 < count) ++position;
+  return order[position];
+}
+
 static void keypress_menu_uisettings(unsigned newkeys) {
   if (newkeys & KEY_BUTTUP)
     smenu.uiset.selector = MAX(0, smenu.uiset.selector - 1);
@@ -4003,9 +4027,9 @@ static void keypress_menu_uisettings(unsigned newkeys) {
     }
 
     else if (smenu.uiset.selector == UiSetTopBar)
-      menu_topbar = menu_topbar ? menu_topbar-1 : 0;
+      menu_topbar = step_color_choice(menu_topbar, -1, TOPBAR_COUNT);
     else if (smenu.uiset.selector == UiSetAccent)
-      menu_accent = menu_accent ? menu_accent - 1 : 0;
+      menu_accent = step_color_choice(menu_accent, -1, ACCENT_COUNT);
     else if (smenu.uiset.selector == UiSetASpd)
       anim_speed = anim_speed ? anim_speed - 1 : 0;
     else if (smenu.uiset.selector == UiSetWrap)
@@ -4035,9 +4059,9 @@ static void keypress_menu_uisettings(unsigned newkeys) {
     }
 
     else if (smenu.uiset.selector == UiSetTopBar)
-      menu_topbar = MIN(TOPBAR_COUNT-1,menu_topbar+1);
+      menu_topbar = step_color_choice(menu_topbar, 1, TOPBAR_COUNT);
     else if (smenu.uiset.selector == UiSetAccent)
-      menu_accent = MIN(ACCENT_COUNT - 1, menu_accent + 1);
+      menu_accent = step_color_choice(menu_accent, 1, ACCENT_COUNT);
     else if (smenu.uiset.selector == UiSetASpd)
       anim_speed = MIN(animspd_cnt - 1, anim_speed + 1);
     else if (smenu.uiset.selector == UiSetWrap)

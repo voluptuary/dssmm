@@ -1,8 +1,9 @@
 
-VERSION_WORD := 0x00000016
+VERSION_WORD := 0x00000017
+DSSMM_RELEASE_VERSION := 8.4.2
 # Stable sequential DSSMM build number from the complete shared repository history.
 DSSMM_BUILD_NUMBER ?= $(shell git rev-list --count HEAD 2>/dev/null || echo 0)
-VERSION_SLUG_WORD := $(shell git rev-parse --short=8 HEAD || echo FFFFFFFF)
+VERSION_SLUG_WORD := a58934a7
 
 PREFIX		:= arm-none-eabi-
 CC		:= $(PREFIX)gcc
@@ -81,6 +82,7 @@ CFLAGS=-O2 -ggdb \
        -DSD_PREERASE_BLOCKS_WRITE \
        -DVERSION_WORD="$(VERSION_WORD)" \
        -DVERSION_SLUG_WORD="0x$(VERSION_SLUG_WORD)" \
+       -DDSSMM_RELEASE_VERSION='"$(DSSMM_RELEASE_VERSION)"' \
        -DDSSMM_BUILD_NUMBER="$(DSSMM_BUILD_NUMBER)" \
        -Wall -Isrc -I. -mthumb -flto -flto-partition=none
 
@@ -179,7 +181,7 @@ all:	$(FWBINFILES) $(BIEMUFILES) directsave.payload ingame_trampoline.payload
 	# Fix the header/checksum.
 	./tools/fw-fixer.py superfw.gba
 
-firmware.ewram.gba: $(INFILES) ingamemenu.payload.comp superfw.dldi.payload directsave.payload ingame_trampoline.payload src/messages_data.h ldscripts/gba_ewram.ld.i
+firmware.ewram.gba: $(INFILES) ingamemenu.payload.comp superfw.dldi.payload directsave.payload ingame_trampoline.payload src/sighash.h src/messages_data.h ldscripts/gba_ewram.ld.i
 	# Build the actual firmware image
 	$(CC) $(CFLAGS) -o firmware.ewram.elf $(INFILES) -T ldscripts/gba_ewram.ld.i -nostartfiles -Wl,-Map=firmware.ewram.map -Wl,--print-memory-usage -fno-builtin
 	$(OBJCOPY) --output-target=binary firmware.ewram.elf firmware.ewram.gba
@@ -211,6 +213,9 @@ src/messages_data.h:	res/messages.py
 src/menu_messages.h:	res/messages.py
 	./res/messages.py h menu > src/menu_messages.h
 
+src/sighash.h:	src/save_signatures.h tools/gensighash.py
+	./tools/gensighash.py src/save_signatures.h --max-ops=1 > $@
+
 ingamemenu.payload.comp: ingamemenu.payload ./upkr.elf
 	./upkr.elf -l $(COMPRESSION_RATIO) $< $@
 
@@ -236,7 +241,7 @@ upkr.elf:	tools/upkr.cc
 	g++ -o $@ $< -O3 -ffast-math
 
 clean:
-	rm -f ldscripts/*.i *.gba *.elf *.payload *.map res/*.comp res/*.upkr emu/*.comp *.comp src/menu_messages.h src/messages_data.h
+	rm -f ldscripts/*.i *.gba *.elf *.payload *.map res/*.comp res/*.upkr emu/*.comp *.comp src/menu_messages.h src/messages_data.h src/sighash.h
 
 
 # Optional DSSMM bitmap/renderer metadata are shared by kernel and in-game payload.
