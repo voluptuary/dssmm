@@ -49,5 +49,6 @@ Output is log-first: full transcripts are in repository-root
 - `docs/releases/superfw-build822-publication.json` — publication record.
 - `docs/BUILD-TRACKING.md`, `docs/UI-PARITY.md`, `docs/PLUGIN-COMPATIBILITY.md`.
 - `docs/topbar-color-2026-11-28.json` — 19px top bar and ordered Dark/Steel choices; full software verifier passed on the dirty precommit tree.
+- `docs/upstream-023-validation.json` — upstream 0.23 source integration at `62340db`, with clean all-board software verification and linked size limits. Current local hardware-test artifacts live under ignored root `hardware-test/superfw/` with a per-build `README.md`.
 - Pre-compaction journals:
   `docs/history/journal-pre-compaction-2026-11-26/`.

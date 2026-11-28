@@ -145,7 +145,7 @@ static void visual_scene(void) {
     } else if(TEST_SCENE==5) {
       VAR8(NATIVE_spop+OFFSET_spop_pop_num)=3;
       VAR8(NATIVE_spop+OFFSET_spop_p_update_issfw)=1;
-      VAR32(NATIVE_spop+OFFSET_spop_p_update_superfw_ver)=22;
+      VAR32(NATIVE_spop+OFFSET_spop_p_update_superfw_ver)=23;
     } else {
       VAR8(NATIVE_spop+OFFSET_spop_pop_num)=1;
       const char *name=TEST_SHOWCASE?"/Game Boy Advance/Moonlit Trail (USA).gba":"/Game Boy Advance/P/Native menu test ROM (USA).gba";
