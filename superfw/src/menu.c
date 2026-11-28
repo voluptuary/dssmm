@@ -987,7 +987,11 @@ static void load_patchdb_action(bool confirm) {
 
 unsigned guess_file_type(const uint8_t *header) {
   const t_rom_header *gbah = (t_rom_header*)header;
-  uint32_t sig = *(uint32_t*)header;
+  uint32_t sig;
+  memcpy(&sig, header, sizeof(sig));
+  uint32_t ngp_magic_a, ngp_magic_b;
+  memcpy(&ngp_magic_a, header + 12, sizeof(ngp_magic_a));
+  memcpy(&ngp_magic_b, header + 24, sizeof(ngp_magic_b));
 
   if (gbah->fixed == 0x96 && gbah->unit_code == 0x00 && gbah->devtype == 0x00 &&
       header[3] == 0xEA /* Starts with an unconditional branch */ &&
@@ -999,6 +1003,8 @@ unsigned guess_file_type(const uint8_t *header) {
     return FileTypeNES;
   else if (sig == 0x31424450)
     return FileTypePatchDB;
+  else if (ngp_magic_a == 0x4B4E5320 && ngp_magic_b == 0x4E4F4954)
+    return FileTypeNGP;
 
   return FileTypeUnknown;
 }
@@ -1157,6 +1163,12 @@ NOINLINE static void browser_open(const char *fn, uint32_t fs) {
             browser_open_gba(fn, fs, true); break;
           case FileTypeGB:
             start_emu_game(get_emu_info("gbc"), fn, fs);
+            break;
+          case FileTypeNES:
+            start_emu_game(get_emu_info("nes"), fn, fs);
+            break;
+          case FileTypeNGP:
+            start_emu_game(get_emu_info("ngp"), fn, fs);
             break;
           case FileTypePatchDB:
             strbcpy(spop.p.pdb_ld.fn, fn, sizeof(spop.p.pdb_ld.fn));
@@ -2471,7 +2483,8 @@ void render_info(volatile uint8_t *frame) {
     npf_snprintf(tmp, sizeof(tmp), "SuperFW %lu.%lu (%08lx)", vmaj, vmin,
                  (unsigned long)VERSION_SLUG_WORD);
     draw_central_text_ovf(tmp, frame, 120, 70, 216);
-    npf_snprintf(tmp, sizeof(tmp), "DSSMM Build %lu", (unsigned long)DSSMM_BUILD_NUMBER);
+    npf_snprintf(tmp, sizeof(tmp), "DSSMM %s Build %lu", DSSMM_RELEASE_VERSION,
+                 (unsigned long)DSSMM_BUILD_NUMBER);
     draw_central_text(tmp, frame, 120, 95);
     draw_central_text(FW_FLAVOUR " variant", frame, 120, 114);
     break;

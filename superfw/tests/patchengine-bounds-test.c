@@ -7,9 +7,9 @@
 void memmove32(void *dst,void *src,unsigned bytes){memmove(dst,src,bytes);}
 static void truncated_prefixes(void) {
  const uint32_t prefixes[]={SRAM_V_WORD0,EEPROM_V_WORD0,FLASH_V_WORD0,RTC_V_WORD0,
-  eeprom_v1_read_word0,eeprom_v2_read_word0,eeprom_v4_write_word0,
-  flash_v1_read_word0,flash_v23_read_word0,siirtc_probe_reset_sig_word0,
-  siirtc_getstatus_sig_word0,siirtc_getdatetime_sig_word0,0};
+  0xb0aab5b0,0xb0a2b570,0x4647b5f0,
+  0xb0a9b590,0xb0a0b5f0,0xb084b580,
+  0xb082b590,0xb082b580,0};
  for(unsigned size=4;size<=64;++size)for(unsigned p=0;p<sizeof(prefixes)/sizeof(*prefixes);++p) {
   uint32_t *rom=malloc(size);assert(rom);memset(rom,0,size);rom[0]=prefixes[p];
   t_patch_builder builder;patchengine_init(&builder,size);
@@ -36,9 +36,9 @@ static void windows_match_whole(void) {
  memcpy(rom+2020,&instruction,4);memcpy(rom+2044,&constant,4);
  instruction=0xe59f0ff8;constant=WAITCNT_VALUE_EXACT;
  memcpy(rom+200,&instruction,4);memcpy(rom+4296,&constant,4);
- t_flash_setup_info_v2 setup={.program_byte_fnptr=0x08001001,.program_sector_fnptr=0x08002001,
+ t_flash_setup_info_v2 setup={.program_byte_fnptr=0x08001001,.v1={.program_sector_fnptr=0x08002001,
   .erase_chip_fnptr=0x08003001,.erase_sector_fnptr=0x08004001,.wait_flash_write_fnptr=0x08005001,
-  .timeout_lut_ptr=0x08006000,.flash_size=65536,.sector_size=4096,.shift_amount=12,.sector_count=16,.device_id=0x1cc2};
+  .timeout_lut_ptr=0x08006000,.flash_size=65536,.sector_size=4096,.shift_amount=12,.sector_count=16,.device_id=0x1cc2}};
  memcpy(rom+3060,&setup,sizeof(setup));
  t_patch_builder whole,windowed;patchengine_init(&whole,size);patchengine_init(&windowed,size);
  assert(patchengine_process_rom((uint32_t*)rom,size,&whole,0));

@@ -46,7 +46,7 @@ a=settings.index("const t_theme_colors themes[");b=settings.index("\n};",a)+3
 text+=settings[a:b]+"\n"
 start=source.index("void render_tools(");end=source.index("\n}",start)+2
 text+=source[start:end]+"\n"
-text+='#include "res/logo.h"\n#define VERSION_WORD 22\n#define VERSION_SLUG_WORD 0x12345678UL\n#define DSSMM_BUILD_NUMBER 640UL\n#define FW_FLAVOUR "preview"\n#define FW_MAX_SIZE_KB 2048\nstatic bool enable_flashing;\n'
+text+='#include "res/logo.h"\n#define VERSION_WORD 23\n#define VERSION_SLUG_WORD 0xa58934a7UL\n#define DSSMM_RELEASE_VERSION "8.4.2"\n#define DSSMM_BUILD_NUMBER 640UL\n#define FW_FLAVOUR "preview"\n#define FW_MAX_SIZE_KB 2048\nstatic bool enable_flashing;\n'
 text+='static struct {unsigned long deviceid,size,blksize,blkcount,regioncnt;} flashinfo;\nstatic struct {char version[16],date[16];unsigned long patch_count;} pdbinfo;\nstatic struct {unsigned manufacturer,oemid,sdhc,block_cnt,year,month;char prodname[5];} sd_info;\n'
 text+='static void human_size_kb(char *out,unsigned size,unsigned value) {snprintf(out,size,"%uKiB",value); }\n'
 for signature in ('void render_info(', 'static void render_gba_action('):

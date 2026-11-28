@@ -37,6 +37,7 @@
 #include "util.h"
 #include "fatfs/ff.h"
 #include "patchengine.h"
+#include "sighash.h"
 
 #define WAITCNT_VALUE_EXACT  0x04000204
 #define IRQHADDR_VALUE       0x03007FFC
@@ -96,8 +97,6 @@
 #define RTC_STSRD_HNDLR   2
 #define RTC_GETTD_HNDLR   3
 
-// TODO Not use memmove32 (arm-thumb jumps)
-
 ARM_CODE IWRAM_CODE NOINLINE
 static bool match_sig_prefix(const uint32_t *p, const uint16_t *sig, unsigned sigsize, unsigned available) {
   if (sigsize > available) return false;
@@ -144,31 +143,41 @@ static bool find_arm_ldrpc(const uint32_t *rom, unsigned start, unsigned target)
   return false;
 }
 
+// Matches a string signature at a ROM position.
+static inline bool match_str(const uint32_t *p, const char *str, unsigned len) {
+  const uint8_t *p8 = (uint8_t*)p;
+  for (unsigned i = 0; i < len; i++)
+    if (p8[i] != (uint8_t)str[i])
+      return false;
+  return true;
+}
+#define MATCH_SIG(sig)  match_sig_prefix(&rom[i], sig, sizeof(sig), remaining)
+#define MATCH_STR(str)  (remaining >= sizeof(str) - 1 && match_str(&rom[i], str, sizeof(str) - 1))
+
 static unsigned patch_count(const t_patch *patch) {
   return patch->wcnt_ops + patch->save_ops + patch->irqh_ops + patch->rtc_ops;
 }
 
-/* Insert within the correct group without overwriting later groups. */
 static bool insert_patch(t_patch *patch, unsigned position, uint32_t operation,
                          uint8_t *group_count) {
   unsigned count = patch_count(patch);
   if (count >= MAX_PATCH_OPS || position > count) return false;
-  memmove32(&patch->op[position+1], &patch->op[position], (count-position)*4);
+  memmove(&patch->op[position+1], &patch->op[position], (count-position)*4);
   patch->op[position] = operation;
   ++*group_count;
   return true;
 }
 
-ARM_CODE IWRAM_CODE NOINLINE
-static bool push_save_handler(t_patch *patch, unsigned savetype, unsigned handler,
-                              uint32_t address) {
+NOINLINE ARM_CODE
+static bool push_save_handler(t_patch *patch, unsigned savetype, unsigned hndltype, uint32_t addr) {
   return insert_patch(patch, patch->wcnt_ops + patch->save_ops,
-                      address | (savetype << 28) | (handler << 25), &patch->save_ops);
+                      addr | (savetype << 28) | (hndltype << 25), &patch->save_ops);
 }
 
-static bool push_rtc_handler(t_patch *patch, unsigned handler, uint32_t address) {
+NOINLINE ARM_CODE
+static bool push_rtc_handler(t_patch *patch, unsigned hndltype, uint32_t addr) {
   return insert_patch(patch, patch_count(patch),
-                      address | (OPC_RTC_HD << 28) | (handler << 25), &patch->rtc_ops);
+                      addr | (OPC_RTC_HD << 28) | (hndltype << 25), &patch->rtc_ops);
 }
 
 static inline bool isromaddr(uint32_t addr) {
@@ -194,27 +203,30 @@ static inline bool isflash128k(uint16_t did) {
 }
 
 // Flash info checks for structure recognition
-#define SEEMS_FLASHINFO(st)  (                                       \
-  (st)->zero_pad2 == 0 && (st)->zero_pad1 == 0 &&                    \
-  ((st)->flash_size == 64*1024 || (st)->flash_size == 128*1024) &&   \
-  ((st)->sector_size == 128 || (st)->sector_size == 4096) &&         \
-  ((st)->shift_amount == 7 || (st)->shift_amount == 12) &&           \
-  (st)->ws[0] < 4 && (st)->ws[1] < 4 &&                              \
-  isromaddr((st)->program_sector_fnptr) &&                           \
-  isromaddr((st)->erase_chip_fnptr) &&                               \
-  isromaddr((st)->erase_sector_fnptr) &&                             \
-  isromaddr((st)->wait_flash_write_fnptr) &&                         \
-  isromramaddr((st)->timeout_lut_ptr))
+// (Carefully chosen order to discard false positives faster)
+static inline bool seems_flashinfo(const t_flash_setup_info_v1 *st) {
+  return isromaddr(st->program_sector_fnptr) &&
+         st->zero_pad2 == 0 && st->zero_pad1 == 0 &&
+         (st->flash_size == 64*1024 || st->flash_size == 128*1024) &&
+         (st->sector_size == 128 || st->sector_size == 4096) &&
+         (st->shift_amount == 7 || st->shift_amount == 12) &&
+         st->ws[0] < 4 && st->ws[1] < 4 &&
+         isromaddr(st->erase_chip_fnptr) &&
+         isromaddr(st->erase_sector_fnptr) &&
+         isromaddr(st->wait_flash_write_fnptr) &&
+         isromramaddr(st->timeout_lut_ptr);
+}
 
-#define FLASHINFO_VALIDSIZE(st) \
-  ((st)->flash_size == (st)->sector_count * (st)->sector_size)
+static inline bool flashinfo_validsize(const t_flash_setup_info_v1 *st) {
+  return st->flash_size == st->sector_count * st->sector_size;
+}
 
 static void filter_save_ops(t_patch *p, unsigned optype) {
   // Filter save ops to match the specified type.
   for (unsigned i = 0; i < p->save_ops; i++)
     if ((p->op[p->wcnt_ops + i] >> 28) != optype) {
-      memmove32(&p->op[p->wcnt_ops + i], &p->op[p->wcnt_ops + i + 1],
-                (p->save_ops - 1 - i + p->irqh_ops + p->rtc_ops) * 4);
+      memmove(&p->op[p->wcnt_ops + i], &p->op[p->wcnt_ops + i + 1],
+              (p->save_ops - 1 - i + p->irqh_ops + p->rtc_ops) * 4);
       p->save_ops--;
       i--;
     }
@@ -319,6 +331,15 @@ void patchengine_finalize(t_patch_builder *patchb) {
   }
 }
 
+// Checks whether the word at rom[i] is loaded by some LDR rX, [PC + off] (Thumb or ARM).
+ARM_CODE IWRAM_CODE NOINLINE
+static bool ldr_loads_word(const uint32_t *rom, unsigned i) {
+  unsigned start_pos_thumb = i < THUMB_LDR_BACKOFF ? 0 : i - THUMB_LDR_BACKOFF;
+  unsigned start_pos_arm   = i < ARM_LDR_BACKOFF   ? 0 : i - ARM_LDR_BACKOFF;
+  return find_thumb_ldrpc((const uint16_t*)rom, start_pos_thumb * 2, i * 2) ||
+         find_arm_ldrpc(rom, start_pos_arm, i);
+}
+
 // Generates a patch set from a given ROM.
 // Walks a ROM (or chunk of a ROM) and looks for certain constants to calculate
 // WAITCNT, IRQ and save patches. Generate a patch structure out of it.
@@ -331,188 +352,198 @@ bool patchengine_process_window(const uint32_t *rom, unsigned romsize,
     return false;
   if (patchb->skip_until > patchb->rom_offset + scan_begin)
     scan_begin = MIN(scan_end, patchb->skip_until - patchb->rom_offset);
-  const uint16_t *rom16 = (uint16_t*)rom;
   t_patch *patch = &patchb->p;
+  uint32_t ldata = patchb->ldata, ldatacnt = patchb->ldatacnt;
 
-  for (unsigned i = scan_begin / 4; i < scan_end / 4; i++) {
-    const unsigned remaining = romsize - i * 4;
-    const uint32_t addr = patchb->rom_offset + i * 4;
+  for (unsigned blk = scan_begin / 4; blk < scan_end / 4; blk += 32*1024) {
+    const unsigned blksize = MIN(scan_end / 4 - blk, 32*1024);
+    if (progresscb) progresscb(blk);
 
-    // Count the number of identical words
-    if (patchb->ldata == rom[i])
-      patchb->ldatacnt += 4;
-    else {
-      patchb->ldata = rom[i];
-      patchb->ldatacnt = 0;
-    }
+    for (unsigned off = 0; off < blksize; off++) {
+      const uint32_t i = blk + off;
+      const unsigned remaining = romsize - i * 4;
+      const uint32_t addr = patchb->rom_offset + i * 4;
+      const uint32_t romword = rom[i];
 
-    if (progresscb && !(i << 17))          // If 15 LSB are zero, callback. The compiler is a bit dumb.
-      progresscb(i);
-
-    // Identify WAITCNT constants, validate them by finding LDR instructions
-    if (rom[i] == WAITCNT_VALUE_EXACT) {
-      unsigned start_pos_thumb = i < THUMB_LDR_BACKOFF ? 0 : i - THUMB_LDR_BACKOFF;
-      unsigned start_pos_arm   = i < ARM_LDR_BACKOFF   ? 0 : i - ARM_LDR_BACKOFF;
-      if (find_thumb_ldrpc(rom16, start_pos_thumb * 2, i * 2) ||
-          find_arm_ldrpc(rom, start_pos_arm, i)) {
-        // This constant seems to be used by an LDR rX, [PC + off], most likely
-        // a WAITCNT update. We just patch the constant even tho it's not great
-        if (!insert_patch(patch, patch->wcnt_ops, addr | (OPC_WR_BUF << 28),
-                          &patch->wcnt_ops)) return false;
+      // Count the number of identical words
+      if (ldata == romword)
+        ldatacnt += 4;
+      else {
+        ldata = romword;
+        ldatacnt = 0;
       }
-    }
-    // Identify IRQ handle address, so we can find IRQ hook set.
-    else if (rom[i] == IRQHADDR_VALUE) {
-      unsigned start_pos_thumb = i < THUMB_LDR_BACKOFF ? 0 : i - THUMB_LDR_BACKOFF;
-      unsigned start_pos_arm   = i < ARM_LDR_BACKOFF   ? 0 : i - ARM_LDR_BACKOFF;
-      if (find_thumb_ldrpc(rom16, start_pos_thumb * 2, i * 2) ||
-          find_arm_ldrpc(rom, start_pos_arm, i)) {
-        // This constant seems to be used by an LDR rX, [PC + off], most likely
-        // an IRQ handler write. We just patch the constant to point to the reserved area.
-        if (!insert_patch(patch, patch->wcnt_ops + patch->save_ops + patch->irqh_ops,
-                          addr | (OPC_WR_BUF << 28) | (1 << 25), &patch->irqh_ops)) return false;
-      }
-    }
 
-    // Find save strings to narrow down save type.
-    else if (remaining >= 8 && rom[i] == SRAM_V_WORD0) {
-      if (rom[i+1] == SRAM_V_WORD1 || rom[i+1] == SRAM_F_WORD1)
-        patchb->save_type_guess |= GUESS_SRAM;
-    }
-    else if (remaining >= 8 && rom[i] == EEPROM_V_WORD0) {
-      if (rom[i+1] == EEPROM_V_WORD1)
-        patchb->save_type_guess |= GUESS_EEPROM;
-    }
-    else if (remaining >= 8 && rom[i] == FLASH_V_WORD0) {
-      if (rom[i+1] == FLASH_V_WORD1)
-        patchb->save_type_guess |= GUESS_FLASH;
-      else if (rom[i+1] == FLASH512_WORD1)
-        patchb->save_type_guess |= GUESS_FLASH64;
-      else if (rom[i+1] == FLASH1M_WORD1)
-        patchb->save_type_guess |= GUESS_FLASH128;
-    }
-    else if (remaining >= 8 && rom[i] == RTC_V_WORD0) {
-      if (rom[i+1] == RTC_V_WORD1)
-        patchb->rtc_guess = true;
-    }
+      // Calculate the quick hash, lookup the table and see if we have the right word.
+      uint32_t key;
+      if (sighash_lookup(romword, &key) == romword) {
+        switch (SIGSLOT(key)) {
 
-    // Save function prefix matching.
-    else if (rom[i] == eeprom_v1_read_word0) {
-      if (match_sig_prefix(&rom[i], eeprom_v1_read_sig, sizeof(eeprom_v1_read_sig), remaining))
-        if (!push_save_handler(patch, OPC_EEPROM_HD, EEPROM_RD_HNDLR, addr)) return false;
-    }
-    else if (rom[i] == eeprom_v2_read_word0) {
-      if (match_sig_prefix(&rom[i], eeprom_v2_read_sig, sizeof(eeprom_v2_read_sig), remaining))
-        if (!push_save_handler(patch, OPC_EEPROM_HD, EEPROM_RD_HNDLR, addr)) return false;
-    }
-    else if (rom[i] == eeprom_v1_write_word0) {
-      if (match_sig_prefix(&rom[i], eeprom_v1_write_sig, sizeof(eeprom_v1_write_sig), remaining))
-        if (!push_save_handler(patch, OPC_EEPROM_HD, EEPROM_WR_HNDLR, addr)) return false;
-    }
-    else if (rom[i] == eeprom_v2_write_word0) {
-      if (match_sig_prefix(&rom[i], eeprom_v2_write_sig, sizeof(eeprom_v2_write_sig), remaining))
-        if (!push_save_handler(patch, OPC_EEPROM_HD, EEPROM_WR_HNDLR, addr)) return false;
-    }
-    else if (rom[i] == eeprom_v3_write_word0) {
-      if (match_sig_prefix(&rom[i], eeprom_v3_write_sig, sizeof(eeprom_v3_write_sig), remaining))
-        if (!push_save_handler(patch, OPC_EEPROM_HD, EEPROM_WR_HNDLR, addr)) return false;
-    }
-    else if (rom[i] == eeprom_v4_write_word0) {
-      if (match_sig_prefix(&rom[i], eeprom_v4_write_sig, sizeof(eeprom_v4_write_sig), remaining))
-        if (!push_save_handler(patch, OPC_EEPROM_HD, EEPROM_WR_HNDLR, addr)) return false;
-    }
-
-    else if (rom[i] == flash_v1_read_word0) {
-      if (match_sig_prefix(&rom[i], flash_v1_read_sig, sizeof(flash_v1_read_sig), remaining))
-        if (!push_save_handler(patch, OPC_FLASH_HD, FLASH_READ_HNDLR, addr)) return false;
-    }
-    else if (rom[i] == flash_v23_read_word0) {
-      if (match_sig_prefix(&rom[i], flash_v2_read_sig, sizeof(flash_v2_read_sig), remaining))
-        if (!push_save_handler(patch, OPC_FLASH_HD, FLASH_READ_HNDLR, addr)) return false;
-      if (match_sig_prefix(&rom[i], flash_v3_read_sig, sizeof(flash_v3_read_sig), remaining))
-        if (!push_save_handler(patch, OPC_FLASH_HD, FLASH_READ_HNDLR, addr)) return false;
-    }
-    else if (rom[i] == flash_v1_ident_word0) {
-      if (match_sig_prefix(&rom[i], flash_v1_ident_sig, sizeof(flash_v1_ident_sig), remaining))
-        if (!push_save_handler(patch, OPC_FLASH_HD, FLASH_IDEN_HNDLR, addr)) return false;
-    }
-    else if (rom[i] == flash_v2_ident_word0) {
-      if (match_sig_prefix(&rom[i], flash_v2_ident_sig, sizeof(flash_v2_ident_sig), remaining))
-        if (!push_save_handler(patch, OPC_FLASH_HD, FLASH_IDEN_HNDLR, addr)) return false;
-    }
-    else if (rom[i] == flash_v1_verify_word0) {
-      if (match_sig_prefix(&rom[i], flash_v1_verify_sig, sizeof(flash_v1_verify_sig), remaining))
-        if (!push_save_handler(patch, OPC_FLASH_HD, FLASH_VERF_HNDLR, addr)) return false;
-    }
-    else if (rom[i] == flash_v23_verify_word0) {
-      if (match_sig_prefix(&rom[i], flash_v2_verify_sig, sizeof(flash_v2_verify_sig), remaining))
-        if (!push_save_handler(patch, OPC_FLASH_HD, FLASH_VERF_HNDLR, addr)) return false;
-      if (match_sig_prefix(&rom[i], flash_v3_verify_sig, sizeof(flash_v3_verify_sig), remaining))
-        if (!push_save_handler(patch, OPC_FLASH_HD, FLASH_VERF_HNDLR, addr)) return false;
-    }
-
-    else if (rom[i] == siirtc_probe_reset_sig_word0) {
-      if (match_sig_prefix(&rom[i], siirtc_probe_sig, sizeof(siirtc_probe_sig), remaining))
-        if (!push_rtc_handler(patch, RTC_PROBE_HNDLR, addr)) return false;
-      if (match_sig_prefix(&rom[i], siirtc_reset_sync, sizeof(siirtc_reset_sync), remaining))
-        if (!push_rtc_handler(patch, RTC_RESET_HNDLR, addr)) return false;
-    }
-    else if (rom[i] == siirtc_getstatus_sig_word0) {
-      if (match_sig_prefix(&rom[i], siirtc_getstatus_sig, sizeof(siirtc_getstatus_sig), remaining))
-        if (!push_rtc_handler(patch, RTC_STSRD_HNDLR, addr)) return false;
-    }
-    else if (rom[i] == siirtc_getdatetime_sig_word0) {
-      if (match_sig_prefix(&rom[i], siirtc_getdatetime_sig, sizeof(siirtc_getdatetime_sig), remaining))
-        if (!push_rtc_handler(patch, RTC_GETTD_HNDLR, addr)) return false;
-    }
-
-    else {
-      // Try to match FLASH setup info data structure (word aligned)
-      const t_flash_setup_info_v1 *info1 = (t_flash_setup_info_v1*)&rom[i];
-      const t_flash_setup_info_v2 *info2 = (t_flash_setup_info_v2*)&rom[i];
-      if (remaining >= sizeof(*info2) && SEEMS_FLASHINFO(info2) && isromaddr(info2->program_byte_fnptr)) {
-        // Validate Device ID and check that sizes make sense.
-        if (FLASHINFO_VALIDSIZE(info2) && valid_flashid(info2->device_id)) {
-          // Extract handler info from the table.
-          if (!push_save_handler(patch, OPC_FLASH_HD, FLASH_CLRC_HNDLR, 0x1FFFFFE & info2->erase_chip_fnptr)) return false;
-          if (!push_save_handler(patch, OPC_FLASH_HD, FLASH_CLRS_HNDLR, 0x1FFFFFE & info2->erase_sector_fnptr)) return false;
-          if (!push_save_handler(patch, OPC_FLASH_HD, FLASH_WRTS_HNDLR, 0x1FFFFFE & info2->program_sector_fnptr)) return false;
-          if (!push_save_handler(patch, OPC_FLASH_HD, FLASH_WRBT_HNDLR, 0x1FFFFFE & info2->program_byte_fnptr)) return false;
-          if (info2->device_id) {
-            if (isflash128k(info2->device_id))
-              patchb->flash128cnt++;
-            else
-              patchb->flash64cnt++;
+        case WAITCNT_SIG:
+          // Identify WAITCNT constants, validate them by finding LDR instructions
+          if (ldr_loads_word(rom, i)) {
+            // This constant seems to be used by an LDR rX, [PC + off], most likely
+            // a WAITCNT update. We just patch the constant even tho it's not great
+            if (!insert_patch(patch, patch->wcnt_ops, addr | (OPC_WR_BUF << 28),
+                              &patch->wcnt_ops)) return false;
           }
-        }
-        patchb->skip_until = addr + 40;
-        i += 9;    // Do not recognize the same table again as v1.
-      }
-      else if (remaining >= sizeof(*info1) && SEEMS_FLASHINFO(info1)) {
-        if (FLASHINFO_VALIDSIZE(info1) && valid_flashid(info1->device_id)) {
-          if (!push_save_handler(patch, OPC_FLASH_HD, FLASH_CLRC_HNDLR, 0x1FFFFFE & info1->erase_chip_fnptr)) return false;
-          if (!push_save_handler(patch, OPC_FLASH_HD, FLASH_CLRS_HNDLR, 0x1FFFFFE & info1->erase_sector_fnptr)) return false;
-          if (!push_save_handler(patch, OPC_FLASH_HD, FLASH_WRTS_HNDLR, 0x1FFFFFE & info1->program_sector_fnptr)) return false;
-          if (info1->device_id) {
-            if (isflash128k(info1->device_id))
-              patchb->flash128cnt++;
-            else
-              patchb->flash64cnt++;
+          break;
+
+        // Identify IRQ handle address, so we can find IRQ hook set.
+        case IRQHADDR_SIG:
+          if (ldr_loads_word(rom, i)) {
+            // This constant seems to be used by an LDR rX, [PC + off], most likely
+            // an IRQ handler write. We just patch the constant to point to the reserved area.
+            if (!insert_patch(patch, patch->wcnt_ops + patch->save_ops + patch->irqh_ops,
+                              addr | (OPC_WR_BUF << 28) | (1 << 25), &patch->irqh_ops)) return false;
           }
+          break;
+
+        // Matches signatures that guess flash and rtc types
+        case STR_SRAM_FVV11_SIG:
+          if (MATCH_STR(str_sram_v11_sig) || MATCH_STR(str_sram_fv_sig))
+            patchb->save_type_guess |= GUESS_SRAM;
+          break;
+        case STR_EEPROM_V_SIG:
+          if (MATCH_STR(str_eeprom_v_sig))
+            patchb->save_type_guess |= GUESS_EEPROM;
+          break;
+        case STR_FLASH_1M512V1_SIG:
+          if (MATCH_STR(str_flash_v1_sig))
+            patchb->save_type_guess |= GUESS_FLASH;
+          else if (MATCH_STR(str_flash_512_sig))
+            patchb->save_type_guess |= GUESS_FLASH64;
+          else if (MATCH_STR(str_flash_1m_sig))
+            patchb->save_type_guess |= GUESS_FLASH128;
+          break;
+        case STR_SIIRTC_V_SIG:
+          if (MATCH_STR(str_siirtc_v_sig))
+            patchb->rtc_guess = true;
+          break;
+
+        // EEPROM functions
+        case EEPROM_V1_READ_SIG:
+          if (MATCH_SIG(eeprom_v1_read_sig))
+            if (!push_save_handler(patch, OPC_EEPROM_HD, EEPROM_RD_HNDLR, addr)) return false;
+          break;
+        case EEPROM_V2_READ_SIG:
+          if (MATCH_SIG(eeprom_v2_read_sig))
+            if (!push_save_handler(patch, OPC_EEPROM_HD, EEPROM_RD_HNDLR, addr)) return false;
+          break;
+        case EEPROM_V1_WRITE_SIG:
+          if (MATCH_SIG(eeprom_v1_write_sig))
+            if (!push_save_handler(patch, OPC_EEPROM_HD, EEPROM_WR_HNDLR, addr)) return false;
+          break;
+        case EEPROM_V2_WRITE_SIG:
+          if (MATCH_SIG(eeprom_v2_write_sig))
+            if (!push_save_handler(patch, OPC_EEPROM_HD, EEPROM_WR_HNDLR, addr)) return false;
+          break;
+        case EEPROM_V3_WRITE_SIG:
+          if (MATCH_SIG(eeprom_v3_write_sig))
+            if (!push_save_handler(patch, OPC_EEPROM_HD, EEPROM_WR_HNDLR, addr)) return false;
+          break;
+        case EEPROM_V4_WRITE_SIG:
+          if (MATCH_SIG(eeprom_v4_write_sig))
+            if (!push_save_handler(patch, OPC_EEPROM_HD, EEPROM_WR_HNDLR, addr)) return false;
+          break;
+
+        // Flash functions
+        case FLASH_V1_READ_SIG:
+          if (MATCH_SIG(flash_v1_read_sig))
+            if (!push_save_handler(patch, OPC_FLASH_HD, FLASH_READ_HNDLR, addr)) return false;
+          break;
+        case FLASH_V2V3_READ_SIG:
+          if (MATCH_SIG(flash_v2_read_sig))
+            if (!push_save_handler(patch, OPC_FLASH_HD, FLASH_READ_HNDLR, addr)) return false;
+          if (MATCH_SIG(flash_v3_read_sig))
+            if (!push_save_handler(patch, OPC_FLASH_HD, FLASH_READ_HNDLR, addr)) return false;
+          break;
+        case FLASH_V1_IDENT_SIG:
+          if (MATCH_SIG(flash_v1_ident_sig))
+            if (!push_save_handler(patch, OPC_FLASH_HD, FLASH_IDEN_HNDLR, addr)) return false;
+          break;
+        case FLASH_V2_IDENT_SIG:
+          if (MATCH_SIG(flash_v2_ident_sig))
+            if (!push_save_handler(patch, OPC_FLASH_HD, FLASH_IDEN_HNDLR, addr)) return false;
+          break;
+        case FLASH_V1_VERIFY_SIG:
+          if (MATCH_SIG(flash_v1_verify_sig))
+            if (!push_save_handler(patch, OPC_FLASH_HD, FLASH_VERF_HNDLR, addr)) return false;
+          break;
+        case FLASH_V2V3_VERIFY_SIG:
+          if (MATCH_SIG(flash_v2_verify_sig))
+            if (!push_save_handler(patch, OPC_FLASH_HD, FLASH_VERF_HNDLR, addr)) return false;
+          if (MATCH_SIG(flash_v3_verify_sig))
+            if (!push_save_handler(patch, OPC_FLASH_HD, FLASH_VERF_HNDLR, addr)) return false;
+          break;
+
+        // RTC functions
+        case SIIRTC_PROBERESET_SIG:
+          if (MATCH_SIG(siirtc_probe_sig))
+            if (!push_rtc_handler(patch, RTC_PROBE_HNDLR, addr)) return false;
+          if (MATCH_SIG(siirtc_reset_sig))
+            if (!push_rtc_handler(patch, RTC_RESET_HNDLR, addr)) return false;
+          break;
+        case SIIRTC_GETSTATUS_SIG:
+          if (MATCH_SIG(siirtc_getstatus_sig))
+            if (!push_rtc_handler(patch, RTC_STSRD_HNDLR, addr)) return false;
+          break;
+        case SIIRTC_GETDATETIME_SIG:
+          if (MATCH_SIG(siirtc_getdatetime_sig))
+            if (!push_rtc_handler(patch, RTC_GETTD_HNDLR, addr)) return false;
+          break;
         }
-        patchb->skip_until = addr + 36;
-        i += 8;
+      }
+      else {
+        // Try to match FLASH setup info data structure (word aligned)
+        const t_flash_setup_info_v1 *info1 = (t_flash_setup_info_v1*)&rom[i];
+        const t_flash_setup_info_v2 *info2 = (t_flash_setup_info_v2*)&rom[i];
+        if (remaining >= sizeof(*info2) && isromaddr(info2->program_byte_fnptr) && seems_flashinfo(&info2->v1)) {
+          // Validate Device ID and check that sizes make sense.
+          if (flashinfo_validsize(&info2->v1) && valid_flashid(info2->v1.device_id)) {
+            // Extract handler info from the table.
+            if (!push_save_handler(patch, OPC_FLASH_HD, FLASH_CLRC_HNDLR, 0x1FFFFFE & info2->v1.erase_chip_fnptr)) return false;
+            if (!push_save_handler(patch, OPC_FLASH_HD, FLASH_CLRS_HNDLR, 0x1FFFFFE & info2->v1.erase_sector_fnptr)) return false;
+            if (!push_save_handler(patch, OPC_FLASH_HD, FLASH_WRTS_HNDLR, 0x1FFFFFE & info2->v1.program_sector_fnptr)) return false;
+            if (!push_save_handler(patch, OPC_FLASH_HD, FLASH_WRBT_HNDLR, 0x1FFFFFE & info2->program_byte_fnptr)) return false;
+            if (info2->v1.device_id) {
+              if (isflash128k(info2->v1.device_id))
+                patchb->flash128cnt++;
+              else
+                patchb->flash64cnt++;
+            }
+          }
+          patchb->skip_until = addr + sizeof(*info2);
+          off += sizeof(*info2) / 4 - 1;
+        }
+        else if (remaining >= sizeof(*info1) && seems_flashinfo(info1)) {
+          if (flashinfo_validsize(info1) && valid_flashid(info1->device_id)) {
+            if (!push_save_handler(patch, OPC_FLASH_HD, FLASH_CLRC_HNDLR, 0x1FFFFFE & info1->erase_chip_fnptr)) return false;
+            if (!push_save_handler(patch, OPC_FLASH_HD, FLASH_CLRS_HNDLR, 0x1FFFFFE & info1->erase_sector_fnptr)) return false;
+            if (!push_save_handler(patch, OPC_FLASH_HD, FLASH_WRTS_HNDLR, 0x1FFFFFE & info1->program_sector_fnptr)) return false;
+            if (info1->device_id) {
+              if (isflash128k(info1->device_id))
+                patchb->flash128cnt++;
+              else
+                patchb->flash64cnt++;
+            }
+          }
+          patchb->skip_until = addr + sizeof(*info1);
+          off += sizeof(*info1) / 4 - 1;
+        }
       }
     }
   }
 
   patchb->rom_offset += scan_end;
+  patchb->ldata = ldata;
+  patchb->ldatacnt = ldatacnt;
+
   return true;
 }
 
-bool patchengine_process_rom(const uint32_t *rom, unsigned size,
-                             t_patch_builder *builder, void(*progress)(unsigned)) {
-  return patchengine_process_window(rom, size, 0, size, builder, progress);
+bool patchengine_process_rom(const uint32_t *rom, unsigned romsize,
+                             t_patch_builder *patchb, void(*progresscb)(unsigned)) {
+  return patchengine_process_window(rom, romsize, 0, romsize, patchb, progresscb);
 }
 
 // Generates a patch buffer (for a file) so that it can be loaded later.
