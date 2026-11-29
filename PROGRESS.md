@@ -257,15 +257,15 @@ EZ-FLASH projects' `docs/` and historical release records.
 
 ## Staged items and future tactics
 
-- SuperFW: finish Build 827 integration, then the 19px SuperCard top bar/colors.
-  Recover RAM only with explicit ownership/lease rules; never move byte-parsed
-  settings into cartridge SDRAM or shrink settings/stack budgets.
+- SuperFW Build 911 includes the shared workspace and 19px top bar/Steel colors.
+  Recover further RAM only with explicit ownership/lease rules; never move
+  byte-parsed settings into cartridge SDRAM or shrink settings/stack budgets.
 - SuperFW parity still open: PCE icon/return polish, GG/SMS/plugin Exit paths,
   settings persistence/layout, NOR carousel edges, SD/Lite behavior.
 - Optional SuperFW card-bus mGBA harness improvements exist in review notes; they
   are a future testing extension, not a replacement for native mocks or physical
   qualification. Do not combine them with EZ drivers.
-- Atari 2600 work belongs in `a26.gba`; DSSMM keeps only provenance.
+- Atari 2600 plugin work belongs in `pogo.gba`; DSSMM keeps only provenance.
 - EZ-FLASH: pursue BLUE updater/FPGA verification and Original OMEGA hardware
   coverage when the owner can test. Keep save/transfer/reset protocols separate.
 - Release engineering: always verify `/releases/latest`, archive before pruning,

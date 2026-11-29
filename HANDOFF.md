@@ -219,7 +219,7 @@ portable and not required; do not rely on their absolute paths.
 - `docs/isolation.md` — layout, sparse views, merge policy, CI scope.
 - `docs/releases/` — canonical release notes index and publication evidence.
 - `docs/history/releases/` — archived bodies/asset metadata before prunes.
-- `superfw/docs/` — Build 822/827 validation, settings/ARM regression,
+- `superfw/docs/` — Build 822/911 validation, settings/ARM regression,
   background/performance, artwork and porting plans.
 - `ezfomegade/docs/`, `ezfomega/docs/`, `ezfblue/docs/` — per-card release,
   native-launch and validation records.
@@ -339,11 +339,11 @@ Earlier history is condensed in `PROGRESS.md` and fully archived in
 
 ## 8. Immediate next steps
 
-1. Record and sync 8.4.2 publication evidence and the Build 911 hardware-test
-   README, keeping the tagged source `0667532b` reproducible.
-2. Continue SuperFW parity work (settings layout/persistence, plugin exit,
+1. Continue SuperFW parity work (settings layout/persistence, plugin exit,
    NOR/artwork edges, SD/Lite behavior) in `superfw/`, using the native visual
    fixtures and physical owner observations where available.
-3. Keep the EZ-FLASH lanes correct with focused regression fixtures. Physical
+2. Keep the EZ-FLASH lanes correct with focused regression fixtures. Physical
    OMEGA/BLUE qualification and the affected Recent-artwork report remain open.
+3. Use `hardware-test/<lane>/<build>/README.md` for physical test instructions;
+   preserve the tagged Build 911 source `0667532b` for reproduction.
 4. Do not recreate withdrawn Build 640/Test 6 or resume Atari engine work here.

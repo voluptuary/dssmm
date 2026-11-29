@@ -84,8 +84,9 @@ confirmation. Hardware-specific features stay with the cards that support them.
 Prime has no hardware RTC or rumble, so themes switch manually.
 
 **Only SuperChis Prime v1.0 has owner hardware testing, on the earlier Build 822;
-Build 911, SD and Lite remain physically untested.** Full EZ-FLASH menu parity and plugin compatibility are still in
-progress. Read the release’s known issues, back up saves/current firmware and
+Build 911, SD and Lite remain physically untested.** Full EZ-FLASH menu parity
+and plugin compatibility are still in progress. Read the release’s known issues,
+back up saves/current firmware and
 follow [SuperFW’s installation and recovery guide](https://superfw.davidgf.net/docs/install/flash/).
 These files are for SuperCard-family hardware, not OMEGA-family cards.
 
