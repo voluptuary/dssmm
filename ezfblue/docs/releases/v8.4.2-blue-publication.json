@@ -1,0 +1,35 @@
+{
+  "recorded_utc": "2026-11-29T13:44:57.830218+00:00",
+  "release_url": "https://github.com/voluptuary/dssmm/releases/tag/v8.4.2-blue",
+  "release_id": 462378945,
+  "tag": "v8.4.2-blue",
+  "source_commit": "0667532be999f6d0f43a8e01380b679989d6b074",
+  "release_type": "normal",
+  "release_body_matches_canonical_notes": true,
+  "local_verify_all": {
+    "exit_code": 0,
+    "project_result": "PASS",
+    "source": "0667532b",
+    "log": "build/verify-ezfblue.log"
+  },
+  "hosted_isolated_kernels": {
+    "run_id": 46266218456,
+    "conclusion": "success",
+    "url": "https://github.com/voluptuary/dssmm/actions/runs/46266218456"
+  },
+  "downloaded_assets": [
+    {
+      "name": "ezbluekernel.bin",
+      "size": 2124252,
+      "sha256": "5cbe549c5ccfd9f09fc231cebed82d45d23a5048c6d075901552f8b0f7271597",
+      "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.4.2-blue/ezbluekernel.bin"
+    },
+    {
+      "name": "folder-art.zip",
+      "size": 320708,
+      "sha256": "8c6dffce82da8e4915f37a0d0b71d53cb88844ab23ab584d36b4f348a172079b",
+      "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.4.2-blue/folder-art.zip"
+    }
+  ],
+  "physical_qualification": "BLUE remains physically untested; the sealed image still needs updater verification."
+}

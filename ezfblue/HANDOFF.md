@@ -6,14 +6,9 @@ this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
-- Release: **8.4.1 Test 5** (`v8.4.1-blue-test5`, source `9bc24e04`; the
-  firmware reports 8.4.2), prerelease, hardware-untested.
-- Latest work: alias-free exFAT launch correction using optional aliases,
-  canonical paths and recorded directory entries. Five native mGBA launch cases
-  and sanitized path helpers pass.
-- Image policy: stock-size, firmware-free sealed image. FPGA updates require the
-  official BLUE kernel.
-- Hardware: untested.
+- Release: **8.4.2, normal release** (`v8.4.2-blue`, source `0667532b`); the tagged image passed local and hosted software gates.
+- All downloaded release assets matched staged bytes; publication evidence: `docs/releases/v8.4.2-blue-publication.json`.
+- Hardware: BLUE remains physically untested; the sealed image still needs updater verification.
 
 ## Next actions
 
