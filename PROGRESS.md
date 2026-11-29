@@ -33,8 +33,13 @@ is under `superfw/docs/history/journal-pre-compaction-2026-11-26/`.
   Build 928 at `4093e38`; only earlier Build 822 has owner Chis observations.
 - Local `git diff --check`, `make check-agent` and `make check-context` passed.
   No firmware source, build input or release artifact changed, so expensive
-  firmware suites were not rerun. Continuation: push `dssmm`, collect hosted
-  CI run IDs, then fast-forward sync and push the hardware lanes.
+  firmware suites were not rerun.
+- Hosted run `46291819132` failed the pointer preflight on all four lanes: the
+  checker accepted `superfw/build/` only because that ignored output directory
+  exists in this worktree. Added `superfw/build/` to the generated-path
+  allowlist so a fresh checkout behaves identically. Continuation: rerun hosted
+  CI on `dssmm`, record the result, then fast-forward sync and push hardware
+  lanes.
 
 ## 2026-11-29 — SuperFW 8.4.2 in-place correction
 

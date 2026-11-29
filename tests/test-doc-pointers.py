@@ -17,12 +17,12 @@ def fixture(root):
         'entrypoint_docs': ['AGENTS.md', 'docs/GUIDE.md'],
         'required_text': [{'file': 'docs/GUIDE.md', 'phrases': ['Build 928']}],
         'forbidden_text': [{'file': 'docs/GUIDE.md', 'phrases': ['old current claim']}],
-        'inline_path_allowlist': ['build/'],
+        'inline_path_allowlist': ['build/', 'generated-output/'],
     }
     (root / 'docs' / 'pointers.json').write_text(json.dumps(manifest))
     (root / 'AGENTS.md').write_text('# Test charter\n\nRead [guide](docs/GUIDE.md).\n')
     (root / 'docs' / 'GUIDE.md').write_text(
-        '# Guide\n\nCurrent build is Build 928. See `AGENTS.md` and `build/x.log`.\n')
+        '# Guide\n\nCurrent build is Build 928. See `AGENTS.md`, `build/x.log`\nand `generated-output/absent-in-fresh-checkout/`.\n')
 
 
 class DocPointers(unittest.TestCase):

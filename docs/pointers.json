@@ -83,6 +83,7 @@
     "mgba-util/image.h",
     ".release-assets/",
     "hardware-test/",
-    "build/"
+    "build/",
+    "superfw/build/"
   ]
 }

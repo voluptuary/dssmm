@@ -263,8 +263,12 @@ log.
   state remains four 8.4.2 normal releases at `0667532b`, with the SuperFW tag
   in place at corrected Build 928 source `4093e38`.
 - Docs/tooling only. Local `git diff --check`, `make check-agent` and
-  `make check-context` passed; no firmware suite was rerun. Next: push `dssmm`,
-  record hosted CI run IDs, then fast-forward sync and push hardware lanes.
+  `make check-context` passed; no firmware suite was rerun. Hosted run
+  `46291819132` then failed the pointer preflight on all four lanes because the
+  ignored generated directory `superfw/build/` exists locally but not in a fresh
+  checkout. It is now an explicit generated-path allowlist entry. Next: rerun
+  hosted CI on `dssmm`, record the result, then fast-forward sync and push the
+  hardware lanes.
 
 ### 2026-11-29 — SuperFW in-place correction
 
