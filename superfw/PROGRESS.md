@@ -8,9 +8,15 @@ commit/build, and the evidence file. Do not paste full logs or release bodies.
 
 ## Latest checkpoint
 
-Build 822 (`superfw-build822`, source `2f73b53b`) is the public release and current Chis hardware-test image. Build 827 (`db4e640`) is the newer local software checkpoint and is not published.
+8.4.2 Build 911, normal release (`v8.4.2-superfw`, source `0667532b`) is published. Full local and hosted checks passed; downloaded assets match. Only earlier Build 822 has owner Chis observations; Build 911, SD and Lite remain physically untested.
 
 ## Recent entries
+
+## 2026-11-29 — 8.4.2 Build 911, normal release publication
+
+- Tag/source: `v8.4.2-superfw` / `0667532be999f6d0f43a8e01380b679989d6b074`. `make verify-all` exited 0, this project reported PASS, and hosted run `46266218456` succeeded.
+- All downloaded assets matched local bytes. Evidence: `docs/releases/v8.4.2-superfw-publication.json`.
+- Only earlier Build 822 has owner Chis observations; Build 911, SD and Lite remain physically untested.
 
 ## 2026-11-26 — Build822 normal publication
 
