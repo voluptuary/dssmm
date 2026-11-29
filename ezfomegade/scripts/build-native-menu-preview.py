@@ -3,10 +3,14 @@
 from pathlib import Path
 import argparse,os,subprocess,struct,json,hashlib
 root=Path(__file__).resolve().parents[1]
-p=argparse.ArgumentParser();p.add_argument('--scene',type=int,default=0,choices=range(9));p.add_argument('--art-dir',type=Path);p.add_argument('--art-style',choices=('title','box'),default='title');a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--scene',type=int,default=0,choices=range(11));p.add_argument('--art-dir',type=Path);p.add_argument('--art-style',choices=('title','box'),default='title');p.add_argument('--folder-art-archive',type=Path);a=p.parse_args()
 preview=root/'build-preview';preview.mkdir(exist_ok=True)
 art='#define PREVIEW_EXTERNAL_ART '+str(int(bool(a.art_dir)))+'\n'
 art+='#define PREVIEW_ART_STYLE '+('LAUNCHER_THUMB_STYLE_BOX' if a.art_style=='box' else 'LAUNCHER_THUMB_STYLE_TITLE')+'\n'
+art+='#define PREVIEW_FOLDER_ART '+str(int(bool(a.folder_art_archive)))+'\n'
+art+='#define PREVIEW_FOLDER_IN_ROM 0\n'
+art+='#define PREVIEW_FOLDER_ROM_ADDR 0x08ff0258u\n'
+art+='#define PREVIEW_FOLDER_PIXEL_COUNT '+str((80 if a.art_style=='box' else 120)*80)+'\n'
 if a.art_dir:
  from PIL import Image
  values=[]
@@ -31,6 +35,17 @@ data+=b'\xff'*(0xff0000-len(data))
 names=('Moonlit Trail (USA).gba','Sunset Circuit (USA).gba','Skybound Courier (USA).gba','Starlight Cartographer (USA).nes','Mossy Clockwork (USA).gbc') if a.art_dir else ('First game (USA).gba','Native menu test ROM (USA).gba','Third game (USA).gba','Fourth game (USA).nes','Fifth game (USA).gbc')
 for name in names:
  data+=struct.pack('<100sI13sB2x',name.encode(),32768,b'FAKE.GBA',0)
+if a.folder_art_archive:
+ import zipfile
+ member=('SYSTEM/IMGS2/CUSTOM/R.bmp' if a.art_style=='box' else 'SYSTEM/IMGS/CUSTOM/R.bmp')
+ with zipfile.ZipFile(a.folder_art_archive) as archive:bmp=archive.read(member)
+ width=80 if a.art_style=='box' else 120
+ assert bmp[:2]==b'BM' and bmp[6:10]==b'DST1'
+ assert struct.unpack_from('<iiHHI',bmp,18)==(width,-80,1,16,0)
+ offset=struct.unpack_from('<I',bmp,10)[0]
+ pixels=struct.unpack_from('<'+str(width*80)+'H',bmp,offset)
+ assert len(data)==0xff0258
+ data+=struct.pack('<'+str(len(pixels))+'H',*(0x8000 if pixel==0 else pixel for pixel in pixels))
 rom.write_bytes(data)
-(root/'build/native-preview.json').write_text(json.dumps({'art_style':a.art_style,'external_sample_art':bool(a.art_dir),'scene':a.scene,'source_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),'source_dirty':bool(subprocess.check_output(['git','status','--porcelain','--','.'],cwd=root,text=True).strip()),'renderer':'actual project kernel translation unit; deterministic clock and filesystem seams','fixture':'ROM-backed read-only PSRAM directory, synthetic decoded artwork cache','limits':'visual tests only; no flash/save/SD protocol qualification','sha256':hashlib.sha256(data).hexdigest()},indent=2)+'\n')
+(root/'build/native-preview.json').write_text(json.dumps({'art_style':a.art_style,'external_sample_art':bool(a.art_dir),'folder_letter_art':bool(a.folder_art_archive),'scene':a.scene,'source_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),'source_dirty':bool(subprocess.check_output(['git','status','--porcelain','--','.'],cwd=root,text=True).strip()),'renderer':'actual project kernel translation unit; deterministic clock and filesystem seams','fixture':'ROM-backed read-only PSRAM directory, synthetic decoded artwork cache and folder navigation','limits':'visual tests only; folder navigation is simulated in fixture, no flash/save/SD protocol qualification','sha256':hashlib.sha256(data).hexdigest()},indent=2)+'\n')
 print(rom)
