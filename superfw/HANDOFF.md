@@ -10,11 +10,11 @@ first; this file replaces the pre-compaction chronological handoff.
 - All downloaded release assets matched staged bytes; publication evidence: `docs/releases/v8.4.2-superfw-publication.json`, build evidence: `docs/build-928-validation.json`.
 - Hardware: Only earlier Build 822 has owner Chis observations; corrected Build 928, SD and Lite remain physically untested.
 
-- Base: upstream SuperFW 0.23; DS Style 19px top bar with Steel color and Default/Dark order. Start clock corners now reach the 19px bar bottom and all seven accents persist. Native SD folder and multi-system artwork scenes are software fixtures only.
+- Base: upstream SuperFW 0.23; DS Style 19px top bar with Steel color and Default/Dark order. Start clock corners reach the 19px bar bottom, all seven accents persist, and the empty-Recent slot now uses the `GBA` missing-art placeholder. Native SD folder and multi-system artwork scenes are software fixtures only.
 
 ## Next actions
 
-1. Continue settings, artwork/NOR, plugin Exit and SD/Lite parity with native visual gates and within RAM/flash budgets. The interactive Start scene now exposes an empty-Recent artwork gap against DE; see `docs/UI-PARITY.md`.
+1. Continue settings, artwork/NOR, plugin Exit and SD/Lite parity with native visual gates and within RAM/flash budgets. Start's empty Recent slot now has the `GBA` placeholder; the remaining image/accent gap is in `docs/UI-PARITY.md`.
 2. Request exact physical card/build observations when the owner can test Build 928; do not infer them from mGBA.
 3. Keep Atari plugin development in `voluptuary/pogo.gba`, not this repository.
 
