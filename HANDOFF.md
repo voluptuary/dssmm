@@ -266,9 +266,12 @@ log.
   `make check-context` passed; no firmware suite was rerun. Hosted run
   `46291819132` failed the pointer preflight on all four lanes because the
   ignored generated directory `superfw/build/` exists locally but not in a fresh
-  checkout; it was added to the generated-path allowlist. Hosted run
-  `46292049648` then passed all four lanes at `8fb9813`. Next: fast-forward sync
-  and push `dssmm` into the hardware lanes.
+  checkout; it was added to the generated-path allowlist. Hosted runs
+  `46292049648` (`8fb9813`) and `46293117670` (`e72c9a2`) passed all four
+  isolated lanes. All hardware lanes were fast-forward synced and pushed to
+  `e72c9a2`; their runs `46294155433` (BLUE), `46294165105` (DE),
+  `46294174918` (OMEGA) and `46294185702` (SuperFW) passed. No firmware input
+  changed and no physical qualification is implied. Next: continue §8.
 
 ### 2026-11-29 — SuperFW in-place correction
 

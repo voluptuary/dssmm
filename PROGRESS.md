@@ -37,9 +37,12 @@ is under `superfw/docs/history/journal-pre-compaction-2026-11-26/`.
 - Hosted run `46291819132` failed the pointer preflight on all four lanes: the
   checker accepted `superfw/build/` only because that ignored output directory
   exists in this worktree. Added `superfw/build/` to the generated-path
-  allowlist so a fresh checkout behaves identically. Hosted run `46292049648`
-  passed all four isolated lanes at `8fb9813`. Continuation: fast-forward sync
-  and push `dssmm` into the hardware lanes.
+  allowlist so a fresh checkout behaves identically. Hosted runs `46292049648`
+  (`8fb9813`) and `46293117670` (`e72c9a2`) passed all four isolated lanes. All
+  hardware lanes were fast-forward synced and pushed to `e72c9a2`; hosted runs
+  `46294155433` (BLUE), `46294165105` (DE), `46294174918` (OMEGA) and
+  `46294185702` (SuperFW) passed. No firmware input or published artifact
+  changed. Next: continue the SuperFW parity and EZ-FLASH roadmap.
 
 ## 2026-11-29 — SuperFW 8.4.2 in-place correction
 
