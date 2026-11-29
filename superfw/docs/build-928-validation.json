@@ -1,0 +1,45 @@
+{
+  "date": "2026-11-29",
+  "scope": "SuperFW SD, Lite and Chis software validation for the in-place 8.4.2 asset replacement",
+  "source_commit": "4093e38bfaac4094f641215f06e591b2b0dc76f2",
+  "source_tree_sha256": "88e7f4dfe20d9a8716367ade45850dcbac404c992775e212f340b542b56ea8ed",
+  "dssmm_build": 928,
+  "changes": [
+    "Start clock selection corners now span the full 19px top bar, matching its bottom edge.",
+    "The selected Interface accent is persisted as SuperFW.accent so Dark and Steel survive reloads."
+  ],
+  "boards": [
+    {
+      "board": "sd",
+      "firmware_bytes": 497664,
+      "firmware_limit_bytes": 524288,
+      "firmware_headroom_bytes": 26624,
+      "firmware_sha256": "6682d01b7b6dff5e53b31a5af8f3c86a3af583f32d10e17cd6648df2bb9233bc"
+    },
+    {
+      "board": "lite",
+      "firmware_bytes": 497152,
+      "firmware_limit_bytes": 507904,
+      "firmware_headroom_bytes": 10752,
+      "firmware_sha256": "2b9676b27dbedd3ac63029b9169e80e345c70a66337ab3b73789b04433d17157"
+    },
+    {
+      "board": "chis",
+      "firmware_bytes": 1671680,
+      "firmware_limit_bytes": 2097152,
+      "firmware_headroom_bytes": 425472,
+      "firmware_sha256": "f9ecf71d8a185295af580f93afa883288ec34efaaa1e8c3e04514c35e85a620e"
+    }
+  ],
+  "checks": {
+    "make verify-superfw": "pass (exit 0; all three board builds, host, ARM replay and mGBA checks)",
+    "DSSMM_ARM_IGM=1 three-board build.sh": "pass (exact ELF/host/ARM halfword IGM replay on each board)",
+    "scripts/test-start-corners.sh": "pass (clock selector box is 62x19 and keeps four distinct corners)",
+    "scripts/test-native-menu-visuals-mgba.sh": "pass (scene 15 selector color uniform at y=0 and y=18)",
+    "scripts/test-settings-io.sh": "pass (all seven accents roundtrip through real FAT16/FAT32 save and reload)",
+    "hosted_isolated_kernels": "success, run 46274275362",
+    "git diff --check": "pass"
+  },
+  "publication": "docs/releases/v8.4.2-superfw-publication.json",
+  "qualification": "Software, build, ARM replay and emulator checks only; no new physical card observation"
+}

@@ -10,6 +10,20 @@ The full root logs before the 2026-11-26 restructure are archived verbatim in
 Earlier pre-shared-tree branch journals are under each project's
 `docs/history/pre-shared-tree/`.
 
+## 2026-11-29 — SuperFW 8.4.2 in-place correction
+
+- Integrated Build 928 fixes through `superfw` → `dssmm` and back-synced the
+  hardware lane. Start clock selection corners now match the 19px top bar bottom,
+  and Interface accent choices Dark/Steel persist after reload.
+- Local `make verify-superfw` at source `4093e38` and hosted isolated-kernel run
+  `46274275362` passed. The owner-authorized in-place replacement moved
+  `v8.4.2-superfw` to that source, replaced all four assets, appended two New
+  fixes bullets to the existing notes, and preserved DE as `/releases/latest`.
+- All downloaded assets matched local bytes. Evidence:
+  `superfw/docs/build-928-validation.json` and
+  `superfw/docs/releases/v8.4.2-superfw-publication.json`. No physical card
+  result is inferred; only earlier Build 822 has owner Chis observations.
+
 ## 2026-11-29 — Four normal 8.4.2 releases and native artwork previews
 
 - Integrated the card-specific preview fixture improvements and refreshed the

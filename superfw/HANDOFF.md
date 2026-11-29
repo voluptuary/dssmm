@@ -6,16 +6,16 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
-- Release: **8.4.2 Build 911, normal release** (`v8.4.2-superfw`, source `0667532b`); the tagged image passed local and hosted software gates.
-- All downloaded release assets matched staged bytes; publication evidence: `docs/releases/v8.4.2-superfw-publication.json`.
-- Hardware: Only earlier Build 822 has owner Chis observations; Build 911, SD and Lite remain physically untested.
+- Release: **8.4.2 Build 928, normal release** (`v8.4.2-superfw`, source `4093e38`); the owner-authorized in-place asset replacement passed local and hosted software gates.
+- All downloaded release assets matched staged bytes; publication evidence: `docs/releases/v8.4.2-superfw-publication.json`, build evidence: `docs/build-928-validation.json`.
+- Hardware: Only earlier Build 822 has owner Chis observations; corrected Build 928, SD and Lite remain physically untested.
 
-- Base: upstream SuperFW 0.23; DS Style 19px top bar with Steel color and Default/Dark order. Native SD folder and multi-system artwork scenes are software fixtures only.
+- Base: upstream SuperFW 0.23; DS Style 19px top bar with Steel color and Default/Dark order. Start clock corners now reach the 19px bar bottom and all seven accents persist. Native SD folder and multi-system artwork scenes are software fixtures only.
 
 ## Next actions
 
 1. Continue settings, artwork/NOR, plugin Exit and SD/Lite parity with native visual gates and within RAM/flash budgets. The interactive Start scene now exposes an empty-Recent artwork gap against DE; see `docs/UI-PARITY.md`.
-2. Request exact physical card/build observations when the owner can test Build 911; do not infer them from mGBA.
+2. Request exact physical card/build observations when the owner can test Build 928; do not infer them from mGBA.
 3. Keep Atari plugin development in `voluptuary/pogo.gba`, not this repository.
 
 ## Build and verify
@@ -35,9 +35,9 @@ Output is log-first: full transcripts are in repository-root
 
 ## Evidence
 
-- `docs/build-822-validation.json` — published checkpoint.
+- `docs/build-928-validation.json` — published checkpoint.
 - `docs/build-827-validation.json` — workspace/RAM checkpoint and limits.
-- `docs/releases/superfw-build822-publication.json` — publication record.
+- `docs/releases/v8.4.2-superfw-publication.json` — publication record; the original Build 911 record is preserved beside it.
 - `docs/BUILD-TRACKING.md`, `docs/UI-PARITY.md`, `docs/PLUGIN-COMPATIBILITY.md`.
 - `docs/topbar-color-2026-11-28.json` — 19px top bar and ordered Dark/Steel choices; full software verifier passed on the dirty precommit tree.
 - `docs/upstream-023-validation.json` — upstream 0.23 source integration at `62340db`, with clean all-board software verification and linked size limits. Current local hardware-test artifacts live under ignored root `hardware-test/superfw/` with a per-build `README.md`.

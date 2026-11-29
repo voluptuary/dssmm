@@ -8,19 +8,22 @@ commit/build, and the evidence file. Do not paste full logs or release bodies.
 
 ## Latest checkpoint
 
-8.4.2 Build 911, normal release (`v8.4.2-superfw`, source `0667532b`) is published. Full local and hosted checks passed; downloaded assets match. Only earlier Build 822 has owner Chis observations; Build 911, SD and Lite remain physically untested.
+8.4.2 Build 928, normal release (`v8.4.2-superfw`, source `4093e38`) is published in place with the clock-corner and accent-persistence fixes. Full local and hosted checks passed; downloaded assets match. Only earlier Build 822 has owner Chis observations; Build 928, SD and Lite remain physically untested.
 
 ## Recent entries
 
-## 2026-11-29 — Build 911 in-place corrections prepared
+## 2026-11-29 — Build 928 in-place corrections published
 
 - Start clock selection corners now use the full 19px top-bar height, and the
   selected Interface accent is written as `SuperFW.accent` so Dark and Steel
-  survive reloads. Focused settings/corner suites and `make verify-superfw`
-  passed on this working tree; hosted integration and in-place publication are
-  pending.
-- `docs/releases/v8.4.2-superfw.md` notes both user-visible fixes without changing
-  the release structure.
+  survive reloads. Focused settings/corner suites, `make verify-superfw` at
+  source `4093e38` and hosted run `46274275362` passed.
+- The owner-authorized in-place replacement moved `v8.4.2-superfw` to `4093e38`,
+  replaced all four assets, appended two New fixes bullets to the existing notes,
+  and kept DE `v8.4.2` as `/releases/latest`. All downloaded assets matched local
+  bytes. Evidence: `docs/build-928-validation.json` and
+  `docs/releases/v8.4.2-superfw-publication.json`; the original Build 911 record
+  is archived beside it.
 
 ## 2026-11-29 — Interactive Start parity fixture
 

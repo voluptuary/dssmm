@@ -35,9 +35,9 @@ Published state (re-verify on GitHub; see `docs/current-builds.md`):
 - Original OMEGA `v8.4.2-omega` — normal release, hardware-untested.
 - BLUE `v8.4.2-blue` — normal release, hardware-untested; sealed stock-size
   image, official FPGA update required.
-- SuperFW `v8.4.2-superfw` — Build 911 normal release, software-qualified.
+- SuperFW `v8.4.2-superfw` — Build 928 normal release, software-qualified.
 
-Build 822 remains the latest owner-observed Chis image. Build 911 has not had
+Build 822 remains the latest owner-observed Chis image. Corrected Build 928 has not had
 physical owner testing; SD and Lite remain physically untested.
 
 ## 2. Rebuild from zero
@@ -248,6 +248,16 @@ portable and not required; do not rely on their absolute paths.
 Newest first. Detailed entries are in `PROGRESS.md`; this is the short takeover
 log.
 
+### 2026-11-29 — SuperFW in-place correction
+
+- Owner-authorized replacement of `v8.4.2-superfw` assets with Build 928 from
+  source `4093e38`, fixing the 19px clock-corner alignment and accent persistence.
+  Local `make verify-superfw` and hosted run `46274275362` passed; all four
+  downloaded assets matched staged bytes. DE remains `/releases/latest`.
+- Evidence: `superfw/docs/build-928-validation.json` and
+  `superfw/docs/releases/v8.4.2-superfw-publication.json`. No physical result is
+  inferred; only earlier Build 822 has owner Chis observations.
+
 ### 2026-11-29 — 8.4.2 release checkpoint
 
 - Source `0667532be999f6d0f43a8e01380b679989d6b074` is tagged for all four
@@ -348,5 +358,6 @@ Earlier history is condensed in `PROGRESS.md` and fully archived in
 2. Keep the EZ-FLASH lanes correct with focused regression fixtures. Physical
    OMEGA/BLUE qualification and the affected Recent-artwork report remain open.
 3. Use `hardware-test/<lane>/<build>/README.md` for physical test instructions;
-   preserve the tagged Build 911 source `0667532b` for reproduction.
+   preserve the original Build 911 source `0667532b`; the current SuperFW tag
+   points to corrected Build 928 source `4093e38`.
 4. Do not recreate withdrawn Build 640/Test 6 or resume Atari engine work here.

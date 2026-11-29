@@ -167,11 +167,11 @@ Current published state (verify on GitHub before relying on it):
 | DE Rev. A/B | 8.4.2 | `v8.4.2` / `0667532b` | Stable, latest |
 | Original OMEGA | 8.4.2 | `v8.4.2-omega` / `0667532b` | Normal release, hardware-untested |
 | BLUE | 8.4.2 | `v8.4.2-blue` / `0667532b` | Normal release, hardware-untested |
-| SuperFW | 8.4.2 Build 911 | `v8.4.2-superfw` / `0667532b` | Normal release; software-qualified only |
+| SuperFW | 8.4.2 Build 928 | `v8.4.2-superfw` / `4093e38` | Normal release; software-qualified only |
 
-Build 822 remains the most recent owner-observed Chis image; Build 911 is a
-software-qualified release for all three SuperFW boards. SD and Lite have no
-physical qualification.
+Build 822 remains the most recent owner-observed Chis image; corrected Build 928 is a
+software-qualified release for all three SuperFW boards. The original Build 911 source
+`0667532b` remains in Git history. SD and Lite have no physical qualification.
 
 Release rules:
 

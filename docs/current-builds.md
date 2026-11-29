@@ -32,7 +32,7 @@ also passed at the tagged source in the integration worktree and hosted CI.
 | DE Rev.A/B | 8.4.2, source `0667532b` | Full local/hosted verification and downloaded asset match |
 | Original OMEGA | 8.4.2, source `0667532b` | Full local/hosted verification and downloaded asset match; hardware untested |
 | BLUE | 8.4.2, source `0667532b` | Sealed stock-size image, full local/hosted verification and downloaded asset match; hardware untested |
-| SuperFW SD/Lite/Chis | 8.4.2 Build 911, source `0667532b` | All three board builds, native/mGBA and hosted verification; only earlier Build 822 has owner Chis observations |
+| SuperFW SD/Lite/Chis | 8.4.2 Build 928, source `4093e38` | In-place corrected release with all three board builds, native/mGBA and hosted verification; only earlier Build 822 has owner Chis observations |
 
 To reproduce a checkpoint's exact build stamp, make a detached worktree at the
 full source commit recorded in its JSON report and run the matching project

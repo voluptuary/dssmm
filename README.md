@@ -68,7 +68,7 @@ for your model, and follow its release instructions.
 
 ## SuperCard and SuperChis
 
-**[Download SuperFW 8.4.2 (Build 911)](https://github.com/voluptuary/dssmm/releases/tag/v8.4.2-superfw)**
+**[Download SuperFW 8.4.2 (Build 928)](https://github.com/voluptuary/dssmm/releases/tag/v8.4.2-superfw)**
 for **SuperChis/SuperChis Prime**, **SuperCard SD** or **SuperCard Lite**. Choose
 the file for your exact card. The optional folder-art pack is included.
 
@@ -84,7 +84,7 @@ confirmation. Hardware-specific features stay with the cards that support them.
 Prime has no hardware RTC or rumble, so themes switch manually.
 
 **Only SuperChis Prime v1.0 has owner hardware testing, on the earlier Build 822;
-Build 911, SD and Lite remain physically untested.** Full EZ-FLASH menu parity
+Build 928, SD and Lite remain physically untested.** Full EZ-FLASH menu parity
 and plugin compatibility are still in progress. Read the release’s known issues,
 back up saves/current firmware and
 follow [SuperFW’s installation and recovery guide](https://superfw.davidgf.net/docs/install/flash/).
