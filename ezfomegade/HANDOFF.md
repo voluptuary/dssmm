@@ -6,12 +6,9 @@ this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
-- Release: **8.4.1** (`v8.4.1`, source `a948b936`), stable and GitHub latest.
-- Latest work: optional-alias and clipped alias-free SD-launch regression
-  software-reproduced and fixed. Full DE verifier passed (43 host scripts, five
-  native mGBA launch cases, production build, browser and memory checks).
-- Hardware: affected-card physical confirmation for the SD-launch fix is still
-  pending. Host/emulator evidence is not hardware validation.
+- Release: **8.4.2, stable/latest** (`v8.4.2`, source `0667532b`); the tagged image passed local and hosted software gates.
+- All downloaded release assets matched staged bytes; publication evidence: `docs/releases/v8.4.2-publication.json`.
+- Hardware: Affected-card Recent-artwork and SD-launch confirmation is pending.
 
 ## Next actions
 

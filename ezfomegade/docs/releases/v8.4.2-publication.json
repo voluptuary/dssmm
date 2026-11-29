@@ -1,0 +1,35 @@
+{
+  "recorded_utc": "2026-11-29T13:44:57.830218+00:00",
+  "release_url": "https://github.com/voluptuary/dssmm/releases/tag/v8.4.2",
+  "release_id": 462379146,
+  "tag": "v8.4.2",
+  "source_commit": "0667532be999f6d0f43a8e01380b679989d6b074",
+  "release_type": "normal",
+  "release_body_matches_canonical_notes": true,
+  "local_verify_all": {
+    "exit_code": 0,
+    "project_result": "PASS",
+    "source": "0667532b",
+    "log": "build/verify-ezfomegade.log"
+  },
+  "hosted_isolated_kernels": {
+    "run_id": 46266218456,
+    "conclusion": "success",
+    "url": "https://github.com/voluptuary/dssmm/actions/runs/46266218456"
+  },
+  "downloaded_assets": [
+    {
+      "name": "ezkernelnew.bin",
+      "size": 2030624,
+      "sha256": "6f1a827b8e1c29ba7fd76d0a473c4eb1bbf50cc547898d964b22f0f609ca5637",
+      "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.4.2/ezkernelnew.bin"
+    },
+    {
+      "name": "folder-art.zip",
+      "size": 320708,
+      "sha256": "8c6dffce82da8e4915f37a0d0b71d53cb88844ab23ab584d36b4f348a172079b",
+      "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.4.2/folder-art.zip"
+    }
+  ],
+  "physical_qualification": "Affected-card Recent-artwork and SD-launch confirmation is pending."
+}
