@@ -6,14 +6,9 @@ this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
-- Release: **8.4.1 Test 5** (`v8.4.1-omega-test5`, source `29bbb055`),
-  prerelease, hardware-untested.
-- Latest work: clipped alias-free SD-launch correction restored full-name
-  lookup with paired-dirent offset checks. Five native mGBA cases, sanitized
-  production-helper negatives and the full verifier passed; production image is
-  2,055,088 B with 19,368 B heap and 8,312 B static gap.
-- Hardware: untested. Native fixtures mock storage, save, transfer, patch and
-  reset; they are not physical qualification.
+- Release: **8.4.2, normal release** (`v8.4.2-omega`, source `0667532b`); the tagged image passed local and hosted software gates.
+- All downloaded release assets matched staged bytes; publication evidence: `docs/releases/v8.4.2-omega-publication.json`.
+- Hardware: Original OMEGA remains physically untested.
 
 ## Next actions
 
