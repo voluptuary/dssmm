@@ -8,9 +8,15 @@ commit/build, and the evidence file. Do not paste full logs or release bodies.
 
 ## Latest checkpoint
 
-Original OMEGA 8.4.1 Test 5 (`v8.4.1-omega-test5`, source `29bbb055`) is a prerelease; the clipped alias-free SD-launch correction shipped. Hardware remains untested.
+8.4.2, normal release (`v8.4.2-omega`, source `0667532b`) is published. Full local and hosted checks passed; downloaded assets match. Original OMEGA remains physically untested.
 
 ## Recent entries
+
+## 2026-11-29 — 8.4.2, normal release publication
+
+- Tag/source: `v8.4.2-omega` / `0667532be999f6d0f43a8e01380b679989d6b074`. `make verify-all` exited 0, this project reported PASS, and hosted run `46266218456` succeeded.
+- All downloaded assets matched local bytes. Evidence: `docs/releases/v8.4.2-omega-publication.json`.
+- Original OMEGA remains physically untested.
 
 ## 2026-11-24 — Clipped alias-free SD launch correction
 
