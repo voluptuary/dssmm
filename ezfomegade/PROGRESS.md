@@ -8,9 +8,15 @@ commit/build, and the evidence file. Do not paste full logs or release bodies.
 
 ## Latest checkpoint
 
-DE 8.4.1 (`v8.4.1`, source `a948b936`) is stable/latest; the optional-alias and clipped alias-free SD-launch regression is software-fixed and released. Affected-card physical confirmation is still pending.
+8.4.2, stable/latest (`v8.4.2`, source `0667532b`) is published. Full local and hosted checks passed; downloaded assets match. Affected-card Recent-artwork and SD-launch confirmation is pending.
 
 ## Recent entries
+
+## 2026-11-29 — 8.4.2, stable/latest publication
+
+- Tag/source: `v8.4.2` / `0667532be999f6d0f43a8e01380b679989d6b074`. `make verify-all` exited 0, this project reported PASS, and hosted run `46266218456` succeeded.
+- All downloaded assets matched local bytes. Evidence: `docs/releases/v8.4.2-publication.json`.
+- Affected-card Recent-artwork and SD-launch confirmation is pending.
 
 ## 2026-11-27 — Recent artwork path correction
 
