@@ -12,6 +12,16 @@ commit/build, and the evidence file. Do not paste full logs or release bodies.
 
 ## Recent entries
 
+## 2026-11-29 — Interactive Start parity fixture
+
+- The linked native Start preview scene 10 now accepts D-pad input under
+  `--showcase`, keeping launch actions disabled. A real mGBA Up input moved the
+  highlighted corner from SD Card `(25,92)` to Recent `(25,43)` in two captured
+  frames. Static scene behavior and the released Build 911 firmware are unchanged.
+- DE/SuperFW comparison identified a remaining empty-Recent image difference:
+  DE shows fallback art, while SuperFW leaves the art area blank. See
+  `docs/UI-PARITY.md` for reproduction and hardware limits.
+
 ## 2026-11-29 — 8.4.2 Build 911, normal release publication
 
 - Tag/source: `v8.4.2-superfw` / `0667532be999f6d0f43a8e01380b679989d6b074`. `make verify-all` exited 0, this project reported PASS, and hosted run `46266218456` succeeded.

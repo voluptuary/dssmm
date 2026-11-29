@@ -14,7 +14,7 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Next actions
 
-1. Continue settings, artwork/NOR, plugin Exit and SD/Lite parity with native visual gates and within RAM/flash budgets.
+1. Continue settings, artwork/NOR, plugin Exit and SD/Lite parity with native visual gates and within RAM/flash budgets. The interactive Start scene now exposes an empty-Recent artwork gap against DE; see `docs/UI-PARITY.md`.
 2. Request exact physical card/build observations when the owner can test Build 911; do not infer them from mGBA.
 3. Keep Atari plugin development in `voluptuary/pogo.gba`, not this repository.
 
