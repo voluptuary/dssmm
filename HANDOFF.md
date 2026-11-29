@@ -264,11 +264,11 @@ log.
   in place at corrected Build 928 source `4093e38`.
 - Docs/tooling only. Local `git diff --check`, `make check-agent` and
   `make check-context` passed; no firmware suite was rerun. Hosted run
-  `46291819132` then failed the pointer preflight on all four lanes because the
+  `46291819132` failed the pointer preflight on all four lanes because the
   ignored generated directory `superfw/build/` exists locally but not in a fresh
-  checkout. It is now an explicit generated-path allowlist entry. Next: rerun
-  hosted CI on `dssmm`, record the result, then fast-forward sync and push the
-  hardware lanes.
+  checkout; it was added to the generated-path allowlist. Hosted run
+  `46292049648` then passed all four lanes at `8fb9813`. Next: fast-forward sync
+  and push `dssmm` into the hardware lanes.
 
 ### 2026-11-29 — SuperFW in-place correction
 

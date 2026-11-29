@@ -37,9 +37,9 @@ is under `superfw/docs/history/journal-pre-compaction-2026-11-26/`.
 - Hosted run `46291819132` failed the pointer preflight on all four lanes: the
   checker accepted `superfw/build/` only because that ignored output directory
   exists in this worktree. Added `superfw/build/` to the generated-path
-  allowlist so a fresh checkout behaves identically. Continuation: rerun hosted
-  CI on `dssmm`, record the result, then fast-forward sync and push hardware
-  lanes.
+  allowlist so a fresh checkout behaves identically. Hosted run `46292049648`
+  passed all four isolated lanes at `8fb9813`. Continuation: fast-forward sync
+  and push `dssmm` into the hardware lanes.
 
 ## 2026-11-29 — SuperFW 8.4.2 in-place correction
 
