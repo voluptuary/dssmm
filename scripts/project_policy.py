@@ -16,9 +16,6 @@ SHARED_TOOLS = {'scripts/project.py', 'scripts/project_policy.py',
                 'scripts/prepare-folder-art.py', 'scripts/compare-menu-captures.py',
                 'scripts/record-menu-preview.py', 'scripts/assemble-menu-previews.py',
                 'scripts/audit-context-cost.py', 'scripts/verify-shared-sd-image.sh'}
-# Only inputs that can change every kernel's build/test result select all lanes.
-CI_BUILD_FILES = {'Makefile', 'projects.json', 'scripts/project.py'}
-CI_BUILD_PREFIXES = ('.devcontainer/',)
 
 
 def is_docs_path(name):
@@ -27,16 +24,16 @@ def is_docs_path(name):
 
 
 def select_ci_targets(changed_paths):
-  """Choose the kernels whose inputs changed; None means the scope is unknown."""
+  """Choose kernels from changed paths; shared non-doc edits select all lanes."""
   if changed_paths is None:
     return sorted(TARGETS)
   paths = [name for name in changed_paths if name]
   if not paths or all(is_docs_path(name) for name in paths):
     return []
-  if any(name in CI_BUILD_FILES or name.startswith(CI_BUILD_PREFIXES) for name in paths):
+  pairs = [(name.split('/', 1)[0], name) for name in paths]
+  if any(root not in TARGETS and not is_docs_path(name) for root, name in pairs):
     return sorted(TARGETS)
-  roots = {name.split('/', 1)[0] for name in paths}
-  return sorted(roots & TARGETS)
+  return sorted({root for root, _ in pairs} & TARGETS)
 
 
 def ci_targets_for_event(event, branch, base_branch, head_branch, changed_paths):
@@ -48,9 +45,12 @@ def ci_targets_for_event(event, branch, base_branch, head_branch, changed_paths)
   if branch in TARGETS and head_branch != 'dssmm':
     if changed_paths is None:
       return [branch]
+    targets = select_ci_targets(changed_paths)
+    if targets == sorted(TARGETS):
+      return targets
     if any(name.startswith(branch + '/') for name in changed_paths if name):
       return [branch]
-    return select_ci_targets(changed_paths)
+    return targets
   if base_branch in TARGETS and head_branch and head_branch != 'dssmm':
     return [base_branch]
   return select_ci_targets(changed_paths)

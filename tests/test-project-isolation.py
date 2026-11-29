@@ -74,19 +74,23 @@ class Isolation(unittest.TestCase):
             ['superfw/HANDOFF.md', 'superfw/src/menu.c']))
         self.assertEqual(['ezfblue', 'superfw'], policy['select_ci_targets'](
             ['superfw/src/menu.c', 'ezfblue/source/ezbluekernel.c']))
-        for path in ['Makefile', 'projects.json', 'scripts/project.py', '.devcontainer/Dockerfile']:
+        self.assertEqual(['superfw'], policy['select_ci_targets'](
+            ['superfw/src/menu.c', 'docs/pointers.json']))
+        for path in ['Makefile', 'projects.json', 'scripts/project.py',
+                     '.devcontainer/Dockerfile', '.github/workflows/kernel.yml',
+                     'tests/test-project-isolation.py']:
             self.assertEqual(all_targets, policy['select_ci_targets']([path]))
-        self.assertEqual([], policy['select_ci_targets'](
-            ['.github/workflows/kernel.yml', 'tests/test-project-isolation.py']))
+        self.assertEqual(all_targets, policy['select_ci_targets'](
+            ['README.md', 'scripts/project_policy.py']))
         self.assertEqual(all_targets, policy['select_ci_targets'](None))
         self.assertEqual(['ezfomega'], policy['ci_targets_for_event'](
             'push', 'ezfomega', '', '', ['ezfomega/source/file.c']))
-        self.assertEqual([], policy['ci_targets_for_event'](
+        self.assertEqual(['ezfomega'], policy['ci_targets_for_event'](
+            'push', 'ezfomega', '', '', ['ezfomega/source/file.c', 'docs/pointers.json']))
+        self.assertEqual(all_targets, policy['ci_targets_for_event'](
             'push', 'ezfomega', '', '', ['README.md', 'scripts/project_policy.py']))
         self.assertEqual(['ezfomega'], policy['ci_targets_for_event'](
             'push', 'ezfomega', '', '', None))
-        self.assertEqual(all_targets, policy['ci_targets_for_event'](
-            'push', 'ezfomega', '', '', ['Makefile']))
         self.assertEqual(['ezfblue'], policy['ci_targets_for_event'](
             'pull_request', 'ezfblue', 'ezfblue', 'feature/fix', ['ezfblue/source/file.c']))
         self.assertEqual(['superfw'], policy['ci_targets_for_event'](

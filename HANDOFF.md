@@ -256,16 +256,20 @@ log.
   job, selects kernel targets from changed paths/PR refs, and skips unchanged
   kernels. `scripts/project_policy.py --ci-targets` owns the selector and
   `tests/test-project-isolation.py` covers its path/event cases.
-- Universal build inputs (`Makefile`, `.devcontainer/`, `projects.json`,
-  `scripts/project.py`) select all four lanes; docs/CI-policy-only changes and
-  root-only syncs run shared checks without a firmware build. Manual dispatch
+- Owner clarification: a change confined to one project folder verifies only
+  that kernel. Any non-documentation change outside all project folders
+  (including CI, scripts, tests, `Makefile`, `.devcontainer/` and
+  `projects.json`) verifies all four because it can affect another kernel.
+  Docs-only changes run shared checks without a firmware build; manual dispatch
   and `make verify-all` remain explicit full sweeps. See
   `docs/AGENT-WORKFLOW.md` §2.1.
 - Local `git diff --check`, `tests/test-project-isolation.py`,
   `make check-agent` and `make check-context` passed. Hosted `46323870347` first
   exposed that an empty matrix marks the run failed; an explicit `no-kernel`
-  job fixed it and `46324074722` passed with `policy`/`select`/`no-kernel`
-  success and `kernel` skipped. No firmware input or release asset changed.
+  job fixed it and `46324074722`/`46324306792` passed with `kernel` skipped for
+  docs/CI-policy-only inputs under the earlier draft rule. The final shared
+  non-doc rule is validated by the run recorded below. No firmware input or
+  release asset changed.
 
 ### 2026-11-29 — Agent workflow and pointer lint
 

@@ -47,10 +47,10 @@ only.
   documentation-only changes.
 - Verify before claiming. Running or interrupted jobs are not passes. If a
   command was lost, rerun it; never convert a missing log into evidence.
-- Build and verify only kernels whose own directory changed. Hosted CI is
-  path-scoped; universal build inputs may select all lanes, while docs and
-  policy-only changes use the shared checks. `make verify-all` and manual CI
-  dispatch are explicit full sweeps.
+- Build and verify only kernels whose own directory changed. A
+  non-documentation change outside all project folders requires the full
+  four-kernel sweep; docs-only changes use the shared checks. `make verify-all`
+  and manual CI dispatch are explicit full sweeps.
 - Prefer the smallest correct change. Do not refactor unrelated code, reformat
   vendor files, or "fix" pre-existing warnings opportunistically.
 - Keep changes inside the owning project directory. Only universal
@@ -162,10 +162,12 @@ python3 tests/test-project-merges.py
 ```
 
 Hosted CI is path-scoped: a change under one project schedules only that
-project's verifier; docs/policy-only changes run the shared checks without a
-firmware build. `Makefile`, `.devcontainer/`, `projects.json`, `scripts/project.py`
-and manual dispatch are the explicit all-lane triggers. Agents follow the same
-rule locally; use `make verify-all` only for a deliberate full sweep.
+project's verifier. A non-documentation change outside all project folders
+(including CI, scripts, tests, `Makefile`, `.devcontainer/` and `projects.json`)
+schedules all four because it can affect another kernel. Docs-only changes run
+the shared checks without a firmware build; manual dispatch is an explicit
+full sweep. Agents follow the same rule locally; use `make verify-all` for any
+shared non-doc change or a deliberate release checkpoint.
 
 See `docs/AGENT-WORKFLOW.md` for the low-output commit/push/merge/sync path and
 the harness first-pass checklist that produces usable evidence on the first run.

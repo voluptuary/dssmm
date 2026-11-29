@@ -42,21 +42,23 @@ pass. Integrate through `dssmm`, then sync `dssmm` back to hardware lanes.
 ### 2.1 Path-scoped CI rule
 
 Hosted CI always runs the cheap shared policy job, then schedules kernel
-verifiers only for changed inputs:
+verifiers from changed inputs. The owner's rule is:
 
-- a path under one project selects that project alone, including a hardware PR
-  into `dssmm` and a push to a hardware lane; a root-only sync into a hardware
-  lane selects none;
-- documentation and CI/policy fixture changes select no kernel build;
-- `Makefile`, `.devcontainer/`, `projects.json` and `scripts/project.py` are
-  universal build inputs and select all four lanes;
+- a change confined to one project's folder selects that project alone,
+  including a hardware PR into `dssmm` and a push to that hardware lane;
+- a documentation-only change selects no kernel build; shared checks still run;
+- any non-documentation change outside all project folders selects all four
+  kernels, because it can affect another kernel. This includes CI, scripts,
+  tests, `Makefile`, `.devcontainer/` and `projects.json`, even on a hardware
+  root-only sync;
+- a mixed change takes the broadest selection above;
 - manual `workflow_dispatch` and `make verify-all` are explicit full sweeps.
 
 Use the same rule locally: `make verify-<lane>` for lane work, `make check-agent`
-for docs/policy work, and `make verify-all` only when a universal build input or
-a deliberate release checkpoint warrants it. This is a repository rule, not an
+for docs-only work, and `make verify-all` for any shared non-documentation
+change or deliberate release checkpoint. This is a repository rule, not an
 optional optimization: never rebuild an unchanged kernel to make a run look
-more complete.
+more complete, and never skip a full sweep when shared inputs changed.
 
 ## 3. Harness first-pass checklist
 

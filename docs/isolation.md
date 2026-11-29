@@ -50,12 +50,12 @@ SuperFW is the GPL-licensed upstream project pinned in superfw/docs/UPSTREAM.md;
 use `make superfw BOARD=sd|lite|chis` and `make verify-superfw`.
 Generated theme headers are checked in; when changing theme bitmaps, regenerate
 them using the owning project's Grit tools from that project directory.
-CI is path-scoped: hardware pushes with lane changes verify that lane's kernel,
-while root-only syncs and trunk/integration PRs verify only the changed kernels.
-Docs and policy-only changes run shared checks without a firmware build;
-universal build inputs select all four, and manual dispatch is an explicit full
-sweep. User-facing README files
-describe hardware and features, not the branch/build workflow.
+CI is path-scoped: a change confined to one project folder verifies that kernel
+alone. Any non-documentation change outside all project folders verifies all
+four kernels because it can affect another lane; docs-only changes run shared
+checks without a firmware build, and manual dispatch is an explicit full sweep.
+User-facing README files describe hardware and features, not the branch/build
+workflow.
 
 ## Merging
 
@@ -65,9 +65,9 @@ changes since the merge base, includes deletions and both sides of renames, and
 rejects hardware PRs that touch another project or root infrastructure. Feature
 PRs into a hardware lane have the same directory restriction; direct hardware
 pushes are checked for their unintegrated changes relative to origin/dssmm. dssmm PRs
-verify only kernels whose directories changed. Merge dssmm back into hardware
-branches to synchronize the integrated tree; those integration syncs are
-allowed. Use merge
+verify changed project directories, or all kernels when a shared non-doc path
+changed. Merge dssmm back into hardware branches to synchronize the integrated
+tree; those integration syncs are allowed. Use merge
 commits for these long-lived lane PRs rather than squash/rebase merging, so Git
 retains their shared ancestry for later merges. Keep hardware branches after PRs.
 
