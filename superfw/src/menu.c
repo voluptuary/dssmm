@@ -2712,7 +2712,7 @@ static void render_start_bar(volatile uint8_t *frame) {
   uint32_t seconds=launcher_clock_get();char text[12];
   format_menu_clock(text,sizeof(text),seconds);
   draw_rightj_text(text,frame,234,1);
-  if(launcher_selected==4)launcher_corners(frame,178,0,62,16);
+  if(launcher_selected==4)launcher_corners(frame,178,0,62,19);
 }
 
 static void render_dssmm_settings_header(volatile uint8_t *frame,const char *title) {

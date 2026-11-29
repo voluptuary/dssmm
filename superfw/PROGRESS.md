@@ -12,6 +12,16 @@ commit/build, and the evidence file. Do not paste full logs or release bodies.
 
 ## Recent entries
 
+## 2026-11-29 — Build 911 in-place corrections prepared
+
+- Start clock selection corners now use the full 19px top-bar height, and the
+  selected Interface accent is written as `SuperFW.accent` so Dark and Steel
+  survive reloads. Focused settings/corner suites and `make verify-superfw`
+  passed on this working tree; hosted integration and in-place publication are
+  pending.
+- `docs/releases/v8.4.2-superfw.md` notes both user-visible fixes without changing
+  the release structure.
+
 ## 2026-11-29 — Interactive Start parity fixture
 
 - The linked native Start preview scene 10 now accepts D-pad input under

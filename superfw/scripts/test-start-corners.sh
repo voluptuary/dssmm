@@ -19,13 +19,14 @@ static unsigned menu_topbar;
 '''+s[a:b]+'''
 static uint16_t image[19216];
 int main(void) {
- const unsigned boxes[][4]={{109,142,23,16},{176,0,64,16},{24,42,192,48},{111,143,19,14}};
+ const unsigned boxes[][4]={{109,142,23,16},{178,0,62,19},{24,42,192,48},{111,143,19,14}};
  for(menu_topbar=0;menu_topbar<2;++menu_topbar)
  for(unsigned box=0;box<4;++box) {
   for(unsigned i=0;i<19216;++i)image[i]=0xeeee;
   uint8_t *frame=(uint8_t *)&image[8];
   unsigned x=boxes[box][0],y=boxes[box][1],w=boxes[box][2],h=boxes[box][3];
   launcher_corners(frame,x,y,w,h);
+  if(box==1)assert(y+h==19); /* clock selector reaches the 19px bar bottom */
   assert(frame[y*240+x]==(y<16?255:19) && frame[y*240+x+w-1]==(y<16?255:19));
   assert(frame[(y+h-1)*240+x]==(y<16?255:19) && frame[(y+h-1)*240+x+w-1]==(y<16?255:19));
   assert(frame[(y+h/2)*240+x]==0xee && frame[(y+h/2)*240+x+w-1]==0xee);

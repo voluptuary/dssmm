@@ -215,14 +215,15 @@ static bool save_settings_mode(bool background) {
     used+=n;
   }
   char extra[1536];
+  /* The shared DE Colour name has no Dark/Steel mapping; keep the exact accent ID private. */
   int n=npf_snprintf(extra,sizeof(extra),
-    "SuperFW.carousel_wrap=%u\nSuperFW.topbar=%u\nSuperFW.ui_version=%u\nSuperFW.native_theme=%u\nSuperFW.font=%u\nSuperFW.artwork_off=%u\nSuperFW.clock_seconds=%lu\n"
+    "SuperFW.carousel_wrap=%u\nSuperFW.topbar=%u\nSuperFW.ui_version=%u\nSuperFW.native_theme=%u\nSuperFW.font=%u\nSuperFW.artwork_off=%u\nSuperFW.clock_seconds=%lu\nSuperFW.accent=%u\n"
     "SuperFW.recent_menu=%u\nSuperFW.anim_speed=%u\nSuperFW.hide_hidden=%u\n"
     "SuperFW.hotkey_opt=%u\nSuperFW.boot_to_bios=%u\nSuperFW.sram_backup_count=%u\nSuperFW.enable_cheats=%u\n"
     "SuperFW.enable_slowld=%u\nSuperFW.enable_fastewram=%u\nSuperFW.enable_norwrcheck=%u\n"
     "SuperFW.default_patcher=%u\nSuperFW.default_igmenu=%u\nSuperFW.default_rtcpatch=%u\nSuperFW.default_rtctick=%u\n"
     "SuperFW.default_loadgame=%u\nSuperFW.default_savegame=%u\nSuperFW.prefer_directsave=%u\nSuperFW.default_rtcts=%lu\n",
-    carousel_wrap,menu_topbar,UI_SETTINGS_VERSION,menu_theme<6?menu_theme:255,menu_font,!artwork_mode,(unsigned long)menu_clock_seed,recent_menu,anim_speed,hide_hidden,
+    carousel_wrap,menu_topbar,UI_SETTINGS_VERSION,menu_theme<6?menu_theme:255,menu_font,!artwork_mode,(unsigned long)menu_clock_seed,menu_accent,recent_menu,anim_speed,hide_hidden,
     hotkey_combo,boot_bios_splash,backup_sram_default,enable_cheats,use_slowld,use_fastew,use_verify_nor,
     (unsigned)patcher_default,ingamemenu_default,rtcpatch_default,rtcspeed_default,autoload_default,autosave_default,autosave_prefer_ds,(unsigned long)rtcvalue_default);
   if(n<0 || (unsigned)n>=sizeof(extra))return false;
