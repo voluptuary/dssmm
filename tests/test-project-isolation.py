@@ -65,6 +65,31 @@ class Isolation(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     policy['validate_pr'](other, target, [])
 
+    def test_ci_target_selection(self):
+        all_targets = sorted(policy['TARGETS'])
+        self.assertEqual([], policy['select_ci_targets']([]))
+        self.assertEqual([], policy['select_ci_targets'](
+            ['AGENTS.md', 'docs/pointers.json', 'superfw/docs/UI-PARITY.md']))
+        self.assertEqual(['superfw'], policy['select_ci_targets'](
+            ['superfw/HANDOFF.md', 'superfw/src/menu.c']))
+        self.assertEqual(['ezfblue', 'superfw'], policy['select_ci_targets'](
+            ['superfw/src/menu.c', 'ezfblue/source/ezbluekernel.c']))
+        for path in ['Makefile', 'projects.json', 'scripts/project.py', '.devcontainer/Dockerfile']:
+            self.assertEqual(all_targets, policy['select_ci_targets']([path]))
+        self.assertEqual([], policy['select_ci_targets'](
+            ['.github/workflows/kernel.yml', 'tests/test-project-isolation.py']))
+        self.assertEqual(all_targets, policy['select_ci_targets'](None))
+        self.assertEqual(['ezfomega'], policy['ci_targets_for_event'](
+            'push', 'ezfomega', '', '', ['ezfomega/source/file.c']))
+        self.assertEqual(['ezfblue'], policy['ci_targets_for_event'](
+            'pull_request', 'ezfblue', 'ezfblue', 'feature/fix', ['ezfblue/source/file.c']))
+        self.assertEqual(['superfw'], policy['ci_targets_for_event'](
+            'pull_request', 'dssmm', 'dssmm', 'superfw', ['superfw/src/menu.c']))
+        self.assertEqual([], policy['ci_targets_for_event'](
+            'push', 'superfw', 'superfw', '', ['superfw/HANDOFF.md']))
+        self.assertEqual(all_targets, policy['ci_targets_for_event'](
+            'workflow_dispatch', 'dssmm', '', '', []))
+
     def test_identical_layout_on_all_branches(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

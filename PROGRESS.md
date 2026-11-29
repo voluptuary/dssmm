@@ -11,6 +11,29 @@ Earlier pre-shared-tree branch journals for the three EZ-FLASH lanes are under
 their own `docs/history/pre-shared-tree/` directories; SuperFW's earlier journal
 is under `superfw/docs/history/journal-pre-compaction-2026-11-26/`.
 
+## 2026-11-29 — Path-scoped verification rule
+
+- Owner feedback identified that a one-lane SuperFW change should not rebuild
+  and validate all four kernels. CI now derives kernel targets from paths
+  changed since the push/PR base. A path under `superfw/` schedules only
+  SuperFW; a `dssmm` merge of that lane therefore runs one verifier, not four.
+- `.github/workflows/kernel.yml` separates an always-on `policy` job (shared
+  isolation, merge, pointer and policy fixtures) from `select` and `kernel`
+  jobs. `scripts/project_policy.py` gained `select_ci_targets`,
+  `ci_targets_for_event` and a `--ci-targets` output mode. Tests cover docs-only,
+  one-lane, multi-lane, universal-build-input, hardware PR and manual dispatch
+  cases.
+- Deliberate broad triggers remain: `Makefile`, `.devcontainer/`,
+  `projects.json`, `scripts/project.py`, manual `workflow_dispatch` and
+  `make verify-all`. CI/policy-only files and documentation do not schedule a
+  kernel build; shared checks still run. This is recorded as a repository rule
+  in `AGENTS.md`, `docs/AGENT-QUICKSTART.md`, `docs/AGENT-WORKFLOW.md` §2.1 and
+  `docs/isolation.md`.
+- Local `git diff --check`, `python3 tests/test-project-isolation.py`,
+  `make check-agent` and `make check-context` passed. Hosted first-run evidence
+  will be appended here; no firmware source, build input or release asset was
+  changed by this rule.
+
 ## 2026-11-29 — Agent workflow and documentation pointers
 
 - Added `scripts/agent-flow.py` with compact status, standard verification,

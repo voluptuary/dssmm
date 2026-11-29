@@ -39,6 +39,24 @@ results.
 push, wait for hosted CI to finish and record its run ID; a started run is not a
 pass. Integrate through `dssmm`, then sync `dssmm` back to hardware lanes.
 
+### 2.1 Path-scoped CI rule
+
+Hosted CI always runs the cheap shared policy job, then schedules kernel
+verifiers only for changed inputs:
+
+- a path under one project selects that project alone, including a hardware PR
+  into `dssmm` and a push to a hardware lane;
+- documentation and CI/policy fixture changes select no kernel build;
+- `Makefile`, `.devcontainer/`, `projects.json` and `scripts/project.py` are
+  universal build inputs and select all four lanes;
+- manual `workflow_dispatch` and `make verify-all` are explicit full sweeps.
+
+Use the same rule locally: `make verify-<lane>` for lane work, `make check-agent`
+for docs/policy work, and `make verify-all` only when a universal build input or
+a deliberate release checkpoint warrants it. This is a repository rule, not an
+optional optimization: never rebuild an unchanged kernel to make a run look
+more complete.
+
 ## 3. Harness first-pass checklist
 
 Most wasted effort comes from starting a harness with the wrong tree, tool,

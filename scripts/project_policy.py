@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the shared tracked tree, sparse working views and hardware PR scope."""
+"""Validate the shared tree, hardware PR scope and hosted CI target selection."""
 import argparse
 import json
 from pathlib import Path
@@ -16,6 +16,47 @@ SHARED_TOOLS = {'scripts/project.py', 'scripts/project_policy.py',
                 'scripts/prepare-folder-art.py', 'scripts/compare-menu-captures.py',
                 'scripts/record-menu-preview.py', 'scripts/assemble-menu-previews.py',
                 'scripts/audit-context-cost.py', 'scripts/verify-shared-sd-image.sh'}
+# Only inputs that can change every kernel's build/test result select all lanes.
+CI_BUILD_FILES = {'Makefile', 'projects.json', 'scripts/project.py'}
+CI_BUILD_PREFIXES = ('.devcontainer/',)
+
+
+def is_docs_path(name):
+  parts = Path(name).parts
+  return name.endswith('.md') or 'docs' in parts
+
+
+def select_ci_targets(changed_paths):
+  """Choose the kernels whose inputs changed; None means the scope is unknown."""
+  if changed_paths is None:
+    return sorted(TARGETS)
+  paths = [name for name in changed_paths if name]
+  if not paths or all(is_docs_path(name) for name in paths):
+    return []
+  if any(name in CI_BUILD_FILES or name.startswith(CI_BUILD_PREFIXES) for name in paths):
+    return sorted(TARGETS)
+  roots = {name.split('/', 1)[0] for name in paths}
+  return sorted(roots & TARGETS)
+
+
+def ci_targets_for_event(event, branch, base_branch, head_branch, changed_paths):
+  """Scope hosted checks by event and path without skipping a hardware lane."""
+  if event == 'workflow_dispatch':
+    return sorted(TARGETS)
+  if changed_paths is not None and all(is_docs_path(name) for name in changed_paths if name):
+    return []
+  if branch in TARGETS and head_branch != 'dssmm':
+    return [branch]
+  if base_branch in TARGETS and head_branch and head_branch != 'dssmm':
+    return [base_branch]
+  return select_ci_targets(changed_paths)
+
+
+def has_commit(root, ref):
+  if not ref:
+    return False
+  return subprocess.run(['git', '-C', str(root), 'cat-file', '-e', ref + '^{commit}'],
+                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
 
 
 def validate_pr(base, head, changed_paths=None):
@@ -111,8 +152,16 @@ def main():
     parser.add_argument('--base-ref', default='')
     parser.add_argument('--head-ref', default='')
     parser.add_argument('--integration-ref', default='')
+    parser.add_argument('--event', default='')
+    parser.add_argument('--ci-targets', action='store_true')
     args = parser.parse_args()
     branch = args.branch or subprocess.run(['git', 'symbolic-ref', '--quiet', '--short', 'HEAD'], capture_output=True, text=True).stdout.strip()
+    if args.ci_targets:
+      known_refs = has_commit(ROOT, args.base_ref) and has_commit(ROOT, args.head_ref)
+      changed = changed_since_base(ROOT, args.base_ref, args.head_ref) if known_refs else None
+      targets = ci_targets_for_event(args.event, branch, args.base_branch, args.head_branch, changed)
+      print(json.dumps({'target': targets}))
+      return
     changed = changed_since_base(ROOT, args.base_ref, args.head_ref) if args.base_ref and args.head_ref else None
     validate_pr(args.base_branch, args.head_branch, changed)
     if args.integration_ref and branch in TARGETS and not args.base_branch:

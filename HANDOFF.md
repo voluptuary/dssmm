@@ -249,6 +249,21 @@ portable and not required; do not rely on their absolute paths.
 Newest first. Detailed entries are in `PROGRESS.md`; this is the short takeover
 log.
 
+### 2026-11-29 — Path-scoped CI
+
+- Repository rule: build and verify only kernels whose own directory changed.
+  `.github/workflows/kernel.yml` now runs shared policy checks in an always-on
+  job, selects kernel targets from changed paths/PR refs, and skips unchanged
+  kernels. `scripts/project_policy.py --ci-targets` owns the selector and
+  `tests/test-project-isolation.py` covers its path/event cases.
+- Universal build inputs (`Makefile`, `.devcontainer/`, `projects.json`,
+  `scripts/project.py`) select all four lanes; docs/CI-policy-only changes run
+  shared checks without a firmware build. Manual dispatch and `make verify-all`
+  remain explicit full sweeps. See `docs/AGENT-WORKFLOW.md` §2.1.
+- Local `git diff --check`, `tests/test-project-isolation.py`,
+  `make check-agent` and `make check-context` passed. No firmware input changed;
+  hosted results are recorded below after the first scoped run.
+
 ### 2026-11-29 — Agent workflow and pointer lint
 
 - Added the low-output `scripts/agent-flow.py` path for status, verify, scoped

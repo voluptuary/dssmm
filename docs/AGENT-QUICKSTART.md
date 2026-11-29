@@ -42,7 +42,8 @@ For a single command that checks the branch, layout, pointer state and one
 verifier, use `python3 scripts/agent-flow.py verify <lane>`. For release-equivalent
 SuperFW coverage, add `--release`. The helper also standardizes commit, push,
 merge and sync; see [`docs/AGENT-WORKFLOW.md`](AGENT-WORKFLOW.md) before using
-those commands.
+those commands. Verify only the lane you changed: hosted CI is path-scoped and
+skips unchanged kernels; `verify-all` is an explicit full sweep.
 
 ```sh
 make                                  # help
@@ -52,7 +53,7 @@ make ezfomega   / make verify-ezfomega
 make ezfblue    / make verify-ezfblue
 make superfw BOARD=sd|lite|chis        # SuperFW boards: build sequentially
 make verify-superfw
-make build-all / make verify-all       # all projects present in this view
+make build-all / make verify-all       # explicit full sweep, not routine lane work
 make check-isolation
 make check-doc-pointers                # canonical doc pointers and current state
 make check-agent                       # pointer, layout and merge fixtures
