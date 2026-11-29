@@ -85,10 +85,12 @@ server-side enforcement still depends on repository branch protection settings.
 
 Before conversion, nonjournal project files on the hardware branches were
 verified equal to the combined versions. Exact prior branch root/project logs,
-instructions, manifests and variant CI records are preserved in each project's
-`docs/history/pre-shared-tree/`. The old registry is retained in root
-`docs/history/pre-shared-tree/projects.json`. A one-time ancestry bridge records
-those already-imported historical heads; it is not an ongoing merge policy.
+instructions, manifests and variant CI records are preserved under the three
+EZ-FLASH projects' `docs/history/pre-shared-tree/` directories. SuperFW's earlier
+journal is under `superfw/docs/history/journal-pre-compaction-2026-11-26/`. The
+old registry is retained in root `docs/history/pre-shared-tree/projects.json`. A
+one-time ancestry bridge records those already-imported historical heads; it is
+not an ongoing merge policy.
 Future merges use normal Git behavior, without ours/theirs merge drivers.
 
 The common live projects.json registry records kernel-input baselines rather
@@ -107,12 +109,14 @@ and reverse integration syncs, checks other project trees remain intact and
 rejects a cross-project rename. Actual-repository merge rehearsals are recorded
 separately from these small fixtures.
 
-Published releases/tags/assets stay unchanged by project-architecture work. DE
-8.4.0 remains stable/latest; Original OMEGA8.4.0 Test4 and BLUE8.4.1 Test4 are
-hardware-untested prereleases. The imported SuperFW source has passed CI builds
-and host tests but has no DSSMM release or physical hardware validation. Existing
-flash/SD atomicity, chip timing, parser and runtime-stack limits remain in private
-audit reports. Repository architecture does not add physical qualification.
+Published releases/tags/assets stay unchanged by project-architecture work. The
+current 8.4.2 normal releases are DE stable/latest, Original OMEGA and BLUE
+hardware-untested, and SuperFW Build 928 software-qualified in place. DE, OMEGA
+and BLUE share source `0667532b`; the current SuperFW tag points at corrected
+source `4093e38`. Only earlier SuperFW Build 822 has owner Chis observations.
+Existing flash/SD atomicity, chip timing, parser and runtime-stack limits remain
+in private audit reports. Repository architecture does not add physical
+qualification.
 
 SuperFW's imported upstream subtree retains its own GPL-3.0-or-later license,
 component notices, tools and tests. It is not shared with or built through the

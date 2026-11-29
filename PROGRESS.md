@@ -7,8 +7,34 @@ condensed root log; detailed per-project evidence lives in each project's
 
 The full root logs before the 2026-11-26 restructure are archived verbatim in
 [`docs/history/root-journals-2026-11-26/`](docs/history/root-journals-2026-11-26/).
-Earlier pre-shared-tree branch journals are under each project's
-`docs/history/pre-shared-tree/`.
+Earlier pre-shared-tree branch journals for the three EZ-FLASH lanes are under
+their own `docs/history/pre-shared-tree/` directories; SuperFW's earlier journal
+is under `superfw/docs/history/journal-pre-compaction-2026-11-26/`.
+
+## 2026-11-29 — Agent workflow and documentation pointers
+
+- Added `scripts/agent-flow.py` with compact status, standard verification,
+  scoped commit, fast-forward push, merge and sync commands. It refuses dirty
+  trees, wrong branches, off-target paths and behind-remote pushes; it never
+  replaces a verifier, runs hosted CI, publishes a release or claims hardware
+  behavior.
+- Added `docs/AGENT-WORKFLOW.md` with the first-pass harness checklist: full
+  clone, exact branch/commit, tool versions, smallest sufficient suite,
+  evidence fields, common blank-frame/build-number failures and the boundary
+  between emulator/ARM evidence and physical qualification.
+- Added `docs/pointers.json`, `scripts/check-doc-pointers.py` and focused tests.
+  The check validates canonical files/headings, all tracked Markdown links and
+  fragments, path-like pointers in agent entrypoints, required current-state
+  phrases and forbidden stale "current" claims. It is wired into `make
+  check-agent` and hosted kernel CI.
+- Refreshed stale current-state text in the quickstart, isolation/local/harness
+  docs, release index, root journals and all four project charters. The current
+  checkpoint remains DE/OMEGA/BLUE 8.4.2 at `0667532b` and SuperFW in-place
+  Build 928 at `4093e38`; only earlier Build 822 has owner Chis observations.
+- Local `git diff --check`, `make check-agent` and `make check-context` passed.
+  No firmware source, build input or release artifact changed, so expensive
+  firmware suites were not rerun. Continuation: push `dssmm`, collect hosted
+  CI run IDs, then fast-forward sync and push the hardware lanes.
 
 ## 2026-11-29 — SuperFW 8.4.2 in-place correction
 
@@ -81,8 +107,9 @@ Earlier pre-shared-tree branch journals are under each project's
 
 - Build 822 (source `2f73b53b`) passed full all-3 board, native ARM, host, mGBA
   and IGM checks plus source/integration CI; recorded in
-  `hardware-test/build822.json`. It is the owner's current Chis hardware-test
-  image. Owner reported on Chis: Boots, Atari games load and Exit works, PCE
+  `hardware-test/superfw/build822/build822.json`. It was the owner's current
+  Chis hardware-test image. Owner reported on Chis: Boots, Atari games load and
+  Exit works, PCE
   games load and (later) PCE Exit works; PCE icon remains generic. Exact plugin
   revision was not stated.
 - Main EWRAM was nearly full (Build 822: 256,648 of 257,024 bytes). Build 827
@@ -274,9 +301,11 @@ EZ-FLASH projects' `docs/` and historical release records.
 
 ## Staged items and future tactics
 
-- SuperFW Build 911 includes the shared workspace and 19px top bar/Steel colors.
-  Recover further RAM only with explicit ownership/lease rules; never move
-  byte-parsed settings into cartridge SDRAM or shrink settings/stack budgets.
+- SuperFW Build 928 (source `4093e38`) includes the shared workspace, 19px top
+  bar/Steel colors, corrected clock corners and persisted accents; Build 911 at
+  `0667532b` is the historical checkpoint. Recover further RAM only with
+  explicit ownership/lease rules; never move byte-parsed settings into cartridge
+  SDRAM or shrink settings/stack budgets.
 - SuperFW parity still open: PCE icon/return polish, GG/SMS/plugin Exit paths,
   settings persistence/layout, NOR carousel edges, SD/Lite behavior.
 - Optional SuperFW card-bus mGBA harness improvements exist in review notes; they

@@ -86,10 +86,11 @@ if it is installed outside `/usr/games/mgba`.
 
 #### Keeping the standard mGBA setup current
 
-Treat `.devcontainer/Dockerfile`, this section and the root `AGENTS.md` setup
-note as one change set whenever mGBA support changes. Record the tested mGBA
-version, package source, install dependencies, launch flags, harness changes,
-and actual pass/fail result here; add a dated checkpoint to root `HANDOFF.md`
+Treat `.devcontainer/Dockerfile`, this section and root `HANDOFF.md` §2
+("Rebuild from zero") as one change set whenever mGBA support changes. Record
+the tested mGBA version, package source, install dependencies, launch flags,
+harness changes, and actual pass/fail result here; add a dated checkpoint to root
+`HANDOFF.md`
 and `PROGRESS.md` so a later session can distinguish an installed tool from a
 validated test. If the Docker image or package changes, rebuild the devcontainer
 and record that result. Never store a BIOS in the image, repository, release, or
@@ -139,8 +140,10 @@ an existing container after Dockerfile changes. A fresh image build on the owner
 Read root `AGENTS.md` and the CURRENT entries in `HANDOFF.md` and `PROGRESS.md`.
 For target work also read that project's AGENTS/HANDOFF/PROGRESS. The current
 MiGoomba work and remaining checks are recorded in each project's
-`docs/plugins/MIGOOMBA.md`, `migoomba.json`, `migoomba-tests.json` and
-`migoomba-build.json`.
+`docs/plugins/` evidence set, for example `ezfomegade/docs/plugins/MIGOOMBA.md`,
+`ezfomegade/docs/plugins/migoomba.json`,
+`ezfomegade/docs/plugins/migoomba-tests.json` and
+`ezfomegade/docs/plugins/migoomba-build.json`.
 
 ```sh
 git status --short --branch
@@ -211,9 +214,10 @@ handling remain; back up saves. Old saved-state compatibility is not established
 
 Earlier successful evidence is in committed per-target JSON reports. Fresh local
 runs on 2026-11-12 completed the three OMEGA-family verifiers, save/conversion/legacy
-replays and focused Cppcheck. Per-target `migoomba-release-validation.json`
-records the results for 8.4.0. Rerun checks after relevant changes; interrupted
-commands never count as passes.
+replays and focused Cppcheck. Per-target
+`ezfomegade/docs/plugins/migoomba-release-validation.json` records the results for
+8.4.0. Rerun checks after relevant changes; interrupted commands never count as
+passes.
 
 Optional emulator/save tests need a separate pinned MiGoomba source checkout and
 its mGBA harness. Follow the project's MIGOOMBA.md, including zlib headers and
@@ -225,17 +229,19 @@ Generated `.elf`, `.gba`, `.bin` and `build*` outputs are ignored and must be
 rebuilt locally if unavailable. Do not recreate candidate folders or upload an
 extra source ZIP. Kernel source is modified intentionally, so the optional
 historical release-input baseline check may report differences; it is not a
-merge gate. Earlier DE8.3.2 / OMEGA Test3 / BLUE Test2 releases remain unchanged. The owner
-subsequently authorized 8.4.0: DE stable, OMEGA Test4 and BLUE Test3 prereleases;
-see current journals and release notes. Do not overwrite earlier releases.
+merge gate. Earlier releases remain unchanged. The current 8.4.2 normal releases
+are listed in `docs/current-builds.md`; DE is stable/latest, OMEGA and BLUE are
+hardware-untested, and SuperFW is software-qualified only. Do not overwrite
+earlier releases.
 
 ## 6. SuperFW (SuperCard GBA family)
 
 The `superfw/` directory contains the upstream SuperFW snapshot and its independent
 license/provenance. Read `superfw/AGENTS.md` and `superfw/docs/UPSTREAM.md`. The
 root dispatcher offers `make superfw BOARD=sd|lite|chis` and
-`make verify-superfw`; outputs live under `superfw/build/`. Its source has not
-been physically tested as part of this repository setup.
+`make verify-superfw`; outputs live under `superfw/build/`. Only earlier Build 822
+has owner Chis observations; corrected Build 928 and the SD/Lite variants remain
+physically untested.
 
 For exact timing-counter transcription with the existing preview harness, use
 `python3 superfw/scripts/read-preview-timing.py superfw/build/mgba/browser-preview-0.png`
@@ -258,7 +264,7 @@ power-cycle or SuperCard protocol tests.
 
 ## Native SuperFW settings regression fixture
 
-The tracked SuperFW fixture (`docs/NATIVE-SETTINGS-PREVIEW.md` within the project)
+The tracked SuperFW fixture (`superfw/docs/NATIVE-SETTINGS-PREVIEW.md`)
 executes the actual linked firmware menu/settings/FatFs in stock mGBA, replacing
 only physical SD sector operations with SRAM-backed virtual storage. It performs
 menu changes, save-on-exit and a second emulator process to verify boot reload;
@@ -280,8 +286,9 @@ Keep emulator correctness separate from physical SuperCard SD/NOR qualification.
 
 ## Native EZ-FLASH visual references (2026-11-21)
 
-Each EZ-FLASH project now has an opt-in `scripts/test-native-menu-preview-mgba.sh`
-and `scripts/build-native-menu-preview.py`. Run with the normal devkitARM
+Each EZ-FLASH project now has an opt-in
+`ezfomegade/scripts/test-native-menu-preview-mgba.sh` and
+`ezfomegade/scripts/build-native-menu-preview.py`. Run with the normal devkitARM
 variables from that project's worktree. The fixture includes that project's own
 kernel translation unit/assets and replaces only entry point, clock and filesystem
 reads. Nine separate boots capture Start, Settings, Interface, Games, Hardware,

@@ -23,9 +23,12 @@ On 2026-11-29, a new full clone from GitHub checked out `v8.4.2` at
 sequentially by `make superfw BOARD=lite` and `make superfw BOARD=chis`, passed
 without private files or prior build outputs. All six resulting kernel images
 (the BLUE image after sealing) matched the bytes downloaded from the four
-published 8.4.2 releases. The tag's complete history reports SuperFW Build 911.
-The clean clone was build verification; the full project and native/mGBA suites
-also passed at the tagged source in the integration worktree and hosted CI.
+published 8.4.2 releases. That earlier full-clone check reports SuperFW Build 911
+and remains historical reproduction evidence. The SuperFW tag was later moved in
+place, with owner authorization, to corrected source `4093e38` (Build 928); its
+assets were replaced and downloaded byte-for-byte. The clean clone was build
+verification; the full project and native/mGBA suites also passed at each source
+in the integration worktree and hosted CI.
 
 | Project | Validated checkpoint | Evidence |
 | --- | --- | --- |

@@ -10,6 +10,14 @@ This project has three upstream board variants: `sd` (default SuperCard SD), `li
 
 Preserve upstream copyright headers, `COPYING`, component notices and attribution. Most firmware source is GPL-3.0-or-later; individual components retain their own licenses. Do not move SuperFW code into another kernel directory or relabel its license. The upstream firmware is intended for SuperCard-family hardware; DSSMM's integration and this repository's builds still require independent validation. Do not claim physical hardware testing without recorded evidence.
 
+## Current published checkpoint
+
+`v8.4.2-superfw` is Build 928 from source `4093e38`; see
+`docs/build-928-validation.json` and `docs/releases/v8.4.2-superfw.md`. Only
+earlier Build 822 has owner Chis observations. Build 928 and the SD/Lite
+variants are software-qualified only. Older "current" blocks below are retained
+as history and must not override this checkpoint.
+
 ## Active Prime port continuation
 
 Owner authorized implementation, starting with easy presentation changes. Read docs/PORTING-PLAN.md. Prime omits Auto themes and absent hardware controls; manual Light/Dark remain. Preserve DSSCC pack compatibility as an implementation target. First code checkpoint adds palettes at IDs 6/7, retaining upstream IDs 0–5 and existing saved settings. New configurations on all three boards default to DSSMM Light. Run bash scripts/test-theme-settings.sh for parser/default regression checks; scripts/verify.sh includes it. Build board variants sequentially: upstream make clean and intermediate outputs are shared inside this project. Independent accents are now implemented through menu_theme_colors() and persisted as accent=0..4 (0 preserves native colors). Artwork lookup/preview is implemented for mirrored and CUSTOM name-matched files; continue expanding supported DSSCC fallbacks and coverage. All three boards default to Title artwork and UI settings exposes List/Title/Box; pre-Test-2 unversioned native defaults migrate while Test 2 versioned choices remain. The owner wants all three board variants kept in sync wherever hardware permits, with consistent DSSMM skinning across browser, settings, system/tools, game screens and in-game menus as a top goal. Continue screen by screen without changing SuperFW action/backend paths. New labels remain English for later localization. Do not claim completed DS-style parity or physical validation without evidence.
@@ -18,7 +26,7 @@ Artwork continuation: decoder src/artwork.c/.h and exact-read adapter artwork_fi
 
 Current artwork checkpoint: SD browser Start cycles List/title/box; save via UI settings. Read docs/ARTWORK-PREVIEW.md. artwork_file.c checks CUSTOM filename stems before mirrored filename stems; Title mode then reads GBA header game code at 0xAC and uses `/SYSTEM/IMGS/<first>/<second>/<CODE>.bmp`. Reads are exact FatFs reads. Dedicated halfword-aligned preview storage is in cartridge SDRAM state; never add a byte-write cache there. Decoder requires aligned output, and artwork_blit_frame handles Mode4 halfword composition. Scripts test adapter/decoder/compositor and settings. Hardware visuals/cache/gameplay remain unqualified; NOR/recent previews and unrelated artwork fallbacks remain unsupported. Earlier “not wired” entries are historical and superseded by this checkpoint.
 
-Published checkpoint: superfw-test1 is a prerelease at source8a22da16c2d755de8fc12db7c5482657e6813ecd, with chis/sd/lite .fw assets. Owner reports successful chain-loading and manual themes on one SuperChis Prime v1.0 (SuperFW 0.22); this is a boot/theme smoke test only. SD/Lite, gameplay, saves, artwork, NOR and installation remain untested. The menu is still mostly upstream SuperFW; DSSMM-style layout work remains. See docs/prime-test1-hardware-observation.json, docs/releases/superfw-test1-publication.json and docs/ARTWORK-SETUP.md. Preserve tag/assets. Native version0.22 and upstream bundled emulators remain; no MiGoomba in this port. Root README/downloads are end-user facing. Owner authorized correcting the release notes to reflect this evidence; preserve the archive of the prior body.
+Historical checkpoint: superfw-test1 was a prerelease at source8a22da16c2d755de8fc12db7c5482657e6813ecd, with chis/sd/lite .fw assets. Owner reports successful chain-loading and manual themes on one SuperChis Prime v1.0 (SuperFW 0.22); this is a boot/theme smoke test only. SD/Lite, gameplay, saves, artwork, NOR and installation remain untested. The menu is still mostly upstream SuperFW; DSSMM-style layout work remains. See docs/prime-test1-hardware-observation.json, docs/releases/superfw-test1-publication.json and docs/ARTWORK-SETUP.md. Preserve tag/assets. Native version0.22 and upstream bundled emulators remain; no MiGoomba in this port. Root README/downloads are end-user facing. Owner authorized correcting the release notes to reflect this evidence; preserve the archive of the prior body.
 
 
 Build identity: the Info page shows `SuperFW <version> (<8-digit upstream build hash>)`, then `DSSMM Build N`. `N` is `git rev-list --count HEAD` over full repository history; kernel CI fetches full history. Override with `DSSMM_BUILD_NUMBER=N` only for controlled reproducible builds. Preserve `VERSION_SLUG_WORD` in the firmware header as the upstream commit identifier; it is also displayed after the SuperFW version.
@@ -37,9 +45,9 @@ request. Run test-system-layout.sh plus all-board settings/launch checks.
 
 Before handoff, remove stale ignored compiler outputs and superseded local board/release builds after validation (`make -C superfw clean`, then remove `superfw/build/`). Preserve tracked upstream assets, journals, validation evidence, published tags and GitHub release assets. Never remove user-created untracked files; check `git status` first.
 
-## Current synchronized release
+## Historical synchronized release checkpoint
 
-`superfw-test4` is the current SuperFW prerelease for all three boards. SD, Lite and Chis share DSSMM Light/Title defaults, artwork controls, browser styling and SYSTEM paths; version-2 Test 2 preferences are preserved during migration. Chis NOR remains hardware-specific. Tag source, CI, local builds, asset hashes and no-Test-4-hardware-validation statement are in `docs/releases/superfw-test4-publication.json`. Only the newest prerelease page is retained per SuperFW, BLUE and Original OMEGA lane; superseded release bodies/assets are archived at the root and git tags remain. DE `v8.4.0` remains latest stable. Continue workspace cleanup and record physical checks per board.
+`superfw-test4` was the SuperFW prerelease for all three boards at that checkpoint. SD, Lite and Chis share DSSMM Light/Title defaults, artwork controls, browser styling and SYSTEM paths; version-2 Test 2 preferences are preserved during migration. Chis NOR remains hardware-specific. Tag source, CI, local builds, asset hashes and no-Test-4-hardware-validation statement are in `docs/releases/superfw-test4-publication.json`. Only the newest prerelease page is retained per SuperFW, BLUE and Original OMEGA lane; superseded release bodies/assets are archived at the root and git tags remain. DE `v8.4.2` is now latest stable. Continue workspace cleanup and record physical checks per board.
 
 
 ## Latest artwork/UI follow-up (2026-11-13)
@@ -178,10 +186,10 @@ with retained full .release-assets/folder-art.zip and brief extraction guidance.
 Continue normal four-section notes and per-lane prerelease retention. No physical
 SD/Lite qualification or complete DE parity is implied.
 
-Current public SuperFW prerelease is superfw-test5 (Build624/sourcea4cafcaf),
+Historical public SuperFW prerelease was superfw-test5 (Build624/sourcea4cafcaf),
 published with three images and full folder-art.zip after all3/local and all4
 integration CI; publication record is docs/releases/superfw-test5-publication.json.
-Older Test4 release removed after exact archive, tag retained. Keep624 frozen.
+Older Test4 release was removed after exact archive; its tag was retained. Keep624 frozen.
 Owner requests an adversarial correctness/performance/debt audit after this
 publication, including orphan cleanup and concise useful comments/organization,
 then continued autonomous porting and numbered hardware-test builds. Broader
@@ -193,8 +201,9 @@ capacity/per-game/source guards and all3 gates. Native metadata wipe removes
 existing games only after explicit firmware confirmation; no agent-side physical
 NOR testing. test-nor-launch.sh uses simulated flash. Settings read failures must
 not overwrite the original config. Real FatFs RAMdisk remount tests are not card
-power-cycle validation. Public Test5 stays624; local632 remains until clean gates
-validate its replacement. Continue owner624 UI/plugin/performance parity queue.
+power-cycle validation. At that checkpoint public Test5 was624 and local632
+remained until clean gates validated its replacement. Continue the historical
+owner624 UI/plugin/performance parity queue.
 
 Owner638 hardware follow-up supersedes previous sidecar migration: runtime must
 read/write settings ONLY at SYSTEM/SETTINGS.TXT; UI-SETTINGS/US-SETTINGS are ignored,
@@ -208,12 +217,13 @@ and artwork20..235. Continue unresolved plugin Exit/PCE/physical settings/parity
 Owner authorized Test6 release after the newest corrections pass all gates;638
 publication was not completed, so publish the next validated correction, not638.
 
-Current release is superfw-test6, Build640/source4a85efb8. Publication evidence:
+Historical release was superfw-test6, Build640/source4a85efb8. Publication evidence:
 docs/releases/superfw-test6-publication.json. All3/local/nativeIGM/all4 CI/download
-checks passed; no new physical qualification. Older Test5 page pruned after exact
-archive, tag retained. Chis640 in hardware-test is current; keep it frozen while
-porting continues. Physical settings/PCE/plugin Exit/NOR carousel/full parity remain
-open; do not repeat older current-release/current-build claims above.
+checks passed; no new physical qualification. Older Test5 page was pruned after
+exact archive; its tag was retained. Chis640 was the hardware-test candidate at
+that checkpoint; keep it frozen while porting continues. Physical
+settings/PCE/plugin Exit/NOR carousel/full parity remained open; the later
+Build 928 checkpoint above supersedes every older current-release claim.
 
 URGENT640 settings crash overrides older current-release/save-on-change claims:
 owner withdrew Test6. Read SETTINGS-ARM-REGRESSION.md and NATIVE-SETTINGS-PREVIEW.md.
@@ -227,16 +237,16 @@ Do not republish640/reuseTest6 tag. Next corrective milestone: full all3 gates,
 new hardware-test image, commit/push PR to dssmm and normal branchsync. No feedback
 pause. Physical card/SD timing remains outside mGBA qualification.
 
-## Current normal release: Build667
+## Historical normal release: Build667
 
 Owner authorized a normal release after Build664 feedback. `superfw-build667`
-(source a7259a83) is published for Chis/SD/Lite with the full folder-art archive.
+(source a7259a83) was published for Chis/SD/Lite with the full folder-art archive.
 Read docs/releases/superfw-build667-publication.json and BACKGROUND-SETTINGS.md.
 Only Chis has owner hardware tests; SD/Lite remain untested. Cooperative saves
 reuse existing storage; Chis main EWRAM has only200 bytes free. Preserve native
 16KiB stack/flash budgets and -fno-ipa-ra. Future feature work must recover space
 rather than expand limits. Keep native mGBA/ARM fixtures and rollback coverage.
-DEv8.4.0 remains latest; normal release does not imply complete DE parity.
+DEv8.4.2 is now latest; that normal release did not imply complete DE parity.
 
 ## Plugin-return reservation and native visual gates (2026-11-21)
 
@@ -280,7 +290,7 @@ prototype and generated homebrew before claiming support or adding a binary.
 
 ## Atari project migration (owner direction)
 
-Atari2600 plugin development has moved to https://github.com/voluptuary/a26.gba.
+Atari2600 plugin development has moved to https://github.com/voluptuary/pogo.gba.
 Do not resume the old Atari implementation/audit TODOs here or update the frozen
 local plugin as the latest version. Preserve historical source recipes/evidence;
 ordinary kernel Pogoshell compatibility and kernel harness work remain in scope.

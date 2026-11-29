@@ -104,8 +104,9 @@ Work through these in order; none require deleting the repository:
    ```sh
    docker pull devkitpro/devkitarm:20260610
    ```
-6. If feature downloads fail, rebuild while online; `devcontainer-lock.json` is
-   tracked and pins the feature versions. Do not hand-edit it.
+6. If feature downloads fail, rebuild while online;
+   `.devcontainer/devcontainer-lock.json` is tracked and pins the feature
+   versions. Do not hand-edit it.
 7. Last resort: native Ubuntu toolchain (no container). Install the devkitPro
    GBA toolchain and host dependencies, then set the environment:
    ```sh
@@ -219,8 +220,8 @@ portable and not required; do not rely on their absolute paths.
 - `docs/isolation.md` — layout, sparse views, merge policy, CI scope.
 - `docs/releases/` — canonical release notes index and publication evidence.
 - `docs/history/releases/` — archived bodies/asset metadata before prunes.
-- `superfw/docs/` — Build 822/911 validation, settings/ARM regression,
-  background/performance, artwork and porting plans.
+- `superfw/docs/` — Build 822/928 validation (historical 911 retained),
+  settings/ARM regression, background/performance, artwork and porting plans.
 - `ezfomegade/docs/`, `ezfomega/docs/`, `ezfblue/docs/` — per-card release,
   native-launch and validation records.
 - `projects.json` — live registry and release-input baselines.
@@ -247,6 +248,23 @@ portable and not required; do not rely on their absolute paths.
 
 Newest first. Detailed entries are in `PROGRESS.md`; this is the short takeover
 log.
+
+### 2026-11-29 — Agent workflow and pointer lint
+
+- Added the low-output `scripts/agent-flow.py` path for status, verify, scoped
+  commit, push, merge and sync, plus `docs/AGENT-WORKFLOW.md` with the harness
+  first-pass checklist and evidence boundary. See
+  `docs/AGENT-QUICKSTART.md` §3.
+- Added `docs/pointers.json` and `scripts/check-doc-pointers.py`; CI and
+  `make check-agent` now fail broken links/anchors, missing entrypoint pointers,
+  stale current-state phrases and forbidden old "current" claims.
+- Fixed stale current-state pointers across the quickstart, release index,
+  isolation/local/harness docs, root journals and project charters. Current
+  state remains four 8.4.2 normal releases at `0667532b`, with the SuperFW tag
+  in place at corrected Build 928 source `4093e38`.
+- Docs/tooling only. Local `git diff --check`, `make check-agent` and
+  `make check-context` passed; no firmware suite was rerun. Next: push `dssmm`,
+  record hosted CI run IDs, then fast-forward sync and push hardware lanes.
 
 ### 2026-11-29 — SuperFW in-place correction
 
@@ -307,8 +325,8 @@ log.
   Focused host/FAT16/FAT32/ARM/linked/native checks pass; the first full verifier
   stopped on a fixed 5 s fixture marker, which was replaced with bounded polling.
   Evidence: `superfw/docs/build-827-validation.json`.
-- Build 822 (`2f73b53b`) is the current public and Chis hardware-test image:
-  `hardware-test/superfw/superfw-chis-build822.fw` / `hardware-test/superfw/build822.json`.
+- Build 822 (`2f73b53b`) was the public and Chis hardware-test image at that
+  checkpoint: `hardware-test/superfw/build822/` (local, ignored).
   Owner observations on Chis: boots; Atari games load and Exit works; PCE games
   load and PCE Exit now works. The build adds HuCard, NGP/NGPC and Atari icons;
   the owner had reported the PCE icon as generic on Build 769, but icon

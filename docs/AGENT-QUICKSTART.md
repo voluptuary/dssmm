@@ -2,9 +2,9 @@
 
 This is the compact entry point for agent work in DSSMM. Read `AGENTS.md` for
 the charter, then this file. The root `HANDOFF.md`/`PROGRESS.md` and each
-project's `HANDOFF.md`/`PROGRESS.md` are **large append-only journals** (the
-three EZ-FLASH lanes are roughly 500 KB each and about 90% shared). Never read
-them whole; grep their headings and read only the newest entries.
+project's `HANDOFF.md`/`PROGRESS.md` are **append-only journals**. Never read
+them whole; grep their headings and read only the newest entries. Run
+`make check-context` for current sizes before planning a long read.
 
 ## 1. Read order
 
@@ -38,6 +38,12 @@ on its matching branch, then integrate through `dssmm`.
 
 ## 3. Build and verify
 
+For a single command that checks the branch, layout, pointer state and one
+verifier, use `python3 scripts/agent-flow.py verify <lane>`. For release-equivalent
+SuperFW coverage, add `--release`. The helper also standardizes commit, push,
+merge and sync; see [`docs/AGENT-WORKFLOW.md`](AGENT-WORKFLOW.md) before using
+those commands.
+
 ```sh
 make                                  # help
 make ezfomegade                       # build one project
@@ -48,6 +54,8 @@ make superfw BOARD=sd|lite|chis        # SuperFW boards: build sequentially
 make verify-superfw
 make build-all / make verify-all       # all projects present in this view
 make check-isolation
+make check-doc-pointers                # canonical doc pointers and current state
+make check-agent                       # pointer, layout and merge fixtures
 make check-context                     # documentation context-cost report
 python3 tests/test-project-isolation.py
 python3 tests/test-project-merges.py
@@ -85,13 +93,15 @@ Verify on GitHub before relying on release state.
 
 | Lane | Checkpoint | Evidence |
 | --- | --- | --- |
-| DE Rev. A/B | 8.4.1, source `a948b936` | `ezfomegade/docs/` release/native-launch records |
-| Original OMEGA | 8.4.1 Test 5, source `29bbb055` | `ezfomega/docs/`; hardware untested |
-| BLUE | 8.4.1 Test 5, source `9bc24e04` (reports 8.4.2) | `ezfblue/docs/`; hardware untested |
-| SuperFW | Build 822 public, source `2f73b53b` | `superfw/docs/build-822-validation.json`; Build 827 is local/unpublished |
+| DE Rev. A/B | `v8.4.2`, source `0667532b` | Stable/latest; `ezfomegade/docs/` release records |
+| Original OMEGA | `v8.4.2-omega`, source `0667532b` | `ezfomega/docs/`; hardware untested |
+| BLUE | `v8.4.2-blue`, source `0667532b` | `ezfblue/docs/`; hardware untested |
+| SuperFW | `v8.4.2-superfw`, Build 928, source `4093e38` | `superfw/docs/build-928-validation.json`; only earlier Build 822 has owner Chis observations |
 
 - `docs/current-builds.md` — validated checkpoints and reproduction notes.
+- `docs/AGENT-WORKFLOW.md` — fast build/commit/push/merge path and harness first-pass checklist.
 - `docs/local-development.md` — container, mGBA/Xvfb, capture tools.
+- `docs/HARNESS.md` and `docs/shared-sd-harness.md` — harness architecture and the six-profile shared-image runner.
 - `docs/isolation.md` — layout, sparse views, merge policy.
 - `docs/releases/` and `docs/history/releases/` — canonical notes and archives.
 - `HANDOFF.md` §7–§8 — recent milestones and next actions.
@@ -109,17 +119,11 @@ Verify on GitHub before relying on release state.
 
 ## 7. Context budget
 
-Approximate cost of the mandatory reading set (chars ÷ 4):
-
-| Set | Bytes | ~Tokens |
-| --- | ---: | ---: |
-| Root `AGENTS`+`HANDOFF`+`PROGRESS` | 42,725 | ~10.7k |
-| `ezfomegade` trio | 1,301,707 | ~325k |
-| `ezfomega` trio | 1,337,736 | ~334k |
-| `ezfblue` trio | 1,308,960 | ~327k |
-| `superfw` trio | 357,331 | ~89k |
-
-`make check-context` recomputes these numbers and warns when they grow.
+Do not cache byte counts in your head or in agent notes. Run
+`make check-context` for the current `AGENTS.md`/`HANDOFF.md`/`PROGRESS.md`
+cost per set; `python3 scripts/audit-context-cost.py --check` fails when a set
+exceeds its budget. Archived history is search-excluded and is not part of the
+mandatory reading set.
 
 ## 8. Environment gotchas
 

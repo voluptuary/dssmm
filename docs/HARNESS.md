@@ -12,7 +12,8 @@ the same pristine SD image before each card profile and records separate
 results. The Lua implementation described below is a proposal from the
 original investigation, not a feature found in that source. DSSMM's
 `scripts/verify-shared-sd-image.sh` adapts the shared-image workflow using
-the upstream runner executables. See `docs/shared-sd-harness.md`.
+the upstream runner executables. See `docs/shared-sd-harness.md` and the
+first-pass setup checklist in `docs/AGENT-WORKFLOW.md`.
 
 ---
 
@@ -29,7 +30,7 @@ Per project instructions, **this document is strictly advisory**. The ultimate a
 | Dimension | DSSMM Current Approach | `voluptuary/pogo.gba` Advanced Pattern |
 | --- | --- | --- |
 | **Execution Validation** | Host C unit tests, FatFs RAM-disk shims, and static linker layout guards. | Cycle-conscious simulation environment with direct integration into emulator loops. |
-| **mGBA Automation** | SDL headless headless preview runners (`test-browser-preview-mgba.sh`) driven by shell/Xvfb and `xdotool` screen captures. | Event-driven Lua scripting inside mGBA for instant breakpoint detection and memory inspection. |
+| **mGBA Automation** | SDL headless preview runners (`superfw/scripts/test-browser-preview-mgba.sh`) driven by shell/Xvfb and `xdotool` screen captures. | Event-driven Lua scripting inside mGBA for instant breakpoint detection and memory inspection. |
 | **State Inspection** | Post-execution framebuffer hashes and log file parsing. | Programmatic in-memory assertions (checking active file handles, stack pointers, and register states during execution). |
 | **Fault & Bus Simulation** | Static error return codes in host shims. | Dynamic fault injection mimicking card-bus timing constraints and transfer anomalies. |
 

@@ -60,7 +60,12 @@ only.
   state or source archive to the repository or releases.
 - Do not invent features, versions, hardware results or release dates.
 - Record the actual test/result and exact continuation point at each checkpoint.
-- Commit and push only within the correct branch; verify the remote state.
+- Keep documentation pointers live: when a path, canonical heading or current-state
+  pointer moves, update every reference and `docs/pointers.json` in the same
+  change; run `make check-doc-pointers`.
+- Commit and push only within the correct branch; verify the remote state. Use
+  `scripts/agent-flow.py` for the standardized low-output path; it refuses dirty
+  trees, wrong branches, off-target paths and behind-remote pushes.
 
 Definition of done for an implementation change: the owning project builds, its
 documented verifier passes, new behavior has focused tests, no other project is
@@ -94,8 +99,9 @@ settings are local to the worktree. Never hand-delete tracked directories.
 Root `AGENTS.md`/`HANDOFF.md`/`PROGRESS.md` cover shared architecture and
 integration milestones only. Routine single-project work updates that project's
 journals, not the root logs, to avoid cross-branch conflicts. Preserve every
-historical log; pre-conversion branch records live under each project's
-`docs/history/pre-shared-tree/`.
+historical log; the three EZ-FLASH projects' pre-conversion branch records live
+under their own `docs/history/pre-shared-tree/` directories. SuperFW's
+pre-compaction journal is under `superfw/docs/history/journal-pre-compaction-2026-11-26/`.
 
 SuperFW is the independent GPL source derived from upstream commit
 `dabbf4909f85e556f7a12972cc8a7b94fc54ac51`; its provenance/license is documented
@@ -134,6 +140,8 @@ Refresh root baselines on `dssmm` only at validated release checkpoints.
 Use the universal devcontainer; see `HANDOFF.md` for setup and recovery.
 
 ```sh
+python3 scripts/agent-flow.py status
+python3 scripts/agent-flow.py verify superfw [--release]  # standard checks + one verifier
 make                       # help
 make ezfomegade            # build one project
 make verify-ezfomegade     # build + project verifier
@@ -144,9 +152,13 @@ make verify-superfw
 make build-all             # all projects materialized in this view
 make verify-all
 make check-isolation
+make check-doc-pointers
 python3 tests/test-project-isolation.py
 python3 tests/test-project-merges.py
 ```
+
+See `docs/AGENT-WORKFLOW.md` for the low-output commit/push/merge/sync path and
+the harness first-pass checklist that produces usable evidence on the first run.
 
 SuperFW's three board variants share build intermediates: build them
 sequentially, never in parallel. Generated `.elf`, `.gba`, `.bin` and `build*`
@@ -191,7 +203,7 @@ Release rules:
 - Use automatic GitHub source archives; never upload another source ZIP or
   recreate candidate folders.
 - Every kernel release must include the local `.release-assets/folder-art.zip`.
-  Run `python3 scripts/prepare-folder-art.py /workspaces/dssmm/.release-assets/folder-art.zip --check`
+  Run `python3 scripts/prepare-folder-art.py .release-assets/folder-art.zip --check`
   before upload, verify the downloaded asset, and preserve owner-added system
   icons. If the archive is missing, recover the exact asset from the latest
   published release or owner backup; never substitute a generated letter-only

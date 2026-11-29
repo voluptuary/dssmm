@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help ezfomegade ezfomega ezfblue superfw build-all verify-all check-isolation check-context
+.PHONY: help ezfomegade ezfomega ezfblue superfw build-all verify-all check-isolation check-doc-pointers check-agent check-context
 .NOTPARALLEL: build-all verify-all
 AVAILABLE := $(shell python3 -c 'import json; from pathlib import Path; print(" ".join(p for p in json.load(open("projects.json"))["projects"] if (Path(p)/"project.json").is_file()))')
 help:
@@ -7,6 +7,7 @@ help:
 	@echo "Verify: make verify-ezfomegade | verify-ezfomega | verify-ezfblue | verify-superfw"
 	@echo "Explicit aggregate: make build-all | verify-all"
 	@echo "Agent docs cost: make check-context"
+	@echo "Pointer/layout checks: make check-doc-pointers | make check-agent"
 ezfomegade ezfomega ezfblue:
 	+python3 scripts/project.py build $@
 superfw:
@@ -17,5 +18,12 @@ build-all: $(AVAILABLE)
 verify-all: $(addprefix verify-,$(AVAILABLE))
 check-isolation:
 	python3 scripts/project_policy.py
+check-doc-pointers:
+	python3 scripts/check-doc-pointers.py
+check-agent: check-doc-pointers check-isolation
+	python3 tests/test-project-isolation.py
+	python3 tests/test-project-merges.py
+	python3 tests/test-doc-pointers.py
+	python3 tests/test-agent-flow.py
 check-context:
 	python3 scripts/audit-context-cost.py

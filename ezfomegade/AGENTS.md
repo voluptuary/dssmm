@@ -29,8 +29,9 @@ snapshot and blanket merge prohibitions are historical, superseded by this
 architecture. Current project HANDOFF/PROGRESS preserve their complete history.
 
 Preserve hardware-specific flash/save/reset protocols, all credits and logs.
-Source/build/host checks do not qualify physical hardware. For the authorized 8.4.0 publication, DE is stable; OMEGA Test4 and BLUE Test3
-remain hardware-untested prereleases. New MiGoomba integration needs hardware testing.
+Source/build/host checks do not qualify physical hardware. The current 8.4.2
+normal releases use source `0667532b`: DE is stable/latest; OMEGA and BLUE are
+hardware-untested. New MiGoomba integration needs hardware testing.
 Do not recreate candidates, replace releases or upload manual source ZIPs for
 repository maintenance. Never claim arbitrary future same-file changes cannot
 conflict; test merges and builds relevant to the actual change.
@@ -38,11 +39,11 @@ conflict; test merges and builds relevant to the actual change.
 ## MiGoomba integration
 
 GB/GBC payload is MiGoomba v0.1 at4b401e2, variant ezode.
-See docs/plugins/MIGOOMBA.md and migoomba.json for exact source/digests, variant
+See docs/plugins/MIGOOMBA.md and docs/plugins/migoomba.json for exact source/digests, variant
 limitations and reproduction. Do not edit the generated migoomba.h manually or
 reuse another card's variant. Run the focused payload/loader test and full
 project verifier for changes; preserve64KiB .esv handling and cache bounds.
 Do not claim old save-state compatibility or hardware qualification from mocks.
-DSSMM 8.4.0 includes MiGoomba; earlier releases retain their previous emulator.
+DSSMM 8.4.2 includes MiGoomba; earlier releases retain their previous emulator.
 
-2026-11-24 current stable: v8.4.1, sourcea948b936, fixes reproduced alias-free/clipped-name SD launching. Full local/source/all4 native mGBA checks passed; no affected physical-card confirmation claimed. Preserve card-specific hardware protocols and release evidence under docs/releases/.
+2026-11-29 current stable: v8.4.2, source `0667532b`, includes the alias-free/clipped-name SD-launch fix and MiGoomba. Full local/source/native mGBA checks passed; no affected physical-card confirmation claimed. Preserve card-specific hardware protocols and release evidence under docs/releases/.

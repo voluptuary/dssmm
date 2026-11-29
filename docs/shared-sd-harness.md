@@ -18,8 +18,8 @@ execution do not qualify physical hardware.
 The upstream runner source checked for this integration was `pogo.gba` commit
 `3e3ac393e6f0ed6edd4de933a57560958cd1daa7`. Its six-profile run script
 supplied the profile order and key events. The upstream harness uses C card
-models and mGBA bus callbacks. The earlier Lua description in the SuperFW
-branch's `docs/HARNESS.md` does not describe that implementation.
+models and mGBA bus callbacks. The earlier Lua description in the root
+`docs/HARNESS.md` does not describe that implementation.
 
 The runners build with the mGBA source commit
 `c4fe856f2b33d116b8f54267359d4c81653759f6` in
