@@ -62,6 +62,22 @@ static const t_flash_game_entry sample_nor = {
 };
 static void visual_scene(void) {
   if (!TEST_SCENE)return;
+#if TEST_SD_CAROUSEL
+  if(TEST_SCENE==23 || TEST_SCENE==24) {
+    for(unsigned i=0;i<sizeof(native_cache_seed)/sizeof(*native_cache_seed);++i)
+      REG16(NATIVE_carousel_meta+i*2)=native_cache_seed[i];
+    VAR8(NATIVE_launcher_page)=0;VAR8(NATIVE_smenu+OFFSET_menu_tab)=1;
+    VAR32(NATIVE_smenu+OFFSET_smenu_browser_filecount)=TEST_SD_COUNT;
+    VAR32(NATIVE_smenu+OFFSET_smenu_browser_dispentries)=TEST_SD_COUNT;
+    VAR32(NATIVE_smenu+OFFSET_smenu_browser_selector)=TEST_SCENE==23?0:3;
+    VAR32(NATIVE_smenu+OFFSET_smenu_browser_seloff)=0;
+    for(unsigned i=0;i<sizeof(native_sd_path);++i)
+      VAR8(NATIVE_smenu+OFFSET_smenu_browser_cpath+i)=native_sd_path[i];
+    VAR8(NATIVE_carousel_wrap)=1;VAR8(NATIVE_browser_view)=2;
+    VAR8(NATIVE_artwork_mode)=2;
+    return;
+  }
+#endif
   if(TEST_SCENE>=20) {
     VAR8(NATIVE_launcher_page)=2;
     VAR8(NATIVE_launcher_category)=0;
