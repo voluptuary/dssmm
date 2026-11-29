@@ -21,8 +21,11 @@ FRESULT preview_f_getcwd(TCHAR *path,UINT size) {if(size>1){path[0]='/';path[1]=
 #ifndef PREVIEW_SCENE
 #define PREVIEW_SCENE 0
 #endif
-static void preview_artwork(unsigned center) {
-    folder_total=0;game_total_SD=5;
+static void preview_artwork(unsigned center,unsigned scene) {
+    folder_total=scene==9?1:0;game_total_SD=scene==9?4:5;
+#if !PREVIEW_FOLDER_IN_ROM
+    if(scene==9)Launcher_StoreFolderRecord(0,"RETRO GAMES","RETRO GAMES");
+#endif
     launcher_active_page=SD_list;launcher_thumbnail_style=PREVIEW_ART_STYLE;
     Launcher_ResetThumbCache();launcher_cache_center_index=center;
     LauncherThumbCache *cache[]={&launcher_cache_prev,&launcher_cache_selected,&launcher_cache_next};
@@ -31,14 +34,38 @@ static void preview_artwork(unsigned center) {
         unsigned index=(center+tile+4)%5;
         cache[tile]->absolute_index=index;
         u16 *pixels=(u16*)cache[tile]->thumb_data;
-#if PREVIEW_EXTERNAL_ART
-        if(index>=3){
-            dmaCopy(preview_artwork_pixels[index-3],pixels,sizeof(preview_artwork_pixels[index-3]));
-            continue;
+#if PREVIEW_EXTERNAL_ART || PREVIEW_FOLDER_ART
+        {
+            u8 *header=(u8*)pixels-LAUNCHER_THUMB_BMP_HEADER;
+            u32 width=PREVIEW_ART_STYLE==LAUNCHER_THUMB_STYLE_BOX?80:120;
+            s32 height=-80;
+            u32 size=LAUNCHER_THUMB_BMP_HEADER+width*80*2;
+            memset(header,0,LAUNCHER_THUMB_BMP_HEADER);
+            header[0]='B';header[1]='M';memcpy(header+2,&size,4);
+            memcpy(header+6,"DST1",4);header[10]=LAUNCHER_THUMB_BMP_HEADER;
+            header[14]=40;memcpy(header+18,&width,4);memcpy(header+22,&height,4);
+            header[26]=1;header[28]=16;
         }
 #endif
-        for(unsigned y=0;y<80;++y)for(unsigned x=0;x<120;++x)
-            pixels[y*120+x]=RGB((x/8+index*7)%32,(y/6+index*9)%32,(x/12+y/8+index*4)%32);
+        if(scene==9 && index==0) {
+#if PREVIEW_FOLDER_ART
+            dmaCopy((const void*)PREVIEW_FOLDER_ROM_ADDR,pixels,PREVIEW_FOLDER_PIXEL_COUNT*2);
+#else
+            cache[tile]->has_thumbnail=0;
+#endif
+            continue;
+        }
+#if PREVIEW_EXTERNAL_ART
+        if(index>=3)
+            dmaCopy(preview_artwork_pixels[index-3],pixels,sizeof(preview_artwork_pixels[index-3]));
+        else
+            dmaCopy((const void*)(PREVIEW_EXTRA_ART_ROM_ADDR+index*PREVIEW_EXTRA_ART_PIXEL_COUNT*2),
+                    pixels,PREVIEW_EXTRA_ART_PIXEL_COUNT*2);
+#else
+        unsigned width=PREVIEW_ART_STYLE==LAUNCHER_THUMB_STYLE_BOX?80:120;
+        for(unsigned y=0;y<80;++y)for(unsigned x=0;x<width;++x)
+            pixels[y*width+x]=RGB((x/8+index*7)%32,(y/6+index*9)%32,(x/12+y/8+index*4)%32);
+#endif
     }
 }
 static void preview_draw(unsigned scene,unsigned selected) {
@@ -53,12 +80,12 @@ static void preview_draw(unsigned scene,unsigned selected) {
         const char *lines[]={"DS Style visual reference","Actual kernel renderer","Deterministic test data","No flashcard IO"};
         Launcher_DrawHelpTextPage("Info",lines,4,0);
     } else {
-        gl_show_Thumbnail=scene==7?LAUNCHER_VIEW_HORIZONTAL:LAUNCHER_VIEW_VERTICAL;
+        gl_show_Thumbnail=scene==8?LAUNCHER_VIEW_VERTICAL:LAUNCHER_VIEW_HORIZONTAL;
         launcher_effective_show_thumbnail=gl_show_Thumbnail;
-        preview_artwork(selected%5);Launcher_DrawThemeBGFull(Launcher_GetBGImage());
-        if(scene==7){Launcher_PreScaleHorzCache();Draw_ModernLauncher_SD(0,selected%5,1);}
+        preview_artwork(selected%5,scene);Launcher_DrawThemeBGFull(Launcher_GetBGImage());
+        if(scene!=8){Launcher_PreScaleHorzCache();Draw_ModernLauncher_SD(0,selected%5,1);}
         else {Launcher_PreScaleVertCache();Draw_ModernLauncher_SD_Vertical_State(0,selected%5);}
-        Launcher_DrawTopbarName(SD_list);Launcher_DrawTopbarTitle(SD_list,"SD Card");Launcher_DrawStartClock(1);
+        Launcher_DrawTopbarName(SD_list);Launcher_DrawTopbarTitle(SD_list,scene==10?"RETRO GAMES":"SD Card");Launcher_DrawStartClock(1);
     }
     volatile u8 *status=(volatile u8*)0x0e000000;
     status[0]=0xd5;status[1]=scene;status[2]=0xaa;
@@ -73,15 +100,17 @@ int main(void) {
     LoadEnglish();
     strcpy(launcher_system_name,"Test User");
     launcher_theme_index=0;
-    unsigned scene=PREVIEW_SCENE,selected=PREVIEW_SCENE>=7?1:0;
+    unsigned scene=PREVIEW_SCENE,selected=PREVIEW_SCENE==9?0:(PREVIEW_SCENE==10?3:(PREVIEW_SCENE>=7?1:0));
     const volatile u8 *request=(const volatile u8*)0x0e000000;
-    if(request[0]==0xd6 && request[1]<9 && request[2]==0xaa)scene=request[1];
-    if(scene>=7)selected=1;
+    if(request[0]==0xd6 && request[1]<11 && request[2]==0xaa)scene=request[1];
+    if(scene>=7)selected=scene==9?0:(scene==10?3:1);
     preview_draw(scene,selected);
     while(1) {
         VBlankIntrWait();scanKeys();u16 keys=keysDown();
-        if(keys&KEY_R)scene=(scene+1)%9,selected=scene>=7?1:0;
-        if(keys&KEY_L)scene=(scene+8)%9,selected=scene>=7?1:0;
+        if(keys&KEY_R)scene=(scene+1)%11,selected=scene==9?0:(scene==10?3:(scene>=7?1:0));
+        if(keys&KEY_L)scene=(scene+10)%11,selected=scene==9?0:(scene==10?3:(scene>=7?1:0));
+        if(scene==9 && selected==0 && (keys&KEY_A))scene=10,selected=3;
+        else if(scene==10 && (keys&KEY_B))scene=9,selected=0;
         if(scene>=7 && (keys&(KEY_DOWN|KEY_UP|KEY_LEFT|KEY_RIGHT))) {
             int move=(keys&(KEY_DOWN|KEY_RIGHT))?1:-1;
             unsigned next=(selected+5+move)%5;
