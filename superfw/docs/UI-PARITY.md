@@ -15,11 +15,12 @@ python3 scripts/record-menu-preview.py --rom superfw/build/parity-start/native-s
 ```
 
 The DE `native-scene-0.png` reference and SuperFW's selected-Recent frame share
-the Start panel geometry. The empty-Recent art area differs: DE shows a default
-cartridge image, while SuperFW leaves it blank. Their default selection accent
-also differs. These are the next visible parity targets; they need asset and
-palette review within the SuperFW flash/RAM budget. The fixture qualifies menu
-rendering and directional selection only, not SD/NOR actions or card behavior.
+the Start panel geometry. The empty-Recent art slot now draws the same `GBA`
+placeholder used for missing artwork, so it is no longer blank. DE still uses a
+default cartridge image there; exact artwork parity remains open and needs asset
+and palette review within the SuperFW flash/RAM budget. Their default selection
+accent also differs. The fixture qualifies menu rendering and directional
+selection only, not SD/NOR actions or card behavior.
 
 Primary reference: `ezfomegade/source/ezkernelnew.c` (owner's “EZFODE” DSSMM).
 Use presentation/layout as reference; retain SuperFW hardware, load/save, NOR,

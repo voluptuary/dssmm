@@ -12,6 +12,19 @@ commit/build, and the evidence file. Do not paste full logs or release bodies.
 
 ## Recent entries
 
+## 2026-11-29 — Start empty-Recent placeholder
+
+- `render_start()` now draws the existing `GBA` missing-art placeholder in the
+  Recent thumbnail slot when no recent game exists and artwork mode is on. The
+  slot is no longer blank; DE still uses a baked cartridge image, so exact
+  artwork parity remains open. See `docs/UI-PARITY.md`.
+- `scripts/test-start-caption-mgba.sh` now asserts every placeholder glyph pixel
+  against the credited DE ASCII oracle in case 0. Focused run passed all four
+  caption cases; full `make verify-superfw` passed (652-line log) with SD/Lite/
+  Chis headroom 26624/10752/425472 bytes. No published build or physical result
+  changed. Next: review the remaining Start artwork image and selection accent
+  within those budgets.
+
 ## 2026-11-29 — Build 928 in-place corrections published
 
 - Start clock selection corners now use the full 19px top-bar height, and the

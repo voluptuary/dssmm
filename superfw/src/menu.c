@@ -2676,6 +2676,9 @@ static void render_start(volatile uint8_t *frame) {
           sdr_state->artwork_pixels,&preview_info,preview_info.width==80?39:30,48,preview_info.width==80?37:56,37);
       else draw_central_text("GBA",frame,60,60);
     }
+  } else if(artwork_mode) {
+    /* Empty Recents keeps the same art-slot placeholder as missing artwork. */
+    draw_central_text("GBA",frame,60,60);
   }
   const unsigned lines=menu_font==FONT_STYLE_DSSMM?3:2;
   unsigned rows=0;
