@@ -1,19 +1,23 @@
 {
   "sources": [
     {
-      "name": "dssmm-de-title-842.gif",
-      "sha256": "f4244730352bd0b34b0ef150ff237aa310efb6acc3df82c624d77a153c2aaaf8"
+      "name": "dssmm-de-title-final.gif",
+      "sha256": "d4748670c65edfb150aa208620318f68ce69b7af6ba5972b441c7c9d580a3653"
     },
     {
-      "name": "dssmm-de-box-842.gif",
-      "sha256": "e24daa4b162caa6a5ca7c573a6a99518ea177e8b83bca39da473d7fb13f309b1"
+      "name": "dssmm-de-folder-final.gif",
+      "sha256": "f15c2920a003e4420d3f66c92968bfa23b1ab05b244e03a2a5c2e0cdaf53b41e"
+    },
+    {
+      "name": "dssmm-de-box-final.gif",
+      "sha256": "d0a101ae8bff75ee2ce60c8d6d392527d9323143ed024f67d84e4c77180d9181"
     }
   ],
   "size": [
     480,
     320
   ],
-  "duration_ms": 11000,
-  "sha256": "dcce32f1010f4d6d61e28b20f65fae836fd151fa2d679003ef5e70a2b84e04ab",
+  "duration_ms": 15000,
+  "sha256": "882dc3b970269ff60225c9ca09d560c10b2f6a72fe829e8f34612b63b27dfc7a",
   "presentation": "Native menu captures; nearest-neighbor2x, no generated in-between frames"
 }

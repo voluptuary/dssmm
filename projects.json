@@ -4,25 +4,25 @@
     "ezfomegade": {
       "directory": "ezfomegade",
       "branch": "ezfomegade",
-      "baseline_commit": "3c0a59c8d2156f622def319cf32e287ebc7fb230",
+      "baseline_commit": "3a64f47dfa3359f689b40313144304080d8ad2b9",
       "baseline_directory": "ezfomegade"
     },
     "ezfomega": {
       "directory": "ezfomega",
       "branch": "ezfomega",
-      "baseline_commit": "3c0a59c8d2156f622def319cf32e287ebc7fb230",
+      "baseline_commit": "3a64f47dfa3359f689b40313144304080d8ad2b9",
       "baseline_directory": "ezfomega"
     },
     "ezfblue": {
       "directory": "ezfblue",
       "branch": "ezfblue",
-      "baseline_commit": "3c0a59c8d2156f622def319cf32e287ebc7fb230",
+      "baseline_commit": "3a64f47dfa3359f689b40313144304080d8ad2b9",
       "baseline_directory": "ezfblue"
     },
     "superfw": {
       "directory": "superfw",
       "branch": "superfw",
-      "baseline_commit": "3c0a59c8d2156f622def319cf32e287ebc7fb230",
+      "baseline_commit": "3a64f47dfa3359f689b40313144304080d8ad2b9",
       "baseline_directory": "superfw"
     }
   },

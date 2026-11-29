@@ -35,12 +35,14 @@ ported toward the EZ-FLASH version’s appearance and behavior.
 
 | | EZ-FLASH DSSMM | SuperFW DSSMM |
 | --- | --- | --- |
-| Artwork carousels | ![EZ-FLASH horizontal and vertical artwork carousels](docs/media/ezflash-carousels.gif) | ![SuperFW horizontal and vertical artwork carousels](docs/media/superfw-carousels.gif) |
+| Artwork browsing | ![EZ-FLASH folder, title and box artwork browsing](docs/media/ezflash-carousels.gif) | ![SuperFW folder, SD box art and NOR artwork browsing](docs/media/superfw-carousels.gif) |
 | Start and menus | ![EZ-FLASH Start and settings menus](docs/media/ezflash-menus.gif) | ![SuperFW Start, settings and game options](docs/media/superfw-menus.gif) |
 
 Development previews recorded from the actual menu renderers in mGBA, using
-original sample artwork for fictional games. They show the interface, not a
-measurement of physical-card performance; released builds may differ.
+fictional game artwork and synthetic directory entries. The NES cover is tall,
+the Game Boy cover is square, and the letter folder art has transparent margins.
+They show the interface, not a measurement of physical-card performance;
+released builds may differ.
 
 ## Choose the kernel for your exact card
 
