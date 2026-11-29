@@ -51,9 +51,9 @@ installing an update.**
 
 | Your cartridge | Kernel download | Update file | Status |
 | --- | --- | --- | --- |
-| EZ-FLASH OMEGA **Definitive Edition Rev. A or Rev. B** | [DSSMM 8.4.1](https://github.com/voluptuary/dssmm/releases/tag/v8.4.1) | `ezkernelnew.bin` | Stable release |
-| **Original EZ-FLASH OMEGA** | [DSSMM 8.4.1 — OMEGA Test 5](https://github.com/voluptuary/dssmm/releases/tag/v8.4.1-omega-test5) | `ezkernel.bin` | Experimental; not hardware-verified |
-| Newer EZ-FLASH OMEGA **Definitive Edition B / BLUE** | [DSSMM 8.4.1 — BLUE Test 5](https://github.com/voluptuary/dssmm/releases/tag/v8.4.1-blue-test5) | `ezbluekernel.bin` | Experimental; not hardware-verified |
+| EZ-FLASH OMEGA **Definitive Edition Rev. A or Rev. B** | [DSSMM 8.4.2](https://github.com/voluptuary/dssmm/releases/tag/v8.4.2) | `ezkernelnew.bin` | Stable release |
+| **Original EZ-FLASH OMEGA** | [DSSMM 8.4.2 — OMEGA](https://github.com/voluptuary/dssmm/releases/tag/v8.4.2-omega) | `ezkernel.bin` | Experimental; not hardware-verified |
+| Newer EZ-FLASH OMEGA **Definitive Edition B / BLUE** | [DSSMM 8.4.2 — BLUE](https://github.com/voluptuary/dssmm/releases/tag/v8.4.2-blue) | `ezbluekernel.bin` | Experimental; not hardware-verified |
 
 **The older Definitive Edition Rev. B and the newer Definitive Edition B / BLUE
 are different cards.** Use only the kernel and supporting SYSTEM files intended
@@ -68,7 +68,7 @@ for your model, and follow its release instructions.
 
 ## SuperCard and SuperChis
 
-**[Download SuperFW Build 822](https://github.com/voluptuary/dssmm/releases/tag/superfw-build822)**
+**[Download SuperFW 8.4.2 (Build 911)](https://github.com/voluptuary/dssmm/releases/tag/v8.4.2-superfw)**
 for **SuperChis/SuperChis Prime**, **SuperCard SD** or **SuperCard Lite**. Choose
 the file for your exact card. The optional folder-art pack is included.
 
@@ -83,8 +83,8 @@ game, use the D-pad to choose loading or writing to NOR; replacing games require
 confirmation. Hardware-specific features stay with the cards that support them.
 Prime has no hardware RTC or rumble, so themes switch manually.
 
-**Only SuperChis Prime v1.0 has owner hardware testing; SD and Lite remain
-untested.** Full EZ-FLASH menu parity and plugin compatibility are still in
+**Only SuperChis Prime v1.0 has owner hardware testing, on the earlier Build 822;
+Build 911, SD and Lite remain physically untested.** Full EZ-FLASH menu parity and plugin compatibility are still in
 progress. Read the release’s known issues, back up saves/current firmware and
 follow [SuperFW’s installation and recovery guide](https://superfw.davidgf.net/docs/install/flash/).
 These files are for SuperCard-family hardware, not OMEGA-family cards.

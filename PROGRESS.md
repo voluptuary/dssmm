@@ -10,6 +10,23 @@ The full root logs before the 2026-11-26 restructure are archived verbatim in
 Earlier pre-shared-tree branch journals are under each project's
 `docs/history/pre-shared-tree/`.
 
+## 2026-11-29 — Four normal 8.4.2 releases and native artwork previews
+
+- Integrated the card-specific preview fixture improvements and refreshed the
+  README GIFs with fictional landscape Title art, distinct NES/Game Boy Box
+  proportions, and the transparent release-pack `R` folder. The gradient square
+  placeholders no longer appear in any README GIF.
+- `make verify-all` at source `0667532b` exited 0 for all four projects; SuperFW
+  SD/Lite/Chis Build 911 images passed the sequential board gates and native/mGBA
+  checks. Hosted isolated kernel run `46266218456`, snapshots, folder-art and
+  isolation/merge checks passed. No physical card result is inferred.
+- Published `v8.4.2`, `v8.4.2-omega`, `v8.4.2-blue` and `v8.4.2-superfw` as
+  normal releases at the same source. All ten downloaded assets matched the
+  staged bytes; GitHub `/releases/latest` resolves to DE `v8.4.2`. Older stable
+  releases and the owner-tested SuperFW Build 822 remain available.
+- Archived superseded OMEGA/BLUE Test 5 prerelease bodies and asset metadata
+  before their page removal. Their git tags remain historical records.
+
 ## 2026-11-26 — Agent token-efficiency quickstart
 
 - Added `docs/AGENT-QUICKSTART.md` (read order, commands, current-state and

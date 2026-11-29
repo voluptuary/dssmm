@@ -20,10 +20,10 @@ clone, not a shallow checkout, when reproducing SuperFW's recorded build number.
 
 | Project | Validated checkpoint | Evidence |
 | --- | --- | --- |
-| DE Rev.A/B | 8.4.1, source `a948b936` | `ezfomegade/docs/` release/native-launch records |
-| Original OMEGA | 8.4.1 Test5, source `29bbb055` | `ezfomega/docs/` release/native-launch records; hardware untested |
-| BLUE | 8.4.1 Test5 release, source `9bc24e04` | `ezfblue/docs/releases/blue-test5-owner-relabel.json`; embedded8.4.2 preserved; hardware untested |
-| SuperFW SD/Lite/Chis | Build822 public, source `2f73b53b` | `superfw/docs/build-822-validation.json`; Build827 is the newer local software checkpoint, not published |
+| DE Rev.A/B | 8.4.2, source `0667532b` | Full local/hosted verification and downloaded asset match |
+| Original OMEGA | 8.4.2, source `0667532b` | Full local/hosted verification and downloaded asset match; hardware untested |
+| BLUE | 8.4.2, source `0667532b` | Sealed stock-size image, full local/hosted verification and downloaded asset match; hardware untested |
+| SuperFW SD/Lite/Chis | 8.4.2 Build 911, source `0667532b` | All three board builds, native/mGBA and hosted verification; only earlier Build 822 has owner Chis observations |
 
 To reproduce a checkpoint's exact build stamp, make a detached worktree at the
 full source commit recorded in its JSON report and run the matching project
@@ -32,7 +32,7 @@ fixes and therefore can report a newer SuperFW build number. Baselines in
 `projects.json` are release input references, not a requirement to revert current
 source. Hardware-specific protocols remain isolated in their project folders.
 
-Atari plugin development now lives at [a26.gba](https://github.com/voluptuary/a26.gba).
+Atari plugin development now lives at [pogo.gba](https://github.com/voluptuary/pogo.gba).
 Historical DSSMM recipes remain in SuperFW; the owner authorized removing the
 obsolete ZIP. They are not the latest emulator. The optional newer card-bus harness is not a
 replacement for DSSMM's native launch/render tests or physical qualification.

@@ -164,13 +164,14 @@ Current published state (verify on GitHub before relying on it):
 
 | Lane | Release | Tag/source | Status |
 | --- | --- | --- | --- |
-| DE Rev. A/B | 8.4.1 | `v8.4.1` / `a948b936` | Stable, latest |
-| Original OMEGA | 8.4.1 Test 5 | `v8.4.1-omega-test5` / `29bbb055` | Prerelease, hardware-untested |
-| BLUE | 8.4.1 Test 5 (firmware reports 8.4.2) | `v8.4.1-blue-test5` / `9bc24e04` | Prerelease, hardware-untested |
-| SuperFW | Build 822 | `superfw-build822` / `2f73b53b` | Normal release; software-qualified only, Chis hardware-tested |
+| DE Rev. A/B | 8.4.2 | `v8.4.2` / `0667532b` | Stable, latest |
+| Original OMEGA | 8.4.2 | `v8.4.2-omega` / `0667532b` | Normal release, hardware-untested |
+| BLUE | 8.4.2 | `v8.4.2-blue` / `0667532b` | Normal release, hardware-untested |
+| SuperFW | 8.4.2 Build 911 | `v8.4.2-superfw` / `0667532b` | Normal release; software-qualified only |
 
-Build 822 is the current public and owner Chis hardware-test image. Build 827 is
-a newer local software checkpoint and is not published.
+Build 822 remains the most recent owner-observed Chis image; Build 911 is a
+software-qualified release for all three SuperFW boards. SD and Lite have no
+physical qualification.
 
 Release rules:
 
@@ -197,10 +198,9 @@ Release rules:
   pack. Only `#`/`A–Z` Title images use centered, unscaled Box sprites on
   120x80 canvases; Box 80x80 images stay unchanged. Historical releases need no
   retroactive artwork change.
-- Keep one public prerelease page for each of SuperFW, BLUE and Original OMEGA.
-  Before publishing a newer prerelease, archive the superseded body and asset
-  metadata under `docs/history/releases/`, then remove the old page/assets.
-  Keep git tags. Never prune stable DE releases or their history.
+- Before removing a superseded prerelease page, archive its body and asset
+  metadata under `docs/history/releases/`. Keep git tags and stable DE release
+  history. The owner requested normal releases for all four 8.4.2 lanes.
 - BLUE uses a stock-size, firmware-free image with a full-image seal and requires
   the official BLUE kernel for FPGA updates.
 - After publishing, query GitHub `/repos/voluptuary/dssmm/releases/latest`.
@@ -213,23 +213,20 @@ Release rules:
 
 Current priorities:
 
-1. Finish and integrate the SuperFW Build 827 shared-workspace/RAM change,
-   then prove a fresh clone can build all four projects and all six board
-   variants from the recorded sources.
-2. Implement the owner-requested 19px SuperCard top bar and matching colors
-   within the validated memory budget.
-3. Continue SuperFW parity: settings persistence and layout, artwork/NOR
+1. Preserve the validated 8.4.2 source/artifact checkpoint and prove fresh-clone
+   reproducibility for all four projects and six board variants when needed.
+2. Continue SuperFW parity: settings persistence and layout, artwork/NOR
    carousel behavior, PCE icon/return polish, plugin exit paths, then SD/Lite
    behavior where hardware permits.
-4. Keep Atari 2600 plugin development in <https://github.com/voluptuary/a26.gba>.
+3. Keep Atari 2600 plugin development in <https://github.com/voluptuary/pogo.gba>.
    DSSMM retains only historical recipes/provenance; do not resume the engine
    here.
-5. Recover RAM headroom before adding substantial UI features. Do not move
+4. Recover RAM headroom before adding substantial UI features. Do not move
    byte-parsed settings into cartridge SDRAM or reduce settings capacity or the
    stack reserve.
-6. Maintain the EZ-FLASH lanes, fix regressions with focused fixtures, and take
+5. Maintain the EZ-FLASH lanes, fix regressions with focused fixtures, and take
    physical qualification opportunities when the owner offers them.
-7. At release checkpoints, refresh only the affected project's input baseline,
+6. At release checkpoints, refresh only the affected project's input baseline,
    user-facing README links and canonical release notes.
 
 Open risks: SuperFW main-EWRAM is near its limit; BLUE/OMEGA are physically

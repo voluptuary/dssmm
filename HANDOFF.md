@@ -31,15 +31,14 @@ journals.
 
 Published state (re-verify on GitHub; see `docs/current-builds.md`):
 
-- DE `v8.4.1` — stable/latest.
-- Original OMEGA `v8.4.1-omega-test5` — prerelease, hardware-untested.
-- BLUE `v8.4.1-blue-test5` (firmware reports 8.4.2) — prerelease,
-  hardware-untested; sealed stock-size image, official FPGA update required.
-- SuperFW `superfw-build822` — normal release, software-qualified; Chis
-  hardware-tested.
+- DE `v8.4.2` — stable/latest.
+- Original OMEGA `v8.4.2-omega` — normal release, hardware-untested.
+- BLUE `v8.4.2-blue` — normal release, hardware-untested; sealed stock-size
+  image, official FPGA update required.
+- SuperFW `v8.4.2-superfw` — Build 911 normal release, software-qualified.
 
-Build 822 is the current public and owner Chis hardware-test image. Build 827 is
-a newer local software checkpoint and is not published.
+Build 822 remains the latest owner-observed Chis image. Build 911 has not had
+physical owner testing; SD and Lite remain physically untested.
 
 ## 2. Rebuild from zero
 
@@ -249,6 +248,23 @@ portable and not required; do not rely on their absolute paths.
 Newest first. Detailed entries are in `PROGRESS.md`; this is the short takeover
 log.
 
+### 2026-11-29 — 8.4.2 release checkpoint
+
+- Source `0667532be999f6d0f43a8e01380b679989d6b074` is tagged for all four
+  normal 8.4.2 releases. SuperFW reports Build 911 at that source.
+- Clean `make verify-all` exited 0: DE, OMEGA, BLUE and SuperFW PASS, including
+  sequential SD/Lite/Chis builds and native/mGBA fixtures. Hosted isolated
+  kernel run `46266218456` passed all four. Snapshot and isolation/merge checks
+  passed. These are software results, not physical qualification.
+- All ten downloaded release assets matched the staged bytes. DE is verified
+  by GitHub `/releases/latest`; `folder-art.zip` passed its 27 Title-canvas check.
+- README GIFs now show real fictional title/Box artwork, NES and Game Boy cover
+  proportions, and the transparent `R` folder. Gradient placeholders were
+  removed from the EZ-FLASH previews. Native fixture changes were merged from
+  each hardware lane; all five branches were synchronized at the tag source.
+- Superseded OMEGA/BLUE Test 5 release bodies and asset metadata are archived
+  under `docs/history/releases/`; retain their tags when removing pages.
+
 ### 2026-11-26 — SuperFW Build 822 published
 
 - Rebuilt sd/lite/chis from `2f73b53b` in a clean detached worktree; all three
@@ -323,15 +339,11 @@ Earlier history is condensed in `PROGRESS.md` and fully archived in
 
 ## 8. Immediate next steps
 
-1. Confirm the root-doc restructure and Build 822 publication records are on
-   `dssmm` and synced to the lanes.
-2. Finish/integrate the superfw Build 827 workspace change through the normal
-   lane → `dssmm` merge, then sync `dssmm` back.
-3. Prove a fresh clone can build all four projects and all six board variants
-   (DE, OMEGA, BLUE, SuperFW SD/Lite/Chis) from the recorded sources.
-4. Implement the owner-requested 19px SuperCard top bar and matching colors
-   within the validated memory budget.
-5. Continue SuperFW parity work (settings layout/persistence, PCE icon/return,
-   plugin exit, NOR/artwork edges, SD/Lite behavior) in `superfw/`.
-6. Do not publish Build 827 (822 is published), recreate Build 640/Test 6, or
-   resume Atari engine work here without an explicit owner request.
+1. Record and sync 8.4.2 publication evidence and the Build 911 hardware-test
+   README, keeping the tagged source `0667532b` reproducible.
+2. Continue SuperFW parity work (settings layout/persistence, plugin exit,
+   NOR/artwork edges, SD/Lite behavior) in `superfw/`, using the native visual
+   fixtures and physical owner observations where available.
+3. Keep the EZ-FLASH lanes correct with focused regression fixtures. Physical
+   OMEGA/BLUE qualification and the affected Recent-artwork report remain open.
+4. Do not recreate withdrawn Build 640/Test 6 or resume Atari engine work here.
