@@ -81,6 +81,12 @@ class Isolation(unittest.TestCase):
         self.assertEqual(all_targets, policy['select_ci_targets'](None))
         self.assertEqual(['ezfomega'], policy['ci_targets_for_event'](
             'push', 'ezfomega', '', '', ['ezfomega/source/file.c']))
+        self.assertEqual([], policy['ci_targets_for_event'](
+            'push', 'ezfomega', '', '', ['README.md', 'scripts/project_policy.py']))
+        self.assertEqual(['ezfomega'], policy['ci_targets_for_event'](
+            'push', 'ezfomega', '', '', None))
+        self.assertEqual(all_targets, policy['ci_targets_for_event'](
+            'push', 'ezfomega', '', '', ['Makefile']))
         self.assertEqual(['ezfblue'], policy['ci_targets_for_event'](
             'pull_request', 'ezfblue', 'ezfblue', 'feature/fix', ['ezfblue/source/file.c']))
         self.assertEqual(['superfw'], policy['ci_targets_for_event'](

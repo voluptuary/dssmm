@@ -46,7 +46,11 @@ def ci_targets_for_event(event, branch, base_branch, head_branch, changed_paths)
   if changed_paths is not None and all(is_docs_path(name) for name in changed_paths if name):
     return []
   if branch in TARGETS and head_branch != 'dssmm':
-    return [branch]
+    if changed_paths is None:
+      return [branch]
+    if any(name.startswith(branch + '/') for name in changed_paths if name):
+      return [branch]
+    return select_ci_targets(changed_paths)
   if base_branch in TARGETS and head_branch and head_branch != 'dssmm':
     return [base_branch]
   return select_ci_targets(changed_paths)

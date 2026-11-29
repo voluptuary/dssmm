@@ -50,10 +50,11 @@ SuperFW is the GPL-licensed upstream project pinned in superfw/docs/UPSTREAM.md;
 use `make superfw BOARD=sd|lite|chis` and `make verify-superfw`.
 Generated theme headers are checked in; when changing theme bitmaps, regenerate
 them using the owning project's Grit tools from that project directory.
-CI is path-scoped: hardware pushes verify that lane's kernel, while trunk and
-integration PRs verify only the changed kernels. Docs and policy-only changes
-run shared checks without a firmware build; universal build inputs select all
-four, and manual dispatch is an explicit full sweep. User-facing README files
+CI is path-scoped: hardware pushes with lane changes verify that lane's kernel,
+while root-only syncs and trunk/integration PRs verify only the changed kernels.
+Docs and policy-only changes run shared checks without a firmware build;
+universal build inputs select all four, and manual dispatch is an explicit full
+sweep. User-facing README files
 describe hardware and features, not the branch/build workflow.
 
 ## Merging

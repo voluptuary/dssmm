@@ -257,12 +257,15 @@ log.
   kernels. `scripts/project_policy.py --ci-targets` owns the selector and
   `tests/test-project-isolation.py` covers its path/event cases.
 - Universal build inputs (`Makefile`, `.devcontainer/`, `projects.json`,
-  `scripts/project.py`) select all four lanes; docs/CI-policy-only changes run
-  shared checks without a firmware build. Manual dispatch and `make verify-all`
-  remain explicit full sweeps. See `docs/AGENT-WORKFLOW.md` §2.1.
+  `scripts/project.py`) select all four lanes; docs/CI-policy-only changes and
+  root-only syncs run shared checks without a firmware build. Manual dispatch
+  and `make verify-all` remain explicit full sweeps. See
+  `docs/AGENT-WORKFLOW.md` §2.1.
 - Local `git diff --check`, `tests/test-project-isolation.py`,
-  `make check-agent` and `make check-context` passed. No firmware input changed;
-  hosted results are recorded below after the first scoped run.
+  `make check-agent` and `make check-context` passed. Hosted `46323870347` first
+  exposed that an empty matrix marks the run failed; an explicit `no-kernel`
+  job fixed it and `46324074722` passed with `policy`/`select`/`no-kernel`
+  success and `kernel` skipped. No firmware input or release asset changed.
 
 ### 2026-11-29 — Agent workflow and pointer lint
 

@@ -45,7 +45,8 @@ Hosted CI always runs the cheap shared policy job, then schedules kernel
 verifiers only for changed inputs:
 
 - a path under one project selects that project alone, including a hardware PR
-  into `dssmm` and a push to a hardware lane;
+  into `dssmm` and a push to a hardware lane; a root-only sync into a hardware
+  lane selects none;
 - documentation and CI/policy fixture changes select no kernel build;
 - `Makefile`, `.devcontainer/`, `projects.json` and `scripts/project.py` are
   universal build inputs and select all four lanes;

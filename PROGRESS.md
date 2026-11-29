@@ -18,21 +18,25 @@ is under `superfw/docs/history/journal-pre-compaction-2026-11-26/`.
   changed since the push/PR base. A path under `superfw/` schedules only
   SuperFW; a `dssmm` merge of that lane therefore runs one verifier, not four.
 - `.github/workflows/kernel.yml` separates an always-on `policy` job (shared
-  isolation, merge, pointer and policy fixtures) from `select` and `kernel`
-  jobs. `scripts/project_policy.py` gained `select_ci_targets`,
+  isolation, merge, pointer and policy fixtures) from `select`, `no-kernel` and
+  `kernel` jobs. `scripts/project_policy.py` gained `select_ci_targets`,
   `ci_targets_for_event` and a `--ci-targets` output mode. Tests cover docs-only,
-  one-lane, multi-lane, universal-build-input, hardware PR and manual dispatch
-  cases.
+  one-lane, multi-lane, universal-build-input, root-only hardware sync, hardware
+  PR and manual dispatch cases.
 - Deliberate broad triggers remain: `Makefile`, `.devcontainer/`,
   `projects.json`, `scripts/project.py`, manual `workflow_dispatch` and
-  `make verify-all`. CI/policy-only files and documentation do not schedule a
-  kernel build; shared checks still run. This is recorded as a repository rule
-  in `AGENTS.md`, `docs/AGENT-QUICKSTART.md`, `docs/AGENT-WORKFLOW.md` §2.1 and
-  `docs/isolation.md`.
+  `make verify-all`. CI/policy-only files, documentation and root-only hardware
+  syncs do not schedule a kernel build; shared checks still run. This is a
+  repository rule in `AGENTS.md`, `docs/AGENT-QUICKSTART.md`,
+  `docs/AGENT-WORKFLOW.md` §2.1 and `docs/isolation.md`.
 - Local `git diff --check`, `python3 tests/test-project-isolation.py`,
-  `make check-agent` and `make check-context` passed. Hosted first-run evidence
-  will be appended here; no firmware source, build input or release asset was
-  changed by this rule.
+  `make check-agent` and `make check-context` passed. Hosted `46323870347`
+  revealed that GitHub marks a run failed when every matrix entry is absent;
+  an explicit `no-kernel` job replaced the empty matrix. Hosted `46324074722`
+  then passed (`policy`, `select`, `no-kernel` success; `kernel` skipped).
+  Simulating the preceding SuperFW merge (`6e1092a..612de76`) through
+  `--ci-targets` returns only `superfw`. No firmware source, build input or
+  release asset changed by this rule.
 
 ## 2026-11-29 — Agent workflow and documentation pointers
 
