@@ -1,0 +1,48 @@
+{
+  "recorded_utc": "2026-11-29T13:44:57.830218+00:00",
+  "release_url": "https://github.com/voluptuary/dssmm/releases/tag/v8.4.2-superfw",
+  "release_id": 462379037,
+  "tag": "v8.4.2-superfw",
+  "source_commit": "0667532be999f6d0f43a8e01380b679989d6b074",
+  "release_type": "normal",
+  "release_body_matches_canonical_notes": true,
+  "local_verify_all": {
+    "exit_code": 0,
+    "project_result": "PASS",
+    "source": "0667532b",
+    "log": "build/verify-superfw.log"
+  },
+  "hosted_isolated_kernels": {
+    "run_id": 46266218456,
+    "conclusion": "success",
+    "url": "https://github.com/voluptuary/dssmm/actions/runs/46266218456"
+  },
+  "downloaded_assets": [
+    {
+      "name": "folder-art.zip",
+      "size": 320708,
+      "sha256": "8c6dffce82da8e4915f37a0d0b71d53cb88844ab23ab584d36b4f348a172079b",
+      "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.4.2-superfw/folder-art.zip"
+    },
+    {
+      "name": "superfw-chis.fw",
+      "size": 1671680,
+      "sha256": "b3c4e1655e4a2ee7936f3d687798bf174b7d594878c2bfb479a9bee178d02cb2",
+      "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.4.2-superfw/superfw-chis.fw"
+    },
+    {
+      "name": "superfw-lite.fw",
+      "size": 497152,
+      "sha256": "a7177f515b38fe5046f4db8166a8cd384f184c841a0253e3fec3ad172cf64257",
+      "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.4.2-superfw/superfw-lite.fw"
+    },
+    {
+      "name": "superfw-sd.fw",
+      "size": 497152,
+      "sha256": "a2366b79a405a29e7b9363ddfc698a91e1580455c6b1310366a075761577d042",
+      "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.4.2-superfw/superfw-sd.fw"
+    }
+  ],
+  "physical_qualification": "Only earlier Build 822 has owner Chis observations; Build 911, SD and Lite remain physically untested.",
+  "superfw_build": 911
+}

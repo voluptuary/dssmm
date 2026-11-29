@@ -6,26 +6,17 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
-- Release: **Build 822** (`superfw-build822`, source `2f73b53b`) for all three
-  boards; public and software-qualified. Chis owner observations cover boot,
-  Atari plugin load/Exit and PCE Exit only; SD/Lite and full gameplay are
-  unqualified.
-- Local checkpoint: **Build 827** (`db4e640`), unpublished. It adds the leased
-  `menu_workspace.c/.h` union of the artwork hot copy and settings snapshot,
-  recovering about 8,144 B of main EWRAM (Chis 248,504 B used) while keeping
-  five artwork slots, 8,192 B settings capacity and the 16 KiB stack floor.
-- Build 822 remains the public and hardware-test image; Build 827 is a software
-  checkpoint awaiting full gates and integration.
+- Release: **8.4.2 Build 911, normal release** (`v8.4.2-superfw`, source `0667532b`); the tagged image passed local and hosted software gates.
+- All downloaded release assets matched staged bytes; publication evidence: `docs/releases/v8.4.2-superfw-publication.json`.
+- Hardware: Only earlier Build 822 has owner Chis observations; Build 911, SD and Lite remain physically untested.
+
+- Base: upstream SuperFW 0.23; DS Style 19px top bar with Steel color and Default/Dark order. Native SD folder and multi-system artwork scenes are software fixtures only.
 
 ## Next actions
 
-1. Finish validating and integrate Build 827 through `dssmm`, then sync back.
-2. Implement the owner-requested 19px SuperCard top bar and matching colors
-   within the validated memory budget.
-3. Continue parity: PCE icon/return polish, plugin Exit paths, settings
-   layout/persistence, NOR/artwork edges, then SD/Lite behavior.
-4. Do not publish Build 827 or recreate Build 640/Test 6 without an explicit
-   owner request.
+1. Continue settings, artwork/NOR, plugin Exit and SD/Lite parity with native visual gates and within RAM/flash budgets.
+2. Request exact physical card/build observations when the owner can test Build 911; do not infer them from mGBA.
+3. Keep Atari plugin development in `voluptuary/pogo.gba`, not this repository.
 
 ## Build and verify
 
