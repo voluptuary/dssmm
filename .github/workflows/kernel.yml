@@ -46,6 +46,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.targets.outputs.matrix }}
+      none: ${{ steps.targets.outputs.none }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -65,9 +66,22 @@ jobs:
             --event "$EVENT_NAME" --branch "$BASE_BRANCH" \
             --base-branch "$BASE_BRANCH" --head-branch "$HEAD_BRANCH" \
             --base-ref "$BASE_REF" --head-ref "$HEAD_REF")
+          if [ "$matrix" = '{"target": []}' ]; then
+            matrix='{"target": ["none"]}'
+            echo "none=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "none=false" >> "$GITHUB_OUTPUT"
+          fi
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+  no-kernel:
+    needs: select
+    if: needs.select.outputs.none == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "No kernel inputs changed; shared policy checks passed."
   kernel:
     needs: select
+    if: needs.select.outputs.none != 'true'
     runs-on: ubuntu-latest
     container: devkitpro/devkitarm:20260610
     strategy:
