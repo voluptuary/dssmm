@@ -38,10 +38,12 @@ is under `superfw/docs/history/journal-pre-compaction-2026-11-26/`.
   revealed that GitHub marks a run failed when every matrix entry is absent;
   an explicit `no-kernel` job replaced the empty matrix. Draft-rule runs
   `46324074722` and `46324306792` passed with `kernel` skipped for docs/CI-only
-  inputs. Final-rule hosted evidence is appended below. Simulating the preceding
-  SuperFW merge (`6e1092a..612de76`) through `--ci-targets` returns only
-  `superfw`; the final selector now returns all four for this shared non-doc
-  rule change. No firmware source, build input or release asset changed.
+  inputs. Final-rule run `46324699262` selected all four kernels and passed
+  `policy`, `select`, and `kernel (ezfblue)`, `kernel (ezfomegade)`,
+  `kernel (superfw)`, `kernel (ezfomega)`; `no-kernel` was skipped. Simulating
+  the preceding SuperFW merge (`6e1092a..612de76`) through `--ci-targets`
+  returns only `superfw`; this shared non-doc rule change returns all four. No
+  firmware source, build input or release asset changed.
 
 ## 2026-11-29 — Agent workflow and documentation pointers
 

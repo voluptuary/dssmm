@@ -267,9 +267,10 @@ log.
   `make check-agent` and `make check-context` passed. Hosted `46323870347` first
   exposed that an empty matrix marks the run failed; an explicit `no-kernel`
   job fixed it and `46324074722`/`46324306792` passed with `kernel` skipped for
-  docs/CI-policy-only inputs under the earlier draft rule. The final shared
-  non-doc rule is validated by the run recorded below. No firmware input or
-  release asset changed.
+  docs/CI-policy-only inputs under the earlier draft rule. Final-rule run
+  `46324699262` passed `policy`, `select` and all four `kernel` matrix jobs with
+  `no-kernel` skipped, proving a shared non-doc change takes the full sweep. No
+  firmware input or release asset changed.
 
 ### 2026-11-29 — Agent workflow and pointer lint
 
