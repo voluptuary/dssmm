@@ -18,6 +18,15 @@ commands build SuperFW Lite and Chis. Outputs stay within the owning project.
 Build numbers on current source follow the complete Git history; use a full
 clone, not a shallow checkout, when reproducing SuperFW's recorded build number.
 
+On 2026-11-29, a new full clone from GitHub checked out `v8.4.2` at
+`0667532be999f6d0f43a8e01380b679989d6b074`. `make build-all`, followed
+sequentially by `make superfw BOARD=lite` and `make superfw BOARD=chis`, passed
+without private files or prior build outputs. All six resulting kernel images
+(the BLUE image after sealing) matched the bytes downloaded from the four
+published 8.4.2 releases. The tag's complete history reports SuperFW Build 911.
+The clean clone was build verification; the full project and native/mGBA suites
+also passed at the tagged source in the integration worktree and hosted CI.
+
 | Project | Validated checkpoint | Evidence |
 | --- | --- | --- |
 | DE Rev.A/B | 8.4.2, source `0667532b` | Full local/hosted verification and downloaded asset match |

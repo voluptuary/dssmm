@@ -258,6 +258,9 @@ log.
   passed. These are software results, not physical qualification.
 - All ten downloaded release assets matched the staged bytes. DE is verified
   by GitHub `/releases/latest`; `folder-art.zip` passed its 27 Title-canvas check.
+- A new full GitHub clone at the `v8.4.2` tag built all six board images with
+  no private input or prior output; each rebuilt image matched the published
+  downloaded bytes. The tagged history reports SuperFW Build 911.
 - README GIFs now show real fictional title/Box artwork, NES and Game Boy cover
   proportions, and the transparent `R` folder. Gradient placeholders were
   removed from the EZ-FLASH previews. Native fixture changes were merged from

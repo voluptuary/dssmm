@@ -24,6 +24,9 @@ Earlier pre-shared-tree branch journals are under each project's
   normal releases at the same source. All ten downloaded assets matched the
   staged bytes; GitHub `/releases/latest` resolves to DE `v8.4.2`. Older stable
   releases and the owner-tested SuperFW Build 822 remain available.
+- A new full GitHub clone at `v8.4.2` built all six kernel variants without
+  private inputs or previous outputs. DE, OMEGA, sealed BLUE and all three
+  SuperFW images matched their published downloads byte for byte.
 - Archived superseded OMEGA/BLUE Test 5 prerelease bodies and asset metadata
   before their page removal. Their git tags remain historical records.
 
