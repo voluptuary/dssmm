@@ -1,5 +1,26 @@
 # DSSMM presentation and performance continuation
 
+## 8.4.2 Start navigation benchmark (2026-11-29)
+
+The linked SuperFW Start preview now accepts directional input when scene 10
+uses `--showcase`. The fixture passes D-pad events to the real menu handler and
+excludes launch buttons. With the Steel top bar and reference header, pressing
+Up moves selection from SD Card to the Recent panel: the selected corner moves
+from `(25,92)` to `(25,43)` in a 240×160 mGBA capture. The two captured frames
+show the same panel positions and caption, with no stale selection border.
+
+```sh
+python3 superfw/scripts/build-native-settings-preview.py --scene 10 --font 1 --reference --topbar 6 --showcase --out superfw/build/parity-start
+python3 scripts/record-menu-preview.py --rom superfw/build/parity-start/native-settings.gba --out /tmp/superfw-start-navigation.gif --frames 80 --keys Up
+```
+
+The DE `native-scene-0.png` reference and SuperFW's selected-Recent frame share
+the Start panel geometry. The empty-Recent art area differs: DE shows a default
+cartridge image, while SuperFW leaves it blank. Their default selection accent
+also differs. These are the next visible parity targets; they need asset and
+palette review within the SuperFW flash/RAM budget. The fixture qualifies menu
+rendering and directional selection only, not SD/NOR actions or card behavior.
+
 Primary reference: `ezfomegade/source/ezkernelnew.c` (owner's “EZFODE” DSSMM).
 Use presentation/layout as reference; retain SuperFW hardware, load/save, NOR,
 emulator and game-state backends. All changes compile for SD, Lite and Chis.

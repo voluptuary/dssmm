@@ -12,6 +12,26 @@ commit/build, and the evidence file. Do not paste full logs or release bodies.
 
 ## Recent entries
 
+## 2026-11-29 — Build 911 in-place corrections prepared
+
+- Start clock selection corners now use the full 19px top-bar height, and the
+  selected Interface accent is written as `SuperFW.accent` so Dark and Steel
+  survive reloads. Focused settings/corner suites and `make verify-superfw`
+  passed on this working tree; hosted integration and in-place publication are
+  pending.
+- `docs/releases/v8.4.2-superfw.md` notes both user-visible fixes without changing
+  the release structure.
+
+## 2026-11-29 — Interactive Start parity fixture
+
+- The linked native Start preview scene 10 now accepts D-pad input under
+  `--showcase`, keeping launch actions disabled. A real mGBA Up input moved the
+  highlighted corner from SD Card `(25,92)` to Recent `(25,43)` in two captured
+  frames. Static scene behavior and the released Build 911 firmware are unchanged.
+- DE/SuperFW comparison identified a remaining empty-Recent image difference:
+  DE shows fallback art, while SuperFW leaves the art area blank. See
+  `docs/UI-PARITY.md` for reproduction and hardware limits.
+
 ## 2026-11-29 — 8.4.2 Build 911, normal release publication
 
 - Tag/source: `v8.4.2-superfw` / `0667532be999f6d0f43a8e01380b679989d6b074`. `make verify-all` exited 0, this project reported PASS, and hosted run `46266218456` succeeded.

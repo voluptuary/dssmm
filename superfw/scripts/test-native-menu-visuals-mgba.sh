@@ -54,8 +54,8 @@ if scene==20 and font==1 and not dark:
  assert hashlib.sha256(ink).hexdigest()=='7c10f263ca3e5e76f53f76eec576d96f115e6409b5359f22f235aed9719ff7a8','Settings label baseline differs from DE reference'
 if scene==15:
  rgb=lambda x,y:tuple(rows[y][x*3:x*3+3])
- colors={rgb(x,y)for y in (0,15)for x in (*range(178,184),*range(234,240))}
- assert len(colors)==1,'Topbar selector inherited gradient colors'
+ colors={rgb(x,y)for y in (0,18)for x in (*range(178,184),*range(234,240))}
+ assert len(colors)==1,'Topbar selector inherited gradient colors or stopped above the 19px bar'
 if scene in (13,14):
  # At 50%, the corrected 200px fill begins at (20,78), including its top/left edges.
  rgb=lambda x,y:tuple(rows[y][x*3:x*3+3])
