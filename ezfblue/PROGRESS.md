@@ -8,9 +8,15 @@ commit/build, and the evidence file. Do not paste full logs or release bodies.
 
 ## Latest checkpoint
 
-BLUE 8.4.1 Test 5 (`v8.4.1-blue-test5`, source `9bc24e04`; firmware reports 8.4.2) is a prerelease; the alias-free exFAT launch correction shipped on a sealed stock-size image. Hardware remains untested.
+8.4.2, normal release (`v8.4.2-blue`, source `0667532b`) is published. Full local and hosted checks passed; downloaded assets match. BLUE remains physically untested; the sealed image still needs updater verification.
 
 ## Recent entries
+
+## 2026-11-29 — 8.4.2, normal release publication
+
+- Tag/source: `v8.4.2-blue` / `0667532be999f6d0f43a8e01380b679989d6b074`. `make verify-all` exited 0, this project reported PASS, and hosted run `46266218456` succeeded.
+- All downloaded assets matched local bytes. Evidence: `docs/releases/v8.4.2-blue-publication.json`.
+- BLUE remains physically untested; the sealed image still needs updater verification.
 
 ## 2026-11-27 — Recent artwork path correction
 
