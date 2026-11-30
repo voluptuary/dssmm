@@ -189,10 +189,10 @@ Current published state (verify on GitHub before relying on it):
 
 | Lane | Release | Tag/source | Status |
 | --- | --- | --- | --- |
-| DE Rev. A/B | 8.4.2 | `v8.4.2` / `0667532b` | Stable, latest |
-| Original OMEGA | 8.4.2 | `v8.4.2-omega` / `0667532b` | Normal release, hardware-untested |
-| BLUE | 8.4.2 | `v8.4.2-blue` / `0667532b` | Normal release, hardware-untested |
-| SuperFW | 8.4.2 Build 928 | `v8.4.2-superfw` / `4093e38` | Normal release; software-qualified only |
+| DE Rev. A/B | 8.4.3 | `v8.4.3` / see tag | Stable, latest |
+| Original OMEGA | 8.4.3 | `v8.4.3-omega` / see tag | Normal release, hardware-untested |
+| BLUE | 8.4.3 | `v8.4.3-blue` / see tag | Normal release, hardware-untested |
+| SuperFW | 8.4.3 Build (see tag) | `v8.4.3-superfw` / see tag | Normal release; software-qualified only |
 
 Build 822 remains the most recent owner-observed Chis image; corrected Build 928 is a
 software-qualified release for all three SuperFW boards. The original Build 911 source

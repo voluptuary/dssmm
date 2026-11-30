@@ -1,6 +1,6 @@
 
 VERSION_WORD := 0x00000017
-DSSMM_RELEASE_VERSION := 8.4.2
+DSSMM_RELEASE_VERSION := 8.4.3
 # Stable sequential DSSMM build number from the complete shared repository history.
 DSSMM_BUILD_NUMBER ?= $(shell git rev-list --count HEAD 2>/dev/null || echo 0)
 VERSION_SLUG_WORD := a58934a7
