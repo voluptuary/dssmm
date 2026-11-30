@@ -1,3 +1,5 @@
+[![Sponsor voluptuary](https://img.shields.io/badge/Sponsor-voluptuary-%23EA4AAA?style=flat&logo=github-sponsors)](https://github.com/sponsors/voluptuary)
+
 # DS Style Merkin's Mix (DSSMM)
 
 DSSMM brings a Nintendo DS-inspired game menu to EZ-FLASH OMEGA-family cards
