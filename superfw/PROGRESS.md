@@ -365,5 +365,5 @@ Rapid input begins from the current interpolated position. The all-board local
 log at root `build/verify-superfw.log`). SD/Lite images are 497,664 bytes each;
 Chis is 1,671,680 bytes and uses 249,840/257,024 EWRAM bytes. A linked Chis
 mGBA recording of two Down presses showed 17 distinct selection-region frames.
-Software rendering is qualified; physical timing is not. Hosted CI and
-integration are next.
+Software rendering is qualified; physical timing is not. Hosted CI run
+`46338001601` passed; integration and hardware-test packaging are next.

@@ -19,7 +19,8 @@ first; this file replaces the pre-compaction chronological handoff.
 - Settings home now slides and contracts the selected row during category
   navigation. Source `584e70f` passed local all-board Build 950 verification;
   a linked Chis mGBA two-press recording showed 17 distinct selection-region
-  frames. Hosted CI and integration for this follow-up are pending.
+  frames. Hosted CI run `46338001601` passed; integration and the next
+  numbered hardware-test package are pending.
 
 ## Next actions
 
