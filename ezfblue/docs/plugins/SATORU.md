@@ -26,9 +26,10 @@ seal. The verifier decoded the exact 135,376-byte linked payload and checked
 both loader cases and invalid sizes. Payload SHA-256:
 `21c9e402894c115629d8f25def3582c95b3bea2dd6634e2db499de8f7204b3c1`.
 
-Both Acid2 ROMs from `c-sp/game-boy-test-roms` v7.0 ran in mGBA 0.10.3
-with the built payload; menu navigation and solo/chord tests passed. The normal
-screens matched stock Satoru byte-for-byte. Stock Satoru itself differs
+The linked ARM loader assembled both Acid2 ROMs from `c-sp/game-boy-test-roms`
+v7.0 byte-for-byte at the PSRAM handoff with mocked I/O, BIOS and DMA. The
+assembled images ran in mGBA 0.10.3 and passed menu and solo/chord tests.
+Normal-size screenshots matched stock Satoru byte-for-byte. Stock Satoru differs
 from the reference images by 952 CGB pixels and 822 DMG pixels. No physical
 cartridge qualification was performed. The earlier MiGoomba documentation
 describes the published 8.4.2 release.
