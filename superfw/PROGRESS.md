@@ -367,3 +367,17 @@ Chis is 1,671,680 bytes and uses 249,840/257,024 EWRAM bytes. A linked Chis
 mGBA recording of two Down presses showed 17 distinct selection-region frames.
 Software rendering is qualified; physical timing is not. Hosted CI run
 `46338001601` passed; integration and hardware-test packaging are next.
+
+## 2026-11-30 — Recovered Interface motion checkpoint
+
+Recovered the interrupted Interface row animation and brought the browser and
+linked Settings preview fixtures up to date. In-page selection moves over
+eight frames; scrolling or switching font resets the animation to the new
+row geometry. Linked Chis mGBA captures showed four distinct displayed
+selection-region frames for each font and settled on the destination row.
+The browser-preview mGBA smoke check passed with 11,016 synthetic-art pixels.
+Build 954 software artifacts used source
+`a53db98747044ceb13a0ee91ecc98d8decb12fae` plus the recovered changes:
+SD and Lite are 498,176 bytes each; Chis is 1,671,680 bytes. The original
+worktrees that vanished in the crash were re-registered on their existing
+branches. Next: the Satoru migration takes priority over further parity work.

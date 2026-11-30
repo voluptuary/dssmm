@@ -326,6 +326,7 @@ static bool launcher_valid[2];
 typedef struct { int16_t x,y,w,h; } t_start_rect;
 static struct { t_start_rect from,to; unsigned start; bool active; } launcher_motion;
 static struct { int16_t from_y,to_y; unsigned start; bool active; } settings_motion;
+static struct { int16_t from_y,to_y; unsigned start; bool active; } interface_motion;
 static bool restart_required;
 static void launcher_invalidate(void) {launcher_valid[0]=launcher_valid[1]=false;}
 
@@ -2413,6 +2414,16 @@ void render_settings(volatile uint8_t *frame) {
       render_icon_trans(i, offy + (position - baseopt) * 20, 63);
 }
 
+static int interface_motion_y(void) {
+  if(interface_motion.active) {
+    unsigned step=MIN(frame_count-interface_motion.start,8);
+    return interface_motion.from_y+
+      ((int)(interface_motion.to_y-interface_motion.from_y)*(int)step)/8;
+  }
+  return 24+(smenu.uiset.selector-smenu.uiset.seloff)*
+    (menu_font==FONT_STYLE_DSSMM?14:18);
+}
+
 void render_ui_settings(volatile uint8_t *frame) {
   static const char * const theme_names[THEME_COUNT] = {
     "White", "Orange", "Blue", "Green", "Purple", "Gray",
@@ -2425,6 +2436,13 @@ void render_ui_settings(volatile uint8_t *frame) {
   if(ds_style)render_dssmm_settings_background(frame,"Interface");
   const unsigned value_x=ds_style?119:128;
   const unsigned rows=ui_visible_rows(),line_h=ds_style?(menu_font==FONT_STYLE_DSSMM?14:18):18;
+  unsigned motion_step=interface_motion.active?MIN(frame_count-interface_motion.start,8):8;
+  int selected_y=interface_motion_y();
+  if(ds_style) {
+    unsigned inset=interface_motion.active?4*MIN(motion_step,8-motion_step):0;
+    draw_menu_selection(frame,selected_y,112+inset,224-inset);
+  }
+  if(interface_motion.active && motion_step==8)interface_motion.active=false;
   if(smenu.uiset.seloff>0)draw_central_text("⯅",frame,ds_style?230:120,ds_style?20:15);
   if(smenu.uiset.seloff+rows<=UiSetMAX)draw_central_text("⯆",frame,ds_style?230:120,ds_style?136:125);
   char tmpbuf[64];
@@ -2452,8 +2470,6 @@ void render_ui_settings(volatile uint8_t *frame) {
     case UiSetTopBar: value=topbar_names[menu_topbar<TOPBAR_COUNT?menu_topbar:0];break;
     case UiSetAccent: value = accent_names[menu_accent < ACCENT_COUNT ? menu_accent : 0]; break;
     }
-    if (ds_style && (int)option == smenu.uiset.selector)
-      draw_menu_selection(frame,y+(menu_font==FONT_STYLE_DSSMM?2:0),112,224);
     draw_text_ovf(labels[option],frame,ds_style?23:8,y,ds_style?88:116);
     /* Localized native knob labels may already include their arrows. */
     npf_snprintf(tmpbuf, sizeof(tmpbuf), value[0] == '<' ? "%s" : "< %s >", value);
@@ -2907,6 +2923,7 @@ void menu_render(unsigned fcnt) {
       else render_icon_trans((i-mintab)*16,0,i+ICON_RECENT);
   }
 
+  if(launcher || smenu.menu_tab!=MENUTAB_UILANG)interface_motion.active=false;
   if(launcher) {
     if(!launcher_valid[framen]) {
       if(launcher_page==1)render_start(frame);
@@ -4043,6 +4060,9 @@ static uint8_t step_color_choice(uint8_t current, int direction, uint8_t count) 
 }
 
 static void keypress_menu_uisettings(unsigned newkeys) {
+  int previous=smenu.uiset.selector,previous_off=smenu.uiset.seloff;
+  int from=interface_motion_y();
+  unsigned previous_font=menu_font;
   if (newkeys & KEY_BUTTUP)
     smenu.uiset.selector = MAX(0, smenu.uiset.selector - 1);
   if (newkeys & KEY_BUTTDOWN)
@@ -4117,6 +4137,16 @@ static void keypress_menu_uisettings(unsigned newkeys) {
     smenu.uiset.seloff = smenu.uiset.selector;
   else if (smenu.uiset.selector >= smenu.uiset.seloff + (int)rows)
     smenu.uiset.seloff = smenu.uiset.selector-(int)rows+1;
+
+  if(menu_theme>=THEME_DSSMM_LIGHT && previous!=smenu.uiset.selector &&
+     previous_off==smenu.uiset.seloff && previous_font==menu_font) {
+    interface_motion.from_y=from;
+    interface_motion.to_y=24+(smenu.uiset.selector-smenu.uiset.seloff)*
+      (menu_font==FONT_STYLE_DSSMM?14:18);
+    interface_motion.start=frame_count;
+    interface_motion.active=true;
+  } else if(previous_off!=smenu.uiset.seloff || previous_font!=menu_font ||
+            menu_theme<THEME_DSSMM_LIGHT)interface_motion.active=false;
 
   // Apply settings immediately
   reload_theme(menu_theme);
@@ -4450,4 +4480,3 @@ uint16_t get_keypress() {
   prev_keys = ckeys;
   return mkeys;
 }
-
