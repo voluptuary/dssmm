@@ -32,6 +32,12 @@ build; that recorder needs Pillow, which is not installed in hosted CI. These
 checks test rendered motion, not physical frame rate or responsiveness on a
 SuperCard.
 
+The Settings home selector now slides between category rows and briefly
+contracts horizontally before expanding at the destination. The host routing
+fixture checks that a second Down press begins at the current interpolated
+position. A linked Chis mGBA showcase recorded two Down presses and 17 distinct
+selection-region frames; physical frame rate remains unqualified.
+
 Primary reference: `ezfomegade/source/ezkernelnew.c` (owner's “EZFODE” DSSMM).
 Use presentation/layout as reference; retain SuperFW hardware, load/save, NOR,
 emulator and game-state backends. All changes compile for SD, Lite and Chis.
