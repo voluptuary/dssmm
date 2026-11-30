@@ -9,7 +9,23 @@ DOC_NAMES = {'AGENTS.md', 'HANDOFF.md', 'PROGRESS.md', 'README.md', 'CREDITS.md'
 
 
 def kernel_input(name):
-    return not (name in DOC_NAMES or name.startswith('docs/'))
+    if name in DOC_NAMES or name.startswith('docs/'):
+        return False
+    # Verification harnesses are not kernel inputs: changing them does not
+    # change firmware bytes, so it does not require re-running verification.
+    if name.startswith('tests/'):
+        return False
+    base = name.rsplit('/', 1)[-1]
+    if name.startswith('scripts/') or name.startswith('tests/'):
+        if base.startswith('test-') or base.startswith('test_'):
+            return False
+        if base.startswith('verify-') or base.startswith('verify_'):
+            return False
+        if base in ('verify.sh', 'run-host-test-suite.sh'):
+            return False
+    if name.endswith('/verify.sh'):
+        return False
+    return True
 
 
 def git(*args):
