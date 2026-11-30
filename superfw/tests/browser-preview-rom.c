@@ -138,7 +138,7 @@ static void render(volatile uint8_t *frame, int vertical, int selected, int offs
   if(PREVIEW_SCREEN==13 || PREVIEW_SCREEN==14) {
     dssmm_background_palette(PALETTE,menu_theme==THEME_DSSMM_DARK);
     if(spop.rtcpop.callback){dssmm_background_draw(frame,menu_theme==THEME_DSSMM_DARK,false);render_rtcpop(frame);}
-    else if(launcher_page==1){render_start(frame);render_start_bar(frame);}
+    else if(launcher_page==1){render_start(frame);render_start_bar(frame);launcher_draw_selection(frame);}
     else {
       dssmm_background_draw(frame,menu_theme==THEME_DSSMM_DARK,false);
       if(launcher_page==2){draw_central_text("Settings",frame,120,0);render_settings_home(frame);}

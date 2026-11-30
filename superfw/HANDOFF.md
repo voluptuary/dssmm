@@ -22,13 +22,15 @@ first; this file replaces the pre-compaction chronological handoff.
   frames. Hosted CI run `46338001601` passed; integration and the next
   numbered hardware-test package are pending.
 
+- Recovered the interrupted Interface selection motion and browser preview
+  fixture after the workspace crash. The restored preview runs the production
+  render path; see the Interface checkpoint in `PROGRESS.md`.
+
 ## Next actions
 
-1. Qualify and integrate Settings home motion, then continue selector motion
-   through Settings submenus and other menu rows, artwork/NOR,
-   plugin Exit and SD/Lite parity with native visual gates and within RAM/flash
-   budgets. Start still uses a text fallback where DE has a cartridge image;
-   see `docs/UI-PARITY.md`.
+1. Finish the built-in Satoru GB/GBC migration before resuming SuperFW parity.
+   Keep selector motion, artwork/NOR, plugin Exit and SD/Lite parity within
+   the existing RAM/flash budgets. See `docs/UI-PARITY.md`.
 2. Request exact physical card/build observations when the owner can test Build 928; do not infer them from mGBA.
 3. Keep Atari plugin development in `voluptuary/pogo.gba`, not this repository.
 
