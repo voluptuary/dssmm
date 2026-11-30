@@ -29,6 +29,7 @@ static unsigned menu_theme=6,launcher_page=1,launcher_selected=1,launcher_catego
 static unsigned frame_count;
 typedef struct { int16_t x,y,w,h; } t_start_rect;
 static struct { t_start_rect from,to; unsigned start; bool active; } launcher_motion;
+static struct { int16_t from_y,to_y; unsigned start; bool active; } settings_motion;
 static struct {unsigned menu_tab;struct {int selector,seloff,maxentries;} recent;struct {unsigned selector;} set;struct {char cpath[256];} browser;} smenu;
 static unsigned recent_actions,invalidations,clock_opens,saves;
 static void settings_save_request(void){++saves;}
@@ -39,8 +40,9 @@ static void keypress_menu_recent(unsigned keys){assert(keys==KEY_BUTTA);++recent
 '''+s[a:b]+'\nstatic void press(unsigned newkeys) {\n'
 a=s.index('enum {\n  SettTitle1');b=s.index('\n};',a)+3
 nav=s[s.index('static void launcher_move('):s.index('\n}',s.index('static void launcher_move('))+2]
+settings_nav=s[s.index('static void launcher_settings_move('):s.index('\n}',s.index('static void launcher_settings_move('))+2]
 motion=s[s.index('static t_start_rect launcher_selection_rect('):s.index('static void launcher_draw_selection(')]
-out=out.replace('static void press(unsigned newkeys) {\n',s[a:b]+'\n'+s[s.index('static unsigned settings_visible_rows('):s.index('void render_settings(')]+'\n'+motion+'\n'+nav+'\nstatic void press(unsigned newkeys) {\n')
+out=out.replace('static void press(unsigned newkeys) {\n',s[a:b]+'\n'+s[s.index('static unsigned settings_visible_rows('):s.index('void render_settings(')]+'\n'+motion+'\n'+nav+'\n'+settings_nav+'\nstatic void press(unsigned newkeys) {\n')
 a=s.index('    /* Queue a snapshot on exit',s.index('void menu_keypress('));b=s.index('    // Menu change via trigger buttons',a)
 out+=s[a:b]+'''}
 int main(void) {
@@ -65,6 +67,10 @@ int main(void) {
  press(KEY_BUTTDOWN);assert(launcher_selected==2);
  press(KEY_BUTTDOWN);assert(launcher_selected==3);
  press(KEY_BUTTA);assert(launcher_page==2);
+ frame_count=0;press(KEY_BUTTDOWN);assert(launcher_category==1);
+ assert(settings_motion.from_y==24 && settings_motion.to_y==38);
+ frame_count=4;press(KEY_BUTTDOWN);assert(launcher_category==2);
+ assert(settings_motion.from_y==31 && settings_motion.to_y==52);
  for(unsigned i=0;i<9;++i)press(KEY_BUTTDOWN);
  assert(launcher_category==4);press(KEY_BUTTA);
  assert(!launcher_page && smenu.menu_tab==MENUTAB_INFO);

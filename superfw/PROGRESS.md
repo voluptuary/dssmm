@@ -355,3 +355,15 @@ eight rectangle steps; follow-up hosted run `46334469636` passed. SD and Lite im
 249,536/257,024 bytes. These are software results, not physical timing or
 cart qualification. Next: hosted CI, integration through `dssmm`, then extend
 selection motion to Settings and other menu rows within the memory budget.
+
+## 2026-11-30 — Settings home motion checkpoint
+
+Source `584e70f478a43796453e59a27757a71fb8849378` slides the Settings
+home selection row across categories and contracts its width during transit.
+Rapid input begins from the current interpolated position. The all-board local
+`python3 scripts/agent-flow.py verify superfw` passed for Build 950 (642-line
+log at root `build/verify-superfw.log`). SD/Lite images are 497,664 bytes each;
+Chis is 1,671,680 bytes and uses 249,840/257,024 EWRAM bytes. A linked Chis
+mGBA recording of two Down presses showed 17 distinct selection-region frames.
+Software rendering is qualified; physical timing is not. Hosted CI run
+`46338001601` passed; integration and hardware-test packaging are next.

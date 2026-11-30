@@ -325,6 +325,7 @@ static uint8_t launcher_page,launcher_selected=1,launcher_category,launcher_sett
 static bool launcher_valid[2];
 typedef struct { int16_t x,y,w,h; } t_start_rect;
 static struct { t_start_rect from,to; unsigned start; bool active; } launcher_motion;
+static struct { int16_t from_y,to_y; unsigned start; bool active; } settings_motion;
 static bool restart_required;
 static void launcher_invalidate(void) {launcher_valid[0]=launcher_valid[1]=false;}
 
@@ -2792,10 +2793,16 @@ static void render_dssmm_settings_background(volatile uint8_t *frame,const char 
 static void render_settings_home(volatile uint8_t *frame) {
   static const char * const labels[]={"Interface","Games","Hardware","System","Info"};
   render_dssmm_settings_background(frame,"Settings");
-  unsigned line_h=menu_font==FONT_STYLE_DSSMM?14:18;
+  int line_h=menu_font==FONT_STYLE_DSSMM?14:18;
+  unsigned step=settings_motion.active?MIN(frame_count-settings_motion.start,8):8;
+  int highlight_y=settings_motion.active?
+    settings_motion.from_y+((int)(settings_motion.to_y-settings_motion.from_y)*(int)step)/8:
+    24+(int)launcher_category*line_h;
+  unsigned inset=settings_motion.active?4*MIN(step,8-step):0;
+  draw_menu_selection(frame,highlight_y,112+inset,224-inset);
+  if(settings_motion.active && step==8)settings_motion.active=false;
   for(unsigned i=0;i<5;++i) {
     unsigned y=(menu_font==FONT_STYLE_DSSMM?22:24)+i*line_h;
-    if(i==launcher_category)draw_menu_selection(frame,y+(menu_font==FONT_STYLE_DSSMM?2:0),112,224);
     draw_text_ovf(labels[i],frame,23,y,88);
     draw_text_ovf_color(">",frame,119,y,104,i==launcher_category?SELECTED_TEXT:FT_COLOR);
   }
@@ -2861,6 +2868,8 @@ void menu_render(unsigned fcnt) {
   bool launcher=ds_style && launcher_page && !spop.pop_num &&
       !spop.qpop.message && !spop.rtcpop.callback && !spop.alert_msg;
   if(launcher && launcher_page==1 && launcher_motion.active)
+    launcher_invalidate();
+  if(launcher && launcher_page==2 && settings_motion.active)
     launcher_invalidate();
   if(ds_style)
     dssmm_background_palette(MEM_PALETTE,menu_theme==THEME_DSSMM_DARK);
@@ -4232,6 +4241,23 @@ static void launcher_move(unsigned newkeys) {
   }
 }
 
+static void launcher_settings_move(unsigned newkeys) {
+  unsigned previous=launcher_category;
+  int line_h=menu_font==FONT_STYLE_DSSMM?14:18;
+  int from=settings_motion.active?
+    settings_motion.from_y+((int)(settings_motion.to_y-settings_motion.from_y)*
+      (int)MIN(frame_count-settings_motion.start,8))/8:
+    24+(int)previous*line_h;
+  if(newkeys&KEY_BUTTUP)launcher_category=launcher_category?launcher_category-1:0;
+  if(newkeys&KEY_BUTTDOWN)launcher_category=MIN(4,launcher_category+1);
+  if(launcher_category!=previous) {
+    settings_motion.from_y=from;
+    settings_motion.to_y=24+launcher_category*line_h;
+    settings_motion.start=frame_count;
+    settings_motion.active=true;
+  }
+}
+
 void menu_keypress(unsigned newkeys) {
   /* Finish the pending transaction before actions can remap cartridge memory. */
   if((newkeys&KEY_BUTTA) && settings_save_pending() &&
@@ -4344,8 +4370,7 @@ void menu_keypress(unsigned newkeys) {
         return;
       }
       if(launcher_page==2) {
-        if(newkeys&KEY_BUTTUP)launcher_category=launcher_category?launcher_category-1:0;
-        if(newkeys&KEY_BUTTDOWN)launcher_category=MIN(4,launcher_category+1);
+        launcher_settings_move(newkeys);
         if(newkeys&KEY_BUTTB)launcher_page=1;
         if(newkeys&KEY_BUTTA) {
           static const uint8_t tabs[]={MENUTAB_UILANG,MENUTAB_SETTINGS,MENUTAB_SETTINGS,MENUTAB_TOOLS,MENUTAB_INFO};
