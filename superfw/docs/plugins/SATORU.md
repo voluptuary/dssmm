@@ -12,6 +12,10 @@ applies the patch, and generates the asset in `build/`.
   also activate a single-button display shortcut.
 - Satoru's L+Left display cycle, L+Start speed shortcut, and R+Select/R+Start
   quick save/load remain available.
+- Main-menu entries are text rows; entries that open another menu end in `->`.
+  The redundant first-level Palette entry is removed: the Display row reads
+  `Palette: <name>->` and opens the same palette list. The emulator version
+  line is centered on the bottom row.
 
 Native GB/GBC launch still uses `GCEM`, the halfword-safe asset decoder,
 and the existing game append and SRAM handling. External plugins retain their
@@ -34,8 +38,8 @@ The earlier MiGoomba documentation describes the published 8.4.2 release.
 
 ## Emulator checks
 
-The 135,376-byte `superchis` payload has SHA-256
-`21c9e402894c115629d8f25def3582c95b3bea2dd6634e2db499de8f7204b3c1`.
+The 135,444-byte `superchis` payload has SHA-256
+`516483415646e2036c1d14e551e7bbcba80ce1fb6fad634c3aa75589cd9c24a1`.
 Both Acid2 ROMs from `c-sp/game-boy-test-roms` v7.0 run in mGBA 0.10.3
 and pass text-menu and solo/chord input checks. The normal screenshots are
 byte-for-byte identical to stock Satoru; stock Satoru differs from the
@@ -53,7 +57,7 @@ passing result. One already-failing AGE speed-switch test timed out instead.
 
 ## Board checks
 
-Build 971 (`38591dd` plus the Lite font-plane change) used devkitARM 16.1.0.
+The menu-polish candidate used devkitARM 16.1.0.
 All three board verifiers checked the exact `GCEM` asset and the `.gb` and
 `.gbc` ARM/FatFs handoffs.
 

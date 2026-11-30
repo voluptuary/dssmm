@@ -12,6 +12,17 @@ commit/build, and the evidence file. Do not paste full logs or release bodies.
 
 ## Recent entries
 
+## 2026-11-30 — Satoru menu polish and full-width selector scroll
+
+- Satoru's main menu again uses text rows; entries that open another menu end
+  in `->`, the redundant first-level Palette entry is removed (Display keeps
+  `Palette: <name>->`), and the version line is centered on the bottom row.
+- SuperFW's Interface and Settings selectors now slide vertically at full
+  width; the shrink/expand inset is removed.
+- Patched `superchis` payload: 135,444 bytes, SHA-256
+  `516483415646e2036c1d14e551e7bbcba80ce1fb6fad634c3aa75589cd9c24a1`.
+  Full `make verify-superfw` passed; SD 521,728, Lite 503,296 and Chis
+  1,880,576 bytes.
 ## 2026-11-30 — Lite font planes recover 3.5 KiB
 
 - Lite stores the standard pack's 20,976 CJK glyphs as low-byte then high-byte

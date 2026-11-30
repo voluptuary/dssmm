@@ -2438,10 +2438,7 @@ void render_ui_settings(volatile uint8_t *frame) {
   const unsigned rows=ui_visible_rows(),line_h=ds_style?(menu_font==FONT_STYLE_DSSMM?14:18):18;
   unsigned motion_step=interface_motion.active?MIN(frame_count-interface_motion.start,8):8;
   int selected_y=interface_motion_y();
-  if(ds_style) {
-    unsigned inset=interface_motion.active?4*MIN(motion_step,8-motion_step):0;
-    draw_menu_selection(frame,selected_y,112+inset,224-inset);
-  }
+  if(ds_style)draw_menu_selection(frame,selected_y,112,224);
   if(interface_motion.active && motion_step==8)interface_motion.active=false;
   if(smenu.uiset.seloff>0)draw_central_text("⯅",frame,ds_style?230:120,ds_style?20:15);
   if(smenu.uiset.seloff+rows<=UiSetMAX)draw_central_text("⯆",frame,ds_style?230:120,ds_style?136:125);
@@ -2814,8 +2811,7 @@ static void render_settings_home(volatile uint8_t *frame) {
   int highlight_y=settings_motion.active?
     settings_motion.from_y+((int)(settings_motion.to_y-settings_motion.from_y)*(int)step)/8:
     24+(int)launcher_category*line_h;
-  unsigned inset=settings_motion.active?4*MIN(step,8-step):0;
-  draw_menu_selection(frame,highlight_y,112+inset,224-inset);
+  draw_menu_selection(frame,highlight_y,112,224);
   if(settings_motion.active && step==8)settings_motion.active=false;
   for(unsigned i=0;i<5;++i) {
     unsigned y=(menu_font==FONT_STYLE_DSSMM?22:24)+i*line_h;
