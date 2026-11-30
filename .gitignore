@@ -23,3 +23,6 @@ desktop.ini
 
 # Local release inputs supplied by the owner; never commit binaries here.
 .release-assets/
+
+# Vendored third-party binary data is a source input, not generated output.
+!third_party/satoru/src/*.bin
