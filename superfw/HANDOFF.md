@@ -16,10 +16,15 @@ first; this file replaces the pre-compaction chronological handoff.
   in populated Recents. Source `bad2587` passed local all-board verification;
   follow-up `d4f46a5` keeps the motion gate dependency-free and hosted CI run
   `46334469636` passed. No new physical result or public release.
+- Settings home now slides and contracts the selected row during category
+  navigation. Source `584e70f` passed local all-board Build 950 verification;
+  a linked Chis mGBA two-press recording showed 17 distinct selection-region
+  frames. Hosted CI and integration for this follow-up are pending.
 
 ## Next actions
 
-1. Continue selector motion through Settings and menu rows, then artwork/NOR,
+1. Qualify and integrate Settings home motion, then continue selector motion
+   through Settings submenus and other menu rows, artwork/NOR,
    plugin Exit and SD/Lite parity with native visual gates and within RAM/flash
    budgets. Start still uses a text fallback where DE has a cartridge image;
    see `docs/UI-PARITY.md`.
