@@ -88,6 +88,20 @@ verification unless it is being validated; a kernel-input change does require
 it. (Contrast: a change to `scripts/project_policy.py`, `check-doc-pointers`,
 `tests/`, `superfw/scripts/verify.sh`, or `AGENTS.md` is not a kernel input.)
 
+**Current-state vs historical.** Only *current-state* documents must match
+reality (and `docs/pointers.json`): `AGENTS.md`, `README.md`, `HANDOFF.md`,
+`docs/AGENT-QUICKSTART.md`, `docs/current-builds.md`, `docs/releases/README.md`,
+`docs/pointers.json`, per-project `AGENTS.md`/`HANDOFF.md`, and `*-publication`
+records for the **current** release. **Append-only historical logs and archived
+docs are exempt**: `*PROGRESS.md`, dated `HANDOFF` entries, `docs/history/`,
+older `docs/releases/vX.Y.Z*`, `docs/releases/*-publication*.json`,
+`*-testN`, `superfw-test*`, and notes like `(X.Y.Z retained)`. "Stale" means a
+**current-state** pointer is wrong, not that history mentions an old version.
+On a version/release bump, update current-state + `docs/pointers.json`, keep
+history, then `make check-doc-pointers`. A previously passed verification is
+**not** stale merely because a current-state/doc/verifier pointer was updated
+(see re-verification rule; no kernel input changed → don't re-run).
+
 **Test naming.** Tests that check the same thing must have the same name across
 kernels (`ezfomegade`, `ezfomega`, `ezfblue`, `superfw`). A shared test lives
 at `<project>/scripts/test-NAME.{sh,py}` (EZ) or `superfw/scripts/test-NAME.*`
