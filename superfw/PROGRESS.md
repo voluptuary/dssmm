@@ -12,6 +12,22 @@ commit/build, and the evidence file. Do not paste full logs or release bodies.
 
 ## Recent entries
 
+## 2026-11-30 — Lite font planes recover 3.5 KiB
+
+- Lite stores the standard pack's 20,976 CJK glyphs as low-byte then high-byte
+  planes before UPKR9 (`tools/pack-lite-font-planes.py`) and the bootloader
+  restores the original columns in place (`restore_cjk_font_planes`). The font
+  directory, decoded glyph bytes, artwork, consumers and SDRAM layout are
+  unchanged; SD and Chis streams are untouched.
+- Verified candidate: Lite 503,296 B / 507,904 (4,608 free, up from 1,024), SD
+  521,728 / 524,288, Chis 1,880,576 / 2,097,152. The linked ARM boot replay
+  compared all 735,576 restored bytes and checked halfword width and guards.
+  Full `make verify-superfw` passed (652-line log). The candidate displayed
+  Build 971 from the `38591dd` tree; committing advances the counter to 972.
+- Rejected alternatives: main-firmware `-Oz` (65 B), Satoru `-Oz` (1,131 B),
+  Thumb branch-offset filter (needs inverses on launch paths) and raw LZMA1 (no
+  cartridge-safe decoder). Details in `docs/BOOT-RESOURCE-COMPRESSION.md`.
+
 ## 2026-11-29 — Start empty-Recent placeholder
 
 - `render_start()` now draws the existing `GBA` missing-art placeholder in the
