@@ -476,7 +476,13 @@ static void Launcher_AnimateCarouselMove(int move, u32 new_index)
             incoming->has_thumbnail = cache[item]->has_thumbnail;
             incoming->custom_thumbnail = cache[item]->custom_thumbnail;
             if(incoming->has_thumbnail)
+            {
                 dmaCopy(cache[item]->thumb_data, incoming->thumb_data, Launcher_ThumbnailSourceWidth() * Launcher_ThumbnailSourceHeight() * 2);
+                /* Preserve the transparent-padding marker header so the incoming
+                   slot keeps 0x8000 transparency once it enters the cache. */
+                memcpy((u8*)incoming->thumb_data - LAUNCHER_THUMB_BMP_HEADER,
+                    (const u8*)cache[item]->thumb_data - LAUNCHER_THUMB_BMP_HEADER, LAUNCHER_THUMB_BMP_HEADER);
+            }
         }
         else incoming->has_thumbnail = Launcher_LoadThumbDataForIndex(incoming->absolute_index,
             incoming->thumb_data, &incoming->custom_thumbnail);
@@ -561,8 +567,12 @@ static void Launcher_MotionLoadIncoming(LauncherThumbCache *cache, u32 index)
         cache->has_thumbnail = incoming->has_thumbnail;
         cache->custom_thumbnail = incoming->custom_thumbnail;
         if(cache->has_thumbnail)
+        {
+            memcpy((u8*)cache->thumb_data - LAUNCHER_THUMB_BMP_HEADER,
+                (const u8*)incoming->thumb_data - LAUNCHER_THUMB_BMP_HEADER, LAUNCHER_THUMB_BMP_HEADER);
             dmaCopy(incoming->thumb_data, cache->thumb_data,
                 Launcher_ThumbnailSourceWidth() * Launcher_ThumbnailSourceHeight() * 2);
+        }
         launcher_motion_incoming_ready = 0;
     }
     else Launcher_LoadThumbCacheForIndex(cache, index);
