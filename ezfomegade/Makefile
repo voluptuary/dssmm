@@ -160,6 +160,14 @@ $(OUTPUT).gba	:	$(OUTPUT).elf
 
 $(OUTPUT).elf	:	$(OFILES)
 
+satoru.gba: $(dir $(OUTPUT))scripts/build-satoru.sh $(dir $(OUTPUT))scripts/satoru-dssmm.patch
+	bash "$<" ezode "$@"
+
+satoru.gba.lz: satoru.gba
+	gbalzss --vram e "$<" "$@"
+
+satoru_payload.o: satoru.gba.lz
+
 # Keep launcher size bounded; hot animation routines select their own optimisation.
 ezkernelnew.o: CFLAGS += -Os
 

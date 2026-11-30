@@ -1,0 +1,32 @@
+# Built-in GB/GBC emulator
+
+Development builds use [Excalica's Satoru](https://github.com/Excalica/Satoru/tree/5dc935226636a009af70a1350a05e32f67a52cfe)
+with its `ezode` build configuration. The GPL-licensed corresponding source is
+the pinned upstream tree plus `scripts/satoru-dssmm.patch`. The kernel build
+fetches that revision on a clean build, applies the patch, and builds the core
+with devkitARM. Generated core images stay in the build directory.
+
+- **L+R** opens the text menu. Use Up/Down to select, A to enter, and B to go back.
+- Tap **L** for 240×160 fullscreen or **R** for the original 160×144 image.
+  The change happens on release. A shoulder used with another button cannot
+  also activate a single-button display shortcut.
+- Satoru's L+Left display cycle, L+Start speed shortcut, and R+Select/R+Start
+  quick save/load remain available.
+
+The kernel decodes the built-in core into the first PSRAM window using the
+halfword-writing BIOS routine and appends the game at the exact decoded size.
+The existing `.esv` path and save preparation are unchanged. Old emulator
+save-state compatibility is unverified.
+
+## Software verification
+
+`make verify-ezfomegade` passed. The verifier decoded the exact 135,504-byte
+linked payload and checked both loader cases and invalid sizes. Payload
+SHA-256: `fc04689671d996e192962d2e0c633e0c5199622c1dbb18e4b1d3e603f719f287`.
+
+Both Acid2 ROMs from `c-sp/game-boy-test-roms` v7.0 ran in mGBA 0.10.3
+with the built payload; menu navigation and solo/chord tests passed. The normal
+screens matched stock Satoru byte-for-byte. Stock Satoru itself differs
+from the reference images by 952 CGB pixels and 822 DMG pixels. No physical
+cartridge qualification was performed. The earlier MiGoomba documentation
+describes the published 8.4.2 release.
