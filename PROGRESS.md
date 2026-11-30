@@ -23,9 +23,11 @@ is under `superfw/docs/history/journal-pre-compaction-2026-11-26/`.
   `docs/AGENT-WORKFLOW.md` §2.1 and `docs/isolation.md`; focused tests cover
   build-input, policy, docs, one-lane, mixed, hardware PR and manual cases.
 - Local `git diff --check`, `python3 tests/test-project-isolation.py`,
-  `make check-agent` and `make check-context` passed. Hosted evidence for this
-  refinement is appended below. No firmware source, build input or release
-  asset changed.
+  `make check-agent` and `make check-context` passed. Hosted `46327599831`
+  passed `policy`, `select` and `no-kernel` with `kernel` skipped, confirming
+  the selector change itself rebuilds no kernel. Focused selection results:
+  lane `["superfw"]`, policy `[]`, docs `[]`, build `all four`, mixed lane+docs
+  `["superfw"]`. No firmware source, build input or release asset changed.
 
 ## 2026-11-30 — Path-scoped CI hardware sync
 

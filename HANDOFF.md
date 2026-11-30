@@ -258,8 +258,10 @@ log.
   checks only. Changing the selector itself does not trigger the sweep it
   configures. See `docs/AGENT-WORKFLOW.md` §2.1.
 - Local `git diff --check`, `tests/test-project-isolation.py`,
-  `make check-agent` and `make check-context` passed. Hosted first-run evidence
-  is recorded below. No firmware source, build input or release asset changed.
+  `make check-agent` and `make check-context` passed. Hosted `46327599831`
+  passed with `policy`/`select`/`no-kernel` success and `kernel` skipped,
+  confirming a policy-selector change rebuilds no kernel. No firmware source,
+  build input or release asset changed.
 
 ### 2026-11-30 — Path-scoped CI hardware sync
 
