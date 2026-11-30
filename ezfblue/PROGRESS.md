@@ -12,6 +12,15 @@ commit/build, and the evidence file. Do not paste full logs or release bodies.
 
 ## Recent entries
 
+## 2026-11-30 — Satoru text-menu polish
+
+- Satoru's main menu again uses text rows; entries that open another menu end
+  in `->`, the redundant first-level Palette entry is removed (Display keeps
+  `Palette: <name>->`), and the version line is centered on the bottom row.
+- Patched generic payload: 135,444 bytes, SHA-256
+  `516483415646e2036c1d14e551e7bbcba80ce1fb6fad634c3aa75589cd9c24a1`.
+  `make verify-ezfblue` passed with the exact decoded payload, seal and both
+  Acid2 loader cases. No physical cartridge test.
 ## 2026-11-29 — 8.4.2, normal release publication
 
 - Tag/source: `v8.4.2-blue` / `0667532be999f6d0f43a8e01380b679989d6b074`. `make verify-all` exited 0, this project reported PASS, and hosted run `46266218456` succeeded.
