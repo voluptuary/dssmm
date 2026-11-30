@@ -78,6 +78,28 @@ touched, evidence is recorded in the project, and the change is integrated
 through the normal merge flow. Documentation-only changes need only their
 relevant checks.
 
+**Re-verification rule.** Verification must be re-run only if **kernel inputs
+changed** since the last passed build + verification at the same source commit.
+If no kernel input has been altered (`scripts/check-snapshots.py` clean against
+the recorded baseline; only docs, policy, tests, or verifier-scripts changed),
+a previously passed verification still counts — do not rerun the verifier. A
+change to a verifier/test script itself does not require re-running *kernel*
+verification unless it is being validated; a kernel-input change does require
+it. (Contrast: a change to `scripts/project_policy.py`, `check-doc-pointers`,
+`tests/`, `superfw/scripts/verify.sh`, or `AGENTS.md` is not a kernel input.)
+
+**Test naming.** Tests that check the same thing must have the same name across
+kernels (`ezfomegade`, `ezfomega`, `ezfblue`, `superfw`). A shared test lives
+at `<project>/scripts/test-NAME.{sh,py}` (EZ) or `superfw/scripts/test-NAME.*`
+with identical `test-NAME`. Hardware-specific tests are prefixed with the
+kernel/lane (e.g. `test-omega-*`, `test-blue-*`, `test-satoru-*`,
+`test-native-*-arm`, superfw `test-native-*-mgba`) and named for what they
+check, not which renderer build they target, unless the renderer differs. Any
+rename must update `docs/pointers.json`, verifier `verify*.sh`,
+`run-host-test-suite.sh`, `make check-agent`, project `AGENTS.md`/`HANDOFF`/
+`PROGRESS`, and `docs/`. Run `make check-doc-pointers` and
+`python3 tests/test-project-isolation.py` after renames.
+
 ## 3. One tracked layout, separate hardware ownership
 
 All five branches track the **same complete tree**: universal root

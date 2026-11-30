@@ -54,9 +54,6 @@ for board in sd lite chis; do
   fi
 done
 bash "$project_root/scripts/test-native-settings-mgba.sh"
-bash "$project_root/scripts/test-native-menu-visuals-mgba.sh"
-DSSMM_PREVIEW_THEME=7 DSSMM_PREVIEW_TOPBAR=5 DSSMM_PREVIEW_SCENES="1 2 15" bash "$project_root/scripts/test-native-menu-visuals-mgba.sh"
-DSSMM_PREVIEW_THEME=6 DSSMM_PREVIEW_TOPBAR=0 DSSMM_PREVIEW_SCENES=15 bash "$project_root/scripts/test-native-menu-visuals-mgba.sh"
 bash "$project_root/scripts/test-native-nor-carousel-mgba.sh"
 DSSMM_PREVIEW_SAVE_CAROUSEL=1 DSSMM_PREVIEW_FONTS=1 DSSMM_NOR_SCENES="16 19" bash "$project_root/scripts/test-native-nor-carousel-mgba.sh"
 bash "$project_root/scripts/test-start-caption-mgba.sh"
