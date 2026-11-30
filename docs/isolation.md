@@ -21,14 +21,15 @@ is a development lane; it does not delete the other projects from Git.
 In the hardware branch's own worktree:
 
 ```sh
-git sparse-checkout set --cone .devcontainer .github docs scripts tests ezfomega
+git sparse-checkout set --cone .devcontainer .github docs scripts tests third_party ezfomega
 make ezfomega
 make verify-ezfomega
 ```
 
 Replace ezfomega with the appropriate OMEGA project; for SuperCard use `superfw` and `make superfw BOARD=sd|lite|chis`. Sparse checkout is local to the
 worktree and leaves all hidden files tracked. Root files stay visible; common
-CI, environment, scripts, tests and docs are included explicitly. Use
+CI, environment, scripts, tests, docs and vendored third-party sources are
+included explicitly. Use
 `git sparse-checkout disable` to restore all four projects. The full dssmm
 workspace remains unchanged when another worktree is focused.
 

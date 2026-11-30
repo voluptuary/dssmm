@@ -77,7 +77,7 @@ class Isolation(unittest.TestCase):
         self.assertEqual(['superfw'], policy['select_ci_targets'](
             ['superfw/src/menu.c', 'docs/pointers.json']))
         for path in ['Makefile', 'projects.json', 'scripts/project.py',
-                     '.devcontainer/Dockerfile']:
+                     '.devcontainer/Dockerfile', 'third_party/satoru/src/ui.c']:
             self.assertEqual(all_targets, policy['select_ci_targets']([path]))
         for path in ['.github/workflows/kernel.yml', 'scripts/project_policy.py',
                      'scripts/agent-flow.py', 'tests/test-project-isolation.py',
@@ -110,7 +110,7 @@ class Isolation(unittest.TestCase):
                 self.validate(root, branch=branch)
             # Packaging/capture helpers contain no cartridge-specific protocol.
             for tool in ['scripts/prepare-folder-art.py', 'scripts/record-menu-preview.py',
-                         'scripts/assemble-menu-previews.py']:
+                         'scripts/assemble-menu-previews.py', 'third_party/satoru/src/ui.c']:
                 self.validate(root, extra=[tool])
             for path in ['source/driver.c', 'scripts/flash-de.py', 'targets/ezfomega/Makefile']:
                 with self.assertRaises(ValueError):

@@ -92,7 +92,7 @@ An optional worktree-local sparse checkout hides unrelated projects without
 removing them from Git:
 
 ```sh
-git sparse-checkout set --cone .devcontainer .github docs scripts tests ezfomega
+git sparse-checkout set --cone .devcontainer .github docs scripts tests third_party ezfomega
 make ezfomega
 make verify-ezfomega
 ```

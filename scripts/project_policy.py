@@ -9,7 +9,8 @@ ROOT = Path(__file__).resolve().parents[1]
 TARGETS = {'ezfomegade', 'ezfomega', 'ezfblue', 'superfw'}
 UNIVERSAL = {'.devcontainer', '.editorconfig', '.git-blame-ignore-revs', '.gitattributes',
              '.github', '.gitignore', '.ignore', 'AGENTS.md', 'CREDITS.md', 'HANDOFF.md', 'LICENSE',
-             'Makefile', 'PROGRESS.md', 'README.md', 'docs', 'projects.json', 'scripts', 'tests'}
+             'Makefile', 'PROGRESS.md', 'README.md', 'docs', 'projects.json', 'scripts', 'tests',
+             'third_party'}
 SHARED_TOOLS = {'scripts/project.py', 'scripts/project_policy.py',
                 'scripts/agent-flow.py', 'scripts/check-doc-pointers.py',
                 'scripts/build-site.py', 'scripts/check-snapshots.py',
@@ -21,7 +22,7 @@ SHARED_TOOLS = {'scripts/project.py', 'scripts/project_policy.py',
 # Shared files that can change a kernel build outcome. Policy, workflow, tests
 # and documentation do not alter firmware bytes and must not schedule kernels.
 CI_BUILD_FILES = {'Makefile', 'projects.json', 'scripts/project.py'}
-CI_BUILD_PREFIXES = ('.devcontainer/',)
+CI_BUILD_PREFIXES = ('.devcontainer/', 'third_party/')
 
 
 def is_docs_path(name):

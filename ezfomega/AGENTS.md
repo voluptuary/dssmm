@@ -20,7 +20,7 @@ Universal root changes belong on dssmm or a shared feature branch.
 
 From the Git root, run make ezfomega and make verify-ezfomega. A sparse view
 can be set with git sparse-checkout set --cone .devcontainer .github docs scripts
-tests ezfomega; disable sparse checkout for the full combined view. See root
+tests third_party ezfomega; disable sparse checkout for the full combined view. See root
 docs/isolation.md for complete commands, CI policy and validation limits.
 
 Previous agent instructions and exact branch journals are preserved under

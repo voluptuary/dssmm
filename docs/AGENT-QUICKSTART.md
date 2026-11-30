@@ -133,5 +133,7 @@ mandatory reading set.
 - mGBA may be `/usr/games/mgba`; headless needs `SDL_AUDIODRIVER=dummy` and `xvfb-run`.
 - SuperFW board variants share intermediates: build them sequentially.
 - Build numbers derive from full Git history; use a full clone.
+- Kernel builds are offline: third-party build inputs, including the Satoru
+  core, are vendored under `third_party/`.
 - Lost/interrupted logs are not evidence — rerun the check.
 - ASan harnesses may need `-fno-pie -no-pie` (already handled where required).

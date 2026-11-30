@@ -2,9 +2,10 @@
 
 Development builds use [Excalica's Satoru](https://github.com/Excalica/Satoru/tree/5dc935226636a009af70a1350a05e32f67a52cfe)
 with its `ezode` build configuration. The GPL-licensed corresponding source is
-the pinned upstream tree plus `scripts/satoru-dssmm.patch`. The kernel build
-fetches that revision on a clean build, applies the patch, and builds the core
-with devkitARM. Generated core images stay in the build directory.
+the vendored tree in `third_party/satoru` plus `scripts/satoru-dssmm.patch`.
+The kernel build copies that tree, applies the patch, and builds the core with
+devkitARM; it does not use the network. Generated core images stay in the build
+directory.
 
 - **L+R** opens the text menu. Use Up/Down to select, A to enter, and B to go back.
 - Tap **L** for 240×160 fullscreen or **R** for the original 160×144 image.

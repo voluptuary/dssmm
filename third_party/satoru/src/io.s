@@ -1,0 +1,1730 @@
+@	#include "equates.h"
+@	#include "memory.h"
+@	#include "lcd.h"
+@	#include "sound.h"
+@	#include "cart.h"
+@	#include "gbz80.h"
+@	#include "gbz80mac.h"
+@	#include "sgb.h"
+	
+    @.global _doing_hdma
+    
+	global_func _E0
+	global_func _E2
+	global_func _F0
+	global_func _F2
+	
+	global_func IO_reset
+	global_func IO_R
+	global_func IO_High_R
+	global_func IO_W
+	global_func IO_High_W
+	
+	.global io_read_tbl
+	.global io_write_tbl
+	
+	.global joypad_write_ptr
+	global_func joy0_W
+	.global joycfg
+	global_func suspend
+	global_func refreshNESjoypads
+@	global_func serialinterrupt
+@	global_func resetSIO
+	global_func thumbcall_r1
+	global_func gettime
+	global_func vbaprint
+	global_func waitframe
+	global_func LZ77UnCompVram
+	global_func CheckGBAVersion
+@	.global gbpadress
+	global_func _FF70W
+	.global FF41_R_ptr
+	.global FF44_R_ptr
+	global_func jump_r0
+ .if RESIZABLE
+	@IMPORT add_exram
+ .endif
+
+	global_func doReset
+
+ .align
+ .pool
+ .text
+ .align
+ .pool
+
+	global_func breakpoint
+breakpoint:
+	mov r11,r11
+	bx lr
+
+
+
+vbaprint:
+	swi 0xFF0000		@!!!!!!! Doesn't work on hardware !!!!!!!
+	bx lr
+LZ77UnCompVram:
+	swi 0x120000
+	bx lr
+waitframe:
+VblWait:
+	mov r0,#0				@don't wait if not necessary
+	mov r1,#1				@VBL wait
+	swi 0x040000			@ Turn off CPU until VBLANK IRQ if not too late already.
+	bx lr
+CheckGBAVersion:
+	ldr r0,=0x5AB07A6E		@Fool proofing
+	mov r12,#0
+	swi 0x0D0000			@GetBIOSChecksum
+	ldr r1,=0xABBE687E		@Proto GBA
+	cmp r0,r1
+	moveq r12,#1
+	ldr r1,=0xBAAE187F		@Normal GBA
+	cmp r0,r1
+	moveq r12,#2
+	ldr r1,=0xBAAE1880		@Nintendo DS
+	cmp r0,r1
+	moveq r12,#4
+	mov r0,r12
+	bx lr
+
+jump_r0:
+	bx r0
+
+
+@----------------------------------------------------------------------------
+doReset:
+	mov r1,#REG_BASE
+	mov r0,#0
+	strh r0,[r1,#REG_DM0CNT_H]	@stop all DMA
+	strh r0,[r1,#REG_DM1CNT_H]
+	strh r0,[r1,#REG_DM2CNT_H]
+	strh r0,[r1,#REG_DM3CNT_H]
+	add r1,r1,#0x200
+	str r0,[r1,#8]		@interrupts off
+	
+	#if VISOLY
+
+	@copy code to EWRAM and execute it	
+	ldr r0,=XGB_VRAM		@temporary buffer for reset code
+	ldr r1,=VISOLY_START	@source address
+	ldr r2,=VISOLY_END	@end
+	sub r2,r2,r1		@subtract to get size
+	mov lr,r0
+	b memcpy32_  @and jump to code too
+
+	#include "visoly.s"
+
+	#else
+
+	mov		r0, #0
+	ldr		r1,=0x3007ffa	@must be 0 before swi 0x00 is run, otherwise it tries to start from 0x02000000.
+	strh		r0,[r1]
+	mov		r0, #8		@VRAM clear
+	swi		0x010000
+	swi		0x000000
+
+	#endif
+
+@----------------------------------------------------------------------------
+suspend:	@called from ui.c and 6502.s
+@----------------------------------------------------------------------------
+	mov r3,#REG_BASE
+
+	ldr r1,=REG_P1CNT
+	ldr r0,=0xc00c			@interrupt on start+sel
+	strh r0,[r3,r1]
+
+	ldrh r1,[r3,#REG_SGCNT_L]
+	strh r3,[r3,#REG_SGCNT_L]	@sound off
+
+	ldrh r0,[r3,#REG_DISPCNT]
+	orr r0,r0,#0x80
+	strh r0,[r3,#REG_DISPCNT]	@LCD off
+
+	swi 0x030000
+
+	ldrh r0,[r3,#REG_DISPCNT]
+	bic r0,r0,#0x80
+	strh r0,[r3,#REG_DISPCNT]	@LCD on
+
+	strh r1,[r3,#REG_SGCNT_L]	@sound on
+
+	bx lr
+
+@----------------------------------------------------------------------------
+thumbcall_r1: bx r1
+@----------------------------------------------------------------------------
+gettime:	@called from ui.c and mappers.s
+@----------------------------------------------------------------------------
+	ldr r3,=0x080000c4		@base address for RTC
+	mov r1,#1
+	strh r1,[r3,#4]			@enable RTC
+	mov r1,#7
+	strh r1,[r3,#2]			@enable write
+
+	mov r1,#1
+	strh r1,[r3]
+	mov r1,#5
+	strh r1,[r3]			@State=Command
+
+	mov r2,#0x65			@r2=Command, YY:MM:DD 00 hh:mm:ss
+	mov addy,#8
+RTCLoop1:
+	mov r1,#2
+	and r1,r1,r2,lsr#6
+	orr r1,r1,#4
+	strh r1,[r3]
+	mov r1,r2,lsr#6
+	orr r1,r1,#5
+	strh r1,[r3]
+	mov r2,r2,lsl#1
+	subs addy,addy,#1
+	bne RTCLoop1
+
+	mov r1,#5
+	strh r1,[r3,#2]			@enable read
+	mov r2,#0
+	mov addy,#32
+RTCLoop2:
+	mov r1,#4
+	strh r1,[r3]
+	mov r1,#5
+	strh r1,[r3]
+	ldrh r1,[r3]
+	and r1,r1,#2
+	mov r2,r2,lsr#1
+	orr r2,r2,r1,lsl#30
+	subs addy,addy,#1
+	bne RTCLoop2
+
+	mov r0,#0
+	mov addy,#24
+RTCLoop3:
+	mov r1,#4
+	strh r1,[r3]
+	mov r1,#5
+	strh r1,[r3]
+	ldrh r1,[r3]
+	and r1,r1,#2
+	mov r0,r0,lsr#1
+	orr r0,r0,r1,lsl#22
+	subs addy,addy,#1
+	bne RTCLoop3
+	str_ r2,mapperdata+24
+	str_ r0,mapperdata+28
+
+	bx lr
+
+ .section .iwram.1, "ax", %progbits
+
+@----------------------------------------------------------------------------
+	.pushsection .text		@once a frame: out of IWRAM (joycfg stays: the menu writes it)
+refreshNESjoypads:	@call every frame
+@exits with Z flag clear if update incomplete (waiting for other player)
+@is my multiplayer code butt-ugly?  yes, I thought so.
+@i'm not trying to win any contests here.
+@----------------------------------------------------------------------------
+	ldr_ r1,frame
+	movs r0,r1,lsr#2 @C=frame&2 (autofire alternates every other frame)
+	ldr_ r1,XGBjoypad
+	and r0,r1,#0xf0
+	ldr r2,=joycfg
+	ldr r2,[r2]
+	andcs r1,r1,r2
+	movcss addy,r1,lsr#9	@R?
+	andcs r1,r1,r2,lsr#16
+	and r1,r1,#0x0f		@startselectBA
+	tst r2,#0x400			@Swap A/B?
+	ldrne addy,=ssba2ssab
+	ldrneb r1,[addy,r1]	@startselectBA
+	orr r0,r1,r0		@r0=joypad state
+	ldrb_ r1,cartflags
+	tst r1,#MBC_TIL
+	bne mbc7_joypad		@MBC7: the D-pad may tilt the cart instead (mappers.s)
+	
+	str_ r0,joy0state
+	bx lr
+	.ltorg
+	.popsection
+
+joycfg: .word 0x40ff01ff @byte0=auto mask, byte1=(saves R)bit2=SwapAB, byte2=R auto mask
+@bit 31=single/multi, 30,29=1P/2P, 27=(multi) link active, 24=reset signal received
+ssba2ssab: .byte 0x00,0x02,0x01,0x03, 0x04,0x06,0x05,0x07, 0x08,0x0a,0x09,0x0b, 0x0c,0xe0,0xd0,0x0f
+
+
+@----------------------------------------------------------------------------
+_F0:@	LD A,($FF00+nn)
+@----------------------------------------------------------------------------
+	ldrb r2,[gb_pc],#1
+	adr lr,_after_IO_High_R
+@----------------------------------------------------------------------------
+_IO_High_R:	@I/O read
+@----------------------------------------------------------------------------
+	tst r2,#0x80
+	adr r1,io_read_tbl
+	ldreq pc,[r1,r2,lsl#2]
+@----------------------------------------------------------------------------
+_HRAM_R:@		(FF80-FFFF)
+@----------------------------------------------------------------------------
+	adr_ r1,xgb_hram-0x80
+	ldrb r0,[r1,r2]
+	ldrb r1,[gb_pc,#2]		@a jr -5 two bytes on: maybe a loop waiting for an interrupt
+	cmp r1,#0xFB			@to change this byte (hram_poll)
+	bleq_long hram_poll
+_after_IO_High_R:
+	mov gb_a,r0,lsl#24
+	fetch 12
+
+@----------------------------------------------------------------------------
+_F2:@	LD A,($FF00+C)
+@----------------------------------------------------------------------------
+	mov r2,gb_bc,lsr#16
+	and r2,r2,#0xFF
+	adr lr,_after_IO_High_R_2
+@----------------------------------------------------------------------------
+_IO_High_R_2:	@I/O read
+@----------------------------------------------------------------------------
+	tst r2,#0x80
+	adr r1,io_read_tbl
+	ldreq pc,[r1,r2,lsl#2]
+@----------------------------------------------------------------------------
+_HRAM_R_2:@		(FF80-FFFF)
+@----------------------------------------------------------------------------
+	adr_ r1,xgb_hram-0x80
+	ldrb r0,[r1,r2]
+	ldrb r1,[gb_pc,#2]		@as _HRAM_R, for ld a,($FF00+c): jr -4
+	cmp r1,#0xFC
+	bleq_long hram_poll
+_after_IO_High_R_2:
+	mov gb_a,r0,lsl#24
+	fetch 8
+
+
+	.pushsection .text
+@----------------------------------------------------------------------------
+hram_poll:	@ldh a,(n) of HRAM with a jr -5 two bytes on (ld a,($FF00+c): jr -4): a loop
+	@"ldh a,(n) / and a|or a|cp r / jr cc" that only waits for an interrupt to change the byte
+	@(3D Pocket Pool's vblank flag; Rugrats: cp b / jr c, a frame counter) ends the line while
+	@the jr is taken, as interrupts only come between lines and nothing else in the loop changes.
+	@in: r0 = the byte, gb_pc after the read. Changes r1, r2
+@----------------------------------------------------------------------------
+hram_poll_check:
+	ldrb r1,[gb_pc]
+	cmp r1,#0xA7			@and a / or a: test A against 0
+	cmpne r1,#0xB7
+	moveq r2,#0
+	beq 2f
+	sub r2,r1,#0xB8			@cp r (not cp (hl)): B C D E H L - A
+	cmp r2,#7
+	cmpne r2,#6
+	bhs 3f
+	mov r1,gb_hl
+	cmp r2,#4
+	movlo r1,gb_de
+	cmp r2,#2
+	movlo r1,gb_bc
+	tst r2,#1
+	movne r1,r1,lsl#8
+	mov r2,r1,lsr#24
+2:	ldrb r1,[gb_pc,#1]		@the jr: is it taken? (A = r0, compared with r2)
+	cmp r1,#0x28			@jr z
+	beq 4f
+	cmp r1,#0x20			@jr nz
+	beq 5f
+	cmp r1,#0x38			@jr c: A < r
+	beq 6f
+	cmp r1,#0x30			@jr nc
+	bxne lr
+	cmp r0,r2
+	bxlo lr
+	b 1f
+3:	bxne lr				@cp a: always z, nc
+	mov r2,r0
+	b 2b
+4:	cmp r0,r2
+	bxne lr
+	b 1f
+5:	cmp r0,r2
+	bxeq lr
+	b 1f
+6:	cmp r0,r2
+	bxhs lr
+1:	and cycles,cycles,#CYC_MASK	@end the line
+	bx lr
+@----------------------------------------------------------------------------
+_BE_poll:	@CP (HL) for games that wait with "cp (hl) / jr z,-3" for an interrupt to change the
+	@byte (gamespecific.s hack_cphlpoll: Evel Knievel, HRAM $FF96): while it equals A, on RAM or
+	@HRAM, the line ends
+@----------------------------------------------------------------------------
+	readmemHL
+	ldrb r1,[gb_pc]
+	cmp r1,#0x28
+	ldreqb r1,[gb_pc,#1]
+	cmpeq r1,#0xFD
+	cmpeq r0,gb_a,lsr#24
+	bne 1f
+	cmp addy,#0xFF00		@HRAM, or VRAM / cart RAM / WRAM
+	ldrhs r1,=0xFF80
+	cmphs addy,r1
+	bhs 2f
+	cmp addy,#0x8000
+	blo 1f
+	cmp addy,#0xFE00
+	bhs 1f
+2:	and cycles,cycles,#CYC_MASK
+1:	opCPb
+@----------------------------------------------------------------------------
+_FA_poll:	@LD A,(nnnn) for games that wait for an interrupt with "ld a,(nnnn) / and a|or a /
+	@jr z|nz,-6" on RAM (gamespecific.s hack_rampoll: Die Maus' Verrueckte Olympiade, its flag
+	@at $C7E7): as hram_poll, such a loop ends the line
+@----------------------------------------------------------------------------
+	ldrb addy,[gb_pc],#1
+	ldrb r0,[gb_pc],#1
+	orr addy,addy,r0,lsl#8
+	readmem
+	mov gb_a,r0,lsl#24
+	ldrb r1,[gb_pc,#2]		@jr -6 two bytes on, from VRAM, cart RAM or WRAM?
+	cmp r1,#0xFA
+	bne 1f
+	cmp addy,#0x8000
+	rsbhss r1,addy,#0xFE00
+	blhi hram_poll_check
+1:	fetch 16
+	.ltorg
+	.popsection
+
+@----------------------------------------------------------------------------
+IO_R:		@I/O read
+@----------------------------------------------------------------------------
+	and r2,addy,#0xFF
+	cmp addy,#0xFF00
+	bmi OAM_R	@OAM, C000-DCFF mirror.
+@----------------------------------------------------------------------------
+IO_High_R:	@I/O read
+@----------------------------------------------------------------------------
+	tst r2,#0x80
+	ldreq pc,[pc,r2,lsl#2]
+	b HRAM_R
+@----------------------------------------------------------------------------
+io_read_tbl:
+joypad_read_ptr:
+	.word joy0_R	@$FF00: Joypad 0 read
+	.word _FF01R	@SB - Serial Transfer Data
+	.word _FF02R	@SC - Serial Transfer Ctrl
+	.word void
+	.word _FF04R	@DIV - Divider Register
+	.word _FF05R	@TIMA - Timer counter
+	.word _FF06R	@TMA - Timer Modulo
+	.word _FF07R	@TAC - Timer Control
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word _FF0FR	@IF Interrupt flags.
+
+	.word _FF10R	@Sound channel 1
+	.word _FF11R
+	.word _FF12R
+	.word _FF13R
+	.word _FF14R
+	.word void
+	.word _FF16R	@Sound channel 2
+	.word _FF17R
+	.word _FF18R
+	.word _FF19R
+	.word _FF1AR	@Sound channel 3
+	.word _FF1BR
+	.word _FF1CR
+	.word _FF1DR
+	.word _FF1ER
+	.word void
+
+	.word _FF20R	@Sound channel 4
+	.word _FF21R
+	.word _FF22R
+	.word _FF23R
+	.word _FF24R
+	.word _FF25R
+	.word _FF26R
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+
+	.word _FF30R	@Sound channel 3 wave ram
+	.word _FF30R
+	.word _FF30R
+	.word _FF30R
+	.word _FF30R
+	.word _FF30R
+	.word _FF30R
+	.word _FF30R
+	.word _FF30R
+	.word _FF30R
+	.word _FF30R
+	.word _FF30R
+	.word _FF30R
+	.word _FF30R
+	.word _FF30R
+	.word _FF30R
+
+	.word FF40_R	@LCDC - LCD Control
+FF41_R_ptr:
+	.word FF41_R	@STAT - LCDC Status
+	.word FF42_R	@SCY - Scroll Y
+	.word FF43_R	@SCX - Scroll X
+FF44_R_ptr:
+	.word FF44_R	@LY - LCD Y-Coordinate
+	.word FF45_R	@LYC - LCD Y Compare
+	.word FF46_R	@DMA - DMA Transfer and Start Address
+	.word FF47_R	@BGP - BG Palette Data - Non CGB Mode Only
+	.word FF48_R	@OBP0 - Object Palette 0 Data - Non CGB Mode Only
+	.word FF49_R	@OBP1 - Object Palette 1 Data - Non CGB Mode Only
+	.word FF4A_R	@WY - Window Y Position
+	.word FF4B_R	@WX - Window X Position minus 7
+	.word void
+	.word FF4D_R	@KEY1 - bit 7, Read current speed of CPU - CGB Mode Only
+	.word void
+	.word FF4F_R	@VBK - VRAM Bank - CGB Mode Only
+
+	.word void
+	.word FF51_R	@HDMA1
+	.word FF52_R	@HDMA2
+	.word FF53_R	@HDMA3
+	.word FF54_R	@HDMA4
+	.word FF55_R	@HDMA5
+	.word _FF56R	@RP - Infrared Port
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word FF68_R	@BCPS - BG Color Palette Specification  CGB Mode Only
+	.word FF69_R	@BCPD - BG Color Palette Data
+	.word FF6A_R	@OCPS - OBJ Color Palette Specification
+	.word FF6B_R	@OCPD - OBJ Color Palette Data
+	.word void
+	.word void
+	.word void
+	.word void
+
+	.word _FF70R	@SVBK - WRAM Bank - CGB Mode Only
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+
+
+@OAM_R
+@	cmp addy,#0xFE00
+@	ldrpl r1,=GBOAM_BUFFER
+@	ldrplb r0,[r1,r2]
+@	movpl pc,lr
+@	sub addy,addy,#0x2000		;C000-DCFF mirror.
+@	b mem_RC0
+@OAM_W
+@	cmp addy,#0xFE00
+@	ldrpl r1,=GBOAM_BUFFER
+@	strplb r0,[r1,r2]
+@	movpl pc,lr
+@	sub addy,addy,#0x2000		;C000-DCFF mirror.
+@	b wram_W
+
+@----------------------------------------------------------------------------
+_E0:@	LD ($FF00+nn),A
+@----------------------------------------------------------------------------
+	ldrb r2,[gb_pc],#1
+	mov r0,gb_a,lsr#24
+	
+	adr lr,_after_IO_High_W
+@----------------------------------------------------------------------------
+_IO_High_W:	@I/O write
+@----------------------------------------------------------------------------
+	tst r2,#0x80
+	adr r1,io_write_tbl
+	ldreq pc,[r1,r2,lsl#2]
+@----------------------------------------------------------------------------
+_HRAM_W:@	(FF80-FFFF)
+@----------------------------------------------------------------------------
+	adr_ r1,xgb_hram-0x80
+	strb r0,[r1,r2]
+	cmp r2,#0xFF
+	beq HRAM_W_IE_
+_after_IO_High_W:
+	fetch 12
+@----------------------------------------------------------------------------
+_E2:@	LD ($FF00+C),A
+@----------------------------------------------------------------------------
+	mov r2,gb_bc,lsr#16
+	and r2,r2,#0xFF
+	mov r0,gb_a,lsr#24
+	
+	adr lr,_after_IO_High_W_2
+@----------------------------------------------------------------------------
+_IO_High_W_2:	@I/O write
+@----------------------------------------------------------------------------
+	tst r2,#0x80
+	adr r1,io_write_tbl
+	ldreq pc,[r1,r2,lsl#2]
+@----------------------------------------------------------------------------
+_HRAM_W_2:@	(FF80-FFFF)
+@----------------------------------------------------------------------------
+	adr_ r1,xgb_hram-0x80
+	strb r0,[r1,r2]
+	cmp r2,#0xFF
+	beq HRAM_W_IE_
+_after_IO_High_W_2:
+	fetch 8
+
+
+@----------------------------------------------------------------------------
+IO_W:		@I/O write
+@----------------------------------------------------------------------------
+	and r2,addy,#0xFF
+	cmp addy,#0xFF00
+	bmi OAM_W	@OAM, C000-DCFF mirror.
+@----------------------------------------------------------------------------
+IO_High_W:	@I/O write
+@----------------------------------------------------------------------------
+	tst r2,#0x80
+	ldreq pc,[pc,r2,lsl#2]
+	b HRAM_W
+@----------------------------------------------------------------------------
+io_write_tbl:
+joypad_write_ptr:
+	.word joy0_W	@$FF00: Joypad write
+	.word _FF01W	@SB - Serial Transfer Data
+	.word _FF02W	@SC - Serial Transfer Ctrl
+	.word void
+	.word _FF04W	@DIV - Divider Register
+	.word _FF05W	@TIMA - Timer counter
+	.word _FF06W	@TMA - Timer Modulo
+	.word _FF07W	@TAC - Timer Control
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word _FF0FW	@IF Interrupt flags.
+
+	.word _FF10W	@Sound channel 1
+	.word _FF11W
+	.word _FF12W
+	.word _FF13W
+	.word _FF14W
+	.word void
+	.word _FF16W	@Sound channel 2
+	.word _FF17W
+	.word _FF18W
+	.word _FF19W
+	.word _FF1AW	@Sound channel 3
+	.word _FF1BW
+	.word _FF1CW
+	.word _FF1DW
+	.word _FF1EW
+	.word void
+
+	.word _FF20W	@Sound channel 4
+	.word _FF21W
+	.word _FF22W
+	.word _FF23W
+	.word _FF24W
+	.word _FF25W
+	.word _FF26W
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+
+	.word _FF30W	@Sound channel 3 wave ram
+	.word _FF30W
+	.word _FF30W
+	.word _FF30W
+	.word _FF30W
+	.word _FF30W
+	.word _FF30W
+	.word _FF30W
+	.word _FF30W
+	.word _FF30W
+	.word _FF30W
+	.word _FF30W
+	.word _FF30W
+	.word _FF30W
+	.word _FF30W
+	.word _FF30W
+
+	.word FF40_W	@LCDC - LCD Control
+	.word FF41_W	@STAT - LCDC Status
+	.word FF42_W	@SCY - Scroll Y
+	.word FF43_W	@SCX - Scroll X
+	.word void  	@LY - LCD Y-Coordinate
+	.word FF45_W	@LYC - LCD Y Compare
+	.word FF46_W	@DMA - DMA Transfer and Start Address
+	.word FF47_W	@BGP - BG Palette Data - Non CGB Mode Only
+	.word FF48_W	@OBP0 - Obj Palette 0 Data - Non CGB Mode Only
+	.word FF49_W	@OBP1 - Obj Palette 1 Data - Non CGB Mode Only
+	.word FF4A_W	@WY - Window Y Position
+	.word FF4B_W	@WX - Window X Position minus 7
+	.word void
+	.word FF4D_W	@KEY1 - Prepare Speed Switch - CGB Mode Only
+	.word void
+	.word FF4F_W	@VBK - VRAM Bank - CGB Mode Only
+
+	.word _FF50W	@BIOS bank select
+	.word FF51_W	@HDMA1
+	.word FF52_W	@HDMA2
+	.word FF53_W	@HDMA3
+	.word FF54_W	@HDMA4
+	.word FF55_W	@HDMA5
+	.word _FF56W	@RP - Infrared Port
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word FF68_W	@BCPS - BG Color Palette Specification
+	.word FF69_W	@BCPD - BG Color Palette Data
+	.word FF6A_W	@OCPS - OBJ Color Palette Specification
+	.word FF6B_W	@OCPD - OBJ Color Palette Data
+	.word void
+	.word void
+	.word void
+	.word void
+
+	.word _FF70W	@SVBK - WRAM Bank - CGB Mode Only
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+	.word void
+
+@----------------------------------------------------------------------------
+HRAM_W:@		(FF80-FFFF)
+@----------------------------------------------------------------------------
+	adr_ r1,xgb_hram-0x80
+	strb r0,[r1,r2]
+	cmp r2,#0xFF
+	bxne lr
+HRAM_W_IE_:
+	strb_ r0,gb_ie
+	b immediate_check_irq
+
+@----------------------------------------------------------------------------
+HRAM_R:@		(FF80-FFFF)
+@----------------------------------------------------------------------------
+	adr_ r1,xgb_hram-0x80
+	ldrb r0,[r1,r2]
+	bx lr
+@----------------------------------------------------------------------------
+_FF70W:@		SVBK - CGB Mode Only - WRAM Bank
+@----------------------------------------------------------------------------
+	strb_ r0,rambank
+	and r0,r0,#7
+	cmp r0,#2
+	bge select_gbc_ram
+	ldr_ r1,memmap_tbl+48
+	str_ r1,memmap_tbl+52
+	ldr r1,=wram_W
+	str_ r1,writemem_tbl+52
+    
+wram_remap_pc:
+	ldr_ r1,lastbank
+	sub gb_pc,gb_pc,r1
+	stmfd sp!,{r0}
+	encodePC
+	ldmfd sp!,{r0}
+
+	mov pc,lr
+
+select_gbc_ram:
+ .if RESIZABLE
+	ldr_ r1,gbc_exram
+	subs r1,r1,#0xD000+0x2000
+	bmi add_exram_
+ .else	
+	ldr r1,=GBC_EXRAM-0xD000-0x2000
+ .endif
+	add r1,r1,r0,lsl#12
+	@D000
+	str_ r1,memmap_tbl+52
+	ldr r1,=wram_W_2
+	str_ r1,writemem_tbl+52
+
+	@mov pc,lr
+    b wram_remap_pc
+ .if RESIZABLE
+add_exram_:
+	stmfd sp!,{r0-addy,lr}
+	ldr r1,=add_exram
+	mov lr,pc
+	bx r1
+@	bl thumbcall_r1
+	ldmfd sp!,{r0-addy,lr}
+	ldr_ r1,lastbank
+	sub gb_pc,gb_pc,r1
+	stmfd sp!,{r0}
+	encodePC
+	ldmfd sp!,{r0}
+	b select_gbc_ram
+ .endif
+
+@----------------------------------------------------------------------------
+_FF70R:@		SVBK - CGB Mode Only - WRAM Bank
+@----------------------------------------------------------------------------
+	ldrb_ r0,rambank
+	orr r0,r0,#0xf8
+	mov pc,lr
+
+@----------------------------------------------------------------------------
+JOY_POLL_LIMIT = 24		@joy0_R_subsequent_check: FF00 reads between two live button reads
+@----------------------------------------------------------------------------
+joy0_W:		@FF00 (IWRAM: Babe and Friends and Casper write it some 800 times a frame)
+@----------------------------------------------------------------------------
+	@the buttons as they are now, not only as at the frame's line 0 (line0): a game polling
+	@every few frames sees a short press that starts after line 0 (Moorhuhn 2 skips its
+	@intro video). Read again at most once every 16 lines (joy0_W_live)
+	ldr_ r1,frame
+	ldrb_ r2,scanline
+	mov r2,r2,lsr#4
+	add r2,r2,r1,lsl#4
+	ldr r1,=joy_live_at
+	ldr r1,[r1]
+	cmp r1,r2
+	ldrne pc,=joy0_W_live
+joy0_W_set:
+	orr r0,r0,#0xCF
+	mov r2,#0x0
+	ldrb_ r1,joy0state
+	tst r0,#0x10		@Direction
+	orreq r2,r2,r1,lsr#4
+	tst r0,#0x20		@Buttons
+	orreq r2,r2,r1
+	and r2,r2,#0x0F
+	eor r2,r2,r0
+	strb_ r2,joy0serial
+	bx lr
+
+	.pushsection .text
+joy0_W_live:	@the buttons now, handled as line0 and refreshNESjoypads do (L or R alone hides
+	@Select/Start, autofire, swap A-B). in: r0 = value (kept), r2 = frame and line/16
+	ldr r1,=joy_live_at
+	str r2,[r1]
+	mov r1,#0
+	strb_ r1,joy_read_count		@(joy0_R_subsequent_check)
+	stmfd sp!,{r0,lr}
+	ldr r1,=REG_P1
+	ldrh r0,[r1]
+	eor r0,r0,#0xff
+	eor r0,r0,#0x300
+	tst r0,#0x200
+	bicne r0,r0,#0x20
+	ands r1,r0,#0x300
+	eornes r1,r1,#0x300
+	bicne r0,r0,#0x0c
+	str_ r0,XGBjoypad
+	bl refreshNESjoypads
+	ldmfd sp!,{r0,lr}
+	ldr pc,=joy0_W_set
+	.ltorg
+	.popsection
+@----------------------------------------------------------------------------
+joy0_R_SGB: @FF00
+@----------------------------------------------------------------------------
+	ldrb_ r1,lineslow
+	orr r1,r1,#0x04
+	strb_ r1,lineslow
+	@continue to @joy0_R
+@----------------------------------------------------------------------------
+joy0_R:		@FF00
+@----------------------------------------------------------------------------
+	ldrb_ r0,joy0serial
+
+joy0_R_subsequent_check:
+	@a game reading FF00 more than JOY_POLL_LIMIT times between two live button reads (one
+	@every 16 lines, joy0_W_live clears the count) is polling in a loop: it cannot see a
+	@change before the next one, so each further read ends the line (Toy Story Racer waits for
+	@Start so, calling its joypad routine over and over). Runs of ldh a,($00) count once
+	ldrb_ r1,joy_read_count
+	cmp r1,#JOY_POLL_LIMIT
+	addlo r1,r1,#1
+	strlob_ r1,joy_read_count
+	andhs cycles,cycles,#CYC_MASK
+	
+	#if JOYSTICK_READ_HACKS
+	@joystick polling speed hack
+	ldrsb r1,[r10,#joy_read_count]
+	adds r1,r1,#1
+	andpl cycles,cycles,#CYC_MASK
+@	subpl r1,r1,#16
+	strb_ r1,joy_read_count
+	#endif
+	
+	@check for subsequent F0 00 instructions (very common to see 2, or 6 or 8 in a row)
+	ldrb r1,[gb_pc]
+	cmp r1,#0xF0
+	bxne lr
+	mov r2,r9
+0:
+	ldreqb r1,[gb_pc,#1]
+	cmpeq r1,#0x00
+	ldreqb r1,[gb_pc,#2]!
+	cmp r1,#0xF0
+	beq 0b
+	subs r2,r9,r2
+	@r2 = number of bytes advanced, add half to get number of instructions * 3
+	add r2,r2,r2,lsr#1
+	sub cycles,cycles,r2,lsl#(CYC_SHIFT + 2)
+	mov pc,lr
+@----------------------------
+
+	.pushsection .text	@DMA starts are rare: kept out of IWRAM, which is full
+FF55_W:	@HDMA5
+	tst r0,#0x80
+@	bxne lr
+	bic r0,r0,#0x80
+	
+	@immediately steal cycles if it's not HDMA
+	bne start_hdma
+    @ General DMA code below
+    @ Write HDMA cancel block here
+    ldrb_ r1,dma_blocks_total
+    cmp r1,#0
+    beq general_dma
+cancel_hdma:
+    stmfd sp!,{r0-r12,lr}
+    ldrb_ r0,dma_blocks_total
+    ldrb_ r1,dma_blocks_remaining
+    sub r0,r0,r1
+    lsls r0,r0,#4
+    blxne_long DoDma
+    ldmfd sp!,{r0-r12,lr}
+    
+    ldr r1,=_dma_blocks_total
+    mov r2,#0x00
+    strb r2,[r1]
+    
+    bx lr  @ I'm not sure if this is right or not
+general_dma:
+    @ Steal cycles
+	ldr_ r1,cyclesperscanline
+	cmp r1,#DOUBLE_SPEED
+	add r1,r0,#1
+	moveq r1,r1,lsl#1
+	mov r1,r1,lsl#(3 + CYC_SHIFT)
+	sub cycles,cycles,r1
+    
+    @ Immediately call DoDma
+    stmfd sp!,{r0-r12,lr}
+	add r0,r0,#1
+	mov r0,r0,lsl#4
+	blx_long DoDma
+	ldmfd sp!,{r0-r12,pc}
+    
+start_hdma:
+    ldrb_ r1,dmamode
+    cmp r1,#2
+    beq general_dma  @ For compatibility with Shantae and its multitude of speed hacks
+
+    @ HDMA code below
+    ldr r1,=hdma_early
+    mov r2,#0
+    strb r2,[r1]
+    add r0,r0,#1
+    ldr r1,=_dma_blocks_remaining
+    ldr r2,=_dma_blocks_total
+    strb r0,[r1]
+    strb r0,[r2]
+    
+	bx lr
+	.ltorg
+	.popsection
+	
+@r0 = dest, r1 = src, r2 = byteCount, r3 = dirtyMapBits
+	global_func copy_map_and_compare
+copy_map_and_compare:
+	stmfd sp!,{r4,r5,r6,r7,r8,r9,r10,r11}
+cmc_loop1:
+	mov r12,#0
+	subs r2,r2,#32
+	bmi cmc_part2
+
+	ldmia r0!,{r4,r5,r6,r7}
+	ldmia r1!,{r8,r9,r10,r11}
+	eors r4,r4,r8
+	strne r8,[r0,#-16]
+	orrne r12,r12,#0x01
+	eors r5,r5,r9
+	strne r9,[r0,#-12]
+	orrne r12,r12,#0x02
+	eors r6,r6,r10
+	strne r10,[r0,#-8]
+	orrne r12,r12,#0x04
+	eors r7,r7,r11
+	strne r11,[r0,#-4]
+	orrne r12,r12,#0x08
+	
+	ldmia r0!,{r4,r5,r6,r7}
+	ldmia r1!,{r8,r9,r10,r11}
+	eors r4,r4,r8
+	strne r8,[r0,#-16]
+	orrne r12,r12,#0x10
+	eors r5,r5,r9
+	strne r9,[r0,#-12]
+	orrne r12,r12,#0x20
+	eors r6,r6,r10
+	strne r10,[r0,#-8]
+	orrne r12,r12,#0x40
+	eors r7,r7,r11
+	strne r11,[r0,#-4]
+	orrne r12,r12,#0x80
+	
+	ldrb r4,[r3]
+	orr r12,r12,r4
+	strb r12,[r3],#1
+	b cmc_loop1
+cmc_part2:
+	adds r2,r2,#32
+	ldmlefd sp!,{r4,r5,r6,r7,r8,r9,r10,r11}
+	bxle lr
+	b_long _cmc_part2_
+	.pushsection .text
+_cmc_part2_:
+	ble cmc_done
+	mov r6,#1
+cmc_loop2:
+	ldr r4,[r0],#4
+	ldr r5,[r1],#4
+	eors r4,r4,r5
+	strne r5,[r0,#-4]
+	orrne r12,r12,r6
+	mov r6,r6,lsl#1
+	subs r2,r2,#4
+	bgt cmc_loop2
+	ldrb r4,[r3]
+	orr r12,r12,r4
+	strb r12,[r3],#1
+cmc_done:
+	ldmfd sp!,{r4,r5,r6,r7,r8,r9,r10,r11}
+	bx lr
+	.popsection
+
+@	global_func UpdateTiles1
+@	global_func UpdateTiles2
+@	global_func UpdateTiles3
+@	
+@	gbcptr	.req r0
+@	bytecount	.req r1
+@	agbptr1	.req r2
+@	agbptr2	.req r3
+@	agbptr3	.req r4
+@	mask	.req r5
+@	gbcword	.req r6
+@	dest0	.req r7
+@	pixels0	.req r8
+@	pixels1	.req r9
+@	decodeptr .req r11
+@UpdateTiles1:
+@	@void UpdateTiles1(byte* gbcptr, int byteCount, int gbaVramAddress);
+@	@updates bg tiles at 0x06008000
+@	stmfd sp!,{r3-r9,r11}
+@	ldr decodeptr,=CHR_DECODE
+@	mov mask,#0xFF
+@render_tiles_1_loop:
+@	ldr gbcword,[gbcptr],#4
+@	ands pixels0,mask,gbcword
+@	ldrne pixels0,[decodeptr,pixels0,lsl#2]
+@	ands pixels1,mask,gbcword,lsr#8
+@	ldrne pixels1,[decodeptr,pixels1,lsl#2]
+@	orr dest0,pixels0,pixels1,lsl#1
+@	ands pixels0,mask,gbcword,lsr#16
+@	ldrne pixels0,[decodeptr,pixels0,lsl#2]
+@	ands pixels1,mask,gbcword,lsr#24
+@	ldrne pixels1,[decodeptr,pixels1,lsl#2]
+@	orr pixels1,pixels0,pixels1,lsl#1
+@	stmia agbptr1!,{dest0,pixels1}
+@	subs bytecount,bytecount,#4
+@	bgt render_tiles_1_loop
+@	ldmfd sp!,{r3-r9,r11}
+@	bx lr
+@
+@UpdateTiles2:
+@	@void UpdateTiles2(byte* gbcptr, int byteCount, int gbaVramAddress);
+@	@updates sprite tiles at 0x06000000 and 0x06014000
+@	stmfd sp!,{r3-r9,r11}
+@	add agbptr2,agbptr1,#0x14000
+@	ldr decodeptr,=CHR_DECODE
+@	mov mask,#0xFF
+@render_tiles_2_loop:
+@	ldr gbcword,[gbcptr],#4
+@	ands pixels0,mask,gbcword
+@	ldrne pixels0,[decodeptr,pixels0,lsl#2]
+@	ands pixels1,mask,gbcword,lsr#8
+@	ldrne pixels1,[decodeptr,pixels1,lsl#2]
+@	orr dest0,pixels0,pixels1,lsl#1
+@	ands pixels0,mask,gbcword,lsr#16
+@	ldrne pixels0,[decodeptr,pixels0,lsl#2]
+@	ands pixels1,mask,gbcword,lsr#24
+@	ldrne pixels1,[decodeptr,pixels1,lsl#2]
+@	orr pixels1,pixels0,pixels1,lsl#1
+@	stmia agbptr1!,{dest0,pixels1}
+@	stmia agbptr2!,{dest0,pixels1}
+@	subs bytecount,bytecount,#4
+@	bgt render_tiles_2_loop
+@	ldmfd sp!,{r3-r9,r11}
+@	bx lr
+@
+@UpdateTiles3:
+@	@void UpdateTiles3(byte* gbcptr, int byteCount, int gbaVramAddress);
+@	@updates shared tiles at 0x06001000, 0x06009000, and 0x06015000
+@	stmfd sp!,{r3-r9,r11}
+@	add agbptr2,agbptr1,#0x8000
+@	add agbptr3,agbptr1,#0x14000
+@	ldr decodeptr,=CHR_DECODE
+@	mov mask,#0xFF
+@render_tiles_3_loop:
+@	ldr gbcword,[gbcptr],#4
+@	ands pixels0,mask,gbcword
+@	ldrne pixels0,[decodeptr,pixels0,lsl#2]
+@	ands pixels1,mask,gbcword,lsr#8
+@	ldrne pixels1,[decodeptr,pixels1,lsl#2]
+@	orr dest0,pixels0,pixels1,lsl#1
+@	ands pixels0,mask,gbcword,lsr#16
+@	ldrne pixels0,[decodeptr,pixels0,lsl#2]
+@	ands pixels1,mask,gbcword,lsr#24
+@	ldrne pixels1,[decodeptr,pixels1,lsl#2]
+@	orr pixels1,pixels0,pixels1,lsl#1
+@	stmia agbptr1!,{dest0,pixels1}
+@	stmia agbptr2!,{dest0,pixels1}
+@	stmia agbptr3!,{dest0,pixels1}
+@	subs bytecount,bytecount,#4
+@	bgt render_tiles_3_loop
+@	ldmfd sp!,{r3-r9,r11}
+@	bx lr
+@	.unreq gbcptr
+@	.unreq bytecount
+@	.unreq agbptr1
+@	.unreq agbptr2
+@	.unreq agbptr3
+@	.unreq mask
+@	.unreq gbcword
+@	.unreq pixels0
+@	.unreq pixels1
+@	.unreq dest0
+@	.unreq decodeptr
+
+
+	
+@	add r2,r0,#1
+@	mov r2,r2,lsl#4
+@do_dma:
+@	stmfd sp!,{r0-addy,lr}
+@	@r2 = byte count
+@dma_again:
+@	ldr_ r3,dma_src
+@	mov r4,r3,lsr#16 @r4 = dest address (16-bit word)
+@	ldr r1,=0xFFFF
+@	and r3,r3,r1	@r3 = source address (16-bit word)
+@	
+@@source: ROM0 (0000-3FF0), ROM1 (4000-7FF0), SRAM (A000-BFF0), RAM0 (C000-CFF0) or RAM1 (D000-DFF0)
+@@dest: VRAM (8000-9FF0)
+@
+@	@will source overflow into another page?
+@	add r0,r3,r2
+@	sub r0,r0,#1
+@	eor r0,r0,r3
+@	tst r0,#0x1000
+@	beq dma_source_ok
+@	cmp r3,#0x8000
+@	tstlt r0,#0x4000
+@	beq dma_source_ok
+@	and r0,r3,#0xF000
+@	add r0,r0,#0x1000
+@	sub r1,r0,r3
+@	mov r0,r2
+@	mov r2,r0
+@	bl do_dma
+@	sub r2,r0,r2
+@	b dma_again
+@dma_source_ok:
+@	@will destination overflow?
+@	add r0,r4,r2
+@	rsbs r1,r0,#0xA000
+@	mov r0,r2
+@	mov r2,r1
+@	bl do_dma
+@	sub r2,r0,r2
+@	b dma_again
+@dma_dest_ok:
+@	@get true source address
+@	and r1,r3,#0xF000
+@	adr_ r12,memmap_tbl
+@	ldr r1,[r12,r1,lsr#10]
+@	add r1,r1,r3
+@	@get true dest address
+@	and r0,r4,#0xF000
+@	ldr r0,[r12,r0,lsr#10]
+@	add r0,r0,r4
+@	mov r5,r2
+@	@copy r2 bytes from r1 to r0
+@	bl memcpy32
+@	@increment DMA_SRC
+@	add r1,r3,r5
+@	add r0,r4,r5
+@	bic r0,r0,#0xE000
+@	orr r0,r0,#0x8000
+@	orr r0,r1,r0,lsl#16
+@	str_ r0,dma_src
+@	
+@	@TODO: mark tiles as dirty, or mark tilemap as dirty
+@	@vram address > tile number:
+@	ldr_ r2,dirty_tiles
+@	
+@	
+@	
+@	
+@@	@get true address
+@@	and r1,r3,#0xF000
+@@	adr_ r2,memmap_tbl
+@@	ldr r0,[r2,r1,lsr#10]
+@@	add r1,r0,r3
+@	
+@@	adrl_ r2,GBC_DMA_Cache
+@
+@
+@	
+@	
+@	
+@@dma5_loop:
+@@	mov addy,r3
+@@	readmem
+@@	mov addy,r4
+@@	writemem
+@@	add r3,r3,#1
+@@	add r4,r4,#1
+@@	bic r4,r4,#0xE000
+@@	orr r4,r4,#0x8000
+@@	
+@@	subs r5,r5,#1
+@@	bne dma5_loop
+@
+@@	orr r3,r3,r4,lsl#16
+@@	str_ r3,dma_src
+@	
+@	ldmfd sp!,{r0-addy,lr}
+@	bx lr
+
+ .align
+ .pool
+ .text
+ .align
+ .pool
+@----------------------------------------------------------------------------
+IO_reset:
+@----------------------------------------------------------------------------
+	mov r0,#0
+	str_ r0,joy0state
+	str_ r0,joy0serial
+	strb_ r0,stctrl
+	str_ r0,timercounter
+	str_ r0,timermodulo
+
+
+	ldrb_ r0,sgbmode
+	movs r0,r0
+	ldreq r0,=joy0_W
+	ldrne r0,=joy0_W_SGB
+	ldr r1,=joypad_write_ptr
+	str r0,[r1]
+	ldreq r0,=joy0_R
+	ldrne r0,=joy0_R_SGB
+	ldr r1,=joypad_read_ptr
+	str r0,[r1]
+	
+	ldr r1,=io_write_tbl
+	ldr r2,=io_read_tbl
+
+	@lock GBC registers for non GBC mode (they read as $FF)
+	ldrb_ r0,gbcmode
+	movs r0,r0
+	bne 0f
+
+	ldr r0,=void
+	str r0,[r1,#0x4D*4] @speed switch
+	str r0,[r2,#0x4D*4]
+	str r0,[r1,#0x4F*4] @vram bank
+	str r0,[r2,#0x4F*4]
+	str r0,[r1,#0x51*4] @HDMA1
+	str r0,[r2,#0x51*4]
+	str r0,[r1,#0x52*4] @HDMA2 
+	str r0,[r2,#0x52*4]
+	str r0,[r1,#0x53*4] @HDMA3 
+	str r0,[r2,#0x53*4]
+	str r0,[r1,#0x54*4] @HDMA4 
+	str r0,[r2,#0x54*4]
+	str r0,[r1,#0x55*4] @HDMA5 
+	str r0,[r2,#0x55*4]
+	str r0,[r1,#0x56*4] @infrared
+	str r0,[r2,#0x56*4]
+	str r0,[r1,#0x68*4] @bg palette index
+	str r0,[r2,#0x68*4]
+	str r0,[r1,#0x69*4] @bg palette data
+	str r0,[r2,#0x69*4]
+	str r0,[r1,#0x6A*4] @obj palette index
+	str r0,[r2,#0x6A*4]
+	str r0,[r1,#0x6B*4] @obj palette data
+	str r0,[r2,#0x6B*4]
+	str r0,[r1,#0x70*4] @wram bank
+	str r0,[r2,#0x70*4]
+	b 1f
+	
+0:	
+	@Allow GBC registers in GBC mode
+	ldr r0,=FF4D_W
+	str r0,[r1,#0x4D*4] @speed switch
+	ldr r0,=FF4F_W
+	str r0,[r1,#0x4F*4] @vram bank
+	ldr r0,=FF51_W
+	str r0,[r1,#0x51*4] @HDMA1
+	ldr r0,=FF52_W
+	str r0,[r1,#0x52*4] @HDMA2 
+	ldr r0,=FF53_W
+	str r0,[r1,#0x53*4] @HDMA3 
+	ldr r0,=FF54_W
+	str r0,[r1,#0x54*4] @HDMA4 
+	ldr r0,=FF55_W
+	str r0,[r1,#0x55*4] @HDMA5 
+	ldr r0,=_FF56W
+	str r0,[r1,#0x56*4] @infrared
+	ldr r0,=FF68_W
+	str r0,[r1,#0x68*4] @bg palette index
+	ldr r0,=FF69_W
+	str r0,[r1,#0x69*4] @bg palette data
+	ldr r0,=FF6A_W
+	str r0,[r1,#0x6A*4] @obj palette index
+	ldr r0,=FF6B_W
+	str r0,[r1,#0x6B*4] @obj palette data
+	ldr r0,=_FF70W
+	str r0,[r1,#0x70*4] @wram bank
+	ldr r0,=FF4D_R
+	str r0,[r2,#0x4D*4]
+	ldr r0,=FF4F_R
+	str r0,[r2,#0x4F*4]
+	ldr r0,=FF51_R
+	str r0,[r2,#0x51*4]
+	ldr r0,=FF52_R
+	str r0,[r2,#0x52*4]
+	ldr r0,=FF53_R
+	str r0,[r2,#0x53*4]
+	ldr r0,=FF54_R
+	str r0,[r2,#0x54*4]
+	ldr r0,=FF55_R
+	str r0,[r2,#0x55*4]
+	ldr r0,=_FF56R
+	str r0,[r2,#0x56*4]
+	ldr r0,=FF68_R
+	str r0,[r2,#0x68*4]
+	ldr r0,=FF69_R
+	str r0,[r2,#0x69*4]
+	ldr r0,=FF6A_R
+	str r0,[r2,#0x6A*4]
+	ldr r0,=FF6B_R
+	str r0,[r2,#0x6B*4]
+	ldr r0,=_FF70R
+	str r0,[r2,#0x70*4]
+1:
+	bx lr
+
+@----------------------------------------------------------------------------
+_FF01W:@		SB - Serial Transfer Data
+@----------------------------------------------------------------------------
+	strb_ r0,serialdata
+	mov pc,lr
+@----------------------------------------------------------------------------
+_FF02W:@		SC - Serial Transfer Ctrl
+@----------------------------------------------------------------------------
+	strb_ r0,stctrl
+	mov pc,lr
+@----------------------------------------------------------------------------
+_FF56W:@		RP - Infrared Port
+@----------------------------------------------------------------------------
+	mov pc,lr
+@----------------------------------------------------------------------------
+_FF04W:@		DIV - Divider Register
+@----------------------------------------------------------------------------
+	@any write resets it: to 0 now, so less what this line has added so far (div_line).
+	@The timer counts on the same counter: its next tick is a whole tick away (rtc3test
+	@reads DIV and TIMA together)
+	stmfd sp!,{lr}
+	bl div_line
+	rsb r0,r2,#0
+	str_ r0,dividereg
+	bl tima_now
+	and r0,r0,#0xFF000000		@TIMA, at the start of a tick
+	ldmfd sp!,{lr}
+	b tima_set
+@----------------------------------------------------------------------------
+div_line:	@out: r2 = what DIV (dividereg, <<24) has gained so far on this line; r0,r1=?
+@----------------------------------------------------------------------------
+	@dividereg gains the whole line at its end (checkTimerIRQ): DIV runs on within the line
+	ldr_ r1,cyclesperscanline
+	bic r2,cycles,#CYC_MASK		@cycles left on the line
+	cmp r2,#0
+	movlt r2,#0
+	cmp r2,r1
+	movgt r2,r1
+	sub r2,r1,r2
+	ldr_ r0,timercyclesperscanline
+	cmp r0,r1
+	movne r2,r2,lsl#1		@double speed timers with a single speed CPU
+	mov r2,r2,lsl#12		@as checkTimerIRQ adds a line
+	mov pc,lr
+@----------------------------------------------------------------------------
+_FF05W:@		TIMA - Timer counter
+@----------------------------------------------------------------------------
+	mov r0,r0,lsl#24
+	b tima_set
+
+@While the timer runs, timercounter is TIMA<<24 plus the ticks still to come on this line
+@less half a line, so checkTimerIRQ (once per line) raises the IRQ at the line start
+@nearest the overflow. Stopped, it is TIMA<<24.
+	.macro tima_offset	@in: r1=TAC. out: r2 = (ticks still to come on this line - half
+	@a line)<<24, signed; r0,r1=?
+	ands r1,r1,#3
+	moveq r1,#4
+	rsb r1,r1,#9
+	mov r1,r1,lsl#1			@tick shift, as in checkTimerIRQ
+	ldr_ r2,cyclesperscanline
+	ldr_ r0,timercyclesperscanline
+	cmp r0,r2
+	addne r1,r1,#1			@double speed timers with a single speed CPU
+	bic r0,cycles,#CYC_MASK
+	cmp r0,#0
+	movlt r0,#0
+	sub r2,r0,r2,lsr#1
+	mov r2,r2,lsl r1
+	.endm
+
+tima_set:	@in: r0 = TIMA<<24 (and fraction of a tick). r0-r2=?
+	ldrb_ r1,timerctrl
+	tst r1,#4
+	beq 2f
+	str r0,[sp,#-4]!
+	tima_offset
+	ldr r0,[sp],#4
+	cmp r2,#0
+	blt 0f
+	adds r0,r0,r2
+	bcs 1f				@overflows before the middle of this line: now
+2:	str_ r0,timercounter
+	mov pc,lr
+0:	adds r0,r0,r2
+	movcc r0,#0			@would start below 0: up to half a line late
+	str_ r0,timercounter
+	mov pc,lr
+1:	ldrb_ r1,timermodulo
+	add r0,r0,r1,lsl#24
+	str_ r0,timercounter
+	ldrb_ r0,gb_if
+	orr r0,r0,#0x04		@4=Timer
+	strb_ r0,gb_if
+	b_long immediate_check_irq
+
+tima_now:	@out: r0 = TIMA<<24 (and fraction of a tick). r1,r2=?
+	ldrb_ r1,timerctrl
+	tst r1,#4
+	beq 0f
+	tima_offset
+	ldr_ r0,timercounter
+	sub r0,r0,r2
+	mov pc,lr
+0:	ldr_ r0,timercounter
+	mov pc,lr
+@----------------------------------------------------------------------------
+_FF06W:@		TMA - Timer Modulo
+@----------------------------------------------------------------------------
+	strb_ r0,timermodulo
+	mov pc,lr
+@----------------------------------------------------------------------------
+_FF07W:@		TAC - Timer Control
+@----------------------------------------------------------------------------
+	stmfd sp!,{r0,lr}
+	bl tima_now			@TIMA under the old setting...
+	ldmfd sp!,{r1,lr}
+	strb_ r1,timerctrl
+	b tima_set			@...kept under the new one
+@----------------------------------------------------------------------------
+_FF0FW:
+@----------------------------------------------------------------------------
+	@store interrupt flags
+	strb_ r0,gb_if
+	b_long immediate_check_irq
+@----------------------------------------------------------------------------
+_FF50W:@		Undocumented BIOS banking
+@----------------------------------------------------------------------------
+	cmp r0,#1
+	mov r0,#0
+	beq map0123_
+	mov pc,lr
+@----------------------------------------------------------------------------
+_FF01R:@		SB - Serial Transfer Data
+@----------------------------------------------------------------------------
+	ldrb_ r0,serialdata	@$FF after a transfer with no GB attached
+	mov pc,lr
+@----------------------------------------------------------------------------
+_FF02R:@		SC - Serial Transfer Ctrl
+@----------------------------------------------------------------------------
+	ldrb_ r0,stctrl
+	ldrb_ r1,gbcmode
+	cmp r1,#0
+	orr r0,r0,#0x7C		@unused bits read as 1...
+	orreq r0,r0,#0x02	@...including bit 1 outside CGB mode
+@	mov r0,#0x00		;0x80 when transfering, 0x00 when finnished.
+	mov pc,lr		@Rc Pro Am ,wants 0x80, Cosmo Tank wants 0x00.
+@----------------------------------------------------------------------------
+_FF56R:@		RP - Infrared Port
+@----------------------------------------------------------------------------
+	mov r0,#0
+	mov pc,lr
+@----------------------------------------------------------------------------
+_FF04R:@		DIV - Divider Register
+@----------------------------------------------------------------------------
+	stmfd sp!,{lr}
+	bl div_line
+	ldr_ r0,dividereg
+	add r0,r0,r2
+	mov r0,r0,lsr#24
+	ldmfd sp!,{pc}
+@----------------------------------------------------------------------------
+_FF05R:@		TIMA - Timer counter
+@----------------------------------------------------------------------------
+	str lr,[sp,#-4]!
+	bl tima_now
+	mov r0,r0,lsr#24
+	ldr pc,[sp],#4
+@----------------------------------------------------------------------------
+_FF06R:@		TMA - Timer Modulo
+@----------------------------------------------------------------------------
+	ldrb_ r0,timermodulo
+	mov pc,lr
+@----------------------------------------------------------------------------
+_FF07R:@		TAC - Timer Control
+@----------------------------------------------------------------------------
+	ldrb_ r0,timerctrl
+	orr r0,r0,#0xF8		@unused bits read as 1
+	mov pc,lr
+@----------------------------------------------------------------------------
+_FF0FR:
+@----------------------------------------------------------------------------
+	ldrb_ r0,gb_if
+	orr r0,r0,#0xE0		@unused bits 5-7 read as 1
+	mov pc,lr
+FF46_R:	@DMA
+	ldrb_ r0,oamdma_reg
+	mov pc,lr
+
+FF51_R:	@HDMA1
+	ldrb_ r0,dma_src+1
+	mov pc,lr
+FF52_R:	@HDMA2
+	ldrb_ r0,dma_src
+	mov pc,lr
+FF53_R:	@HDMA3
+	ldrb_ r0,dma_dest+1
+	mov pc,lr
+FF54_R:	@HDMA4
+	ldrb_ r0,dma_dest
+	mov pc,lr
+	.pushsection .iwram.3, "ax", %progbits
+FF55_R:	@HDMA5. In IWRAM as far as a polling loop runs it (Donkey Kong Country 20% of its
+	@cycles, Atlantis 10%, while all of it was in ROM); moving a block is FF55_hblank
+	ldrb_ r0,dma_blocks_remaining
+	sub r0,r0,#1
+	tst r0,#0x80
+	bxne lr				@no HDMA running
+	tst cycles,#CYC_LCD_ENABLED
+	beq FF55_poll
+	ldrb_ r1,scanline
+	cmp r1,#144
+	bhs FF55_poll
+	ldr_ r2,scanline_oam_position
+	cmp cycles,r2
+	ldrlt pc,=FF55_hblank
+FF55_poll:	@HDMA moves on only at line starts (tick_hdma), so a loop polling for its end reads the
+	@same value until the next line: end this line now. The loops: "bit 7,a / jr z" back to
+	@this read (LEGO Racers), "and $7F / jr nz" back to it (Rugrats: Typisch Angelica),
+	@"cp $FF / jr nz" back to it (Supreme Snowboarding), "rlca / jr nc" back to it (Donkey
+	@Kong Country)
+	ldrb r1,[gb_pc]
+	ldrb r2,[gb_pc,#1]
+	orr r1,r1,r2,lsl#8
+	ldrb r2,[gb_pc,#2]
+	orr r1,r1,r2,lsl#16
+	ldrb r2,[gb_pc,#3]
+	orr r1,r1,r2,lsl#24
+	ldr r2,=0xFA287FCB
+	cmp r1,r2
+	ldrne r2,=0xFA207FE6
+	cmpne r1,r2
+	ldrne r2,=0xFA20FFFE
+	cmpne r1,r2
+	movne r1,r1,lsl#8
+	ldrne r2,=0xFB300700
+	cmpne r1,r2
+	bxne lr
+	@a visible line before its HBlank: on to the HBlank (the next read moves the block)
+	tst cycles,#CYC_LCD_ENABLED
+	beq 6f
+	ldrb_ r1,scanline
+	cmp r1,#144
+	bhs 6f
+	ldr_ r2,scanline_oam_position
+	cmp cycles,r2
+	blt 6f
+	sub r2,r2,#CYCLE
+	bic r2,r2,#CYC_MASK
+	and r1,cycles,#CYC_MASK
+	orr cycles,r2,r1
+	bx lr
+6:	and cycles,cycles,#CYC_MASK
+	bx lr
+	.ltorg
+	.popsection
+FF55_hblank:	@FF55_R in the HBlank of a visible line (r0 = blocks left - 1, r1 = the line)
+	@read in the HBlank of a visible line: this line's block moves now, when hardware moves
+	@it (tick_hdma, at the next line start, skips it). Extreme Ghostbusters' VBlank handler
+	@runs one block a line and waits for each: done a line late, the handler ended after the
+	@next line's mode 2 STAT interrupt was raised, which ran its status bar palette handler
+	@at the top (green sky, blue bricks)
+	add r1,r1,#1
+	ldr r2,=hdma_early
+	ldrb r2,[r2]
+	cmp r2,r1
+	ldreq pc,=FF55_poll		@moved already
+	ldr r2,=hdma_early
+	strb r1,[r2]
+	ldr r1,=_dma_blocks_remaining
+	ldrb r0,[r1]
+	subs r0,r0,#1
+	strb r0,[r1]
+	subne r0,r0,#1
+	andne r0,r0,#0x7F
+	bxne lr
+	stmfd sp!,{r0-r12,lr}
+	ldrb_ r0,dma_blocks_total
+	mov r0,r0,lsl#4
+	blx_long DoDma
+	ldmfd sp!,{r0-r12,lr}
+	mov r0,#0
+	ldr r1,=_dma_blocks_total
+	strb r0,[r1]
+	mov r0,#0xFF
+	bx lr
+	.ltorg
+
+
+FF51_W:	@HDMA1  Src High
+	strb_ r0,dma_src+1
+	mov pc,lr
+FF52_W:	@HDMA2  Src Low
+	bic r0,r0,#0xF
+	strb_ r0,dma_src
+	mov pc,lr
+FF53_W:	@HDMA3  Dest high
+	bic r0,r0,#0xE0
+	orr r0,r0,#0x80
+	strb_ r0,dma_dest+1
+	mov pc,lr
+FF54_W:	@HDMA4  Dest Low
+	bic r0,r0,#0xF
+	strb_ r0,dma_dest
+	mov pc,lr
+
+FF4D_R:	@KEY1 - bit 7, Read current speed of CPU - CGB Mode Only
+	ldrb_ r0,doublespeed
+	orr r0,r0,#0x7E		@unused bits read as 1
+	bx lr
+FF4D_W:	@KEY1 - prepare double speed
+	ldrb_ r1,doublespeed
+	bic r1,r1,#0x7F
+	and r0,r0,#1
+	orr r0,r0,r1
+	strb_ r0,doublespeed
+	bx lr
+
+	
+
+ .section .iwram.end.103, "ax", %progbits
+	 .byte 0 @joy0state
+	 .byte 0 @joy1state
+	 .byte 0 @joy2state
+	 .byte 0 @joy3state
+	 .byte 0 @joy0serial
+	 .byte 0 
+	 .byte 0
+	 .byte 0
+
+
+	@.end

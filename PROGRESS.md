@@ -11,6 +11,41 @@ Earlier pre-shared-tree branch journals for the three EZ-FLASH lanes are under
 their own `docs/history/pre-shared-tree/` directories; SuperFW's earlier journal
 is under `superfw/docs/history/journal-pre-compaction-2026-11-26/`.
 
+## 2026-11-30 — Offline kernel builds and deduplicated verifier work
+
+- **Offline:** Excalica Satoru (GPL-2.0) pinned upstream
+  `5dc935226636a009af70a1350a05e32f67a52cfe` is now vendored under
+  `third_party/satoru` (`Makefile`, `src/`, `LICENSE`, upstream bytes preserved
+  via `.gitattributes` `third_party/** -text`, provenance in `UPSTREAM.md`).
+  `scripts/build-satoru.sh` in all four projects copies that tree, applies
+  `satoru-dssmm.patch` and builds locally; **no build path fetches from the
+  network**. No other build step uses `git fetch`/`curl`/`wget`/`pip`. (Devcontainer
+  provisioning still needs network; that is environment setup, not the repo build.)
+- **Caching:** identical Satoru core outputs are cached under a content hash of
+  script + patch + vendored source + variant; `DSSMM_SATORU_NO_CACHE=1` forces
+  rebuild. Offline builds of all four variants (`ezode`, `ezo`, generic,
+  `superchis`) reproduced previously verified payload bytes exactly
+  (135,572 / 135,436 / 135,444 / 135,444 bytes, matching SHA-256).
+- **Redundant tests removed:** `superfw/scripts/verify.sh` previously called
+  `scripts/build.sh` once per board, and `build.sh` ran the full linked ARM
+  replay suite each time (artwork-compositor, native-settings, native-plugins
+  GBA/GBC/PCE, carousel, ingame-package), repeating common-code checks 3× and
+  repeating a full `make clean` rebuild per board. Now `build.sh` accepts
+  `DSSMM_BUILD_TESTS=full|board` (default `full`, unchanged standalone); verify
+  runs the expensive shared replays once (on Chis) and board-specific checks
+  (boot resources, carousel memory, board package) on SD/Lite. Board sequencing
+  and `make clean` are retained. **Measured `make verify-superfw`: rc=0** on this
+  checkpoint; shared `check-doc-pointers` + `check-isolation` + policy tests
+  ~1–2 s. `scripts/project.py` prints per-lane elapsed seconds; `make -j4
+  verify-all` can run independent lanes in parallel (SuperFW boards stay
+  sequential).
+- **CI scope:** `third_party/` is universal; `third_party/**` is a shared build
+  input that schedules all four kernels; sparse-checkout examples updated to
+  include `third_party`. `UNIVERSAL`/policy tests updated.
+- Docs: `CREDITS.md` corrected (Satoru now; MiGoomba historical);
+  `docs/plugins/SATORU.md` notes vendored source; `docs/AGENT-QUICKSTART.md`
+  notes offline builds. No firmware source change; no release.
+
 ## 2026-11-30 — Selector limited to kernel build inputs
 
 - Owner clarified that changing CI policy/workflow/tests cannot change one byte

@@ -198,7 +198,7 @@ One clone with branch switching is enough:
 
 ```sh
 git switch ezfomegade
-git sparse-checkout set --cone .devcontainer .github docs scripts tests ezfomegade
+git sparse-checkout set --cone .devcontainer .github docs scripts tests third_party ezfomegade
 make verify-ezfomegade
 
 git sparse-checkout disable

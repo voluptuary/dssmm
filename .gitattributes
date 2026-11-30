@@ -16,3 +16,6 @@
 *.pdf binary
 *.dll binary
 *.exe binary
+
+# Vendored third-party sources keep their upstream bytes untouched.
+third_party/** -text

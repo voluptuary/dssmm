@@ -9,10 +9,14 @@ Each independent project preserves its own authorship and contribution history:
 
 Merkin's Mix is maintained by Merkin / voluptuary. See those records for the contributions of FrankieT19, Sterophonick, the EZ-FLASH team, exploitz86, SkillerCMP, aidiadayo, Kekun, ChaN and other contributors. Kernel-input baselines are recorded in projects.json. Platform hardware protocols remain independent.
 
-Development GB/GBC builds bundle [MiGoomba](https://github.com/michyprima/migoomba)
-by **michyprima**, based on **Jaga / EvilJagaGenius**, **Dwedit** and **FluBBa**.
+Development GB/GBC builds bundle [Satoru](https://github.com/Excalica/Satoru)
+by **Excalica**, configured per card. Its GPL-2.0 corresponding source is
+vendored under `third_party/satoru` together with each project's
+`scripts/satoru-dssmm.patch`; see the project's `docs/plugins/SATORU.md`.
+Earlier development builds bundled [MiGoomba](https://github.com/michyprima/migoomba)
+by **michyprima**, based on **Jaga / EvilJagaGenius**, **Dwedit** and **FluBBa**;
+its historical provenance remains in `docs/plugins/MIGOOMBA.md`.
 Upstream also acknowledges **Minucce**, **Nuvie**, **Radimerry**,
 **Therealteamplayer** and **Endrift / mGBA**, alongside Sterophonick/EZ-FLASH.
-See each project's docs/plugins/MIGOOMBA.md for pinned source and validation.
 
 SuperFW is kept as a separate GPL-3.0-or-later project; its code and hardware protocols are not part of Merkin's Mix.
