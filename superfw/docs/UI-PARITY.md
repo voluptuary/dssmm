@@ -24,6 +24,12 @@ fixture that deliberately restored Green; production defaults to the native
 Light palette with Accent=Default. The fixture qualifies menu rendering and directional
 selection only, not SD/NOR actions or card behavior.
 
+Start selection now interpolates the four-corner rectangle over eight frames,
+including the 19px clock bar. A new linked mGBA fixture records an Up press and
+checks for intermediate positions; it observed eight distinct transition frames
+on the Chis software build. This tests rendered motion, not physical frame rate
+or responsiveness on a SuperCard.
+
 Primary reference: `ezfomegade/source/ezkernelnew.c` (owner's “EZFODE” DSSMM).
 Use presentation/layout as reference; retain SuperFW hardware, load/save, NOR,
 emulator and game-state backends. All changes compile for SD, Lite and Chis.
