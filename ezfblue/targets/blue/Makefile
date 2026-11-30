@@ -148,6 +148,14 @@ endif
 
 $(OUTPUT).elf	:	$(OFILES)
 
+satoru.gba: $(dir $(OUTPUT))../../scripts/build-satoru.sh $(dir $(OUTPUT))../../scripts/satoru-dssmm.patch
+	bash "$<" "" "$@"
+
+satoru.gba.lz: satoru.gba
+	gbalzss --vram e "$<" "$@"
+
+satoru_payload.o: satoru.gba.lz
+
 # Preserve the vendor hardware/bit-bang optimization policy; software/UI uses
 # the same production optimization flags as the current DSSMM donor.
 Ezcard_OP.o GBApatch.o NORflash_OP.o RTC.o diskio.o: CFLAGS += -Os

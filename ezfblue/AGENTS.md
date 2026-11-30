@@ -36,15 +36,13 @@ Do not recreate candidates, replace releases or upload manual source ZIPs for
 repository maintenance. Never claim arbitrary future same-file changes cannot
 conflict; test merges and builds relevant to the actual change.
 
-## MiGoomba integration
+## Satoru integration
 
-GB/GBC payload is MiGoomba v0.1 at4b401e2, variant generic.
-See docs/plugins/MIGOOMBA.md and docs/plugins/migoomba.json for exact source/digests, variant
-limitations and reproduction. Do not edit the generated migoomba.h manually or
-reuse another card's variant. Run the focused payload/loader test and full
-project verifier for changes; preserve64KiB .esv handling and cache bounds.
-Do not claim old save-state compatibility or hardware qualification from mocks.
-DSSMM 8.4.2 includes MiGoomba; earlier releases retain their previous emulator.
+The development GB/GBC payload uses the generic Satoru build.
+See `docs/plugins/SATORU.md` for the source pin, controls and launch policy.
+Run the linked payload/loader test and project verifier after changing the
+core. Preserve 64KiB `.esv` handling and the stock-size update seal.
+Published 8.4.2 used MiGoomba v0.1; see `docs/plugins/MIGOOMBA.md`.
 
 ## BLUE development after 8.4.0
 
