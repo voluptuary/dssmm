@@ -25,10 +25,13 @@ first; this file replaces the pre-compaction chronological handoff.
 - Recovered the interrupted Interface selection motion and browser preview
   fixture after the workspace crash. The restored preview runs the production
   render path; see the Interface checkpoint in `PROGRESS.md`.
+- Development builds now bundle Satoru on SD, Lite and Chis. Both Acid2 ROMs
+  ran through all three linked board loaders and mGBA controls checks.
+  All three flash budgets pass; see `docs/plugins/SATORU.md`.
 
 ## Next actions
 
-1. Finish the built-in Satoru GB/GBC migration before resuming SuperFW parity.
+1. The Satoru migration is the checkpoint before resuming SuperFW parity.
    Keep selector motion, artwork/NOR, plugin Exit and SD/Lite parity within
    the existing RAM/flash budgets. See `docs/UI-PARITY.md`.
 2. Request exact physical card/build observations when the owner can test Build 928; do not infer them from mGBA.

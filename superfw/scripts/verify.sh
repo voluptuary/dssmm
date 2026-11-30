@@ -5,7 +5,6 @@ project_root="$(cd "$(dirname "$0")/.." && pwd)"
 for tool in arm-none-eabi-gcc arm-none-eabi-g++ gcc g++ lcov; do
   command -v "$tool" >/dev/null || { echo "Missing required validation tool: $tool" >&2; exit 2; }
 done
-python3 "$project_root/scripts/test-migoomba-bundle.py"
 bash "$project_root/scripts/test-theme-settings.sh"
 bash "$project_root/scripts/test-settings-io.sh"
 bash "$project_root/scripts/test-clean-list.sh"
@@ -57,7 +56,7 @@ DSSMM_PREVIEW_SAVE_CAROUSEL=1 DSSMM_PREVIEW_FONTS=1 DSSMM_NOR_SCENES="16 19" bas
 bash "$project_root/scripts/test-start-caption-mgba.sh"
 bash "$project_root/scripts/test-start-artwork-mgba.sh"
 bash "$project_root/scripts/test-plugin-preview-mgba.sh"
-bash "$project_root/scripts/test-migoomba-mgba.sh"
+bash "$project_root/scripts/test-satoru-mgba.sh"
 python3 "$project_root/tools/pack-dssmm-resources.py" --check
 make -C "$project_root/tests" clean
 make -C "$project_root/tests" all

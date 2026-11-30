@@ -7,11 +7,10 @@ case "$board" in
   sd|lite|chis) ;;
   *) echo "Unknown SuperFW board '$board' (choose sd, lite, or chis)." >&2; exit 2 ;;
 esac
-compression_ratio="${COMPRESSION_RATIO:-4}"
 cd "$project_root"
 build_number="$(git rev-list --count HEAD)"
 make clean
-make DSSMM_BUILD_NUMBER="$build_number" BOARD="$board" COMPRESSION_RATIO="$compression_ratio"
+make DSSMM_BUILD_NUMBER="$build_number" BOARD="$board"
 python3 scripts/test-boot-resources-arm.py
 python3 scripts/check-carousel-memory.py firmware.ewram.elf
 python3 scripts/test-artwork-compositor-arm.py

@@ -6,8 +6,14 @@ artwork and languages; board guards omit Chis-only NOR data/icons and extended
 fonts on SD/Lite. SD/Lite bundle only GB/GBC after MiGoomba integration;
 Chis retains its additional supported emulators.
 
-Build749 and later pack SD/Lite fonts/backgrounds with the existing UPKR codec
-at level4. A distinct `.pack.upkr` filename prevents incremental builds from
+With the built-in Satoru core, Lite builds the main firmware for size (`-Os`)
+and uses UPKR level 9. SD and Chis still default to level 4. Lite's higher
+compression takes longer at build time; the decoder and lossless resource
+formats are unchanged. The flash limits stay at 512 KiB for SD, 496 KiB for
+Lite and 2 MiB for Chis.
+
+Build 749 switched SD/Lite fonts and backgrounds to the existing UPKR codec
+at level 4. A distinct `.pack.upkr` filename prevents incremental builds from
 mistaking older apultra data for the new format. The decoded FO font prefix,
 DBR2 backgrounds and ICN1 icon bytes remain identical. One cartridge-safe
 halfword decoder handles compressed boot resources; Chis omits unused boot
