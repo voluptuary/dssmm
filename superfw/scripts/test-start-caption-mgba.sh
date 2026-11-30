@@ -40,15 +40,14 @@ for i,line in enumerate(lines):
     if bits&(128>>x):expected.add((left+col*6+x,top+i*11+y))
 actual={(x,y)for y in range(46,86)for x in range(96,212)if tuple(rows[y][x*3:x*3+3])==(0,0,0)}
 assert actual==expected,f'Caption{case}: missing{sorted(expected-actual)[:8]}, extra{sorted(actual-expected)[:8]}'
-if case==0:
- # Empty Recents must reuse the missing-art placeholder in the thumbnail slot.
- fallback=set()
- for col,char in enumerate('GBA'):
-  for y,bits in enumerate(glyphs[(ord(char)-32)*12:(ord(char)-31)*12]):
-   for x in range(6):
-    if bits&(128>>x):fallback.add((51+col*6+x,62+y))
- blank={(x,y)for y in range(56,76)for x in range(46,76)if tuple(rows[y][x*3:x*3+3])==(0,0,0)}
- assert blank==fallback,f'Empty Recents placeholder: missing{sorted(fallback-blank)[:8]}, extra{sorted(blank-fallback)[:8]}'
+# With artwork Off, empty and populated Recents retain a visible fallback.
+fallback=set()
+for col,char in enumerate('GBA'):
+ for y,bits in enumerate(glyphs[(ord(char)-32)*12:(ord(char)-31)*12]):
+  for x in range(6):
+   if bits&(128>>x):fallback.add((51+col*6+x,62+y))
+actual_fallback={(x,y)for y in range(56,76)for x in range(46,76)if tuple(rows[y][x*3:x*3+3])==(0,0,0)}
+assert actual_fallback==fallback,f'Recents placeholder {case}: missing{sorted(fallback-actual_fallback)[:8]}, extra{sorted(actual_fallback-fallback)[:8]}'
 (out/f'caption-{case}.png').write_bytes(p.read_bytes())
 print(f'Native Start caption{case}: every text pixel matches the DE glyph/position oracle.')
 PY
