@@ -2,7 +2,6 @@
 set -euo pipefail
 repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
-python3 tests/test-migoomba-payload.py
 python3 tests/test-launch-name-resolution.py
 bash scripts/test-native-launch-mgba.sh
 omega_test_dir="$(mktemp -d)"
@@ -42,6 +41,7 @@ bash scripts/test-fatfs-long-name-host.sh
 bash scripts/test-omega-artwork-host.sh
 bash scripts/test-omega-transparency-host.sh
 make BUILD=build-omega TARGET=omega-port
+python3 tests/test-satoru-payload.py source/ezkernelnew.c omega-port.gba build-omega
 bash scripts/test-omega-layout.sh
 python3 tests/test-omega-plugin-policy.py
 python3 - <<'PY'

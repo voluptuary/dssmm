@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""Verify the linked payload and both native loader cases."""
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+source, kernel, build = map(Path, sys.argv[1:])
+raw = (build / "satoru.gba").read_bytes()
+packed = (build / "satoru.gba.lz").read_bytes()
+nm = Path(os.environ["DEVKITARM"]) / "bin/arm-none-eabi-nm"
+symbols = subprocess.check_output([nm, kernel.with_suffix(".elf")], text=True)
+address = int(re.search(r"^([0-9a-f]+) \w satoru_lz$", symbols, re.M)[1], 16)
+offset = address - 0x08000000
+assert offset >= 0 and offset % 4 == 0
+assert kernel.read_bytes()[offset:offset + len(packed)] == packed
+assert packed[0] == 0x10 and int.from_bytes(packed[1:4], "little") == len(raw)
+assert raw[0xAC:0xB0] == b"GMBC"
+
+text = source.read_text()
+start = re.search(r"u32\s+(?:IWRAM_CODE\s+)?LoadEMU2PSRAM\([^;{}]*\)\s*\{", text).end()
+start = text.index("switch(is_EMU)", start)
+cases = text[text.index("case 1:", start):text.index("default:", start)]
+with tempfile.TemporaryDirectory(prefix="satoru-payload-") as work:
+    work = Path(work)
+    subprocess.run(["gbalzss", "d", build / "satoru.gba.lz", work / "unpacked"], check=True)
+    assert (work / "unpacked").read_bytes() == raw
+    (work / "test.c").write_text(r'''
+#include <assert.h>
+#include <stdint.h>
+typedef uint32_t u32;
+#define PSRAM_PLUGIN_WINDOW_BYTES 0x00400000u
+static u32 satoru_lz[1];
+static u32 psram, calls;
+#define PSRAMBase_S98 (&psram)
+static int fits(u32 offset, u32 bytes) { return !offset && bytes <= PSRAM_PLUGIN_WINDOW_BYTES; }
+#define PSRAM_LoadRangeFits fits
+#define KernelPluginRangeFits fits
+static void LZ77UnCompWram(const void *src, void *dst) {
+    assert(src == satoru_lz && dst == PSRAMBase_S98);
+    ++calls;
+}
+static u32 load(u32 is_EMU) {
+    u32 rom_start_address = 0;
+    switch(is_EMU) {
+''' + cases + r'''
+    default: assert(0);
+    }
+    return rom_start_address;
+load_failed:
+    return 0;
+}
+int main(void) {
+    for (u32 kind = 1; kind <= 2; ++kind) {
+        const u32 size = PAYLOAD_BYTES;
+        calls = 0;
+        satoru_lz[0] = (size << 8) | 0x10;
+        assert(load(kind) == size && calls == 1);
+        satoru_lz[0] ^= 1;
+        assert(!load(kind));
+        satoru_lz[0] = (size << 8) | 0x110;
+        assert(!load(kind));
+        satoru_lz[0] = ((PSRAM_PLUGIN_WINDOW_BYTES + 4) << 8) | 0x10;
+        assert(!load(kind));
+        satoru_lz[0] = 0x10;
+        assert(!load(kind) && calls == 1);
+    }
+}
+''')
+    subprocess.run([os.environ.get("CC", "cc"), "-std=c11", "-Wall", "-Wextra", "-Werror",
+                    f"-DPAYLOAD_BYTES={len(raw)}", work / "test.c", "-o", work / "test"], check=True)
+    subprocess.run([work / "test"], check=True)
+print(f"Satoru: {len(raw)} exact linked bytes after decode; .gb/.gbc append offset and bounds passed.")
