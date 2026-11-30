@@ -152,6 +152,14 @@ $(OUTPUT).gba	:	$(OUTPUT).elf
 
 $(OUTPUT).elf	:	$(OFILES)
 
+satoru.gba: $(dir $(OUTPUT))scripts/build-satoru.sh $(dir $(OUTPUT))scripts/satoru-dssmm.patch
+	bash "$<" ezo "$@"
+
+satoru.gba.lz: satoru.gba
+	gbalzss --vram e "$<" "$@"
+
+satoru_payload.o: satoru.gba.lz
+
 # Size-optimise the launcher unit so the Original Omega stays below 2 MiB.
 # The animation pixel loop explicitly uses O2 in IWRAM.
 ezkernelnew.o: CFLAGS += -Os
