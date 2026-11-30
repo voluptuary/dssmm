@@ -31,7 +31,7 @@ architecture. Current project HANDOFF/PROGRESS preserve their complete history.
 Preserve hardware-specific flash/save/reset protocols, all credits and logs.
 Source/build/host checks do not qualify physical hardware. The current 8.4.2
 normal releases use source `0667532b`: DE is stable/latest; OMEGA and BLUE are
-hardware-untested. New MiGoomba integration needs hardware testing.
+hardware-untested. GB/GBC runtime changes need physical testing.
 Do not recreate candidates, replace releases or upload manual source ZIPs for
 repository maintenance. Never claim arbitrary future same-file changes cannot
 conflict; test merges and builds relevant to the actual change.
