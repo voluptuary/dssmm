@@ -350,7 +350,7 @@ all three boards (643-line log at root `build/verify-superfw.log`); the optional
 linked mGBA recorder captured eight distinct transition frames. Hosted run
 `46333296061` failed only because that recorder imported Pillow, which CI does
 not install. The hosted verifier now uses the dependency-free host test for all
-eight rectangle steps; a rerun is pending. SD and Lite images are
+eight rectangle steps; follow-up hosted run `46334469636` passed. SD and Lite images are
 497,664 bytes each; Chis is 1,671,680 bytes. Chis EWRAM uses
 249,536/257,024 bytes. These are software results, not physical timing or
 cart qualification. Next: hosted CI, integration through `dssmm`, then extend
