@@ -9,16 +9,33 @@ case "$board" in
 esac
 cd "$project_root"
 build_number="$(git rev-list --count HEAD)"
+# "full" (default) runs every linked ARM replay. "board" keeps the checks that
+# depend on this board's boot assets and layout; verify.sh uses it for the
+# extra boards so the shared replays do not run once per board.
+test_mode="${DSSMM_BUILD_TESTS:-full}"
 make clean
 make DSSMM_BUILD_NUMBER="$build_number" BOARD="$board"
-python3 scripts/test-boot-resources-arm.py
-python3 scripts/check-carousel-memory.py firmware.ewram.elf
-python3 scripts/test-artwork-compositor-arm.py
-python3 scripts/test-native-settings-arm.py
-python3 scripts/test-native-plugins-arm.py
-python3 scripts/test-native-plugins-arm.py --native-gbc
-python3 scripts/test-native-plugins-arm.py --native-pce --game-bytes 131584
-python3 scripts/check-ingame-package.py
+case "$test_mode" in
+  full)
+    python3 scripts/test-boot-resources-arm.py
+    python3 scripts/check-carousel-memory.py firmware.ewram.elf
+    python3 scripts/test-artwork-compositor-arm.py
+    python3 scripts/test-native-settings-arm.py
+    python3 scripts/test-native-plugins-arm.py
+    python3 scripts/test-native-plugins-arm.py --native-gbc
+    python3 scripts/test-native-plugins-arm.py --native-pce --game-bytes 131584
+    python3 scripts/check-ingame-package.py
+    ;;
+  board)
+    python3 scripts/test-boot-resources-arm.py
+    python3 scripts/check-carousel-memory.py firmware.ewram.elf
+    python3 scripts/check-ingame-package.py
+    ;;
+  *)
+    echo "Unknown DSSMM_BUILD_TESTS='$test_mode' (choose full or board)" >&2
+    exit 2
+    ;;
+esac
 if [[ "${DSSMM_ARM_IGM:-0}" == 1 ]]; then
   python3 scripts/check-ingame-package.py --arm
 fi

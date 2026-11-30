@@ -45,7 +45,13 @@ bash "$project_root/scripts/test-carousel-cache.sh"
 bash "$project_root/scripts/test-fast-carousel-pages.sh"
 bash "$project_root/scripts/test-browser-navigation.sh"
 for board in sd lite chis; do
-  bash "$project_root/scripts/build.sh" "$board"
+  # The expensive linked ARM replays exercise common code. Run them once on
+  # Chis; SD and Lite still check their own boot assets and firmware layout.
+  if [ "$board" = chis ]; then
+    bash "$project_root/scripts/build.sh" "$board"
+  else
+    DSSMM_BUILD_TESTS=board bash "$project_root/scripts/build.sh" "$board"
+  fi
 done
 bash "$project_root/scripts/test-native-settings-mgba.sh"
 bash "$project_root/scripts/test-native-menu-visuals-mgba.sh"

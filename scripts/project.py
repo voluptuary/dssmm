@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import time
 from project_policy import validate_layout
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,6 +38,7 @@ def run_logged(command, cwd, label):
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     log_path = LOG_DIR / (label + '.log')
     stream = bool(os.environ.get('CI') or os.environ.get('DSSMM_VERBOSE'))
+    started = time.monotonic()
     lines = []
     with log_path.open('w', encoding='utf-8', errors='replace') as log:
         process = subprocess.Popen(
@@ -51,8 +53,9 @@ def run_logged(command, cwd, label):
                 sys.stdout.write(line)
         process.wait()
     status = 'PASS' if process.returncode == 0 else 'FAIL'
-    print('%s: %s (log: %s, %d lines)' % (
-        label, status, log_path.relative_to(ROOT), len(lines)), flush=True)
+    print('%s: %s (log: %s, %d lines, %.0fs)' % (
+        label, status, log_path.relative_to(ROOT), len(lines),
+        time.monotonic() - started), flush=True)
     tail = lines[-FAIL_TAIL:] if process.returncode else lines[-PASS_TAIL:]
     if tail:
         sys.stdout.write(''.join(tail))
