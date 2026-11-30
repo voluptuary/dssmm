@@ -11,6 +11,18 @@ Earlier pre-shared-tree branch journals for the three EZ-FLASH lanes are under
 their own `docs/history/pre-shared-tree/` directories; SuperFW's earlier journal
 is under `superfw/docs/history/journal-pre-compaction-2026-11-26/`.
 
+## 2026-11-30 — Path-scoped CI hardware sync
+
+- Final rule synced from `dssmm` to all hardware lanes at `0bd083c`. Hosted
+  `46325947439` (BLUE), `46325954553` (DE), `46325960059` (OMEGA) and
+  `46325966068` (SuperFW) each passed `policy`, `select` and all four `kernel`
+  jobs, with `no-kernel` skipped. This is the expected full sweep for a shared
+  non-documentation change pushed into a hardware branch.
+- `git fetch --all --prune` confirmed all five local branches and five
+  `origin` branches at `0bd083c`; all five worktrees were clean and
+  `python3 scripts/check-doc-pointers.py` passed. No kernel source or release
+  asset changed by this sync.
+
 ## 2026-11-29 — Path-scoped verification rule
 
 - Owner feedback identified that a one-lane SuperFW change should not rebuild

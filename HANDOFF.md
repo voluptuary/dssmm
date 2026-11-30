@@ -249,6 +249,15 @@ portable and not required; do not rely on their absolute paths.
 Newest first. Detailed entries are in `PROGRESS.md`; this is the short takeover
 log.
 
+### 2026-11-30 — Path-scoped CI hardware sync
+
+- Final rule synced to all five branches at `0bd083c`. Hosted hardware runs
+  `46325947439` (BLUE), `46325954553` (DE), `46325960059` (OMEGA) and
+  `46325966068` (SuperFW) all passed with `policy`, `select` and four `kernel`
+  jobs successful and `no-kernel` skipped, as required for shared non-doc syncs.
+- All local worktrees are clean and every local/remote branch matches. No
+  physical qualification or release state changed.
+
 ### 2026-11-29 — Path-scoped CI
 
 - Repository rule: build and verify only kernels whose own directory changed.
