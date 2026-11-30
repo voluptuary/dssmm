@@ -31,11 +31,11 @@ journals.
 
 Published state (re-verify on GitHub; see `docs/current-builds.md`):
 
-- DE `v8.4.2` — stable/latest.
-- Original OMEGA `v8.4.2-omega` — normal release, hardware-untested.
-- BLUE `v8.4.2-blue` — normal release, hardware-untested; sealed stock-size
+- DE `v8.4.3` — stable/latest.
+- Original OMEGA `v8.4.3-omega` — normal release, hardware-untested.
+- BLUE `v8.4.3-blue` — normal release, hardware-untested; sealed stock-size
   image, official FPGA update required.
-- SuperFW `v8.4.2-superfw` — Build 928 normal release, software-qualified.
+- SuperFW `v8.4.3-superfw` — Build 989 normal release, software-qualified.
 
 Build 822 remains the latest owner-observed Chis image. Corrected Build 928 has not had
 physical owner testing; SD and Lite remain physically untested.
@@ -302,7 +302,7 @@ log.
   stale current-state phrases and forbidden old "current" claims.
 - Fixed stale current-state pointers across the quickstart, release index,
   isolation/local/harness docs, root journals and project charters. Current
-  state remains four 8.4.2 normal releases at `0667532b`, with the SuperFW tag
+  state now has four 8.4.3 normal releases at `dcc53bc`, with the SuperFW tag
   in place at corrected Build 928 source `4093e38`.
 - Docs/tooling only. Local `git diff --check`, `make check-agent` and
   `make check-context` passed; no firmware suite was rerun. Hosted run

@@ -53,9 +53,9 @@ installing an update.**
 
 | Your cartridge | Kernel download | Update file | Status |
 | --- | --- | --- | --- |
-| EZ-FLASH OMEGA **Definitive Edition Rev. A or Rev. B** | [DSSMM 8.4.2](https://github.com/voluptuary/dssmm/releases/tag/v8.4.2) | `ezkernelnew.bin` | Stable release |
-| **Original EZ-FLASH OMEGA** | [DSSMM 8.4.2 — OMEGA](https://github.com/voluptuary/dssmm/releases/tag/v8.4.2-omega) | `ezkernel.bin` | Experimental; not hardware-verified |
-| Newer EZ-FLASH OMEGA **Definitive Edition B / BLUE** | [DSSMM 8.4.2 — BLUE](https://github.com/voluptuary/dssmm/releases/tag/v8.4.2-blue) | `ezbluekernel.bin` | Experimental; not hardware-verified |
+| EZ-FLASH OMEGA **Definitive Edition Rev. A or Rev. B** | [DSSMM 8.4.3](https://github.com/voluptuary/dssmm/releases/tag/v8.4.3) | `ezkernelnew.bin` | Stable release |
+| **Original EZ-FLASH OMEGA** | [DSSMM 8.4.3 — OMEGA](https://github.com/voluptuary/dssmm/releases/tag/v8.4.3-omega) | `ezkernel.bin` | Experimental; not hardware-verified |
+| Newer EZ-FLASH OMEGA **Definitive Edition B / BLUE** | [DSSMM 8.4.3 — BLUE](https://github.com/voluptuary/dssmm/releases/tag/v8.4.3-blue) | `ezbluekernel.bin` | Experimental; not hardware-verified |
 
 **The older Definitive Edition Rev. B and the newer Definitive Edition B / BLUE
 are different cards.** Use only the kernel and supporting SYSTEM files intended
@@ -70,7 +70,7 @@ for your model, and follow its release instructions.
 
 ## SuperCard and SuperChis
 
-**[Download SuperFW 8.4.2 (Build 928)](https://github.com/voluptuary/dssmm/releases/tag/v8.4.2-superfw)**
+**[Download SuperFW 8.4.3 (Build 989)](https://github.com/voluptuary/dssmm/releases/tag/v8.4.3-superfw)**
 for **SuperChis/SuperChis Prime**, **SuperCard SD** or **SuperCard Lite**. Choose
 the file for your exact card. The optional folder-art pack is included.
 

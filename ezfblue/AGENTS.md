@@ -42,7 +42,7 @@ The development GB/GBC payload uses the generic Satoru build.
 See `docs/plugins/SATORU.md` for the source pin, controls and launch policy.
 Run the linked payload/loader test and project verifier after changing the
 core. Preserve 64KiB `.esv` handling and the stock-size update seal.
-Published 8.4.2 used MiGoomba v0.1; see `docs/plugins/MIGOOMBA.md`.
+Published 8.4.2 used MiGoomba v0.1; 8.4.3 uses Satoru; see `docs/plugins/MIGOOMBA.md`.
 
 ## BLUE development after 8.4.0
 
@@ -54,6 +54,6 @@ Do not enable persistent NOR RTS without adapting/validating the matching runtim
 and SD sector-map behavior. Upstream Test5 and BLUE hardware remain physically
 unverified. Preserve historical release artifacts and their evidence.
 
-2026-11-29 current normal release: v8.4.2-blue, source `0667532b`, including the validated alias-free/clipped SD-launch correction and full folder artwork asset. Keep firmware-free stock-size seal, official FPGA-update requirement and hardware-untested warnings. Evidence under docs/releases/.
+current normal release: v8.4.3-blue, source `dcc53bc` (8.4.2 `v8.4.2-blue` historical), including the validated alias-free/clipped SD-launch correction and full folder artwork asset. Keep firmware-free stock-size seal, official FPGA-update requirement and hardware-untested warnings. Evidence under docs/releases/.
 
 2026-11-24 historical owner relabel: Test5 was relabeled v8.4.1-blue-test5 at source `9bc24e0` with unchanged assets. Preserve that owner label and the original 8.4.2 publication history. Embedded binary version remains unchanged; coordinate future EZ versions, never silently replace an existing binary. See docs/releases/blue-test5-owner-relabel.json.

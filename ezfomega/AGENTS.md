@@ -42,7 +42,7 @@ The development GB/GBC payload uses the Satoru `ezo` build.
 See `docs/plugins/SATORU.md` for the source pin, controls and launch policy.
 Run the linked payload/loader test and project verifier after changing the
 core. Preserve 64KiB `.esv` handling and keep SWI 11h for EWRAM distinct
-from SWI 12h for the halfword bus. Published 8.4.2 used MiGoomba v0.1;
+from SWI 12h for the halfword bus. Published 8.4.2 used MiGoomba v0.1; 8.4.3 uses Satoru;
 see `docs/plugins/MIGOOMBA.md`.
 
-2026-11-29 current normal release: v8.4.2-omega, source `0667532b`, including the clipped alias-free SD-launch fix. Full local/source/native mGBA checks passed; physical hardware untested. Evidence under docs/releases/. Keep Original OMEGA drivers and hardware limits isolated.
+current normal release: v8.4.3-omega, source `dcc53bc` (8.4.2 `v8.4.2-omega` historical), including the clipped alias-free SD-launch fix. Full local/source/native mGBA checks passed; physical hardware untested. Evidence under docs/releases/. Keep Original OMEGA drivers and hardware limits isolated.

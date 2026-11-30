@@ -6,7 +6,7 @@ this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
-- Release: **8.4.2, normal release** (`v8.4.2-omega`, source `0667532b`); the tagged image passed local and hosted software gates.
+- Release: **8.4.3, normal release** (`v8.4.3-omega`, source `dcc53bc`); the tagged image passed local and hosted software gates.
 - All downloaded release assets matched staged bytes; publication evidence: `docs/releases/v8.4.2-omega-publication.json`.
 - Hardware: Original OMEGA remains physically untested.
 

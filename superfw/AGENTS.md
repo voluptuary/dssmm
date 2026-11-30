@@ -12,8 +12,9 @@ Preserve upstream copyright headers, `COPYING`, component notices and attributio
 
 ## Current published checkpoint
 
-`v8.4.2-superfw` is Build 928 from source `4093e38`; see
-`docs/build-928-validation.json` and `docs/releases/v8.4.2-superfw.md`. Only
+`v8.4.3-superfw` is Build 989 from source `dcc53bc`; see
+`docs/releases/v8.4.3-superfw.md`. (8.4.2 Build 928 evidence `docs/build-928-validation.json`
+and `docs/releases/v8.4.2-superfw.md` retained historically; Build 928 source `4093e38`.) Only
 earlier Build 822 has owner Chis observations. Build 928 and the SD/Lite
 variants are software-qualified only. Older "current" blocks below are retained
 as history and must not override this checkpoint.
@@ -51,7 +52,7 @@ Before handoff, remove stale ignored compiler outputs and superseded local board
 
 ## Historical synchronized release checkpoint
 
-`superfw-test4` was the SuperFW prerelease for all three boards at that checkpoint. SD, Lite and Chis share DSSMM Light/Title defaults, artwork controls, browser styling and SYSTEM paths; version-2 Test 2 preferences are preserved during migration. Chis NOR remains hardware-specific. Tag source, CI, local builds, asset hashes and no-Test-4-hardware-validation statement are in `docs/releases/superfw-test4-publication.json`. Only the newest prerelease page is retained per SuperFW, BLUE and Original OMEGA lane; superseded release bodies/assets are archived at the root and git tags remain. DE `v8.4.2` is now latest stable. Continue workspace cleanup and record physical checks per board.
+`superfw-test4` was the SuperFW prerelease for all three boards at that checkpoint. SD, Lite and Chis share DSSMM Light/Title defaults, artwork controls, browser styling and SYSTEM paths; version-2 Test 2 preferences are preserved during migration. Chis NOR remains hardware-specific. Tag source, CI, local builds, asset hashes and no-Test-4-hardware-validation statement are in `docs/releases/superfw-test4-publication.json`. Only the newest prerelease page is retained per SuperFW, BLUE and Original OMEGA lane; superseded release bodies/assets are archived at the root and git tags remain. DE `v8.4.3` is now latest stable. Continue workspace cleanup and record physical checks per board.
 
 
 ## Latest artwork/UI follow-up (2026-11-13)
@@ -250,7 +251,7 @@ Only Chis has owner hardware tests; SD/Lite remain untested. Cooperative saves
 reuse existing storage; Chis main EWRAM has only200 bytes free. Preserve native
 16KiB stack/flash budgets and -fno-ipa-ra. Future feature work must recover space
 rather than expand limits. Keep native mGBA/ARM fixtures and rollback coverage.
-DEv8.4.2 is now latest; that normal release did not imply complete DE parity.
+DEv8.4.3 is now latest; that normal release did not imply complete DE parity.
 
 ## Plugin-return reservation and native visual gates (2026-11-21)
 
