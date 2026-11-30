@@ -342,9 +342,7 @@ u32 Check_file_type(TCHAR *pfilename);
 #include "launcher_splash_lz.h"
 
 
-#include "migoomba.h"
-_Static_assert(sizeof(migoomba_gba) <= MAX_pReadCache_size, "MiGoomba must fit the shared loader cache");
-_Static_assert(sizeof(migoomba_gba) % 4 == 0, "MiGoomba ROM append offset must be word-aligned");
+extern const u32 satoru_lz[];
 
 #include "accept_raw.h"
 #include "back_raw.h"
@@ -5879,13 +5877,13 @@ u32 LoadEMU2PSRAM(TCHAR *filename,u32 is_EMU)
 	{
 		case 1://gbc
 		case 2://gb
-			if(migoomba_gba_size == 0 || migoomba_gba_size > MAX_pReadCache_size ||
-				migoomba_gba_size > KERNEL_PLUGIN_ROM_LIMIT ||
-				!KernelPluginRangeFits(0, (u32)migoomba_gba_size))
+			rom_start_address = satoru_lz[0] >> 8;
+			if((satoru_lz[0] & 0xff) != 0x10 || !rom_start_address ||
+				(rom_start_address & 3) || rom_start_address > PSRAM_PLUGIN_WINDOW_BYTES ||
+				!KernelPluginRangeFits(0, rom_start_address))
 				goto load_failed;
-			dmaCopy((void*)migoomba_gba,pReadCache, migoomba_gba_size);
-			dmaCopy((void*)pReadCache,PSRAMBase_S98, migoomba_gba_size);
-			rom_start_address = migoomba_gba_size;
+			/* The VRAM BIOS routine writes halfwords, as PSRAM requires. */
+			LZ77UnCompVram(satoru_lz, PSRAMBase_S98);
 			break;
 		default:
 			res = f_open(&gfile, plugin, FA_READ);

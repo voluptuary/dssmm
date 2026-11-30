@@ -3,8 +3,9 @@ set -euo pipefail
 repo_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_dir"
 python3 tests/test-blue-launch-paths.py
-python3 tests/test-migoomba-payload.py
 make
+python3 tests/test-satoru-payload.py targets/blue/source/ezbluekernel.c \
+    targets/blue/ezbluekernel-development.gba targets/blue/build
 make check
 bash scripts/test-blue-ui.sh
 bash scripts/test-marked-artwork-host.sh
