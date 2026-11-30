@@ -11,6 +11,8 @@ base=symbols['_start'];boot_end=symbols['_end_bootloader']
 assert boot_end-base<=3072 and symbols['_main_end']-base<=1024
 extended=b'Chis' in image[0xd0:0xe0]
 board='chis' if extended else 'lite' if b'Lite' in image[0xd0:0xe0] else 'sd'
+if 'upkr_unpack16' in symbols:
+ assert ('restore_cjk_font_planes' in symbols)==(board=='lite')
 if board=='chis':
  for fixed_offset,name in ((0x190000,'directsave.payload'),(0x198000,'ingame_trampoline.payload')):
   data=(root/name).read_bytes()

@@ -8,9 +8,16 @@ Chis retains its additional supported emulators.
 
 With the built-in Satoru core, Lite builds the main firmware for size (`-Os`)
 and uses UPKR level 9. SD and Chis still default to level 4. Lite's higher
-compression takes longer at build time; the decoder and lossless resource
-formats are unchanged. The flash limits stay at 512 KiB for SD, 496 KiB for
-Lite and 2 MiB for Chis.
+compression takes longer at build time. The flash limits stay at 512 KiB for
+SD, 496 KiB for Lite and 2 MiB for Chis.
+
+Lite stores each 16-column CJK glyph as its 16 low bytes followed by its 16
+high bytes before compression. The normal UPKR decoder runs first, then the
+bootloader restores the original columns in place with halfword stores. Only
+the bundled Lite stream uses this layout. The original font directory, glyphs,
+backgrounds, icons, font consumers and SDRAM layout are unchanged. The board
+build's linked ARM replay checks the entire restored pack against the original
+bytes and checks the cartridge write width and boundaries.
 
 Build 749 switched SD/Lite fonts and backgrounds to the existing UPKR codec
 at level 4. A distinct `.pack.upkr` filename prevents incremental builds from
@@ -43,6 +50,32 @@ Byte-plane/delta/XOR preprocessing and smaller apultra windows produced larger
 packs and were rejected. Run memory-heavy compressor experiments serially:
 four parallel apultra processes caused three local benchmark OOM kills. No
 firmware check was running then, and no source or owner data was lost.
+
+## Lite size investigation after Satoru
+
+The 735,576-byte standard resource pack was the largest opportunity. Per-glyph
+byte planes differ from splitting the entire pack or grouping multiple glyphs:
+UPKR level 4 produces 273,519 bytes for per-glyph planes, versus 278,128 for
+the original layout and 280,622–282,460 for groups of two to sixteen glyphs.
+The per-glyph inverse can work in place using registers and needs no second
+SDRAM copy. At Lite's real level 9 the per-glyph layout packs to 270,230 bytes
+(270,232 embedded) instead of 274,301 (274,304 embedded), so the final Lite
+image is 503,296 bytes with 4,608 free, up from 1,024 free. The bootstrap gains
+one in-place pass over the 20,976-glyph block. A whole-block plane split
+produced 272,267 bytes at level 4 but would require a more involved inverse for
+a small additional saving.
+
+Other measured options:
+
+| Experiment | Result | Tradeoff |
+| --- | --- | --- |
+| Lite main firmware `-Oz` instead of `-Os` | 65 bytes smaller after UPKR9 in the probe | Too small to justify changing compiler optimization |
+| Satoru `-Oz`, LTO and section GC | 1,131 bytes smaller after UPKR4 | Changes the core binary; requires upstream regression, timing and save checks |
+| Reversible Thumb branch-offset filter plus UPKR4 | 2,800 bytes smaller for the Lite firmware payload; 1,026 for Satoru | Host round trip only; needs inverse filters on every relevant boot and launch path |
+| Raw LZMA1, per-glyph planes with lower-plane bits reversed | 248,817 bytes for the font pack, 25,484 below the original UPKR9 stream | Host lossless round trip only; needs a bounded cartridge-safe decoder and boot-time testing |
+
+The LZMA delta is before decoder code and padding. The existing bootloader must
+still fit its 3 KiB IWRAM limit; a separate decoder stage would need review.
 
 Keep upstream decoder/tool sources and authorship. The old apultra tool remains
 available for reproducible comparisons; production compressed resources use

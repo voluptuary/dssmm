@@ -53,15 +53,22 @@ passing result. One already-failing AGE speed-switch test timed out instead.
 
 ## Board checks
 
-Build 955 (`47591ee` plus the Satoru changes) used devkitARM 16.1.0.
+Build 971 (`38591dd` plus the Lite font-plane change) used devkitARM 16.1.0.
 All three board verifiers checked the exact `GCEM` asset and the `.gb` and
 `.gbc` ARM/FatFs handoffs.
 
 | Board | Firmware bytes | Flash limit | Bytes free |
 | --- | ---: | ---: | ---: |
 | SD | 521,728 | 524,288 | 2,560 |
-| Lite | 506,880 | 507,904 | 1,024 |
+| Lite | 503,296 | 507,904 | 4,608 |
 | Chis | 1,880,576 | 2,097,152 | 216,576 |
+
+Lite's font stream now stores each CJK glyph as low-byte and high-byte planes
+before UPKR; the bootloader restores the original columns in place. The linked
+ARM replay compares the entire restored 735,576-byte pack with the original and
+checks the halfword stores and guards. This raised Lite's headroom from 1,024
+to 4,608 bytes without changing fonts, artwork or runtime consumers. Details
+and rejected alternatives are in `docs/BOOT-RESOURCE-COMPRESSION.md`.
 
 SD and Lite passed in the project verifier. Chis was then rebuilt for the
 NOR-safe media layout; the shared preprocessed SD/Lite boot code was

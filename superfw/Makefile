@@ -13,6 +13,7 @@ OBJCOPY		:= $(PREFIX)objcopy
 
 COMPRESSION_RATIO ?= $(if $(filter lite,$(BOARD)),9,4)
 FIRMWARE_OPT := -O2
+COMPRESSED_FONTS := res/fonts-dssmm.pack.upkr
 
 GLOBAL_DEFINES = -D__GBA__ -DDSSMM_EXTERNAL_BACKGROUNDS
 
@@ -22,6 +23,7 @@ BOARD ?= sd
 ifeq ($(BOARD),lite)
   GLOBAL_DEFINES += -DSUPERCARD_LITE_IO
   FIRMWARE_OPT := -Os
+  COMPRESSED_FONTS := res/fonts-dssmm-lite.pack.upkr
   BUNDLE_GBC_EMULATOR = 1
   COMPRESS_FIRMWARE = 1
   MAXFSIZE = 496
@@ -57,7 +59,7 @@ endif
 
 ifeq ($(COMPRESS_FIRMWARE),1)
   GLOBAL_DEFINES += -DCOMPRESS_FONTS -DCOMPRESS_PATCHES -DCOMPRESS_FIRMWARE
-  FWBINFILES := $(addsuffix .comp,$(filter-out res/fonts-dssmm.pack,$(FWBINFILES))) res/fonts-dssmm.pack.upkr
+  FWBINFILES := $(addsuffix .comp,$(filter-out res/fonts-dssmm.pack,$(FWBINFILES))) $(COMPRESSED_FONTS)
 endif
 
 ifeq ($(BUNDLE_GBC_EMULATOR),1)
@@ -239,6 +241,12 @@ build/satoru.gba.comp: build/satoru.gba ./upkr.elf
 
 %.pack.upkr:	%.pack ./upkr.elf
 	./upkr.elf -l $(COMPRESSION_RATIO) $< $@
+
+res/fonts-dssmm-lite.pack.upkr: res/fonts-dssmm.pack tools/pack-lite-font-planes.py ./upkr.elf
+	@set -e; trap 'rm -f "$@.input.comp" "$@.output.comp"' EXIT; \
+	python3 tools/pack-lite-font-planes.py "$<" "$@.input.comp"; \
+	./upkr.elf -l $(COMPRESSION_RATIO) "$@.input.comp" "$@.output.comp"; \
+	mv "$@.output.comp" "$@"
 
 %.ld.i:	%.ld
 	cpp $< -o $@

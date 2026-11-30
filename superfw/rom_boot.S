@@ -57,6 +57,10 @@
 #define PATCH_DB_ADDR    0x09D00000     @ Where patch db lives
 #define ASSETS_ADDR      0x09E00000     @ Where assets (emu/menu) live
 
+#if defined(SUPERCARD_LITE_IO) && defined(COMPRESS_FONTS)
+#define LITE_FONT_PLANES
+#endif
+
 #define REG_IO_BASE      0x04000000
 #define REG_DISPCNT      0x04000000
 #define REG_BG2CNT       0x0400000C
@@ -351,6 +355,10 @@ boot_fonts_unpack:
     ldr r0, =FONT_BASE_ADDR
     mov r1, $HISCRATCH_ADDR
     bl upkr_unpack                     @ Same lossless codec; SDRAM-safe stores
+  #if defined(LITE_FONT_PLANES)
+    ldr r1, =FONT_BASE_ADDR
+    bl restore_cjk_font_planes
+  #endif
 boot_fonts_unpack_end:
   #else
     mov r2, $(((font_end - font_start + 8191) / 8192) * 4)
@@ -703,6 +711,54 @@ setup_bg2_regs:
 .set upkr_unpack, upkr_unpack16
 #endif
 
+#if defined(LITE_FONT_PLANES)
+@ Restore the native interleaved 16-bit columns after decoding the Lite font.
+@ r0 is the decoded byte count. Preserve it and the source map in r12.
+restore_cjk_font_planes:
+  stmfd sp!, {r4-r11, lr}
+  ldrb r2, [r1, #3]              @ FO v1 directory entry count
+  cmp r2, #0
+  ldmeqfd sp!, {r4-r11, pc}
+  add r3, r1, #8
+  add r1, r3, r2, lsl #4         @ Base for offsets in the directory
+  mov r4, #0x4e00
+1:
+  ldr r5, [r3]
+  cmp r5, r4
+  beq 2f
+  add r3, r3, #16
+  cmp r3, r1
+  blo 1b
+  ldmfd sp!, {r4-r11, pc}
+2:
+  ldr r2, [r3, #4]
+  sub r2, r2, r4
+  add r2, r2, #1
+  ldr r3, [r3, #12]
+  add r1, r1, r3                 @ Start of the CJK block
+  add r10, r1, r2, lsl #5        @ End of the CJK block
+  mov r11, #0xff
+3:
+  ldmia r1, {r2-r9}              @ Load all 32 bytes before overwriting
+  .macro STORE_COLUMNS low, high
+  .rept 4
+    and lr, \low, r11
+    orr lr, lr, \high, lsl #8
+    strh lr, [r1], #2
+    mov \low, \low, lsr #8
+    mov \high, \high, lsr #8
+  .endr
+  .endm
+  STORE_COLUMNS r2, r6
+  STORE_COLUMNS r3, r7
+  STORE_COLUMNS r4, r8
+  STORE_COLUMNS r5, r9
+  .purgem STORE_COLUMNS
+  cmp r1, r10
+  blo 3b
+  ldmfd sp!, {r4-r11, pc}
+#endif
+
 @ Place constants here.
 .pool
 
@@ -731,7 +787,9 @@ patches_start:
 patches_end:
 
 font_start:
-  #if defined(COMPRESS_FONTS)
+  #if defined(LITE_FONT_PLANES)
+    .incbin "res/fonts-dssmm-lite.pack.upkr"
+  #elif defined(COMPRESS_FONTS)
     .incbin "res/fonts-dssmm.pack.upkr"
   #elif defined(FONTS_EXT)
     .incbin "res/fonts-ext-dssmm.pack"
