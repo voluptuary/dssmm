@@ -12,6 +12,10 @@ with devkitARM. Generated core images stay in the build directory.
   also activate a single-button display shortcut.
 - Satoru's L+Left display cycle, L+Start speed shortcut, and R+Select/R+Start
   quick save/load remain available.
+- Main-menu entries are text rows; entries that open another menu end in `->`.
+  The redundant first-level Palette entry is removed: the Display row reads
+  `Palette: <name>->` and opens the same palette list. The emulator version
+  line is centered on the bottom row.
 
 The kernel decodes the built-in core into the first PSRAM window using the
 halfword-writing BIOS routine and appends the game at the exact decoded size.
@@ -20,9 +24,9 @@ save-state compatibility is unverified.
 
 ## Software verification
 
-`make verify-ezfomegade` passed. The verifier decoded the exact 135,504-byte
+`make verify-ezfomegade` passed. The verifier decoded the exact 135,572-byte
 linked payload and checked both loader cases and invalid sizes. Payload
-SHA-256: `fc04689671d996e192962d2e0c633e0c5199622c1dbb18e4b1d3e603f719f287`.
+SHA-256: `4f28d2b94346e7b50774cb53434756b028c0f8b9e3a36241df41fbbfbca5d402`.
 
 The linked ARM loader assembled both Acid2 ROMs from `c-sp/game-boy-test-roms`
 v7.0 byte-for-byte at the PSRAM handoff with mocked I/O, BIOS and DMA. The
