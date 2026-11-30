@@ -11,17 +11,33 @@ Earlier pre-shared-tree branch journals for the three EZ-FLASH lanes are under
 their own `docs/history/pre-shared-tree/` directories; SuperFW's earlier journal
 is under `superfw/docs/history/journal-pre-compaction-2026-11-26/`.
 
+## 2026-11-30 — Selector limited to kernel build inputs
+
+- Owner clarified that changing CI policy/workflow/tests cannot change one byte
+  of firmware, so those changes must not rebuild kernels. `select_ci_targets`
+  now schedules all four kernels only for shared build inputs: `Makefile`,
+  `.devcontainer/`, `projects.json` and `scripts/project.py`. Docs, CI
+  workflow/policy scripts and tests run shared checks with `kernel` skipped.
+  Changing the selector itself is therefore a no-kernel event.
+- The rule is recorded in `AGENTS.md`, `docs/AGENT-QUICKSTART.md`,
+  `docs/AGENT-WORKFLOW.md` §2.1 and `docs/isolation.md`; focused tests cover
+  build-input, policy, docs, one-lane, mixed, hardware PR and manual cases.
+- Local `git diff --check`, `python3 tests/test-project-isolation.py`,
+  `make check-agent` and `make check-context` passed. Hosted evidence for this
+  refinement is appended below. No firmware source, build input or release
+  asset changed.
+
 ## 2026-11-30 — Path-scoped CI hardware sync
 
-- Final rule synced from `dssmm` to all hardware lanes at `0bd083c`. Hosted
-  `46325947439` (BLUE), `46325954553` (DE), `46325960059` (OMEGA) and
-  `46325966068` (SuperFW) each passed `policy`, `select` and all four `kernel`
-  jobs, with `no-kernel` skipped. This is the expected full sweep for a shared
-  non-documentation change pushed into a hardware branch.
-- `git fetch --all --prune` confirmed all five local branches and five
-  `origin` branches at `0bd083c`; all five worktrees were clean and
-  `python3 scripts/check-doc-pointers.py` passed. No kernel source or release
-  asset changed by this sync.
+- Intermediate broad-draft rule synced from `dssmm` to all hardware lanes at
+  `0bd083c`. Hosted `46325947439` (BLUE), `46325954553` (DE), `46325960059`
+  (OMEGA) and `46325966068` (SuperFW) passed all four kernel jobs, but that
+  rule was overbroad because no firmware input changed. These runs are
+  historical evidence, not the final trigger rule.
+- The later docs-only evidence sync at `ce28568` skipped `kernel` on `dssmm`
+  (`46327097281`) and all four hardware lanes (`46327187195`, `46327194186`,
+  `46327201536`, `46327208371`). All branches/remotes matched and worktrees
+  were clean. No physical qualification or release state changed.
 
 ## 2026-11-29 — Path-scoped verification rule
 
@@ -29,32 +45,19 @@ is under `superfw/docs/history/journal-pre-compaction-2026-11-26/`.
   and validate all four kernels. CI now derives kernel targets from paths
   changed since the push/PR base. A path under `superfw/` schedules only
   SuperFW; a `dssmm` merge of that lane therefore runs one verifier, not four.
-  A non-documentation change outside all project folders instead schedules all
-  four, because it can affect another kernel.
 - `.github/workflows/kernel.yml` separates an always-on `policy` job (shared
   isolation, merge, pointer and policy fixtures) from `select`, `no-kernel` and
   `kernel` jobs. `scripts/project_policy.py` gained `select_ci_targets`,
-  `ci_targets_for_event` and a `--ci-targets` output mode. Tests cover docs-only,
-  one-lane, multi-lane, universal-build-input, root-only hardware sync, hardware
-  PR and manual dispatch cases.
-- Final owner rule: project-folder-only changes select that kernel;
-  documentation-only changes run shared checks with no firmware build; any
-  non-documentation change outside project folders selects all four kernels.
-  This includes CI, scripts, tests, `Makefile`, `.devcontainer/`,
-  `projects.json` and root-only hardware syncs. `workflow_dispatch` and
-  `make verify-all` are explicit full sweeps. The rule is recorded in
-  `AGENTS.md`, `docs/AGENT-QUICKSTART.md`, `docs/AGENT-WORKFLOW.md` §2.1 and
-  `docs/isolation.md`.
-- Local `git diff --check`, `python3 tests/test-project-isolation.py`,
-  `make check-agent` and `make check-context` passed. Hosted `46323870347`
-  revealed that GitHub marks a run failed when every matrix entry is absent;
-  an explicit `no-kernel` job replaced the empty matrix. Draft-rule runs
-  `46324074722` and `46324306792` passed with `kernel` skipped for docs/CI-only
-  inputs. Final-rule run `46324699262` selected all four kernels and passed
-  `policy`, `select`, and `kernel (ezfblue)`, `kernel (ezfomegade)`,
-  `kernel (superfw)`, `kernel (ezfomega)`; `no-kernel` was skipped. Simulating
-  the preceding SuperFW merge (`6e1092a..612de76`) through `--ci-targets`
-  returns only `superfw`; this shared non-doc rule change returns all four. No
+  `ci_targets_for_event` and a `--ci-targets` output mode.
+- Final rule: project-folder-only changes select that kernel; docs/CI-policy/test
+  changes select none; shared build inputs select all four; manual
+  `workflow_dispatch` and `make verify-all` are explicit full sweeps.
+- Hosted `46323870347` revealed that GitHub marks a run failed when every
+  matrix entry is absent; an explicit `no-kernel` job replaced the empty
+  matrix. Draft runs `46324074722`, `46324306792`, `46324699262` and the four
+  hardware syncs above are historical selector evidence, superseded by the
+  build-input-only rule. Simulating the preceding SuperFW merge
+  (`6e1092a..612de76`) through `--ci-targets` returns only `superfw`. No
   firmware source, build input or release asset changed.
 
 ## 2026-11-29 — Agent workflow and documentation pointers

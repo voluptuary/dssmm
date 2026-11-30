@@ -249,14 +249,28 @@ portable and not required; do not rely on their absolute paths.
 Newest first. Detailed entries are in `PROGRESS.md`; this is the short takeover
 log.
 
+### 2026-11-30 — Selector limited to kernel build inputs
+
+- Owner clarification: changing policy/workflow/tests alters no firmware bytes,
+  so it must not rebuild kernels. The selector now schedules all four kernels
+  only for shared build inputs (`Makefile`, `.devcontainer/`, `projects.json`,
+  `scripts/project.py`); docs, CI policy/workflow scripts and tests run shared
+  checks only. Changing the selector itself does not trigger the sweep it
+  configures. See `docs/AGENT-WORKFLOW.md` §2.1.
+- Local `git diff --check`, `tests/test-project-isolation.py`,
+  `make check-agent` and `make check-context` passed. Hosted first-run evidence
+  is recorded below. No firmware source, build input or release asset changed.
+
 ### 2026-11-30 — Path-scoped CI hardware sync
 
-- Final rule synced to all five branches at `0bd083c`. Hosted hardware runs
-  `46325947439` (BLUE), `46325954553` (DE), `46325960059` (OMEGA) and
-  `46325966068` (SuperFW) all passed with `policy`, `select` and four `kernel`
-  jobs successful and `no-kernel` skipped, as required for shared non-doc syncs.
-- All local worktrees are clean and every local/remote branch matches. No
-  physical qualification or release state changed.
+- Earlier broad-draft rule synced to all five branches at `0bd083c`. Hosted
+  hardware runs `46325947439` (BLUE), `46325954553` (DE), `46325960059` (OMEGA)
+  and `46325966068` (SuperFW) passed all four kernel jobs, but that rule was too
+  broad: no firmware input changed. They remain historical CI evidence only.
+- The later docs-only evidence sync at `ce28568` skipped `kernel` on `dssmm`
+  (`46327097281`) and all four hardware lanes (`46327187195`, `46327194186`,
+  `46327201536`, `46327208371`). All local/remote branches matched and the
+  worktrees were clean. No physical qualification or release state changed.
 
 ### 2026-11-29 — Path-scoped CI
 
@@ -265,21 +279,15 @@ log.
   job, selects kernel targets from changed paths/PR refs, and skips unchanged
   kernels. `scripts/project_policy.py --ci-targets` owns the selector and
   `tests/test-project-isolation.py` covers its path/event cases.
-- Owner clarification: a change confined to one project folder verifies only
-  that kernel. Any non-documentation change outside all project folders
-  (including CI, scripts, tests, `Makefile`, `.devcontainer/` and
-  `projects.json`) verifies all four because it can affect another kernel.
-  Docs-only changes run shared checks without a firmware build; manual dispatch
-  and `make verify-all` remain explicit full sweeps. See
-  `docs/AGENT-WORKFLOW.md` §2.1.
-- Local `git diff --check`, `tests/test-project-isolation.py`,
-  `make check-agent` and `make check-context` passed. Hosted `46323870347` first
-  exposed that an empty matrix marks the run failed; an explicit `no-kernel`
-  job fixed it and `46324074722`/`46324306792` passed with `kernel` skipped for
-  docs/CI-policy-only inputs under the earlier draft rule. Final-rule run
-  `46324699262` passed `policy`, `select` and all four `kernel` matrix jobs with
-  `no-kernel` skipped, proving a shared non-doc change takes the full sweep. No
-  firmware input or release asset changed.
+- Final selection rule: a project-folder-only change verifies that kernel;
+  docs/CI-policy/test changes run shared checks without a firmware build; only
+  shared kernel build inputs select all four. Manual dispatch and
+  `make verify-all` remain explicit full sweeps.
+- Local checks passed at each checkpoint. Hosted `46323870347` first exposed
+  that an empty matrix marks the run failed; an explicit `no-kernel` job fixed
+  it. Draft-rule runs `46324074722`, `46324306792`, `46324699262` and the four
+  hardware syncs above are historical evidence of the intermediate selector,
+  superseded by the build-input-only rule recorded here.
 
 ### 2026-11-29 — Agent workflow and pointer lint
 

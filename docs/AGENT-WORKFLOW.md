@@ -46,19 +46,19 @@ verifiers from changed inputs. The owner's rule is:
 
 - a change confined to one project's folder selects that project alone,
   including a hardware PR into `dssmm` and a push to that hardware lane;
-- a documentation-only change selects no kernel build; shared checks still run;
-- any non-documentation change outside all project folders selects all four
-  kernels, because it can affect another kernel. This includes CI, scripts,
-  tests, `Makefile`, `.devcontainer/` and `projects.json`, even on a hardware
-  root-only sync;
+- docs, CI workflow/policy scripts and tests select no kernel build; shared
+  checks still run;
+- only shared inputs that can alter kernel build outcomes select all four:
+  `Makefile`, `.devcontainer/`, `projects.json` and `scripts/project.py`;
 - a mixed change takes the broadest selection above;
 - manual `workflow_dispatch` and `make verify-all` are explicit full sweeps.
 
-Use the same rule locally: `make verify-<lane>` for lane work, `make check-agent`
-for docs-only work, and `make verify-all` for any shared non-documentation
-change or deliberate release checkpoint. This is a repository rule, not an
-optional optimization: never rebuild an unchanged kernel to make a run look
-more complete, and never skip a full sweep when shared inputs changed.
+Changing the selector itself does not change firmware bytes, so it does not
+trigger the full sweep it configures. Use the same rule locally:
+`make verify-<lane>` for lane work, `make check-agent` for docs/policy work, and
+`make verify-all` for shared build inputs or a deliberate release checkpoint.
+Never rebuild an unchanged kernel to make a run look more complete, and never
+skip a full sweep when a kernel build input actually changed.
 
 ## 3. Harness first-pass checklist
 

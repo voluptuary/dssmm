@@ -51,11 +51,11 @@ use `make superfw BOARD=sd|lite|chis` and `make verify-superfw`.
 Generated theme headers are checked in; when changing theme bitmaps, regenerate
 them using the owning project's Grit tools from that project directory.
 CI is path-scoped: a change confined to one project folder verifies that kernel
-alone. Any non-documentation change outside all project folders verifies all
-four kernels because it can affect another lane; docs-only changes run shared
-checks without a firmware build, and manual dispatch is an explicit full sweep.
-User-facing README files describe hardware and features, not the branch/build
-workflow.
+alone. Only shared build inputs (`Makefile`, `.devcontainer/`, `projects.json`,
+`scripts/project.py`) verify all four kernels. Docs, CI policy/workflow scripts
+and tests change no firmware bytes, so they run shared checks without a firmware
+build; manual dispatch is an explicit full sweep. User-facing README files
+describe hardware and features, not the branch/build workflow.
 
 ## Merging
 
@@ -65,9 +65,9 @@ changes since the merge base, includes deletions and both sides of renames, and
 rejects hardware PRs that touch another project or root infrastructure. Feature
 PRs into a hardware lane have the same directory restriction; direct hardware
 pushes are checked for their unintegrated changes relative to origin/dssmm. dssmm PRs
-verify changed project directories, or all kernels when a shared non-doc path
-changed. Merge dssmm back into hardware branches to synchronize the integrated
-tree; those integration syncs are allowed. Use merge
+verify changed project directories, or all kernels only when a shared build
+input changed. Merge dssmm back into hardware branches to synchronize the
+integrated tree; those integration syncs are allowed. Use merge
 commits for these long-lived lane PRs rather than squash/rebase merging, so Git
 retains their shared ancestry for later merges. Keep hardware branches after PRs.
 

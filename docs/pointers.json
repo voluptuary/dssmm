@@ -42,12 +42,12 @@
     "superfw/HANDOFF.md"
   ],
   "required_text": [
-    {"file": "AGENTS.md", "phrases": ["v8.4.2-superfw", "4093e38", "path-scoped", "non-documentation"]},
+    {"file": "AGENTS.md", "phrases": ["v8.4.2-superfw", "4093e38", "path-scoped", "shared build inputs"]},
     {"file": "HANDOFF.md", "phrases": ["Build 928", "4093e38", "Path-scoped CI"]},
     {"file": "docs/AGENT-QUICKSTART.md", "phrases": ["v8.4.2", "0667532b", "v8.4.2-omega", "v8.4.2-blue", "Build 928", "4093e38", "skips unchanged kernels"]},
-    {"file": "docs/AGENT-WORKFLOW.md", "phrases": ["DSSMM_ARM_IGM", "first-pass", "Path-scoped CI rule", "non-documentation"]},
+    {"file": "docs/AGENT-WORKFLOW.md", "phrases": ["DSSMM_ARM_IGM", "first-pass", "Path-scoped CI rule", "shared build inputs"]},
     {"file": "docs/current-builds.md", "phrases": ["Build 928", "4093e38"]},
-    {"file": "docs/isolation.md", "phrases": ["8.4.2 normal releases", "non-documentation"]},
+    {"file": "docs/isolation.md", "phrases": ["8.4.2 normal releases", "shared build inputs"]},
     {"file": "docs/local-development.md", "phrases": ["Build 928"]},
     {"file": "docs/HARNESS.md", "phrases": ["docs/AGENT-WORKFLOW.md"]},
     {"file": "docs/releases/README.md", "phrases": ["v8.4.2-superfw"]},

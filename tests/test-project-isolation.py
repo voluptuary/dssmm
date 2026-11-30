@@ -77,18 +77,20 @@ class Isolation(unittest.TestCase):
         self.assertEqual(['superfw'], policy['select_ci_targets'](
             ['superfw/src/menu.c', 'docs/pointers.json']))
         for path in ['Makefile', 'projects.json', 'scripts/project.py',
-                     '.devcontainer/Dockerfile', '.github/workflows/kernel.yml',
-                     'tests/test-project-isolation.py']:
+                     '.devcontainer/Dockerfile']:
             self.assertEqual(all_targets, policy['select_ci_targets']([path]))
-        self.assertEqual(all_targets, policy['select_ci_targets'](
-            ['README.md', 'scripts/project_policy.py']))
+        for path in ['.github/workflows/kernel.yml', 'scripts/project_policy.py',
+                     'scripts/agent-flow.py', 'tests/test-project-isolation.py',
+                     'README.md', 'LICENSE']:
+            self.assertEqual([], policy['select_ci_targets']([path]))
         self.assertEqual(all_targets, policy['select_ci_targets'](None))
         self.assertEqual(['ezfomega'], policy['ci_targets_for_event'](
             'push', 'ezfomega', '', '', ['ezfomega/source/file.c']))
         self.assertEqual(['ezfomega'], policy['ci_targets_for_event'](
             'push', 'ezfomega', '', '', ['ezfomega/source/file.c', 'docs/pointers.json']))
-        self.assertEqual(all_targets, policy['ci_targets_for_event'](
-            'push', 'ezfomega', '', '', ['README.md', 'scripts/project_policy.py']))
+        self.assertEqual([], policy['ci_targets_for_event'](
+            'push', 'ezfomega', '', '', ['.github/workflows/kernel.yml',
+                                         'scripts/project_policy.py']))
         self.assertEqual(['ezfomega'], policy['ci_targets_for_event'](
             'push', 'ezfomega', '', '', None))
         self.assertEqual(['ezfblue'], policy['ci_targets_for_event'](

@@ -18,22 +18,28 @@ SHARED_TOOLS = {'scripts/project.py', 'scripts/project_policy.py',
                 'scripts/audit-context-cost.py', 'scripts/verify-shared-sd-image.sh'}
 
 
+# Shared files that can change a kernel build outcome. Policy, workflow, tests
+# and documentation do not alter firmware bytes and must not schedule kernels.
+CI_BUILD_FILES = {'Makefile', 'projects.json', 'scripts/project.py'}
+CI_BUILD_PREFIXES = ('.devcontainer/',)
+
+
 def is_docs_path(name):
   parts = Path(name).parts
   return name.endswith('.md') or 'docs' in parts
 
 
 def select_ci_targets(changed_paths):
-  """Choose kernels from changed paths; shared non-doc edits select all lanes."""
+  """Choose kernels from changed paths; only shared build inputs select all."""
   if changed_paths is None:
     return sorted(TARGETS)
   paths = [name for name in changed_paths if name]
   if not paths or all(is_docs_path(name) for name in paths):
     return []
-  pairs = [(name.split('/', 1)[0], name) for name in paths]
-  if any(root not in TARGETS and not is_docs_path(name) for root, name in pairs):
+  if any(name in CI_BUILD_FILES or name.startswith(CI_BUILD_PREFIXES) for name in paths):
     return sorted(TARGETS)
-  return sorted({root for root, _ in pairs} & TARGETS)
+  roots = {name.split('/', 1)[0] for name in paths}
+  return sorted(roots & TARGETS)
 
 
 def ci_targets_for_event(event, branch, base_branch, head_branch, changed_paths):

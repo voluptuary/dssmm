@@ -43,8 +43,8 @@ verifier, use `python3 scripts/agent-flow.py verify <lane>`. For release-equival
 SuperFW coverage, add `--release`. The helper also standardizes commit, push,
 merge and sync; see [`docs/AGENT-WORKFLOW.md`](AGENT-WORKFLOW.md) before using
 those commands. Verify only the lane you changed: hosted CI is path-scoped and
-skips unchanged kernels. A non-documentation change outside project folders
-schedules all lanes; `verify-all` is the explicit local full sweep.
+skips unchanged kernels. Only shared build inputs schedule all lanes; docs and
+CI/policy/test changes do not. `verify-all` is the explicit local full sweep.
 
 ```sh
 make                                  # help
