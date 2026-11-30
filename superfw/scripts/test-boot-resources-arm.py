@@ -11,6 +11,13 @@ base=symbols['_start'];boot_end=symbols['_end_bootloader']
 assert boot_end-base<=3072 and symbols['_main_end']-base<=1024
 extended=b'Chis' in image[0xd0:0xe0]
 board='chis' if extended else 'lite' if b'Lite' in image[0xd0:0xe0] else 'sd'
+if board=='chis':
+ for fixed_offset,name in ((0x190000,'directsave.payload'),(0x198000,'ingame_trampoline.payload')):
+  data=(root/name).read_bytes()
+  assert image[fixed_offset:fixed_offset+len(data)]==data,f'{name}: existing NOR entry offset changed'
+ start,end=(symbols[tag]-base for tag in ('assets_start','assets_end'))
+ assert start>=0x198000+len(data),'Media assets overlap the fixed NOR trampoline'
+ assert start%2048==0 and ((end+2047)&~2047)<=len(image),'Media copy must fit in the packaged image'
 assets={};offset=symbols['assets_start']-base;limit=symbols['assets_end']-base
 while offset+8<=limit:
  tag=image[offset:offset+4];size=struct.unpack_from('<I',image,offset+4)[0];offset+=8

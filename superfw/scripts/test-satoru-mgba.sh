@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
-python3 "$root/scripts/build-migoomba-preview.py"
-out="$root/build/migoomba-preview"
+python3 "$root/scripts/build-satoru-preview.py"
+out="$root/build/satoru-preview"
 for system in gb gbc; do
  python3 - "$out" "$system" <<'PY'
 from pathlib import Path
@@ -30,6 +30,6 @@ w,h,rows=read_rgb_png(path);assert(w,h)==(240,160)
 stripe=lambda y:bytes(rows[y][48*3:192*3])
 colors={tuple(rows[80][x*3:x*3+3])for x in range(48,192)}
 assert 2<=len(colors)<=8 and stripe(80)==stripe(88),f'{system}: synthetic cartridge stripe program did not render: {path}'
-print(f'MiGoomba generic {system}: generated cartridge executes and renders its stripe pattern in stock mGBA (no BIOS/card).')
+print(f'Satoru {system}: generated cartridge executes and renders its stripe pattern in stock mGBA (no BIOS/card).')
 PY
 done

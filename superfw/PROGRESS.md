@@ -378,6 +378,16 @@ selection-region frames for each font and settled on the destination row.
 The browser-preview mGBA smoke check passed with 11,016 synthetic-art pixels.
 Build 954 software artifacts used source
 `a53db98747044ceb13a0ee91ecc98d8decb12fae` plus the recovered changes:
-SD and Lite are 498,176 bytes each; Chis is 1,671,680 bytes. The original
-worktrees that vanished in the crash were re-registered on their existing
+SD and Lite are 498,176 bytes each; Chis is 1,671,680 bytes. The full local
+`make verify-superfw` passed (655-line `build/verify-superfw-interface.log`).
+The worktrees that vanished in the crash were recreated on their existing
 branches. Next: the Satoru migration takes priority over further parity work.
+
+## 2026-11-30 — Satoru GB/GBC handler
+
+SuperFW SD, Lite and Chis now build the pinned `superchis` Satoru variant into
+`GCEM`. A release-only shoulder tap changes screen size; L+R opens the text
+menu. Lite fits at 506,880 bytes with size optimization and level 9 resource
+compression. Chis keeps its original NOR entry points and places the media
+directory after them. The all-board Build 955 sizes, loader checks, Acid2
+results and save fixtures are recorded in `docs/plugins/SATORU.md`.

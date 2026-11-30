@@ -4,7 +4,13 @@ from pathlib import Path
 import argparse,struct,subprocess,tempfile,ctypes
 from unicorn import Uc,UC_ARCH_ARM,UC_MODE_ARM,UC_HOOK_CODE,UC_HOOK_MEM_WRITE
 from unicorn.arm_const import *
-root=Path(__file__).resolve().parents[1];p=argparse.ArgumentParser();p.add_argument('--native-gbc',action='store_true');p.add_argument('--native-pce',action='store_true');p.add_argument('--pack',type=Path);p.add_argument('--extension');p.add_argument('--game-bytes',type=int,default=32768);a=p.parse_args();assert 0<a.game_bytes<=3*1024*1024
+root=Path(__file__).resolve().parents[1];p=argparse.ArgumentParser();p.add_argument('--native-gbc',action='store_true');p.add_argument('--native-pce',action='store_true');p.add_argument('--pack',type=Path);p.add_argument('--extension');p.add_argument('--game-bytes',type=int,default=32768)
+p.add_argument('--game-rom',type=Path,help='Use a GB/GBC ROM instead of the generated test file')
+p.add_argument('--output-rom',type=Path,help='Save the ROM assembled by the native loader for emulator testing')
+a=p.parse_args();assert 0<a.game_bytes<=3*1024*1024
+if a.game_rom or a.output_rom:
+ assert a.native_gbc and a.game_rom and a.game_rom.suffix.lower() in ('.gb','.gbc')
+ a.extension=a.game_rom.suffix.lower()[1:]
 elf=(root/'firmware.ewram.elf').read_bytes()
 version=(root/'superfw.gba').read_bytes()[0xc8:0xcc]
 syms={r.split()[-1]:int(r.split()[0],16) for r in subprocess.check_output(['arm-none-eabi-nm',str(root/'firmware.ewram.elf')],text=True).splitlines() if len(r.split())==3}
@@ -14,7 +20,9 @@ cases=[('sms','mb',sms),('gg','mb',sms),('pce','mb',pce),('nsf','mbz',bytes([0x1
 if a.native_gbc or a.native_pce:
  assert not(a.native_gbc and a.native_pce),'Select one native core'
  assert not a.pack,'Native GB/GBC uses the pinned built-in payload'
- payload=(root/('emu/migoomba_v0.1_generic.gba.bin' if a.native_gbc else 'emu/pceadvance-v7.5-scptch.gba.bin')).read_bytes()
+ payload=(root/('build/satoru.gba' if a.native_gbc else 'emu/pceadvance-v7.5-scptch.gba.bin')).read_bytes()
+ if a.native_gbc:
+  assert len(payload)%4==0 and payload[0xac:0xb0]==b'GMBC'
  cases=[('gb','gba',payload),('gbc','gba',payload)] if a.native_gbc else [('pce','gba',payload)]
  boot_syms={r.split()[-1]:int(r.split()[0],16) for r in subprocess.check_output(['arm-none-eabi-nm',str(root/'firmware.elf')],text=True).splitlines() if len(r.split())==3}
  boot=(root/'superfw.gba').read_bytes()
@@ -55,7 +63,9 @@ for extension,suffix,payload in cases:
   return first
  def record(name,attr,cluster,size):
   base,_,ext=name.partition('.');return struct.pack('<11sB14xHI',base.upper().encode().ljust(8,b' ')+ext.upper().encode().ljust(3,b' '),attr,cluster,size)
- system=allocate(bytes(512));plug=allocate(bytes(512));game=bytes((i*31)&255 for i in range(a.game_bytes));gc=allocate(game);pc=allocate(payload)
+ game=a.game_rom.read_bytes() if a.game_rom else bytes((i*31)&255 for i in range(a.game_bytes))
+ assert 0<len(game)<=3*1024*1024
+ system=allocate(bytes(512));plug=allocate(bytes(512));gc=allocate(game);pc=allocate(payload)
  disk[65*512:65*512+32]=record('SYSTEM',16,system,0);disk[65*512+32:65*512+64]=record('SMOKE.'+extension,32,gc,len(game))
  system_sector=(97+system-2)*512;disk[system_sector:system_sector+32]=record('PLUG',16,plug,0)
  plug_sector=(97+plug-2)*512;disk[plug_sector:plug_sector+32]=record(plugin_key+'.'+suffix,32,pc,len(payload))
@@ -89,6 +99,8 @@ for extension,suffix,payload in cases:
     offset+=64
    assert bytes(uc.mem_read(0x08000000+offset,len(game)))==game,'Native game append offset/data differ'
    assert bytes(uc.mem_read(0x08000000+offset+((len(game)+3)&~3),16))==bytes(16),'Native game tail overwrote its boundary'
+   if a.output_rom:
+    a.output_rom.write_bytes(uc.mem_read(0x08000000,offset+len(game)))
    state['launched']=True;uc.emu_stop();return
   if address==syms['launch_pogo_reset']:
    mode,size=(uc.reg_read(r) for r in (UC_ARM_REG_R1,UC_ARM_REG_R2));assert mode==(1 if suffix in ('mb','mbz') else 0)
@@ -117,4 +129,4 @@ for extension,suffix,payload in cases:
  assert state['phases']==({0} if (a.native_gbc or a.native_pce) else {0,1}),'Plugin/game progress phases missing'
  assert state['launched'],(extension,suffix,'Native loader returned',cpu.reg_read(UC_ARM_REG_R0))
  assert state['minimum']>=syms['__IWRAM_END__']+128,'Native plugin stack crossed live globals'
- print(f'Native {extension}.{suffix} '+('MiGoomba ' if a.native_gbc else '')+f'loader/FatFs/ABI/cart bus passed; stack peak {0x03007f00-state["minimum"]}B.')
+ print(f'Native {extension}.{suffix} '+('Satoru ' if a.native_gbc else '')+f'loader/FatFs/ABI/cart bus passed; stack peak {0x03007f00-state["minimum"]}B.')

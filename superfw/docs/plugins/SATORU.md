@@ -1,0 +1,72 @@
+# Built-in GB/GBC emulator
+
+Development builds use [Excalica's Satoru](https://github.com/Excalica/Satoru/tree/5dc935226636a009af70a1350a05e32f67a52cfe)
+with its `superchis` build configuration, which uses the generic core's
+flash-cart support. The GPL-licensed corresponding source is the pinned
+upstream tree plus `scripts/satoru-dssmm.patch`. The build fetches the revision,
+applies the patch, and generates the asset in `build/`.
+
+- **L+R** opens the text menu. Use Up/Down to select, A to enter, and B to go back.
+- Tap **L** for 240×160 fullscreen or **R** for the original 160×144 image.
+  The change happens on release. A shoulder used with another button cannot
+  also activate a single-button display shortcut.
+- Satoru's L+Left display cycle, L+Start speed shortcut, and R+Select/R+Start
+  quick save/load remain available.
+
+Native GB/GBC launch still uses `GCEM`, the halfword-safe asset decoder,
+and the existing game append and SRAM handling. External plugins retain their
+precedence. Old emulator save-state compatibility is unverified.
+On Chis, the bundled media directory follows the two fixed NOR payloads
+(`0x190000` and `0x198000`), which retain their original offsets.
+
+The linked ARM loader test verifies the complete packaged core and game at the
+handoff. After building a board, assemble a GB/GBC ROM using the native loader
+and exercise the resulting image with Satoru's libmGBA harness:
+
+```sh
+python3 scripts/test-native-plugins-arm.py --native-gbc \
+    --game-rom /path/to/cgb-acid2.gbc --output-rom build/cgb-acid2.gba
+python3 scripts/test-satoru-controls.py /path/to/Satoru/tools/gbtest \
+    build/cgb-acid2.gba build/satoru.elf
+```
+
+The earlier MiGoomba documentation describes the published 8.4.2 release.
+
+## Emulator checks
+
+The 135,376-byte `superchis` payload has SHA-256
+`21c9e402894c115629d8f25def3582c95b3bea2dd6634e2db499de8f7204b3c1`.
+Both Acid2 ROMs from `c-sp/game-boy-test-roms` v7.0 run in mGBA 0.10.3
+and pass text-menu and solo/chord input checks. The normal screenshots are
+byte-for-byte identical to stock Satoru; stock Satoru differs from the
+reference images by 952 CGB pixels and 822 DMG pixels.
+
+All 16 synthetic Satoru save, quickload and menu tests passed with the L+R
+chord. For every configured variant, synthetic MBC2 and MBC5 battery saves
+created with the corresponding previously bundled MiGoomba v0.1 payload
+loaded and persisted in Satoru with 64 KiB of emulated GBA SRAM. This covers
+these fixtures; older save-state formats and physical persistence remain
+unqualified.
+The generic Satoru stack check measured a minimum 132 bytes above `.bss`.
+The 916-case upstream comparison changed none of 52 screenshots and no
+passing result. One already-failing AGE speed-switch test timed out instead.
+
+## Board checks
+
+Build 955 (`47591ee` plus the Satoru changes) used devkitARM 16.1.0.
+All three board verifiers checked the exact `GCEM` asset and the `.gb` and
+`.gbc` ARM/FatFs handoffs.
+
+| Board | Firmware bytes | Flash limit | Bytes free |
+| --- | ---: | ---: | ---: |
+| SD | 521,728 | 524,288 | 2,560 |
+| Lite | 506,880 | 507,904 | 1,024 |
+| Chis | 1,880,576 | 2,097,152 | 216,576 |
+
+SD and Lite passed in the project verifier. Chis was then rebuilt for the
+NOR-safe media layout; the shared preprocessed SD/Lite boot code was
+unchanged. The Chis verifier checked both fixed NOR payload bytes and the
+media copy boundary. All three linked board loaders assembled both Acid2
+ROMs, and the resulting images passed the controls test in mGBA. The Lite
+CGB image switched from 160×144 to 240×160 and back. No physical cartridge
+tests were performed.

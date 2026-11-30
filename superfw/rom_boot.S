@@ -741,13 +741,24 @@ font_start:
   .balign 4
 font_end:
 
+#if defined(SUPPORT_NORGAMES)
+  // Keep these offsets stable for NOR games already on the card.
+  .org 0x00190000
+  .incbin "directsave.payload"
+
+  // The IGM trampoline handles IRQs and switches to SDRAM-IGM.
+  .org 0x00198000
+  .incbin "ingame_trampoline.payload"
+  .balign 2048
+#endif
+
 assets_start:
   #ifdef BUNDLE_GBC_EMULATOR
-  .ascii "GCEM"                                        @ Generic MiGoomba GB/C core; no EZ-FLASH hardware variant
-  .word (goomba_emu_end - goomba_emu_start)            @ Payload size
-  goomba_emu_start:
-    .incbin "emu/migoomba_v0.1_generic.gba.comp"
-  goomba_emu_end:
+  .ascii "GCEM"                                       @ Satoru GB/GBC core, SuperCard configuration
+  .word (satoru_emu_end - satoru_emu_start)
+  satoru_emu_start:
+    .incbin "build/satoru.gba.comp"
+  satoru_emu_end:
   .balign 4
   #endif
 
@@ -791,15 +802,7 @@ assets_start:
   .word 0               @ End of asset list
   .word 0
 assets_end:
-
 #if defined(SUPPORT_NORGAMES)
-  // We place a mirror copy of the DirSave payload so it can be used by NOR games.
-  .org 0x00190000
-  .incbin "directsave.payload"
-
-  // The IGM trampoline handles IRQs and switches to SDRAM-IGM
-  .org 0x00198000
-  .incbin "ingame_trampoline.payload"
+  // The boot copier reads whole 2 KiB blocks from this trailing directory.
+  .balign 2048
 #endif
-
-

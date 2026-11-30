@@ -11,7 +11,8 @@ CXX		:= $(PREFIX)g++
 OBJDUMP		:= $(PREFIX)objdump
 OBJCOPY		:= $(PREFIX)objcopy
 
-COMPRESSION_RATIO ?= 4
+COMPRESSION_RATIO ?= $(if $(filter lite,$(BOARD)),9,4)
+FIRMWARE_OPT := -O2
 
 GLOBAL_DEFINES = -D__GBA__ -DDSSMM_EXTERNAL_BACKGROUNDS
 
@@ -20,6 +21,7 @@ BOARD ?= sd
 
 ifeq ($(BOARD),lite)
   GLOBAL_DEFINES += -DSUPERCARD_LITE_IO
+  FIRMWARE_OPT := -Os
   BUNDLE_GBC_EMULATOR = 1
   COMPRESS_FIRMWARE = 1
   MAXFSIZE = 496
@@ -60,7 +62,7 @@ endif
 
 ifeq ($(BUNDLE_GBC_EMULATOR),1)
   GLOBAL_DEFINES += -DBUNDLE_GBC_EMULATOR
-  BIEMUFILES += emu/migoomba_v0.1_generic.gba.comp
+  BIEMUFILES += build/satoru.gba.comp
 endif
 
 ifeq ($(BUNDLE_OTHER_EMULATORS),1)
@@ -75,7 +77,7 @@ endif
 # GCC16 Thumb1 IPA-RA can misclassify return clobbers; see docs/SETTINGS-ARM-REGRESSION.md.
 BASEFLAGS=$(GLOBAL_DEFINES) -mcpu=arm7tdmi -mtune=arm7tdmi -fno-ipa-ra
 
-CFLAGS=-O2 -ggdb \
+CFLAGS=$(FIRMWARE_OPT) -ggdb \
        $(BASEFLAGS) $(PAYLOADFLAGS) \
        -DFW_MAX_SIZE_KB=$(MAXFSIZE) -DFW_FLAVOUR="\"$(FWFLAVOUR)\"" \
        -DSC_FAST_ROM_MIRROR="use_fast_mirror()" \
@@ -223,6 +225,13 @@ firmware.ewram.gba.comp:	firmware.ewram.gba ./upkr.elf
 	./upkr.elf -l $(COMPRESSION_RATIO) $< $@
 
 %.gba.comp:	%.gba.bin ./upkr.elf
+	./upkr.elf -l $(COMPRESSION_RATIO) $< $@
+
+build/satoru.gba: scripts/build-satoru.sh scripts/satoru-dssmm.patch
+	mkdir -p build
+	bash "$<" superchis "$@"
+
+build/satoru.gba.comp: build/satoru.gba ./upkr.elf
 	./upkr.elf -l $(COMPRESSION_RATIO) $< $@
 
 %.db.comp:	%.db ./upkr.elf
