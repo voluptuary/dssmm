@@ -25,10 +25,12 @@ Light palette with Accent=Default. The fixture qualifies menu rendering and dire
 selection only, not SD/NOR actions or card behavior.
 
 Start selection now interpolates the four-corner rectangle over eight frames,
-including the 19px clock bar. A new linked mGBA fixture records an Up press and
-checks for intermediate positions; it observed eight distinct transition frames
-on the Chis software build. This tests rendered motion, not physical frame rate
-or responsiveness on a SuperCard.
+including the 19px clock bar. The host navigation fixture checks each
+intermediate rectangle on all three board configurations. An optional linked
+mGBA recording observed eight distinct transition frames on the Chis software
+build; that recorder needs Pillow, which is not installed in hosted CI. These
+checks test rendered motion, not physical frame rate or responsiveness on a
+SuperCard.
 
 Primary reference: `ezfomegade/source/ezkernelnew.c` (owner's “EZFODE” DSSMM).
 Use presentation/layout as reference; retain SuperFW hardware, load/save, NOR,

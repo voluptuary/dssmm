@@ -45,8 +45,11 @@ a=s.index('    /* Queue a snapshot on exit',s.index('void menu_keypress('));b=s.
 out+=s[a:b]+'''}
 int main(void) {
  press(KEY_BUTTRIGHT);assert(launcher_selected==2);
- frame_count=4;assert(launcher_motion_rect().x==72);
- frame_count=8;assert(launcher_motion_rect().x==120);
+ for(unsigned step=1;step<=8;++step) {
+  frame_count=step;
+  assert(launcher_motion_rect().x==24+(96*(int)step)/8);
+  assert(launcher_motion_rect().y==91 && launcher_motion_rect().w==96);
+ }
  press(KEY_BUTTA);assert(launcher_page==0);
 #ifdef SUPPORT_NORGAMES
  assert(smenu.menu_tab==MENUTAB_NORBROWSE);

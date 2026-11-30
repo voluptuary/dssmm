@@ -345,9 +345,12 @@ Source `bad2587bd17328fbfafcadc13b3819bf2f4ee510` adds an eight-frame
 four-corner transition between the Start panels, including the 19px clock bar.
 It reuses the Start background and cached artwork without new image buffers.
 The prior `8eaf1ac` keeps the GBA fallback visible when Artwork is Off.
-`python3 scripts/agent-flow.py verify superfw` passed for Build 945 on all
-three boards (643-line log at root `build/verify-superfw.log`); the linked mGBA
-motion test captured eight distinct transition frames. SD and Lite images are
+`python3 scripts/agent-flow.py verify superfw` passed locally for Build 945 on
+all three boards (643-line log at root `build/verify-superfw.log`); the optional
+linked mGBA recorder captured eight distinct transition frames. Hosted run
+`46333296061` failed only because that recorder imported Pillow, which CI does
+not install. The hosted verifier now uses the dependency-free host test for all
+eight rectangle steps; a rerun is pending. SD and Lite images are
 497,664 bytes each; Chis is 1,671,680 bytes. Chis EWRAM uses
 249,536/257,024 bytes. These are software results, not physical timing or
 cart qualification. Next: hosted CI, integration through `dssmm`, then extend
