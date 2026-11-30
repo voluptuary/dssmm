@@ -70,3 +70,8 @@ media copy boundary. All three linked board loaders assembled both Acid2
 ROMs, and the resulting images passed the controls test in mGBA. The Lite
 CGB image switched from 160×144 to 240×160 and back. No physical cartridge
 tests were performed.
+
+All SuperFW verifier stages passed across the initial SD/Lite run, the
+corrected `make superfw BOARD=chis` build, and the verifier's post-build
+visual, resource and host checks. The logs are in `build/satoru-validation/`
+at the repository root.
