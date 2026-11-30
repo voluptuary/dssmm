@@ -26,6 +26,9 @@ static unsigned menu_font=1;
 #define KEY_BUTTDOWN 128
 #define MIN(a,b) ((a)<(b)?(a):(b))
 static unsigned menu_theme=6,launcher_page=1,launcher_selected=1,launcher_category,launcher_settings_group,launcher_browser_panel=1;
+static unsigned frame_count;
+typedef struct { int16_t x,y,w,h; } t_start_rect;
+static struct { t_start_rect from,to; unsigned start; bool active; } launcher_motion;
 static struct {unsigned menu_tab;struct {int selector,seloff,maxentries;} recent;struct {unsigned selector;} set;struct {char cpath[256];} browser;} smenu;
 static unsigned recent_actions,invalidations,clock_opens,saves;
 static void settings_save_request(void){++saves;}
@@ -36,11 +39,17 @@ static void keypress_menu_recent(unsigned keys){assert(keys==KEY_BUTTA);++recent
 '''+s[a:b]+'\nstatic void press(unsigned newkeys) {\n'
 a=s.index('enum {\n  SettTitle1');b=s.index('\n};',a)+3
 nav=s[s.index('static void launcher_move('):s.index('\n}',s.index('static void launcher_move('))+2]
-out=out.replace('static void press(unsigned newkeys) {\n',s[a:b]+'\n'+s[s.index('static unsigned settings_visible_rows('):s.index('void render_settings(')]+'\n'+nav+'\nstatic void press(unsigned newkeys) {\n')
+motion=s[s.index('static t_start_rect launcher_selection_rect('):s.index('static void launcher_draw_selection(')]
+out=out.replace('static void press(unsigned newkeys) {\n',s[a:b]+'\n'+s[s.index('static unsigned settings_visible_rows('):s.index('void render_settings(')]+'\n'+motion+'\n'+nav+'\nstatic void press(unsigned newkeys) {\n')
 a=s.index('    /* Queue a snapshot on exit',s.index('void menu_keypress('));b=s.index('    // Menu change via trigger buttons',a)
 out+=s[a:b]+'''}
 int main(void) {
  press(KEY_BUTTRIGHT);assert(launcher_selected==2);
+ for(unsigned step=1;step<=8;++step) {
+  frame_count=step;
+  assert(launcher_motion_rect().x==24+(96*(int)step)/8);
+  assert(launcher_motion_rect().y==91 && launcher_motion_rect().w==96);
+ }
  press(KEY_BUTTA);assert(launcher_page==0);
 #ifdef SUPPORT_NORGAMES
  assert(smenu.menu_tab==MENUTAB_NORBROWSE);

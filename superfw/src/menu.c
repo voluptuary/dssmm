@@ -323,6 +323,8 @@ static struct {
 /* Start/settings navigation is independent of native tab numbering. */
 static uint8_t launcher_page,launcher_selected=1,launcher_category,launcher_settings_group,launcher_browser_panel=1;
 static bool launcher_valid[2];
+typedef struct { int16_t x,y,w,h; } t_start_rect;
+static struct { t_start_rect from,to; unsigned start; bool active; } launcher_motion;
 static bool restart_required;
 static void launcher_invalidate(void) {launcher_valid[0]=launcher_valid[1]=false;}
 
@@ -2631,6 +2633,28 @@ static void launcher_corners(volatile uint8_t *frame,unsigned x,unsigned y,unsig
   }
 }
 
+static t_start_rect launcher_selection_rect(unsigned selected) {
+  static const t_start_rect boxes[5]={{24,43,192,47},{24,91,96,47},
+    {120,91,96,47},{109,142,23,16},{178,0,62,19}};
+  return boxes[selected<5?selected:1];
+}
+static t_start_rect launcher_motion_rect(void) {
+  if(!launcher_motion.active)return launcher_selection_rect(launcher_selected);
+  unsigned step=MIN(frame_count-launcher_motion.start,8);
+  t_start_rect from=launcher_motion.from,to=launcher_motion.to;
+  return (t_start_rect){
+    from.x+((int)(to.x-from.x)*(int)step)/8,
+    from.y+((int)(to.y-from.y)*(int)step)/8,
+    from.w+((int)(to.w-from.w)*(int)step)/8,
+    from.h+((int)(to.h-from.h)*(int)step)/8};
+}
+static void launcher_draw_selection(volatile uint8_t *frame) {
+  t_start_rect box=launcher_motion_rect();
+  launcher_corners(frame,box.x,box.y,box.w,box.h);
+  if(launcher_motion.active && frame_count-launcher_motion.start>=8)
+    launcher_motion.active=false;
+}
+
 /* NOR uses metadata codes; filename overrides never require the old SD ROM. */
 __attribute__((optimize("Os")))
 static bool recent_artwork_load(const t_rentry *entry) {
@@ -2675,7 +2699,7 @@ static void render_start(volatile uint8_t *frame) {
       if(artwork_valid)artwork_blit_scaled_cropped((volatile uint16_t *)frame,
           sdr_state->artwork_pixels,&preview_info,preview_info.width==80?39:30,48,preview_info.width==80?37:56,37);
       else draw_central_text("GBA",frame,60,60);
-    }
+    } else draw_central_text("GBA",frame,60,60);
   } else if(artwork_mode) {
     /* Empty Recents keeps the same art-slot placeholder as missing artwork. */
     draw_central_text("GBA",frame,60,60);
@@ -2704,9 +2728,6 @@ static void render_start(volatile uint8_t *frame) {
 #else
   draw_central_text("Recents",frame,168,106);
 #endif
-  const unsigned boxes[4][4]={{24,42,192,48},{24,91,96,47},{120,91,96,47},{109,142,23,16}};
-  const unsigned *box=boxes[launcher_selected<4?launcher_selected:0];
-  if(launcher_selected<4)launcher_corners(frame,box[0],box[1]+(launcher_selected==0),box[2],box[3]-(launcher_selected==0));
 }
 
 static void render_start_bar(volatile uint8_t *frame) {
@@ -2715,7 +2736,6 @@ static void render_start_bar(volatile uint8_t *frame) {
   uint32_t seconds=launcher_clock_get();char text[12];
   format_menu_clock(text,sizeof(text),seconds);
   draw_rightj_text(text,frame,234,1);
-  if(launcher_selected==4)launcher_corners(frame,178,0,62,19);
 }
 
 static void render_dssmm_settings_header(volatile uint8_t *frame,const char *title) {
@@ -2840,6 +2860,8 @@ void menu_render(unsigned fcnt) {
   bool ds_style=menu_theme>=THEME_DSSMM_LIGHT;
   bool launcher=ds_style && launcher_page && !spop.pop_num &&
       !spop.qpop.message && !spop.rtcpop.callback && !spop.alert_msg;
+  if(launcher && launcher_page==1 && launcher_motion.active)
+    launcher_invalidate();
   if(ds_style)
     dssmm_background_palette(MEM_PALETTE,menu_theme==THEME_DSSMM_DARK);
   if(!(launcher && launcher_page==1 && launcher_valid[framen]))
@@ -2882,7 +2904,7 @@ void menu_render(unsigned fcnt) {
       else {dssmm_background_clear(frame,menu_theme==THEME_DSSMM_DARK,0,16,240,144);render_settings_home(frame);}
       launcher_valid[framen]=true;
     }
-    if(launcher_page==1)render_start_bar(frame);
+    if(launcher_page==1){render_start_bar(frame);launcher_draw_selection(frame);}
     else render_dssmm_settings_header(frame,"Settings");
     render_menu_notice(frame);
     return;
@@ -4194,12 +4216,20 @@ static void open_menu_clock(void) {
   spop.rtcpop.selector=3;spop.rtcpop.menu_clock=true;spop.rtcpop.callback=accept_menu_clock;
 }
 static void launcher_move(unsigned newkeys) {
+  unsigned previous=launcher_selected;
+  t_start_rect from=launcher_motion_rect();
   if(launcher_selected==1 || launcher_selected==2)launcher_browser_panel=launcher_selected;
   if(newkeys&KEY_BUTTDOWN)launcher_selected=launcher_selected==0?launcher_browser_panel:launcher_selected<=2?3:launcher_selected==3?4:0;
   else if(newkeys&KEY_BUTTUP)launcher_selected=launcher_selected==0?4:launcher_selected==4?3:launcher_selected==3?launcher_browser_panel:0;
   if(newkeys&KEY_BUTTLEFT && launcher_selected==2)launcher_selected=1;
   if(newkeys&KEY_BUTTRIGHT && launcher_selected==1)launcher_selected=2;
   if(launcher_selected==1 || launcher_selected==2)launcher_browser_panel=launcher_selected;
+  if(launcher_selected!=previous) {
+    launcher_motion.from=from;
+    launcher_motion.to=launcher_selection_rect(launcher_selected);
+    launcher_motion.start=frame_count;
+    launcher_motion.active=true;
+  }
 }
 
 void menu_keypress(unsigned newkeys) {

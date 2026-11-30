@@ -16,11 +16,21 @@ python3 scripts/record-menu-preview.py --rom superfw/build/parity-start/native-s
 
 The DE `native-scene-0.png` reference and SuperFW's selected-Recent frame share
 the Start panel geometry. The empty-Recent art slot now draws the same `GBA`
-placeholder used for missing artwork, so it is no longer blank. DE still uses a
-default cartridge image there; exact artwork parity remains open and needs asset
-and palette review within the SuperFW flash/RAM budget. Their default selection
-accent also differs. The fixture qualifies menu rendering and directional
+placeholder used for missing artwork, including when artwork is Off, so it is
+no longer blank. DE still uses a default cartridge image there; exact artwork
+parity remains open and needs asset and palette review within the SuperFW
+flash/RAM budget. The earlier apparent default-accent difference came from a
+fixture that deliberately restored Green; production defaults to the native
+Light palette with Accent=Default. The fixture qualifies menu rendering and directional
 selection only, not SD/NOR actions or card behavior.
+
+Start selection now interpolates the four-corner rectangle over eight frames,
+including the 19px clock bar. The host navigation fixture checks each
+intermediate rectangle on all three board configurations. An optional linked
+mGBA recording observed eight distinct transition frames on the Chis software
+build; that recorder needs Pillow, which is not installed in hosted CI. These
+checks test rendered motion, not physical frame rate or responsiveness on a
+SuperCard.
 
 Primary reference: `ezfomegade/source/ezkernelnew.c` (owner's “EZFODE” DSSMM).
 Use presentation/layout as reference; retain SuperFW hardware, load/save, NOR,
