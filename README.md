@@ -26,7 +26,7 @@ and Sterophonick’s SimpleLight. The separate SuperCard port builds on
 - **Personal touches:** DS Style backgrounds, Light/Dark themes, accents and
   artwork choices. OMEGA-family builds also support clock-based Auto themes;
   SuperFW offers an optional DSSMM font and independent top-bar colors.
-- **Convenient game and card controls:** built-in MiGoomba GB/GBC emulation,
+- **Convenient game and card controls:** built-in Satoru GB/GBC emulation,
   clearer NOR management where supported, and save/settings improvements.
   OMEGA-family builds include optional remembered cheat selections and collapsible groups.
 
@@ -115,10 +115,11 @@ and troubleshooting; OMEGA-family owners can use their card’s guide below.
 
 ## GB/GBC games
 
-The kernels include [MiGoomba](https://github.com/michyprima/migoomba) for Game Boy
-and Game Boy Color. Back up `.esv` saves before updating; old emulator save states
-are not guaranteed compatible. Prefer in-game battery saves when moving between
-emulator versions.
+The kernels include [Satoru](https://github.com/Excalica/Satoru) by Excalica for
+Game Boy and Game Boy Color. Back up `.esv` saves before updating; old emulator
+save states are not guaranteed compatible. Prefer in-game battery saves when
+moving between emulator versions. Satoru is GPL-2.0; its corresponding source is
+vendored under `third_party/satoru`.
 
 ## Guides
 
