@@ -165,5 +165,5 @@ and everyone who has tested builds and reported problems. The platform
 
 The repository includes the [Apache License 2.0](LICENSE). Component licenses and
 third-party notices, including the GPL-2.0 text for Satoru, are collected in
-[LICENCE](LICENCE). Individual components retain their own licenses and
+[LICENSE](LICENSE). Individual components retain their own licenses and
 attribution notices.
