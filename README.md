@@ -163,5 +163,7 @@ Thank you also to the upstream component authors, artwork/tool contributors,
 and everyone who has tested builds and reported problems. The platform
 [credit records](CREDITS.md) retain detailed attribution and provenance.
 
-The repository includes the [Apache License 2.0](LICENSE). Individual components
-retain their own licenses and attribution notices.
+The repository includes the [Apache License 2.0](LICENSE). Component licenses and
+third-party notices, including the GPL-2.0 text for Satoru, are collected in
+[LICENCE](LICENCE). Individual components retain their own licenses and
+attribution notices.
