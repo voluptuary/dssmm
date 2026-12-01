@@ -6,6 +6,13 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-01 — DS dialog and system-tool parity
+
+- Native GBA load, NOR write/load, file manager, save options, firmware update,
+  popup question, RTC and system tools screens now use the DS settings background
+  in DSSMM themes; upstream themes keep their original chrome.
+- `make verify-superfw` passed at Build 1005 after this batch (1,041 s).
+
 ## 2026-12-01 — DS Help category and dialog parity
 
 - Settings home's fifth entry is now Help: Controls, Operation, Artwork and

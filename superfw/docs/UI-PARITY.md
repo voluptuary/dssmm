@@ -51,7 +51,7 @@ Unsupported hardware features remain excluded.
 | Main/UI settings and Tools | Bounded left-aligned rows, solid accent selections on Light/Dark; DSSMM Help topics, native themes retained | Actual renderers previewed; production UI-settings input exercised in mGBA for toggles, scrolling and top bound. Help topics are short English text pages, not DE's full paginated help. Storage/filter boundaries are mocked; persistence remains host-tested. Long localized strings may truncate. |
 | ROM info/patch/loading | Bounded left labels, solid Light/Dark selections, navigation-safe headings, compact English labels/date | Actual renderer previews pass; real launch/NOR actions not exercised by previews. |
 | In-game menus | Theme palette inherited; solid selection rows across main/reset/save/RTC update/cheats/states | All six renderers previewed with fake state, including memory/disk/make-persistent views. Game-state/save/restore qualification needs real card. Logo, dialogs, typography and slot composition retain native SuperFW elements. |
-| Confirmation/RTC/file-manager/system dialogs | Native behavior, inherited palette and earlier alignment fixes | Continue visual consistency, wrapping/bounds and interactive coverage. |
+| Confirmation/RTC/file-manager/system dialogs | DS settings backgrounds and headers on popups, file manager, save options, firmware update, GBA load and NOR dialogs; native chrome retained for upstream themes | Continue wrapping/bounds and interactive coverage; in-game menu remains native. |
 
 ## Hardware evidence
 
