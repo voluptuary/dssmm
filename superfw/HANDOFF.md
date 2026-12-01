@@ -28,11 +28,6 @@ first; this file replaces the pre-compaction chronological handoff.
 - Development builds now bundle Satoru on SD, Lite and Chis. Both Acid2 ROMs
   ran through all three linked board loaders and mGBA controls checks.
   All three flash budgets pass; see `docs/plugins/SATORU.md`.
-- Development checkpoint: Settings home now opens a DSSMM Help category
-  (Controls, Operation, Artwork, About) with animated selection, and native
-  popups, file manager, tools, save options, firmware update, GBA load and NOR
-  dialogs use the DS settings background. `make verify-superfw` passed at
-  Build 1005. Preview scenes 25/26 exercise the linked Help renderers.
 
 ## Next actions
 

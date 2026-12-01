@@ -6,14 +6,10 @@ panel opens the most recent game through SuperFW's existing load menu. The
 lower panels open SD and NOR (Chis), or SD and Recents (SD/Lite). The small
 bottom button opens Settings. D-pad navigation follows DE's four-panel layout.
 
-Settings opens Interface, Games, Hardware, System and Help. Interface uses the
-DSSMM settings page; Games and Hardware route to filtered native settings lists
-with DS backgrounds and headers; System uses DS-styled tools and file dialogs;
-Help opens a DSSMM-style Controls/Operation/Artwork/About list with animated
-selection; each topic is a bounded text page. Native Info remains reachable
-through L/R.
-Splitting the remaining categories into true independent DE-style pages,
-matching all dialogs and completing input/visual parity remain work.
+Settings opens Interface, Games, Hardware, System and Help. These route to the
+existing settings/actions; Games and Hardware currently enter different points
+in the native settings list. Splitting those into true independent DE-style
+categories, matching all dialogs and completing input/visual parity remain work.
 B returns to the category page. L/R still reach the native pages. Upstream
 non-DSSMM themes keep their icon tabs and Start artwork shortcut. In DSSMM themes,
 artwork mode is changed in Interface settings and Start opens the launcher.
