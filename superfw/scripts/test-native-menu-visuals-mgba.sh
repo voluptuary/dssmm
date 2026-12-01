@@ -37,8 +37,10 @@ source=struct.unpack('<38400H',(root/('assets/backgrounds/'+('dark' if dark else
 points=[]
 if scene in (10,15):
  points=[]
-elif scene in (9,20,21,22):
+elif scene in (9,20,21,22,25):
  points=[(x,y,x) for y in (149,150,151) for x in range(112,224)]
+elif scene==26:
+ points=[(x,y,x) for y in (149,150,151) for x in range(112,158)]
 else:
  for y in range(21,152):
   for x in (2,3,234,235,236,237):points.append((x,y,x+12 if x<4 else x-10))

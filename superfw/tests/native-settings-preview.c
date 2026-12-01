@@ -78,6 +78,13 @@ static void visual_scene(void) {
     return;
   }
 #endif
+  if(TEST_SCENE==25 || TEST_SCENE==26) {
+    VAR8(NATIVE_launcher_page)=TEST_SCENE==25?3:4;
+#if defined(NATIVE_launcher_help_topic)
+    VAR8(NATIVE_launcher_help_topic)=TEST_SCENE==25?1:2;
+#endif
+    return;
+  }
   if(TEST_SCENE>=20) {
     VAR8(NATIVE_launcher_page)=2;
     VAR8(NATIVE_launcher_category)=0;

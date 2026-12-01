@@ -6,6 +6,20 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-01 — DS Help category and dialog parity
+
+- Settings home's fifth entry is now Help: Controls, Operation, Artwork and
+  About topics with animated selection, B/Start navigation and short English
+  text pages. Native Info remains on L/R. `test-dssmm-help.sh` covers topic and
+  line bounds, motion and both font layouts.
+- Native GBA load, NOR write/load, file manager, save options, firmware update,
+  popup question, RTC and tools screens now use the DS settings background in
+  DSSMM themes while retaining native chrome for upstream themes.
+- Preview scenes 25/26 render the linked Help list and topic page; they are
+  available on demand, not in the routine gate.
+- `make verify-superfw` passed: 1,041 s, Build 1005, SD 521,728, Lite 503,296
+  and Chis 1,880,576 bytes.
+
 ## 2026-12-01 — Routine verification aligned with EZ-FLASH
 
 - The top-level build packages one board without running the verifier. Routine verification retains all three board builds, board resource/layout checks and linked loader tests. NOR uses representative scenes; full visual matrices and Start comparisons remain standalone.
