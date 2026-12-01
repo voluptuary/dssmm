@@ -61,6 +61,12 @@ only.
 - Preserve user edits (including the owner's README lineage), credits, tags,
   release assets, journals and ignored local caches. Never delete tracked history
   to "clean up".
+- Third-party modifications: any vendored or externally sourced file that is
+  modified in this repository must begin with a clear comment identifying the
+  original project, original license, the DSSMM modification, and the date of
+  change. If an imported component does not state its license, assume and apply
+  GPL-2.0. Keep component licenses, copyright notices, and attribution records
+  updated whenever third-party code or assets are imported or updated.
 - Do not add a GBA BIOS image, commercial ROM, generated firmware, emulator
   state or source archive to the repository or releases.
 - Do not invent features, versions, hardware results or release dates.

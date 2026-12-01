@@ -8,7 +8,7 @@ On branch `superfw`, edit only `superfw/`, including its journals. All repositor
 
 Build one board with `make superfw BOARD=sd|lite|chis`. `make verify-superfw` checks all three board images sequentially, shared host/ARM tests, and native smoke tests. Full NOR/font matrices and Start caption/artwork comparisons remain standalone under `scripts/test-*-mgba.sh` for parity work. Use the firmware for the exact board.
 
-Preserve upstream copyright headers, `COPYING`, component notices and attribution. Most firmware source is GPL-3.0-or-later; individual components retain their own licenses. Do not move SuperFW code into another kernel directory or relabel its license. The upstream firmware is intended for SuperCard-family hardware; DSSMM's integration and this repository's builds still require independent validation. Do not claim physical hardware testing without recorded evidence.
+Preserve upstream copyright headers, `COPYING`, component notices and attribution. Most firmware source is GPL-3.0-or-later; individual components retain their own licenses. Do not move SuperFW code into another kernel directory or relabel its license. Any modified vendored or externally sourced file must begin with a clear comment identifying the original project, original license, the DSSMM modification, and the date; if a component's license is not stated, assume GPL-2.0. The upstream firmware is intended for SuperCard-family hardware; DSSMM's integration and this repository's builds still require independent validation. Do not claim physical hardware testing without recorded evidence.
 
 ## Current published checkpoint
 
