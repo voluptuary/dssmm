@@ -327,6 +327,8 @@ typedef struct { int16_t x,y,w,h; } t_start_rect;
 static struct { t_start_rect from,to; unsigned start; bool active; } launcher_motion;
 static struct { int16_t from_y,to_y; unsigned start; bool active; } settings_motion;
 static struct { int16_t from_y,to_y; unsigned start; bool active; } interface_motion;
+static struct { int16_t from_y,to_y; unsigned start; bool active; } set_motion;
+static struct { int16_t from_y,to_y; unsigned start; bool active; } tools_motion;
 static bool restart_required;
 static bool recent_dirty;
 static void launcher_invalidate(void) {launcher_valid[0]=launcher_valid[1]=false;}
@@ -2282,6 +2284,23 @@ static void settings_move(unsigned newkeys) {
     smenu.set.selector = settings_option_at(MIN(total-1,position+1));
 }
 
+static int set_sel_y(void) {
+  bool ds_style=menu_theme>=THEME_DSSMM_LIGHT;
+  unsigned position=settings_position(smenu.set.selector),total=settings_group_total();
+  if(position>=total)position=0;
+  unsigned visible=settings_visible_rows(),half=visible/2;
+  unsigned baseopt=total<=visible || position<=half?0:position>=total-half?total-visible:position-half;
+  unsigned offy = ds_style?(menu_font==FONT_STYLE_DSSMM?22:24):29;
+  unsigned rowh = ds_style?(menu_font==FONT_STYLE_DSSMM?14:18):20;
+  return offy+(int)(position-baseopt)*(int)rowh+(ds_style && menu_font==FONT_STYLE_DSSMM?2:0);
+}
+static int set_motion_y(void) {
+  int target=set_sel_y();
+  if(!set_motion.active)return target;
+  unsigned step=MIN(frame_count-set_motion.start,8);
+  return set_motion.from_y+((int)(target-set_motion.from_y)*(int)step)/8;
+}
+
 void render_settings(volatile uint8_t *frame) {
   char tmp[128];
   bool ds_style=menu_theme>=THEME_DSSMM_LIGHT;
@@ -2299,8 +2318,10 @@ void render_settings(volatile uint8_t *frame) {
   const unsigned value_x = ds_style?119:128;
   const unsigned offy = ds_style?(menu_font==FONT_STYLE_DSSMM?22:24):29;
   const unsigned rowh = ds_style?(menu_font==FONT_STYLE_DSSMM?14:18):20;
+  unsigned motion_step=set_motion.active?MIN(frame_count-set_motion.start,8):8;
   if (menu_theme >= THEME_DSSMM_LIGHT)
-    draw_menu_selection(frame,offy+(position-baseopt)*rowh+(menu_font==FONT_STYLE_DSSMM?2:0),112,224);
+    draw_menu_selection(frame,set_motion_y(),112,224);
+  if(set_motion.active && motion_step==8)set_motion.active=false;
 
   if (settings_row_visible(optnum++,baseopt) && optcnt < maxrows)
     draw_text_ovf_rotate(msgs[lang_id][MSG_SET_TITL1], frame, ds_style?23:8, offy + rowh*optcnt++, ds_style?88:224, &smenu.anim_state);
@@ -2553,11 +2574,24 @@ void render_info(volatile uint8_t *frame) {
                        5, unlock_y, menu_theme>=THEME_DSSMM_LIGHT?228:SCREEN_WIDTH-10, &smenu.anim_state);
 }
 
+static int tools_sel_y(void) {
+  unsigned pitch=menu_font==FONT_STYLE_DSSMM?14:18;
+  return 86 - ((int)pitch*((int)ToolsMAX-1)+16)/2 + (int)pitch*smenu.tools.selector;
+}
+static int tools_motion_y(void) {
+  int target=tools_sel_y();
+  if(!tools_motion.active)return target;
+  unsigned step=MIN(frame_count-tools_motion.start,8);
+  return tools_motion.from_y+((int)(target-tools_motion.from_y)*(int)step)/8;
+}
+
 void render_tools(volatile uint8_t *frame) {
   unsigned pitch=menu_theme<THEME_DSSMM_LIGHT?22:menu_font==FONT_STYLE_DSSMM?14:18;
   if (menu_theme >= THEME_DSSMM_LIGHT) {
     draw_lined_panel(frame);
-    draw_menu_selection(frame, 86 - (pitch*(ToolsMAX-1)+16)/2 + pitch*smenu.tools.selector, 18, 232);
+    unsigned motion_step=tools_motion.active?MIN(frame_count-tools_motion.start,8):8;
+    draw_menu_selection(frame, tools_motion_y(), 18, 232);
+    if(tools_motion.active && motion_step==8)tools_motion.active=false;
   }
   unsigned top = menu_theme>=THEME_DSSMM_LIGHT ? 86 - (pitch*(ToolsMAX-1)+16)/2 : 26;
   for (unsigned i = 0; i < ToolsMAX; i++)
@@ -2926,6 +2960,8 @@ void menu_render(unsigned fcnt) {
   }
 
   if(launcher || smenu.menu_tab!=MENUTAB_UILANG)interface_motion.active=false;
+  if(launcher || smenu.menu_tab!=MENUTAB_SETTINGS)set_motion.active=false;
+  if(launcher || smenu.menu_tab!=MENUTAB_TOOLS)tools_motion.active=false;
   if(launcher) {
     if(!launcher_valid[framen]) {
       if(launcher_page==1)render_start(frame);
@@ -3997,7 +4033,14 @@ static void keypress_menu_norbrowse(unsigned newkeys) {
 #endif
 
 static void keypress_menu_settings(unsigned newkeys) {
+  unsigned previous=smenu.set.selector;
+  int from=set_motion_y();
   settings_move(newkeys);
+  if(smenu.set.selector!=previous) {
+    set_motion.from_y=from;
+    set_motion.start=frame_count;
+    set_motion.active=true;
+  }
   if (newkeys & KEY_BUTTLEFT) {
     if (smenu.set.selector == SettHotkey)
       hotkey_combo = (hotkey_combo + hotkey_listcnt - 1) % hotkey_listcnt;
@@ -4163,10 +4206,17 @@ static void keypress_menu_uisettings(unsigned newkeys) {
 }
 
 static void keypress_menu_tools(unsigned newkeys) {
+  unsigned previous=smenu.tools.selector;
+  int from=tools_motion_y();
   if (newkeys & KEY_BUTTUP)
     smenu.tools.selector = MAX(0, smenu.tools.selector - 1);
   if (newkeys & KEY_BUTTDOWN)
     smenu.tools.selector = MIN(ToolsMAX - 1, smenu.tools.selector + 1);
+  if(smenu.tools.selector!=previous) {
+    tools_motion.from_y=from;
+    tools_motion.start=frame_count;
+    tools_motion.active=true;
+  }
 
   if (newkeys & KEY_BUTTA) {
     if (smenu.tools.selector == ToolsSDRAMTest) {

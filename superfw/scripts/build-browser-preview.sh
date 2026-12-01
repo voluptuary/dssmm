@@ -59,7 +59,7 @@ for signature in ('void render_info(', 'static void render_gba_action('):
 a=source.index("enum {\n  SettTitle1");b=source.index("\n};",a)+3
 text+=source[a:b]+"\n"
 text+='static uint8_t launcher_settings_group;\n'
-a=source.index('/* Filter settings by category');b=source.index('void render_settings(',a)
+a=source.index('/* Filter settings by category');b=source.index('static int set_sel_y(',a)
 text+=source[a:b]+"\n"
 text+='#include "settings-preview-fixture.h"\n'
 a=source.index("void render_settings(");b=source.index("\n}",a)+2

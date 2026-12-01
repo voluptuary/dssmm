@@ -42,7 +42,7 @@ a=s.index('enum {\n  SettTitle1');b=s.index('\n};',a)+3
 nav=s[s.index('static void launcher_move('):s.index('\n}',s.index('static void launcher_move('))+2]
 settings_nav=s[s.index('static void launcher_settings_move('):s.index('\n}',s.index('static void launcher_settings_move('))+2]
 motion=s[s.index('static t_start_rect launcher_selection_rect('):s.index('static void launcher_draw_selection(')]
-out=out.replace('static void press(unsigned newkeys) {\n',s[a:b]+'\n'+s[s.index('static unsigned settings_visible_rows('):s.index('void render_settings(')]+'\n'+motion+'\n'+nav+'\n'+settings_nav+'\nstatic void press(unsigned newkeys) {\n')
+out=out.replace('static void press(unsigned newkeys) {\n',s[a:b]+'\n'+s[s.index('static unsigned settings_visible_rows('):s.index('static int set_sel_y(')]+'\n'+motion+'\n'+nav+'\n'+settings_nav+'\nstatic void press(unsigned newkeys) {\n')
 a=s.index('    /* Queue a snapshot on exit',s.index('void menu_keypress('));b=s.index('    // Menu change via trigger buttons',a)
 out+=s[a:b]+'''}
 int main(void) {

@@ -6,6 +6,11 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-01 — Settings selection motion and page markers
+
+- Games/Hardware settings and System/Tools now animate the DS-style selection bar over 8 frames, matching Settings home and Interface. DS-style settings page markers moved 2 px right to avoid clipping. Long settings labels scroll instead of truncating (kept from earlier checkpoint).
+- `make verify-superfw` passed (log: `build/verify-superfw.log`, 517 lines, 986s) on the working tree before commit.
+
 ## 2026-12-01 — Routine verification aligned with EZ-FLASH
 
 - The top-level build packages one board without running the verifier. Routine verification retains all three board builds, board resource/layout checks and linked loader tests. NOR uses representative scenes; full visual matrices and Start comparisons remain standalone.
