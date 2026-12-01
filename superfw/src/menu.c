@@ -2307,62 +2307,62 @@ void render_settings(volatile uint8_t *frame) {
     draw_menu_selection(frame,offy+(position-baseopt)*rowh+(menu_font==FONT_STYLE_DSSMM?2:0),112,224);
 
   if (settings_row_visible(optnum++,baseopt) && optcnt < maxrows)
-    draw_text_ovf(msgs[lang_id][MSG_SET_TITL1], frame, ds_style?23:8, offy + rowh*optcnt++, ds_style?88:224);
+    draw_text_ovf_rotate(msgs[lang_id][MSG_SET_TITL1], frame, ds_style?23:8, offy + rowh*optcnt++, ds_style?88:224, &smenu.anim_state);
 
   if (settings_row_visible(optnum++,baseopt) && optcnt < maxrows) {
     npf_snprintf(tmp, sizeof(tmp), "< %s >", hotkey_list[hotkey_combo].cname);
-    draw_text_ovf(msgs[lang_id][MSG_SETT_HOTK], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?88:116);
+    draw_text_ovf_rotate(msgs[lang_id][MSG_SETT_HOTK], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?88:116, &smenu.anim_state);
     draw_text_ovf_color(tmp, frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
   }
 
   if (settings_row_visible(optnum++,baseopt) && optcnt < maxrows) {
-    draw_text_ovf(msgs[lang_id][MSG_SETT_BOOT], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?88:116);
+    draw_text_ovf_rotate(msgs[lang_id][MSG_SETT_BOOT], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?88:116, &smenu.anim_state);
     draw_text_ovf_color(msgs[lang_id][MSG_BOOT_TYPE0 + boot_bios_splash], frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
   }
 
   if (settings_row_visible(optnum++,baseopt) && optcnt < maxrows) {
-    draw_text_ovf(msgs[lang_id][MSG_SETT_FASTSD], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?88:116);
+    draw_text_ovf_rotate(msgs[lang_id][MSG_SETT_FASTSD], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?88:116, &smenu.anim_state);
     draw_text_ovf_color(msgs[lang_id][use_slowld ? MSG_KNOB_DISABLED : MSG_KNOB_ENABLED], frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
   }
 
   #ifdef SUPPORT_NORGAMES
   if (settings_row_visible(optnum++,baseopt) && optcnt < maxrows) {
-    draw_text_ovf(msgs[lang_id][MSG_SETT_VERNOR], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?88:116);
+    draw_text_ovf_rotate(msgs[lang_id][MSG_SETT_VERNOR], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?88:116, &smenu.anim_state);
     draw_text_ovf_color(msgs[lang_id][use_verify_nor ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED], frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
   }
   #endif
 
   if (settings_row_visible(optnum++,baseopt) && optcnt < maxrows) {
-    draw_text_ovf(msgs[lang_id][MSG_SETT_FASTEW], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?88:116);
+    draw_text_ovf_rotate(msgs[lang_id][MSG_SETT_FASTEW], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?88:116, &smenu.anim_state);
     draw_text_ovf_color(msgs[lang_id][use_fastew ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED], frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
   }
 
   if (settings_row_visible(optnum++,baseopt) && optcnt < maxrows) {
     npf_snprintf(tmp, sizeof(tmp), "< %u >", backup_sram_default);
-    draw_text_ovf(msgs[lang_id][MSG_SETT_SAVEBK], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?88:116);
+    draw_text_ovf_rotate(msgs[lang_id][MSG_SETT_SAVEBK], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?88:116, &smenu.anim_state);
     draw_text_ovf_color(tmp, frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
   }
 
   if (settings_row_visible(optnum++,baseopt) && optcnt < maxrows) {
-    draw_text_ovf(msgs[lang_id][MSG_SETT_CHTEN], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?88:116);
+    draw_text_ovf_rotate(msgs[lang_id][MSG_SETT_CHTEN], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?88:116, &smenu.anim_state);
     draw_text_ovf_color(msgs[lang_id][enable_cheats ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED], frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
   }
 
   if (settings_row_visible(optnum++,baseopt) && optcnt < maxrows)
-    draw_text_ovf(msgs[lang_id][MSG_SET_TITL2], frame, ds_style?23:8, offy + rowh*optcnt++, ds_style?88:224);
+    draw_text_ovf_rotate(msgs[lang_id][MSG_SET_TITL2], frame, ds_style?23:8, offy + rowh*optcnt++, ds_style?88:224, &smenu.anim_state);
 
   if (settings_row_visible(optnum++,baseopt) && optcnt < maxrows) {
-    draw_text_ovf(msgs[lang_id][MSG_DEFS_PATCH], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?88:116);
+    draw_text_ovf_rotate(msgs[lang_id][MSG_DEFS_PATCH], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?88:116, &smenu.anim_state);
     draw_text_ovf_color(msgs[lang_id][MSG_PATCH_TYPE0 + patcher_default], frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
   }
 
   if (settings_row_visible(optnum++,baseopt) && optcnt < maxrows) {
-    draw_text_ovf(msgs[lang_id][MSG_LOADER_MENU], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?88:116);
+    draw_text_ovf_rotate(msgs[lang_id][MSG_LOADER_MENU], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?88:116, &smenu.anim_state);
     draw_text_ovf_color(msgs[lang_id][MSG_KNOB_DISABLED + ingamemenu_default], frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
   }
 
   if (settings_row_visible(optnum++,baseopt) && optcnt < maxrows) {
-    draw_text_ovf(msgs[lang_id][MSG_LOADER_RTCE], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?88:116);
+    draw_text_ovf_rotate(msgs[lang_id][MSG_LOADER_RTCE], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?88:116, &smenu.anim_state);
     draw_text_ovf_color(msgs[lang_id][MSG_KNOB_DISABLED + rtcpatch_default], frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
   }
 
@@ -2371,7 +2371,7 @@ void render_settings(volatile uint8_t *frame) {
     timestamp2date(rtcvalue_default, &d);
     npf_snprintf(tmp, sizeof(tmp), "%02d/%02d/%02d %02d:%02d",
       d.year, d.month, d.day, d.hour, d.min);
-    draw_text_ovf(msgs[lang_id][MSG_DEF_RTCVAL], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?88:116);
+    draw_text_ovf_rotate(msgs[lang_id][MSG_DEF_RTCVAL], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?88:116, &smenu.anim_state);
     draw_text_ovf_color(tmp, frame, ds_style?119:112, offy + rowh*optcnt, ds_style?104:120, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
   }
 
@@ -2379,22 +2379,22 @@ void render_settings(volatile uint8_t *frame) {
     unsigned spdmsg = rtcspeed_default ? (MSG_UIS_SPD0 + rtcspeed_default - 1) :
                                           MSG_STILLRTC;
     npf_snprintf(tmp, sizeof(tmp), "< %s >", msgs[lang_id][spdmsg]);
-    draw_text_ovf(msgs[lang_id][MSG_DEF_SPEED], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?88:116);
+    draw_text_ovf_rotate(msgs[lang_id][MSG_DEF_SPEED], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?88:116, &smenu.anim_state);
     draw_text_ovf_color(tmp, frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
   }
 
   if (settings_row_visible(optnum++,baseopt) && optcnt < maxrows) {
-    draw_text_ovf(msgs[lang_id][MSG_LOADER_LOADP], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?88:116);
+    draw_text_ovf_rotate(msgs[lang_id][MSG_LOADER_LOADP], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?88:116, &smenu.anim_state);
     draw_text_ovf_color(msgs[lang_id][MSG_DEF_LOADP0 + (autoload_default ^ 1)], frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
   }
 
   if (settings_row_visible(optnum++,baseopt) && optcnt < maxrows) {
-    draw_text_ovf(msgs[lang_id][MSG_LOADER_SAVEP], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?88:116);
+    draw_text_ovf_rotate(msgs[lang_id][MSG_LOADER_SAVEP], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?88:116, &smenu.anim_state);
     draw_text_ovf_color(msgs[lang_id][autosave_default ? MSG_DEF_SAVEP0 : MSG_DEF_SAVEP1], frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
   }
 
   if (settings_row_visible(optnum++,baseopt) && optcnt < maxrows) {
-    draw_text_ovf(msgs[lang_id][MSG_LOADER_PREFDS], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?88:116);
+    draw_text_ovf_rotate(msgs[lang_id][MSG_LOADER_PREFDS], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?88:116, &smenu.anim_state);
     draw_text_ovf_color(msgs[lang_id][autosave_prefer_ds ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED], frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
   }
 
