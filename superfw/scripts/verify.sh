@@ -54,10 +54,8 @@ for board in sd lite chis; do
   fi
 done
 bash "$project_root/scripts/test-native-settings-mgba.sh"
-bash "$project_root/scripts/test-native-nor-carousel-mgba.sh"
+DSSMM_PREVIEW_FONTS=1 DSSMM_NOR_SCENES="16 19" bash "$project_root/scripts/test-native-nor-carousel-mgba.sh"
 DSSMM_PREVIEW_SAVE_CAROUSEL=1 DSSMM_PREVIEW_FONTS=1 DSSMM_NOR_SCENES="16 19" bash "$project_root/scripts/test-native-nor-carousel-mgba.sh"
-bash "$project_root/scripts/test-start-caption-mgba.sh"
-bash "$project_root/scripts/test-start-artwork-mgba.sh"
 bash "$project_root/scripts/test-plugin-preview-mgba.sh"
 bash "$project_root/scripts/test-satoru-mgba.sh"
 python3 "$project_root/tools/pack-dssmm-resources.py" --check

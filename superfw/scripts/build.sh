@@ -9,10 +9,13 @@ case "$board" in
 esac
 cd "$project_root"
 build_number="$(git rev-list --count HEAD)"
-# "full" (default) runs every linked ARM replay. "board" keeps the checks that
-# depend on this board's boot assets and layout; verify.sh uses it for the
-# extra boards so the shared replays do not run once per board.
+# A build-only caller still packages the image and checks its size below.
+# The verifier uses "board" for SD/Lite and "full" for Chis.
 test_mode="${DSSMM_BUILD_TESTS:-full}"
+case "$test_mode" in
+  full|board|none) ;;
+  *) echo "Unknown DSSMM_BUILD_TESTS='$test_mode' (choose full, board or none)" >&2; exit 2 ;;
+esac
 make clean
 make DSSMM_BUILD_NUMBER="$build_number" BOARD="$board"
 case "$test_mode" in
@@ -31,12 +34,9 @@ case "$test_mode" in
     python3 scripts/check-carousel-memory.py firmware.ewram.elf
     python3 scripts/check-ingame-package.py
     ;;
-  *)
-    echo "Unknown DSSMM_BUILD_TESTS='$test_mode' (choose full or board)" >&2
-    exit 2
-    ;;
+  none) ;;
 esac
-if [[ "${DSSMM_ARM_IGM:-0}" == 1 ]]; then
+if [[ "$test_mode" != none && "${DSSMM_ARM_IGM:-0}" == 1 ]]; then
   python3 scripts/check-ingame-package.py --arm
 fi
 mkdir -p "build/$board"
