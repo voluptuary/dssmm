@@ -6,6 +6,11 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-01 — Routine verification aligned with EZ-FLASH
+
+- The top-level build packages one board without running the verifier. Routine verification retains all three board builds, board resource/layout checks and linked loader tests. NOR uses representative scenes; full visual matrices and Start comparisons remain standalone.
+- Local `make verify-superfw` passed in 1,007 s (previously 1,220 s in this environment). Full verification still exceeds the few-minute target.
+
 ## 2026-12-01 — Built-in Satoru patch application
 
 - Firmware builds now apply the Satoru patch in an isolated scratch Git tree. The previous nested build could silently skip the patch and cache the stock core. Incorporated the display startup and Palette back-out fixes from pogo.gba `bee3304`.
