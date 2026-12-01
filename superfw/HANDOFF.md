@@ -6,6 +6,12 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
+- Development feedback checkpoint: the GBA load popup now draws 24px
+  left/right triangles with centered inverse-palette L/R glyphs. A segmented
+  circular ring is shown on the launch progress panel, and button polling
+  remains edge-triggered with the existing repeat path. Focused navigation,
+  load-feedback and SD compile checks pass; all three board builds and final
+  validation remain pending for the hardware-test candidate.
 - Release: **8.4.3 Build 989, normal release** (`v8.4.3-superfw`, source `dcc53bc`); (8.4.2 Build 928 `v8.4.2-superfw` source `4093e38` historical.) the owner-authorized in-place asset replacement passed local and hosted software gates.
 - All downloaded release assets matched staged bytes; publication evidence: `docs/releases/v8.4.2-superfw-publication.json`, build evidence: `docs/build-928-validation.json`.
 - Hardware: Only earlier Build 822 has owner Chis observations; corrected Build 928, SD and Lite remain physically untested.
