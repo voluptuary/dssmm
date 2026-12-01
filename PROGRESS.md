@@ -1,5 +1,10 @@
 # DSSMM progress log
 
+## 2026-12-01 — Corrected Satoru assets for all four 8.4.3 releases
+
+- Replaced all six firmware assets in place from `9a13ea123c7fa0a5c424e5c703803e5332125ab0`. The release tags still identify the original `dcc53bc` checkpoint; SuperFW replacements retain Build 989.
+- All four local verifiers and GitHub Actions run `46552851928` passed. The staged EZ images matched the local verification outputs; all three staged SuperFW images passed boot resource, memory-layout and package checks. Downloaded firmware and folder art matched staged bytes; the DE release remained latest. Physical GBC retest is pending.
+
 Purpose: a running record of milestones, dead ends, failed attempts, fixes,
 workarounds, staged work and possible future tactics. Newest first. This is the
 condensed root log; detailed per-project evidence lives in each project's

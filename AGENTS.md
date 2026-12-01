@@ -230,6 +230,8 @@ Current published state (verify on GitHub before relying on it):
 | BLUE | 8.4.3 | `v8.4.3-blue` / `dcc53bc` | Normal release, hardware-untested |
 | SuperFW | 8.4.3 Build 989 | `v8.4.3-superfw` / `dcc53bc` | Normal release; software-qualified only |
 
+The 8.4.3 firmware downloads were corrected in place from `9a13ea1`; the tags retain `dcc53bc`. See `PROGRESS.md` for the verification record.
+
 Build 822 remains the most recent owner-observed Chis image; corrected Build 928 is a
 software-qualified release for all three SuperFW boards. The original Build 911 source
 `0667532b` remains in Git history. SD and Lite have no physical qualification.

@@ -76,6 +76,13 @@ class Isolation(unittest.TestCase):
             ['superfw/src/menu.c', 'ezfblue/source/ezbluekernel.c']))
         self.assertEqual(['superfw'], policy['select_ci_targets'](
             ['superfw/src/menu.c', 'docs/pointers.json']))
+        self.assertEqual([], policy['select_ci_targets'](
+            ['superfw/scripts/verify.sh', 'superfw/scripts/test-satoru-mgba.sh',
+             'ezfomegade/tests/test-satoru-payload.py', 'ezfblue/scripts/verify-blue-port.sh']))
+        self.assertEqual(['superfw'], policy['select_ci_targets'](
+            ['superfw/scripts/build.sh', 'ezfomega/scripts/test-native-launch-mgba.sh']))
+        self.assertEqual([], policy['ci_targets_for_event'](
+            'pull_request', 'superfw', 'superfw', 'feature/test', ['superfw/scripts/verify.sh']))
         for path in ['Makefile', 'projects.json', 'scripts/project.py',
                      '.devcontainer/Dockerfile', 'third_party/satoru/src/ui.c']:
             self.assertEqual(all_targets, policy['select_ci_targets']([path]))

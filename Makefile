@@ -1,6 +1,5 @@
 .DEFAULT_GOAL := help
 .PHONY: help ezfomegade ezfomega ezfblue superfw build-all verify-all check-isolation check-doc-pointers check-agent check-context
-.NOTPARALLEL: build-all
 AVAILABLE := $(shell python3 -c 'import json; from pathlib import Path; print(" ".join(p for p in json.load(open("projects.json"))["projects"] if (Path(p)/"project.json").is_file()))')
 help:
 	@echo "Choose hardware: make ezfomegade | ezfomega | ezfblue | superfw [BOARD=sd|lite|chis]"

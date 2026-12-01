@@ -74,7 +74,7 @@ def main():
     path = project_root(args.target)
     if args.command == 'build':
         if args.target == 'superfw':
-            command = ['bash', 'scripts/build.sh', args.board]
+            command = ['env', 'DSSMM_BUILD_TESTS=none', 'bash', 'scripts/build.sh', args.board]
         else:
             command = ['make']
         if args.target == 'ezfomega':

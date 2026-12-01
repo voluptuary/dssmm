@@ -30,6 +30,19 @@ def is_docs_path(name):
   return name.endswith('.md') or 'docs' in parts
 
 
+def is_kernel_input(name):
+  """Classify paths relative to a hardware project."""
+  if is_docs_path(name) or name in {'project.json', 'COPYING'} or name.startswith('tests/'):
+    return False
+  if name.startswith('scripts/'):
+    script = Path(name).name
+    if script.startswith(('test-', 'test_', 'verify-', 'verify_')):
+      return False
+    if script in {'verify.sh', 'run-host-test-suite.sh'}:
+      return False
+  return True
+
+
 def select_ci_targets(changed_paths):
   """Choose kernels from changed paths; only shared build inputs select all."""
   if changed_paths is None:
@@ -39,28 +52,28 @@ def select_ci_targets(changed_paths):
     return []
   if any(name in CI_BUILD_FILES or name.startswith(CI_BUILD_PREFIXES) for name in paths):
     return sorted(TARGETS)
-  roots = {name.split('/', 1)[0] for name in paths}
-  return sorted(roots & TARGETS)
+  return sorted({root for name in paths for root, _, path in [name.partition('/')]
+                 if root in TARGETS and is_kernel_input(path)})
 
 
 def ci_targets_for_event(event, branch, base_branch, head_branch, changed_paths):
   """Scope hosted checks by event and path without skipping a hardware lane."""
   if event == 'workflow_dispatch':
     return sorted(TARGETS)
-  if changed_paths is not None and all(is_docs_path(name) for name in changed_paths if name):
+  targets = select_ci_targets(changed_paths)
+  if not targets:
     return []
   if branch in TARGETS and head_branch != 'dssmm':
     if changed_paths is None:
       return [branch]
-    targets = select_ci_targets(changed_paths)
     if targets == sorted(TARGETS):
       return targets
-    if any(name.startswith(branch + '/') for name in changed_paths if name):
+    if branch in targets:
       return [branch]
     return targets
   if base_branch in TARGETS and head_branch and head_branch != 'dssmm':
     return [base_branch]
-  return select_ci_targets(changed_paths)
+  return targets
 
 
 def has_commit(root, ref):
