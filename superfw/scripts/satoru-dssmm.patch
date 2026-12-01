@@ -6,7 +6,7 @@ index 7c61cc2..b4a7e85 100644
 -DATA2		:=	fontpal.bin menuicons.bin menuiconspal.bin
 +DATA2		:=	fontpal.bin
 diff --git a/src/fullscreen.s b/src/fullscreen.s
-index 59e422f..46dcd57 100644
+index 59e422f..deecebc 100644
 --- a/src/fullscreen.s
 +++ b/src/fullscreen.s
 @@ -763,3 +762,0 @@ fs_idle_hook:	@scanline hook of a frame with nothing to draw: full_line_hook dec
@@ -19,6 +19,11 @@ index 59e422f..46dcd57 100644
 -	cmp r0,#0
 -	bleq_long display_sprites_lines
 +	bl_long display_sprites_lines
+@@ -2367 +2361 @@ full_leave:	@void full_leave(void), ui.c (menu): back to the tile cache, rebuilt
+-	bne 9f
++	bne not_hooked
+@@ -2380,0 +2375 @@ full_leave:	@void full_leave(void), ui.c (menu): back to the tile cache, rebuilt
++not_hooked:
 diff --git a/src/lcd.s b/src/lcd.s
 index 591bd75..24ab4e4 100644
 --- a/src/lcd.s
@@ -40,6 +45,14 @@ index 591bd75..24ab4e4 100644
 -	ldr r0,[r0]
 -	cmp r0,#0
 -	orrne r1,r1,#0x00100000
+diff --git a/src/main.c b/src/main.c
+index 667ee2a..d53d23f 100644
+--- a/src/main.c
++++ b/src/main.c
+@@ -748,0 +749,3 @@ void rommenu(void)
++	extern u8 stretchmode;
++	stretchmode = 0;
++	full_leave();
 diff --git a/src/timeout.s b/src/timeout.s
 index 935a8cf..b58fc1d 100644
 --- a/src/timeout.s
@@ -89,7 +102,7 @@ index 935a8cf..b58fc1d 100644
 +	.ltorg
 +	.popsection
 diff --git a/src/ui.c b/src/ui.c
-index 2c783ce..631b9cb 100644
+index 2c783ce..f147208 100644
 --- a/src/ui.c
 +++ b/src/ui.c
 @@ -217,12 +217 @@ u32 getmenuinput(int menuitems)
@@ -248,12 +261,38 @@ index 2c783ce..631b9cb 100644
 -	} while(!(key&(B_BTN+R_BTN+L_BTN)));
 -	icons_hide();
 +	} while(!(key&B_BTN));
-@@ -695,34 +582 @@ char *const hacknames[]={"jr nz","jr z", "jr nc", "jr c"};
+@@ -494,0 +382 @@ void ui()
++static int display_sub_changed;
+@@ -501,2 +389 @@ static void display_preview(int *show)
+-		d -= 2;
+-		if (d < 0) d = 0;
++		d = 0;
+@@ -528,0 +416,7 @@ void subui(int menunr)
++			int old_palettebank = palettebank;
++			int old_gammavalue = gammavalue;
++			int old_colorcorrect = colorcorrect;
++			int old_stretchmode = stretchmode;
++			int old_fs_rate = fs_rate;
++			int old_fs_linepal = fs_linepal_off;
++			int old_sgbpal = sgb_palette_number;
+@@ -529,0 +424 @@ void subui(int menunr)
++			display_sub_changed = 0;
+@@ -532 +427,5 @@ void subui(int menunr)
+-			show=PREVIEW_FRAMES;
++			if(menunr!=3 || display_sub_changed || old_palettebank!=palettebank || old_gammavalue!=gammavalue
++			|| old_colorcorrect!=colorcorrect || old_stretchmode!=stretchmode
++			|| old_fs_rate!=fs_rate || old_fs_linepal!=fs_linepal_off
++			|| old_sgbpal!=sgb_palette_number)
++				show=PREVIEW_FRAMES;
+@@ -538,0 +438 @@ void subui(int menunr)
++	setdarkness(16);
+@@ -695,4 +595 @@ char *const hacknames[]={"jr nz","jr z", "jr nc", "jr c"};
 -//The text columns of the names of the 4 tiles from tile first on: each centred under its
 -//picture (60 pixels apart, 7.5 characters), then moved apart so that a space stays between two
 -//and the last ends in column 28 (drawtext shows 29).
 -static void tile_cols(int first, int *col)
--{
++void drawui1()
+@@ -700,31 +596,0 @@ static void tile_cols(int first, int *col)
 -	int k, len[4], end;
 -	for (k = 0; k < 4; k++)
 -	{
@@ -283,17 +322,16 @@ index 2c783ce..631b9cb 100644
 -}
 -
 -void drawui1()	//the icon menu's text: the header, the names of the page's tiles, the page
-+void drawui1()
-@@ -730 +583,0 @@ void drawui1()	//the icon menu's text: the header, the names of the page's tiles
+-{
 -	int i, page;
-@@ -732,2 +585 @@ void drawui1()	//the icon menu's text: the header, the names of the page's tiles
+@@ -732,2 +598 @@ void drawui1()	//the icon menu's text: the header, the names of the page's tiles
 -	if (main_ui_selection == -1)
 -	{
 +	if (main_ui_selection < 0)
-@@ -735,2 +586,0 @@ void drawui1()	//the icon menu's text: the header, the names of the page's tiles
+@@ -735,2 +599,0 @@ void drawui1()	//the icon menu's text: the header, the names of the page's tiles
 -	}
 -	page = main_ui_selection / TILES_PAGE;
-@@ -740,23 +589,0 @@ void drawui1()	//the icon menu's text: the header, the names of the page's tiles
+@@ -740,23 +602,0 @@ void drawui1()	//the icon menu's text: the header, the names of the page's tiles
 -	drawtext(0, str, -1);
 -	for (i = 0; i < TILES_PAGE; i += 4)		//a row of names as one line of text (it reaches
 -	{						//the screen also while the page scrolls in)
@@ -317,7 +355,7 @@ index 2c783ce..631b9cb 100644
 -		}
 -	}
 -	if (grid_n > TILES_PAGE)
-@@ -764,5 +591,7 @@ void drawui1()	//the icon menu's text: the header, the names of the page's tiles
+@@ -764,5 +604,7 @@ void drawui1()	//the icon menu's text: the header, the names of the page's tiles
 -		drawtile(19, 13, '<', 0);
 -		drawtile(19, 14, '1' + page, 1);
 -		drawtile(19, 15, '/', 0);
@@ -330,7 +368,7 @@ index 2c783ce..631b9cb 100644
 +			line[i] = ' ';
 +		strcpy(line + pad, str);
 +		drawtext(19, line, -1);
-@@ -769,0 +599,21 @@ void drawui1()	//the icon menu's text: the header, the names of the page's tiles
+@@ -769,0 +612,21 @@ void drawui1()	//the icon menu's text: the header, the names of the page's tiles
 +	const char *names[] = {
 +		L->save, L->load, L->display, L->palette, L->buttons, L->other,
 +		L->speed, L->langname, L->sram, L->sleep, L->restart, L->exit,
@@ -352,7 +390,7 @@ index 2c783ce..631b9cb 100644
 +		}
 +		drawtext(i + 3, name, i == main_ui_selection);
 +	}
-@@ -803,2 +653,6 @@ void drawui3()
+@@ -803,2 +666,6 @@ void drawui3()
 -		char name[24];
 -		print_2(L->palette,palette_name(palettebank,name));
 +		char name[24], line[40];
@@ -361,7 +399,9 @@ index 2c783ce..631b9cb 100644
 +		strcat(line, "->");
 +		drawtext(35+row+2, line, selected==row);
 +		row++;
-@@ -1395,0 +1250,21 @@ void colorset()
+@@ -1313,0 +1181 @@ static void edit_custom_palette(int n, int from)
++					display_sub_changed = 1;
+@@ -1395,0 +1264,21 @@ void colorset()
 +// Set the display only on release: a shoulder that ever overlapped another
 +// key belongs to a chord, even if the other key was released first.
 +void shoulder_hotkey(unsigned held, unsigned previous)

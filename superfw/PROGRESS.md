@@ -6,6 +6,11 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-01 — Built-in Satoru patch application
+
+- Firmware builds now apply the Satoru patch in an isolated scratch Git tree. The previous nested build could silently skip the patch and cache the stock core. Incorporated the display startup and Palette back-out fixes from pogo.gba `bee3304`.
+- DSSMM's controls test passed on the patched `superchis` core built inside the worktree with `dmg-acid2.gb` and `cgb-acid2.gbc`; physical Chis retest is pending.
+
 ## Latest checkpoint
 
 8.4.2 Build 928, normal release (`v8.4.2-superfw`, source `4093e38`) is published in place with the clock-corner and accent-persistence fixes. Full local and hosted checks passed; downloaded assets match. Only earlier Build 822 has owner Chis observations; Build 928, SD and Lite remain physically untested.
