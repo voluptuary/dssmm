@@ -37,7 +37,6 @@ static void open_menu_clock(void){++clock_opens;}
 static void browser_invalidate_artwork(void){++invalidations;}
 static void launcher_invalidate(void){}
 static void keypress_menu_recent(unsigned keys){assert(keys==KEY_BUTTA);++recent_actions;}
-static void launcher_help_move(unsigned keys){(void)keys;}
 '''+s[a:b]+'\nstatic void press(unsigned newkeys) {\n'
 a=s.index('enum {\n  SettTitle1');b=s.index('\n};',a)+3
 nav=s[s.index('static void launcher_move('):s.index('\n}',s.index('static void launcher_move('))+2]
@@ -74,7 +73,7 @@ int main(void) {
  assert(settings_motion.from_y==31 && settings_motion.to_y==52);
  for(unsigned i=0;i<9;++i)press(KEY_BUTTDOWN);
  assert(launcher_category==4);press(KEY_BUTTA);
- assert(launcher_page==3);
+ assert(!launcher_page && smenu.menu_tab==MENUTAB_INFO);
  press(KEY_BUTTB);assert(launcher_page==2);
  for(unsigned i=0;i<9;++i)press(KEY_BUTTUP);
  assert(!launcher_category);press(KEY_BUTTA);
