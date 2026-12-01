@@ -2070,20 +2070,26 @@ static void render_gba_help(volatile uint8_t *frame, const char *text) {
     draw_central_text_ovf(text,frame,SCREEN_WIDTH/2,y,SCREEN_WIDTH-20);
 }
 
+static void render_gba_tab_hints(volatile uint8_t *frame) {
+  /* Crisp 24px triangles: left points left, right points right. */
+  for(int dy=-8;dy<=8;++dy) {
+    int row=dy<0?-dy:dy;
+    int y=28+dy;
+    int left=28-(8-row)*24/8,right=212+(8-row)*24/8;
+    if(left<28)dma_memset16(frame+y*240+left,dup8(BG_COLOR),((28-left)&~1)/2);
+    if(right>212)dma_memset16(frame+y*240+212,dup8(BG_COLOR),((right-212)&~1)/2);
+    if(left<28)*((volatile uint16_t*)&frame[y*240+(left&~1)])=dup8(FT_COLOR);
+    *((volatile uint16_t*)&frame[y*240+(28&~1)])=dup8(FT_COLOR);
+    if(right>212)*((volatile uint16_t*)&frame[y*240+(right&~1)])=dup8(FT_COLOR);
+    *((volatile uint16_t*)&frame[y*240+(212&~1)])=dup8(FT_COLOR);
+  }
+  draw_central_text_color("L",frame,16,24,FT_COLOR);
+  draw_central_text_color("R",frame,224,24,FT_COLOR);
+}
+
 void render_gba_load_popup(volatile uint8_t *frame) {
   if(menu_theme<THEME_DSSMM_LIGHT)draw_box_outline(frame, 2, 240-2, 18, 158, FG_COLOR);
-  /* Wide, fixed triangles give L/R room in both native and DSSMM palettes. */
-  for(int dy=-8;dy<=8;++dy) {
-    int y=26+dy,row=dy<0?-dy:dy;
-    int left=28-row*3;
-    if(left<28)
-      dma_memset16(frame+y*240+left,dup8(FT_COLOR),((28-left)&~1)/2);
-    int right=212+row*3;
-    if(right>212)
-      dma_memset16(frame+y*240+212,dup8(FT_COLOR),((right-212)&~1)/2);
-  }
-  draw_central_text_color("L",frame,16,23,BG_COLOR);
-  draw_central_text_color("R",frame,224,23,BG_COLOR);
+  render_gba_tab_hints(frame);
 
   const t_load_gba_info *info = &spop.p.load.i;
   const t_patch *p = get_game_patch(info);
@@ -2820,42 +2826,6 @@ static void progress_text(const char *text,volatile uint8_t *frame,unsigned y,ui
   unsigned width=MIN(200,font_width(text));
   draw_text_ovf_color(text,frame,120-width/2,y,200,color);
 }
-static void render_loading_ring(volatile uint8_t *frame,unsigned cx,unsigned cy,unsigned radius,unsigned inner,unsigned done) {
-  static const int16_t vx[6]={0,887,887,0,-887,-887};
-  static const int16_t vy[6]={-1024,-512,512,1024,512,-512};
-  for(int row=-((int)radius);row<=((int)radius);++row) {
-    int y=cy+row;
-    if(y<16 || y>=144)continue;
-    for(int col=-((int)radius);col<((int)radius);col+=2) {
-      int x=cx+col;
-      if(x<0 || x+1>=240)continue;
-      int dx0=2*col+1,dy=2*row+1;
-      int dx1=2*(col+1)+1;
-      uint8_t color0=0,color1=0;
-      for(int pair=0;pair<2;++pair) {
-        int dx=pair?dx1:dx0;
-        int radius_sq=dx*dx+dy*dy;
-        int ax=dx<0?-dx:dx,ay=dy<0?-dy:dy;
-        unsigned sector=0;
-        if(radius_sq>=(int)inner*inner && radius_sq<=((int)radius*((int)radius))) {
-          if(ax*1024<=ay*591)
-            sector=dy<0?0:3;
-          else
-            sector=dx>0?(dy<0?1:2):(dy<0?5:4);
-          int dot=dx*vx[sector]+dy*vy[sector];
-          int cross=dx*vy[sector]-dy*vx[sector];
-          if(cross<0)cross=-cross;
-          if(cross*1024<=dot*478) {
-            uint8_t color=((sector+(done%6))%6==0)?HI_COLOR:FT_COLOR;
-            if(pair)color1=color;else color0=color;
-          }
-        }
-      }
-      if(color0 && color0==color1)
-        *((uint16_t*)&frame[y*240+x])=dup8(color0);
-    }
-  }
-}
 static void render_progress_panel(volatile uint8_t *frame,unsigned done,unsigned total,enum progress_action action) {
   static const char * const labels[]={
     "Loading game from SD","Loading emulator from SD","Preparing emulator",
@@ -2878,14 +2848,13 @@ static void render_progress_panel(volatile uint8_t *frame,unsigned done,unsigned
   draw_text_ovf_color(time,frame,234-font_width(time),1,72,TOP_TEXT);
   uint8_t text=menu_theme>=THEME_DSSMM_LIGHT?FT_COLOR:0;
   progress_text(labels[MIN((unsigned)action,(unsigned)ProgressNor)],frame,42,text);
-  render_loading_ring(frame,120,68,16,10,done);
-  draw_box_outline(frame,18,222,96,116,text);
+  draw_box_outline(frame,18,222,76,96,text);
   unsigned width=total?(uint64_t)MIN(done,total)*200/total:0;
-  for(unsigned y=98;y<114;++y)dma_memset16(frame+y*240+20,dup8(HI_COLOR),(width&~1u)/2);
+  for(unsigned y=78;y<94;++y)dma_memset16(frame+y*240+20,dup8(HI_COLOR),(width&~1u)/2);
   char percent[12];npf_snprintf(percent,sizeof(percent),"%u%%",total?(unsigned)((uint64_t)MIN(done,total)*100/total):0);
-  progress_text(percent,frame,122,text);
+  progress_text(percent,frame,106,text);
   progress_text(action==ProgressNor?"Do not power off":
-      action==ProgressRamTest || action==ProgressSdTest?"Start: Cancel":"Please wait",frame,142,text);
+      action==ProgressRamTest || action==ProgressSdTest?"Start: Cancel":"Please wait",frame,132,text);
 }
 
 static void render_dssmm_settings_background(volatile uint8_t *frame,const char *title) {
@@ -3890,6 +3859,11 @@ static void keypress_popup_filemgr(unsigned newkeys) {
   }
 }
 
+static void show_game_selection_feedback(void) {
+  progress_action=ProgressGame;
+  loadrom_progress(0,1);
+}
+
 static void keypress_menu_recent(unsigned newkeys) {
   if (smenu.recent.maxentries) {
     if (newkeys & KEY_BUTTUP)
@@ -3905,6 +3879,7 @@ static void keypress_menu_recent(unsigned newkeys) {
       smenu.recent.seloff   = MIN(smenu.recent.maxentries - 1, smenu.recent.seloff   + RECENT_ROWS);
     }
     if (newkeys & KEY_BUTTA) {
+      show_game_selection_feedback();
       t_rentry *e = &sdr_state->rentries[smenu.recent.selector];
       #ifdef SUPPORT_NORGAMES
       if (e->flags & FLAG_RECENT_NOR) {
@@ -3985,6 +3960,7 @@ static void keypress_menu_browse(unsigned newkeys) {
         smenu.browser.selector = 0;
         browser_reload();
       } else {
+        show_game_selection_feedback();
         char path[MAX_FN_LEN];
         strcpy(path, smenu.browser.cpath);
         strcat(path, e->fname);

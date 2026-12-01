@@ -165,8 +165,7 @@ static void render(volatile uint8_t *frame, int vertical, int selected, int offs
   if (PREVIEW_SCREEN >= 4 && PREVIEW_SCREEN <= 6) {
     if(menu_theme>=THEME_DSSMM_LIGHT)draw_lined_panel(frame);
     else draw_box_outline(frame,2,238,18,158,FG_COLOR);
-    draw_text_ovf("⯇",frame,10,23,8);
-    draw_text_ovf("⯈",frame,222,23,8);
+    render_gba_tab_hints(frame);
   }
   if (PREVIEW_SCREEN == 5) {
     const t_load_gba_info info={0,true,true,true};
