@@ -2491,7 +2491,7 @@ void render_ui_settings(volatile uint8_t *frame) {
 }
 
 void render_info(volatile uint8_t *frame) {
-  if(menu_theme>=THEME_DSSMM_LIGHT)draw_lined_panel(frame);
+  if(menu_theme>=THEME_DSSMM_LIGHT)render_dssmm_settings_background(frame,"Info");
   uint32_t vmaj = VERSION_WORD >> 16;
   uint32_t vmin = VERSION_WORD & 0xFFFF;
   char tmp[64], tmp2[32];
