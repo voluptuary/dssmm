@@ -328,7 +328,9 @@ static struct { t_start_rect from,to; unsigned start; bool active; } launcher_mo
 static struct { int16_t from_y,to_y; unsigned start; bool active; } settings_motion;
 static struct { int16_t from_y,to_y; unsigned start; bool active; } interface_motion;
 static bool restart_required;
+static bool recent_dirty;
 static void launcher_invalidate(void) {launcher_valid[0]=launcher_valid[1]=false;}
+unsigned insert_recent_fn(t_rentry *rentries, unsigned rcount, const char *fn, unsigned flags);
 
 // Same but for popups.
 static struct {
@@ -879,8 +881,10 @@ static void browser_open_gba(const char *fn, uint32_t fs, bool prompt_patchgen) 
                          !spop.p.load.i.patches_datab_found && !spop.p.load.i.patches_cache_found);
       bool no_engine  = (ld_sett.patch_policy == PatchEngine && !spop.p.load.i.patches_cache_found);
       bool issfw = is_superfw(rmh);
-      if(prompt_patchgen && !issfw && !insert_recent_flush(spop.p.load.i.romfn,FLAG_RECENT_SD)) {
-        spop.alert_msg="Could not update recent games.";return;
+      if(prompt_patchgen && !issfw) {
+        smenu.recent.maxentries = insert_recent_fn(sdr_state->rentries, smenu.recent.maxentries, spop.p.load.i.romfn, FLAG_RECENT_SD);
+        launcher_invalidate();
+        recent_dirty = true;
       }
 
       if (prompt_patchgen && !issfw && (no_patches || no_engine)) {
@@ -940,9 +944,9 @@ static void browser_open_nor(const t_flash_game_entry * e) {
             game_uses_dsaving, game_no_save);
   prepare_gba_settings(&spop.p.norld.l, game_uses_dsaving, lh_sett.rtcts, game_no_save);
 
-  if(!insert_recent_flush(e->game_name,FLAG_RECENT_NOR)) {
-    spop.alert_msg="Could not update recent games.";return;
-  }
+  smenu.recent.maxentries = insert_recent_fn(sdr_state->rentries, smenu.recent.maxentries, e->game_name, FLAG_RECENT_NOR);
+  launcher_invalidate();
+  recent_dirty = true;
   // Save entry pointer
   spop.p.norld.e = e;
 
@@ -2060,8 +2064,10 @@ static void render_gba_help(volatile uint8_t *frame, const char *text) {
 
 void render_gba_load_popup(volatile uint8_t *frame) {
   if(menu_theme<THEME_DSSMM_LIGHT)draw_box_outline(frame, 2, 240-2, 18, 158, FG_COLOR);
-  draw_text_ovf("⯇", frame, 10, 23, 64);
-  draw_rightj_text("⯈", frame, SCREEN_WIDTH - 10, 23);
+  draw_text_ovf_color("⯇", frame, 8, 23, 64, FT_COLOR);
+  draw_text_ovf_color("L", frame, 10, 23, 8, BG_COLOR);
+  draw_rightj_text("⯈", frame, SCREEN_WIDTH - 8, 23);
+  draw_text_ovf_color("R", frame, SCREEN_WIDTH - 11, 23, 8, BG_COLOR);
 
   const t_load_gba_info *info = &spop.p.load.i;
   const t_patch *p = get_game_patch(info);
@@ -2990,6 +2996,10 @@ void menu_flip() {
   dma_memset16(&MEM_OAM[objnum*4], 0, 256 - objnum*2);  // Clear unused objects
   REG_DISPCNT = (REG_DISPCNT & ~0x10) | (framen << 4);
   framen ^= 1;
+  if (recent_dirty) {
+    recent_flush(sdr_state->rentries, smenu.recent.maxentries);
+    recent_dirty = false;
+  }
   /* Show the snapshot notice before a synchronous read or large-file fallback. */
   if(!settings_save_poll())spop.alert_msg=msgs[lang_id][MSG_ERR_SETSAVE];
 }
