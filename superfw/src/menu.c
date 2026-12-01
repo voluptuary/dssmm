@@ -513,14 +513,11 @@ enum progress_action {
   ProgressPatches,ProgressBackup,ProgressRamTest,ProgressSdTest,ProgressNor
 };
 static enum progress_action progress_action;
-static unsigned progress_ring_phase;
 static void render_progress_panel(volatile uint8_t *frame,unsigned done,unsigned total,enum progress_action action);
 
 /* Callbacks retain a stable ABI for real loaders and native visual/ARM probes. */
 __attribute__((noipa))
 static void loadrom_progress(unsigned done,unsigned total) {
-  if(done==0 && total<=1)progress_ring_phase=0;
-  else progress_ring_phase=(progress_ring_phase+1)%6;
   render_progress_panel(&MEM_VRAM_U8[0xa000*framen],done,total,progress_action);
   dma_memset16(MEM_OAM,0,256);
   REG_DISPCNT=(REG_DISPCNT&~0x10)|(framen<<4);framen^=1;
@@ -2823,7 +2820,7 @@ static void progress_text(const char *text,volatile uint8_t *frame,unsigned y,ui
   unsigned width=MIN(200,font_width(text));
   draw_text_ovf_color(text,frame,120-width/2,y,200,color);
 }
-static void render_loading_ring(volatile uint8_t *frame,unsigned cx,unsigned cy,unsigned radius,unsigned inner) {
+static void render_loading_ring(volatile uint8_t *frame,unsigned cx,unsigned cy,unsigned radius,unsigned inner,unsigned done) {
   static const int16_t vx[6]={0,887,887,0,-887,-887};
   static const int16_t vy[6]={-1024,-512,512,1024,512,-512};
   for(int row=-((int)radius);row<=((int)radius);++row) {
@@ -2849,7 +2846,7 @@ static void render_loading_ring(volatile uint8_t *frame,unsigned cx,unsigned cy,
           int cross=dx*vy[sector]-dy*vx[sector];
           if(cross<0)cross=-cross;
           if(cross*1024<=dot*478) {
-            uint8_t color=((sector+progress_ring_phase)%6==0)?HI_COLOR:FT_COLOR;
+            uint8_t color=((sector+(done%6))%6==0)?HI_COLOR:FT_COLOR;
             if(pair)color1=color;else color0=color;
           }
         }
@@ -2881,7 +2878,7 @@ static void render_progress_panel(volatile uint8_t *frame,unsigned done,unsigned
   draw_text_ovf_color(time,frame,234-font_width(time),1,72,TOP_TEXT);
   uint8_t text=menu_theme>=THEME_DSSMM_LIGHT?FT_COLOR:0;
   progress_text(labels[MIN((unsigned)action,(unsigned)ProgressNor)],frame,42,text);
-  render_loading_ring(frame,120,68,16,10);
+  render_loading_ring(frame,120,68,16,10,done);
   draw_box_outline(frame,18,222,96,116,text);
   unsigned width=total?(uint64_t)MIN(done,total)*200/total:0;
   for(unsigned y=98;y<114;++y)dma_memset16(frame+y*240+20,dup8(HI_COLOR),(width&~1u)/2);
