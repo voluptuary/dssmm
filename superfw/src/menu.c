@@ -1899,7 +1899,7 @@ void render_fw_flash_popup(volatile uint8_t *frame) {
   if(menu_theme>=THEME_DSSMM_LIGHT)render_dssmm_settings_background(frame,"Firmware Update");
   else draw_box_full(frame, 2, 240-2, 18, 158, FT_COLOR, BG_COLOR);
 
-  draw_central_text(msgs[lang_id][MSG_FWUPD_MENU], frame, 120, 30);
+  if(menu_theme<THEME_DSSMM_LIGHT)draw_central_text(msgs[lang_id][MSG_FWUPD_MENU], frame, 120, 30);
 
   draw_box_outline(frame, 16, 224, 64, 92, FG_COLOR);
   if (spop.p.update.issfw) {
@@ -2204,7 +2204,7 @@ void render_popupq(volatile uint8_t *frame, unsigned fcnt) {
 
 void render_rtcpop(volatile uint8_t *frame) {
   if(spop.rtcpop.menu_clock) {
-    draw_central_text("Set time",frame,120,30);
+    if(menu_theme<THEME_DSSMM_LIGHT)draw_central_text("Set time",frame,120,30);
     char time[8];npf_snprintf(time,sizeof(time),"%02u:%02u",(unsigned)(uint8_t)spop.rtcpop.val.hour%24,(unsigned)(uint8_t)spop.rtcpop.val.min%60);
     draw_central_text(time,frame,120,70);
     char hours[3]={time[0],time[1],0},minutes[3]={time[3],time[4],0};
