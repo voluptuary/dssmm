@@ -6,6 +6,11 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-01 — Built-in Satoru patch application
+
+- Firmware builds now apply the Satoru patch in an isolated scratch Git tree. The previous nested build could silently skip the patch and cache the stock core. Incorporated the display startup and Palette back-out fixes from pogo.gba `bee3304`.
+- DSSMM's controls test passed on the patched `ezo` core with `dmg-acid2.gb` and `cgb-acid2.gbc`; physical OMEGA retest is pending.
+
 ## Latest checkpoint
 
 8.4.2, normal release (`v8.4.2-omega`, source `0667532b`) is published. Full local and hosted checks passed; downloaded assets match. Original OMEGA remains physically untested.

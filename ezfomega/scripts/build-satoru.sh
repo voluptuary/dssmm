@@ -44,6 +44,8 @@ trap 'rm -rf -- "$work"' EXIT
 cp -a -- "$vendor/." "$work/"
 (
     cd -- "$work"
+    # Anchor patch paths here; otherwise git uses the enclosing DSSMM worktree.
+    git init -q
     git apply --ignore-space-change --unidiff-zero "$patch"
 )
 
