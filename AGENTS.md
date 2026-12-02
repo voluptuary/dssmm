@@ -243,7 +243,7 @@ Current published state (verify on GitHub before relying on it):
 | DE Rev. A/B | 8.4.3 | `v8.4.3` / `dcc53bc` | Stable, latest |
 | Original OMEGA | 8.4.3 | `v8.4.3-omega` / `dcc53bc` | Normal release, hardware-untested |
 | BLUE | 8.4.3 | `v8.4.3-blue` / `dcc53bc` | Normal release, hardware-untested |
-| SuperFW | 8.4.3 Build 1058 | `v8.4.3-superfw` tag / `dcc53bc`; firmware source `71743ab` | Normal release; software-qualified only |
+| SuperFW | 8.4.3 Build 1070 | `v8.4.3-superfw` tag / `dcc53bc`; firmware source `35ef5ef` | Normal release; Emerald 128 KiB save corruption still reported, board/save mode unknown |
 
 The 8.4.3 firmware downloads were corrected in place from `9a13ea1`; the tags retain `dcc53bc`. See `PROGRESS.md` for the verification record.
 
