@@ -2,6 +2,11 @@
  * DSSMM modification to SuperFW (GPL-3.0-or-later), 2026-12-02:
  * Adds the themed pending-save screen, ROM-option arrows and recent carousels.
  *
+ * Original project: SuperFW by David Guillen Fandos, GPL-3.0-or-later.
+ * DSSMM modification: flush pending saves before the SRAM diagnostic overwrites
+ * cartridge SRAM (2026-12-02).
+ */
+/*
  * Copyright (C) 2024 David Guillen Fandos <david@davidgf.net>
  *
  * This program is free software: you can redistribute it and/or
@@ -649,6 +654,13 @@ void patch_gen_callback(bool confirm);
 
 void sram_battery_test_callback(bool confirm) {
   if (confirm) {
+    unsigned error = flush_pending_saves_before_reuse();
+    if (error) {
+      spop.alert_msg = msgs[lang_id][error == ERR_SAVE_FLUSH_WRITEFAIL ?
+        MSG_ERR_SAVEWR : MSG_ERR_SAVERD];
+      return;
+    }
+
     // Fill SRAM with some pseudorandom data to test later.
     sram_pseudo_fill();
     // Program a check on the next reboot!

@@ -16,6 +16,12 @@
  * <http://www.gnu.org/licenses/>.
  */
 
+/*
+ * Original project: SuperFW by David Guillen Fandos, GPL-3.0-or-later.
+ * DSSMM modification: share the deferred flash-cache layout with firmware
+ * save recovery (2026-12-02).
+ */
+
 // Direct save payload info structure (lives in SRAM)
 // This is used to load and patch the menu with the required values.
 // This header is used both by gcc and as!
@@ -33,6 +39,10 @@
 #define DIRSAV_CFG_ISSDHC_OFF          22
 #define DIRSAV_CFG_MUTEX_OFF           23
 
+#define DIRSAV_FLASH_CACHE_MAGIC      0xCAC4ED67
+#define DIRSAV_FLASH_CACHE_DATA_OFF   0x0F000
+#define DIRSAV_FLASH_CACHE_META_OFF   0x0FF00
+
 #ifndef __ASSEMBLER__
 
 #include <stddef.h>
@@ -49,12 +59,20 @@ typedef struct {
   uint8_t  sd_mutex;                   // Mutex value (set to one when DS is using the SD card)
 } t_dirsave_config;
 
+typedef struct {
+  uint32_t magic;
+  uint32_t last_addr;
+  uint32_t dirty;
+  uint32_t checksum;
+} t_dirsave_flash_cache;
+
 // Built-in assets
 extern const uint8_t directsave_payload[];
 extern const uint32_t directsave_payload_size;
 
 _Static_assert (sizeof(t_dirsave_config) == DIRSAV_CFG_SIZE, "t_dirsave_config size mismatch");
 _Static_assert (DIRSAV_CFG_SIZE % 4 == 0, "t_dirsave_config size is not word aligned");
+_Static_assert (sizeof(t_dirsave_flash_cache) == 16, "t_dirsave_flash_cache size mismatch");
 
 _Static_assert (offsetof(t_dirsave_config, magic) == DIRSAV_CFG_MAGIC_OFF, "magic offset mismatch");
 _Static_assert (offsetof(t_dirsave_config, checksum) == DIRSAV_CFG_CHKS_OFF, "checksum offset mismatch");

@@ -2,6 +2,11 @@
  * DSSMM modification to SuperFW (GPL-3.0-or-later), 2026-12-02:
  * Initializes the themed pending-save display before flushing GBA saves.
  *
+ * Original project: SuperFW by David Guillen Fandos, GPL-3.0-or-later.
+ * DSSMM modification: recover deferred DirectSave cache before SRAM tests or
+ * loading another title (2026-12-02).
+ */
+/*
  * Copyright (C) 2024 David Guillen Fandos <david@davidgf.net>
  *
  * This program is free software: you can redistribute it and/or
@@ -109,7 +114,7 @@ void init_sdcard_and_mount() {
   }
 }
 
-void check_pending_saves() {
+bool check_pending_saves() {
   // Check if there's a pending save in the SRAM, and dump it.
   // TODO: add some key combo to skip this?
   if (FR_OK == f_stat(PENDING_SAVE_FILEPATH, NULL)) {
@@ -120,22 +125,24 @@ void check_pending_saves() {
       display_info_msg("Writing previous savegame ...");
     }
 
-    unsigned ecode = flush_pending_sram();
-    if (ecode == ERR_SAVE_FLUSH_WRITEFAIL) {
-      // Display error messages briefly if any
-      if (isgba) {
-        menu_render_pending_save(NULL, false, "Failed to write savegame to SD!");
-        menu_flip();
-      } else {
-        display_info_clear();
-        display_info_msg("Failed to write savegame to SD!");
-      }
-      wait_ms(4000);
-    }
-
-    // Delete the sentinel file unconditionally.
-    f_unlink(PENDING_SAVE_FILEPATH);
   }
+
+  unsigned ecode = flush_pending_saves_before_reuse();
+  if (ecode) {
+    const char *message = ecode == ERR_SAVE_FLUSH_WRITEFAIL ?
+      msgs[lang_id][MSG_ERR_SAVEWR] : msgs[lang_id][MSG_ERR_SAVERD];
+    if (isgba) {
+      menu_render_pending_save(NULL, false, message);
+      menu_flip();
+    } else {
+      display_info_clear();
+      display_info_msg(message);
+    }
+    wait_ms(4000);
+    return false;
+  }
+
+  return true;
 }
 
 volatile unsigned frame_count = 0;
@@ -185,7 +192,8 @@ static int main_gba() {
   set_irq_enable(true);
 
   // Check if we need to save SRAM before doing anything else.
-  check_pending_saves();
+  if (!check_pending_saves())
+    fatal_init_error("Could not preserve pending save.");
 
   // Check if there's a pending SRAM test and perform it.
   int sram_tres = check_peding_sram_test();
@@ -227,7 +235,8 @@ static int main_nds() {
   init_sdcard_and_mount();
 
   // Check if we need to save SRAM before doing anything else.
-  check_pending_saves();
+  if (!check_pending_saves())
+    fatal_init_error("Could not preserve pending save.");
 
   // Proceed to load BOOT.NDS from disk, if exists
   unsigned errc = load_nds("/BOOT.NDS", (void*)dldi_payload);
