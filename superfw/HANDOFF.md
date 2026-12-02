@@ -25,8 +25,12 @@ first; this file replaces the pre-compaction chronological handoff.
   Pending-save Title/Box art is scaled to a 60px-high viewport. Production
   mGBA captures and pixel checks pass in both themes, including D-pad selection
   and first-row bounds. The EZ startup splash is deferred: its ~31KB compressed
-  asset exceeds Build 1033 SD's 1,024-byte headroom. Full all-board verification
-  and a new hardware-test package are pending; no hardware result is implied.
+  asset exceeds Build 1043 SD's 512-byte headroom. No hardware result is implied.
+- Current local candidate: clean Build 1043 from `821daea9458e28012292c1764934dfea47c174d8`.
+  The all-board verifier passed in 1,259s; candidate images, hashes, manifests,
+  integrity report and log are under `hardware-test/superfw/build1043/`.
+  SD/Lite/Chis images are 523,776 / 505,344 / 1,880,576 bytes. Build 1033 and
+  its evidence remain unchanged.
 - Six production mGBA screenshots (ROM information, Patching, Loading in Light
   and Dark) verify arrow colors, glyphs and bounds; see
   `build/mgba/load-popup-theme-{6,7}-screen-{4,5,6}.png`. Six more verify
@@ -34,8 +38,10 @@ first; this file replaces the pre-compaction chronological handoff.
   `build/native-settings/visual-pending-save-theme{6,7}-{list,title,box}.png`.
 - Release: **8.4.3 Build 989, normal release** (`v8.4.3-superfw`, source `dcc53bc`); (8.4.2 Build 928 `v8.4.2-superfw` source `4093e38` historical.) the owner-authorized in-place asset replacement passed local and hosted software gates.
 - All downloaded release assets matched staged bytes; publication evidence: `docs/releases/v8.4.2-superfw-publication.json`, build evidence: `docs/build-928-validation.json`.
-- Hardware: Only earlier Build 822 has owner Chis observations. Builds 1029 and
-  1033 await physical testing; no result is inferred from screenshots or CI.
+- Hardware: Only earlier Build 822 has owner Chis observations. The owner
+  reported testing Build 1033, but did not identify the board, so no
+  board-specific qualification is recorded. Build 1043 awaits owner testing;
+  no result is inferred from screenshots or CI.
 
 - Base: upstream SuperFW 0.23; DS Style 19px top bar with Steel color and Default/Dark order. Start clock corners reach the 19px bar bottom, all seven accents persist, and the empty-Recent slot now uses the `GBA` missing-art placeholder. Native SD folder and multi-system artwork scenes are software fixtures only.
 - Development checkpoint: Start selection now expands/contracts between the
@@ -58,11 +64,9 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Next actions
 
-1. Complete all-board verification and stage a new software-only candidate;
-   preserve Build 1033 unchanged and record the exact source/build evidence.
-2. Obtain owner hardware results for the new candidate by board; do not infer
+1. Obtain owner hardware results for Build 1043 by board; do not infer
    physical SD/NOR behavior or performance from mGBA.
-3. Keep parity work within the existing RAM/flash budgets. Atari plugin
+2. Keep parity work within the existing RAM/flash budgets. Atari plugin
    development remains in `voluptuary/pogo.gba`, not this repository.
 
 ## Build and verify

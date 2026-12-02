@@ -6,6 +6,19 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-02 — Build 1043 Recent views and save artwork
+
+- Recent now follows List/Horizontal/Vertical settings; the list starts below
+  the 19px bar. Pending-save Title/Box art scales into a 60px viewport. The
+  ~31KB compressed EZ splash is deferred because SD has only 512 bytes free.
+- Both themes passed production mGBA screenshots and pixel checks for Recent
+  carousel modes, D-pad selection, first-row bounds and pending-save artwork.
+  The clean all-board verifier passed (1,259s); build-set identity/integrity
+  passed. See `build/verify-superfw.log`.
+- Build 1043 is source `821daea9458e28012292c1764934dfea47c174d8`; images and
+  evidence are under `hardware-test/superfw/build1043/`. Software-only; owner
+  hardware testing is pending.
+
 ## 2026-12-02 — Build 1033 pending-save theme and ROM arrows
 
 - The GBA pending-save display now follows the saved theme and List/Title/Box
