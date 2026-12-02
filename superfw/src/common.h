@@ -1,4 +1,7 @@
 /*
+ * DSSMM modification to SuperFW (GPL-3.0-or-later), 2026-12-02:
+ * Declares the themed pending-save renderer.
+ *
  * Copyright (C) 2024 David Guillen Fandos <david@davidgf.net>
  *
  * This program is free software: you can redistribute it and/or
@@ -214,6 +217,7 @@ typedef struct {
 // Menu system
 void menu_init(int);    // Initializes meny system (ie. loading resources)
 void menu_render(unsigned fcnt);     // Renders the menu to the backframe
+void menu_render_pending_save(const char *rom_path, bool is_nor, const char *error_message);
 void menu_keypress(unsigned newkeys);   // Notifies key press
 void menu_flip();       // Swaps front and back buffer to show the last rendered frame.
 uint16_t get_keypress();

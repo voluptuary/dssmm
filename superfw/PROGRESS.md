@@ -6,6 +6,22 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-02 — Build 1033 pending-save theme and ROM arrows
+
+- The GBA pending-save display now follows the saved theme and List/Title/Box
+  artwork preference, shows the recent game, and preserves save flush before
+  the SRAM test; the NDS text path is unchanged. ROM-option arrows are wider,
+  fully enclose inverse L/R glyphs, and stay inside the panel. Immediate A-key
+  progress feedback remains; no segmented loading circle.
+- Production mGBA popup captures passed in both themes for all three tabs.
+  Pending-save captures passed for both themes and all three artwork modes.
+  `test-load-feedback.sh` passed.
+- `python3 scripts/agent-flow.py verify superfw` passed on all three boards
+  (1,161 s; `build/verify-superfw.log`). Clean Build 1033 is from
+  `33d4f3cd42ba96fb22fbed67def1a92b062aef07`; images, hashes and identity
+  evidence are in `hardware-test/superfw/build1033/`. Software-only; hardware
+  testing is pending.
+
 ## 2026-12-01 — Settings selection motion and page markers
 
 - Games/Hardware settings and System/Tools now animate the DS-style selection bar over 8 frames, matching Settings home and Interface. DS-style settings page markers moved 2 px right to avoid clipping. Long settings labels scroll instead of truncating (kept from earlier checkpoint).
@@ -433,3 +449,37 @@ menu. Lite fits at 506,880 bytes with size optimization and level 9 resource
 compression. Chis keeps its original NOR entry points and places the media
 directory after them. The all-board Build 955 sizes, loader checks, Acid2
 results and save fixtures are recorded in `docs/plugins/SATORU.md`.
+
+## 2026-12-02 — Carousel responsiveness optimization
+
+Commit `1e312e36ad1e2d17cd58ebdfaa02672444369462` adds an opaque-image fast
+path to cropped artwork scaling and selects the measured background DMA
+threshold of 32 halfwords. The horizontal Title mGBA fixture improved from
+564,321 to 533,758 synthetic render cycles/frame (30,563 cycles, 5.4%);
+horizontal Box measured 466,537, vertical Title 414,360, and vertical Box
+374,749. The transparent-blending experiment was discarded because it
+regressed the measurement.
+
+Artwork/background pixel checks, all ten background comparisons, feedback
+and navigation tests, and `make verify-superfw` passed. The full verifier
+built SD (522,240 bytes), Lite (504,320 bytes), and Chis (1,880,576 bytes)
+as Build 1027 from the clean source commit. Software-only candidate images
+and SHA-256 values are in `hardware-test/superfw/build1027/`. These synthetic
+render measurements do not measure physical input latency or qualify hardware.
+
+## 2026-12-02 — ROM option arrow refinement
+
+Commit `73019b890e60babfce6f28df4586c733c76d8764` corrects the option arrows'
+palette roles and outward orientation, positions the L/R glyphs fully inside
+compact triangles, and centers the ROM information, Patching and Loading
+titles. New `test-load-popup-visuals.sh` captures the production renderer in
+both themes for all three tabs and checks inverse colors and panel-safe bounds.
+All six captures were visually inspected and passed the pixel checks.
+
+`make verify-superfw` passed for all boards (548-line log, 1,231 seconds).
+Build-set identity/integrity passed for clean Build 1029: SD 522,240 bytes,
+Lite 504,320 bytes, Chis 1,880,576 bytes. Images and per-board manifests are
+staged in `hardware-test/superfw/build1029/`; SHA-256 sums are verified.
+Superseded local packages 1026, 1008, 1017, 1021 and 1022 were removed;
+Build 1027 was preserved unchanged. This is software evidence only; Build 1029
+awaits physical testing.

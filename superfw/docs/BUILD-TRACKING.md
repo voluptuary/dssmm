@@ -32,6 +32,16 @@ JSON report on success. This is integrity/identity validation; it does not repla
 build logs, tests, or runtime/hardware qualification. It correctly rejects the
 existing diagnostic set because Lite was built with modified source.
 
+## Build 1033 hardware-test candidate
+
+Source `33d4f3cd42ba96fb22fbed67def1a92b062aef07`, displayed Build 1033.
+The clean SD, Lite and Chis images passed `python3 scripts/agent-flow.py verify
+superfw` and candidate identity/integrity validation. Images, per-board
+manifests, SHA-256 sums and the validation report are staged under
+`hardware-test/superfw/build1033/`. Sizes are SD 523,264/524,288 bytes, Lite
+504,832/507,904 bytes, and Chis 1,880,576/2,097,152 bytes. Build 1029 and the
+retained Build 1027 package are unchanged. Physical testing is pending.
+
 ## Build 553 result and Build 561 retest
 
 Owner confirms Chis553 no longer crashes at the first entry and Box art works

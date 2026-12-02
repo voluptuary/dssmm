@@ -31,6 +31,23 @@ lower and total fixture cost about20% lower than624. These are synthetic ROM
 fixture cycles, not physical firmware FPS: code/art mapping differs, and the
 fixture lacks the firmware's selected-art hot cache and idle-frame reuse.
 
+## 2026-12-02 responsiveness pass
+
+The horizontal Title fixture measured **564,321 cycles/frame** at source
+`7b4f04e` (206,455 background; 263,026 artwork). An opaque-image scaler fast
+path and a measured background DMA crossover of 32 halfwords reduced the same
+fixture to **533,758 cycles/frame** (185,954 background; 252,964 artwork), a
+30,563-cycle / **5.4% reduction**. The identical count was observed on repeated
+threshold-32 runs. The DMA threshold sweep was 4: 561,964; 8: 554,259; 16:
+535,228; 32/64: 533,758; 128: 547,274; 256: 550,777. Threshold 32 was chosen
+over 64 because it matches the best timing while using fewer CPU-filled runs.
+Opaque/transparent output is checked by `test-artwork.sh`; the ten GBA background
+images are compared pixel-for-pixel by `test-background-mgba.sh`.
+
+These are render-path fixture measurements, not cartridge I/O or physical input
+latency. They do show less CPU time spent drawing the menu while inputs are
+polled between frames.
+
 Reproduce counters:
 
 ```sh
