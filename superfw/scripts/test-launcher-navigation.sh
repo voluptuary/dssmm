@@ -84,7 +84,7 @@ int main(void) {
  press(KEY_BUTTB);launcher_category=2;press(KEY_BUTTA);
  assert(smenu.set.selector==SettBootType);
  press(KEY_BUTTB);press(KEY_BUTTB);assert(launcher_page==1);
- press(KEY_BUTTB);assert(!launcher_page && smenu.menu_tab==MENUTAB_ROMBROWSE);
+ press(KEY_BUTTB);assert(launcher_page==1);
  launcher_settings_group=1;
  assert(ui_visible_rows()==9);
  assert(settings_option_at(0)==SettHotkey);
@@ -111,8 +111,17 @@ int main(void) {
 #endif
  launcher_page=0;smenu.menu_tab=MENUTAB_ROMBROWSE;strcpy(smenu.browser.cpath,"/Games/");press(KEY_BUTTB);assert(!launcher_page);
  strcpy(smenu.browser.cpath,"/");press(KEY_BUTTB);assert(launcher_page==1 && launcher_selected==1);
+ for(unsigned theme=THEME_DSSMM_LIGHT;theme<=THEME_DSSMM_LIGHT+1;++theme) {
+   menu_theme=theme;launcher_page=1;launcher_selected=1;
+   press(KEY_BUTTB);assert(launcher_page==1 && launcher_selected==1);
+   launcher_page=0;smenu.menu_tab=MENUTAB_RECENT;launcher_selected=2;
+   press(KEY_BUTTB);assert(launcher_page==1 && launcher_selected==0);
+   press(KEY_BUTTB);assert(launcher_page==1 && launcher_selected==0);
+ }
  launcher_page=0;
- menu_theme=0;assert(settings_group_total()==SettMAX);
+ menu_theme=0;smenu.menu_tab=MENUTAB_RECENT;press(KEY_BUTTB);
+ assert(!launcher_page && smenu.menu_tab==MENUTAB_RECENT);
+ assert(settings_group_total()==SettMAX);
  press(KEY_BUTTSTA);assert(!launcher_page);
  assert(invalidations && saves);
  menu_theme=6;launcher_page=0;smenu.menu_tab=MENUTAB_SETTINGS;

@@ -4665,7 +4665,6 @@ void menu_keypress(unsigned newkeys) {
       if((newkeys&KEY_BUTTSTA) && launcher_page==1)newkeys=(newkeys&~KEY_BUTTSTA)|KEY_BUTTA;
       if(launcher_page==1) {
         launcher_move(newkeys);
-        if(newkeys&KEY_BUTTB) {launcher_page=0;smenu.menu_tab=MENUTAB_ROMBROWSE;}
         if(newkeys&KEY_BUTTA) {
           browser_invalidate_artwork();
           if(launcher_selected==0) {
@@ -4697,6 +4696,7 @@ void menu_keypress(unsigned newkeys) {
 #ifdef SUPPORT_NORGAMES
       if((newkeys&KEY_BUTTB) && smenu.menu_tab==MENUTAB_NORBROWSE){launcher_page=1;launcher_selected=launcher_browser_panel=2;return;}
 #endif
+      if((newkeys&KEY_BUTTB) && smenu.menu_tab==MENUTAB_RECENT){launcher_page=1;launcher_selected=0;return;}
       if((newkeys&KEY_BUTTB) && smenu.menu_tab==MENUTAB_ROMBROWSE && !strcmp(smenu.browser.cpath,"/")){launcher_page=1;launcher_selected=launcher_browser_panel=1;return;}
       if((newkeys&KEY_BUTTB) && smenu.menu_tab>=MENUTAB_SETTINGS){launcher_page=2;return;}
     }
