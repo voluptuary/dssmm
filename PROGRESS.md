@@ -32,6 +32,9 @@
 - The clean-worktree replay confirmed the harness starts from repository
   contents alone with the standard devcontainer toolchain; no external ROM,
   raw SD image, runner source or network download was needed.
+- Integration: commit `f0ed8a9` was fast-forwarded to `ezfomegade`, `ezfomega`,
+  `ezfblue` and `superfw`. Hosted lane runs `46831125888`, `46831134955`,
+  `46831144560` and `46831153616` all passed.
 
 ## 2026-12-01 — Corrected Satoru assets for all four 8.4.3 releases
 

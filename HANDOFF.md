@@ -264,6 +264,9 @@ log.
   build outputs or external test assets. The run manifest is
   `build/harnesses/20261202T064101Z-55498/run.json`; hosted all-kernel run
   `46826463091` also passed. See `PROGRESS.md` for measured results.
+- Root commit `f0ed8a9` was fast-forwarded to all four hardware lanes. Their
+  hosted checks passed: DE `46831125888`, OMEGA `46831134955`, BLUE
+  `46831144560`, and SuperFW `46831153616`.
 
 ### 2026-11-30 — Selector limited to kernel build inputs
 
