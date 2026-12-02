@@ -16,4 +16,4 @@ grep -Fq 'progress_action=spop.p.load.l.sram_load_type==SaveLoadSav?' "$root/src
 grep -Fq 'fresh_keys=ckeys&~prev_keys;' "$root/src/menu.c"
 grep -Fq 'if (!(prev_keys & (1 << i)))' "$root/src/menu.c"
 
-printf 'GBA tab hints, segmented launch ring and fresh-key polling markers passed.\n'
+printf 'GBA tab hints, A-key feedback and fresh-key polling markers passed.\n'

@@ -6,12 +6,17 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
-- Development feedback checkpoint: the GBA load popup now draws 24px
-  left/right triangles with centered inverse-palette L/R glyphs. A segmented
-  circular ring is shown on the launch progress panel, and button polling
-  remains edge-triggered with the existing repeat path. Focused navigation,
-  load-feedback and SD compile checks pass; all three board builds and final
-  validation remain pending for the hardware-test candidate.
+- Development feedback checkpoint: the GBA load popup now draws bounded 24px
+  left/right triangles with centered inverse-palette L/R glyphs. The
+  segmented circle is reverted. An A-key selection now shows the normal
+  progress panel immediately before SD game/header/save work. Build 1026
+  source `7b4f04e94e5f496ffb211624fa44314d28fd651d` passed the full SuperFW
+  verifier, light/dark popup captures and clean SD/Lite/Chis builds;
+  software-only images are staged under `hardware-test/superfw/1026/`.
+- Responsiveness pass in progress: the opaque-art scaler fast path and measured
+  run-fill DMA threshold reduce the horizontal Title fixture from 564,321 to
+  533,758 cycles/frame (5.4%). Artwork/background pixel tests, navigation and
+  mGBA timing checks pass; the full all-board verifier is the next gate.
 - Release: **8.4.3 Build 989, normal release** (`v8.4.3-superfw`, source `dcc53bc`); (8.4.2 Build 928 `v8.4.2-superfw` source `4093e38` historical.) the owner-authorized in-place asset replacement passed local and hosted software gates.
 - All downloaded release assets matched staged bytes; publication evidence: `docs/releases/v8.4.2-superfw-publication.json`, build evidence: `docs/build-928-validation.json`.
 - Hardware: Only earlier Build 822 has owner Chis observations; corrected Build 928, SD and Lite remain physically untested.

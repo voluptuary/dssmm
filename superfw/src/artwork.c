@@ -183,6 +183,20 @@ IWRAM_CODE NOINLINE bool artwork_blit_scaled_cropped(volatile uint16_t *frame, c
     const uint8_t *src=(const uint8_t *)pixels+sy*info->width;
     volatile uint16_t *dst=frame+(y+row)*120+(x+left)/2;
     int col=left;
+    if(!info->transparent) {
+      if((x+col)&1) {
+        *dst=(*dst&0x00ff)|(src[sample[col++]]<<8);
+        ++dst;
+      }
+      for(;col+1<right;col+=2) {
+        *dst++=src[sample[col]]|((uint16_t)src[sample[col+1]]<<8);
+      }
+      if(col<right)
+        *dst=(*dst&0xff00)|src[sample[col]];
+      yerror+=80;
+      while(yerror>=height){yerror-=height;++sy;}
+      continue;
+    }
     if((x+col)&1) {
       unsigned value=src[sample[col++]];
       if(value)*dst=(*dst&255)|(value<<8);

@@ -9,6 +9,9 @@
 #include "dssmm_background_offsets.h"
 extern void *font_base_addr;
 #endif
+#ifndef DSSMM_BG_DMA_THRESHOLD
+#define DSSMM_BG_DMA_THRESHOLD 32
+#endif
 void dssmm_background_palette(volatile uint16_t *palette,bool dark) {
   const uint16_t *source=dark?dssmm_dark_palette:dssmm_light_palette;
   for(unsigned i=0;i<16;++i)palette[i]=source[i];
@@ -66,7 +69,7 @@ IWRAM_CODE NOINLINE void dssmm_background_draw(volatile uint8_t *frame,bool dark
     uint16_t value=(token&15)|((token&240)<<4);
     if(length>19200-pos){dssmm_background_clear(frame,dark,0,0,240,160);return;}
 #ifdef __GBA__
-    if(length>=8)dma_memset16(out+pos,value,length);
+    if(length>=DSSMM_BG_DMA_THRESHOLD)dma_memset16(out+pos,value,length);
     else
 #endif
       for(unsigned i=0;i<length;++i)out[pos+i]=value;
