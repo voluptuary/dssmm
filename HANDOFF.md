@@ -170,7 +170,9 @@ make verify-superfw
 `make build-all` / `make verify-all` select the projects materialized in the
 current working view (all four on a full `dssmm` checkout). In a sparse lane view
 they select only that lane. Build SuperFW board variants **sequentially**: they
-share intermediates and overlapping builds corrupt the result.
+share intermediates and overlapping direct builds corrupt the result. The
+clean `make verify-superfw` path isolates SD/Lite in local worktrees and builds
+Chis in the primary checkout; dirty or mismatched trees use sequential builds.
 
 Expected: verifiers exit 0, build inside each project, and SuperFW writes
 `superfw/build/<board>/superfw.fw` plus `build-info.json`. Existing SDK/vendor

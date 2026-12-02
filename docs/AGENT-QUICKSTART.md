@@ -52,7 +52,7 @@ make ezfomegade                       # build one project
 make verify-ezfomegade                # build + full project verifier
 make ezfomega   / make verify-ezfomega
 make ezfblue    / make verify-ezfblue
-make superfw BOARD=sd|lite|chis        # SuperFW boards: build sequentially
+make superfw BOARD=sd|lite|chis        # direct SuperFW board builds: sequential
 make verify-superfw
 make build-all / make verify-all       # explicit full sweep, not routine lane work
 make check-isolation
@@ -131,7 +131,9 @@ mandatory reading set.
 
 - No GBA BIOS, ever. Blank mGBA frames are usually configuration, not a render bug.
 - mGBA may be `/usr/games/mgba`; headless needs `SDL_AUDIODRIVER=dummy` and `xvfb-run`.
-- SuperFW board variants share intermediates: build them sequentially.
+- Direct SuperFW board builds share intermediates: build them sequentially.
+  The clean `verify-superfw` path isolates SD/Lite in local worktrees; dirty or
+  mismatched trees fall back to sequential builds.
 - Build numbers derive from full Git history; use a full clone.
 - Kernel builds are offline: third-party build inputs, including the Satoru
   core, are vendored under `third_party/`.

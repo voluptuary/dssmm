@@ -26,7 +26,7 @@ results.
 | Goal | Command | Safety preserved |
 | --- | --- | --- |
 | Standard checks + one verifier | `python3 scripts/agent-flow.py verify superfw` | Requires the matching clean branch; runs pointer, layout, isolation, merge, pointer fixtures and project checks |
-| Release-equivalent SuperFW run | `python3 scripts/agent-flow.py verify superfw --release` | Adds `DSSMM_ARM_IGM=1` so all three sequential board builds include native ARM in-game-menu replay |
+| Release-equivalent SuperFW run | `python3 scripts/agent-flow.py verify superfw --release` | Adds `DSSMM_ARM_IGM=1` so all three board builds include native ARM in-game-menu replay |
 | Commit lane work | `python3 scripts/agent-flow.py commit superfw "message"` | Requires branch `superfw`; rejects root or other-project paths |
 | Commit universal work | `python3 scripts/agent-flow.py commit root "message"` | Requires branch `dssmm`; rejects project paths |
 | Commit cross-tree docs/pointers | `python3 scripts/agent-flow.py commit docs "message"` | Requires branch `dssmm`; allows Markdown, `docs/` and the listed pointer tools/tests only |
@@ -77,8 +77,10 @@ fixture or evidence fields. Use this checklist before the first run.
    `python3 --version`, and `/usr/games/mgba --version`. Use `MGBA_BIN` if mGBA
    is installed elsewhere. Do not add a BIOS, commercial ROM or emulator state
    to the repository or a release.
-4. Build board variants sequentially. SuperFW SD, Lite and Chis share
-   intermediates; `verify-superfw` already runs them in order.
+4. Run direct SuperFW board builds sequentially because SD/Lite/Chis share
+   intermediates. On a clean checkout, `verify-superfw` isolates SD/Lite in
+   local Git worktrees while Chis builds in the primary checkout; dirty or
+   mismatched trees fall back to sequential builds.
 
 ### 3.2 Run the smallest suite that answers the question
 
@@ -128,7 +130,7 @@ missing log into evidence.
 | --- | --- |
 | Blank mGBA frame | Executable path, SDL audio, Xvfb, GBA header/skip-BIOS setting; do not count the run |
 | Build number differs | Full clone and exact recorded source commit, not a shallow checkout |
-| SuperFW image mismatch | Board rebuilt after another board; rebuild all three sequentially |
+| SuperFW image mismatch | Direct board builds overlap or source bytes differ; use `verify-superfw` or rebuild all three sequentially |
 | Settings fail only in native ARM | Confirm `-fno-ipa-ra` and the linked ARM replay, not just host tests |
 | Verifier claims missing tool | Rebuild the devcontainer after Dockerfile changes; do not install ad-hoc packages into releases |
 | Pointer or evidence JSON missing | Update the owning project's evidence file and rerun `make check-doc-pointers` |

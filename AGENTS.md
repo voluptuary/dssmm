@@ -222,8 +222,10 @@ verify-all` for shared build inputs or a deliberate release checkpoint.
 See `docs/AGENT-WORKFLOW.md` for the low-output commit/push/merge/sync path and
 the harness first-pass checklist that produces usable evidence on the first run.
 
-SuperFW's three board variants share build intermediates: build them
-sequentially, never in parallel. Generated `.elf`, `.gba`, `.bin` and `build*`
+Direct SuperFW board builds share intermediates and must be run sequentially.
+On a clean checkout, `make verify-superfw` builds SD and Lite in isolated local
+worktrees while Chis uses the main checkout; dirty or mismatched trees fall
+back to sequential builds. Generated `.elf`, `.gba`, `.bin` and `build*`
 outputs are ignored; rebuild them locally. Build numbers derive from the full
 Git history, so reproduce a recorded build number with a full clone and the
 exact recorded source commit, not a shallow checkout.
