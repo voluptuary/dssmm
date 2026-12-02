@@ -69,3 +69,60 @@ print(f'Native mGBA scene{scene}/font{font}: frame pixels intact; seeded carouse
 PY
 done
 done
+
+for theme in 6 7; do
+for artwork in list title box; do
+ python3 "$root/scripts/build-native-settings-preview.py" --scene 27 --font 1 --theme "$theme" \
+  --recent-title "Native Save Fixture.gba" --pending-art "$artwork" >/dev/null
+ SDL_AUDIODRIVER=dummy xvfb-run -a bash -c '
+  set -euo pipefail
+  cd "$1"
+  "$2" -1 native-settings.gba >/dev/null 2>&1 &
+  emulator_pid=$!
+  finish() { kill "$emulator_pid" 2>/dev/null || true; wait "$emulator_pid" 2>/dev/null || true; }
+  trap finish EXIT
+  sleep 5
+  xdotool key F12
+  sleep 1
+ ' _ "$out" "$emulator"
+ python3 - "$out" "$root" "$theme" "$artwork" <<'PY'
+from pathlib import Path
+import struct,sys
+out,root=map(Path,sys.argv[1:3]);theme=int(sys.argv[3]);artwork=sys.argv[4]
+sys.path.insert(0,str(root/'tests'))
+from png_reader import read_rgb_png
+path=max(out.glob('native-settings-*.png'),key=lambda p:p.stat().st_mtime)
+w,h,rows=read_rgb_png(path);assert(w,h)==(240,160)
+rgb=lambda x,y:tuple(rows[y][x*3:x*3+3])
+assert all(rgb(x,y)==((0,255,0) if x%2==0 else (0,0,255))
+           for y in range(1,7) for x in range(232,240)),'Native pending-save renderer did not complete'
+dark=theme==7
+source=struct.unpack('<38400H',(root/('assets/backgrounds/'+('dark' if dark else 'light')+'-settings.rgb555')).read_bytes())
+points=[]
+for y in range(21,152):
+ for x in (2,3,234,235,236,237):points.append((x,y,x+12 if x<4 else x-10))
+for y in range(23,150):points.append((4,y,226 if dark else 14))
+for y in (21,22,149,150,151):
+ for x in range(4,234):points.append((x,y,(226 if dark else 14) if x==4 and y==149 else 120))
+for x,y,sx in points:
+ pixel=source[y*240+sx]
+ expected=tuple((((pixel>>b)&31)<<3)|(((pixel>>b)&31)>>2) for b in (0,5,10))
+ assert rgb(x,y)==expected,f'Pending-save panel frame escaped at {x},{y}'
+if artwork=='title':
+ left,right=60,180
+elif artwork=='box':
+ left,right=80,160
+else:
+ left=right=None
+if left is not None:
+ fill=rgb(left,52)
+ assert fill!=rgb(left-1,52) and fill!=rgb(right,52),'Artwork is not contained at the selected native size'
+ assert all(rgb(x,y)==fill for y in range(52,132) for x in range(left,right)),f'{artwork} artwork was stretched, clipped, or overwritten'
+else:
+ assert all(rgb(20,y)==rgb(219,y) for y in range(68,81)),'List artwork row escaped its selection bounds'
+ assert any(rgb(x,y)!=rgb(20,y) for y in range(68,81) for x in range(68,210)),'List mode omitted the saved game title'
+(out/f'visual-pending-save-theme{theme}-{artwork}.png').write_bytes(path.read_bytes())
+print(f'Native mGBA pending-save theme{theme}/{artwork}: artwork and panel bounds passed.')
+PY
+done
+done

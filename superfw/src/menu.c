@@ -1,4 +1,7 @@
 /*
+ * DSSMM modification to SuperFW (GPL-3.0-or-later), 2026-12-02:
+ * Adds the themed pending-save screen and refines the ROM-option tab arrows.
+ *
  * Copyright (C) 2024 David Guillen Fandos <david@davidgf.net>
  *
  * This program is free software: you can redistribute it and/or
@@ -1481,12 +1484,6 @@ static void draw_central_text(const char *t, volatile uint8_t *frame, unsigned x
   draw_text_idx8_bus16(t, basept, SCREEN_WIDTH, (y<19 && menu_theme>=THEME_DSSMM_LIGHT?TOP_TEXT:FT_COLOR));
 }
 
-static void draw_central_text_color(const char *t, volatile uint8_t *frame, unsigned x, unsigned y, uint8_t color) {
-  unsigned twidth = font_width(t);
-  uint8_t *basept = (uint8_t*)&frame[y * SCREEN_WIDTH + x - twidth / 2];
-  draw_text_idx8_bus16(t, basept, SCREEN_WIDTH, color);
-}
-
 static void draw_central_text_ovf(const char *t, volatile uint8_t *frame, unsigned x, unsigned y, unsigned maxw) {
   unsigned twidth = font_width(t);
   if (twidth <= maxw) {
@@ -2079,21 +2076,35 @@ static void render_gba_help(volatile uint8_t *frame, const char *text) {
     draw_central_text_ovf(text,frame,SCREEN_WIDTH/2,y,SCREEN_WIDTH-20);
 }
 
+static void draw_tab_letter(volatile uint8_t *frame, unsigned center_x, uint8_t color, bool right) {
+  static const uint8_t glyphs[2][7]={
+    {0x10,0x10,0x10,0x10,0x10,0x10,0x1f},
+    {0x1e,0x11,0x11,0x1e,0x14,0x12,0x11}
+  };
+  const uint8_t *glyph=glyphs[right?1:0];
+  unsigned x0=center_x-2;
+  for(unsigned y=0;y<7;++y)
+    for(unsigned x=0;x<5;++x)if(glyph[y]&(1u<<(4-x))) {
+      volatile uint16_t *pair=(volatile uint16_t *)(frame+(27+y)*SCREEN_WIDTH+((x0+x)&~1u));
+      uint16_t pixel=*pair;
+      /* Mode 4 VRAM requires halfword writes even for single glyph pixels. */
+      *pair=(x0+x)&1?(pixel&0x00ff)|((uint16_t)color<<8):(pixel&0xff00)|color;
+    }
+}
+
 static void render_gba_tab_hints(volatile uint8_t *frame) {
   uint8_t arrow_color=menu_theme>=THEME_DSSMM_LIGHT?FT_COLOR:BG_COLOR;
   uint8_t letter_color=menu_theme>=THEME_DSSMM_LIGHT?BG_COLOR:FT_COLOR;
-  for(int dy=-6;dy<=6;++dy) {
-    int row=dy<0?-dy:dy;
-    int width=16-(16*row+3)/6;
-    width&=~1;
-    if(width<2)width=2;
-    int y=28+dy;
-    int left=22-width,right=218;
+  static const uint8_t arrow_widths[]={4,8,12,16,18,20,20,18,16,12,8,4};
+  for(unsigned row=0;row<sizeof(arrow_widths);++row) {
+    int width=arrow_widths[row];
+    int y=25+row;
+    int left=24-width,right=216;
     dma_memset16(frame+y*SCREEN_WIDTH+left,dup8(arrow_color),width/2);
     dma_memset16(frame+y*SCREEN_WIDTH+right,dup8(arrow_color),width/2);
   }
-  draw_central_text_color("L",frame,19,21,letter_color);
-  draw_central_text_color("R",frame,221,21,letter_color);
+  draw_tab_letter(frame,19,letter_color,false);
+  draw_tab_letter(frame,221,letter_color,true);
 }
 
 void render_gba_load_popup(volatile uint8_t *frame) {
@@ -2864,6 +2875,89 @@ static void render_progress_panel(volatile uint8_t *frame,unsigned done,unsigned
   progress_text(percent,frame,106,text);
   progress_text(action==ProgressNor?"Do not power off":
       action==ProgressRamTest || action==ProgressSdTest?"Start: Cancel":"Please wait",frame,132,text);
+}
+
+static bool pending_save_artwork_load(const t_rentry *entry) {
+  return ((entry->flags & FLAG_RECENT_NOR) ? artwork_load_named : artwork_load)(
+    entry->fpath, artwork_mode - 1, (uint8_t *)sdr_state->artwork_pixels,
+    ARTWORK_MAX_PIXELS, sdr_state->artwork_bmp_buffer,
+    sizeof(sdr_state->artwork_bmp_buffer), &preview_info);
+}
+
+__attribute__((noinline, externally_visible))
+void menu_render_pending_save(const char *rom_path, bool is_nor, const char *error_message) {
+  const bool from_recent = rom_path == NULL;
+  const t_rentry *entry = NULL;
+  if (from_recent) {
+    recent_reload();
+    if (smenu.recent.maxentries) {
+      entry = &sdr_state->rentries[0];
+      rom_path = entry->fpath;
+      is_nor = (entry->flags & FLAG_RECENT_NOR) != 0;
+    }
+    artwork_cached = artwork_valid = false;
+  }
+
+  char game_name[MAX_FN_LEN];
+  if (rom_path) {
+    if (clean_list) clean_display_name(game_name, sizeof(game_name), rom_path);
+    else {
+      strbcpy(game_name, file_basename(rom_path), sizeof(game_name));
+      char *extension = strrchr(game_name, '.');
+      if (extension) *extension = 0;
+    }
+  } else {
+    strbcpy(game_name, "Previous game", sizeof(game_name));
+  }
+
+  if (artwork_mode && rom_path &&
+      (!artwork_cached || artwork_cached_mode != artwork_mode || strcmp(artwork_rom, rom_path))) {
+    strbcpy(artwork_rom, rom_path, sizeof(artwork_rom));
+    artwork_cached_mode = artwork_mode;
+    t_rentry selected = {.flags = is_nor ? FLAG_RECENT_NOR : FLAG_RECENT_SD};
+    strbcpy(selected.fpath, rom_path, sizeof(selected.fpath));
+    artwork_valid = pending_save_artwork_load(entry ? entry : &selected);
+    artwork_cached = true;
+  }
+
+  if (from_recent) {
+    reload_theme(menu_theme);
+    launcher_clock_set(menu_clock_seed);
+  }
+  volatile uint8_t *frame = &MEM_VRAM_U8[0xa000 * framen];
+  dssmm_background_palette(MEM_PALETTE, menu_theme == THEME_DSSMM_DARK);
+  draw_lined_panel(frame);
+  render_topbar_styled(frame);
+  progress_text(error_message ? "Save error" : "Saving", frame, 1, TOP_TEXT);
+  char name[13], time[12];
+  unsigned used = 0;
+  for (unsigned i = 0; i < LAUNCHER_NAME_BYTES && menu_username[i] && used < 12; ++i) {
+    unsigned c = (uint8_t)menu_username[i];
+    if ((c & 0xc0) != 0x80) name[used++] = (c >= 32 && c < 127) ? c : '?';
+  }
+  name[used] = 0;
+  draw_text_ovf_color(name, frame, 3, 1, 84, TOP_TEXT);
+  format_menu_clock(time, sizeof(time), launcher_clock_get());
+  draw_text_ovf_color(time, frame, 234 - font_width(time), 1, 72, TOP_TEXT);
+
+  uint8_t text = menu_theme >= THEME_DSSMM_LIGHT ? FT_COLOR : 0;
+  progress_text(error_message ? error_message : "Saving previous game",
+                frame, 27, text);
+  if (!artwork_mode) {
+    draw_menu_selection(frame, 68, 20, 220);
+    draw_text_ovf_color("GBA", frame, 28, 70, 32, SELECTED_TEXT);
+    draw_text_ovf_color(game_name, frame, 68, 70, 144, SELECTED_TEXT);
+  } else {
+    progress_text(game_name, frame, 42, text);
+    if (artwork_valid) {
+      unsigned x = (SCREEN_WIDTH - preview_info.width) / 2;
+      artwork_blit_frame((volatile uint16_t *)frame, sdr_state->artwork_pixels,
+                         &preview_info, x, 52);
+    } else {
+      draw_central_text("GBA", frame, SCREEN_WIDTH / 2, 88);
+    }
+  }
+  progress_text(error_message ? "Check SD card" : "Please wait", frame, 134, text);
 }
 
 static void render_dssmm_settings_background(volatile uint8_t *frame,const char *title) {

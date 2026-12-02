@@ -28,29 +28,40 @@ if (width, height) != (240, 160):
 fill = (0, 0, 0) if theme == 6 else (255, 255, 255)
 letter = (255, 255, 255) if theme == 6 else (0, 0, 0)
 fill_count = 0
-letter_count = 0
-for dy in range(-6, 7):
-    row = abs(dy)
-    span = 16 - (16 * row + 3) // 6
-    span &= ~1
-    span = max(span, 2)
-    y = 28 + dy
-    for left, right in ((22 - span, 22), (218, 218 + span)):
+letter_pixels = [[], []]
+widths = (4, 8, 12, 16, 18, 20, 20, 18, 16, 12, 8, 4)
+arrow_pixels = set()
+for row, span in enumerate(widths):
+    y = 25 + row
+    for side, (left, right) in enumerate(((24 - span, 24), (216, 216 + span))):
         for x in range(left, right):
+            arrow_pixels.add((side, x, y))
             pixel = tuple(rows[y][x * 3:x * 3 + 3])
             if pixel == fill:
                 fill_count += 1
             elif pixel == letter:
-                letter_count += 1
+                letter_pixels[side].append((x, y))
             else:
                 raise SystemExit(f"Theme {theme}: arrow mask has unexpected pixel {pixel} at ({x},{y})")
 
-for x, y in ((6, 28), (21, 22), (233, 28), (218, 22)):
+for x, y in ((4, 30), (23, 25), (235, 30), (216, 25)):
     if tuple(rows[y][x * 3:x * 3 + 3]) != fill:
         raise SystemExit(f"Theme {theme}: wrong arrow fill at ({x},{y})")
-if fill_count < 150 or letter_count < 12:
+if min(x for _, x, _ in arrow_pixels) < 4 or max(x for _, x, _ in arrow_pixels) > 235:
+    raise SystemExit(f"Theme {theme}: arrow geometry overlaps the panel frame")
+if fill_count < 150 or tuple(map(len, letter_pixels)) != (11, 18):
     raise SystemExit(f"Theme {theme}: missing solid arrows or inverse L/R glyphs")
-
+if any((min(y for _, y in pixels), max(y for _, y in pixels)) != (27, 33)
+       for pixels in letter_pixels):
+    raise SystemExit(f"Theme {theme}: L/R glyphs are clipped or vertically misaligned")
+for side, x0 in enumerate((17, 219)):
+    for y in range(27, 34):
+        for x in range(x0, x0 + 5):
+            if (side, x, y) not in arrow_pixels:
+                raise SystemExit(f"Theme {theme}: arrow does not surround its L/R glyph at ({x},{y})")
+            pixel = tuple(rows[y][x * 3:x * 3 + 3])
+            if pixel not in (fill, letter):
+                raise SystemExit(f"Theme {theme}: missing arrow fill behind glyph at ({x},{y})")
 print(f"Theme {theme}, screen {screen}: screenshot confirms compact arrows, inverse glyphs and panel-safe bounds ({path})")
 PY
 done

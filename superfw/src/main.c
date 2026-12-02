@@ -1,4 +1,7 @@
 /*
+ * DSSMM modification to SuperFW (GPL-3.0-or-later), 2026-12-02:
+ * Initializes the themed pending-save display before flushing GBA saves.
+ *
  * Copyright (C) 2024 David Guillen Fandos <david@davidgf.net>
  *
  * This program is free software: you can redistribute it and/or
@@ -110,13 +113,23 @@ void check_pending_saves() {
   // Check if there's a pending save in the SRAM, and dump it.
   // TODO: add some key combo to skip this?
   if (FR_OK == f_stat(PENDING_SAVE_FILEPATH, NULL)) {
-    display_info_msg("Writing previous savegame ...");
+    if (isgba) {
+      menu_render_pending_save(NULL, false, NULL);
+      menu_flip();
+    } else {
+      display_info_msg("Writing previous savegame ...");
+    }
 
     unsigned ecode = flush_pending_sram();
     if (ecode == ERR_SAVE_FLUSH_WRITEFAIL) {
       // Display error messages briefly if any
-      display_info_clear();
-      display_info_msg("Failed to write savegame to SD!");
+      if (isgba) {
+        menu_render_pending_save(NULL, false, "Failed to write savegame to SD!");
+        menu_flip();
+      } else {
+        display_info_clear();
+        display_info_msg("Failed to write savegame to SD!");
+      }
       wait_ms(4000);
     }
 
@@ -158,31 +171,30 @@ static int main_gba() {
   // This hangs on failure since it is fatal.
   init_sdcard_and_mount();
 
-  // Check if we need to save SRAM before doing anything else.
-  check_pending_saves();
-
-  // Check if there's a pending SRAM test and perform it.
-  int sram_tres = check_peding_sram_test();
-
-  // Load settings files
+  // Load settings before the pending-save screen so its theme and artwork mode
+  // match the menu. The save must still be flushed before the SRAM test.
   load_settings();
 
-  // Load patchdb info.
-  set_supercard_mode(MAPPED_SDRAM, true, false);
-  memset(&pdbinfo, 0, sizeof(pdbinfo));
-  patchmem_dbinfo((uint8_t*)ROM_PATCHDB_U8, &pdbinfo.patch_count, pdbinfo.version, pdbinfo.date, pdbinfo.creator);
-  set_supercard_mode(MAPPED_SDRAM, true, true);
-
-  // Configure video mode so we can render the menu.
+  // Configure video and V-Blank timing for the pending-save screen and menu.
   setup_video();
-
-  // Setup the IRQ handler, we track V-Blank interrupt (to count frames)
   REG_DISPSTAT |= DISPSTAT_VBLANK_IRQ;
   REG_IRQ_HANDLER_ADDR = (uintptr_t)&gba_irq_handler;
   REG_IF = 0xFFFF;
   REG_IE = 0x0001;
   REG_IME = 1;
   set_irq_enable(true);
+
+  // Check if we need to save SRAM before doing anything else.
+  check_pending_saves();
+
+  // Check if there's a pending SRAM test and perform it.
+  int sram_tres = check_peding_sram_test();
+
+  // Load patchdb info.
+  set_supercard_mode(MAPPED_SDRAM, true, false);
+  memset(&pdbinfo, 0, sizeof(pdbinfo));
+  patchmem_dbinfo((uint8_t*)ROM_PATCHDB_U8, &pdbinfo.patch_count, pdbinfo.version, pdbinfo.date, pdbinfo.creator);
+  set_supercard_mode(MAPPED_SDRAM, true, true);
 
   // Initialize menu, start displaying some UI to the user.
   menu_init(sram_tres);

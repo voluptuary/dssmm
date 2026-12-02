@@ -62,6 +62,19 @@ static const t_flash_game_entry sample_nor = {
 };
 static void visual_scene(void) {
   if (!TEST_SCENE)return;
+  if(TEST_SCENE==27) {
+    VAR8(NATIVE_artwork_mode)=TEST_PENDING_ART_MODE;
+#if TEST_PENDING_ART_MODE
+    VAR8(NATIVE_artwork_cached)=VAR8(NATIVE_artwork_valid)=1;
+    VAR32(NATIVE_artwork_cached_mode)=TEST_PENDING_ART_MODE;
+    REG16(NATIVE_preview_info)=TEST_PENDING_ART_MODE==2?80:120;
+    REG16(NATIVE_preview_info+2)=80;
+    VAR8(NATIVE_preview_info+4)=0;
+    for(unsigned i=0;i<sizeof(native_recent_path);++i)
+      VAR8(NATIVE_artwork_rom+i)=native_recent_path[i];
+#endif
+    return;
+  }
 #if TEST_SD_CAROUSEL
   if(TEST_SCENE==23 || TEST_SCENE==24) {
     for(unsigned i=0;i<sizeof(native_cache_seed)/sizeof(*native_cache_seed);++i)
@@ -208,7 +221,8 @@ int main(void) {
   format_disk();bootstrap();
   bool second=((unsigned(*)(const char *,void *))(NATIVE_f_stat|1u))("/SYSTEM/SETTINGS.TXT",0)==0;
   bool ok;
-  if(!second) {
+  if(TEST_SCENE==27) ok=true;
+  else if(!second) {
     ((unsigned(*)(const char *))(NATIVE_f_mkdir|1u))("/SYSTEM");
     VAR8(NATIVE_menu_theme)=6;VAR8(NATIVE_menu_font)=1;
     VAR8(NATIVE_menu_accent)=0;VAR8(NATIVE_browser_view)=0;VAR8(NATIVE_artwork_mode)=1;
@@ -286,6 +300,10 @@ int main(void) {
       else ((void(*)(unsigned,unsigned))(NATIVE_loadrom_progress|1u))(1,2);
       VAR8(NATIVE_framen)^=1; /* Callback already flipped; inspect that page. */
     }
+#if TEST_SCENE==27
+    else if(TEST_SCENE==27)
+      ((void(*)(const char *,bool,const char *))(NATIVE_menu_render_pending_save|1u))(native_recent_path,false,0);
+#endif
     else ((void(*)(unsigned))(NATIVE_menu_render|1u))(1);
     ok=ok&&frame_intact();
     wait_frame();((void(*)(void))(NATIVE_menu_flip|1u))();
