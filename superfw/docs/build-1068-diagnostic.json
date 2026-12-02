@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-03",
+  "scope": "SuperFW save-path diagnostics for owner-reported 128 KiB Emerald corruption",
+  "source_commit": "84d79ca8418a88f795b41a3616b8e8829053243f",
+  "source_tree_sha256": "3cba8c0aa2cbea217a7d8c3aae1e4337ed8cdfeadf3fd258898e94023aa538a4",
+  "dssmm_build": 1068,
+  "build_option": "SAVE_DIAGNOSTICS=1",
+  "boards": [
+    {
+      "board": "sd",
+      "firmware_bytes": 524288,
+      "firmware_limit_bytes": 524288,
+      "firmware_headroom_bytes": 0,
+      "firmware_sha256": "dd144f09bf21ddf80b2ae92899c390229b05efd72f19e4126be6a5a6157b35b2"
+    },
+    {
+      "board": "lite",
+      "firmware_bytes": 506368,
+      "firmware_limit_bytes": 507904,
+      "firmware_headroom_bytes": 1536,
+      "firmware_sha256": "07fa138ba01fcd1281ecc53e43b4d1775d13f2b7790e1ab2ccacd86bb274090a"
+    },
+    {
+      "board": "chis",
+      "firmware_bytes": 1880576,
+      "firmware_limit_bytes": 2097152,
+      "firmware_headroom_bytes": 216576,
+      "firmware_sha256": "e039a21595caabee114485295fb37ad37ccff5de6dda54bd2200e3a35033b076"
+    }
+  ],
+  "checks": {
+    "SAVE_DIAGNOSTICS=1 python3 scripts/agent-flow.py verify superfw --release": "pass; all three boards and offline host/ARM/mGBA checks, 1068 seconds",
+    "bash superfw/scripts/test-superfw-directsave-cache.sh": "pass; standard and SuperChis SRAM mappings",
+    "python3 superfw/scripts/test-superfw-save-bank-switch.py": "pass; production assembly, all 32 sectors, both SRAM-bank variants",
+    "python3 superfw/scripts/check-build-set.py": "pass; candidate identity and firmware integrity",
+    "make check-agent": "pass",
+    "git diff --check": "pass"
+  },
+  "candidate_directory": "hardware-test/superfw/build1068/",
+  "candidate_directory_ignored": true,
+  "candidate_contains_rom": false,
+  "diagnostic_log": "/SYSTEM/superfwlog.txt",
+  "qualification": "Diagnostic software candidate only. It does not fix or qualify the owner-reported Emerald corruption. Board and save mode remain unreported; the public release remains Build 1058."
+}

@@ -1,7 +1,9 @@
 /*
  * Original project: SuperFW by David Guillen Fandos, GPL-3.0-or-later.
- * DSSMM modification: flush deferred DirectSave flash writes before SRAM is
- * reused, and preserve failed pending-save sentinels (2026-12-02).
+ * DSSMM modifications: flush deferred DirectSave flash writes before SRAM is
+ * reused and preserve failed pending-save sentinels (2026-12-02); add
+ * targeted save-recovery diagnostics (2026-12-03); preserve pending saves when
+ * backup rotation fails (2026-12-02).
  */
 /*
  * Copyright (C) 2024 David Guillen Fandos <david@davidgf.net>
@@ -35,6 +37,12 @@
 #include "save.h"
 #include "directsave.h"
 #include "nanoprintf.h"
+
+#if defined(ENABLE_SAVE_DIAGNOSTICS) && !defined(ENABLE_DISK_LOGGING)
+  #define SAVE_DIAG(fmt, ...) write_log(__FILE__, __LINE__, fmt, ##__VA_ARGS__)
+#else
+  #define SAVE_DIAG(...) WRITE_LOG(__VA_ARGS__)
+#endif
 
 #pragma GCC optimize ("Os")
 
@@ -92,12 +100,17 @@ bool flush_pending_directsave_cache(void) {
   t_dirsave_flash_cache cache;
   read_sram_buffer((uint8_t*)&cache, DIRSAV_FLASH_CACHE_META_OFF, sizeof(cache));
 
+  SAVE_DIAG("DS cache %08lx %lu %lu", (unsigned long)cache.magic,
+            (unsigned long)cache.last_addr, (unsigned long)cache.dirty);
+
   if (cache.magic != DIRSAV_FLASH_CACHE_MAGIC)
     return true;
 
   if ((cache.magic ^ cache.last_addr ^ cache.dirty ^ cache.checksum) != 0 ||
-      cache.dirty > 1)
+      cache.dirty > 1) {
+    SAVE_DIAG("DS cache metadata invalid");
     return false;
+  }
 
   uint8_t invalid[sizeof(cache)];
   memset(invalid, 0xFF, sizeof(invalid));
@@ -111,35 +124,56 @@ bool flush_pending_directsave_cache(void) {
   if (!directsave_config_valid(&config) ||
       (config.memory_size != 512 && config.memory_size != 8*1024 &&
        config.memory_size != 64*1024 && config.memory_size != 128*1024) ||
-      cache.last_addr >= config.memory_size)
+      cache.last_addr >= config.memory_size) {
+    SAVE_DIAG("DS config invalid %lu", (unsigned long)config.memory_size);
     return false;
+  }
 
   uint32_t block = config.base_sector + cache.last_addr / 512;
-  if (block < config.base_sector)
+  if (block < config.base_sector) {
+    SAVE_DIAG("DS LBA overflow %lu %lu",
+              (unsigned long)config.base_sector, (unsigned long)cache.last_addr);
     return false;
+  }
 
   uint32_t data[512 / sizeof(uint32_t)];
   read_sram_buffer((uint8_t*)data, DIRSAV_FLASH_CACHE_DATA_OFF, sizeof(data));
-  if (sdcard_write_blocks((uint8_t*)data, block, 1))
+  if (sdcard_write_blocks((uint8_t*)data, block, 1)) {
+    SAVE_DIAG("DS write failed %lu %lu",
+              (unsigned long)block, (unsigned long)cache.last_addr);
     return false;
+  }
 
   write_sram_buffer(invalid, DIRSAV_FLASH_CACHE_META_OFF, sizeof(invalid));
+  SAVE_DIAG("DS flushed %lu %lu",
+            (unsigned long)block, (unsigned long)cache.last_addr);
   return true;
 }
 
 unsigned flush_pending_saves_before_reuse(void) {
   FRESULT result = f_stat(PENDING_SAVE_FILEPATH, NULL);
   if (result == FR_OK) {
+    SAVE_DIAG("SRAM sentinel found");
     unsigned error = flush_pending_sram();
-    if (error)
+    if (error) {
+      SAVE_DIAG("SRAM flush failed %u", error);
       return error;
-    if (f_unlink(PENDING_SAVE_FILEPATH) != FR_OK)
+    }
+    if (f_unlink(PENDING_SAVE_FILEPATH) != FR_OK) {
+      SAVE_DIAG("SRAM sentinel removal failed");
       return ERR_SAVE_FLUSH_WRITEFAIL;
+    }
   } else if (result != FR_NO_FILE && result != FR_NO_PATH) {
+    SAVE_DIAG("SRAM sentinel check failed %u", result);
     return ERR_SAVE_FLUSH_NOSENTINEL;
   }
 
-  return flush_pending_directsave_cache() ? 0 : ERR_SAVE_FLUSH_WRITEFAIL;
+  if (!flush_pending_directsave_cache()) {
+    SAVE_DIAG("DS cache flush failed");
+    return ERR_SAVE_FLUSH_WRITEFAIL;
+  }
+
+  return 0;
 }
 
 bool load_save_sram(const char *savefn) {
@@ -255,6 +289,19 @@ bool compare_save_sram(const char *fn) {
   return !mism;
 }
 
+static bool savefile_missing(FRESULT result) {
+  return result == FR_NO_FILE || result == FR_NO_PATH;
+}
+
+static bool remove_savefile_if_present(const char *fn) {
+  FRESULT result = f_unlink(fn);
+  if (result == FR_OK || savefile_missing(result))
+    return true;
+
+  WRITE_LOG("Could not remove save file '%s': %u", fn, result);
+  return false;
+}
+
 // Performs file rotation. Assumes that a ".tmp.sav" file exists.
 // - Unlink (N_backup+1) if present
 // - Rename i to i+1
@@ -262,35 +309,72 @@ bool compare_save_sram(const char *fn) {
 // - Rename .tmp.sav to .sav
 // - Unlink i-(N+1) if present
 bool rotate_savefile(const char *templ_fn, unsigned max_backups) {
-  char tmpfn[MAX_FN_LEN], dstfn[MAX_FN_LEN];
+  char tmpfn[MAX_FN_LEN], dstfn[MAX_FN_LEN], srcfn[MAX_FN_LEN];
 
-  WRITE_LOG("Rotating save file '%s' (#backups: %d)", templ_fn, max_backups);
+  WRITE_LOG("Rotating save file '%s' (#backups: %u)", templ_fn, max_backups);
 
-  // Backup renaming, f_rename doesn't like existing dest files tho.
-  npf_snprintf(tmpfn, sizeof(tmpfn), "%s.%u.sav", templ_fn, max_backups+1);
-  f_unlink(tmpfn);
+  npf_snprintf(tmpfn, sizeof(tmpfn), "%s.tmp.sav", templ_fn);
+  npf_snprintf(dstfn, sizeof(dstfn), "%s.sav", templ_fn);
 
-  for (unsigned i = max_backups; i >= 1; i--) {
-    npf_snprintf(dstfn, sizeof(dstfn), "%s.%u.sav", templ_fn, i+1);
-    npf_snprintf(tmpfn, sizeof(tmpfn), "%s.%u.sav", templ_fn, i);
-    f_rename(tmpfn, dstfn);
+  FILINFO info;
+  FRESULT result = f_stat(tmpfn, &info);
+  if (result != FR_OK) {
+    WRITE_LOG("Could not find pending save '%s': %u", tmpfn, result);
+    return false;
   }
 
-  // Rename the .sav to .1.sav
-  npf_snprintf(dstfn, sizeof(dstfn), "%s.1.sav", templ_fn);
-  npf_snprintf(tmpfn, sizeof(tmpfn), "%s.sav", templ_fn);
-  f_rename(tmpfn, dstfn);
+  result = f_stat(dstfn, &info);
+  if (savefile_missing(result)) {
+    // A prior attempt may have moved the old save aside before promotion
+    // failed. Retry promotion directly, preserving that backup until success.
+    if (f_rename(tmpfn, dstfn) != FR_OK) {
+      WRITE_LOG("Could not promote pending save '%s'", tmpfn);
+      return false;
+    }
 
-  // Rename the .tmp.sav file to .sav
+    npf_snprintf(srcfn, sizeof(srcfn), "%s.%u.sav", templ_fn, max_backups+1);
+    return remove_savefile_if_present(srcfn);
+  }
+  if (result != FR_OK) {
+    WRITE_LOG("Could not check current save '%s': %u", dstfn, result);
+    return false;
+  }
+
+  // f_rename does not replace existing destinations.
+  npf_snprintf(srcfn, sizeof(srcfn), "%s.%u.sav", templ_fn, max_backups+1);
+  if (!remove_savefile_if_present(srcfn))
+    return false;
+
+  for (unsigned i = max_backups; i >= 1; i--) {
+    npf_snprintf(srcfn, sizeof(srcfn), "%s.%u.sav", templ_fn, i);
+    npf_snprintf(dstfn, sizeof(dstfn), "%s.%u.sav", templ_fn, i+1);
+    result = f_rename(srcfn, dstfn);
+    if (result != FR_OK && !savefile_missing(result)) {
+      WRITE_LOG("Could not rotate save backup '%s': %u", srcfn, result);
+      return false;
+    }
+  }
+
+  // Keep the current save as a recovery backup until the new file is promoted.
+  npf_snprintf(dstfn, sizeof(dstfn), "%s.1.sav", templ_fn);
+  npf_snprintf(srcfn, sizeof(srcfn), "%s.sav", templ_fn);
+  result = f_rename(srcfn, dstfn);
+  if (result != FR_OK) {
+    WRITE_LOG("Could not preserve current save '%s': %u", srcfn, result);
+    return false;
+  }
+
+  // Rename the pending file to the final name.
   npf_snprintf(dstfn, sizeof(dstfn), "%s.sav", templ_fn);
-  npf_snprintf(tmpfn, sizeof(tmpfn), "%s.tmp.sav", templ_fn);
-  f_rename(tmpfn, dstfn);
+  result = f_rename(tmpfn, dstfn);
+  if (result != FR_OK) {
+    WRITE_LOG("Could not promote pending save '%s': %u", tmpfn, result);
+    return false;
+  }
 
   // Attempt to remove any overflowing backup file.
-  npf_snprintf(tmpfn, sizeof(tmpfn), "%s.%u.sav", templ_fn, max_backups+1);
-  f_unlink(tmpfn);
-
-  return true;
+  npf_snprintf(srcfn, sizeof(srcfn), "%s.%u.sav", templ_fn, max_backups+1);
+  return remove_savefile_if_present(srcfn);
 }
 
 // Performs a write to SD and rotates (renames) files as backup goes (see above).
@@ -511,7 +595,8 @@ bool copy_save_contiguous_file(const char *fn, const char *dest, unsigned size) 
 
 NOINLINE
 unsigned prepare_sram_based_savegame(t_sram_load_policy loadp, t_sram_save_policy savep, const char *savefn) {
-  WRITE_LOG("Preparing SRAM-based save game. LdPol: %d SvPol: %d Save file: '%s'", loadp, savep, savefn);
+  SAVE_DIAG("Preparing SRAM-based save game. LdPol: %d SvPol: %d Save file: '%s'",
+            loadp, savep, savefn);
 
   if (flush_pending_saves_before_reuse())
     return ERR_SAVE_CANTWRITE;
@@ -549,7 +634,7 @@ unsigned prepare_savegame(t_sram_load_policy loadp, t_sram_save_policy savep, En
   // Ensure the main superfw dir exists
   f_mkdir(SUPERFW_DIR);
 
-  WRITE_LOG("Preparing save game. LdPol: %d SvPol: %d SavType: %d Uses DirSav: %d Save file: '%s'",
+  SAVE_DIAG("Preparing save game. LdPol: %d SvPol: %d SavType: %d Uses DirSav: %d Save file: '%s'",
             loadp, savep, stype, dsinfo ? 1 : 0, savefn);
 
   // Branch on the two main saving modes: DirectSave and SRAM-based saving.

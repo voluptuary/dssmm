@@ -11,7 +11,7 @@ CXX		:= $(PREFIX)g++
 OBJDUMP		:= $(PREFIX)objdump
 OBJCOPY		:= $(PREFIX)objcopy
 
-COMPRESSION_RATIO ?= $(if $(filter lite,$(BOARD)),9,4)
+COMPRESSION_RATIO ?= $(if $(filter sd lite,$(BOARD)),9,4)
 FIRMWARE_OPT := -O2
 COMPRESSED_FONTS := res/fonts-dssmm.pack.upkr
 
@@ -55,6 +55,9 @@ ifeq ($(ENABLE_EMU_LOGGING),1)
 endif
 ifeq ($(ENABLE_UART_LOGGING),1)
   PAYLOADFLAGS += -DENABLE_UART_LOGGING
+endif
+ifeq ($(SAVE_DIAGNOSTICS),1)
+  PAYLOADFLAGS += -DENABLE_SAVE_DIAGNOSTICS
 endif
 
 ifeq ($(COMPRESS_FIRMWARE),1)

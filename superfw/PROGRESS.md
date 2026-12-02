@@ -6,6 +6,41 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-03 — Build 1065 retest and save-path diagnostics
+
+- Owner reports the 128KiB Emerald save corruption still reproduces on Build
+  1065. Board and selected save mode were not identified; the independent
+  chip-erase fix is not the reported root-cause fix. The public release remains
+  Build 1058.
+- Added targeted save-log diagnostics for DirectSave cache metadata/config validation,
+  cache flush results, and pending SRAM sentinel handling. The focused cache and
+  two-bank save-chain fixture now runs both standard and SuperChis SRAM-bank
+  mappings; both variants pass.
+- Broad `ENABLE_DISK_LOGGING=1` exceeds the SD limit, so added a targeted
+  `SAVE_DIAGNOSTICS=1` option. The all-board release verifier passed in 1,068s
+  at `84d79ca8418a88f795b41a3616b8e8829053243f`, Build 1068. Candidate images,
+  manifests, hashes, integrity report and instructions are staged in
+  `hardware-test/superfw/build1068/`; no ROM is included. SD is exactly 512KiB.
+- Next: owner tests the diagnostic image and privately shares
+  `/SYSTEM/superfwlog.txt`, board, displayed hash and selected save mode. The
+  public Build 1058 release remains unchanged until the reported corruption is
+  fixed and hardware retest succeeds. After that release correction, reclaim SD
+  image space; the diagnostic image is exactly at the 512KiB limit.
+
+## 2026-12-03 — Build 1065 128KiB flash-bank fix
+
+- Corrected the second-bank SRAM window address in the 128KiB flash-chip erase
+  patch. Added production-assembly coverage for both bank-selection variants,
+  and extended DirectSave boundary/cache and two-bank save/reload fixtures.
+- `python3 scripts/agent-flow.py verify superfw --release` passed all three
+  boards and offline host/ARM/mGBA checks in 1,083s at
+  `fe7d2ac6e2233ea5e02b4ef83287be1d1e100674`, Build 1065. Candidate identity
+  and integrity passed; local images and instructions are under
+  `hardware-test/superfw/build1065/`. See `docs/build-1065-validation.json`.
+- This verifies the banked chip-erase defect, not the reported Emerald
+  title-transition failure. No physical qualification is claimed; hardware
+  retest remains pending.
+
 ## 2026-12-02 — Build 1058 published in place
 
 - Updated the existing normal `v8.4.3-superfw` release title/body and replaced
@@ -112,7 +147,12 @@ commit/build, and the evidence file. Do not paste full logs or release bodies.
 
 ## Latest checkpoint
 
-8.4.2 Build 928, normal release (`v8.4.2-superfw`, source `4093e38`) is published in place with the clock-corner and accent-persistence fixes. Full local and hosted checks passed; downloaded assets match. Only earlier Build 822 has owner Chis observations; Build 928, SD and Lite remain physically untested.
+Local Build 1070 (`35ef5ef`) is staged for hardware testing with checked save-file
+rotation and SD UPKR9 compression. Full all-board software verification passed;
+the SD image has 6,144 bytes of headroom. The Build 1068 Emerald corruption
+report remains unresolved pending owner retest and board/save-mode diagnostics.
+The public `v8.4.3-superfw` release remains Build 1058; only earlier Build 822
+has owner Chis observations. See `docs/build-1070-validation.json`.
 
 ## Recent entries
 

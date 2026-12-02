@@ -1,0 +1,55 @@
+{
+  "date": "2026-12-02",
+  "scope": "SuperFW save rotation failure handling and SD firmware headroom",
+  "source_commit": "35ef5ef16bca9f34f140a493502a647d4d3bda2f",
+  "source_tree_sha256": "040c5b1a6f13589afb965493c07dabc11bdb0010e17c9a6e7ab1fce8fbdc27f9",
+  "dssmm_build": 1070,
+  "changes": [
+    "SD firmware compression now defaults to UPKR level 9; the verified image is 518,144 bytes with 6,144 bytes of headroom. Build 1068's diagnostic image was exactly at the limit.",
+    "Save rotation now checks filesystem operations, preserves the current save until promotion, and leaves pending-save recovery enabled if promotion fails.",
+    "Added failure-injection coverage proving a failed save promotion retains the prior save and retries successfully."
+  ],
+  "boards": [
+    {
+      "board": "sd",
+      "firmware_bytes": 518144,
+      "firmware_limit_bytes": 524288,
+      "firmware_headroom_bytes": 6144,
+      "firmware_sha256": "cf2cbf9cc9ca72d3736c31d4a8cc08a8af7aae2de4bb53d300366b9411e3d1bb"
+    },
+    {
+      "board": "lite",
+      "firmware_bytes": 506368,
+      "firmware_limit_bytes": 507904,
+      "firmware_headroom_bytes": 1536,
+      "firmware_sha256": "08def5da29960f674dcf411697777fca9d0c86d98d8fbfa17bf2927ca095bef7"
+    },
+    {
+      "board": "chis",
+      "firmware_bytes": 1880576,
+      "firmware_limit_bytes": 2097152,
+      "firmware_headroom_bytes": 216576,
+      "firmware_sha256": "b2ff23e7aebd98526d9c5ac79a5a7d5b5db4f68933e4d8f03a0811076970b127"
+    }
+  ],
+  "checks": {
+    "python3 scripts/agent-flow.py verify superfw --release": "pass; all three boards, offline host/ARM/mGBA checks; 1,173 seconds",
+    "bash superfw/scripts/test-superfw-directsave-cache.sh": "pass; standard and SuperChis SRAM mappings, pending-save failure and retry",
+    "python3 superfw/scripts/test-superfw-save-bank-switch.py": "pass; production assembly, all 32 sectors, both SRAM-bank variants",
+    "python3 superfw/scripts/check-build-set.py": "pass; candidate identity and firmware integrity",
+    "make check-agent": "pass; agent-flow preflight",
+    "git diff --check": "pass",
+    "python3 scripts/check-snapshots.py": "reports only the intentional superfw/Makefile compression-default difference; baseline refresh is deferred to a validated release checkpoint"
+  },
+  "candidate_directory": "hardware-test/superfw/build1070/",
+  "candidate_directory_ignored": true,
+  "candidate_contains_rom": false,
+  "owner_retest": {
+    "status": "pending",
+    "prior_report": "The owner reports the Emerald save corruption still reproduces on Build 1068.",
+    "board": "not provided",
+    "save_mode": "not provided",
+    "diagnostic_log": "not provided"
+  },
+  "qualification": "Software candidate only; the hardware reproduction and its root cause are not confirmed. Public v8.4.3-superfw remains Build 1058."
+}

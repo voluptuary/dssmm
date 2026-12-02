@@ -43,13 +43,33 @@ first; this file replaces the pre-compaction chronological handoff.
   passed at `9e2a1b938fd718ce8b0da34429ea511ca2abe888`; Build 1054 images,
   manifests, hashes and verification log are under
   `hardware-test/superfw/build1054/`. The package includes no ROM.
-- Current local candidate: clean Build 1058 from
-  `71743abeae18736b540a43973f5c9e59354588d1`. The all-board verifier passed in
-  1,047s; launcher/browser navigation tests and candidate identity/integrity
-  checks passed. B stays on Start and returns from Recents to Start in DSSMM
-  themes; native-theme behavior is unchanged. SD/Lite/Chis images are 523,776 /
-  505,856 / 1,880,576 bytes. Build 1054 and its save-recovery evidence remain
-  unchanged and are included in this candidate.
+- Current local hardware-test candidate: Build 1070 from
+  `35ef5ef16bca9f34f140a493502a647d4d3bda2f`. Save backup rotation now checks
+  filesystem operation results and retains the pending-save sentinel after a
+  failed promotion; a failure-injection regression verifies retry and retention
+  of the previous save. SD compression level 9 yields 518,144 / 524,288 bytes
+  (6,144 bytes free); Lite is 506,368 / 507,904 and Chis is 1,880,576 /
+  2,097,152. Full release verification passed in 1,173s, including offline
+  host, ARM and mGBA checks. Candidate images, manifests, hashes, integrity
+  report, verifier log and test instructions are under
+  `hardware-test/superfw/build1070/`, with no ROM. This is software-only and
+  awaits owner hardware retest; the Build 1068 reproduction's root cause is
+  not confirmed.
+- Previous diagnostic candidate: Build 1068 from
+  `84d79ca8418a88f795b41a3616b8e8829053243f`. It records save mode and
+  recovery state in `/SYSTEM/superfwlog.txt`; the owner reported that the
+  corruption still reproduces, but the board, save mode and log were not
+  provided. Its image and evidence remain under
+  `hardware-test/superfw/build1068/`.
+- Previous candidate: Build 1065 from
+  `fe7d2ac6e2233ea5e02b4ef83287be1d1e100674`. It fixes the independent
+  128KiB chip-erase bank-window defect, but the owner reports that the Emerald
+  title-transition corruption still reproduces. Board and save mode were not
+  identified; see `docs/build-1065-validation.json`.
+- Previous candidate: clean Build 1058 from
+  `71743abeae18736b540a43973f5c9e59354588d1`. Its launcher/browser navigation
+  tests, candidate integrity, and both-theme screenshots remain historical
+  evidence.
 - Six production mGBA screenshots (ROM information, Patching, Loading in Light
   and Dark) verify arrow colors, glyphs and bounds; see
   `build/mgba/load-popup-theme-{6,7}-screen-{4,5,6}.png`. Six more verify
@@ -59,8 +79,9 @@ first; this file replaces the pre-compaction chronological handoff.
 - All three downloaded firmware assets matched Build 1058. Folder art and license assets were preserved; publication evidence: `docs/releases/v8.4.3-superfw-publication.json`. Build 928 (`v8.4.2-superfw`, source `4093e38`) remains historical.
 - Hardware: Only earlier Build 822 has owner Chis observations. The owner
   reported testing Build 1033, but did not identify the board, so no
-  board-specific qualification is recorded. Build 1058 awaits owner testing;
-  no result is inferred from screenshots or CI.
+  board-specific qualification is recorded. Build 1068's save failure is
+  owner-reported; Build 1070 awaits hardware retest. Host tests and CI do not
+  establish physical save retention or card compatibility.
 
 - Base: upstream SuperFW 0.23; DS Style 19px top bar with Steel color and Default/Dark order. Start clock corners reach the 19px bar bottom, all seven accents persist, and the empty-Recent slot now uses the `GBA` missing-art placeholder. Native SD folder and multi-system artwork scenes are software fixtures only.
 - Development checkpoint: Start selection now expands/contracts between the
@@ -83,10 +104,14 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Next actions
 
-1. Obtain owner hardware results for Build 1058 by board, especially the
-   128 KiB flash-save transition sequence in its candidate README; do not infer
-   physical SD/NOR behavior or save retention from synthetic tests.
-2. Keep parity work within the existing RAM/flash budgets. Atari plugin
+1. Have the owner test the Build 1070 sequence on the exact board and report
+   the displayed build/hash and result. If corruption persists, obtain the
+   board, selected save mode and private `/SYSTEM/superfwlog.txt` from a
+   diagnostic run before changing save semantics further.
+2. Keep the public Build 1058 release unchanged until the reported corruption
+   is resolved and the owner retests the candidate. SD now has 6,144 bytes of
+   firmware headroom at UPKR level 9.
+3. Keep parity work within the existing RAM/flash budgets. Atari plugin
    development remains in `voluptuary/pogo.gba`, not this repository.
 
 ## Build and verify
@@ -116,6 +141,8 @@ Output is log-first: full transcripts are in repository-root
 ## Evidence
 
 - `docs/build-928-validation.json` — published checkpoint.
+- `docs/build-1070-validation.json` — save-rotation durability and firmware-size
+  checkpoint; hardware retest pending.
 - `docs/build-827-validation.json` — workspace/RAM checkpoint and limits.
 - `docs/releases/v8.4.2-superfw-publication.json` — publication record; the original Build 911 record is preserved beside it.
 - `docs/BUILD-TRACKING.md`, `docs/UI-PARITY.md`, `docs/PLUGIN-COMPATIBILITY.md`.

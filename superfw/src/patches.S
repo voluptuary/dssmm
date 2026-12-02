@@ -1,4 +1,9 @@
 /*
+ * Original project: SuperFW by David Guillen Fandos, GPL-3.0-or-later.
+ * DSSMM modification: reset the SRAM window after switching banks during
+ * 128KiB flash-chip erase (2026-12-03).
+ */
+/*
  * Copyright (C) 2024 David Guillen Fandos <david@davidgf.net>
  *
  * This program is free software: you can redistribute it and/or
@@ -290,6 +295,7 @@ START_FUNC(patch_flash_erase_device_sram128k)
   strh r3, [r4]
   strh r3, [r4]
 
+  ldr r2, =0x0E000000        // Bank 1 uses the same 64KiB SRAM window.
   mov r0, #32                // Clear 64KiB
   lsl r0, #10
 1:
