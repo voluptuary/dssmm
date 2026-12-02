@@ -1,6 +1,7 @@
 /*
  * DSSMM modification to SuperFW (GPL-3.0-or-later), 2026-12-02:
- * Adds the themed pending-save screen, ROM-option arrows and recent carousels.
+ * Adds the themed pending-save screen, ROM-option arrows and recent carousels;
+ * routes 128KiB Flash saves through the full SRAM-to-SD recovery path.
  *
  * Original project: SuperFW by David Guillen Fandos, GPL-3.0-or-later.
  * DSSMM modification: flush pending saves before the SRAM diagnostic overwrites
@@ -713,7 +714,10 @@ bool dirsav_avail_sdram(const t_load_gba_info *info) {
       return false;   // Too big to fit!
   }
 
-  return (p && supports_directsave(p->save_mode));
+  // 128KiB Flash titles use the complete SRAM save image, not the one-sector
+  // DirectSave writeback cache.
+  return (p && p->save_mode != SaveTypeFlash1024K &&
+          supports_directsave(p->save_mode));
 }
 
 bool dirsav_avail_flash(const t_load_gba_info *info) {
@@ -727,7 +731,9 @@ bool dirsav_avail_flash(const t_load_gba_info *info) {
       return false;   // Too big to fit!
   }
 
-  return (p && supports_directsave(p->save_mode));
+  // Keep the 128KiB Flash path consistent when launching from NOR.
+  return (p && p->save_mode != SaveTypeFlash1024K &&
+          supports_directsave(p->save_mode));
 }
 
 bool rtcemu_avail(const t_load_gba_info *info) {

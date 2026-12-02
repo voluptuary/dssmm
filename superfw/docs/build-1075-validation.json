@@ -1,0 +1,51 @@
+{
+  "date": "2026-12-02",
+  "scope": "Route 1Mbit Flash saves through full SRAM-to-SD staging",
+  "source_commit": "2b147193291626722d524cec58176f3103281e55",
+  "source_tree_sha256": "da35e564874ef7abda534d14d3ac40b580dea6d2aa6dbf62fcb3c8358a3804ab",
+  "dssmm_build": 1075,
+  "changes": [
+    "Detected 128KiB Flash saves no longer use DirectSave's deferred single-sector cache; DirectSave is unavailable for this save type through both SD and NOR launch paths.",
+    "With automatic saving enabled, these games use the existing two-bank SRAM conversion and pending-save flow to write the full save image to SD on restart or before SRAM reuse.",
+    "Extended the NOR payload-availability regression to verify DirectSave remains available for supported save types but is rejected for 128KiB Flash."
+  ],
+  "boards": [
+    {
+      "board": "sd",
+      "firmware_bytes": 518144,
+      "firmware_limit_bytes": 524288,
+      "firmware_headroom_bytes": 6144,
+      "firmware_sha256": "3196a9e1b2625e292d410b18fc45ac564ab17311987b908503e4289d6bbe05b5"
+    },
+    {
+      "board": "lite",
+      "firmware_bytes": 506368,
+      "firmware_limit_bytes": 507904,
+      "firmware_headroom_bytes": 1536,
+      "firmware_sha256": "edd06d5e8648fe9012facf7fc734a990b83023f7d915f6a6d21007053f720470"
+    },
+    {
+      "board": "chis",
+      "firmware_bytes": 1880576,
+      "firmware_limit_bytes": 2097152,
+      "firmware_headroom_bytes": 216576,
+      "firmware_sha256": "ebd17a1e55780aa35a46fe88c845b63a9be595c41d90bda1dce5c5557039a39f"
+    }
+  ],
+  "checks": {
+    "bash superfw/scripts/test-nor-launch.sh": "pass; DirectSave is rejected for 128KiB Flash while existing payload-availability guards pass",
+    "python3 scripts/agent-flow.py verify superfw --release": "pass; all three boards plus offline host/ARM/mGBA checks; 1,112 seconds",
+    "python3 superfw/scripts/check-build-set.py": "pass; candidate identity and firmware integrity",
+    "make check-agent": "pass; shared policy, isolation, merge, doc-pointer and ABI checks"
+  },
+  "candidate_directory": "hardware-test/superfw/build1075/",
+  "candidate_directory_ignored": true,
+  "candidate_contains_rom": false,
+  "owner_retest": {
+    "status": "pending",
+    "board": "not provided",
+    "save_mode": "128KiB Flash is forced through SRAM conversion in this candidate",
+    "result": "not tested by owner"
+  },
+  "qualification": "Software-verified hardware-test candidate only. Build 1070's Emerald save corruption remains unresolved until the owner tests this candidate on the exact board."
+}
