@@ -2076,6 +2076,27 @@ static void render_gba_help(volatile uint8_t *frame, const char *text) {
     draw_central_text_ovf(text,frame,SCREEN_WIDTH/2,y,SCREEN_WIDTH-20);
 }
 
+static void draw_frame_pixel(volatile uint8_t *frame, unsigned x, unsigned y, uint8_t color) {
+  volatile uint16_t *pair=(volatile uint16_t *)(frame+y*SCREEN_WIDTH+(x&~1u));
+  uint16_t pixel=*pair;
+  /* Mode 4 VRAM only supports halfword writes. */
+  *pair=x&1?(pixel&0x00ff)|((uint16_t)color<<8):(pixel&0xff00)|color;
+}
+
+static void draw_arrow_row(volatile uint8_t *frame, unsigned y, unsigned left,
+                           unsigned width, uint8_t color) {
+  if (left&1) {
+    draw_frame_pixel(frame,left++,y,color);
+    --width;
+  }
+  if (width&1) {
+    --width;
+    draw_frame_pixel(frame,left+width,y,color);
+  }
+  if (width)
+    dma_memset16(frame+y*SCREEN_WIDTH+left,dup8(color),width/2);
+}
+
 static void draw_tab_letter(volatile uint8_t *frame, unsigned center_x, uint8_t color, bool right) {
   static const uint8_t glyphs[2][7]={
     {0x10,0x10,0x10,0x10,0x10,0x10,0x1f},
@@ -2085,10 +2106,7 @@ static void draw_tab_letter(volatile uint8_t *frame, unsigned center_x, uint8_t 
   unsigned x0=center_x-2;
   for(unsigned y=0;y<7;++y)
     for(unsigned x=0;x<5;++x)if(glyph[y]&(1u<<(4-x))) {
-      volatile uint16_t *pair=(volatile uint16_t *)(frame+(27+y)*SCREEN_WIDTH+((x0+x)&~1u));
-      uint16_t pixel=*pair;
-      /* Mode 4 VRAM requires halfword writes even for single glyph pixels. */
-      *pair=(x0+x)&1?(pixel&0x00ff)|((uint16_t)color<<8):(pixel&0xff00)|color;
+      draw_frame_pixel(frame,x0+x,27+y,color);
     }
 }
 
@@ -2099,11 +2117,11 @@ static void render_gba_tab_hints(volatile uint8_t *frame) {
   for(unsigned row=0;row<sizeof(arrow_widths);++row) {
     int width=arrow_widths[row];
     int y=25+row;
-    int left=26-width,right=212;
-    dma_memset16(frame+y*SCREEN_WIDTH+left,dup8(arrow_color),width/2);
-    dma_memset16(frame+y*SCREEN_WIDTH+right,dup8(arrow_color),width/2);
+    int left=27-width,right=212;
+    draw_arrow_row(frame,y,left,width,arrow_color);
+    draw_arrow_row(frame,y,right,width,arrow_color);
   }
-  draw_tab_letter(frame,21,letter_color,false);
+  draw_tab_letter(frame,22,letter_color,false);
   draw_tab_letter(frame,217,letter_color,true);
 }
 
