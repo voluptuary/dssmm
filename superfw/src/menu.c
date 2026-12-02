@@ -2099,12 +2099,12 @@ static void render_gba_tab_hints(volatile uint8_t *frame) {
   for(unsigned row=0;row<sizeof(arrow_widths);++row) {
     int width=arrow_widths[row];
     int y=25+row;
-    int left=24-width,right=216;
+    int left=26-width,right=212;
     dma_memset16(frame+y*SCREEN_WIDTH+left,dup8(arrow_color),width/2);
     dma_memset16(frame+y*SCREEN_WIDTH+right,dup8(arrow_color),width/2);
   }
-  draw_tab_letter(frame,19,letter_color,false);
-  draw_tab_letter(frame,221,letter_color,true);
+  draw_tab_letter(frame,21,letter_color,false);
+  draw_tab_letter(frame,217,letter_color,true);
 }
 
 void render_gba_load_popup(volatile uint8_t *frame) {

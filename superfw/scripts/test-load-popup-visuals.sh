@@ -33,7 +33,7 @@ widths = (4, 8, 12, 16, 18, 20, 20, 18, 16, 12, 8, 4)
 arrow_pixels = set()
 for row, span in enumerate(widths):
     y = 25 + row
-    for side, (left, right) in enumerate(((24 - span, 24), (216, 216 + span))):
+    for side, (left, right) in enumerate(((26 - span, 26), (212, 212 + span))):
         for x in range(left, right):
             arrow_pixels.add((side, x, y))
             pixel = tuple(rows[y][x * 3:x * 3 + 3])
@@ -44,17 +44,17 @@ for row, span in enumerate(widths):
             else:
                 raise SystemExit(f"Theme {theme}: arrow mask has unexpected pixel {pixel} at ({x},{y})")
 
-for x, y in ((4, 30), (23, 25), (235, 30), (216, 25)):
+for x, y in ((6, 30), (25, 25), (231, 30), (212, 25)):
     if tuple(rows[y][x * 3:x * 3 + 3]) != fill:
         raise SystemExit(f"Theme {theme}: wrong arrow fill at ({x},{y})")
-if min(x for _, x, _ in arrow_pixels) < 4 or max(x for _, x, _ in arrow_pixels) > 235:
+if min(x for _, x, _ in arrow_pixels) < 6 or max(x for _, x, _ in arrow_pixels) > 231:
     raise SystemExit(f"Theme {theme}: arrow geometry overlaps the panel frame")
 if fill_count < 150 or tuple(map(len, letter_pixels)) != (11, 18):
     raise SystemExit(f"Theme {theme}: missing solid arrows or inverse L/R glyphs")
 if any((min(y for _, y in pixels), max(y for _, y in pixels)) != (27, 33)
        for pixels in letter_pixels):
     raise SystemExit(f"Theme {theme}: L/R glyphs are clipped or vertically misaligned")
-for side, x0 in enumerate((17, 219)):
+for side, x0 in enumerate((19, 215)):
     for y in range(27, 34):
         for x in range(x0, x0 + 5):
             if (side, x, y) not in arrow_pixels:
