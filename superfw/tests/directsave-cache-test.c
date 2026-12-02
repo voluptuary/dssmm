@@ -21,6 +21,9 @@
 static uint8_t flash_image[SAVE_SIZE];
 static bool fail_next_write;
 static unsigned write_count;
+static bool banked_sram_mode;
+static unsigned active_sram_bank;
+static uint8_t sram_banks[2][64u * 1024u];
 uint8_t backup_sram_default;
 
 void create_basepath(const char *filename) {
@@ -45,6 +48,9 @@ void replace_extension(char *filename, const char *new_extension) {
 
 int ds_write_byte_flash(uint32_t offset, uint8_t value);
 int ds_read_flash(uint8_t *buffer, uint32_t offset, uint32_t bytecount);
+int ds_write_sector_flash(const uint8_t *buffer, uint32_t sector);
+int ds_erase_sector_flash(uint32_t sector);
+int ds_erase_chip_flash(void);
 
 uint32_t base_sector(void) {
   return SAVE_BASE_SECTOR;
@@ -56,8 +62,19 @@ uint32_t get_memory_size(void) {
 
 void set_supercard_mode(unsigned mapped_area, bool write_access, bool sdcard_interface) {
   (void)mapped_area;
-  (void)write_access;
   (void)sdcard_interface;
+  if (!banked_sram_mode)
+    return;
+
+  unsigned next_bank = write_access ? 1 : 0;
+  if (next_bank == active_sram_bank)
+    return;
+
+  memcpy(sram_banks[active_sram_bank], (const void*)SRAM_ADDRESS,
+         sizeof(sram_banks[active_sram_bank]));
+  active_sram_bank = next_bank;
+  memcpy((void*)SRAM_ADDRESS, sram_banks[active_sram_bank],
+         sizeof(sram_banks[active_sram_bank]));
 }
 
 void sram_superchis_bank(unsigned bankn) {
@@ -120,6 +137,24 @@ static t_dirsave_flash_cache *cache_metadata(void) {
 static void write_sequential_bytes(uint32_t first, const uint8_t *bytes, unsigned count) {
   for (unsigned i = 0; i < count; i++)
     assert(ds_write_byte_flash(first + i, bytes[i]) == 0);
+}
+
+static void fill_sram_banks(uint8_t bank0, uint8_t bank1) {
+  memset(sram_banks[0], bank0, sizeof(sram_banks[0]));
+  memset(sram_banks[1], bank1, sizeof(sram_banks[1]));
+  active_sram_bank = 0;
+  memcpy((void*)SRAM_ADDRESS, sram_banks[0], sizeof(sram_banks[0]));
+}
+
+static void assert_saved_banks(const char *filename, uint8_t bank0, uint8_t bank1) {
+  uint8_t *saved = malloc(SAVE_SIZE + 1);
+  assert(saved);
+  assert(read_file(filename, (char*)saved, SAVE_SIZE + 1) == SAVE_SIZE);
+  for (unsigned i = 0; i < 64u * 1024u; i++)
+    assert(saved[i] == bank0);
+  for (unsigned i = 64u * 1024u; i < SAVE_SIZE; i++)
+    assert(saved[i] == bank1);
+  free(saved);
 }
 
 int main(void) {
@@ -197,6 +232,38 @@ int main(void) {
   assert(flush_pending_directsave_cache());
   assert(flash_image[11] == 0xE5 && flash_image[12] == 0xF6);
 
+  assert(ds_write_byte_flash(SAVE_SIZE - 2, 0x97) == 0);
+  assert(ds_write_byte_flash(SAVE_SIZE - 1, 0xA8) == 0);
+  assert(flash_image[SAVE_SIZE - 2] == 0x97);
+  assert(flash_image[SAVE_SIZE - 1] == 0xA8);
+  assert(cache_metadata()->last_addr == SAVE_SIZE - 1);
+  assert(ds_write_byte_flash(SAVE_SIZE, 0xB9) == -1);
+
+  assert(ds_write_byte_flash(SAVE_SIZE - 10, 0xC1) == 0);
+  assert(ds_write_byte_flash(SAVE_SIZE - 9, 0xD2) == 0);
+  assert(cache_metadata()->dirty == 1);
+  assert(flash_image[SAVE_SIZE - 9] == 0xFF);
+  assert(flush_pending_saves_before_reuse() == 0);
+  assert(flash_image[SAVE_SIZE - 9] == 0xD2);
+
+  uint8_t high_sector[4096], sector_readback[512];
+  memset(high_sector, 0x5C, sizeof(high_sector));
+  assert(ds_write_sector_flash(high_sector, 31) == 0);
+  assert(!memcmp(flash_image + SAVE_SIZE - sizeof(high_sector),
+                 high_sector, sizeof(high_sector)));
+  assert(ds_read_flash(sector_readback, SAVE_SIZE - sizeof(sector_readback),
+                       sizeof(sector_readback)) == 0);
+  assert(!memcmp(sector_readback, high_sector + sizeof(high_sector) -
+                 sizeof(sector_readback), sizeof(sector_readback)));
+  assert(ds_erase_sector_flash(31) == 0);
+  for (unsigned i = SAVE_SIZE - sizeof(high_sector); i < SAVE_SIZE; i++)
+    assert(flash_image[i] == 0xFF);
+
+  memset(flash_image, 0, sizeof(flash_image));
+  assert(ds_erase_chip_flash() == 0);
+  for (unsigned i = 0; i < SAVE_SIZE; i++)
+    assert(flash_image[i] == 0xFF);
+
   assert(program_sram_dump("/SYSTEM/Plugin", 0));
   memset(memory, 0x33, 64u * 1024u);
   assert(prepare_sram_based_savegame(SaveLoadReset, SaveReboot,
@@ -217,10 +284,33 @@ int main(void) {
   assert(flush_pending_saves_before_reuse() == 0);
   assert(f_stat(PENDING_SAVE_FILEPATH, NULL) == FR_NO_FILE);
 
+  banked_sram_mode = true;
+  fill_sram_banks(0x33, 0x44);
+  assert(program_sram_dump("/SYSTEM/Emerald", 0));
+  assert(flush_pending_saves_before_reuse() == 0);
+  assert_saved_banks("/SYSTEM/Emerald.sav", 0x33, 0x44);
+
+  assert(prepare_sram_based_savegame(SaveLoadReset, SaveReboot,
+                                     "/SYSTEM/Other.sav") == 0);
+  fill_sram_banks(0x55, 0x66);
+  assert(flush_pending_saves_before_reuse() == 0);
+  assert_saved_banks("/SYSTEM/Other.sav", 0x55, 0x66);
+
+  assert(prepare_sram_based_savegame(SaveLoadSav, SaveReboot,
+                                     "/SYSTEM/Emerald.sav") == 0);
+  uint8_t loaded[SAVE_SIZE];
+  read_sram_buffer(loaded, 0, 64u * 1024u);
+  read_sram_buffer(loaded + 64u * 1024u, 64u * 1024u, 64u * 1024u);
+  for (unsigned i = 0; i < 64u * 1024u; i++)
+    assert(loaded[i] == 0x33);
+  for (unsigned i = 64u * 1024u; i < SAVE_SIZE; i++)
+    assert(loaded[i] == 0x44);
+
   assert(munmap(memory, SRAM_WINDOW_SIZE) == 0);
   const char *files[] = {
     "/SYSTEM/fixture", "/SYSTEM/Plugin.sav", "/SYSTEM/Next.sav",
-    "/SYSTEM/Retry.sav", "/SYSTEM/pending-save.txt"
+    "/SYSTEM/Retry.sav", "/SYSTEM/Emerald.sav", "/SYSTEM/Other.sav",
+    "/SYSTEM/pending-save.txt"
   };
   for (unsigned i = 0; i < sizeof(files) / sizeof(files[0]); i++) {
     char filename[1024];
@@ -229,6 +319,6 @@ int main(void) {
   }
   assert(rmdir(system_dir) == 0);
   assert(rmdir(root) == 0);
-  puts("Deferred DirectSave writes and pending SRAM saves flush before SRAM reuse.");
+  puts("128KiB DirectSave boundaries and two-bank SRAM saves survive title reuse.");
   return 0;
 }
