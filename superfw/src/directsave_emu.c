@@ -1,4 +1,9 @@
 /*
+ * Original project: SuperFW by David Guillen Fandos, GPL-3.0-or-later.
+ * DSSMM modification: share the deferred flash-cache layout with firmware
+ * save recovery (2026-12-02).
+ */
+/*
  * Copyright (C) 2025 David Guillen Fandos <david@davidgf.net>
  *
  * This program is free software: you can redistribute it and/or
@@ -109,28 +114,19 @@ int ds_write_eeprom(uint32_t block_num, const uint8_t *buf) {
 // the last few bytes, store the DirSav config. We also have a cache for
 // the byte-write case. This cache is created and destroyed as needed.
 
-#define FLASH_CACHE_MAGIC    0xCAC4ED67
-
-#define SRAM_CACHE_DATA      0x0E00F000
-#define SRAM_CACHE_METADATA  0x0E00FF00
-
-typedef struct {
-  uint32_t magic;      // Cache magic number
-  uint32_t last_addr;  // Last flash addr accessed by the WriteByte function.
-  uint32_t dirty;      // Whether the cache holds dirty data.
-  uint32_t checksum;   // XOR checksum of this structure.
-} t_cache_meta;
+#define SRAM_CACHE_DATA      (SRAM_BASE + DIRSAV_FLASH_CACHE_DATA_OFF)
+#define SRAM_CACHE_METADATA  (SRAM_BASE + DIRSAV_FLASH_CACHE_META_OFF)
 
 // Load the cache from SRAM, check that the struct is valid.
-bool load_cache_metadata(t_cache_meta *cache) {
+bool load_cache_metadata(t_dirsave_flash_cache *cache) {
   // Load the medata block first, byte for byte.
-  volatile char * metablk = (char*)0x0E00FF00;
+  volatile char * metablk = (char*)SRAM_CACHE_METADATA;
   char *cache_bytes = (char*)cache;
-  for (unsigned i = 0; i < sizeof(t_cache_meta); i++)
+  for (unsigned i = 0; i < sizeof(t_dirsave_flash_cache); i++)
     cache_bytes[i] = metablk[i];
 
   // Now proceed to read the local structure and validate it.
-  if (cache->magic != FLASH_CACHE_MAGIC)
+  if (cache->magic != DIRSAV_FLASH_CACHE_MAGIC)
     return false;
 
   uint32_t res = cache->magic ^
@@ -141,42 +137,49 @@ bool load_cache_metadata(t_cache_meta *cache) {
 }
 
 // Writes the metadata back into SRAM.
-static void save_cache_metadata(t_cache_meta *cache) {
+static void save_cache_metadata(t_dirsave_flash_cache *cache) {
   // Fill any housekeeping fields before writing.
-  cache->magic = FLASH_CACHE_MAGIC;
+  cache->magic = DIRSAV_FLASH_CACHE_MAGIC;
   cache->checksum = cache->magic ^
                     cache->last_addr ^
                     cache->dirty;
 
-  volatile char * metablk = (char*)0x0E00FF00;
+  volatile char * metablk = (char*)SRAM_CACHE_METADATA;
   volatile char *cache_bytes = (char*)cache;
-  for (unsigned i = 0; i < sizeof(t_cache_meta); i++)
+  for (unsigned i = 0; i < sizeof(t_dirsave_flash_cache); i++)
     metablk[i] = cache_bytes[i];
 }
 
 // Clear cache metadata (make it invalid)
 static void wipe_cache() {
-  volatile char * metablk = (char*)0x0E00FF00;
-  for (unsigned i = 0; i < sizeof(t_cache_meta); i++)
+  volatile char * metablk = (char*)SRAM_CACHE_METADATA;
+  for (unsigned i = 0; i < sizeof(t_dirsave_flash_cache); i++)
     metablk[i] = 0xFF;
 }
 
 // Flushes the flash cache data to the specified sector
-static void flush_flash_cache(uint32_t blknum) {
+static unsigned flush_flash_cache(uint32_t blknum) {
   const uint8_t * datablk = (uint8_t*)SRAM_CACHE_DATA;
-  sdcard_write_blocks(datablk, blknum, 1);
+  return sdcard_write_blocks(datablk, blknum, 1);
 }
 
 // Flushes the flash cache if necessary (when present and dirty)
-static void evict_flush_flash_cache() {
-  t_cache_meta cacheinfo;
-  if (load_cache_metadata(&cacheinfo)) {
-    // Check if we have some data we need to flush.
-    if (cacheinfo.dirty)
-      flush_flash_cache(base_sector() + cacheinfo.last_addr / 512U);
-    // Now we can just wipe the cache.
-    wipe_cache();
+static bool evict_flush_flash_cache() {
+  t_dirsave_flash_cache cacheinfo;
+  if (!load_cache_metadata(&cacheinfo))
+    return cacheinfo.magic != DIRSAV_FLASH_CACHE_MAGIC;
+
+  if (cacheinfo.dirty > 1 || cacheinfo.last_addr >= get_memory_size())
+    return false;
+  if (cacheinfo.dirty) {
+    uint32_t base = base_sector();
+    uint32_t block = base + cacheinfo.last_addr / 512U;
+    if (block < base || flush_flash_cache(block))
+      return false;
   }
+
+  wipe_cache();
+  return true;
 }
 
 // Reads flash bytes (directly from SD card) into a user-defined buffer.
@@ -185,7 +188,8 @@ int ds_read_flash(uint8_t *buf, uint32_t offset, uint32_t bytecount) {
   if (!validate_config())
     return -1;
 
-  evict_flush_flash_cache();  // Flush any cached data (usually does nothing)
+  if (!evict_flush_flash_cache())
+    return -1;
 
   const uint32_t msize = get_memory_size();
   if (offset > msize || bytecount > msize || offset + bytecount > msize)
@@ -230,7 +234,8 @@ int ds_write_sector_flash(const uint8_t *buf, uint32_t sectnum) {
   if (!validate_config())
     return -1;
 
-  evict_flush_flash_cache();  // Flush any cached data (usually does nothing)
+  if (!evict_flush_flash_cache())
+    return -1;
 
   if (sectnum * 4096 >= get_memory_size())
     return -1;
@@ -247,7 +252,8 @@ int ds_erase_chip_flash(void) {
   if (!validate_config())
     return -1;
 
-  evict_flush_flash_cache();  // Flush any cached data (usually does nothing)
+  if (!evict_flush_flash_cache())
+    return -1;
 
   // Clear buffer and write that to the SD card
   uint8_t *tmpbuf = (uint8_t*)0x0E000000;
@@ -270,7 +276,8 @@ int ds_erase_sector_flash(uint32_t sectnum) {
   if (!validate_config())
     return -1;
 
-  evict_flush_flash_cache();  // Flush any cached data (usually does nothing)
+  if (!evict_flush_flash_cache())
+    return -1;
 
   if (sectnum * 4096 >= get_memory_size())
     return -1;
@@ -294,21 +301,28 @@ int ds_write_byte_flash(uint32_t offset, uint8_t value) {
   if (offset >= get_memory_size())
     return -1;
 
-  unsigned errs = 0;
   uint8_t *datablk = (uint8_t*)SRAM_CACHE_DATA;
   const uint32_t blkn = offset / 512U;
   const uint32_t basesect = base_sector();
+  const uint32_t msize = get_memory_size();
 
-  t_cache_meta cacheinfo;
+  t_dirsave_flash_cache cacheinfo;
   if (!load_cache_metadata(&cacheinfo)) {
+    if (cacheinfo.magic == DIRSAV_FLASH_CACHE_MAGIC)
+      return -1;
+
     // No cache was found, create a new cache with some sensible values.
     cacheinfo.last_addr = offset;
-    cacheinfo.dirty = 0;  // We will flush this one, so clean.
 
     // Read data for that 512 byte block and patch written byte.
-    errs |= sdcard_read_blocks(datablk, basesect + blkn, 1);
+    if (sdcard_read_blocks(datablk, basesect + blkn, 1))
+      return -1;
     datablk[offset % 512U] = value;
-    errs |= sdcard_write_blocks(datablk, basesect + blkn, 1);
+    cacheinfo.dirty = 1;
+    save_cache_metadata(&cacheinfo);
+    if (sdcard_write_blocks(datablk, basesect + blkn, 1))
+      return -1;
+    cacheinfo.dirty = 0;
   } else {
     // We usually flush when:
     //  - The write happens the end of the 512 byte block.
@@ -316,29 +330,37 @@ int ds_write_byte_flash(uint32_t offset, uint8_t value) {
     //  - The write goes to another block (aka, if we need to evict a dirty block).
 
     // Write back any dirty block if we are gonna replace it.
+    if (cacheinfo.dirty > 1 || cacheinfo.last_addr >= msize)
+      return -1;
+
     const uint32_t cacheblkn = cacheinfo.last_addr / 512U;
+    const bool sequential = cacheinfo.last_addr + 1 == offset;
     if (blkn != cacheblkn) {
-      if (cacheinfo.dirty)
-        errs |= sdcard_write_blocks(datablk, basesect + cacheblkn, 1);
-      errs |= sdcard_read_blocks(datablk, basesect + blkn, 1);
+      if (cacheinfo.dirty &&
+          sdcard_write_blocks(datablk, basesect + cacheblkn, 1))
+        return -1;
+      wipe_cache();
+      if (sdcard_read_blocks(datablk, basesect + blkn, 1))
+        return -1;
     }
 
     datablk[offset % 512U] = value;
     cacheinfo.dirty = 1;
+    cacheinfo.last_addr = offset;
 
     // Is this the end of the block, or was this non-sequential?
-    if ((offset % 512U) == 512 - 1 || cacheinfo.last_addr + 1 != offset) {
-      errs |= sdcard_write_blocks(datablk, basesect + blkn, 1);
+    if ((offset % 512U) == 512 - 1 || !sequential) {
+      save_cache_metadata(&cacheinfo);
+      if (sdcard_write_blocks(datablk, basesect + blkn, 1))
+        return -1;
       cacheinfo.dirty = 0;
     }
-
-    cacheinfo.last_addr = offset;
   }
 
   // We now fill the cache metadata to SRAM
   save_cache_metadata(&cacheinfo);
 
-  return errs ? -1 : 0;
+  return 0;
 }
 
 

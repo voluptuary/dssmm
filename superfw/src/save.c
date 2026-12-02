@@ -1,4 +1,9 @@
 /*
+ * Original project: SuperFW by David Guillen Fandos, GPL-3.0-or-later.
+ * DSSMM modification: flush deferred DirectSave flash writes before SRAM is
+ * reused, and preserve failed pending-save sentinels (2026-12-02).
+ */
+/*
  * Copyright (C) 2024 David Guillen Fandos <david@davidgf.net>
  *
  * This program is free software: you can redistribute it and/or
@@ -28,6 +33,7 @@
 #include "fatfs/ff.h"
 #include "common.h"
 #include "save.h"
+#include "directsave.h"
 #include "nanoprintf.h"
 
 #pragma GCC optimize ("Os")
@@ -66,7 +72,80 @@ void read_sram_buffer(uint8_t *buffer, unsigned offset, unsigned len) {
   set_supercard_mode(MAPPED_SDRAM, true, true);
 }
 
+static bool directsave_config_valid(t_dirsave_config *config) {
+  union {
+    t_dirsave_config config;
+    uint32_t words[DIRSAV_CFG_SIZE / sizeof(uint32_t)];
+  } data;
+  data.config = *config;
+  if (data.config.magic != DIRSAV_CFG_MAGIC)
+    return false;
+
+  data.config.sd_mutex = 0;
+  uint32_t checksum = 0;
+  for (unsigned i = 0; i < DIRSAV_CFG_SIZE / sizeof(uint32_t); i++)
+    checksum ^= data.words[i];
+  return checksum == 0;
+}
+
+bool flush_pending_directsave_cache(void) {
+  t_dirsave_flash_cache cache;
+  read_sram_buffer((uint8_t*)&cache, DIRSAV_FLASH_CACHE_META_OFF, sizeof(cache));
+
+  if (cache.magic != DIRSAV_FLASH_CACHE_MAGIC)
+    return true;
+
+  if ((cache.magic ^ cache.last_addr ^ cache.dirty ^ cache.checksum) != 0 ||
+      cache.dirty > 1)
+    return false;
+
+  uint8_t invalid[sizeof(cache)];
+  memset(invalid, 0xFF, sizeof(invalid));
+  if (!cache.dirty) {
+    write_sram_buffer(invalid, DIRSAV_FLASH_CACHE_META_OFF, sizeof(invalid));
+    return true;
+  }
+
+  t_dirsave_config config;
+  read_sram_buffer((uint8_t*)&config, SRAM_BANK_SIZE - sizeof(config), sizeof(config));
+  if (!directsave_config_valid(&config) ||
+      (config.memory_size != 512 && config.memory_size != 8*1024 &&
+       config.memory_size != 64*1024 && config.memory_size != 128*1024) ||
+      cache.last_addr >= config.memory_size)
+    return false;
+
+  uint32_t block = config.base_sector + cache.last_addr / 512;
+  if (block < config.base_sector)
+    return false;
+
+  uint32_t data[512 / sizeof(uint32_t)];
+  read_sram_buffer((uint8_t*)data, DIRSAV_FLASH_CACHE_DATA_OFF, sizeof(data));
+  if (sdcard_write_blocks((uint8_t*)data, block, 1))
+    return false;
+
+  write_sram_buffer(invalid, DIRSAV_FLASH_CACHE_META_OFF, sizeof(invalid));
+  return true;
+}
+
+unsigned flush_pending_saves_before_reuse(void) {
+  FRESULT result = f_stat(PENDING_SAVE_FILEPATH, NULL);
+  if (result == FR_OK) {
+    unsigned error = flush_pending_sram();
+    if (error)
+      return error;
+    if (f_unlink(PENDING_SAVE_FILEPATH) != FR_OK)
+      return ERR_SAVE_FLUSH_WRITEFAIL;
+  } else if (result != FR_NO_FILE && result != FR_NO_PATH) {
+    return ERR_SAVE_FLUSH_NOSENTINEL;
+  }
+
+  return flush_pending_directsave_cache() ? 0 : ERR_SAVE_FLUSH_WRITEFAIL;
+}
+
 bool load_save_sram(const char *savefn) {
+  if (flush_pending_saves_before_reuse())
+    return false;
+
   FIL fd;
   FRESULT res = f_open(&fd, savefn, FA_READ);
   if (res != FR_OK)
@@ -434,6 +513,9 @@ NOINLINE
 unsigned prepare_sram_based_savegame(t_sram_load_policy loadp, t_sram_save_policy savep, const char *savefn) {
   WRITE_LOG("Preparing SRAM-based save game. LdPol: %d SvPol: %d Save file: '%s'", loadp, savep, savefn);
 
+  if (flush_pending_saves_before_reuse())
+    return ERR_SAVE_CANTWRITE;
+
   // Clear the SRAM before loading any data (avoid random garbage!), unless in manual mode ofc.
   if (loadp != SaveLoadDisable)
     erase_sram();
@@ -474,6 +556,9 @@ unsigned prepare_savegame(t_sram_load_policy loadp, t_sram_save_policy savep, En
   if (savep == SaveDirect) {
     if (loadp == SaveLoadDisable)
       return ERR_SAVE_BADARG;         // This option is invalid, this should never happen.
+
+    if (flush_pending_saves_before_reuse())
+      return ERR_SAVE_CANTWRITE;
 
     if (!program_sram_dump(NULL, 0))   // Remove sentinel file, no save on reboot!
       return ERR_SAVE_CANTWRITE;

@@ -1,4 +1,8 @@
 /*
+ * Original project: SuperFW by David Guillen Fandos, GPL-3.0-or-later.
+ * DSSMM modification: expose deferred DirectSave cache recovery (2026-12-02).
+ */
+/*
  * Copyright (C) 2024 David Guillen Fandos <david@davidgf.net>
  *
  * This program is free software: you can redistribute it and/or
@@ -40,6 +44,8 @@ void write_sram_buffer(const uint8_t *buf, unsigned offset, unsigned len);
 
 // Loads save file to SRAM
 bool load_save_sram(const char *savefn);
+bool flush_pending_directsave_cache(void);
+unsigned flush_pending_saves_before_reuse(void);
 
 // Clears a save file on disk
 bool wipe_sav_file(const char *fn);
