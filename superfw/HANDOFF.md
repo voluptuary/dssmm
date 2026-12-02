@@ -104,11 +104,20 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Next actions
 
-1. Establish which save mode Emerald uses (DirectSave versus SRAM conversion)
-   and trace its save data across restart, another GBA launch and the built-in
-   GB/GBC plugin. Obtain the exact board, selected save mode and private
-   `/SYSTEM/superfwlog.txt` from Build 1068/1070 before changing save
-   semantics; investigate SD staging only against the identified path.
+The global default prefers DirectSave (`autosave_prefer_ds=1`), but per-ROM
+settings and load options can override it. DirectSave writes flash data to a
+contiguous SD save file; only the unfinished 512-byte flash-byte cache remains
+in battery SRAM and is flushed before startup or SRAM reuse. SRAM conversion
+stages the full save across two 64 KiB SRAM banks and uses a pending-save
+sentinel flushed at startup or before another title/plugin reuses SRAM. Both
+paths have those recovery steps in software; the reported hardware failure is
+not yet isolated to either path.
+
+1. Establish which save mode Emerald actually uses and trace its save data
+   across restart, another GBA launch and the built-in GB/GBC plugin. Obtain
+   the exact board, selected save mode and private `/SYSTEM/superfwlog.txt`
+   from Build 1068/1070 before changing save semantics; investigate SD staging
+   only against the identified path.
 2. Keep the published Build 1070 available for testing, but do not describe
    its save behavior as fixed. SD has 6,144 bytes of firmware headroom at UPKR
    level 9.
