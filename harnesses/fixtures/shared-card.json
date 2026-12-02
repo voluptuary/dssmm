@@ -1,0 +1,47 @@
+{
+  "format": "FAT32",
+  "size_mib": 64,
+  "files": [
+    { "path": "/SYSTEM/PLUG/nes.bin", "size": 257, "seed": 1 },
+    { "path": "/SYSTEM/PLUG/nes.gba", "size": 263, "seed": 2 },
+    { "path": "/SYSTEM/PLUG/nes.mb", "size": 269, "seed": 3 },
+    { "path": "/SYSTEM/PLUG/nes.mbz", "size": 275, "seed": 4 },
+    { "path": "/SYSTEM/PLUG/sms.gba", "size": 281, "seed": 5 },
+    { "path": "/SYSTEM/PLUG/sms.mb", "size": 287, "seed": 6 },
+    { "path": "/SYSTEM/PLUG/sms.mbz", "size": 293, "seed": 7 },
+    { "path": "/SYSTEM/PLUG/pce.mb", "size": 299, "seed": 8 },
+    { "path": "/SYSTEM/PLUG/pce.mbz", "size": 305, "seed": 9 },
+    { "path": "/SYSTEM/PLUG/nsf.mbz", "size": 311, "seed": 10 },
+    {
+      "path": "/SYSTEM/PLUG/pogoshell-plugin-with-a-long-name-for-abi.bin",
+      "size": 257,
+      "seed": 11
+    },
+    { "path": "/ROMS/Probe.NES", "size": 8193, "seed": 21 },
+    { "path": "/ROMS/Probe.SMS", "size": 8193, "seed": 22 },
+    { "path": "/ROMS/Probe.PCE", "size": 8193, "seed": 23 },
+    { "path": "/ROMS/Probe.NSF", "size": 8193, "seed": 24 },
+    { "path": "/ROMS/Probe.GBC", "size": 8193, "seed": 25 },
+    { "path": "/ROMS/Probe.GB", "size": 8193, "seed": 26 },
+    {
+      "path": "/ROMS/A-very-long-game-filename-for-Pogoshell-ABI.NES",
+      "size": 8193,
+      "seed": 27
+    }
+  ],
+  "resolution_cases": [
+    { "filename": "Probe.NES", "plugin": "/SYSTEM/PLUG/nes.bin", "type": 4 },
+    { "filename": "Probe.SMS", "plugin": "/SYSTEM/PLUG/sms.gba", "type": 5 },
+    { "filename": "Probe.PCE", "plugin": "/SYSTEM/PLUG/pce.mb", "type": 6 },
+    { "filename": "Probe.NSF", "plugin": "/SYSTEM/PLUG/nsf.mbz", "type": 7 },
+    { "filename": "Probe.GBC", "builtin_type": 1 },
+    { "filename": "Probe.GB", "builtin_type": 2 },
+    { "filename": "Probe.Q", "missing": true }
+  ],
+  "abi_vector": {
+    "plugin": "/SYSTEM/PLUG/pogoshell-plugin-with-a-long-name-for-abi.bin",
+    "game": "/ROMS/A-very-long-game-filename-for-Pogoshell-ABI.NES",
+    "plugin_size": 257,
+    "game_size": 8193
+  }
+}

@@ -80,6 +80,8 @@ def main():
                 ("python3", ["--version"]),
                 ("make", ["--version"]),
                 ("gcc", ["--version"]),
+                ("mkfs.vfat", ["--help"]),
+                ("mcopy", ["-V"]),
                 ("arm-none-eabi-gcc", ["--version"]),
                 ("mgba", ["--version"]),
             )

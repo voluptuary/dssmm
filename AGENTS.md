@@ -58,6 +58,12 @@ only.
   environment/build/CI/policy/docs/licensing belong at root.
 - Never copy or symlink one card's driver/protocol into another project without
   explicit review. Card save, transfer, flash and reset protocols are separate.
+- Third-party PogoShell plugins share one path and launch-ABI compatibility
+  contract across all four kernels; keep their common SD-card fixture protocol
+  neutral. Keep card-specific services separate; plugins that depend on those
+  services may need lane-specific adaptation. The built-in GB/GBC runner is
+  the exception and may be adapted per lane rather than treated as a portable
+  third-party plugin.
 - Preserve user edits (including the owner's README lineage), credits, tags,
   release assets, journals and ignored local caches. Never delete tracked history
   to "clean up".
