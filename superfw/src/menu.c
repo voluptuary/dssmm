@@ -1957,7 +1957,10 @@ static void draw_menu_selection(volatile uint8_t *frame, unsigned y,
 static void render_gbarom_info(volatile uint8_t *frame, const char *dispname,
                                bool issf, const char *gcode, uint8_t ver, int save_type) {
   char tmp[64];
-  draw_text_ovf(msgs[lang_id][MSG_GBALOAD_MINFO], frame, 24, 23, 192);
+  if(menu_theme>=THEME_DSSMM_LIGHT)
+    draw_central_text_ovf(msgs[lang_id][MSG_GBALOAD_MINFO],frame,120,23,192);
+  else
+    draw_text_ovf(msgs[lang_id][MSG_GBALOAD_MINFO],frame,24,23,192);
 
   const char *romname = file_basename(dispname);
   draw_text_ovf_rotate(romname, frame, 12, 52, SCREEN_WIDTH-24, &spop.anim);
@@ -1997,7 +2000,10 @@ static void render_gbarom_info(volatile uint8_t *frame, const char *dispname,
 static const char *render_gbarom_patching(volatile uint8_t *frame, const t_load_gba_info *info, int selector) {
   if (menu_theme >= THEME_DSSMM_LIGHT)
     draw_menu_selection(frame, 44 + 18*selector, 8, 232);
-  draw_text_ovf(msgs[lang_id][MSG_GBALOAD_MPATCH], frame, 24, 23, 192);
+  if(menu_theme>=THEME_DSSMM_LIGHT)
+    draw_central_text_ovf(msgs[lang_id][MSG_GBALOAD_MPATCH],frame,120,23,192);
+  else
+    draw_text_ovf(msgs[lang_id][MSG_GBALOAD_MPATCH],frame,24,23,192);
   draw_text_ovf(msgs[lang_id][MSG_DEFS_PATCH], frame, 12, 44, 116);
   draw_text_ovf(msgs[lang_id][MSG_PATCH_TYPE0 + info->patch_type], frame, 132, 44, 96);
   draw_text_ovf(msgs[lang_id][MSG_LOADER_SAVET], frame, 12, 62, 116);
@@ -2022,7 +2028,10 @@ static const char *render_gbarom_loading(volatile uint8_t *frame, const t_load_g
   if (menu_theme >= THEME_DSSMM_LIGHT)
     draw_menu_selection(frame, 44 + 18*selector, 8, 232);
   char tmp[64];
-  draw_text_ovf(msgs[lang_id][MSG_GBALOAD_OPTS], frame, 24, 23, 192);
+  if(menu_theme>=THEME_DSSMM_LIGHT)
+    draw_central_text_ovf(msgs[lang_id][MSG_GBALOAD_OPTS],frame,120,23,192);
+  else
+    draw_text_ovf(msgs[lang_id][MSG_GBALOAD_OPTS],frame,24,23,192);
   draw_text_ovf(msgs[lang_id][MSG_LOADER_LOADP], frame, 12, 44, 116);
   draw_text_ovf(msgs[lang_id][MSG_LOADER_LOADP0 + data->sram_load_type], frame, 132, 44, 96);
   draw_text_ovf(msgs[lang_id][MSG_LOADER_SAVEP], frame, 12, 62, 116);
@@ -2071,20 +2080,20 @@ static void render_gba_help(volatile uint8_t *frame, const char *text) {
 }
 
 static void render_gba_tab_hints(volatile uint8_t *frame) {
-  /* Crisp 24px triangles: left points left, right points right. */
-  for(int dy=-8;dy<=8;++dy) {
+  uint8_t arrow_color=menu_theme>=THEME_DSSMM_LIGHT?FT_COLOR:BG_COLOR;
+  uint8_t letter_color=menu_theme>=THEME_DSSMM_LIGHT?BG_COLOR:FT_COLOR;
+  for(int dy=-6;dy<=6;++dy) {
     int row=dy<0?-dy:dy;
+    int width=16-(16*row+3)/6;
+    width&=~1;
+    if(width<2)width=2;
     int y=28+dy;
-    int left=28-(8-row)*24/8,right=212+(8-row)*24/8;
-    if(left<28)dma_memset16(frame+y*240+left,dup8(BG_COLOR),((28-left)&~1)/2);
-    if(right>212)dma_memset16(frame+y*240+212,dup8(BG_COLOR),((right-212)&~1)/2);
-    if(left<28)*((volatile uint16_t*)&frame[y*240+(left&~1)])=dup8(FT_COLOR);
-    *((volatile uint16_t*)&frame[y*240+(28&~1)])=dup8(FT_COLOR);
-    if(right>212)*((volatile uint16_t*)&frame[y*240+(right&~1)])=dup8(FT_COLOR);
-    *((volatile uint16_t*)&frame[y*240+(212&~1)])=dup8(FT_COLOR);
+    int left=22-width,right=218;
+    dma_memset16(frame+y*SCREEN_WIDTH+left,dup8(arrow_color),width/2);
+    dma_memset16(frame+y*SCREEN_WIDTH+right,dup8(arrow_color),width/2);
   }
-  draw_central_text_color("L",frame,16,24,FT_COLOR);
-  draw_central_text_color("R",frame,224,24,FT_COLOR);
+  draw_central_text_color("L",frame,19,21,letter_color);
+  draw_central_text_color("R",frame,221,21,letter_color);
 }
 
 void render_gba_load_popup(volatile uint8_t *frame) {

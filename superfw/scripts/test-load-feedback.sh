@@ -2,8 +2,12 @@
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 
-grep -Fq 'draw_central_text_color("L",frame,16,24,FT_COLOR)' "$root/src/menu.c"
-grep -Fq 'draw_central_text_color("R",frame,224,24,FT_COLOR)' "$root/src/menu.c"
+grep -Fq 'uint8_t arrow_color=menu_theme>=THEME_DSSMM_LIGHT?FT_COLOR:BG_COLOR;' "$root/src/menu.c"
+grep -Fq 'uint8_t letter_color=menu_theme>=THEME_DSSMM_LIGHT?BG_COLOR:FT_COLOR;' "$root/src/menu.c"
+grep -Fq 'int left=22-width,right=218;' "$root/src/menu.c"
+grep -Fq 'draw_central_text_color("L",frame,19,21,letter_color)' "$root/src/menu.c"
+grep -Fq 'draw_central_text_color("R",frame,221,21,letter_color)' "$root/src/menu.c"
+grep -Fq 'draw_central_text_ovf(msgs[lang_id][MSG_GBALOAD_MINFO],frame,120,23,192)' "$root/src/menu.c"
 grep -Fq 'render_gba_tab_hints(frame)' "$root/src/menu.c"
 grep -Fq 'show_game_selection_feedback();' "$root/src/menu.c"
 grep -Fq 'progress_action=ProgressGame;' "$root/src/menu.c"
