@@ -1,5 +1,38 @@
 # DSSMM progress log
 
+## 2026-12-02 — Repository-wide offline harnesses
+
+- Added root `harnesses/README.md`, `shared-sd.md`, and `run.py`; `make
+  verify-harnesses` now runs `make check-agent`, `make verify-all`, then the
+  fixed SuperFW ARM artwork-compositor workload. It captures the full source
+  commit, dirty-tree state, selected tool versions, exact commands, durations,
+  exit codes and per-step logs under ignored `build/harnesses/`.
+- A clean-worktree run at source commit
+  `93267adbf3700280dcb742d94d97fa4edad079ca` passed with
+  `working_tree_dirty=false` and no pre-existing build outputs: `check-agent`
+  2.952s, all four lane verifiers 1,913.465s, benchmark 0.598s. Lane results:
+  DE 283s, OMEGA 212s, BLUE 217s, SuperFW 1,200s (three boards built
+  sequentially). The run manifest is
+  `build/harnesses/20261202T064101Z-55498/run.json` in that clean worktree.
+- Headless screenshot assertions passed, including the SuperFW themed load
+  popup captures. SuperFW's linked ARM/FatFs save/reload fixture passed with 45
+  virtual SD writes. The compositor benchmark passed one synthetic case at
+  65,668 ARM instructions and 328-byte stack high-water; these are not physical
+  GBA cycles. No hardware result is claimed.
+- Comparison: Pogo's six-profile C-model/mGBA runner requires an external mGBA
+  source checkout and prepared raw SD image. The supported path now relies on
+  DSSMM's lane-owned offline fixtures; the old script is a compatibility
+  wrapper and rejects its retired external-image arguments. Satoru `gbtest`
+  ideas retained are deterministic workloads, explicit pass conditions,
+  framebuffer/guard assertions, and repeatable instruction profiling; no
+  external ROM suite was copied.
+- `docs/pointers.json`, quickstart/workflow references and the root project
+  policy now include the root harness paths. `make check-agent` and
+  `make check-context` passed. Hosted all-kernel run `46826463091` passed.
+- The clean-worktree replay confirmed the harness starts from repository
+  contents alone with the standard devcontainer toolchain; no external ROM,
+  raw SD image, runner source or network download was needed.
+
 ## 2026-12-01 — Corrected Satoru assets for all four 8.4.3 releases
 
 - Replaced all six firmware assets in place from `9a13ea123c7fa0a5c424e5c703803e5332125ab0`. The release tags still identify the original `dcc53bc` checkpoint; SuperFW replacements retain Build 989.

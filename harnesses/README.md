@@ -31,12 +31,21 @@ directory. Screenshots and other project-specific artifacts remain in their
 own project build directories. A passing run establishes software behavior
 only, not cartridge qualification or physical save/SD behavior.
 
-This layout follows the useful repository-level organization of
-`pogo.gba/harnesses` while retaining DSSMM's project ownership boundaries:
-kernel-specific tests stay in their respective project directories. The
-offline runner adopts deterministic workload assertions and explicit results
-from the Satoru `gbtest` approach, but does not import its externally sourced
-ROM suites or require a separate Satoru checkout.
+The checked Pogo harness at commit
+`3e3ac393e6f0ed6edd4de933a57560958cd1daa7` uses separate C card models,
+mGBA bus callbacks, and a six-profile raw-image runner. That runner depends on
+an external mGBA source checkout and prepared SD image, so it was not copied
+into the offline path. The root folder now provides the shared entry point and
+structured run evidence while kernel-specific tests stay in their owning
+directories and card protocols remain separate.
+
+The Satoru `tools/gbtest` review highlighted deterministic checkpoints,
+explicit guest-state and framebuffer pass conditions, VRAM/stack guards, and
+repeatable instruction profiling. DSSMM's existing native fixtures provide
+pixel/guard assertions and storage-state checks; this runner makes their
+outcomes reproducible and adds a fixed-workload instruction-count benchmark.
+It does not import Satoru's externally sourced ROM suites or require a
+separate Satoru checkout.
 
 See [SD virtualization coverage](shared-sd.md) for what the local tests do and
 do not emulate.

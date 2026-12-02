@@ -249,6 +249,22 @@ portable and not required; do not rely on their absolute paths.
 Newest first. Detailed entries are in `PROGRESS.md`; this is the short takeover
 log.
 
+### 2026-12-02 — Repository-wide offline harnesses
+
+- Added `harnesses/run.py` / `make verify-harnesses` for shared checks, all four
+  project verifiers, and a deterministic ARM compositor microbenchmark. The
+  run manifest records commit, dirty state, tool versions, durations, exits,
+  and logs. Existing lane tests retain storage, plugin and headless screenshot
+  coverage; physical qualification is not implied.
+- The old shared raw-image path depended on Pogo runner binaries and a
+  separately prepared image. Its legacy script now directs users to the
+  offline suite; history stays in `docs/shared-sd-validation.json`. Current
+  guide: `harnesses/README.md`.
+- Clean-worktree `make verify-harnesses` passed at `93267ad` with no ignored
+  build outputs or external test assets. The run manifest is
+  `build/harnesses/20261202T064101Z-55498/run.json`; hosted all-kernel run
+  `46826463091` also passed. See `PROGRESS.md` for measured results.
+
 ### 2026-11-30 — Selector limited to kernel build inputs
 
 - Owner clarification: changing policy/workflow/tests alters no firmware bytes,
