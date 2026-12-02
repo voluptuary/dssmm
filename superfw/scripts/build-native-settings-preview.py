@@ -3,7 +3,28 @@
 from pathlib import Path
 import argparse,struct,subprocess,os,json,re,hashlib
 root=Path(__file__).resolve().parents[1]
-p=argparse.ArgumentParser();p.add_argument('--elf',type=Path,default=root/'firmware.ewram.elf');p.add_argument('--out',type=Path,default=root/'build/native-settings');p.add_argument('--scene',type=int,choices=range(28),default=0);p.add_argument('--font',type=int,choices=(0,1),default=1);p.add_argument("--reference",action="store_true");p.add_argument("--art-dir",type=Path,help="Optional original showcase PNGs");p.add_argument("--folder-art-archive",type=Path,help="Folder-art ZIP for the SD folder scene");p.add_argument("--save-during-carousel",action="store_true",help="Exercise real settings IO while rendering cached NOR art");p.add_argument("--showcase",action="store_true",help="D-pad navigation in Start and synthetic artwork carousels; no launch actions");p.add_argument("--progress-action",type=int,choices=range(10),default=0);p.add_argument("--recent-title",help="Read-only synthetic recent filename");p.add_argument("--pending-art",choices=("list","title","box"),help="Pending-save screen artwork mode");p.add_argument('--theme',type=int,choices=(6,7),default=6);p.add_argument('--topbar',type=int,choices=range(7),default=0);p.add_argument("--recent-art",choices=("title","box"));a=p.parse_args();assert not a.recent_art or (a.scene==10 and a.recent_title),"Start art needs scene10 and --recent-title";assert not a.pending_art or (a.scene==27 and a.recent_title),"Pending-save art needs scene27 and --recent-title";assert a.scene!=27 or a.recent_title,"Pending-save scene needs --recent-title";a.out.mkdir(parents=True,exist_ok=True)
+recent_carousel_scenes={28,29,30,31,32,33,34}
+p=argparse.ArgumentParser()
+p.add_argument('--elf',type=Path,default=root/'firmware.ewram.elf')
+p.add_argument('--out',type=Path,default=root/'build/native-settings')
+p.add_argument('--scene',type=int,choices=range(35),default=0)
+p.add_argument('--font',type=int,choices=(0,1),default=1)
+p.add_argument("--reference",action="store_true")
+p.add_argument("--art-dir",type=Path,help="Optional original showcase PNGs")
+p.add_argument("--folder-art-archive",type=Path,help="Folder-art ZIP for the SD folder scene")
+p.add_argument("--save-during-carousel",action="store_true",help="Exercise real settings IO while rendering cached NOR art")
+p.add_argument("--showcase",action="store_true",help="D-pad navigation in Start and synthetic artwork carousels; no launch actions")
+p.add_argument("--progress-action",type=int,choices=range(10),default=0)
+p.add_argument("--recent-title",help="Read-only synthetic recent filename")
+p.add_argument("--pending-art",choices=("list","title","box"),help="Pending-save screen artwork mode")
+p.add_argument('--theme',type=int,choices=(6,7),default=6)
+p.add_argument('--topbar',type=int,choices=range(7),default=0)
+p.add_argument("--recent-art",choices=("title","box"))
+a=p.parse_args()
+assert not a.recent_art or (a.scene==10 and a.recent_title),"Start art needs scene10 and --recent-title"
+assert not a.pending_art or (a.scene==27 and a.recent_title),"Pending-save art needs scene27 and --recent-title"
+assert a.scene!=27 or a.recent_title,"Pending-save scene needs --recent-title"
+a.out.mkdir(parents=True,exist_ok=True)
 if a.scene==24 and not a.art_dir:p.error('SD artwork showcase needs --art-dir')
 if a.scene==23 and not a.folder_art_archive:p.error('SD folder showcase needs --folder-art-archive')
 def folder_pixels():
@@ -56,7 +77,10 @@ if a.reference:
 text+='#define NATIVE_nor_write_progress '+(f'0x{syms["nor_write_progress"]:08x}u' if 'nor_write_progress' in syms else '0')+'\n'
 # Struct offsets are queried from the actual ELF, never from a host ABI.
 fields=[('smenu',f) for f in ['menu_tab','uiset.selector','uiset.seloff','tools.selector','info.selector']]
-if a.recent_title:fields.append(('smenu','recent.maxentries'))
+if a.recent_title or a.scene in recent_carousel_scenes:
+ fields.append(('smenu','recent.maxentries'))
+if a.scene in recent_carousel_scenes:
+ fields += [('smenu',f) for f in ['recent.selector','recent.seloff']]
 if 16<=a.scene<20:
  assert 'nor_write_progress' in syms,'NOR scenes need a Chis ELF'
  fields += [('smenu',f) for f in ['fbrowser.maxentries','fbrowser.selector','fbrowser.seloff']]
@@ -108,21 +132,28 @@ text+='#define TEST_REFERENCE '+str(int(a.reference))+'\n#define TEST_SCENE '+st
 text+='#define TEST_UI_TAB '+('4' if 'nor_write_progress' in syms else '3')+'\n'
 text+='#define TEST_NOR_CAROUSEL '+str(int(16<=a.scene<20))+'\n'
 text+='#define TEST_SD_CAROUSEL '+str(int(a.scene in (23,24)))+'\n'
+text+='#define TEST_RECENT_CAROUSEL '+str(int(a.scene in recent_carousel_scenes))+'\n'
 if a.scene in (25,26):text+='#define NATIVE_launcher_help_topic '+hex(syms['launcher_help_topic'])+'u\n'
 if a.scene in (23,24):text+='#define TEST_SD_COUNT '+str(1 if a.scene==23 else 5)+'\nstatic const char native_sd_path[]='+json.dumps('/' if a.scene==23 else '/RETRO GAMES/')+';\n'
 def debug_size(expression):
  output=subprocess.check_output(['arm-none-eabi-gdb','-batch','-ex','file '+str(a.elf),'-ex','p sizeof('+expression+')'],text=True)
  return int(re.search(r'= (\d+)',output)[1])
-if 16<=a.scene<20 or a.scene in (23,24):
+if 16<=a.scene<20 or a.scene in (23,24) or a.scene in recent_carousel_scenes:
  text+='#define NATIVE_carousel_meta '+hex(syms['carousel_meta'])+'u\n'
  text+='#define NATIVE_carousel_wrap '+hex(syms['carousel_wrap'])+'u\n'
- count=1 if a.scene==23 else 5
+ count=1 if a.scene==23 else 5 if 16<=a.scene<20 or a.scene==24 else 3
+ mode=2 if a.scene>=18 and a.scene<20 or a.scene in (23,24,30,31) else 1
+ width=80 if mode==2 else 120
  meta_size=debug_size('carousel_meta[0]');cache=bytearray(meta_size*count)
  for i in range(count):
   base=i*meta_size
-  for field,value,fmt in [('cached',1,'B'),('valid',1,'B'),('index',i,'H'),('mode',2 if a.scene>=18 else 1,'I'),('info.width',80 if a.scene>=18 else 120,'H'),('info.height',80,'H'),('info.transparent',int(a.scene==23 or (a.scene==24 and i==3)),'B')]:
+  for field,value,fmt in [('cached',1,'B'),('valid',1,'B'),('index',i,'H'),('mode',mode,'I'),('info.width',width,'H'),('info.height',80,'H'),('info.transparent',int(a.scene==23 or (a.scene==24 and i==3)),'B')]:
    struct.pack_into('<'+fmt,cache,base+field_offset('carousel_meta[0]',field),value)
-  name=('/RETRO GAMES' if a.scene==23 else ('/RETRO GAMES/'+('Moonlit Trail (USA).gba','Sunset Circuit (USA).gba','Skybound Courier (USA).gba','Starlight Cartographer (USA).nes','Mossy Clockwork (USA).gbc')[i]) if a.scene==24 else nor_name(i)).encode()+b'\0';off=base+field_offset('carousel_meta[0]','rom');cache[off:off+len(name)]=name
+  if a.scene==23:name='/RETRO GAMES'
+  elif a.scene==24:name='/RETRO GAMES/'+('Moonlit Trail (USA).gba','Sunset Circuit (USA).gba','Skybound Courier (USA).gba','Starlight Cartographer (USA).nes','Mossy Clockwork (USA).gbc')[i]
+  elif 16<=a.scene<20:name=nor_name(i)
+  else:name=f'/Recent/Recent {i+1}.gba'
+  encoded=name.encode()+b'\0';off=base+field_offset('carousel_meta[0]','rom');cache[off:off+len(encoded)]=encoded
  text+='static const uint16_t native_cache_seed[]={'+','.join(hex(x[0]) for x in struct.iter_unpack('<H',cache))+'};\n'
 text+='#define TEST_START_ART '+str(0 if not a.recent_art else 2 if a.recent_art=='box' else 1)+'\n'
 fixture_art=a.recent_art or (a.scene==27 and a.pending_art in ('title','box'))
@@ -151,6 +182,20 @@ if a.recent_title:
  path_offset=field_offset('sdr_state[0].rentries[0]','fpath')
  record=struct.pack('<HH',0,7)+bytes(path_offset-4)+recent
  insert_record(position,record)
+if a.scene in recent_carousel_scenes:
+ position=field_offset('sdr_state[0]','rentries')
+ entry_size=debug_size('sdr_state[0].rentries[0]')
+ flags_offset=field_offset('sdr_state[0].rentries[0]','flags')
+ name_offset=field_offset('sdr_state[0].rentries[0]','fname_offset')
+ path_offset=field_offset('sdr_state[0].rentries[0]','fpath')
+ for i in range(3):
+  record=bytearray(entry_size)
+  name=f'/Recent/Recent {i+1}.gba'
+  encoded=name.encode()+b'\0'
+  struct.pack_into('<H',record,flags_offset,0)
+  struct.pack_into('<H',record,name_offset,len('/Recent/'))
+  record[path_offset:path_offset+len(encoded)]=encoded
+  insert_record(position+i*entry_size,record)
 if a.scene in (23,24):
  names=('RETRO GAMES',) if a.scene==23 else ('Moonlit Trail (USA).gba','Sunset Circuit (USA).gba','Skybound Courier (USA).gba','Starlight Cartographer (USA).nes','Mossy Clockwork (USA).gbc')
  entries=field_offset('sdr_state[0]','fentries');entry_size=debug_size('sdr_state[0].fentries[0]')
@@ -196,11 +241,17 @@ if a.scene in (23,24):
  for i in range(1 if a.scene==23 else 5):
   pixels=folder_pixels() if a.scene==23 else sample_pixels(i,2)
   insert_record(position+i*image_size,pixels+bytes(image_size-80*80))
+if a.scene in recent_carousel_scenes:
+ position=field_offset('sdr_state[0]','carousel_art');image_size=debug_size('sdr_state[0].carousel_art[0]')
+ width=80 if a.scene in (30,31) else 120
+ for i in range(3):
+  pixels=bytes([70+i*20])*(width*80)
+  insert_record(position+i*image_size,pixels+bytes(image_size-width*80))
 if fixture_art:
  insert_record(field_offset('sdr_state[0]','artwork_pixels'),sample_pixels(0,fixture_art_mode) if a.art_dir else bytes([70])*(80 if fixture_art_mode==2 else 120)*80)
 font=(root/('res/fonts-ext-dssmm.pack' if 'nor_write_progress' in syms else 'res/fonts-dssmm.pack')).read_bytes();rom+=font
 # Standard GBA header complement; commercial BIOS is not needed for the harness.
 rom[0xb2]=0x96;rom[0xbd]=(-sum(rom[0xa0:0xbd])-0x19)&255
 (a.out/'native-settings.gba').write_bytes(rom)
-(a.out/'fixture.json').write_text(json.dumps({'save_during_carousel':a.save_during_carousel,'external_sample_art':bool(a.art_dir),'showcase':a.showcase,'nor_carousel_fixture':16<=a.scene<20,'sd_carousel_fixture':a.scene in (23,24),'folder_letter_art':a.scene==23,'sd_entries':'ROM-backed synthetic directory records and decoded artwork cache' if a.scene in (23,24) else None,'progress_action':a.progress_action,'recent_title':a.recent_title,'recent_art':a.recent_art,'scene':a.scene,'font':a.font,'reference':a.reference,'native_elf_sha256':hashlib.sha256(elf).hexdigest(),'native_elf':str(a.elf),'nor_supported':'nor_write_progress' in syms,'virtual_sd':'64KiB sparse FAT12; low32KiB persists in SRAM','firmware_functions':'actual linked menu/settings/FatFs; only physical SD entrypoints replaced','bios':'not used','limits':('SD showcase entries are synthetic renderer data; not SD enumeration, card protocol or physical powercycle qualification' if a.scene in (23,24) else 'not SuperCard protocol or physical powercycle qualification')},indent=2)+'\n')
+(a.out/'fixture.json').write_text(json.dumps({'save_during_carousel':a.save_during_carousel,'external_sample_art':bool(a.art_dir),'showcase':a.showcase,'nor_carousel_fixture':16<=a.scene<20,'sd_carousel_fixture':a.scene in (23,24),'recent_carousel_fixture':a.scene in recent_carousel_scenes,'folder_letter_art':a.scene==23,'sd_entries':'ROM-backed synthetic directory records and decoded artwork cache' if a.scene in (23,24) else None,'progress_action':a.progress_action,'recent_title':a.recent_title,'recent_art':a.recent_art,'scene':a.scene,'font':a.font,'reference':a.reference,'native_elf_sha256':hashlib.sha256(elf).hexdigest(),'native_elf':str(a.elf),'nor_supported':'nor_write_progress' in syms,'virtual_sd':'64KiB sparse FAT12; low32KiB persists in SRAM','firmware_functions':'actual linked menu/settings/FatFs; only physical SD entrypoints replaced','bios':'not used','limits':('Synthetic recent records and artwork caches; not SD enumeration, card protocol or physical powercycle qualification' if a.scene in recent_carousel_scenes else 'SD showcase entries are synthetic renderer data; not SD enumeration, card protocol or physical powercycle qualification' if a.scene in (23,24) else 'not SuperCard protocol or physical powercycle qualification')},indent=2)+'\n')
 print(a.out/'native-settings.gba')

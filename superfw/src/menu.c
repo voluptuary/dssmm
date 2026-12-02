@@ -1,6 +1,6 @@
 /*
  * DSSMM modification to SuperFW (GPL-3.0-or-later), 2026-12-02:
- * Adds the themed pending-save screen and refines the ROM-option tab arrows.
+ * Adds the themed pending-save screen, ROM-option arrows and recent carousels.
  *
  * Copyright (C) 2024 David Guillen Fandos <david@davidgf.net>
  *
@@ -95,7 +95,8 @@ enum {
 };
 
 #define BROWSER_ROWS                 8
-#define RECENT_ROWS                  9
+#define RECENT_ROWS                  8
+#define RECENT_ROW_TOP               20
 #define NORGAMES_ROWS                8
 
 // First entries reserved for the logo palette.
@@ -1518,30 +1519,37 @@ static void draw_central_text_wrapped(const char *t, volatile uint8_t *frame, un
 
 #pragma GCC optimize ("O2")
 
+static void render_browser_carousel(volatile uint8_t *frame,bool vertical);
+
 void render_recent(volatile uint8_t *frame) {
+  if(browser_view) {
+    render_browser_carousel(frame,browser_view==2);
+    return;
+  }
+
   // Render the list from memory.
   for (unsigned i = 0; i < RECENT_ROWS; i++) {
     if (smenu.recent.seloff + i >= smenu.recent.maxentries)
       break;
 
     t_rentry *e = &sdr_state->rentries[smenu.recent.seloff + i];
+    unsigned y = RECENT_ROW_TOP + i * 16;
     const char *fn = &e->fpath[e->fname_offset];
     char display[MAX_FN_LEN];if(clean_list){clean_display_name(display,sizeof(display),fn);fn=display;}
-    render_icon(2, (i+1)*16, guessicon(e->fpath+e->fname_offset));
+    render_icon(2, y, guessicon(e->fpath+e->fname_offset));
 
     // Animate the row entries if they are too long!
     if (i == smenu.recent.selector - smenu.recent.seloff)
-      draw_text_ovf_rotate(fn, frame, 20, (1 + i) * 16,
+      draw_text_ovf_rotate(fn, frame, 20, y,
                            SCREEN_WIDTH - 24, &smenu.anim_state);
     else
-      draw_text_ovf(fn, frame, 20, (1 + i) * 16, SCREEN_WIDTH - 24);
+      draw_text_ovf(fn, frame, 20, y, SCREEN_WIDTH - 24);
   }
 
   for (unsigned i = 0; i < 240; i += 16)
-    render_icon_trans(i, (smenu.recent.selector - smenu.recent.seloff + 1)*16, 63);
+    render_icon_trans(i, RECENT_ROW_TOP +
+        (smenu.recent.selector - smenu.recent.seloff) * 16, 63);
 }
-
-static void render_browser_carousel(volatile uint8_t *frame,bool vertical);
 
 #ifdef SUPPORT_NORGAMES
 void render_flashbrowser(volatile uint8_t *frame) {
@@ -1682,22 +1690,37 @@ static bool carousel_source_nor(void) {
   return false;
 #endif
 }
+static bool carousel_source_recent(void) {
+  return smenu.menu_tab==MENUTAB_RECENT;
+}
+static bool recent_artwork_load_to(const t_rentry *entry,uint8_t *pixels,
+    artwork_info *info);
 static bool carousel_source_active(void) {
-  return smenu.menu_tab==MENUTAB_ROMBROWSE || carousel_source_nor();
+  return carousel_source_recent() || smenu.menu_tab==MENUTAB_ROMBROWSE ||
+      carousel_source_nor();
+}
+static unsigned carousel_source_key(void) {
+  return browser_view|(carousel_source_nor()?4:0)|(carousel_source_recent()?8:0);
 }
 static unsigned carousel_source_count(void) {
+  if(carousel_source_recent())return smenu.recent.maxentries;
 #ifdef SUPPORT_NORGAMES
   if(carousel_source_nor())return smenu.fbrowser.maxentries;
 #endif
   return smenu.browser.dispentries;
 }
 static int carousel_source_selected(void) {
+  if(carousel_source_recent())return smenu.recent.selector;
 #ifdef SUPPORT_NORGAMES
   if(carousel_source_nor())return smenu.fbrowser.selector;
 #endif
   return smenu.browser.selector;
 }
 static const char *carousel_entry_name(unsigned index) {
+  if(carousel_source_recent()) {
+    const t_rentry *entry=&sdr_state->rentries[index];
+    return entry->fpath+entry->fname_offset;
+  }
 #ifdef SUPPORT_NORGAMES
   if(carousel_source_nor()) {
     const t_flash_game_entry *game=&sdr_state->nordata.games[index];
@@ -1707,6 +1730,13 @@ static const char *carousel_entry_name(unsigned index) {
   return sdr_state->filefilter[index]->fname;
 }
 static bool carousel_entry_path(unsigned index,char *path,size_t capacity) {
+  if(carousel_source_recent()) {
+    const char *name=sdr_state->rentries[index].fpath;
+    size_t length=strlen(name);
+    if(length>=capacity)return false;
+    memcpy(path,name,length+1);
+    return true;
+  }
 #ifdef SUPPORT_NORGAMES
   if(carousel_source_nor()) {
     const char *name=sdr_state->nordata.games[index].game_name;
@@ -1718,18 +1748,23 @@ static bool carousel_entry_path(unsigned index,char *path,size_t capacity) {
   return n>0 && (unsigned)n<capacity;
 }
 static unsigned carousel_entry_icon(unsigned index) {
+  if(carousel_source_recent())
+    return guessicon(carousel_entry_name(index));
 #ifdef SUPPORT_NORGAMES
   if(carousel_source_nor())return ICON_GBACART;
 #endif
   return browser_entry_icon(sdr_state->filefilter[index]);
 }
 static bool carousel_entry_directory(unsigned index) {
+  if(carousel_source_recent())return false;
 #ifdef SUPPORT_NORGAMES
   if(carousel_source_nor())return false;
 #endif
   return sdr_state->filefilter[index]->attr&AM_DIR;
 }
 static bool carousel_entry_art(unsigned index,const char *path,uint8_t *pixels,artwork_info *info) {
+  if(carousel_source_recent())
+    return recent_artwork_load_to(&sdr_state->rentries[index],pixels,info);
 #ifdef SUPPORT_NORGAMES
   if(carousel_source_nor()) {
     if(artwork_load_named(path,artwork_mode-1,pixels,ARTWORK_MAX_PIXELS,
@@ -1870,7 +1905,9 @@ static void render_browser_carousel(volatile uint8_t *frame, bool vertical) {
   }
 
   if(menu_theme<THEME_DSSMM_LIGHT) {
-  draw_text_leftovf(carousel_source_nor()?"NOR Flash":smenu.browser.cpath, frame, 8, 144, SCREEN_WIDTH - 88);
+  draw_text_leftovf(carousel_source_recent()?"Recents":
+      carousel_source_nor()?"NOR Flash":smenu.browser.cpath,
+      frame, 8, 144, SCREEN_WIDTH - 88);
   draw_rightj_text(menu_theme>=THEME_DSSMM_LIGHT?"Start: Home":"Start: Art", frame, SCREEN_WIDTH - 2, 144);
   }
   char selinfo[16];
@@ -2769,25 +2806,30 @@ static void launcher_draw_selection(volatile uint8_t *frame) {
 
 /* NOR uses metadata codes; filename overrides never require the old SD ROM. */
 __attribute__((optimize("Os")))
-static bool recent_artwork_load(const t_rentry *entry) {
+static bool recent_artwork_load_to(const t_rentry *entry,uint8_t *pixels,
+    artwork_info *info) {
   bool valid;
   valid=((entry->flags&FLAG_RECENT_NOR)?artwork_load_named:artwork_load)(entry->fpath,artwork_mode-1,
-    (uint8_t *)sdr_state->artwork_pixels,ARTWORK_MAX_PIXELS,
-    sdr_state->artwork_bmp_buffer,sizeof(sdr_state->artwork_bmp_buffer),&preview_info);
+    pixels,ARTWORK_MAX_PIXELS,sdr_state->artwork_bmp_buffer,
+    sizeof(sdr_state->artwork_bmp_buffer),info);
 #ifdef SUPPORT_NORGAMES
   if(!valid && artwork_mode==1 && (entry->flags&FLAG_RECENT_NOR)) {
     for(unsigned i=0;i<sdr_state->nordata.gamecnt;++i) {
       const t_flash_game_entry *game=&sdr_state->nordata.games[i];
       if(strcmp(entry->fpath,game->game_name))continue;
       char code[4];memcpy(code,&game->gamecode,sizeof(code));
-      valid=artwork_load_gamecode(code,(uint8_t *)sdr_state->artwork_pixels,
-        ARTWORK_MAX_PIXELS,sdr_state->artwork_bmp_buffer,
-        sizeof(sdr_state->artwork_bmp_buffer),&preview_info);
+      valid=artwork_load_gamecode(code,pixels,ARTWORK_MAX_PIXELS,
+        sdr_state->artwork_bmp_buffer,sizeof(sdr_state->artwork_bmp_buffer),info);
       break;
     }
   }
 #endif
   return valid;
+}
+
+static bool recent_artwork_load(const t_rentry *entry) {
+  return recent_artwork_load_to(entry,(uint8_t *)sdr_state->artwork_pixels,
+      &preview_info);
 }
 
 /* SD/Lite substitute Recents for the Chis-only NOR shortcut. */
@@ -2968,9 +3010,11 @@ void menu_render_pending_save(const char *rom_path, bool is_nor, const char *err
   } else {
     progress_text(game_name, frame, 42, text);
     if (artwork_valid) {
-      unsigned x = (SCREEN_WIDTH - preview_info.width) / 2;
-      artwork_blit_frame((volatile uint16_t *)frame, sdr_state->artwork_pixels,
-                         &preview_info, x, 52);
+      unsigned width = preview_info.width * 3 / 4;
+      unsigned height = 60;
+      unsigned x = ((SCREEN_WIDTH - width) / 2) & ~1u;
+      artwork_blit_scaled_cropped((volatile uint16_t *)frame,
+          sdr_state->artwork_pixels, &preview_info, x, 58, width, height);
     } else {
       draw_central_text("GBA", frame, SCREEN_WIDTH / 2, 88);
     }
@@ -3075,11 +3119,13 @@ void menu_render(unsigned fcnt) {
   if (!fast_carousel) browser_fast_valid[0] = browser_fast_valid[1] = false;
   browser_fast_reuse = fast_carousel && browser_fast_valid[framen] &&
       browser_fast_selection[framen] == carousel_source_selected() &&
-      browser_fast_view[framen] == (browser_view|(carousel_source_nor()?4:0)) && browser_fast_mode[framen] == artwork_mode;
+      browser_fast_view[framen] == carousel_source_key() &&
+      browser_fast_mode[framen] == artwork_mode;
   // Preserve stable artwork in each Mode 4 page; text is refreshed separately.
   if (!browser_fast_reuse && !(launcher && launcher_valid[framen])) {
     if(ds_style && !launcher) {
-      if(smenu.menu_tab==MENUTAB_RECENT || (smenu.menu_tab==MENUTAB_ROMBROWSE && !browser_view)
+      if((smenu.menu_tab==MENUTAB_RECENT && !browser_view) ||
+          (smenu.menu_tab==MENUTAB_ROMBROWSE && !browser_view)
 #ifdef SUPPORT_NORGAMES
           || (smenu.menu_tab==MENUTAB_NORBROWSE && !browser_view)
 #endif
@@ -3146,7 +3192,7 @@ void menu_render(unsigned fcnt) {
   if (fast_carousel) {
     browser_fast_valid[framen] = true;
     browser_fast_selection[framen] = carousel_source_selected();
-    browser_fast_view[framen] = browser_view|(carousel_source_nor()?4:0);
+    browser_fast_view[framen] = carousel_source_key();
     browser_fast_mode[framen] = artwork_mode;
   }
 
@@ -3987,17 +4033,38 @@ static void show_game_selection_feedback(void) {
 
 static void keypress_menu_recent(unsigned newkeys) {
   if (smenu.recent.maxentries) {
-    if (newkeys & KEY_BUTTUP)
-      smenu.recent.selector = MAX(0, smenu.recent.selector - 1);
-    else if (newkeys & KEY_BUTTDOWN)
-      smenu.recent.selector = MIN(smenu.recent.maxentries - 1, smenu.recent.selector + 1);
-    if (newkeys & KEY_BUTTLEFT) {
-      smenu.recent.selector = MAX(0, smenu.recent.selector - RECENT_ROWS);
-      smenu.recent.seloff   = MAX(0, smenu.recent.seloff - RECENT_ROWS);
-    }
-    else if (newkeys & KEY_BUTTRIGHT) {
-      smenu.recent.selector = MIN(smenu.recent.maxentries - 1, smenu.recent.selector + RECENT_ROWS);
-      smenu.recent.seloff   = MIN(smenu.recent.maxentries - 1, smenu.recent.seloff   + RECENT_ROWS);
+    if(browser_view) {
+      int previous=smenu.recent.selector;
+      if(newkeys&KEY_BUTTUP)
+        smenu.recent.selector=browser_carousel_step(smenu.recent.selector,
+            smenu.recent.maxentries,-1,carousel_wrap);
+      if(newkeys&KEY_BUTTDOWN)
+        smenu.recent.selector=browser_carousel_step(smenu.recent.selector,
+            smenu.recent.maxentries,1,carousel_wrap);
+      if(newkeys&KEY_BUTTLEFT)
+        smenu.recent.selector=browser_carousel_step(smenu.recent.selector,
+            smenu.recent.maxentries,-1,carousel_wrap);
+      if(newkeys&KEY_BUTTRIGHT)
+        smenu.recent.selector=browser_carousel_step(smenu.recent.selector,
+            smenu.recent.maxentries,1,carousel_wrap);
+      if(previous!=smenu.recent.selector &&
+          (newkeys&(KEY_BUTTUP|KEY_BUTTDOWN|KEY_BUTTLEFT|KEY_BUTTRIGHT))) {
+        int direction=(newkeys&(KEY_BUTTDOWN|KEY_BUTTRIGHT))?1:-1;
+        browser_motion_offset=browser_motion_retarget(browser_motion_offset,direction);
+      }
+    } else {
+      if (newkeys & KEY_BUTTUP)
+        smenu.recent.selector = MAX(0, smenu.recent.selector - 1);
+      else if (newkeys & KEY_BUTTDOWN)
+        smenu.recent.selector = MIN(smenu.recent.maxentries - 1, smenu.recent.selector + 1);
+      if (newkeys & KEY_BUTTLEFT) {
+        smenu.recent.selector = MAX(0, smenu.recent.selector - RECENT_ROWS);
+        smenu.recent.seloff   = MAX(0, smenu.recent.seloff - RECENT_ROWS);
+      }
+      else if (newkeys & KEY_BUTTRIGHT) {
+        smenu.recent.selector = MIN(smenu.recent.maxentries - 1, smenu.recent.selector + RECENT_ROWS);
+        smenu.recent.seloff   = MIN(smenu.recent.maxentries - 1, smenu.recent.seloff   + RECENT_ROWS);
+      }
     }
     if (newkeys & KEY_BUTTA) {
       show_game_selection_feedback();

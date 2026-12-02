@@ -20,6 +20,13 @@ first; this file replaces the pre-compaction chronological handoff.
   synthetic cycles/frame (5.4%). Pixel-exact background/artwork tests and
   navigation/feedback checks pass. This measures rendering, not physical
   button-to-launch latency or SuperCard behavior.
+- Recent browsing now supports List, Horizontal and Vertical modes through the
+  shared carousel/cache, with eight list rows starting below the 19px top bar.
+  Pending-save Title/Box art is scaled to a 60px-high viewport. Production
+  mGBA captures and pixel checks pass in both themes, including D-pad selection
+  and first-row bounds. The EZ startup splash is deferred: its ~31KB compressed
+  asset exceeds Build 1033 SD's 1,024-byte headroom. Full all-board verification
+  and a new hardware-test package are pending; no hardware result is implied.
 - Six production mGBA screenshots (ROM information, Patching, Loading in Light
   and Dark) verify arrow colors, glyphs and bounds; see
   `build/mgba/load-popup-theme-{6,7}-screen-{4,5,6}.png`. Six more verify
@@ -51,11 +58,12 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Next actions
 
-1. The Satoru migration is the checkpoint before resuming SuperFW parity.
-   Keep selector motion, artwork/NOR, plugin Exit and SD/Lite parity within
-   the existing RAM/flash budgets. See `docs/UI-PARITY.md`.
-2. Record exact physical card/build observations when Build 1029 is tested; do not infer them from mGBA.
-3. Keep Atari plugin development in `voluptuary/pogo.gba`, not this repository.
+1. Complete all-board verification and stage a new software-only candidate;
+   preserve Build 1033 unchanged and record the exact source/build evidence.
+2. Obtain owner hardware results for the new candidate by board; do not infer
+   physical SD/NOR behavior or performance from mGBA.
+3. Keep parity work within the existing RAM/flash budgets. Atari plugin
+   development remains in `voluptuary/pogo.gba`, not this repository.
 
 ## Build and verify
 
