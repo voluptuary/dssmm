@@ -12,11 +12,14 @@ b=source.index('  // Preserve stable artwork',a)
 c=source.index('  if (fast_carousel) {',b)
 d=source.index('\n  }',c)+4
 helpers=''
-for signature in ['static bool carousel_source_nor(', 'static bool carousel_source_active(', 'static int carousel_source_selected(']:
+for signature in ['static bool carousel_source_nor(', 'static bool carousel_source_recent(',
+                  'static unsigned carousel_source_key(', 'static bool carousel_source_active(',
+                  'static int carousel_source_selected(']:
  start=source.index(signature);end=source.index('\n}',start)+2
  helpers+=source[start:end]+'\n'
 Path(sys.argv[2]).write_text('''#include <stdbool.h>
 #include <assert.h>
+#define MENUTAB_RECENT 0
 #define MENUTAB_ROMBROWSE 1
 #define MENUTAB_NORBROWSE 2
 #define SUPPORT_NORGAMES
@@ -26,7 +29,7 @@ static int browser_fast_selection[2];
 static unsigned browser_fast_view[2],browser_fast_mode[2];
 static int browser_motion_offset;
 static unsigned framen,browser_view=1,artwork_mode=1;
-static struct {unsigned menu_tab;struct {int selector;} browser,fbrowser;} smenu={.menu_tab=1};
+static struct {unsigned menu_tab;struct {int selector;} browser,fbrowser,recent;} smenu={.menu_tab=1};
 static struct {struct {bool message;} qpop;struct {bool callback;} rtcpop;bool pop_num,alert_msg;} spop;
 '''+helpers+'''static bool begin(void) {
 '''+source[a:b]+'''return fast_carousel;}
@@ -45,6 +48,10 @@ int main(void) {
  smenu.menu_tab=MENUTAB_NORBROWSE;smenu.fbrowser.selector=smenu.browser.selector;
  assert(begin() && !browser_fast_reuse);finish(true);assert(begin() && browser_fast_reuse);
  smenu.fbrowser.selector++;assert(begin() && !browser_fast_reuse);finish(true);
+ smenu.menu_tab=MENUTAB_ROMBROWSE;assert(begin() && !browser_fast_reuse);finish(true);
+ smenu.menu_tab=MENUTAB_RECENT;smenu.recent.selector=smenu.browser.selector;
+ assert(begin() && !browser_fast_reuse);finish(true);assert(begin() && browser_fast_reuse);
+ smenu.recent.selector++;assert(begin() && !browser_fast_reuse);finish(true);
  smenu.menu_tab=MENUTAB_ROMBROWSE;assert(begin() && !browser_fast_reuse);finish(true);
  for(unsigned kind=0;kind<6;++kind) {
   browser_fast_valid[0]=browser_fast_valid[1]=true;
