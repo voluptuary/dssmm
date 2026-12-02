@@ -11,6 +11,20 @@ records with validation evidence before cleaning output. A successful build does
 not qualify runtime or hardware behavior. Record hardware reports by board,
 build number, displayed hash and image hash when available.
 
+## Build 1058 hardware-test candidate
+
+Source `71743abeae18736b540a43973f5c9e59354588d1`. The clean
+`python3 scripts/agent-flow.py verify superfw` passed for SD, Lite and Chis in
+1,047 seconds. The launcher-navigation and browser-navigation regressions and
+candidate identity/integrity checks passed. Images, per-board manifests,
+SHA-256 sums, verification log and test instructions are staged locally under
+`hardware-test/superfw/build1058/`; no ROM is included. Physical menu and
+save-retention testing is pending.
+
+- SD: 523,776 bytes; 512 bytes below its limit.
+- Lite: 505,856 bytes; 2,048 bytes below its limit.
+- Chis: 1,880,576 bytes; 216,576 bytes below its limit.
+
 ## Build 1054 hardware-test candidate
 
 Source `9e2a1b938fd718ce8b0da34429ea511ca2abe888`. The clean

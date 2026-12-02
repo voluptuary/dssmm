@@ -6,6 +6,19 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-02 — Build 1058 Start/Recents navigation candidate
+
+- In DSSMM themes, B now stays on Start and returns from Recents to Start;
+  native-theme routing is unchanged. The focused launcher and browser
+  navigation regressions passed. Recent menu screenshots and pixel checks
+  passed in Light and Dark mGBA fixtures.
+- Clean all-board verification and candidate identity/integrity checks passed
+  at `71743abeae18736b540a43973f5c9e59354588d1`, Build 1058. The local
+  candidate and hardware instructions are under
+  `hardware-test/superfw/build1058/`; no ROM is included.
+- The candidate retains Build 1054's deferred-save recovery fix. Physical menu
+  and save-retention checks remain pending.
+
 ## 2026-12-02 — Deferred save recovery before SRAM reuse
 
 - DirectSave now keeps its dirty byte-write cache recoverable after SD write

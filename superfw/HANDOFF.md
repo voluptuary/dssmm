@@ -43,11 +43,13 @@ first; this file replaces the pre-compaction chronological handoff.
   passed at `9e2a1b938fd718ce8b0da34429ea511ca2abe888`; Build 1054 images,
   manifests, hashes and verification log are under
   `hardware-test/superfw/build1054/`. The package includes no ROM.
-- Current local candidate: clean Build 1054 from
-  `9e2a1b938fd718ce8b0da34429ea511ca2abe888`. The all-board verifier passed in
-  1,227s and candidate identity/integrity checks passed. SD/Lite/Chis images
-  are 523,776 / 505,856 / 1,880,576 bytes. Build 1043 and its evidence remain
-  unchanged.
+- Current local candidate: clean Build 1058 from
+  `71743abeae18736b540a43973f5c9e59354588d1`. The all-board verifier passed in
+  1,047s; launcher/browser navigation tests and candidate identity/integrity
+  checks passed. B stays on Start and returns from Recents to Start in DSSMM
+  themes; native-theme behavior is unchanged. SD/Lite/Chis images are 523,776 /
+  505,856 / 1,880,576 bytes. Build 1054 and its save-recovery evidence remain
+  unchanged and are included in this candidate.
 - Six production mGBA screenshots (ROM information, Patching, Loading in Light
   and Dark) verify arrow colors, glyphs and bounds; see
   `build/mgba/load-popup-theme-{6,7}-screen-{4,5,6}.png`. Six more verify
@@ -57,7 +59,7 @@ first; this file replaces the pre-compaction chronological handoff.
 - All downloaded release assets matched staged bytes; publication evidence: `docs/releases/v8.4.2-superfw-publication.json`, build evidence: `docs/build-928-validation.json`.
 - Hardware: Only earlier Build 822 has owner Chis observations. The owner
   reported testing Build 1033, but did not identify the board, so no
-  board-specific qualification is recorded. Build 1054 awaits owner testing;
+  board-specific qualification is recorded. Build 1058 awaits owner testing;
   no result is inferred from screenshots or CI.
 
 - Base: upstream SuperFW 0.23; DS Style 19px top bar with Steel color and Default/Dark order. Start clock corners reach the 19px bar bottom, all seven accents persist, and the empty-Recent slot now uses the `GBA` missing-art placeholder. Native SD folder and multi-system artwork scenes are software fixtures only.
@@ -81,7 +83,7 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Next actions
 
-1. Obtain owner hardware results for Build 1054 by board, especially the
+1. Obtain owner hardware results for Build 1058 by board, especially the
    128 KiB flash-save transition sequence in its candidate README; do not infer
    physical SD/NOR behavior or save retention from synthetic tests.
 2. Keep parity work within the existing RAM/flash budgets. Atari plugin
