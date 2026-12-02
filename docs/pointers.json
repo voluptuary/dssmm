@@ -48,13 +48,13 @@
     },
     {
       "id": "harness-report",
-      "path": "docs/HARNESS.md",
-      "heading": "Harness Improvement Report: Adapting `voluptuary/pogo.gba` Patterns for DSSMM"
+      "path": "harnesses/README.md",
+      "heading": "DSSMM offline harnesses"
     },
     {
       "id": "shared-sd-harness",
-      "path": "docs/shared-sd-harness.md",
-      "heading": "Shared SD image harness"
+      "path": "harnesses/shared-sd.md",
+      "heading": "Offline SD virtualization and historical shared-image runner"
     },
     {
       "id": "de-charter",
@@ -106,8 +106,8 @@
     "docs/current-builds.md",
     "docs/isolation.md",
     "docs/local-development.md",
-    "docs/HARNESS.md",
-    "docs/shared-sd-harness.md",
+    "harnesses/README.md",
+    "harnesses/shared-sd.md",
     "ezfomegade/AGENTS.md",
     "ezfomegade/HANDOFF.md",
     "ezfomega/AGENTS.md",
@@ -177,9 +177,9 @@
       ]
     },
     {
-      "file": "docs/HARNESS.md",
+      "file": "harnesses/README.md",
       "phrases": [
-        "docs/AGENT-WORKFLOW.md"
+        "pogo.gba/harnesses"
       ]
     },
     {

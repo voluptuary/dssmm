@@ -9,14 +9,15 @@ ROOT = Path(__file__).resolve().parents[1]
 TARGETS = {'ezfomegade', 'ezfomega', 'ezfblue', 'superfw'}
 UNIVERSAL = {'.devcontainer', '.editorconfig', '.git-blame-ignore-revs', '.gitattributes',
              '.github', '.gitignore', '.ignore', 'AGENTS.md', 'CREDITS.md', 'HANDOFF.md', 'LICENSE',
-             'Makefile', 'PROGRESS.md', 'README.md', 'docs', 'projects.json', 'scripts', 'src', 'tests',
+             'Makefile', 'PROGRESS.md', 'README.md', 'docs', 'harnesses', 'projects.json', 'scripts', 'src', 'tests',
              'third_party'}
 SHARED_TOOLS = {'scripts/project.py', 'scripts/project_policy.py',
                 'scripts/agent-flow.py', 'scripts/check-doc-pointers.py',
                 'scripts/build-site.py', 'scripts/check-snapshots.py',
                 'scripts/prepare-folder-art.py', 'scripts/compare-menu-captures.py',
                 'scripts/record-menu-preview.py', 'scripts/assemble-menu-previews.py',
-                'scripts/audit-context-cost.py', 'scripts/verify-shared-sd-image.sh'}
+                'scripts/audit-context-cost.py', 'scripts/verify-shared-sd-image.sh',
+                'harnesses/run.py'}
 
 
 # Shared files that can change a kernel build outcome. Policy, workflow, tests

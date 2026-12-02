@@ -103,7 +103,7 @@ Verify on GitHub before relying on release state.
 - `docs/current-builds.md` — validated checkpoints and reproduction notes.
 - `docs/AGENT-WORKFLOW.md` — fast build/commit/push/merge path and harness first-pass checklist.
 - `docs/local-development.md` — container, mGBA/Xvfb, capture tools.
-- `docs/HARNESS.md` and `docs/shared-sd-harness.md` — harness architecture and the six-profile shared-image runner.
+- `harnesses/README.md` and `harnesses/shared-sd.md` — offline repository-wide harness and SD virtualization coverage.
 - `docs/isolation.md` — layout, sparse views, merge policy.
 - `docs/releases/` and `docs/history/releases/` — canonical notes and archives.
 - `HANDOFF.md` §7–§8 — recent milestones and next actions.

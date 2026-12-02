@@ -96,11 +96,12 @@ fixture or evidence fields. Use this checklist before the first run.
   the scene-completion signature before reading screenshots. Rapid key-driven
   scene cycling races repaint. Use `--reference` when comparing against EZ-FLASH
   captures, not when testing real input/persistence.
-- Six-profile shared SD harness: `bash scripts/verify-shared-sd-image.sh
-  <pristine-image> <runner-directory> <results-directory>`. Keep the input
-  image outside Git, use the pinned `pogo.gba` runners, and expect a restored
-  image before each profile. Synthetic card responses are not physical cart
-  evidence. See `docs/shared-sd-harness.md`.
+- Repository-wide offline harness: `python3 harnesses/run.py` (or
+  `make verify-harnesses`). It runs shared checks, all four project verifiers,
+  and a deterministic ARM compositor microbenchmark, then records logs and a
+  run manifest under ignored `build/harnesses/`. It uses no external ROMs,
+  images, runner source or network downloads. See `harnesses/README.md` and
+  `harnesses/shared-sd.md`.
 
 ### 3.3 Capture useful evidence on the first pass
 

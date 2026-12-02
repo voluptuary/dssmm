@@ -198,6 +198,7 @@ make superfw BOARD=sd|lite|chis
 make verify-superfw
 make build-all             # all projects materialized in this view
 make verify-all
+make verify-harnesses      # shared checks, all lane verifiers and ARM microbenchmark
 make check-isolation
 make check-doc-pointers
 python3 tests/test-project-isolation.py
