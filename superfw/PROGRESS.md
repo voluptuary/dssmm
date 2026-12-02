@@ -6,6 +6,20 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-02 — Build 1058 published in place
+
+- Updated the existing normal `v8.4.3-superfw` release title/body and replaced
+  only its three firmware assets with Build 1058 from
+  `71743abeae18736b540a43973f5c9e59354588d1`. The tag remains at `dcc53bc`;
+  folder art and license assets were preserved.
+- Local all-board verification and candidate integrity passed. Hosted full
+  kernel sweep `46943160760` passed at `9fe9c41`; downloaded firmware hashes
+  match the local candidate. Publication metadata is in
+  `docs/releases/v8.4.3-superfw-publication.json`.
+- No new hardware qualification is claimed; owner testing remains pending.
+  `check-snapshots.py` still reports the unrelated EZ-FLASH baseline difference
+  in `ezfomegade/scripts/build-satoru.sh`; this release changed no EZ-FLASH files.
+
 ## 2026-12-02 — Build 1058 Start/Recents navigation candidate
 
 - In DSSMM themes, B now stays on Start and returns from Recents to Start;

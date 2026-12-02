@@ -55,8 +55,8 @@ first; this file replaces the pre-compaction chronological handoff.
   `build/mgba/load-popup-theme-{6,7}-screen-{4,5,6}.png`. Six more verify
   pending-save List/Title/Box artwork and panel bounds in both themes; see
   `build/native-settings/visual-pending-save-theme{6,7}-{list,title,box}.png`.
-- Release: **8.4.3 Build 989, normal release** (`v8.4.3-superfw`, source `dcc53bc`); (8.4.2 Build 928 `v8.4.2-superfw` source `4093e38` historical.) the owner-authorized in-place asset replacement passed local and hosted software gates.
-- All downloaded release assets matched staged bytes; publication evidence: `docs/releases/v8.4.2-superfw-publication.json`, build evidence: `docs/build-928-validation.json`.
+- Release: **8.4.3 Build 1058, normal release** (`v8.4.3-superfw`); firmware source `71743ab`, tag still points to `dcc53bc`. The owner-authorized in-place replacement passed local verification and hosted run `46943160760`.
+- All three downloaded firmware assets matched Build 1058. Folder art and license assets were preserved; publication evidence: `docs/releases/v8.4.3-superfw-publication.json`. Build 928 (`v8.4.2-superfw`, source `4093e38`) remains historical.
 - Hardware: Only earlier Build 822 has owner Chis observations. The owner
   reported testing Build 1033, but did not identify the board, so no
   board-specific qualification is recorded. Build 1058 awaits owner testing;

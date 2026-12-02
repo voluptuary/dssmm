@@ -1,0 +1,109 @@
+{
+  "recorded_utc": "2026-12-02T18:54:40Z",
+  "release_url": "https://github.com/voluptuary/dssmm/releases/tag/v8.4.3-superfw",
+  "release_id": 463876704,
+  "release_name": "DS Style Merkin's Mix 8.4.3 — SuperFW Build 1058",
+  "tag": "v8.4.3-superfw",
+  "tag_commit": "dcc53bc25fdbff3501ef78b7f6daf35c93f43f3f",
+  "source_commit": "71743abeae18736b540a43973f5c9e59354588d1",
+  "release_type": "normal",
+  "release_body_matches_canonical_notes": true,
+  "release_body_sha256": "11b401d6cfe068cdfafaeec454e7c0a16392e2450a2c9e862cc84b658731be69",
+  "previous_release_body_sha256": "727ae6babcdc7a1314f8569754a71b0070c9659d20842d5d74b4c5ade566baeb",
+  "in_place_replacement": {
+    "owner_authorized": true,
+    "previous_release_name": "DS Style Merkin's Mix 8.4.3 — SuperFW Build 989",
+    "previous_asset_source_commit": "9a13ea123c7fa0a5c424e5c703803e5332125ab0",
+    "previous_superfw_build": 989,
+    "tag_moved": false,
+    "previous_assets_downloaded_before_replacement": true,
+    "previous_assets": [
+      {
+        "name": "superfw-sd.fw",
+        "size": 521728,
+        "sha256": "a20ea79dd9052d1fa0d0de5366acdc7ac0de2c0dc12fcbf519895411cfb710a7"
+      },
+      {
+        "name": "superfw-lite.fw",
+        "size": 503808,
+        "sha256": "b87205fd77dab1d5dea13ee581b38ff7156094f6d5ee9e741df6b01757937c4d"
+      },
+      {
+        "name": "superfw-chis.fw",
+        "size": 1880576,
+        "sha256": "bb53decb1f917ab1f00d56397b5193ba58f89b18d13dac972b616760e16140a3"
+      }
+    ]
+  },
+  "local_verify": {
+    "exit_code": 0,
+    "project_result": "PASS",
+    "source": "71743ab",
+    "duration_seconds": 1047,
+    "log": "hardware-test/superfw/build1058/verification.log",
+    "candidate_identity_and_integrity": "PASS"
+  },
+  "hosted_isolated_kernels": {
+    "run_id": 46943160760,
+    "conclusion": "success",
+    "event": "workflow_dispatch",
+    "source": "9fe9c41f377d0021a04a8f3afeb33bb229b8e84d",
+    "url": "https://github.com/voluptuary/dssmm/actions/runs/46943160760",
+    "targets": [
+      "ezfomegade",
+      "ezfomega",
+      "ezfblue",
+      "superfw"
+    ]
+  },
+  "downloaded_assets": [
+    {
+      "name": "superfw-sd.fw",
+      "asset_id": 823606228,
+      "size": 523776,
+      "sha256": "e9a8e4e6e0a65fd1c3f97d2b6bda89d5a52b73844efc99892f2449b376e6bb81",
+      "download_matches_local": true,
+      "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.4.3-superfw/superfw-sd.fw"
+    },
+    {
+      "name": "superfw-lite.fw",
+      "asset_id": 823606230,
+      "size": 505856,
+      "sha256": "917add1c3a1cf720ba91e769ee38fa477366645fd0e44f8984ffeb5da17d695c",
+      "download_matches_local": true,
+      "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.4.3-superfw/superfw-lite.fw"
+    },
+    {
+      "name": "superfw-chis.fw",
+      "asset_id": 823606234,
+      "size": 1880576,
+      "sha256": "207b7e355f2e6d7818c62e8c819079bddb150b0e72b42e2a9ce18085aa286fb9",
+      "download_matches_local": true,
+      "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.4.3-superfw/superfw-chis.fw"
+    }
+  ],
+  "preserved_assets": [
+    {
+      "name": "folder-art.zip",
+      "asset_id": 814229578,
+      "size": 320708,
+      "sha256": "8c6dffce82da8e4915f37a0d0b71d53cb88844ab23ab584d36b4f348a172079b",
+      "download_matches_local": true,
+      "unchanged": true
+    },
+    {
+      "name": "license-update.zip",
+      "asset_id": 817383811,
+      "size": 10967,
+      "unchanged": true
+    }
+  ],
+  "snapshot_check": {
+    "exit_code": 1,
+    "message": "Kernel input differs from recorded baseline: ezfomegade/scripts/build-satoru.sh",
+    "scope": "Unrelated pre-existing EZ-FLASH baseline difference; no EZ-FLASH files were modified for this SuperFW release."
+  },
+  "physical_qualification": "No new physical test results. Only earlier Build 822 has owner Chis observations; Build 1058 awaits owner testing.",
+  "latest_endpoint": "v8.4.3 DE remains latest; verified after the in-place SuperFW update.",
+  "superfw_build": 1058
+}
