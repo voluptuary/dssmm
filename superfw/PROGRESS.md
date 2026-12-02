@@ -16,11 +16,16 @@ commit/build, and the evidence file. Do not paste full logs or release bodies.
   cache flush results, and pending SRAM sentinel handling. The focused cache and
   two-bank save-chain fixture now runs both standard and SuperChis SRAM-bank
   mappings; both variants pass.
-- The broad `ENABLE_DISK_LOGGING=1` build exceeds the SD firmware limit. A
-  targeted `SAVE_DIAGNOSTICS=1` option avoids unrelated logging. Next: verify
-  and stage this diagnostic candidate without a ROM, then use its
-  `/SYSTEM/SUPERFW.LOG` to determine the actual save mode and recovery path
-  before changing save semantics.
+- Broad `ENABLE_DISK_LOGGING=1` exceeds the SD limit, so added a targeted
+  `SAVE_DIAGNOSTICS=1` option. The all-board release verifier passed in 1,068s
+  at `84d79ca8418a88f795b41a3616b8e8829053243f`, Build 1068. Candidate images,
+  manifests, hashes, integrity report and instructions are staged in
+  `hardware-test/superfw/build1068/`; no ROM is included. SD is exactly 512KiB.
+- Next: owner tests the diagnostic image and privately shares
+  `/SYSTEM/superfwlog.txt`, board, displayed hash and selected save mode. The
+  public Build 1058 release remains unchanged until the reported corruption is
+  fixed and hardware retest succeeds. After that release correction, reclaim SD
+  image space; the diagnostic image is exactly at the 512KiB limit.
 
 ## 2026-12-03 — Build 1065 128KiB flash-bank fix
 

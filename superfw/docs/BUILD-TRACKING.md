@@ -11,6 +11,18 @@ records with validation evidence before cleaning output. A successful build does
 not qualify runtime or hardware behavior. Record hardware reports by board,
 build number, displayed hash and image hash when available.
 
+## Build 1068 save-diagnostics candidate
+
+Source `84d79ca8418a88f795b41a3616b8e8829053243f`. The clean
+`SAVE_DIAGNOSTICS=1 python3 scripts/agent-flow.py verify superfw --release`
+passed all three boards in 1,068 seconds, including host/ARM/mGBA checks.
+Focused DirectSave and production 128KiB bank tests pass on standard and
+SuperChis mappings. The firmware logs selected save mode and pending SRAM /
+DirectSave recovery to `/SYSTEM/superfwlog.txt`. Images, manifests, hashes,
+integrity report, verification log and test instructions are staged locally
+under `hardware-test/superfw/build1068/`; no ROM is included. The SD image is
+exactly 512 KiB. This is a diagnostic candidate, not a save fix or release.
+
 ## Build 1065 hardware-test candidate
 
 Source `fe7d2ac6e2233ea5e02b4ef83287be1d1e100674`. The clean

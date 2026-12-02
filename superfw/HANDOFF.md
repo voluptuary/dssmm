@@ -43,17 +43,20 @@ first; this file replaces the pre-compaction chronological handoff.
   passed at `9e2a1b938fd718ce8b0da34429ea511ca2abe888`; Build 1054 images,
   manifests, hashes and verification log are under
   `hardware-test/superfw/build1054/`. The package includes no ROM.
-- Current local candidate: clean Build 1065 from
-  `fe7d2ac6e2233ea5e02b4ef83287be1d1e100674`. The release verifier passed for
-  SD/Lite/Chis in 1,083s, including offline host, ARM and mGBA checks. Focused
-  tests cover 128KiB flash bank selection/erase, deferred DirectSave cache
-  flushes, and synthetic two-bank SRAM save/reload across title reuse. Images,
-  manifests, hashes, verifier log and hardware-test instructions are under
-  `hardware-test/superfw/build1065/`; no ROM is included. This fixes a verified
-  128KiB chip-erase bank-window defect. The owner reports that the Emerald
-  title-transition corruption still reproduces on Build 1065; the card and
-  selected save mode were not identified, so this candidate did not fix the
-  reported symptom.
+- Current local diagnostic candidate: clean Build 1068 from
+  `84d79ca8418a88f795b41a3616b8e8829053243f`. The release verifier passed for
+  SD/Lite/Chis in 1,068s with `SAVE_DIAGNOSTICS=1`, including offline host,
+  ARM and mGBA checks. Focused DirectSave and 128KiB bank tests pass on both
+  standard and SuperChis SRAM mappings. The candidate records save mode and
+  recovery state in `/SYSTEM/superfwlog.txt`; images, manifests, hashes,
+  integrity report, verifier log and test instructions are under
+  `hardware-test/superfw/build1068/`, with no ROM. The SD image is exactly at
+  its 512KiB firmware limit. This is diagnostic only, not a save fix.
+- Previous candidate: Build 1065 from
+  `fe7d2ac6e2233ea5e02b4ef83287be1d1e100674`. It fixes the independent
+  128KiB chip-erase bank-window defect, but the owner reports that the Emerald
+  title-transition corruption still reproduces. Board and save mode were not
+  identified; see `docs/build-1065-validation.json`.
 - Previous candidate: clean Build 1058 from
   `71743abeae18736b540a43973f5c9e59354588d1`. Its launcher/browser navigation
   tests, candidate integrity, and both-theme screenshots remain historical
@@ -67,9 +70,9 @@ first; this file replaces the pre-compaction chronological handoff.
 - All three downloaded firmware assets matched Build 1058. Folder art and license assets were preserved; publication evidence: `docs/releases/v8.4.3-superfw-publication.json`. Build 928 (`v8.4.2-superfw`, source `4093e38`) remains historical.
 - Hardware: Only earlier Build 822 has owner Chis observations. The owner
   reported testing Build 1033, but did not identify the board, so no
-  board-specific qualification is recorded. The owner reports Build 1065 still
-  reproduces the 128KiB save corruption; board and save mode remain unknown.
-  Host tests and CI do not establish physical behavior.
+  board-specific qualification is recorded. Build 1065's save failure is
+  owner-reported; Build 1068 awaits diagnostic hardware testing. Host tests and
+  CI do not establish physical behavior.
 
 - Base: upstream SuperFW 0.23; DS Style 19px top bar with Steel color and Default/Dark order. Start clock corners reach the 19px bar bottom, all seven accents persist, and the empty-Recent slot now uses the `GBA` missing-art placeholder. Native SD folder and multi-system artwork scenes are software fixtures only.
 - Development checkpoint: Start selection now expands/contracts between the
@@ -92,12 +95,15 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Next actions
 
-1. Build a targeted save-diagnostics candidate (`SAVE_DIAGNOSTICS=1`) to record
-   the selected Emerald save mode and whether pending SRAM/DirectSave recovery
-   runs before another title reuses SRAM. The broad disk-logging build exceeds
-   the SD firmware limit. Keep the public Build 1058 release unchanged until a
-   demonstrated fix passes the hardware retest.
-2. Keep parity work within the existing RAM/flash budgets. Atari plugin
+1. Have the owner reproduce the Build 1065 sequence on Build 1068 and privately
+   return `/SYSTEM/superfwlog.txt`, board, displayed build/hash, and selected
+   save mode. Use the actual path/result to implement a focused fix. Keep the
+   public Build 1058 release unchanged until a demonstrated fix passes hardware
+   retest.
+2. After the validated fix is published, recover SD firmware space so the next
+   release has meaningful headroom; Build 1068's diagnostic image is at the
+   512KiB limit and is not release-eligible.
+3. Keep parity work within the existing RAM/flash budgets. Atari plugin
    development remains in `voluptuary/pogo.gba`, not this repository.
 
 ## Build and verify
