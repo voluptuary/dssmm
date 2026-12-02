@@ -35,7 +35,8 @@ Published state (re-verify on GitHub; see `docs/current-builds.md`):
 - Original OMEGA `v8.4.3-omega` — normal release, hardware-untested.
 - BLUE `v8.4.3-blue` — normal release, hardware-untested; sealed stock-size
   image, official FPGA update required.
-- SuperFW `v8.4.3-superfw` — Build 989 normal release, software-qualified.
+- SuperFW `v8.4.3-superfw` — Build 1058 normal release, firmware source
+  `71743ab`; release tag remains at `dcc53bc`, software-qualified only.
 
 Build 822 remains the latest owner-observed Chis image. Corrected Build 928 has not had
 physical owner testing; SD and Lite remain physically untested.
@@ -476,6 +477,7 @@ Earlier history is condensed in `PROGRESS.md` and fully archived in
    OMEGA/BLUE qualification and the affected Recent-artwork report remain open.
 3. Use `hardware-test/<lane>/<build>/README.md` for physical test instructions;
    preserve the original Build 911 source `0667532b`. The current SuperFW
-   release is `v8.4.3-superfw` / Build 989 at source `dcc53bc`; SD/Lite remain
-   without physical qualification.
+   release is `v8.4.3-superfw` / Build 1058 from firmware source `71743ab`;
+   the release tag remains at `dcc53bc`. SD/Lite remain without physical
+   qualification.
 4. Do not recreate withdrawn Build 640/Test 6 or resume Atari engine work here.

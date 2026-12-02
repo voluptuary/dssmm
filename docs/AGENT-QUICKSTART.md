@@ -98,7 +98,7 @@ Verify on GitHub before relying on release state.
 | DE Rev. A/B | `v8.4.3`, source `dcc53bc` | Stable/latest; `ezfomegade/docs/` release records (8.4.2 `v8.4.2`/`0667532b` historical) |
 | Original OMEGA | `v8.4.3-omega`, source `dcc53bc` | `ezfomega/docs/`; hardware untested (8.4.2 `v8.4.2-omega` historical) |
 | BLUE | `v8.4.3-blue`, source `dcc53bc` | `ezfblue/docs/`; hardware untested (8.4.2 `v8.4.2-blue` historical) |
-| SuperFW | `v8.4.3-superfw`, Build 989, source `dcc53bc` | `superfw/docs/releases/v8.4.3-superfw.md`; only earlier Build 822 has owner Chis observations (8.4.2 Build 928 `v8.4.2-superfw`/`4093e38` `superfw/docs/build-928-validation.json` historical) |
+| SuperFW | `v8.4.3-superfw`, Build 1058, firmware source `71743ab`; tag `dcc53bc` | `superfw/docs/releases/v8.4.3-superfw.md`; publication record `superfw/docs/releases/v8.4.3-superfw-publication.json`; only earlier Build 822 has owner Chis observations (8.4.2 Build 928 `v8.4.2-superfw`/`4093e38` `superfw/docs/build-928-validation.json` historical) |
 
 - `docs/current-builds.md` — validated checkpoints and reproduction notes.
 - `docs/AGENT-WORKFLOW.md` — fast build/commit/push/merge path and harness first-pass checklist.
