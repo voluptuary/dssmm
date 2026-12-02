@@ -1,0 +1,47 @@
+{
+  "date": "2026-12-03",
+  "scope": "SuperFW software validation for 128 KiB flash save banking and SRAM reuse",
+  "source_commit": "fe7d2ac6e2233ea5e02b4ef83287be1d1e100674",
+  "source_tree_sha256": "f1d3656232306c3d899917b0fceb51e9743c76339fc4e644d8ace1579f343448",
+  "dssmm_build": 1065,
+  "changes": [
+    "Reset the SRAM window before clearing the second 64 KiB bank in the 128 KiB flash-chip erase routine.",
+    "Added production-assembly tests for 128 KiB flash reads, writes, sector erases, and chip erase across both bank-selection variants.",
+    "Extended DirectSave boundary/cache-flush and synthetic two-bank SRAM title-reuse coverage."
+  ],
+  "boards": [
+    {
+      "board": "sd",
+      "firmware_bytes": 523776,
+      "firmware_limit_bytes": 524288,
+      "firmware_headroom_bytes": 512,
+      "firmware_sha256": "0c5c5931d6228b29cdcc44c67e71d7ada2f16357921dffb7a020e7c555fb386c"
+    },
+    {
+      "board": "lite",
+      "firmware_bytes": 505856,
+      "firmware_limit_bytes": 507904,
+      "firmware_headroom_bytes": 2048,
+      "firmware_sha256": "87b1280b94a86efce1b7a072947dd8707c943b508e8f3e6554f83a6f1df9c875"
+    },
+    {
+      "board": "chis",
+      "firmware_bytes": 1880576,
+      "firmware_limit_bytes": 2097152,
+      "firmware_headroom_bytes": 216576,
+      "firmware_sha256": "e1e4554120f807635054cf84de21da6bf2e1400ab1dd0e76e07e78963134f526"
+    }
+  ],
+  "checks": {
+    "python3 scripts/agent-flow.py verify superfw --release": "pass; all three boards, offline host/ARM/mGBA suites, 1083 seconds",
+    "bash superfw/scripts/test-superfw-directsave-cache.sh": "pass; 128KiB boundaries, deferred cache flush, and synthetic two-bank save/reload across title reuse",
+    "python3 superfw/scripts/test-superfw-save-bank-switch.py": "pass; production assembly exercised across all 32 sectors and both SRAM-bank variants",
+    "python3 superfw/scripts/check-build-set.py": "pass; candidate identity and firmware integrity",
+    "python3 scripts/prepare-folder-art.py .release-assets/folder-art.zip --check": "pass; 27 Title canvases verified and archive entries retained",
+    "git diff --check": "pass"
+  },
+  "candidate_directory": "hardware-test/superfw/build1065/",
+  "candidate_directory_ignored": true,
+  "candidate_contains_rom": false,
+  "qualification": "Software validation only. The banked chip-erase defect is fixed and covered; the reported Emerald title-transition corruption has not been reproduced or proven fixed. Owner hardware testing remains required."
+}

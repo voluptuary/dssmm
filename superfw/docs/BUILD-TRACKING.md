@@ -11,6 +11,23 @@ records with validation evidence before cleaning output. A successful build does
 not qualify runtime or hardware behavior. Record hardware reports by board,
 build number, displayed hash and image hash when available.
 
+## Build 1065 hardware-test candidate
+
+Source `fe7d2ac6e2233ea5e02b4ef83287be1d1e100674`. The clean
+`python3 scripts/agent-flow.py verify superfw --release` passed for SD, Lite
+and Chis in 1,083 seconds. Focused regressions for production 128 KiB flash
+bank routines, deferred DirectSave-cache recovery, and synthetic two-bank SRAM
+save/reload across title reuse passed. Candidate identity/integrity passed.
+Images, per-board manifests, SHA-256 sums, verification log and test
+instructions are staged locally under `hardware-test/superfw/build1065/`; no
+ROM is included. The chip-erase bank-window defect is verified, but the
+reported Emerald title-transition corruption is not proven fixed; owner
+hardware testing is pending.
+
+- SD: 523,776 bytes; 512 bytes below its limit.
+- Lite: 505,856 bytes; 2,048 bytes below its limit.
+- Chis: 1,880,576 bytes; 216,576 bytes below its limit.
+
 ## Build 1058 hardware-test candidate
 
 Source `71743abeae18736b540a43973f5c9e59354588d1`. The clean

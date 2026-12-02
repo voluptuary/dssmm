@@ -6,6 +6,20 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-03 — Build 1065 128KiB flash-bank fix
+
+- Corrected the second-bank SRAM window address in the 128KiB flash-chip erase
+  patch. Added production-assembly coverage for both bank-selection variants,
+  and extended DirectSave boundary/cache and two-bank save/reload fixtures.
+- `python3 scripts/agent-flow.py verify superfw --release` passed all three
+  boards and offline host/ARM/mGBA checks in 1,083s at
+  `fe7d2ac6e2233ea5e02b4ef83287be1d1e100674`, Build 1065. Candidate identity
+  and integrity passed; local images and instructions are under
+  `hardware-test/superfw/build1065/`. See `docs/build-1065-validation.json`.
+- This verifies the banked chip-erase defect, not the reported Emerald
+  title-transition failure. No physical qualification is claimed; hardware
+  retest remains pending.
+
 ## 2026-12-02 — Build 1058 published in place
 
 - Updated the existing normal `v8.4.3-superfw` release title/body and replaced
