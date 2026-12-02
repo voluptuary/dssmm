@@ -26,16 +26,28 @@ first; this file replaces the pre-compaction chronological handoff.
   mGBA captures and pixel checks pass in both themes, including D-pad selection
   and first-row bounds. The EZ startup splash is deferred: its ~31KB compressed
   asset exceeds Build 1043 SD's 512-byte headroom. No hardware result is implied.
-- Current local candidate: clean Build 1043 from `821daea9458e28012292c1764934dfea47c174d8`.
+- Previous candidate: clean Build 1043 from `821daea9458e28012292c1764934dfea47c174d8`.
   The all-board verifier passed in 1,259s; candidate images, hashes, manifests,
   integrity report and log are under `hardware-test/superfw/build1043/`.
   SD/Lite/Chis images are 523,776 / 505,344 / 1,880,576 bytes. Build 1033 and
   its evidence remain unchanged.
 - The verifier now builds SD/Lite concurrently in isolated local worktrees on
-  clean matching checkouts; dirty/mismatched trees stay sequential. The
-  final offline verifier passed in 1,064s at source `55da649`, and Build 1048
-  passed three-board identity/integrity checks. Those verifier outputs are not
-  packaged as a new hardware-test build; Build 1043 remains the staged package.
+  clean matching checkouts; dirty/mismatched trees stay sequential. An earlier
+  offline verifier passed in 1,064s at source `55da649`, and Build 1048 passed
+  three-board identity/integrity checks. Build 1043 was still the staged
+  package at that checkpoint.
+- Save recovery now flushes deferred DirectSave byte writes and pending
+  SRAM-save sentinels before any SRAM reuse; write errors preserve recovery
+  state and block the transition. Startup and the SRAM battery diagnostic use
+  the same protection. The synthetic regression and clean all-board verifier
+  passed at `9e2a1b938fd718ce8b0da34429ea511ca2abe888`; Build 1054 images,
+  manifests, hashes and verification log are under
+  `hardware-test/superfw/build1054/`. The package includes no ROM.
+- Current local candidate: clean Build 1054 from
+  `9e2a1b938fd718ce8b0da34429ea511ca2abe888`. The all-board verifier passed in
+  1,227s and candidate identity/integrity checks passed. SD/Lite/Chis images
+  are 523,776 / 505,856 / 1,880,576 bytes. Build 1043 and its evidence remain
+  unchanged.
 - Six production mGBA screenshots (ROM information, Patching, Loading in Light
   and Dark) verify arrow colors, glyphs and bounds; see
   `build/mgba/load-popup-theme-{6,7}-screen-{4,5,6}.png`. Six more verify
@@ -45,7 +57,7 @@ first; this file replaces the pre-compaction chronological handoff.
 - All downloaded release assets matched staged bytes; publication evidence: `docs/releases/v8.4.2-superfw-publication.json`, build evidence: `docs/build-928-validation.json`.
 - Hardware: Only earlier Build 822 has owner Chis observations. The owner
   reported testing Build 1033, but did not identify the board, so no
-  board-specific qualification is recorded. Build 1043 awaits owner testing;
+  board-specific qualification is recorded. Build 1054 awaits owner testing;
   no result is inferred from screenshots or CI.
 
 - Base: upstream SuperFW 0.23; DS Style 19px top bar with Steel color and Default/Dark order. Start clock corners reach the 19px bar bottom, all seven accents persist, and the empty-Recent slot now uses the `GBA` missing-art placeholder. Native SD folder and multi-system artwork scenes are software fixtures only.
@@ -69,8 +81,9 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Next actions
 
-1. Obtain owner hardware results for Build 1043 by board; do not infer
-   physical SD/NOR behavior or performance from mGBA.
+1. Obtain owner hardware results for Build 1054 by board, especially the
+   128 KiB flash-save transition sequence in its candidate README; do not infer
+   physical SD/NOR behavior or save retention from synthetic tests.
 2. Keep parity work within the existing RAM/flash budgets. Atari plugin
    development remains in `voluptuary/pogo.gba`, not this repository.
 

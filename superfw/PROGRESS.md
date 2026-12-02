@@ -6,6 +6,21 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-02 — Deferred save recovery before SRAM reuse
+
+- DirectSave now keeps its dirty byte-write cache recoverable after SD write
+  failures. Startup and every SRAM-reuse path flush the cached sector and any
+  pending SRAM-save sentinel first; failures block reuse instead of discarding
+  recovery state. The SRAM battery diagnostic uses the same guard.
+- `bash scripts/test-superfw-directsave-cache.sh` passed its synthetic
+  deferred-write, failed-write retry, invalid-config and pending-save cases.
+  Clean `python3 scripts/agent-flow.py verify superfw` passed all three boards
+  in 1,227s at `9e2a1b938fd718ce8b0da34429ea511ca2abe888`.
+- Build 1054 passed candidate identity/integrity checks. Local images and
+  verification evidence are under `hardware-test/superfw/build1054/`.
+  Emulator/host tests do not establish game or physical-card qualification;
+  128 KiB save-chain testing remains pending.
+
 ## 2026-12-02 — Offline parallel board verification
 
 - On a clean checkout, SD and Lite now build in detached local worktrees while
