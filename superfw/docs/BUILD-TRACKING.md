@@ -21,8 +21,9 @@ save/reload across title reuse passed. Candidate identity/integrity passed.
 Images, per-board manifests, SHA-256 sums, verification log and test
 instructions are staged locally under `hardware-test/superfw/build1065/`; no
 ROM is included. The chip-erase bank-window defect is verified, but the
-reported Emerald title-transition corruption is not proven fixed; owner
-hardware testing is pending.
+owner reports that the Emerald title-transition corruption still reproduces on
+this build. Card and selected save mode were not identified. Build 1065 did not
+fix the reported symptom; the public release remains Build 1058.
 
 - SD: 523,776 bytes; 512 bytes below its limit.
 - Lite: 505,856 bytes; 2,048 bytes below its limit.

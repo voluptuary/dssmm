@@ -50,8 +50,10 @@ first; this file replaces the pre-compaction chronological handoff.
   flushes, and synthetic two-bank SRAM save/reload across title reuse. Images,
   manifests, hashes, verifier log and hardware-test instructions are under
   `hardware-test/superfw/build1065/`; no ROM is included. This fixes a verified
-  128KiB chip-erase bank-window defect, but does not establish that the reported
-  Emerald title-transition corruption is fixed.
+  128KiB chip-erase bank-window defect. The owner reports that the Emerald
+  title-transition corruption still reproduces on Build 1065; the card and
+  selected save mode were not identified, so this candidate did not fix the
+  reported symptom.
 - Previous candidate: clean Build 1058 from
   `71743abeae18736b540a43973f5c9e59354588d1`. Its launcher/browser navigation
   tests, candidate integrity, and both-theme screenshots remain historical
@@ -65,8 +67,9 @@ first; this file replaces the pre-compaction chronological handoff.
 - All three downloaded firmware assets matched Build 1058. Folder art and license assets were preserved; publication evidence: `docs/releases/v8.4.3-superfw-publication.json`. Build 928 (`v8.4.2-superfw`, source `4093e38`) remains historical.
 - Hardware: Only earlier Build 822 has owner Chis observations. The owner
   reported testing Build 1033, but did not identify the board, so no
-  board-specific qualification is recorded. Build 1065 awaits owner testing;
-  no result is inferred from screenshots, host tests or CI.
+  board-specific qualification is recorded. The owner reports Build 1065 still
+  reproduces the 128KiB save corruption; board and save mode remain unknown.
+  Host tests and CI do not establish physical behavior.
 
 - Base: upstream SuperFW 0.23; DS Style 19px top bar with Steel color and Default/Dark order. Start clock corners reach the 19px bar bottom, all seven accents persist, and the empty-Recent slot now uses the `GBA` missing-art placeholder. Native SD folder and multi-system artwork scenes are software fixtures only.
 - Development checkpoint: Start selection now expands/contracts between the
@@ -89,9 +92,10 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Next actions
 
-1. Obtain owner hardware results for Build 1065 by board, especially the
-   128 KiB flash-save transition sequence in its candidate README; do not infer
-   physical SD/NOR behavior or save retention from synthetic tests.
+1. Build a disk-logging diagnostic candidate to record the selected Emerald
+   save mode and whether pending SRAM/DirectSave recovery runs before another
+   title reuses SRAM. Keep the public Build 1058 release unchanged until a
+   demonstrated fix passes the hardware retest.
 2. Keep parity work within the existing RAM/flash budgets. Atari plugin
    development remains in `voluptuary/pogo.gba`, not this repository.
 

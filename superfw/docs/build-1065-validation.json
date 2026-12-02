@@ -43,5 +43,10 @@
   "candidate_directory": "hardware-test/superfw/build1065/",
   "candidate_directory_ignored": true,
   "candidate_contains_rom": false,
-  "qualification": "Software validation only. The banked chip-erase defect is fixed and covered; the reported Emerald title-transition corruption has not been reproduced or proven fixed. Owner hardware testing remains required."
+  "owner_retest": {
+    "reported_result": "The Emerald 128 KiB save corruption still reproduces on Build 1065.",
+    "board": "not identified",
+    "save_mode": "not identified"
+  },
+  "qualification": "Software validation confirms the independent banked chip-erase defect is fixed. The owner reports Build 1065 does not fix the Emerald title-transition corruption; no board-specific qualification is recorded."
 }

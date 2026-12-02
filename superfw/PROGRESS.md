@@ -6,6 +6,20 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-03 — Build 1065 retest and save-path diagnostics
+
+- Owner reports the 128KiB Emerald save corruption still reproduces on Build
+  1065. Board and selected save mode were not identified; the independent
+  chip-erase fix is not the reported root-cause fix. The public release remains
+  Build 1058.
+- Added disk-log diagnostics for DirectSave cache metadata/config validation,
+  cache flush results, and pending SRAM sentinel handling. The focused cache and
+  two-bank save-chain fixture now runs both standard and SuperChis SRAM-bank
+  mappings; both variants pass.
+- Next: verify the diagnostic build with disk logging enabled, stage a local
+  candidate without a ROM, and use its `/SYSTEM/SUPERFW.LOG` to determine the
+  actual save mode and recovery path before changing save semantics.
+
 ## 2026-12-03 — Build 1065 128KiB flash-bank fix
 
 - Corrected the second-bank SRAM window address in the 128KiB flash-chip erase

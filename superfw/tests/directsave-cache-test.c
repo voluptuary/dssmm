@@ -26,6 +26,17 @@ static unsigned active_sram_bank;
 static uint8_t sram_banks[2][64u * 1024u];
 uint8_t backup_sram_default;
 
+static void select_sram_bank(unsigned bank) {
+  if (!banked_sram_mode || bank == active_sram_bank)
+    return;
+
+  memcpy(sram_banks[active_sram_bank], (const void*)SRAM_ADDRESS,
+         sizeof(sram_banks[active_sram_bank]));
+  active_sram_bank = bank & 1;
+  memcpy((void*)SRAM_ADDRESS, sram_banks[active_sram_bank],
+         sizeof(sram_banks[active_sram_bank]));
+}
+
 void create_basepath(const char *filename) {
   (void)filename;
 }
@@ -63,22 +74,22 @@ uint32_t get_memory_size(void) {
 void set_supercard_mode(unsigned mapped_area, bool write_access, bool sdcard_interface) {
   (void)mapped_area;
   (void)sdcard_interface;
+#ifndef SUPERCHIS_IO
   if (!banked_sram_mode)
     return;
 
-  unsigned next_bank = write_access ? 1 : 0;
-  if (next_bank == active_sram_bank)
-    return;
-
-  memcpy(sram_banks[active_sram_bank], (const void*)SRAM_ADDRESS,
-         sizeof(sram_banks[active_sram_bank]));
-  active_sram_bank = next_bank;
-  memcpy((void*)SRAM_ADDRESS, sram_banks[active_sram_bank],
-         sizeof(sram_banks[active_sram_bank]));
+  select_sram_bank(write_access ? 1 : 0);
+#else
+  (void)write_access;
+#endif
 }
 
 void sram_superchis_bank(unsigned bankn) {
+#ifdef SUPERCHIS_IO
+  select_sram_bank(bankn);
+#else
   (void)bankn;
+#endif
 }
 
 unsigned sdcard_read_blocks(uint8_t *buffer, uint32_t blocknum, unsigned blkcnt) {
