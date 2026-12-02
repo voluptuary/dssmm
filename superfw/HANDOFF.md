@@ -71,7 +71,11 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Build and verify
 
-Build board variants **sequentially** because they share intermediates.
+Direct board builds must be sequential because they share intermediates. On a
+clean checkout, `make verify-superfw` builds SD and Lite in detached local Git
+worktrees while Chis uses the main checkout; a dirty checkout or missing
+`flock` falls back to sequential builds. Worktree creation uses local Git
+objects, and the build/test flow uses vendored inputs without network downloads.
 
 ```sh
 make superfw BOARD=sd
