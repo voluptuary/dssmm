@@ -6,6 +6,22 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-02 — Build 1033 pending-save theme and ROM arrows
+
+- The GBA pending-save display now follows the saved theme and List/Title/Box
+  artwork preference, shows the recent game, and preserves save flush before
+  the SRAM test; the NDS text path is unchanged. ROM-option arrows are wider,
+  fully enclose inverse L/R glyphs, and stay inside the panel. Immediate A-key
+  progress feedback remains; no segmented loading circle.
+- Production mGBA popup captures passed in both themes for all three tabs.
+  Pending-save captures passed for both themes and all three artwork modes.
+  `test-load-feedback.sh` passed.
+- `python3 scripts/agent-flow.py verify superfw` passed on all three boards
+  (1,161 s; `build/verify-superfw.log`). Clean Build 1033 is from
+  `33d4f3cd42ba96fb22fbed67def1a92b062aef07`; images, hashes and identity
+  evidence are in `hardware-test/superfw/build1033/`. Software-only; hardware
+  testing is pending.
+
 ## 2026-12-01 — Settings selection motion and page markers
 
 - Games/Hardware settings and System/Tools now animate the DS-style selection bar over 8 frames, matching Settings home and Interface. DS-style settings page markers moved 2 px right to avoid clipping. Long settings labels scroll instead of truncating (kept from earlier checkpoint).

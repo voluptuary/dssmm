@@ -6,24 +6,29 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
-- Development feedback checkpoint: the GBA load popup uses compact outward
-  arrows with inverse L/R glyphs and centered titles for all three tabs. The
-  segmented circle is reverted. An A-key selection shows the normal progress
-  panel immediately before SD game/header/save work. Build 1029 source
-  `73019b890e60babfce6f28df4586c733c76d8764` passed `make verify-superfw`
-  on SD/Lite/Chis; the software-only images are staged under
-  `hardware-test/superfw/build1029/`. Build 1027 remains unchanged.
+- Development feedback checkpoint: the GBA load popup uses wider outward
+  arrows with inverse L/R glyphs fully inside them, and centered titles for all
+  three tabs. The segmented circle is reverted. An A-key selection shows the
+  normal progress panel immediately before SD game/header/save work. The
+  pending-save screen uses the selected theme and List/Title/Box artwork while
+  preserving save-before-SRAM-test order; NDS keeps its text message path.
+  Build 1033 source `33d4f3cd42ba96fb22fbed67def1a92b062aef07` passed
+  `python3 scripts/agent-flow.py verify superfw` on SD/Lite/Chis; software-only
+  images are staged under `hardware-test/superfw/build1033/`. Builds 1029 and
+  1027 remain unchanged.
 - The horizontal Title mGBA render fixture improved from 564,321 to 533,758
   synthetic cycles/frame (5.4%). Pixel-exact background/artwork tests and
   navigation/feedback checks pass. This measures rendering, not physical
   button-to-launch latency or SuperCard behavior.
 - Six production mGBA screenshots (ROM information, Patching, Loading in Light
   and Dark) verify arrow colors, glyphs and bounds; see
-  `build/mgba/load-popup-theme-{6,7}-screen-{4,5,6}.png`.
+  `build/mgba/load-popup-theme-{6,7}-screen-{4,5,6}.png`. Six more verify
+  pending-save List/Title/Box artwork and panel bounds in both themes; see
+  `build/native-settings/visual-pending-save-theme{6,7}-{list,title,box}.png`.
 - Release: **8.4.3 Build 989, normal release** (`v8.4.3-superfw`, source `dcc53bc`); (8.4.2 Build 928 `v8.4.2-superfw` source `4093e38` historical.) the owner-authorized in-place asset replacement passed local and hosted software gates.
 - All downloaded release assets matched staged bytes; publication evidence: `docs/releases/v8.4.2-superfw-publication.json`, build evidence: `docs/build-928-validation.json`.
-- Hardware: Only earlier Build 822 has owner Chis observations. Build 1029
-  awaits physical testing; no result is inferred from screenshots or CI.
+- Hardware: Only earlier Build 822 has owner Chis observations. Builds 1029 and
+  1033 await physical testing; no result is inferred from screenshots or CI.
 
 - Base: upstream SuperFW 0.23; DS Style 19px top bar with Steel color and Default/Dark order. Start clock corners reach the 19px bar bottom, all seven accents persist, and the empty-Recent slot now uses the `GBA` missing-art placeholder. Native SD folder and multi-system artwork scenes are software fixtures only.
 - Development checkpoint: Start selection now expands/contracts between the
