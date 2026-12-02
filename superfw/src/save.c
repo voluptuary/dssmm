@@ -2,7 +2,8 @@
  * Original project: SuperFW by David Guillen Fandos, GPL-3.0-or-later.
  * DSSMM modifications: flush deferred DirectSave flash writes before SRAM is
  * reused and preserve failed pending-save sentinels (2026-12-02); add
- * targeted save-recovery diagnostics for hardware investigation (2026-12-03).
+ * targeted save-recovery diagnostics (2026-12-03); preserve pending saves when
+ * backup rotation fails (2026-12-02).
  */
 /*
  * Copyright (C) 2024 David Guillen Fandos <david@davidgf.net>
@@ -288,6 +289,19 @@ bool compare_save_sram(const char *fn) {
   return !mism;
 }
 
+static bool savefile_missing(FRESULT result) {
+  return result == FR_NO_FILE || result == FR_NO_PATH;
+}
+
+static bool remove_savefile_if_present(const char *fn) {
+  FRESULT result = f_unlink(fn);
+  if (result == FR_OK || savefile_missing(result))
+    return true;
+
+  WRITE_LOG("Could not remove save file '%s': %u", fn, result);
+  return false;
+}
+
 // Performs file rotation. Assumes that a ".tmp.sav" file exists.
 // - Unlink (N_backup+1) if present
 // - Rename i to i+1
@@ -295,35 +309,72 @@ bool compare_save_sram(const char *fn) {
 // - Rename .tmp.sav to .sav
 // - Unlink i-(N+1) if present
 bool rotate_savefile(const char *templ_fn, unsigned max_backups) {
-  char tmpfn[MAX_FN_LEN], dstfn[MAX_FN_LEN];
+  char tmpfn[MAX_FN_LEN], dstfn[MAX_FN_LEN], srcfn[MAX_FN_LEN];
 
-  WRITE_LOG("Rotating save file '%s' (#backups: %d)", templ_fn, max_backups);
+  WRITE_LOG("Rotating save file '%s' (#backups: %u)", templ_fn, max_backups);
 
-  // Backup renaming, f_rename doesn't like existing dest files tho.
-  npf_snprintf(tmpfn, sizeof(tmpfn), "%s.%u.sav", templ_fn, max_backups+1);
-  f_unlink(tmpfn);
+  npf_snprintf(tmpfn, sizeof(tmpfn), "%s.tmp.sav", templ_fn);
+  npf_snprintf(dstfn, sizeof(dstfn), "%s.sav", templ_fn);
 
-  for (unsigned i = max_backups; i >= 1; i--) {
-    npf_snprintf(dstfn, sizeof(dstfn), "%s.%u.sav", templ_fn, i+1);
-    npf_snprintf(tmpfn, sizeof(tmpfn), "%s.%u.sav", templ_fn, i);
-    f_rename(tmpfn, dstfn);
+  FILINFO info;
+  FRESULT result = f_stat(tmpfn, &info);
+  if (result != FR_OK) {
+    WRITE_LOG("Could not find pending save '%s': %u", tmpfn, result);
+    return false;
   }
 
-  // Rename the .sav to .1.sav
-  npf_snprintf(dstfn, sizeof(dstfn), "%s.1.sav", templ_fn);
-  npf_snprintf(tmpfn, sizeof(tmpfn), "%s.sav", templ_fn);
-  f_rename(tmpfn, dstfn);
+  result = f_stat(dstfn, &info);
+  if (savefile_missing(result)) {
+    // A prior attempt may have moved the old save aside before promotion
+    // failed. Retry promotion directly, preserving that backup until success.
+    if (f_rename(tmpfn, dstfn) != FR_OK) {
+      WRITE_LOG("Could not promote pending save '%s'", tmpfn);
+      return false;
+    }
 
-  // Rename the .tmp.sav file to .sav
+    npf_snprintf(srcfn, sizeof(srcfn), "%s.%u.sav", templ_fn, max_backups+1);
+    return remove_savefile_if_present(srcfn);
+  }
+  if (result != FR_OK) {
+    WRITE_LOG("Could not check current save '%s': %u", dstfn, result);
+    return false;
+  }
+
+  // f_rename does not replace existing destinations.
+  npf_snprintf(srcfn, sizeof(srcfn), "%s.%u.sav", templ_fn, max_backups+1);
+  if (!remove_savefile_if_present(srcfn))
+    return false;
+
+  for (unsigned i = max_backups; i >= 1; i--) {
+    npf_snprintf(srcfn, sizeof(srcfn), "%s.%u.sav", templ_fn, i);
+    npf_snprintf(dstfn, sizeof(dstfn), "%s.%u.sav", templ_fn, i+1);
+    result = f_rename(srcfn, dstfn);
+    if (result != FR_OK && !savefile_missing(result)) {
+      WRITE_LOG("Could not rotate save backup '%s': %u", srcfn, result);
+      return false;
+    }
+  }
+
+  // Keep the current save as a recovery backup until the new file is promoted.
+  npf_snprintf(dstfn, sizeof(dstfn), "%s.1.sav", templ_fn);
+  npf_snprintf(srcfn, sizeof(srcfn), "%s.sav", templ_fn);
+  result = f_rename(srcfn, dstfn);
+  if (result != FR_OK) {
+    WRITE_LOG("Could not preserve current save '%s': %u", srcfn, result);
+    return false;
+  }
+
+  // Rename the pending file to the final name.
   npf_snprintf(dstfn, sizeof(dstfn), "%s.sav", templ_fn);
-  npf_snprintf(tmpfn, sizeof(tmpfn), "%s.tmp.sav", templ_fn);
-  f_rename(tmpfn, dstfn);
+  result = f_rename(tmpfn, dstfn);
+  if (result != FR_OK) {
+    WRITE_LOG("Could not promote pending save '%s': %u", tmpfn, result);
+    return false;
+  }
 
   // Attempt to remove any overflowing backup file.
-  npf_snprintf(tmpfn, sizeof(tmpfn), "%s.%u.sav", templ_fn, max_backups+1);
-  f_unlink(tmpfn);
-
-  return true;
+  npf_snprintf(srcfn, sizeof(srcfn), "%s.%u.sav", templ_fn, max_backups+1);
+  return remove_savefile_if_present(srcfn);
 }
 
 // Performs a write to SD and rotates (renames) files as backup goes (see above).

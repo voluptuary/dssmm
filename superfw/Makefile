@@ -11,7 +11,7 @@ CXX		:= $(PREFIX)g++
 OBJDUMP		:= $(PREFIX)objdump
 OBJCOPY		:= $(PREFIX)objcopy
 
-COMPRESSION_RATIO ?= $(if $(filter lite,$(BOARD)),9,4)
+COMPRESSION_RATIO ?= $(if $(filter sd lite,$(BOARD)),9,4)
 FIRMWARE_OPT := -O2
 COMPRESSED_FONTS := res/fonts-dssmm.pack.upkr
 

@@ -317,11 +317,24 @@ int main(void) {
   for (unsigned i = 64u * 1024u; i < SAVE_SIZE; i++)
     assert(loaded[i] == 0x44);
 
+  fill_sram_banks(0x71, 0x82);
+  assert(write_save_sram("/SYSTEM/Rotation.sav"));
+  fill_sram_banks(0x93, 0xA4);
+  assert(program_sram_dump("/SYSTEM/Rotation", 0));
+  fail_rename_from = "/SYSTEM/Rotation.tmp.sav";
+  assert(flush_pending_saves_before_reuse() == ERR_SAVE_FLUSH_WRITEFAIL);
+  assert(f_stat(PENDING_SAVE_FILEPATH, NULL) == FR_OK);
+  assert_saved_banks("/SYSTEM/Rotation.1.sav", 0x71, 0x82);
+  assert(flush_pending_saves_before_reuse() == 0);
+  assert(f_stat(PENDING_SAVE_FILEPATH, NULL) == FR_NO_FILE);
+  assert_saved_banks("/SYSTEM/Rotation.sav", 0x93, 0xA4);
+
   assert(munmap(memory, SRAM_WINDOW_SIZE) == 0);
   const char *files[] = {
     "/SYSTEM/fixture", "/SYSTEM/Plugin.sav", "/SYSTEM/Next.sav",
     "/SYSTEM/Retry.sav", "/SYSTEM/Emerald.sav", "/SYSTEM/Other.sav",
-    "/SYSTEM/pending-save.txt"
+    "/SYSTEM/Rotation.sav", "/SYSTEM/Rotation.1.sav",
+    "/SYSTEM/Rotation.tmp.sav", "/SYSTEM/pending-save.txt"
   };
   for (unsigned i = 0; i < sizeof(files) / sizeof(files[0]); i++) {
     char filename[1024];
