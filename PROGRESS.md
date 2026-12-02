@@ -1,5 +1,15 @@
 # DSSMM progress log
 
+## 2026-12-02 — Refresh kernel-input baselines at verified checkpoint
+
+- Updated all four `projects.json` baselines to `9fe9c41`, the source commit
+  for successful hosted full-kernel sweep `46943160760`. It records the
+  existing `git init` step in the isolated Satoru build wrapper that was newer
+  than the prior baseline.
+- `python3 scripts/check-snapshots.py` now passes: DE 341, OMEGA 336, BLUE 352
+  and SuperFW 234 kernel inputs unchanged from the verified checkpoint.
+  Project isolation and merge tests also pass; no kernel inputs changed.
+
 ## 2026-12-02 — Offline parallel SuperFW verification
 
 - The clean SuperFW verifier now builds SD and Lite in isolated local Git

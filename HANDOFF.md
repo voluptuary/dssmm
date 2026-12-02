@@ -254,6 +254,12 @@ log.
 
 ### 2026-12-02 — Offline parallel SuperFW verification
 
+- Refreshed all four `projects.json` input baselines to the fully hosted-
+  verified checkpoint `9fe9c41`. This includes the previously unrecorded
+  `git init` in the isolated Satoru build wrapper; `scripts/check-snapshots.py`
+  now passes for all four projects (341/336/352/234 inputs). No kernel files
+  changed during this baseline-only update.
+
 - SuperFW's clean verifier builds SD/Lite in detached local worktrees while
   Chis builds in the primary checkout; dirty/mismatched sources fall back to
   sequential builds. The Satoru vendor tree stays unmodified, with its DSSMM
