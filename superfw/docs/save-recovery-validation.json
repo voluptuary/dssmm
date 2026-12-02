@@ -1,0 +1,52 @@
+{
+  "source_commit": "9e2a1b938fd718ce8b0da34429ea511ca2abe888",
+  "build": 1054,
+  "source_tree_sha256": "883984c80d59228ba1e6407feadf05570100cf5377c4a1b4c74c2ed2d78350c8",
+  "save_recovery_test": {
+    "command": "bash superfw/scripts/test-superfw-directsave-cache.sh",
+    "result": "passed",
+    "coverage": [
+      "deferred DirectSave byte writes",
+      "failed sector-write retry",
+      "invalid DirectSave configuration protection",
+      "pending SRAM-save flush before SRAM reuse"
+    ],
+    "qualification": "synthetic host fixture; not game or hardware qualification"
+  },
+  "all_board_verification": {
+    "command": "python3 scripts/agent-flow.py verify superfw",
+    "result": "passed",
+    "duration_seconds": 1227,
+    "log": "hardware-test/superfw/build1054/verification.log"
+  },
+  "candidate_integrity": {
+    "command": "python3 superfw/scripts/check-build-set.py",
+    "result": "passed",
+    "report": "hardware-test/superfw/build1054/validation.json"
+  },
+  "boards": [
+    {
+      "board": "sd",
+      "image": "superfw-sd.fw",
+      "bytes": 523776,
+      "limit_bytes": 524288,
+      "sha256": "041c19edb618b5f779a6a04b606042f28bae985df2627399c48ec08e5bf967d4"
+    },
+    {
+      "board": "lite",
+      "image": "superfw-lite.fw",
+      "bytes": 505856,
+      "limit_bytes": 507904,
+      "sha256": "bc9cfccea66ed286a1ed5cdca358136602f0236e7c982f71ea2830bbf864c9a6"
+    },
+    {
+      "board": "chis",
+      "image": "superfw-chis.fw",
+      "bytes": 1880576,
+      "limit_bytes": 2097152,
+      "sha256": "4f8cb59ae9bef2c7ab6aff50f46e06bbf7c39f484627d190371250dcf478b307"
+    }
+  ],
+  "hardware_test": "pending owner test",
+  "rom_included": false
+}
