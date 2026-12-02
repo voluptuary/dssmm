@@ -130,7 +130,7 @@ bool check_pending_saves() {
   unsigned ecode = flush_pending_saves_before_reuse();
   if (ecode) {
     const char *message = ecode == ERR_SAVE_FLUSH_WRITEFAIL ?
-      msgs[lang_id][MSG_ERR_SAVEWR] : msgs[lang_id][MSG_ERR_SAVERD];
+      "Failed to write savegame to SD!" : "Could not read previous savegame!";
     if (isgba) {
       menu_render_pending_save(NULL, false, message);
       menu_flip();
@@ -193,7 +193,7 @@ static int main_gba() {
 
   // Check if we need to save SRAM before doing anything else.
   if (!check_pending_saves())
-    fatal_init_error("Could not preserve pending save.");
+    fatal_init_error("%s", "Could not preserve pending save.");
 
   // Check if there's a pending SRAM test and perform it.
   int sram_tres = check_peding_sram_test();
@@ -236,7 +236,7 @@ static int main_nds() {
 
   // Check if we need to save SRAM before doing anything else.
   if (!check_pending_saves())
-    fatal_init_error("Could not preserve pending save.");
+    fatal_init_error("%s", "Could not preserve pending save.");
 
   // Proceed to load BOOT.NDS from disk, if exists
   unsigned errc = load_nds("/BOOT.NDS", (void*)dldi_payload);
