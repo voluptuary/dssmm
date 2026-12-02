@@ -12,13 +12,15 @@ commit/build, and the evidence file. Do not paste full logs or release bodies.
   1065. Board and selected save mode were not identified; the independent
   chip-erase fix is not the reported root-cause fix. The public release remains
   Build 1058.
-- Added disk-log diagnostics for DirectSave cache metadata/config validation,
+- Added targeted save-log diagnostics for DirectSave cache metadata/config validation,
   cache flush results, and pending SRAM sentinel handling. The focused cache and
   two-bank save-chain fixture now runs both standard and SuperChis SRAM-bank
   mappings; both variants pass.
-- Next: verify the diagnostic build with disk logging enabled, stage a local
-  candidate without a ROM, and use its `/SYSTEM/SUPERFW.LOG` to determine the
-  actual save mode and recovery path before changing save semantics.
+- The broad `ENABLE_DISK_LOGGING=1` build exceeds the SD firmware limit. A
+  targeted `SAVE_DIAGNOSTICS=1` option avoids unrelated logging. Next: verify
+  and stage this diagnostic candidate without a ROM, then use its
+  `/SYSTEM/SUPERFW.LOG` to determine the actual save mode and recovery path
+  before changing save semantics.
 
 ## 2026-12-03 — Build 1065 128KiB flash-bank fix
 

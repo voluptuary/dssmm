@@ -92,9 +92,10 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Next actions
 
-1. Build a disk-logging diagnostic candidate to record the selected Emerald
-   save mode and whether pending SRAM/DirectSave recovery runs before another
-   title reuses SRAM. Keep the public Build 1058 release unchanged until a
+1. Build a targeted save-diagnostics candidate (`SAVE_DIAGNOSTICS=1`) to record
+   the selected Emerald save mode and whether pending SRAM/DirectSave recovery
+   runs before another title reuses SRAM. The broad disk-logging build exceeds
+   the SD firmware limit. Keep the public Build 1058 release unchanged until a
    demonstrated fix passes the hardware retest.
 2. Keep parity work within the existing RAM/flash budgets. Atari plugin
    development remains in `voluptuary/pogo.gba`, not this repository.

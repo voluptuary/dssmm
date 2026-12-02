@@ -2,7 +2,7 @@
  * Original project: SuperFW by David Guillen Fandos, GPL-3.0-or-later.
  * DSSMM modifications: flush deferred DirectSave flash writes before SRAM is
  * reused and preserve failed pending-save sentinels (2026-12-02); add
- * save-recovery diagnostics for hardware investigation (2026-12-03).
+ * targeted save-recovery diagnostics for hardware investigation (2026-12-03).
  */
 /*
  * Copyright (C) 2024 David Guillen Fandos <david@davidgf.net>
@@ -36,6 +36,12 @@
 #include "save.h"
 #include "directsave.h"
 #include "nanoprintf.h"
+
+#if defined(ENABLE_SAVE_DIAGNOSTICS) && !defined(ENABLE_DISK_LOGGING)
+  #define SAVE_DIAG(fmt, ...) write_log(__FILE__, __LINE__, fmt, ##__VA_ARGS__)
+#else
+  #define SAVE_DIAG(...) WRITE_LOG(__VA_ARGS__)
+#endif
 
 #pragma GCC optimize ("Os")
 
@@ -93,16 +99,15 @@ bool flush_pending_directsave_cache(void) {
   t_dirsave_flash_cache cache;
   read_sram_buffer((uint8_t*)&cache, DIRSAV_FLASH_CACHE_META_OFF, sizeof(cache));
 
-  WRITE_LOG("DirectSave cache: magic=%08lx addr=%lu dirty=%lu checksum=%08lx",
-            (unsigned long)cache.magic, (unsigned long)cache.last_addr,
-            (unsigned long)cache.dirty, (unsigned long)cache.checksum);
+  SAVE_DIAG("DS cache %08lx %lu %lu", (unsigned long)cache.magic,
+            (unsigned long)cache.last_addr, (unsigned long)cache.dirty);
 
   if (cache.magic != DIRSAV_FLASH_CACHE_MAGIC)
     return true;
 
   if ((cache.magic ^ cache.last_addr ^ cache.dirty ^ cache.checksum) != 0 ||
       cache.dirty > 1) {
-    WRITE_LOG("DirectSave cache metadata is invalid");
+    SAVE_DIAG("DS cache metadata invalid");
     return false;
   }
 
@@ -119,14 +124,13 @@ bool flush_pending_directsave_cache(void) {
       (config.memory_size != 512 && config.memory_size != 8*1024 &&
        config.memory_size != 64*1024 && config.memory_size != 128*1024) ||
       cache.last_addr >= config.memory_size) {
-    WRITE_LOG("DirectSave config invalid: size=%lu base=%lu",
-              (unsigned long)config.memory_size, (unsigned long)config.base_sector);
+    SAVE_DIAG("DS config invalid %lu", (unsigned long)config.memory_size);
     return false;
   }
 
   uint32_t block = config.base_sector + cache.last_addr / 512;
   if (block < config.base_sector) {
-    WRITE_LOG("DirectSave cache LBA overflow: base=%lu addr=%lu",
+    SAVE_DIAG("DS LBA overflow %lu %lu",
               (unsigned long)config.base_sector, (unsigned long)cache.last_addr);
     return false;
   }
@@ -134,13 +138,13 @@ bool flush_pending_directsave_cache(void) {
   uint32_t data[512 / sizeof(uint32_t)];
   read_sram_buffer((uint8_t*)data, DIRSAV_FLASH_CACHE_DATA_OFF, sizeof(data));
   if (sdcard_write_blocks((uint8_t*)data, block, 1)) {
-    WRITE_LOG("DirectSave cache write failed: block=%lu addr=%lu",
+    SAVE_DIAG("DS write failed %lu %lu",
               (unsigned long)block, (unsigned long)cache.last_addr);
     return false;
   }
 
   write_sram_buffer(invalid, DIRSAV_FLASH_CACHE_META_OFF, sizeof(invalid));
-  WRITE_LOG("DirectSave cache flushed: block=%lu addr=%lu",
+  SAVE_DIAG("DS flushed %lu %lu",
             (unsigned long)block, (unsigned long)cache.last_addr);
   return true;
 }
@@ -148,23 +152,23 @@ bool flush_pending_directsave_cache(void) {
 unsigned flush_pending_saves_before_reuse(void) {
   FRESULT result = f_stat(PENDING_SAVE_FILEPATH, NULL);
   if (result == FR_OK) {
-    WRITE_LOG("Pending SRAM save sentinel found");
+    SAVE_DIAG("SRAM sentinel found");
     unsigned error = flush_pending_sram();
     if (error) {
-      WRITE_LOG("Pending SRAM save flush failed: %u", error);
+      SAVE_DIAG("SRAM flush failed %u", error);
       return error;
     }
     if (f_unlink(PENDING_SAVE_FILEPATH) != FR_OK) {
-      WRITE_LOG("Pending SRAM save sentinel removal failed");
+      SAVE_DIAG("SRAM sentinel removal failed");
       return ERR_SAVE_FLUSH_WRITEFAIL;
     }
   } else if (result != FR_NO_FILE && result != FR_NO_PATH) {
-    WRITE_LOG("Pending SRAM save sentinel check failed: %u", result);
+    SAVE_DIAG("SRAM sentinel check failed %u", result);
     return ERR_SAVE_FLUSH_NOSENTINEL;
   }
 
   if (!flush_pending_directsave_cache()) {
-    WRITE_LOG("Pending DirectSave cache flush failed");
+    SAVE_DIAG("DS cache flush failed");
     return ERR_SAVE_FLUSH_WRITEFAIL;
   }
 
@@ -540,7 +544,8 @@ bool copy_save_contiguous_file(const char *fn, const char *dest, unsigned size) 
 
 NOINLINE
 unsigned prepare_sram_based_savegame(t_sram_load_policy loadp, t_sram_save_policy savep, const char *savefn) {
-  WRITE_LOG("Preparing SRAM-based save game. LdPol: %d SvPol: %d Save file: '%s'", loadp, savep, savefn);
+  SAVE_DIAG("Preparing SRAM-based save game. LdPol: %d SvPol: %d Save file: '%s'",
+            loadp, savep, savefn);
 
   if (flush_pending_saves_before_reuse())
     return ERR_SAVE_CANTWRITE;
@@ -578,7 +583,7 @@ unsigned prepare_savegame(t_sram_load_policy loadp, t_sram_save_policy savep, En
   // Ensure the main superfw dir exists
   f_mkdir(SUPERFW_DIR);
 
-  WRITE_LOG("Preparing save game. LdPol: %d SvPol: %d SavType: %d Uses DirSav: %d Save file: '%s'",
+  SAVE_DIAG("Preparing save game. LdPol: %d SvPol: %d SavType: %d Uses DirSav: %d Save file: '%s'",
             loadp, savep, stype, dsinfo ? 1 : 0, savefn);
 
   // Branch on the two main saving modes: DirectSave and SRAM-based saving.
