@@ -38,14 +38,12 @@ if [ "$use_cache" = 1 ]; then
     fi
 fi
 
-work=$(mktemp -d "$(dirname "$output")/satoru.XXXXXX")
+work=$(mktemp -d "${TMPDIR:-/tmp}/dssmm-satoru.XXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 
 cp -a -- "$vendor/." "$work/"
 (
     cd -- "$work"
-    # Anchor patch paths here; otherwise git uses the enclosing DSSMM worktree.
-    git init -q
     git apply --ignore-space-change --unidiff-zero "$patch"
 )
 

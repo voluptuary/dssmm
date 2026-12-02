@@ -78,6 +78,10 @@ checkout. Dirty trees, missing `flock`, or worktree byte differences fall back
 to sequential builds. Worktree creation uses local Git objects, and the
 build/test flow uses vendored inputs without network downloads.
 
+The vendored Satoru source remains unchanged. Its DSSMM patch is applied in an
+external temporary directory, so no nested `.git` repository or repository-
+wide Git/EOL configuration is needed.
+
 ```sh
 make superfw BOARD=sd
 make superfw BOARD=lite
