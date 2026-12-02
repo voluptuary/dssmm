@@ -27,6 +27,17 @@ cleanup_parallel_builds() {
 }
 trap cleanup_parallel_builds EXIT
 
+build_boards_sequentially() {
+  local board
+  for board in sd lite chis; do
+    if [[ "$board" == chis ]]; then
+      bash "$project_root/scripts/build.sh" "$board"
+    else
+      DSSMM_BUILD_TESTS=board bash "$project_root/scripts/build.sh" "$board"
+    fi
+  done
+}
+
 build_boards() {
   local repo_root dirty_tree source_commit sd_status lite_status
   repo_root="$(git -C "$project_root" rev-parse --show-toplevel)"
@@ -37,13 +48,7 @@ build_boards() {
     else
       echo "flock is unavailable: building boards sequentially to protect the shared Satoru cache."
     fi
-    for board in sd lite chis; do
-      if [[ "$board" == chis ]]; then
-        bash "$project_root/scripts/build.sh" "$board"
-      else
-        DSSMM_BUILD_TESTS=board bash "$project_root/scripts/build.sh" "$board"
-      fi
-    done
+    build_boards_sequentially
     if [[ -z "$dirty_tree" ]]; then
       python3 "$project_root/scripts/check-build-set.py"
     fi
@@ -54,43 +59,38 @@ build_boards() {
   parallel_build_root="$(mktemp -d "${TMPDIR:-/tmp}/dssmm-superfw-verify.XXXXXX")"
   git -C "$repo_root" worktree add --quiet --detach "$parallel_build_root/sd" "$source_commit"
   git -C "$repo_root" worktree add --quiet --detach "$parallel_build_root/lite" "$source_commit"
-  python3 - "$repo_root" "$project_root" "$parallel_build_root" <<'PY'
-import os
+  if ! python3 - "$project_root" "$parallel_build_root" <<'PY'
+import hashlib
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 
-repo_root, project_root, worktree_root = map(Path, sys.argv[1:])
-project_path = project_root.relative_to(repo_root)
-tracked = subprocess.check_output(
-    ['git', 'ls-files', '--cached', '-z', '--', str(project_path)],
-    cwd=repo_root).split(b'\0')
+project_root, worktree_root = map(Path, sys.argv[1:])
 
-# Git may normalize text files on checkout; mirror exact source bytes for parity.
-for item in tracked:
-    if not item:
-        continue
-    relative = Path(os.fsdecode(item))
-    source = repo_root / relative
-    for board in ('sd', 'lite'):
-        destination = worktree_root / board / relative
-        if source.is_symlink():
-            target = os.readlink(source)
-            if not destination.is_symlink() or os.readlink(destination) != target:
-                if destination.exists() or destination.is_symlink():
-                    destination.unlink()
-                destination.parent.mkdir(parents=True, exist_ok=True)
-                destination.symlink_to(target)
-        elif source.is_file() and (
-            not destination.is_file()
-            or destination.is_symlink()
-            or source.read_bytes() != destination.read_bytes()
-        ):
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(source, destination)
-            shutil.copystat(source, destination, follow_symlinks=False)
+def source_fingerprint(root):
+    names = subprocess.check_output(
+        ['git', 'ls-files', '--cached', '--others', '--exclude-standard', '.'],
+        cwd=root, text=True).splitlines()
+    fingerprint = hashlib.sha256()
+    for name in sorted(set(names)):
+        path = root / name
+        if path.is_file():
+            fingerprint.update(name.encode() + b'\0' + hashlib.sha256(path.read_bytes()).digest())
+    return fingerprint.hexdigest()
+
+primary = source_fingerprint(project_root)
+for board in ('sd', 'lite'):
+    isolated = source_fingerprint(worktree_root / board / project_root.name)
+    if isolated != primary:
+        print(f'{board} worktree has different source bytes; using sequential builds.', file=sys.stderr)
+        sys.exit(1)
 PY
+  then
+    cleanup_parallel_builds
+    build_boards_sequentially
+    python3 "$project_root/scripts/check-build-set.py"
+    return
+  fi
   python3 - "$repo_root" "$project_root" "$parallel_build_root" <<'PY'
 import os
 from pathlib import Path
