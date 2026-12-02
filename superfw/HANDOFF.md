@@ -52,9 +52,9 @@ first; this file replaces the pre-compaction chronological handoff.
   2,097,152. Full release verification passed in 1,173s, including offline
   host, ARM and mGBA checks. Candidate images, manifests, hashes, integrity
   report, verifier log and test instructions are under
-  `hardware-test/superfw/build1070/`, with no ROM. This is software-only and
-  awaits owner hardware retest; the Build 1068 reproduction's root cause is
-  not confirmed.
+  `hardware-test/superfw/build1070/`, with no ROM. The owner reports the
+  Emerald 128 KiB flash-save corruption still reproduces on this build; the
+  board and save mode are unknown, and the root cause remains unresolved.
 - Previous diagnostic candidate: Build 1068 from
   `84d79ca8418a88f795b41a3616b8e8829053243f`. It records save mode and
   recovery state in `/SYSTEM/superfwlog.txt`; the owner reported that the
@@ -75,13 +75,13 @@ first; this file replaces the pre-compaction chronological handoff.
   `build/mgba/load-popup-theme-{6,7}-screen-{4,5,6}.png`. Six more verify
   pending-save List/Title/Box artwork and panel bounds in both themes; see
   `build/native-settings/visual-pending-save-theme{6,7}-{list,title,box}.png`.
-- Release: **8.4.3 Build 1058, normal release** (`v8.4.3-superfw`); firmware source `71743ab`, tag still points to `dcc53bc`. The owner-authorized in-place replacement passed local verification and hosted run `46943160760`.
-- All three downloaded firmware assets matched Build 1058. Folder art and license assets were preserved; publication evidence: `docs/releases/v8.4.3-superfw-publication.json`. Build 928 (`v8.4.2-superfw`, source `4093e38`) remains historical.
-- Hardware: Only earlier Build 822 has owner Chis observations. The owner
-  reported testing Build 1033, but did not identify the board, so no
-  board-specific qualification is recorded. Build 1068's save failure is
-  owner-reported; Build 1070 awaits hardware retest. Host tests and CI do not
-  establish physical save retention or card compatibility.
+- Release: **8.4.3 Build 1070, normal release** (`v8.4.3-superfw`); firmware source `35ef5ef`, tag still points to `dcc53bc`. All-board local verification passed; hosted SuperFW and integration runs `46983923343` and `46986149177` passed.
+- All three downloaded firmware assets match Build 1070; folder art and license assets were preserved. The release body warns that the Emerald save issue still reproduces, with board and save mode unknown. See `docs/releases/v8.4.3-superfw-publication.json`; Build 928 (`v8.4.2-superfw`, source `4093e38`) remains historical.
+- Hardware: Only earlier Build 822 has board-identified owner Chis
+  observations. The owner reports Emerald save corruption on Build 1070, but
+  the board and save mode are unknown; no board-specific qualification is
+  recorded. Host tests and CI do not establish physical save retention or card
+  compatibility.
 
 - Base: upstream SuperFW 0.23; DS Style 19px top bar with Steel color and Default/Dark order. Start clock corners reach the 19px bar bottom, all seven accents persist, and the empty-Recent slot now uses the `GBA` missing-art placeholder. Native SD folder and multi-system artwork scenes are software fixtures only.
 - Development checkpoint: Start selection now expands/contracts between the
@@ -104,13 +104,14 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Next actions
 
-1. Have the owner test the Build 1070 sequence on the exact board and report
-   the displayed build/hash and result. If corruption persists, obtain the
-   board, selected save mode and private `/SYSTEM/superfwlog.txt` from a
-   diagnostic run before changing save semantics further.
-2. Keep the public Build 1058 release unchanged until the reported corruption
-   is resolved and the owner retests the candidate. SD now has 6,144 bytes of
-   firmware headroom at UPKR level 9.
+1. Establish which save mode Emerald uses (DirectSave versus SRAM conversion)
+   and trace its save data across restart, another GBA launch and the built-in
+   GB/GBC plugin. Obtain the exact board, selected save mode and private
+   `/SYSTEM/superfwlog.txt` from Build 1068/1070 before changing save
+   semantics; investigate SD staging only against the identified path.
+2. Keep the published Build 1070 available for testing, but do not describe
+   its save behavior as fixed. SD has 6,144 bytes of firmware headroom at UPKR
+   level 9.
 3. Keep parity work within the existing RAM/flash budgets. Atari plugin
    development remains in `voluptuary/pogo.gba`, not this repository.
 
