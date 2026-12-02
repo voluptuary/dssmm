@@ -450,3 +450,20 @@ built SD (522,240 bytes), Lite (504,320 bytes), and Chis (1,880,576 bytes)
 as Build 1027 from the clean source commit. Software-only candidate images
 and SHA-256 values are in `hardware-test/superfw/build1027/`. These synthetic
 render measurements do not measure physical input latency or qualify hardware.
+
+## 2026-12-02 — ROM option arrow refinement
+
+Commit `73019b890e60babfce6f28df4586c733c76d8764` corrects the option arrows'
+palette roles and outward orientation, positions the L/R glyphs fully inside
+compact triangles, and centers the ROM information, Patching and Loading
+titles. New `test-load-popup-visuals.sh` captures the production renderer in
+both themes for all three tabs and checks inverse colors and panel-safe bounds.
+All six captures were visually inspected and passed the pixel checks.
+
+`make verify-superfw` passed for all boards (548-line log, 1,231 seconds).
+Build-set identity/integrity passed for clean Build 1029: SD 522,240 bytes,
+Lite 504,320 bytes, Chis 1,880,576 bytes. Images and per-board manifests are
+staged in `hardware-test/superfw/build1029/`; SHA-256 sums are verified.
+Superseded local packages 1026, 1008, 1017, 1021 and 1022 were removed;
+Build 1027 was preserved unchanged. This is software evidence only; Build 1029
+awaits physical testing.
