@@ -45,11 +45,11 @@
   "candidate_directory_ignored": true,
   "candidate_contains_rom": false,
   "owner_retest": {
-    "status": "pending",
-    "prior_report": "The owner reports the Emerald save corruption still reproduces on Build 1068.",
-    "board": "not provided",
-    "save_mode": "not provided",
+    "status": "reproduced",
+    "report": "The owner reports the Emerald 128 KiB flash-save corruption still reproduces on Build 1070.",
+    "board": "unknown",
+    "save_mode": "unknown",
     "diagnostic_log": "not provided"
   },
-  "qualification": "Software candidate only; the hardware reproduction and its root cause are not confirmed. Public v8.4.3-superfw remains Build 1058."
+  "qualification": "Build 1070 passed software verification and is published, but the owner reports that the Emerald save corruption still reproduces. Board and save mode are unknown; this build does not resolve or qualify the hardware save issue."
 }
