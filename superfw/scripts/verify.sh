@@ -44,6 +44,9 @@ build_boards() {
         DSSMM_BUILD_TESTS=board bash "$project_root/scripts/build.sh" "$board"
       fi
     done
+    if [[ -z "$dirty_tree" ]]; then
+      python3 "$project_root/scripts/check-build-set.py"
+    fi
     return
   fi
 
@@ -51,6 +54,80 @@ build_boards() {
   parallel_build_root="$(mktemp -d "${TMPDIR:-/tmp}/dssmm-superfw-verify.XXXXXX")"
   git -C "$repo_root" worktree add --quiet --detach "$parallel_build_root/sd" "$source_commit"
   git -C "$repo_root" worktree add --quiet --detach "$parallel_build_root/lite" "$source_commit"
+  python3 - "$repo_root" "$project_root" "$parallel_build_root" <<'PY'
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+repo_root, project_root, worktree_root = map(Path, sys.argv[1:])
+project_path = project_root.relative_to(repo_root)
+tracked = subprocess.check_output(
+    ['git', 'ls-files', '--cached', '-z', '--', str(project_path)],
+    cwd=repo_root).split(b'\0')
+
+# Git may normalize text files on checkout; mirror exact source bytes for parity.
+for item in tracked:
+    if not item:
+        continue
+    relative = Path(os.fsdecode(item))
+    source = repo_root / relative
+    for board in ('sd', 'lite'):
+        destination = worktree_root / board / relative
+        if source.is_symlink():
+            target = os.readlink(source)
+            if not destination.is_symlink() or os.readlink(destination) != target:
+                if destination.exists() or destination.is_symlink():
+                    destination.unlink()
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.symlink_to(target)
+        elif source.is_file() and (
+            not destination.is_file()
+            or destination.is_symlink()
+            or source.read_bytes() != destination.read_bytes()
+        ):
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, destination)
+            shutil.copystat(source, destination, follow_symlinks=False)
+PY
+  python3 - "$repo_root" "$project_root" "$parallel_build_root" <<'PY'
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+repo_root, project_root, worktree_root = map(Path, sys.argv[1:])
+project_path = project_root.relative_to(repo_root)
+tracked = subprocess.check_output(
+    ['git', 'ls-files', '--cached', '-z', '--', str(project_path)],
+    cwd=repo_root).split(b'\0')
+
+# Git may normalize text files on checkout; mirror exact source bytes for parity.
+for item in tracked:
+    if not item:
+        continue
+    relative = Path(os.fsdecode(item))
+    source = repo_root / relative
+    for board in ('sd', 'lite'):
+        destination = worktree_root / board / relative
+        if source.is_symlink():
+            target = os.readlink(source)
+            if not destination.is_symlink() or os.readlink(destination) != target:
+                if destination.exists() or destination.is_symlink():
+                    destination.unlink()
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.symlink_to(target)
+        elif source.is_file() and (
+            not destination.is_file()
+            or destination.is_symlink()
+            or source.read_bytes() != destination.read_bytes()
+        ):
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, destination)
+            shutil.copystat(source, destination, follow_symlinks=False)
+PY
   mkdir -p "$project_root/build"
   (
     cd "$parallel_build_root/sd/superfw"
@@ -83,6 +160,7 @@ build_boards() {
     cp "$parallel_build_root/$board/superfw/build/$board/superfw.fw" "$project_root/build/$board/superfw.fw"
     cp "$parallel_build_root/$board/superfw/build/$board/build-info.json" "$project_root/build/$board/build-info.json"
   done
+  python3 "$project_root/scripts/check-build-set.py"
   cleanup_parallel_builds
 }
 
