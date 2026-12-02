@@ -31,6 +31,11 @@ first; this file replaces the pre-compaction chronological handoff.
   integrity report and log are under `hardware-test/superfw/build1043/`.
   SD/Lite/Chis images are 523,776 / 505,344 / 1,880,576 bytes. Build 1033 and
   its evidence remain unchanged.
+- The verifier now builds SD/Lite concurrently in isolated local worktrees on
+  clean matching checkouts; dirty/mismatched trees stay sequential. The
+  final offline verifier passed in 1,064s at source `55da649`, and Build 1048
+  passed three-board identity/integrity checks. Those verifier outputs are not
+  packaged as a new hardware-test build; Build 1043 remains the staged package.
 - Six production mGBA screenshots (ROM information, Patching, Loading in Light
   and Dark) verify arrow colors, glyphs and bounds; see
   `build/mgba/load-popup-theme-{6,7}-screen-{4,5,6}.png`. Six more verify

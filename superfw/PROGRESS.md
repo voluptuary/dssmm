@@ -6,6 +6,24 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-02 — Offline parallel board verification
+
+- On a clean checkout, SD and Lite now build in detached local worktrees while
+  Chis builds in the primary tree. Dirty trees, missing `flock`, or worktree
+  source-byte mismatches fall back to sequential builds. The verifier checks
+  the final three-image set before continuing to native tests.
+- Satoru's vendored upstream tree remains unchanged. DSSMM applies its patch in
+  external temporary storage without creating an inner Git repository or
+  changing repository-wide EOL settings. The no-cache Satoru build reproduced
+  the verified core hash; GB/GBC mGBA runtime fixtures passed offline.
+- `python3 scripts/agent-flow.py verify superfw` passed locally in 1,064s at
+  `55da64954b72c8fa713187a3427914f937d09ce5`. `check-build-set.py` passed for
+  Build 1048: SD 523,776 bytes, Lite 505,344, Chis 1,880,576. The earlier
+  sequential verifier took 1,259s in this environment. Logs are
+  `build/verify-superfw.log` and `superfw/build/verify-superfw-*-parallel.log`.
+- These are software builds and checks only; Build 1048 is not a staged
+  hardware-test package and no hardware qualification is implied.
+
 ## 2026-12-02 — Build 1043 Recent views and save artwork
 
 - Recent now follows List/Horizontal/Vertical settings; the list starts below
