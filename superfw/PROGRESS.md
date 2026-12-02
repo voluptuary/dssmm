@@ -433,3 +433,20 @@ menu. Lite fits at 506,880 bytes with size optimization and level 9 resource
 compression. Chis keeps its original NOR entry points and places the media
 directory after them. The all-board Build 955 sizes, loader checks, Acid2
 results and save fixtures are recorded in `docs/plugins/SATORU.md`.
+
+## 2026-12-02 — Carousel responsiveness optimization
+
+Commit `1e312e36ad1e2d17cd58ebdfaa02672444369462` adds an opaque-image fast
+path to cropped artwork scaling and selects the measured background DMA
+threshold of 32 halfwords. The horizontal Title mGBA fixture improved from
+564,321 to 533,758 synthetic render cycles/frame (30,563 cycles, 5.4%);
+horizontal Box measured 466,537, vertical Title 414,360, and vertical Box
+374,749. The transparent-blending experiment was discarded because it
+regressed the measurement.
+
+Artwork/background pixel checks, all ten background comparisons, feedback
+and navigation tests, and `make verify-superfw` passed. The full verifier
+built SD (522,240 bytes), Lite (504,320 bytes), and Chis (1,880,576 bytes)
+as Build 1027 from the clean source commit. Software-only candidate images
+and SHA-256 values are in `hardware-test/superfw/build1027/`. These synthetic
+render measurements do not measure physical input latency or qualify hardware.
