@@ -32,7 +32,7 @@ python3 - "$root/src/menu.c" "$tmp/nor-payload.h" <<'PY'
 from pathlib import Path
 import sys
 s=Path(sys.argv[1]).read_text();parts=[]
-for name in ['bool ingame_menu_avail_flash(', 'bool dirsav_avail_flash(']:
+for name in ['bool ingame_menu_avail_flash(', 'bool dirsav_avail_sdram(', 'bool dirsav_avail_flash(']:
  start=s.index(name);end=s.index('\n}',start)+2;parts.append(s[start:end])
 Path(sys.argv[2]).write_text('\n'.join(parts))
 PY
