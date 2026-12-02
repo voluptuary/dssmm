@@ -485,7 +485,9 @@ Earlier history is condensed in `PROGRESS.md` and fully archived in
 3. Use `hardware-test/<lane>/<build>/README.md` for physical test instructions;
    preserve the original Build 911 source `0667532b`. The current SuperFW
    release is `v8.4.3-superfw` / Build 1070 from firmware source `35ef5ef`;
-   the release tag remains at `dcc53bc`. Continue diagnosing Emerald save
-   corruption across the DirectSave/SRAM conversion and plugin paths; do not
-   claim the issue fixed. SD/Lite remain without physical qualification.
+   the release tag remains at `dcc53bc`. Test local Build 1075
+   (`superfw/docs/build-1075-validation.json`), which routes 128KiB Flash saves
+   through full SRAM-to-SD staging, on the exact board; do not claim the issue
+   fixed until the reproduction passes. SD/Lite remain without physical
+   qualification.
 4. Do not recreate withdrawn Build 640/Test 6 or resume Atari engine work here.
