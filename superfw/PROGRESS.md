@@ -147,7 +147,12 @@ commit/build, and the evidence file. Do not paste full logs or release bodies.
 
 ## Latest checkpoint
 
-8.4.2 Build 928, normal release (`v8.4.2-superfw`, source `4093e38`) is published in place with the clock-corner and accent-persistence fixes. Full local and hosted checks passed; downloaded assets match. Only earlier Build 822 has owner Chis observations; Build 928, SD and Lite remain physically untested.
+Local Build 1070 (`35ef5ef`) is staged for hardware testing with checked save-file
+rotation and SD UPKR9 compression. Full all-board software verification passed;
+the SD image has 6,144 bytes of headroom. The Build 1068 Emerald corruption
+report remains unresolved pending owner retest and board/save-mode diagnostics.
+The public `v8.4.3-superfw` release remains Build 1058; only earlier Build 822
+has owner Chis observations. See `docs/build-1070-validation.json`.
 
 ## Recent entries
 
