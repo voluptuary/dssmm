@@ -109,15 +109,16 @@ for x,y,sx in points:
  expected=tuple((((pixel>>b)&31)<<3)|(((pixel>>b)&31)>>2) for b in (0,5,10))
  assert rgb(x,y)==expected,f'Pending-save panel frame escaped at {x},{y}'
 if artwork=='title':
- left,right=60,180
+ left,right=74,164
 elif artwork=='box':
- left,right=80,160
+ left,right=90,150
 else:
  left=right=None
 if left is not None:
- fill=rgb(left,52)
- assert fill!=rgb(left-1,52) and fill!=rgb(right,52),'Artwork is not contained at the selected native size'
- assert all(rgb(x,y)==fill for y in range(52,132) for x in range(left,right)),f'{artwork} artwork was stretched, clipped, or overwritten'
+ fill=rgb(left,58)
+ assert fill!=rgb(left-1,58) and fill!=rgb(right,58),'Artwork is not contained at the selected native size'
+ assert rgb(left,57)!=fill and rgb(right-1,118)!=fill,'Artwork overlaps the caption or save-status row'
+ assert all(rgb(x,y)==fill for y in range(58,118) for x in range(left,right)),f'{artwork} artwork was stretched, clipped, or overwritten'
 else:
  assert all(rgb(20,y)==rgb(219,y) for y in range(68,81)),'List artwork row escaped its selection bounds'
  assert any(rgb(x,y)!=rgb(20,y) for y in range(68,81) for x in range(68,210)),'List mode omitted the saved game title'

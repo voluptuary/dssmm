@@ -21,8 +21,10 @@ preamble=r'''
 #include <string.h>
 #include "artwork.h"
 #include "browser_carousel.h"
+#include "recent.h"
 #include "util.h"
 #define MAX_FN_LEN 256
+#define MENUTAB_RECENT 0
 #define MENUTAB_ROMBROWSE 1
 #define MAX(a,b) ((a)>(b)?(a):(b))
 #define MIN(a,b) ((a)<(b)?(a):(b))
@@ -36,6 +38,7 @@ preamble=r'''
 #define THEME_DSSMM_LIGHT 6
 #define THEME_DSSMM_DARK 7
 static unsigned menu_theme,clean_list;
+static unsigned browser_view=1;
 static unsigned carousel_wrap;
 #define dssmm_background_clear(...) ((void)0)
 #define SCREEN_HEIGHT 160
@@ -50,9 +53,10 @@ static unsigned carousel_wrap;
 #define npf_snprintf snprintf
 #define strbcpy(d,s,n) snprintf(d,n,"%s",s)
 typedef struct { unsigned attr; char fname[32]; } t_centry;
-static struct { unsigned menu_tab;struct { int selector,dispentries; char cpath[64]; } browser; } smenu={.menu_tab=MENUTAB_ROMBROWSE};
+static struct { unsigned menu_tab;struct { int selector,dispentries; char cpath[64]; } browser;struct { unsigned maxentries;int selector; } recent; } smenu={.menu_tab=MENUTAB_ROMBROWSE};
 static struct state {
  CAROUSEL_STORAGE
+ t_rentry rentries[10];
  uint8_t artwork_bmp_buffer[ARTWORK_BMP_MAX_SIZE];
  t_centry *filefilter[24];
 }
@@ -80,6 +84,9 @@ static unsigned carousel_animation=1;
 static int browser_motion_offset;
 static unsigned loads, blits, icons, scales, directory_loads;
 static unsigned browser_entry_icon(const t_centry *entry) { (void)entry; return 0; }
+static unsigned guessicon(const char *name) { (void)name; return 0; }
+static bool recent_artwork_load_to(const t_rentry *entry,uint8_t *pixels,
+ artwork_info *info) { (void)entry;(void)pixels;(void)info;return false; }
 static void render_icon(int x,int y,unsigned icon) { (void)x;(void)y;(void)icon;++icons; }
 static bool artwork_load(const char *rom,unsigned mode,uint8_t *pixels,size_t capacity,
  uint8_t *bmp,size_t size,artwork_info *info) {
@@ -216,7 +223,7 @@ preamble+=source[a:b]+'\n'
 if 'static bool carousel_source_nor(' in source:
  a=source.index('static bool carousel_source_nor(');b=source.index('#pragma GCC pop_options',a)
  preamble+=source[a:b]+'\n'
- tests=tests.replace('int main(void) {','int main(void) {\n assert(carousel_source_active());')
+ tests=tests.replace('int main(void) {','int main(void) {\n assert(carousel_source_active() && carousel_source_key()==browser_view);')
 Path(sys.argv[2]).write_text(preamble+function('browser_cache_prepare')+'\n'+function('browser_invalidate_artwork')+'\n'+function('render_browser_carousel')+'\n'+tests)
 PY
 if [[ -n "${CAROUSEL_TEST_SOURCE:-}" ]]; then exit 0; fi

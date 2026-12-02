@@ -75,6 +75,23 @@ static void visual_scene(void) {
 #endif
     return;
   }
+#if TEST_RECENT_CAROUSEL
+  if(TEST_SCENE>=28 && TEST_SCENE<=34) {
+    for(unsigned i=0;i<sizeof(native_cache_seed)/sizeof(*native_cache_seed);++i)
+      REG16(NATIVE_carousel_meta+i*2)=native_cache_seed[i];
+    VAR8(NATIVE_launcher_page)=0;
+    VAR8(NATIVE_smenu+OFFSET_smenu_menu_tab)=0;
+    VAR32(NATIVE_smenu+OFFSET_smenu_recent_maxentries)=TEST_SCENE==33?0:3;
+    VAR32(NATIVE_smenu+OFFSET_smenu_recent_selector)=TEST_SCENE==33?0:1;
+    VAR32(NATIVE_smenu+OFFSET_smenu_recent_seloff)=0;
+    VAR8(NATIVE_browser_view)=TEST_SCENE==32 || TEST_SCENE==33?0:
+        (TEST_SCENE==29 || TEST_SCENE==31)?2:1;
+    VAR8(NATIVE_artwork_mode)=TEST_SCENE==30 || TEST_SCENE==31?2:1;
+    VAR8(NATIVE_carousel_wrap)=1;
+    if(TEST_SCENE==34)key(16);
+    return;
+  }
+#endif
 #if TEST_SD_CAROUSEL
   if(TEST_SCENE==23 || TEST_SCENE==24) {
     for(unsigned i=0;i<sizeof(native_cache_seed)/sizeof(*native_cache_seed);++i)

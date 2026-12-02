@@ -24,6 +24,16 @@ build number, displayed hash and image hash when available.
 - Missing artwork and slow carousel rendering remain open hardware findings;
   newer cache/renderer changes are not established fixes until retested.
 
+## Build 1043 hardware-test candidate
+
+Source `821daea9458e28012292c1764934dfea47c174d8`, displayed Build 1043.
+The clean `python3 scripts/agent-flow.py verify superfw` passed for SD, Lite and
+Chis in 1,259 seconds. Candidate identity/integrity passed; images, per-board
+manifests, SHA-256 sums, verification log and report are staged under
+`hardware-test/superfw/build1043/`. Sizes are SD 523,776/524,288 bytes, Lite
+505,344/507,904 bytes, and Chis 1,880,576/2,097,152 bytes. Physical testing is
+pending; Build 1033 and its package are unchanged.
+
 Run `python3 superfw/scripts/check-build-set.py` from the repository root before
 using a three-board set as a candidate. It requires clean matching manifests,
 identical source commit/build number/project fingerprint, matching image hashes,

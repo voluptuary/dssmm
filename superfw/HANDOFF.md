@@ -20,6 +20,22 @@ first; this file replaces the pre-compaction chronological handoff.
   synthetic cycles/frame (5.4%). Pixel-exact background/artwork tests and
   navigation/feedback checks pass. This measures rendering, not physical
   button-to-launch latency or SuperCard behavior.
+- Recent browsing now supports List, Horizontal and Vertical modes through the
+  shared carousel/cache, with eight list rows starting below the 19px top bar.
+  Pending-save Title/Box art is scaled to a 60px-high viewport. Production
+  mGBA captures and pixel checks pass in both themes, including D-pad selection
+  and first-row bounds. The EZ startup splash is deferred: its ~31KB compressed
+  asset exceeds Build 1043 SD's 512-byte headroom. No hardware result is implied.
+- Current local candidate: clean Build 1043 from `821daea9458e28012292c1764934dfea47c174d8`.
+  The all-board verifier passed in 1,259s; candidate images, hashes, manifests,
+  integrity report and log are under `hardware-test/superfw/build1043/`.
+  SD/Lite/Chis images are 523,776 / 505,344 / 1,880,576 bytes. Build 1033 and
+  its evidence remain unchanged.
+- The verifier now builds SD/Lite concurrently in isolated local worktrees on
+  clean matching checkouts; dirty/mismatched trees stay sequential. The
+  final offline verifier passed in 1,064s at source `55da649`, and Build 1048
+  passed three-board identity/integrity checks. Those verifier outputs are not
+  packaged as a new hardware-test build; Build 1043 remains the staged package.
 - Six production mGBA screenshots (ROM information, Patching, Loading in Light
   and Dark) verify arrow colors, glyphs and bounds; see
   `build/mgba/load-popup-theme-{6,7}-screen-{4,5,6}.png`. Six more verify
@@ -27,8 +43,10 @@ first; this file replaces the pre-compaction chronological handoff.
   `build/native-settings/visual-pending-save-theme{6,7}-{list,title,box}.png`.
 - Release: **8.4.3 Build 989, normal release** (`v8.4.3-superfw`, source `dcc53bc`); (8.4.2 Build 928 `v8.4.2-superfw` source `4093e38` historical.) the owner-authorized in-place asset replacement passed local and hosted software gates.
 - All downloaded release assets matched staged bytes; publication evidence: `docs/releases/v8.4.2-superfw-publication.json`, build evidence: `docs/build-928-validation.json`.
-- Hardware: Only earlier Build 822 has owner Chis observations. Builds 1029 and
-  1033 await physical testing; no result is inferred from screenshots or CI.
+- Hardware: Only earlier Build 822 has owner Chis observations. The owner
+  reported testing Build 1033, but did not identify the board, so no
+  board-specific qualification is recorded. Build 1043 awaits owner testing;
+  no result is inferred from screenshots or CI.
 
 - Base: upstream SuperFW 0.23; DS Style 19px top bar with Steel color and Default/Dark order. Start clock corners reach the 19px bar bottom, all seven accents persist, and the empty-Recent slot now uses the `GBA` missing-art placeholder. Native SD folder and multi-system artwork scenes are software fixtures only.
 - Development checkpoint: Start selection now expands/contracts between the
@@ -51,15 +69,23 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Next actions
 
-1. The Satoru migration is the checkpoint before resuming SuperFW parity.
-   Keep selector motion, artwork/NOR, plugin Exit and SD/Lite parity within
-   the existing RAM/flash budgets. See `docs/UI-PARITY.md`.
-2. Record exact physical card/build observations when Build 1029 is tested; do not infer them from mGBA.
-3. Keep Atari plugin development in `voluptuary/pogo.gba`, not this repository.
+1. Obtain owner hardware results for Build 1043 by board; do not infer
+   physical SD/NOR behavior or performance from mGBA.
+2. Keep parity work within the existing RAM/flash budgets. Atari plugin
+   development remains in `voluptuary/pogo.gba`, not this repository.
 
 ## Build and verify
 
-Build board variants **sequentially** because they share intermediates.
+Direct board builds must be sequential because they share intermediates. On a
+clean checkout with matching source bytes and `flock`, `make verify-superfw`
+builds SD and Lite in detached local Git worktrees while Chis uses the main
+checkout. Dirty trees, missing `flock`, or worktree byte differences fall back
+to sequential builds. Worktree creation uses local Git objects, and the
+build/test flow uses vendored inputs without network downloads.
+
+The vendored Satoru source remains unchanged. Its DSSMM patch is applied in an
+external temporary directory, so no nested `.git` repository or repository-
+wide Git/EOL configuration is needed.
 
 ```sh
 make superfw BOARD=sd
