@@ -251,6 +251,19 @@ portable and not required; do not rely on their absolute paths.
 Newest first. Detailed entries are in `PROGRESS.md`; this is the short takeover
 log.
 
+### 2026-12-02 — Offline parallel SuperFW verification
+
+- SuperFW's clean verifier builds SD/Lite in detached local worktrees while
+  Chis builds in the primary checkout; dirty/mismatched sources fall back to
+  sequential builds. The Satoru vendor tree stays unmodified, with its DSSMM
+  patch applied from external temporary storage and no network fetches.
+- Local full verification passed in 1,064s at `55da649`; Build 1048 passed the
+  three-board image identity/integrity gate. Hosted SuperFW run `46929409813`
+  passed at `4ebf37e`. This is software-only; no Build 1048 test package or
+  hardware qualification is implied.
+- SuperFW lane merged normally at `9a08bf9`; docs clarify that only direct
+  per-board builds must be sequential.
+
 ### 2026-12-02 — Shared SD-card/PogoShell conformance
 
 - Added an offline shared FAT32 fixture and cross-kernel tests for each lane's

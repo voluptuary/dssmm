@@ -1,5 +1,24 @@
 # DSSMM progress log
 
+## 2026-12-02 — Offline parallel SuperFW verification
+
+- The clean SuperFW verifier now builds SD and Lite in isolated local Git
+  worktrees while Chis uses the primary checkout. Dirty/mismatched sources or
+  missing `flock` use the sequential fallback; the final image-set identity
+  check runs before native mGBA tests.
+- Satoru's vendored upstream files remain unchanged. The wrapper applies the
+  DSSMM patch in external temporary storage without a nested Git repository or
+  global EOL workaround. A forced no-cache core build reproduced the existing
+  Satoru payload hash; the offline GB/GBC mGBA runtime fixtures passed.
+- `python3 scripts/agent-flow.py verify superfw` passed in 1,064s at
+  `55da649`; Build 1048 images passed identity/integrity checks at SD 523,776,
+  Lite 505,344 and Chis 1,880,576 bytes. The earlier serial run was 1,259s.
+  Logs: `build/verify-superfw.log` and
+  `superfw/build/verify-superfw-*-parallel.log`. Hosted run `46929409813`
+  passed at `4ebf37e`; the lane merged normally at `9a08bf9`.
+- Verification is offline and proves software paths only; Build 1048 is not a
+  hardware-test package and no hardware qualification is implied.
+
 ## 2026-12-02 — Cross-kernel shared card and PogoShell ABI
 
 - Added `harnesses/fixtures/shared-card.json` and
