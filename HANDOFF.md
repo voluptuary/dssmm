@@ -249,6 +249,22 @@ portable and not required; do not rely on their absolute paths.
 Newest first. Detailed entries are in `PROGRESS.md`; this is the short takeover
 log.
 
+### 2026-12-02 — Shared SD-card/PogoShell conformance
+
+- Added an offline shared FAT32 fixture and cross-kernel tests for each lane's
+  FatFs, production PogoShell resolver and launch-argument ABI. Third-party
+  plugin contents and card protocols remain lane-neutral; the built-in GB/GBC
+  runner remains lane-adaptable.
+- `make verify-harnesses` passed all four local project verifiers and the
+  compositor benchmark. `make check-agent` passed on the final tree and a clean
+  worktree at `43ff83a`. Run evidence:
+  `build/harnesses/20261202T123929Z-49680/run.json`.
+- Hosted checks for `43ff83a` passed on all five branches: dssmm
+  `46888861988`, DE `46888886165`, OMEGA `46888887230`, BLUE `46888886960`,
+  SuperFW `46888886617`. The commit is synchronized across all branches.
+- These tests prove filesystem, lookup and ABI behavior only; they do not
+  execute third-party plugin code or qualify physical SD-card behavior.
+
 ### 2026-12-02 — Repository-wide offline harnesses
 
 - Added `harnesses/run.py` / `make verify-harnesses` for shared checks, all four
@@ -444,6 +460,7 @@ Earlier history is condensed in `PROGRESS.md` and fully archived in
 2. Keep the EZ-FLASH lanes correct with focused regression fixtures. Physical
    OMEGA/BLUE qualification and the affected Recent-artwork report remain open.
 3. Use `hardware-test/<lane>/<build>/README.md` for physical test instructions;
-   preserve the original Build 911 source `0667532b`; the current SuperFW tag
-   points to corrected Build 928 source `4093e38`.
+   preserve the original Build 911 source `0667532b`. The current SuperFW
+   release is `v8.4.3-superfw` / Build 989 at source `dcc53bc`; SD/Lite remain
+   without physical qualification.
 4. Do not recreate withdrawn Build 640/Test 6 or resume Atari engine work here.

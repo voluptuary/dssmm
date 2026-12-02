@@ -1,5 +1,27 @@
 # DSSMM progress log
 
+## 2026-12-02 — Cross-kernel shared card and PogoShell ABI
+
+- Added `harnesses/fixtures/shared-card.json` and
+  `harnesses/test-shared-pogoshell.py`. The offline test generates one 64 MiB
+  FAT32 card fixture and passes its sectors through each kernel's own FatFs,
+  production plugin resolver and PogoShell argument builder. It checks common
+  plugin paths, lookup priority and ABI vectors without importing third-party
+  binaries. The built-in GB/GBC runner remains the explicit lane-specific
+  exception; hardware card protocols are not shared.
+- `make verify-harnesses` passed all four local kernel verifiers and the ARM
+  compositor benchmark. Its run manifest is
+  `build/harnesses/20261202T123929Z-49680/run.json` (run began at
+  `575cd54d`, with a dirty tree; shared checks were rerun against the final
+  test code). `make check-agent` passed on the final tree and a clean worktree
+  at `43ff83a`.
+- Hosted checks for `43ff83a` passed on all five branches: dssmm
+  `46888861988`, DE `46888886165`, OMEGA `46888887230`, BLUE `46888886960`,
+  and SuperFW `46888886617`. The change is synchronized across all four
+  hardware branches.
+- This establishes host-side FAT32/FatFs, lookup and launch-ABI compatibility,
+  not execution of arbitrary plugins or physical SD-card qualification.
+
 ## 2026-12-02 — Repository-wide offline harnesses
 
 - Added root `harnesses/README.md`, `shared-sd.md`, and `run.py`; `make
