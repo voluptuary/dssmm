@@ -249,9 +249,10 @@ void Show_ICON_filename_SD(u32 show_offset,u32 file_select,u32 haveThumbnail)
 			char_num = 32;
 		}
 		
+		u16 name_color = (line == file_select) ? 0x7FFF : gl_color_text;
 		if(line== file_select)
 		{			
-			Clear(17,20 + file_select*14,(char_num == 17)?(17*6+1):(240-17),13,gl_color_selectBG_sd,1);
+			Clear(0,20 + file_select*14,(char_num == 17)?(17*6+1+16):(240),13,gl_color_selectBG_sd,1);
 		}
 
 		DrawPic((u16*)(gImage_icon_folder/*gImage_icons+0*16*14*2*/),
@@ -296,9 +297,10 @@ void Show_ICON_filename_SD(u32 show_offset,u32 file_select,u32 haveThumbnail)
 			char_num = 32;
 		}
 		
+		u16 name_color = (line == file_select) ? 0x7FFF : gl_color_text;
 		if(line== file_select)
 		{
-			Clear(17,20 + file_select*14,(char_num == 17)?(17*6+1):(240-17),13,gl_color_selectBG_sd,1);
+			Clear(0,20 + file_select*14,(char_num == 17)?(17*6+1+16):(240),13,gl_color_selectBG_sd,1);
 		}
 
 		u32 showy = y_offset +(line)*14;
@@ -441,15 +443,18 @@ void IWRAM_CODE Refresh_filename(u32 show_offset,u32 file_select,u32 updown,u32 
 		
 
 	name_color1 = gl_color_text;
-	//name_color2 = 0x7FFF;
+	u16 name_color_sel = 0x7FFF;
+	u16 color1, color2;
 	if(updown ==2) //down
 	{
 		xx1 = file_select-1;
 		xx2 = file_select;
 		showy1 = y_offset +(file_select-1)*14;
 		showy2 = y_offset +(file_select)*14;
-		ClearWithBG((u16*)gImage_SD,17, 20 + xx1*14, clean_len1, 13, 1);
-		Clear(17,20 + xx2*14,clean_len2,13,gl_color_selectBG_sd,1);
+		ClearWithBG((u16*)gImage_SD,0, 20 + xx1*14, clean_len1+16, 13, 1);
+		Clear(0,20 + xx2*14,clean_len2+16,13,gl_color_selectBG_sd,1);
+		color1 = name_color1;
+		color2 = name_color_sel;
 	}
 	else// if(updown ==3)//up
 	{
@@ -457,63 +462,112 @@ void IWRAM_CODE Refresh_filename(u32 show_offset,u32 file_select,u32 updown,u32 
 		xx2 = file_select+1;
 		showy1 = y_offset +(file_select)*14;
 		showy2 = y_offset +(file_select+1)*14;	
-		Clear(17,20 + xx1*14,clean_len1,13,gl_color_selectBG_sd,1);	
-		ClearWithBG((u16*)gImage_SD,17, 20 + xx2*14,clean_len2, 13, 1);	
+		Clear(0,20 + xx1*14,clean_len1+16,13,gl_color_selectBG_sd,1);	
+		ClearWithBG((u16*)gImage_SD,0, 20 + xx2*14,clean_len2+16, 13, 1);	
+		color1 = name_color_sel;
+		color2 = name_color1;
 	}
 
 	if((file_select == (need_show_folder-1)) && (updown ==3))
 	{
-		DrawHZText12(pFolder[show_offset+xx1].filename, char_num1, 1+16, showy1, name_color1,1);
-		DrawHZText12(pFilename_buffer[0].filename, char_num2, 1+16, showy2, name_color1,1);
+		u16 *icon2;
+		TCHAR *pfn2 = File_io_name(&pFilename_buffer[0]);
+		DrawPic((u16*)gImage_icon_folder, 0, showy1, 16, 14, 1, gl_color_text, 1);
+		switch(Check_file_type(pfn2))
+		{
+			case 0: icon2 = (u16*)gImage_icon_gba; break;
+			case 1:
+			case 2: icon2 = (u16*)gImage_icon_GB; break;
+			case 3: icon2 = (u16*)gImage_icon_FC; break;
+			default: icon2 = (u16*)gImage_icon_other; break;
+		}
+		DrawPic(icon2, 0, showy2, 16, 14, 1, gl_color_text, 1);
+		DrawHZText12(pFolder[show_offset+xx1].filename, char_num1, 1+16, showy1, color1,1);
+		DrawHZText12(pFilename_buffer[0].filename, char_num2, 1+16, showy2, color2,1);
 		
 		if(char_num1==32){
 			sprintf(msg,"%s","DIR");
-			DrawHZText12(msg,0,221,showy1, name_color1,1);
+			DrawHZText12(msg,0,221,showy1, color1,1);
 		}
 		if(char_num2==32){
 			Get_file_size(0,msg);
-			DrawHZText12(msg,0,208,showy2, name_color1,1);			
+			DrawHZText12(msg,0,208,showy2, color2,1);			
 		}
 	}
 	else if(file_select < need_show_folder)
 	{
-		DrawHZText12(pFolder[show_offset+xx1].filename, char_num1, 1+16, showy1, name_color1,1);
-		DrawHZText12(pFolder[show_offset+xx2].filename, char_num2, 1+16, showy2, name_color1,1);
+		DrawPic((u16*)gImage_icon_folder, 0, showy1, 16, 14, 1, gl_color_text, 1);
+		DrawPic((u16*)gImage_icon_folder, 0, showy2, 16, 14, 1, gl_color_text, 1);
+		DrawHZText12(pFolder[show_offset+xx1].filename, char_num1, 1+16, showy1, color1,1);
+		DrawHZText12(pFolder[show_offset+xx2].filename, char_num2, 1+16, showy2, color2,1);
 
 		sprintf(msg,"%s","DIR");
 		if(char_num1==32){
-			DrawHZText12(msg,0,221,showy1, name_color1,1);			
+			DrawHZText12(msg,0,221,showy1, color1,1);			
 		}
 		if(char_num2==32){
-			DrawHZText12(msg,0,221,showy2, name_color1,1);
+			DrawHZText12(msg,0,221,showy2, color2,1);
 		}
 	}
 	else if((file_select == need_show_folder)&& (updown ==2))
 	{
-		DrawHZText12(pFolder[show_offset+xx1].filename,char_num1, 1+16, showy1, name_color1,1);
-		DrawHZText12(pFilename_buffer[0].filename, char_num2, 1+16, showy2, name_color1,1);
+		u16 *icon2;
+		TCHAR *pfn2 = File_io_name(&pFilename_buffer[0]);
+		DrawPic((u16*)gImage_icon_folder, 0, showy1, 16, 14, 1, gl_color_text, 1);
+		switch(Check_file_type(pfn2))
+		{
+			case 0: icon2 = (u16*)gImage_icon_gba; break;
+			case 1:
+			case 2: icon2 = (u16*)gImage_icon_GB; break;
+			case 3: icon2 = (u16*)gImage_icon_FC; break;
+			default: icon2 = (u16*)gImage_icon_other; break;
+		}
+		DrawPic(icon2, 0, showy2, 16, 14, 1, gl_color_text, 1);
+		DrawHZText12(pFolder[show_offset+xx1].filename,char_num1, 1+16, showy1, color1,1);
+		DrawHZText12(pFilename_buffer[0].filename, char_num2, 1+16, showy2, color2,1);
 		
 		if(char_num1==32){
 			sprintf(msg,"%s","DIR");			
-			DrawHZText12(msg,0,221,showy1, name_color1,1);			
+			DrawHZText12(msg,0,221,showy1, color1,1);			
 		}
 		if(char_num2==32){
 			Get_file_size(0,msg);
-			DrawHZText12(msg,0,208,showy2, name_color1,1);
+			DrawHZText12(msg,0,208,showy2, color2,1);
 		}
 	}
 	else
 	{
-		DrawHZText12(pFilename_buffer[offset+xx1-need_show_folder].filename, char_num1, 1+16, showy1, name_color1,1);
-		DrawHZText12(pFilename_buffer[offset+xx2-need_show_folder].filename, char_num2, 1+16, showy2, name_color1,1);
+		u16 *icon1, *icon2;
+		TCHAR *pfn1 = File_io_name(&pFilename_buffer[offset+xx1-need_show_folder]);
+		TCHAR *pfn2 = File_io_name(&pFilename_buffer[offset+xx2-need_show_folder]);
+		switch(Check_file_type(pfn1))
+		{
+			case 0: icon1 = (u16*)gImage_icon_gba; break;
+			case 1:
+			case 2: icon1 = (u16*)gImage_icon_GB; break;
+			case 3: icon1 = (u16*)gImage_icon_FC; break;
+			default: icon1 = (u16*)gImage_icon_other; break;
+		}
+		switch(Check_file_type(pfn2))
+		{
+			case 0: icon2 = (u16*)gImage_icon_gba; break;
+			case 1:
+			case 2: icon2 = (u16*)gImage_icon_GB; break;
+			case 3: icon2 = (u16*)gImage_icon_FC; break;
+			default: icon2 = (u16*)gImage_icon_other; break;
+		}
+		DrawPic(icon1, 0, showy1, 16, 14, 1, gl_color_text, 1);
+		DrawPic(icon2, 0, showy2, 16, 14, 1, gl_color_text, 1);
+		DrawHZText12(pFilename_buffer[offset+xx1-need_show_folder].filename, char_num1, 1+16, showy1, color1,1);
+		DrawHZText12(pFilename_buffer[offset+xx2-need_show_folder].filename, char_num2, 1+16, showy2, color2,1);
 
 		if(char_num1==32){
 			Get_file_size(offset+xx1-need_show_folder,msg);
-			DrawHZText12(msg,0,208,showy1, name_color1,1);		
+			DrawHZText12(msg,0,208,showy1, color1,1);		
 		}
 		if(char_num2==32){
 			Get_file_size(offset+xx2-need_show_folder,msg);
-			DrawHZText12(msg,0,208,showy2, name_color1,1);
+			DrawHZText12(msg,0,208,showy2, color2,1);
 		}
 	}
 }
@@ -575,6 +629,7 @@ void Refresh_filename_NOR(u32 show_offset,u32 file_select,u32 updown)
 	clean_len = 240-17;
 	
 	name_color1 = gl_color_text;
+	u16 color1, color2;
 
 	if(updown ==2) //down
 	{
@@ -582,8 +637,10 @@ void Refresh_filename_NOR(u32 show_offset,u32 file_select,u32 updown)
 		xx2 = file_select;
 		showy1 = y_offset +(file_select-1)*14;
 		showy2 = y_offset +(file_select)*14;
-		ClearWithBG((u16*)gImage_NOR,17, 20 + xx1*14, clean_len, 13, 1);
-		Clear(17,20 + xx2*14,clean_len,13,gl_color_selectBG_nor,1);
+		ClearWithBG((u16*)gImage_NOR,0, 20 + xx1*14, clean_len+16, 13, 1);
+		Clear(0,20 + xx2*14,clean_len+16,13,gl_color_selectBG_nor,1);
+		color1 = name_color1;
+		color2 = 0x7FFF;
 	}
 	else //if(updown ==3)//up
 	{
@@ -591,22 +648,22 @@ void Refresh_filename_NOR(u32 show_offset,u32 file_select,u32 updown)
 		xx2 = file_select+1;
 		showy1 = y_offset +(file_select)*14;
 		showy2 = y_offset +(file_select+1)*14;
-		Clear(17,20 + xx1*14,clean_len,13,gl_color_selectBG_nor,1);
-		ClearWithBG((u16*)gImage_NOR,17, 20 + xx2*14,clean_len, 13, 1);
+		Clear(0,20 + xx1*14,clean_len+16,13,gl_color_selectBG_nor,1);
+		ClearWithBG((u16*)gImage_NOR,0, 20 + xx2*14,clean_len+16, 13, 1);
+		color1 = 0x7FFF;
+		color2 = name_color1;
 	}
 
-	DrawHZText12(pNorFS[show_offset+xx1].filename, char_num, 1+16, showy1, name_color1,1);
-	DrawHZText12(pNorFS[show_offset+xx2].filename, char_num, 1+16, showy2, name_color1,1);
+	DrawPic((u16*)gImage_icon_nor, 0, showy1, 16, 14, 1, gl_color_text, 1);
+	DrawPic((u16*)gImage_icon_nor, 0, showy2, 16, 14, 1, gl_color_text, 1);
+	DrawHZText12(pNorFS[show_offset+xx1].filename, char_num, 1+16, showy1, color1,1);
+	DrawHZText12(pNorFS[show_offset+xx2].filename, char_num, 1+16, showy2, color2,1);
 
 	filesize = Get_file_size_NOR(show_offset,xx1,msg);		
-	//sprintf(msg,"%4luM",filesize );
-	//sprintf(msg,"%4luM",(pNorFS[show_offset+xx1].filesize) >>20 );
-	DrawHZText12(msg,0,208,showy1, name_color1,1);
+	DrawHZText12(msg,0,208,showy1, color1,1);
 	
 	filesize = Get_file_size_NOR(show_offset,xx2,msg);		
-	//sprintf(msg,"%4luM",filesize );
-	//sprintf(msg,"%4luM",(pNorFS[show_offset+xx2].filesize) >>20 );
-	DrawHZText12(msg,0,208,showy2, name_color1,1);
+	DrawHZText12(msg,0,208,showy2, color2,1);
 
 }
 //---------------------------------------------------------------------------------
