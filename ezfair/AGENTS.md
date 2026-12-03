@@ -14,16 +14,23 @@ Build and verify from the repository root with `make ezfair` and
 update from the payload and the pinned upstream `image.bin`; the upstream
 Windows linker and asset image are not committed. The package target verifies
 the exact upstream asset size and SHA-256, or downloads it from the pinned
-commit. Do not publish the package or claim AIR hardware compatibility. The
-owner cannot test this lane on hardware; all current evidence is software-only.
+commit. Publishing follows the normal root release gate: only when the owner
+requests it, after the lane checks pass and downloaded assets match local
+bytes. Do not claim AIR hardware compatibility.
+The owner cannot test this lane on hardware; all current evidence is software-only.
 
-The verifier tests browser navigation, builds an isolated
-`build-verify/ezairverify.gba` target without cleaning or overwriting the
-normal ignored build outputs, and runs an mGBA SD fixture. It checks the GBA
-header, the fixed-address ROM asset boundary, the linked EWRAM limit, and the
-AIR FatFs path over a generated FAT32 image containing a PogoShell plugin and
-an NES ROM. It does not prove that the payload boots on a card, that third-party
-plugins execute, or that physical AIR hardware works.
+The verifier builds an isolated `build-verify/ezairverify.gba` target without
+cleaning or overwriting the normal ignored build outputs, then runs the AIR
+host suite and an mGBA SD fixture. The host suite holds the generic checks that
+also exist in the DE lane, where they apply to AIR: kernel size guard, FatFs
+long names, save creation/load failure handling, launcher navigation and name
+policy, IWRAM/EWRAM static placement, and preprocessed Cppcheck input. It also
+checks the GBA header, the fixed-address ROM asset boundary, the linked EWRAM
+limit, and the AIR FatFs path over a generated FAT32 image containing a
+PogoShell plugin and an NES ROM. It does not prove that the payload boots on a
+card, that third-party plugins execute, or that physical AIR hardware works.
+DE-only features (carousel/NOR catalog, themes, artwork, PSRAM, favourites and
+Recents) have no AIR implementation and therefore no AIR equivalent test.
 
 The upstream Apache-2.0 license and component notices are in `LICENSE`,
 `COPYING-GPL-2.0` and `CREDITS.md`. Preserve upstream notices and the required

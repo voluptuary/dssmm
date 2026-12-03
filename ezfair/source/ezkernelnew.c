@@ -1,5 +1,5 @@
-/* EZ-FLASH AIR upstream (Apache-2.0); DSSMM browser navigation and
-   bounds fixes, 2026-12-03. */
+/* EZ-FLASH AIR upstream (Apache-2.0); DSSMM browser navigation,
+   bounds fixes and long-name alias support, 2026-12-03. */
 #include <gba_video.h>
 #include <gba_interrupt.h>
 #include <gba_systemcalls.h>
@@ -17,6 +17,7 @@
 #include "draw.h"
 #include "ezkernel.h"
 #include "launcher_navigation.h"
+#include "launcher_names.h"
 #include "Ezcard_OP.h"
 #include "saveMODE.h"
 #include "RTC.h"
@@ -37,6 +38,7 @@ FM_NOR_FS pNorFS[MAX_NOR]EWRAM_BSS;
 FM_Folder_FS pFolder[MAX_folder]EWRAM_BSS;
 
 FM_FILE_FS pFilename_temp;
+FM_Folder_FS pFolder_temp;
 
 u32 FAT_table_buffer[FAT_table_size/4]EWRAM_BSS;
 u8 pReadCache [MAX_pReadCache_size]EWRAM_BSS;
@@ -87,6 +89,36 @@ u8 __attribute__((aligned(4)))Tempbuff[16];
 //----------------------------------------
 
 u16 SAV_info_buffer [0x200]EWRAM_BSS;
+
+/* Long names are displayed truncated but addressed through FatFs's unique 8.3
+   alias, so launching, deleting or loading art cannot target a shorter file
+   with the same prefix. */
+static TCHAR *File_io_name(FM_FILE_FS *file)
+{
+	return (TCHAR *)LauncherIoName(file->filename, file->altname);
+}
+
+static TCHAR *Folder_io_name(FM_Folder_FS *folder)
+{
+	return (TCHAR *)LauncherIoName(folder->filename, folder->altname);
+}
+
+static int Store_file_record(FM_FILE_FS *file, const char *name,
+	const char *altname, u32 filesize)
+{
+	if(!LauncherStoreName(file->filename, sizeof(file->filename),
+		file->altname, sizeof(file->altname), name, altname))
+		return 0;
+	file->filesize = filesize;
+	return 1;
+}
+
+static int Store_folder_record(FM_Folder_FS *folder, const char *name,
+	const char *altname)
+{
+	return LauncherStoreName(folder->filename, sizeof(folder->filename),
+		folder->altname, sizeof(folder->altname), name, altname);
+}
 
 //******************************************************************************
 void delay(u32 R0)
@@ -270,7 +302,7 @@ void Show_ICON_filename_SD(u32 show_offset,u32 file_select,u32 haveThumbnail)
 		}
 
 		u32 showy = y_offset +(line)*14;
-		pfilename = pFilename_buffer[offset+line-need_show_folder].filename;
+		pfilename = File_io_name(&pFilename_buffer[offset+line-need_show_folder]);
 		u16 *icon;
 		switch(Check_file_type(pfilename))
 		{
@@ -914,145 +946,129 @@ u32 IWRAM_CODE Loadsavefile(TCHAR *filename)
 {
 	UINT ret;
 	UINT filesize;
-	UINT left;
+	FSIZE_t full_size;
 	FIL file;
 
-	switch(f_open(&file, filename, FA_READ))
-	{
-		case FR_OK:
-		{
-			filesize = f_size(&file);
-			if(filesize > 128*1024)
-				filesize = 128*1024;
+	if(f_open(&file, filename, FA_READ) != FR_OK)
+		return false;
 
-			SetRampage(0x0);
-			
-			if(filesize>64*1024)
-			{
-		      f_read(&file, pReadCache, 64*1024, (UINT *)&ret);
-					WriteSram(SRAMSaver, pReadCache , 64*1024 );
-					SetRampage(0x10);
-					left = filesize - 64*1024 ;
-		      f_read(&file, pReadCache, left, (UINT *)&ret);
-					WriteSram(SRAMSaver, pReadCache , left );
-			}
-			else
-			{
-				f_read(&file, pReadCache, filesize, (UINT *)&ret);
-				WriteSram(SRAMSaver,pReadCache,filesize);
-			}
-	    f_close(&file);
-	    SetRampage(0x0);
-	    return 1;
-    }
-    default:
-			return false;
-  }
+	full_size = f_size(&file);
+	filesize = full_size > 128*1024 ? 128*1024 : (UINT)full_size;
+
+	/* Stage the complete save before changing cartridge SRAM so a short or
+	   failed SD read cannot copy stale or partial data into the save chip. */
+	if(f_read(&file, pReadCache, filesize, &ret) != FR_OK || ret != filesize)
+	{
+		f_close(&file);
+		return 0;
+	}
+	if(f_close(&file) != FR_OK)
+		return 0;
+
+	SetRampage(0x0);
+	if(filesize > 64*1024)
+	{
+		WriteSram(SRAMSaver, pReadCache, 64*1024);
+		SetRampage(0x10);
+		WriteSram(SRAMSaver, pReadCache + 64*1024, filesize - 64*1024);
+	}
+	else
+		WriteSram(SRAMSaver, pReadCache, filesize);
+	SetRampage(0x0);
+	return 1;
 }
 //---------------------------------------------------------------------------------
 u32 IWRAM_CODE Save_savefile(TCHAR *filename,u32 savesize)
 {
 	FIL file;
-	if(savesize==0) return 0xff;
-	u32 ret=f_open(&file, filename, FA_WRITE | FA_CREATE_ALWAYS);
-	switch(ret)
-	{
-		case FR_OK:
-		{
-			int i;
-			unsigned int written;
-			//memset(pReadCache,0xFF,0x200*4);
-			SetRampage(0x0);
-			
-			if(savesize < 0x800)
-			{
-				ReadSram(SRAMSaver,pReadCache,savesize);
-				for(i=0;i<(savesize+0x1FF)/0x200 ;i++)
-				{
-		      f_write(&file, pReadCache+0x200*i, 0x200, &written);
-		      if(written != 0x200) break;
-		    }	
-			}
-			else
-			{
-				if(savesize>64*1024)
-				{
-					ReadSram(SRAMSaver, pReadCache , 64*1024 );
-					
-					for(i=0;i<64*1024/0x800 ;i++)
-					{
-			      f_write(&file, pReadCache+0x800*i, 0x200*4, &written);
-			      if(written != 0x200*4) break;
-			    }
-			    SetRampage(0x10);
-					ReadSram(SRAMSaver, pReadCache , 64*1024 );
-					
-					for(i=0;i<64*1024/0x800 ;i++)
-					{
-			      f_write(&file, pReadCache+0x800*i, 0x200*4, &written);
-			      if(written != 0x200*4) break;
-			    }
-				}
-				else
-				{
-					ReadSram(SRAMSaver, pReadCache, savesize );
-					for(i=0;i<savesize/0x800 ;i++)
-					{
-			      f_write(&file, pReadCache+0x800*i, 0x200*4, &written);
-			      if(written != 0x200*4) break;
-			    }
-				}
-		  }
-	    
-	    f_close(&file);
+	FRESULT write_result = FR_OK;
+	UINT written;
+	u32 ok = 1;
+	int i;
 
-	     return 1;
-    }
-    break;
-    default:
-			return false;
-  }
+	if(savesize==0) return 0xff;
+	if(f_open(&file, filename, FA_WRITE | FA_CREATE_ALWAYS) != FR_OK)
+		return false;
+
+	SetRampage(0x0);
+	if(savesize < 0x800)
+	{
+		ReadSram(SRAMSaver,pReadCache,savesize);
+		for(i=0;i<(savesize+0x1FF)/0x200 ;i++)
+		{
+			write_result = f_write(&file, pReadCache+0x200*i, 0x200, &written);
+			if(write_result != FR_OK || written != 0x200) { ok = 0; break; }
+		}
+	}
+	else if(savesize>64*1024)
+	{
+		ReadSram(SRAMSaver, pReadCache , 64*1024 );
+		for(i=0;i<64*1024/0x800 ;i++)
+		{
+			write_result = f_write(&file, pReadCache+0x800*i, 0x200*4, &written);
+			if(write_result != FR_OK || written != 0x200*4) { ok = 0; break; }
+		}
+		if(ok) SetRampage(0x10);
+		if(ok)
+		{
+			ReadSram(SRAMSaver, pReadCache , 64*1024 );
+			for(i=0;i<64*1024/0x800 ;i++)
+			{
+				write_result = f_write(&file, pReadCache+0x800*i, 0x200*4, &written);
+				if(write_result != FR_OK || written != 0x200*4) { ok = 0; break; }
+			}
+		}
+	}
+	else
+	{
+		ReadSram(SRAMSaver, pReadCache, savesize );
+		for(i=0;i<savesize/0x800 ;i++)
+		{
+			write_result = f_write(&file, pReadCache+0x800*i, 0x200*4, &written);
+			if(write_result != FR_OK || written != 0x200*4) { ok = 0; break; }
+		}
+	}
+
+	SetRampage(0x0);
+	if(!ok || f_close(&file) != FR_OK)
+		return 0;
+	return 1;
 }
 //---------------------------------------------------------------------------------
 //---------------------------------------------------------------------------------
 u32 SavefileWrite(TCHAR *filename,u32 savesize)
 {
 	FIL file;
+	FRESULT write_result = FR_OK;
+	UINT written;
+	u32 ok = 1;
+	int i;
+
 	if(savesize==0) return 0xff;
-	u32 ret=f_open(&file, filename, FA_WRITE | FA_CREATE_ALWAYS);
-	switch(ret)
+	if(f_open(&file, filename, FA_WRITE | FA_CREATE_ALWAYS) != FR_OK)
+		return false;
+
+	memset(pReadCache,0xFF,0x200*4);
+	if(savesize < 0x800)
 	{
-		case FR_OK:
+		for(i=0;i<(savesize+0x1FF)/0x200 ;i++)
 		{
-			int i;
-			unsigned int written;
-			memset(pReadCache,0xFF,0x200*4);
+			write_result = f_write(&file, pReadCache, 0x200, &written);
+			if(write_result != FR_OK || written != 0x200) { ok = 0; break; }
+		}
+	}
+	else
+	{
+		for(i=0;i<(savesize+0x1FF)/0x800 ;i++)
+		{
+			write_result = f_write(&file, pReadCache, 0x200*4, &written);
+			if(write_result != FR_OK || written != 0x200*4) { ok = 0; break; }
+		}
+	}
 
-			if(savesize < 0x800)
-			{
-				for(i=0;i<(savesize+0x1FF)/0x200 ;i++)
-				{
-		      f_write(&file, pReadCache, 0x200, &written);
-		      if(written != 0x200) break;
-		    }	
-			}
-			else
-			{
-				for(i=0;i<(savesize+0x1FF)/0x800 ;i++)
-				{
-		      f_write(&file, pReadCache, 0x200*4, &written);
-		      if(written != 0x200*4) break;
-		    }
-		  }
-	    
-	    f_close(&file);
-
-	     return 1;
-    }
-    break;
-    default:
-			return false;
-  }
+	if(!ok || f_close(&file) != FR_OK)
+		return 0;
+	return 1;
 }
 //---------------------------------------------------------------
 u8 Check_saveMODE(u8 gamecode[])
@@ -1327,11 +1343,13 @@ void Sort_folder(u32 folder_total)
 			for(i=0;i<folder_total-ret-1;i++)
 			{
 				get = strcmp(pFolder[i].filename,pFolder[i+1].filename) ;
+				if(get == 0)
+					get = strcmp(Folder_io_name(&pFolder[i]), Folder_io_name(&pFolder[i+1]));
 				if(get>0)
 				{
-					dmaCopy(&pFolder[i+1],&(pFilename_temp.filename),sizeof(FM_Folder_FS));
+					dmaCopy(&pFolder[i+1],&pFolder_temp,sizeof(FM_Folder_FS));
 					dmaCopy(&pFolder[i],&pFolder[i+1],sizeof(FM_Folder_FS));
-					dmaCopy(&(pFilename_temp.filename),&pFolder[i],sizeof(FM_Folder_FS));					
+					dmaCopy(&pFolder_temp,&pFolder[i],sizeof(FM_Folder_FS));					
 				}
 			}
 		}
@@ -1351,6 +1369,9 @@ void Sort_file(u32 game_total_SD)
 			for(i=0;i<game_total_SD-ret-1;i++)
 			{
 				get = strcmp(pFilename_buffer[i].filename,pFilename_buffer[i+1].filename) ;
+				if(get == 0)
+					get = strcmp(File_io_name(&pFilename_buffer[i]),
+						File_io_name(&pFilename_buffer[i+1]));
 				if(get>0)
 				{
 					dmaCopy(&pFilename_buffer[i+1],&pFilename_temp,sizeof(FM_FILE_FS));
@@ -1402,7 +1423,7 @@ void SD_list_L_START(u32 show_offset,u32 file_select,u32 folder_total)
 		u16 keysdown  = keysDown();
 		if (keysdown & KEY_A) {
 			TCHAR *pdelfilename;			
-			pdelfilename = pFilename_buffer[show_offset+file_select-folder_total].filename;	
+			pdelfilename = File_io_name(&pFilename_buffer[show_offset+file_select-folder_total]);	
 			/*res = */f_unlink(pdelfilename);	
 			break;
 		}
@@ -1715,22 +1736,21 @@ refind_file:
 				//wait_btn();								
 				if (res != FR_OK || fileinfo.fname[0] == 0) break;
 
-				/* A truncated name could refer to a different item on disk. */
-				if(strlen(fileinfo.fname) >= sizeof(pFolder[0].filename))
-					continue;
-
 				if(	(fileinfo.fattrib == AM_DIR) || (fileinfo.fattrib == 0x30))//DIR and exFAT dir
 				{
 					if(folder_total == MAX_folder)
 						continue;
-					strcpy(pFolder[folder_total++].filename, fileinfo.fname);
+					if(Store_folder_record(&pFolder[folder_total], fileinfo.fname,
+						fileinfo.altname))
+						folder_total++;
 				}
 				else if(	(fileinfo.fattrib == AM_ARC) || (fileinfo.fattrib == 0x21) )
 				{
 					if(game_total_SD == MAX_files)
 						continue;
-					strcpy(pFilename_buffer[game_total_SD].filename, fileinfo.fname);
-					pFilename_buffer[game_total_SD++].filesize = fileinfo.fsize;
+					if(Store_file_record(&pFilename_buffer[game_total_SD], fileinfo.fname,
+						fileinfo.altname, fileinfo.fsize))
+						game_total_SD++;
 				}
 				if(folder_total == MAX_folder && game_total_SD == MAX_files)
 					break;
@@ -1812,7 +1832,7 @@ re_showfile:
 					folder_total, game_total_SD);
 				if(file_index >= 0)
 				{
-					TCHAR *filename = pFilename_buffer[file_index].filename;
+					TCHAR *filename = File_io_name(&pFilename_buffer[file_index]);
 					if(Check_file_type(filename) == 0)
 					{
 						is_GBA = 1;
@@ -2041,7 +2061,8 @@ re_showfile:
 		      {	   				
 	   				const TCHAR *separator = currentpath[1] ? "/" : "";
 						int length = snprintf(currentpath_temp, sizeof(currentpath_temp),
-							"%s%s%s", currentpath, separator, pFolder[show_offset + file_select].filename);
+							"%s%s%s", currentpath, separator,
+							Folder_io_name(&pFolder[show_offset + file_select]));
 						if(folder_select + 1 >= sizeof(p_folder_select_file_select) ||
 						   length < 0 || (size_t)length >= sizeof(currentpath_temp))
 						{
@@ -2417,7 +2438,7 @@ u8 SD_list_MENU(u32 show_offset, u32 file_select)
 	//u32 page_mode;
 	//TCHAR savfilename[100];	
 	BYTE SAVEMODE;
-	TCHAR *pfilename = pFilename_buffer[show_offset + file_select - folder_total].filename;
+	TCHAR *pfilename = File_io_name(&pFilename_buffer[show_offset + file_select - folder_total]);
 
 	is_EMU=Check_file_type(pfilename);
 	if(is_EMU == 0xff) //can not boot

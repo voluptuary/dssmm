@@ -1,5 +1,5 @@
 /* EZ-FLASH AIR upstream (Apache-2.0); DSSMM removed unreachable
-   Recents launch plumbing, 2026-12-03. */
+   Recents launch plumbing and added long-name aliases, 2026-12-03. */
 //#ifndef	EZKERNEL_HEADER
 //#define EZKERNEL_HEADER
 
@@ -21,12 +21,14 @@ typedef struct FM_NOR_FILE_SECT{////save to nor
 } FM_NOR_FS;
 
 typedef struct FM_Folder_SECT{
-	char filename[100];	
+	char filename[100];
+	char altname[16];
 } FM_Folder_FS;
 
 typedef struct FM_FILE_SECT{
 	char filename[100];
-	u32 filesize;	
+	char altname[16];
+	u32 filesize;
 } FM_FILE_FS;
 
 

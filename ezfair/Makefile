@@ -46,6 +46,10 @@ CXXFLAGS	:=	$(CFLAGS) -fno-rtti -fno-exceptions
 ASFLAGS	:=	-g $(ARCH)
 LDFLAGS	=	-g $(ARCH) -Wl,-Map,$(notdir $*.map)
 
+# The standalone kernel must end before the pinned upstream asset segment at
+# 0x08100000, so the package assembler can place image.bin without overlap.
+KERNEL_SIZE_LIMIT := 1048576
+
 #---------------------------------------------------------------------------------
 # any extra libraries we wish to link with the project
 #---------------------------------------------------------------------------------
@@ -139,6 +143,16 @@ else
 #---------------------------------------------------------------------------------
 
 $(OUTPUT).gba	:	$(OUTPUT).elf
+	@$(OBJCOPY) -O binary $< $@
+	@echo built ... $(notdir $@)
+	@rom_size=$$(wc -c < "$@"); \
+	if [ "$$rom_size" -gt "$(KERNEL_SIZE_LIMIT)" ]; then \
+		rm -f "$@"; \
+		echo "Kernel image exceeds the 1 MiB AIR asset boundary: $$rom_size bytes." >&2; \
+		exit 1; \
+	fi; \
+	echo "Kernel image: $$rom_size bytes, $$(( $(KERNEL_SIZE_LIMIT) - rom_size )) bytes below the 1 MiB AIR asset boundary"
+	@gbafix $@ -t$(GAME_TITLE) -c$(GAME_CODE) -m$(MAKER_CODE)
 
 $(OUTPUT).elf	:	$(OFILES)
 
