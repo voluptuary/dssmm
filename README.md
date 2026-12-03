@@ -115,10 +115,10 @@ and troubleshooting; OMEGA-family owners can use their card’s guide below.
 ## GB/GBC games
 
 The kernels include [Satoru](https://github.com/Excalica/Satoru) by Excalica for
-Game Boy and Game Boy Color. Back up `.esv` saves before updating; old emulator
-save states are not guaranteed compatible. Prefer in-game battery saves when
-moving between emulator versions. Satoru is GPL-2.0; its corresponding source is
-vendored under `third_party/satoru`.
+Game Boy and Game Boy Color; Satoru is heavily based on MiGoomba by michyprima.
+Back up `.esv` saves before updating; old emulator save states are not guaranteed
+compatible. Prefer in-game battery saves when moving between emulator versions.
+Satoru is GPL-2.0; its corresponding source is vendored under `third_party/satoru`.
 
 ## Guides
 
@@ -146,13 +146,16 @@ DSSMM builds on the work of the following contributors:
 - **SkillerCMP** — the collapsible cheat-group foundation and cheat, save-state
   and patch-system contributions in the upstream lineage.
 - **aidiadayo** — Thai language support.
+- **Excalica** — Satoru, the GPL-2.0 Game Boy/Game Boy Color emulator used by the
+  kernels.
 - **Kekun** — the font-header capitalization correction used for compatibility
   with case-sensitive build systems.
 - **ChaN** — FatFs, the filesystem library used by the kernels.
-- **michyprima** — MiGoomba, the GB/GBC emulator in DSSMM 8.4.0, based on
-  **Jaga / EvilJagaGenius**'s Jagoomba Color, **Dwedit**'s Goomba Color and
-  **FluBBa**'s Goomba. Its upstream acknowledgments also credit **Minucce**,
-  **Nuvie**, **Radimerry**, **Therealteamplayer** and **Endrift / mGBA**.
+- **michyprima** — MiGoomba, the GB/GBC emulator in DSSMM 8.4.0 and a foundation
+  on which Satoru is heavily based. MiGoomba builds on **Jaga / EvilJagaGenius**'s
+  Jagoomba Color, **Dwedit**'s Goomba Color and **FluBBa**'s Goomba. Its upstream
+  acknowledgments also credit **Minucce**, **Nuvie**, **Radimerry**,
+  **Therealteamplayer** and **Endrift / mGBA**.
 - **David Guillen Fandos (davidgfnet)** — author of SuperFW, maintained as a separate
   upstream project under `superfw/`; its source retains upstream licenses and credits.
 - **Copilot, ChatGPT, and Claude** — contributions to interface integration, testing and
