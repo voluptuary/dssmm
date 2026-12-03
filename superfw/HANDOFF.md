@@ -43,18 +43,22 @@ first; this file replaces the pre-compaction chronological handoff.
   passed at `9e2a1b938fd718ce8b0da34429ea511ca2abe888`; Build 1054 images,
   manifests, hashes and verification log are under
   `hardware-test/superfw/build1054/`. The package includes no ROM.
-- Current local hardware-test candidate: Build 1075 from
-  `2b147193291626722d524cec58176f3103281e55`. Detected 128KiB Flash saves now
-  bypass DirectSave and use the full two-bank SRAM conversion/pending-save path
-  to write the complete save image to SD on restart or before SRAM reuse. The
-  targeted DirectSave-availability regression and full three-board release
-  verifier passed; candidate images, manifests, hashes, integrity report,
-  verifier log and exact test steps are under `hardware-test/superfw/build1075/`,
-  with no ROM. SD/Lite/Chis images are 518,144 / 506,368 / 1,880,576 bytes.
-- The published Build 1070 remains available and the owner reports Emerald's
-  128KiB save corruption still reproduces there; the tested board and mode
-  were not provided. Build 1075 is an unqualified test candidate, not a proven
-  fix or a public release update.
+- Current local hardware-test candidate: Build 1079 from
+  `fadcc9bff318d10ffe53d2dbd12a2733134a8cb3`. Exact-size/read checks protect
+  128KiB Flash save loads, full SRAM images are verified before rotation, and
+  DirectSave remains available for 128KiB Flash. The full release verifier
+  passed; a source/build-number race in its first SD output was caught, that
+  image set was rejected, and a clean three-board matrix then passed in
+  isolated SD/Lite worktrees with Chis in the primary checkout. Candidate
+  images, manifests, checksums, logs and test steps are under
+  `hardware-test/superfw/build1079/`, with no ROM. SD/Lite/Chis images are
+  518,656 / 506,880 / 1,880,576 bytes.
+- The owner reports the Emerald corruption still reproduces on Build 1075,
+  which forced SRAM conversion for 128KiB Flash. The tested board was not
+  provided. Build 1079 is an unqualified retest candidate, not a proven fix or
+  a public release update; see `docs/build-1079-validation.json`.
+- The published Build 1070 remains available; its Emerald report also lacks
+  the tested board and selected save policy.
 - Previous diagnostic candidate: Build 1068 from
   `84d79ca8418a88f795b41a3616b8e8829053243f`. It records save mode and
   recovery state in `/SYSTEM/superfwlog.txt`; the owner reported that the
@@ -113,14 +117,13 @@ sentinel flushed at startup or before another title/plugin reuses SRAM. Both
 paths have those recovery steps in software; the reported hardware failure is
 not yet isolated to either path.
 
-1. Have the owner test Build 1075 on the exact board using the staged sequence
-   in `hardware-test/superfw/build1075/README.txt`; confirm the full Emerald
-   save survives restart, another GBA launch and built-in GB/GBC plugin use.
-2. If corruption persists, record the board, displayed build and exact result.
-   Build 1075 forces 128KiB Flash through SRAM conversion; compare against the
-   Build 1068 private `/SYSTEM/superfwlog.txt` if available. Keep Build 1070
-   published until the new path is physically retested. SD has 6,144 bytes of
-   firmware headroom at UPKR level 9.
+1. Have the owner test the matching Build 1079 image using
+   `hardware-test/superfw/build1079/README.md`; record the exact board, save
+   policy and full Emerald power-cycle/title-reuse result.
+2. If corruption persists, compare SRAM conversion and DirectSave where the
+   menu permits and preserve the save/logs for diagnosis. Keep Build 1070
+   published until the issue is physically resolved and retested. SD currently
+   has 5,632 bytes of firmware headroom at UPKR level 9.
 3. Keep parity work within the existing RAM/flash budgets. Atari plugin
    development remains in `voluptuary/pogo.gba`, not this repository.
 

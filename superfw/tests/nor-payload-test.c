@@ -20,7 +20,7 @@ int main(void) {
  patch_found=true;patch=(t_patch){0x1000,DIRSAVE_REQ_SPACE,1,1};
  assert(dirsav_avail_flash(&info)&&!ingame_menu_avail_flash(&info));
  patch.save_mode=SaveTypeFlash1024K;
- assert(!dirsav_avail_sdram(&info)&&!dirsav_avail_flash(&info));
+ assert(dirsav_avail_sdram(&info)&&dirsav_avail_flash(&info));
  patch.save_mode=1;
  patch.hole_size+=ingame_trampoline_payload_size;assert(ingame_menu_avail_flash(&info));
  patch.hole_addr++;assert(!dirsav_avail_flash(&info)&&!ingame_menu_avail_flash(&info));

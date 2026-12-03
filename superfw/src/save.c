@@ -3,7 +3,8 @@
  * DSSMM modifications: flush deferred DirectSave flash writes before SRAM is
  * reused and preserve failed pending-save sentinels (2026-12-02); add
  * targeted save-recovery diagnostics (2026-12-03); preserve pending saves when
- * backup rotation fails (2026-12-02).
+ * backup rotation fails (2026-12-02); verify full SRAM save writes and reject
+ * incomplete 128KiB Flash save loads (2026-12-03).
  */
 /*
  * Copyright (C) 2024 David Guillen Fandos <david@davidgf.net>
@@ -176,7 +177,8 @@ unsigned flush_pending_saves_before_reuse(void) {
   return 0;
 }
 
-bool load_save_sram(const char *savefn) {
+static bool load_save_sram_internal(const char *savefn, unsigned expected_size,
+                                   bool require_exact_size) {
   if (flush_pending_saves_before_reuse())
     return false;
 
@@ -185,13 +187,23 @@ bool load_save_sram(const char *savefn) {
   if (res != FR_OK)
     return false;
 
+  if (require_exact_size && fd.obj.objsize != expected_size) {
+    SAVE_DIAG("Save size mismatch %lu %u", (unsigned long)fd.obj.objsize,
+              expected_size);
+    f_close(&fd);
+    return false;
+  }
+
   // Proceed to load the file, up to 128KB
   erase_sram();
 
   uint8_t buf[4*1024];
-  for (unsigned i = 0; i < SRAM_CHIP_SIZE; i += sizeof(buf)) {
+  unsigned load_size = require_exact_size ? expected_size : SRAM_CHIP_SIZE;
+  for (unsigned i = 0; i < load_size; i += sizeof(buf)) {
+    unsigned request = MIN(sizeof(buf), load_size - i);
     UINT rdbytes = 0;
-    if (FR_OK != f_read(&fd, buf, sizeof(buf), &rdbytes)) {
+    if (FR_OK != f_read(&fd, buf, request, &rdbytes) ||
+        (require_exact_size && rdbytes != request)) {
       f_close(&fd);
       return false;
     }
@@ -199,12 +211,20 @@ bool load_save_sram(const char *savefn) {
     write_sram_buffer(buf, i, rdbytes);
     set_supercard_mode(MAPPED_SDRAM, true, true);
 
-    if (rdbytes < sizeof(buf))
+    if (rdbytes < request)
       break;   // EOF
   }
 
-  f_close(&fd);
-  return true;
+  return f_close(&fd) == FR_OK;
+}
+
+bool load_save_sram(const char *savefn) {
+  return load_save_sram_internal(savefn, SRAM_CHIP_SIZE, false);
+}
+
+static bool load_save_sram_exact(const char *savefn, unsigned expected_size) {
+  return expected_size > 0 &&
+         load_save_sram_internal(savefn, expected_size, true);
 }
 
 bool wipe_sav_file(const char *fn) {
@@ -230,6 +250,8 @@ bool wipe_sav_file(const char *fn) {
   return f_close(&fd) == FR_OK;
 }
 
+static bool compare_save_sram(const char *fn);
+
 bool write_save_sram(const char *fn) {
   FIL fd;
   FRESULT res = f_open(&fd, fn, FA_WRITE | FA_CREATE_ALWAYS);
@@ -254,21 +276,31 @@ bool write_save_sram(const char *fn) {
     }
   }
 
-  return f_close(&fd) == FR_OK;
+  if (f_close(&fd) != FR_OK)
+    return false;
+
+  return compare_save_sram(fn);
 }
 
-bool compare_save_sram(const char *fn) {
+static bool compare_save_sram(const char *fn) {
   FIL fd;
   FRESULT res = f_open(&fd, fn, FA_READ);
   if (res != FR_OK)
     return false;
+
+  if (fd.obj.objsize != SRAM_CHIP_SIZE) {
+    SAVE_DIAG("Save verify size mismatch %lu",
+              (unsigned long)fd.obj.objsize);
+    f_close(&fd);
+    return false;
+  }
 
   bool mism = false;
   for (unsigned i = 0; i < SRAM_CHIP_SIZE && !mism; i += 1024) {
     UINT rdbytes = 0;
     uint8_t tmpbuf[1024];
     res = f_read(&fd, tmpbuf, sizeof(tmpbuf), &rdbytes);
-    if (res != FR_OK || rdbytes == 0) {
+    if (res != FR_OK || rdbytes != sizeof(tmpbuf)) {
       f_close(&fd);
       return false;
     }
@@ -282,7 +314,8 @@ bool compare_save_sram(const char *fn) {
         mism = true;
     set_supercard_mode(MAPPED_SDRAM, true, true);
   }
-  f_close(&fd);
+  if (f_close(&fd) != FR_OK)
+    return false;
 
   WRITE_LOG("Compared file '%s' to SRAM contents: %s", fn, mism ? "mismatch" : "identical");
 
@@ -300,6 +333,19 @@ static bool remove_savefile_if_present(const char *fn) {
 
   WRITE_LOG("Could not remove save file '%s': %u", fn, result);
   return false;
+}
+
+static bool savefile_has_exact_size(const char *fn, unsigned expected_size) {
+  FIL fd;
+  if (f_open(&fd, fn, FA_READ) != FR_OK)
+    return false;
+
+  bool matches = fd.obj.objsize == expected_size;
+  if (f_close(&fd) != FR_OK)
+    matches = false;
+  if (!matches)
+    SAVE_DIAG("Save size mismatch %s %u", fn, expected_size);
+  return matches;
 }
 
 // Performs file rotation. Assumes that a ".tmp.sav" file exists.
@@ -420,6 +466,10 @@ unsigned flush_pending_sram() {
     return ERR_SAVE_FLUSH_NOSENTINEL;
   }
   content[rdbytes] = 0;
+  if (f_close(&fd) != FR_OK) {
+    SAVE_DIAG("SRAM sentinel close failed");
+    return ERR_SAVE_FLUSH_NOSENTINEL;
+  }
 
   // Separate options using NULL.
   unsigned l = strlen(content);
@@ -531,7 +581,8 @@ bool file_is_contiguous(const char *fn, LBA_t *lba) {
 }
 
 // Creates a copy, or an empty FF file (contiguous)
-bool copy_save_contiguous_file(const char *fn, const char *dest, unsigned size) {
+bool copy_save_contiguous_file(const char *fn, const char *dest, unsigned size,
+                               bool require_exact_source) {
   // Ensure the out path exists, create it!
   create_basepath(dest);
 
@@ -548,13 +599,22 @@ bool copy_save_contiguous_file(const char *fn, const char *dest, unsigned size) 
   if (fn) {
     // File copy, block by block. Pad to "size" with ones.
     FIL finput;
-    if (FR_OK != f_open(&finput, fn, FA_READ))
+    if (FR_OK != f_open(&finput, fn, FA_READ)) {
+      f_close(&foutput);
       return false;
+    }
+
+    if (require_exact_source && f_size(&finput) != size) {
+      f_close(&finput);
+      f_close(&foutput);
+      return false;
+    }
 
     for (unsigned i = 0; i < size; i += sizeof(buffer)) {
       UINT rdbytes;
       unsigned toread = MIN(sizeof(buffer), size - i);
-      if (FR_OK != f_read(&finput, buffer, toread, &rdbytes)) {
+      if (FR_OK != f_read(&finput, buffer, toread, &rdbytes) ||
+          (require_exact_source && rdbytes != toread)) {
         f_close(&foutput);
         f_close(&finput);
         return false;
@@ -573,8 +633,10 @@ bool copy_save_contiguous_file(const char *fn, const char *dest, unsigned size) 
       }
     }
 
-    f_close(&foutput);
-    f_close(&finput);
+    FRESULT output_close = f_close(&foutput);
+    FRESULT input_close = f_close(&finput);
+    if (output_close != FR_OK || input_close != FR_OK)
+      return false;
   } else {
     // Just write some empty data!
     memset(buffer, 0xFF, sizeof(buffer));
@@ -587,14 +649,44 @@ bool copy_save_contiguous_file(const char *fn, const char *dest, unsigned size) 
         return false;
       }
     }
-    f_close(&foutput);
+    if (f_close(&foutput) != FR_OK)
+      return false;
   }
 
   return true;
 }
 
-NOINLINE
-unsigned prepare_sram_based_savegame(t_sram_load_policy loadp, t_sram_save_policy savep, const char *savefn) {
+static bool compare_save_files_exact(const char *first, const char *second,
+                                     unsigned size) {
+  FIL a, b;
+  if (f_open(&a, first, FA_READ) != FR_OK)
+    return false;
+  if (f_open(&b, second, FA_READ) != FR_OK) {
+    f_close(&a);
+    return false;
+  }
+
+  bool identical = f_size(&a) == size && f_size(&b) == size;
+  uint8_t a_buffer[512], b_buffer[512];
+  for (unsigned offset = 0; identical && offset < size; offset += sizeof(a_buffer)) {
+    unsigned request = MIN(sizeof(a_buffer), size - offset);
+    UINT a_read = 0, b_read = 0;
+    if (f_read(&a, a_buffer, request, &a_read) != FR_OK || a_read != request ||
+        f_read(&b, b_buffer, request, &b_read) != FR_OK || b_read != request ||
+        memcmp(a_buffer, b_buffer, request))
+      identical = false;
+  }
+
+  FRESULT a_close = f_close(&a);
+  FRESULT b_close = f_close(&b);
+  return identical && a_close == FR_OK && b_close == FR_OK;
+}
+
+static NOINLINE
+unsigned prepare_sram_based_savegame_internal(t_sram_load_policy loadp,
+                                              t_sram_save_policy savep,
+                                              const char *savefn,
+                                              unsigned expected_save_size) {
   SAVE_DIAG("Preparing SRAM-based save game. LdPol: %d SvPol: %d Save file: '%s'",
             loadp, savep, savefn);
 
@@ -607,7 +699,10 @@ unsigned prepare_sram_based_savegame(t_sram_load_policy loadp, t_sram_save_polic
 
   // Process the loading part first:
   if (loadp == SaveLoadSav) {
-    if (!load_save_sram(savefn))
+    bool loaded = expected_save_size ?
+      load_save_sram_exact(savefn, expected_save_size) :
+      load_save_sram(savefn);
+    if (!loaded)
       return ERR_SAVE_BADSAVE;
   }
 
@@ -629,6 +724,13 @@ unsigned prepare_sram_based_savegame(t_sram_load_policy loadp, t_sram_save_polic
 }
 
 NOINLINE
+unsigned prepare_sram_based_savegame(t_sram_load_policy loadp,
+                                     t_sram_save_policy savep,
+                                     const char *savefn) {
+  return prepare_sram_based_savegame_internal(loadp, savep, savefn, 0);
+}
+
+NOINLINE
 unsigned prepare_savegame(t_sram_load_policy loadp, t_sram_save_policy savep, EnumSavetype stype, t_dirsave_info *dsinfo, const char *savefn) {
 
   // Ensure the main superfw dir exists
@@ -645,6 +747,10 @@ unsigned prepare_savegame(t_sram_load_policy loadp, t_sram_save_policy savep, En
     if (flush_pending_saves_before_reuse())
       return ERR_SAVE_CANTWRITE;
 
+    if (loadp == SaveLoadSav && stype == SaveTypeFlash1024K &&
+        !savefile_has_exact_size(savefn, SRAM_CHIP_SIZE))
+      return ERR_SAVE_BADSAVE;
+
     if (!program_sram_dump(NULL, 0))   // Remove sentinel file, no save on reboot!
       return ERR_SAVE_CANTWRITE;
 
@@ -659,10 +765,13 @@ unsigned prepare_savegame(t_sram_load_policy loadp, t_sram_save_policy savep, En
     replace_extension(tmpfilen, ".tmp.sav");
 
     if (loadp == SaveLoadReset) {
-      if (!copy_save_contiguous_file(NULL, tmpfilen, ssize))
+      if (!copy_save_contiguous_file(NULL, tmpfilen, ssize, false))
         return ERR_SAVE_CANTWRITE;
     } else {
-      if (!copy_save_contiguous_file(savefn, tmpfilen, ssize))
+      bool exact_source = stype == SaveTypeFlash1024K;
+      if (!copy_save_contiguous_file(savefn, tmpfilen, ssize, exact_source))
+        return ERR_SAVE_CANTWRITE;
+      if (exact_source && !compare_save_files_exact(savefn, tmpfilen, ssize))
         return ERR_SAVE_CANTWRITE;
     }
 
@@ -694,7 +803,10 @@ unsigned prepare_savegame(t_sram_load_policy loadp, t_sram_save_policy savep, En
     dsinfo->sector_lba = lba;
   } else {
     // SRAM-based (on reboot/manual) saving!
-    return prepare_sram_based_savegame(loadp, savep, savefn);
+    unsigned expected_size =
+      stype == SaveTypeFlash1024K ? SRAM_CHIP_SIZE : 0;
+    return prepare_sram_based_savegame_internal(loadp, savep, savefn,
+                                                expected_size);
   }
 
   return 0;

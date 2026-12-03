@@ -30,15 +30,17 @@ ROUTINES = (
 )
 
 
-def build_routines(directory: Path, superchis: bool):
-    elf = directory / ("chis.elf" if superchis else "standard.elf")
-    binary = directory / ("chis.bin" if superchis else "standard.bin")
+def build_routines(directory: Path, board: str):
+    elf = directory / f"{board}.elf"
+    binary = directory / f"{board}.bin"
     command = [
         "arm-none-eabi-gcc", "-mcpu=arm7tdmi", "-mthumb", "-nostdlib",
         "-Wl,--build-id=none", f"-Wl,-Ttext={LINK_BASE:#x}",
         f"-Wl,-e,{ROUTINES[0]}",
     ]
-    if superchis:
+    if board == "lite":
+        command.append("-DSUPERCARD_LITE_IO")
+    elif board == "chis":
         command.append("-DSUPERCHIS_IO")
     command += [str(ROOT / "src/patches.S"), "-o", str(elf)]
     subprocess.run(command, check=True, stdout=subprocess.DEVNULL)
@@ -61,7 +63,7 @@ def build_routines(directory: Path, superchis: bool):
     }
 
 
-def check_board(image: bytes, offsets: dict[str, int], superchis: bool) -> None:
+def check_board(image: bytes, offsets: dict[str, int], board: str) -> None:
     cpu = Uc(UC_ARCH_ARM, UC_MODE_THUMB)
     cpu.mem_map(LINK_BASE, 0x02000000)
     cpu.mem_write(LINK_BASE, image)
@@ -71,6 +73,7 @@ def check_board(image: bytes, offsets: dict[str, int], superchis: bool) -> None:
     banks = [bytearray(SRAM_WINDOW), bytearray(SRAM_WINDOW)]
     selected_bank = 0
     out_of_window = []
+    superchis = board == "chis"
     bank_bit = 3 if superchis else 2
     cpu.mem_write(SRAM_BASE, bytes(banks[0]))
 
@@ -121,8 +124,9 @@ def check_board(image: bytes, offsets: dict[str, int], superchis: bool) -> None:
         assert banks[bank] == expected
         assert banks[1 - bank] == before[1 - bank]
 
-    for sector in (0, 15, 16, 31):
-        data = bytes((offset * 37 + sector) & 0xFF for offset in range(4096))
+    for sector in range(32):
+        data = bytes((offset * 37 + sector * 53) & 0xFF
+                     for offset in range(4096))
         cpu.mem_write(0x02010000, data)
         run(ROUTINES[2], sector, 0x02010000)
         bank = sector // 16
@@ -134,16 +138,19 @@ def check_board(image: bytes, offsets: dict[str, int], superchis: bool) -> None:
         assert banks[bank][start + 0x321] == value
 
         destination = 0x02012000
-        length = 512
-        run(ROUTINES[4], sector, 0x123, destination, length)
-        expected = banks[bank][start + 0x123:start + 0x123 + length]
-        assert cpu.mem_read(destination, length) == expected
+        run(ROUTINES[4], sector, 0, destination, 4096)
+        expected = banks[bank][start:start + 4096]
+        assert cpu.mem_read(destination, 4096) == expected
+
+        run(ROUTINES[4], sector, 0x123, destination, 512)
+        expected = banks[bank][start + 0x123:start + 0x123 + 512]
+        assert cpu.mem_read(destination, 512) == expected
 
 
 with tempfile.TemporaryDirectory() as temporary:
     temp = Path(temporary)
-    for is_superchis in (False, True):
-        image, offsets = build_routines(temp, is_superchis)
-        check_board(image, offsets, is_superchis)
+    for board in ("sd", "lite", "chis"):
+        image, offsets = build_routines(temp, board)
+        check_board(image, offsets, board)
 
-print("Production 128KiB flash read/write/erase routines pass all 32 sectors on both SRAM-bank variants.")
+print("Production 128KiB Flash routines pass all 32 sectors on SD, Lite and Chis mappings.")
