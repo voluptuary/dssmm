@@ -14,6 +14,13 @@ int main(void){char tmp[]="/tmp/dssmm-recents-XXXXXX";assert(mkdtemp(tmp));strcp
  assert(launch_count==2&&!strcmp(stable_path,"/Games/Emerald.gba"));
  assert(!strcmp(launch_entries[0].fpath,stable_path));
  assert(strcmp(selected_path,stable_path));
+ t_rentry newest_entries[2]={0};
+ unsigned newest_count=insert_recent_fn(newest_entries,0,"/Games/Blue.gba",FLAG_RECENT_SD);
+ newest_count=insert_recent_fn(newest_entries,newest_count,"/Games/Emerald.gba",FLAG_RECENT_SD);
+ const char *newest_path=newest_entries[0].fpath;
+ char newest_snapshot[MAX_FN_LEN];strbcpy(newest_snapshot,newest_path,sizeof(newest_snapshot));
+ newest_count=insert_recent_fn(newest_entries,newest_count,newest_snapshot,FLAG_RECENT_SD);
+ assert(newest_count==2&&!strcmp(newest_path,newest_snapshot));
 
  unsigned count=0;
  for(unsigned i=0;i<20;i++){char name[256];snprintf(name,sizeof(name),"/Game Boy Advance/%u/Game (USA) %u.gba",i,i);count=insert_recent_fn(entries,count,name,FLAG_RECENT_SD);}

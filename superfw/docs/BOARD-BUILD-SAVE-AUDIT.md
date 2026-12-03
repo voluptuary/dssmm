@@ -51,17 +51,22 @@ mismatch, not proof either that the firmware mapping is wrong or that it is
 correct. Physical bank-switch/read-back verification on the exact board is
 required.
 
-The owner reports that Build 1079 still shows Emerald's corruption warning on
-Chis with DirectSave, `Savegame load -> Load`, `Savegame save -> Automatic`,
-and `Patching -> Database`. The reported sequence includes playing Pokemon
-Blue through the Satoru 0.9-rc1 plugin; when the owner exits or power-cycles
-without creating a new Emerald save, the previous in-game save loads on the next
-Emerald attempt. Build 1075 had also reproduced the warning while forcing SRAM
-conversion. These observations do not establish that the SD save file was
-overwritten or identify the failing stage. Passing the banked fixtures
-demonstrates the intended software transfer path only; it does not prove that a
-128 KiB save survives power cycling or SRAM reuse on any physical board. The
-exact Chis revision, plugin filename, and diagnostic log remain unavailable.
+The owner narrowed the Build 1079 Emerald warning to launching Emerald from
+Recents when it was not already the most-recent entry. It loads correctly from
+the SD browser and from Recents when already first; the reported configuration
+was Chis, DirectSave, `Load`, `Automatic`, and `Database`, with Pokemon Blue
+via Satoru 0.9-rc1 played between Emerald launches.
+
+The matching source path was unsafe: `keypress_menu_recent` passed a filename
+pointer into the recent-entry table to `browser_open_gba`. That function then
+promoted the selected entry through `insert_recent_fn`, moving the table, but
+later used the original pointer for cheat and save-path lookup. When the
+selected game was not first, the pointer could resolve to the previous top
+entry's filename. Build 1096 snapshots the path before this mutation. The
+focused regression and full software verifier pass; a Chis hardware retest is
+still required to confirm the user's save is loaded correctly. This does not
+change the separate evidence boundary for physical SRAM capacities or the
+revision-specific Chis bank mapping.
 
 ## References
 

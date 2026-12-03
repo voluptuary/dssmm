@@ -44,24 +44,22 @@ first; this file replaces the pre-compaction chronological handoff.
   passed at `9e2a1b938fd718ce8b0da34429ea511ca2abe888`; Build 1054 images,
   manifests, hashes and verification log are under
   `hardware-test/superfw/build1054/`. The package includes no ROM.
-- Current local hardware-test candidate: Build 1079 from
-  `fadcc9bff318d10ffe53d2dbd12a2733134a8cb3`. Exact-size/read checks protect
-  128KiB Flash save loads, full SRAM images are verified before rotation, and
-  DirectSave remains available for 128KiB Flash. The full release verifier
-  passed; a source/build-number race in its first SD output was caught, that
-  image set was rejected, and a clean three-board matrix then passed in
-  isolated SD/Lite worktrees with Chis in the primary checkout. Candidate
-  images, manifests, checksums, logs and test steps are under
-  `hardware-test/superfw/build1079/`, with no ROM. SD/Lite/Chis images are
-  518,656 / 506,880 / 1,880,576 bytes.
-- The owner reports the Emerald corruption still reproduces on Build 1079 with
-  Chis and DirectSave (`Load`, `Automatic`, `Database`). The reported sequence
-  played Pokemon Blue through Satoru 0.9-rc1 between Emerald loads. If the owner
-  exits or power-cycles without making a new Emerald save, the previous save
-  loads on the next attempt. This does not establish that the SD save file was
-  overwritten or identify the failing stage; the exact Chis revision, plugin
-  filename, and diagnostic log were not provided. Build 1079 is not a proven
-  fix or a public release update; see `docs/build-1079-validation.json`.
+- Current local hardware-test candidate: Build 1096 from
+  `53351371bf9f1cd843cf00788d23e3ad9dc0a2eb`. It snapshots a GBA path before
+  Recents can reorder its backing table, preventing save/cheat paths from
+  resolving through a stale row pointer. The focused Recents regression and
+  full standard verifier passed; candidate images, manifests, checksums, logs
+  and test steps are under `hardware-test/superfw/build1096/`, with no ROM.
+  SD/Lite/Chis images are 518,656 / 506,880 / 1,880,576 bytes.
+- The owner confirmed Build 1079 fails only when Emerald is not already the
+  most recent entry and is launched from Recents. It loads correctly from the
+  SD browser or from Recents when it is already first. In `browser_open_gba`,
+  promoting a selected older entry reordered `sdr_state->rentries` while
+  `fn` still pointed into that table; later save-path calculation could then
+  use the former top entry's path. Build 1096 fixes this source-level cause;
+  physical retest is pending. See `docs/build-1096-validation.json`.
+- Build 1079's prior exact-transfer and SRAM-bank checks remain recorded in
+  `docs/build-1079-validation.json`; it is not the fixed candidate.
 - Build 1075 also reproduced the warning while forcing SRAM conversion for
   128KiB Flash; its tested board was not provided.
 - The published Build 1070 remains available; its Emerald report also lacks
@@ -89,10 +87,10 @@ first; this file replaces the pre-compaction chronological handoff.
 - Release: **8.4.3 Build 1070, normal release** (`v8.4.3-superfw`); firmware source `35ef5ef`, tag still points to `dcc53bc`. All-board local verification passed; hosted SuperFW and integration runs `46983923343` and `46986149177` passed.
 - All three downloaded firmware assets match Build 1070; folder art and license assets were preserved. The release body warns that the Emerald save issue still reproduces, with board and save mode unknown. See `docs/releases/v8.4.3-superfw-publication.json`; Build 928 (`v8.4.2-superfw`, source `4093e38`) remains historical.
 - Hardware: Only earlier Build 822 has board-identified owner Chis functional
-  observations. The Build 1079 Chis/DirectSave report documents a failure, not
-  qualification or a confirmed root cause. The Build 1070 report did not
-  identify board or save mode. Host tests and CI do not establish physical save
-  retention or card compatibility.
+  observations. The Build 1079 Recents-only failure has a source-level cause
+  and Build 1096 contains the fix, but physical save retention is not yet
+  confirmed. The Build 1070 report did not identify board or save mode. Host
+  tests and CI do not establish physical save retention or card compatibility.
 
 - Base: upstream SuperFW 0.23; DS Style 19px top bar with Steel color and Default/Dark order. Start clock corners reach the 19px bar bottom, all seven accents persist, and the empty-Recent slot now uses the `GBA` missing-art placeholder. Native SD folder and multi-system artwork scenes are software fixtures only.
 - Development checkpoint: Start selection now expands/contracts between the
@@ -121,18 +119,19 @@ contiguous SD save file; only the unfinished 512-byte flash-byte cache remains
 in battery SRAM and is flushed before startup or SRAM reuse. SRAM conversion
 stages the full save across two 64 KiB SRAM banks and uses a pending-save
 sentinel flushed at startup or before another title/plugin reuses SRAM. Both
-paths have those recovery steps in software; the reported hardware failure is
-not yet isolated to either path.
+paths have those recovery steps in software. The Build 1079 symptom is now
+explained by the independent Recents filename-pointer invalidation, fixed in
+Build 1096; whether the fix preserves the owner's save on Chis awaits hardware
+retest.
 
-1. For the reproduced Build 1079 failure, preserve `/SYSTEM/superfwlog.txt`
-   and the Emerald save files before further tests; identify the exact Chis
-   revision and Satoru plugin filename if available. Do not treat the recovered
-   save on retry as proof that the SD file was overwritten or that the issue is
-   fixed.
-2. Continue isolating the DirectSave/Chis/plugin handoff using retained files
-   and targeted diagnostics. Keep Build 1070 published until a fix is
-   established and physically retested. SD currently has 5,632 bytes of
-   firmware headroom at UPKR level 9.
+1. Back up the Emerald `.sav` and test Build 1096's Chis image from
+   `hardware-test/superfw/build1096/README.md`. Reproduce the failing condition
+   deliberately: make Emerald not the most recent game, then launch it from
+   Recents with the same DirectSave options. Record whether its existing save
+   loads; do not create a replacement save without a backup.
+2. Record the exact Chis revision and `/SYSTEM/superfwlog.txt` if available.
+   Keep Build 1070 published until the fix is physically retested. SD currently
+   has 5,632 bytes of firmware headroom at UPKR level 9.
 3. Keep parity work within the existing RAM/flash budgets. Atari plugin
    development remains in `voluptuary/pogo.gba`, not this repository.
 
