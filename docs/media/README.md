@@ -14,6 +14,13 @@ covers. The transparent `R` folder sprite comes from the release folder-art
 archive. These are illustrative assets, not actual games. Hardware
 timing/storage behavior is not qualified.
 
+The SuperFW menu GIF shows a populated Start tile, settings, ROM information,
+Loading and Patching options, and the pending-save screen. The carousel GIF
+shows folder art, a mixed SD Box carousel with
+square Game Boy/GBA/GBC covers and a taller NES cover, plus horizontal and
+vertical Chis NOR carousels. Final GIFs are 480x320 pixels, twice the native
+240x160 frame size using nearest-neighbor scaling.
+
 The universal record-menu-preview.py and assemble-menu-previews.py tools use
 Pillow, a private Xvfb display/config and real keyboard input. Capture metadata
 records native ROM/image fingerprints and timing. GIFs use 2x nearest-neighbor
@@ -31,13 +38,14 @@ python3 scripts/record-menu-preview.py --rom ezfomegade/build/native-preview.gba
 make superfw BOARD=chis
 python3 superfw/scripts/build-native-settings-preview.py --scene 23 --font 1 --reference --topbar 6 --folder-art-archive /path/to/folder-art.zip --out superfw/build/readme-sd-folder
 # Capture scene 23 as a still with --frames 1 --keys ''.
-# Scene 24 with --showcase --art-dir docs/media/demo-art shows NES portrait
-# and Game Boy square covers in the synthetic SD renderer.
+# Scene 24 with --showcase --art-dir docs/media/demo-art shows mixed square
+# Game Boy/GBA/GBC-style covers and a taller NES cover in the synthetic SD renderer.
 # Scenes 16 and 19 show the Chis NOR Title and Box carousels.
 python3 scripts/assemble-menu-previews.py --out /tmp/carousels.gif /tmp/folder.gif /tmp/sd-box.gif /tmp/nor-title.gif /tmp/nor-box.gif
 ```
 
-Static menu montages use native scene captures with 1.4s holds. SuperFW includes
-Start, Interface, Loading and Patching options; DE includes Start and grouped
-settings. Generated binaries/screenshots remain in ignored project build dirs;
-only the final GIFs, sample PNGs, prompts and provenance are tracked here.
+Static menu montages use native scene captures with 1.4s holds. DE includes
+Start and grouped settings. Generated binaries/screenshots remain in ignored
+project build dirs; only the final GIFs, sample PNGs, prompts and provenance are
+tracked here. SuperFW GIF copies and the user-facing change list are also in the
+repository-root `media/` folder.

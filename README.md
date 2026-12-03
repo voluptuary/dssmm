@@ -38,7 +38,7 @@ ported toward the EZ-FLASH version’s appearance and behavior.
 | | EZ-FLASH DSSMM | SuperFW DSSMM |
 | --- | --- | --- |
 | Artwork browsing | ![EZ-FLASH folder, title and box artwork browsing](docs/media/ezflash-carousels.gif) | ![SuperFW folder, SD box art and NOR artwork browsing](docs/media/superfw-carousels.gif) |
-| Start and menus | ![EZ-FLASH Start and settings menus](docs/media/ezflash-menus.gif) | ![SuperFW Start, settings and game options](docs/media/superfw-menus.gif) |
+| Start and menus | ![EZ-FLASH Start and settings menus](docs/media/ezflash-menus.gif) | ![SuperFW Start, settings, game options and pending-save screen](docs/media/superfw-menus.gif) |
 
 Development previews recorded from the actual menu renderers in mGBA, using
 fictional game artwork and synthetic directory entries. The NES cover is tall,
@@ -84,6 +84,11 @@ Chis also supports an artwork carousel for its NOR library. When selecting a GBA
 game, use the D-pad to choose loading or writing to NOR; replacing games requires
 confirmation. Hardware-specific features stay with the cards that support them.
 Prime has no hardware RTC or rumble, so themes switch manually.
+
+See the **[complete user-facing SuperFW feature, change and fix list](media/superfw-changes.md)**
+for changes since the original 0.22-based port. It covers DSSMM-specific work
+only, excluding upstream-only changes. Copies of the [menu GIF](media/superfw-menus.gif)
+and [carousel GIF](media/superfw-carousels.gif) are in the root `media/` folder.
 
 **Only SuperChis Prime v1.0 has owner-observed hardware testing (Build 822); Build 928 is software-qualified for all three boards, but SD and Lite remain physically untested.** Full EZ-FLASH menu parity
 and plugin compatibility are still in progress. Read the release’s known issues,

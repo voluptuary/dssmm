@@ -1,27 +1,39 @@
 {
   "sources": [
     {
-      "name": "dssmm-superfw-menu-10.gif",
-      "sha256": "0a641e7d13bb448e8d620d071d3d7f4d28b99233972fe5c29b8103654590399f"
+      "name": "start.gif",
+      "sha256": "c8109171ae0c5d29367ec4d13dbd73aed73c5e7d62d1daf944cf73e7b5382996"
     },
     {
-      "name": "dssmm-superfw-menu-9.gif",
-      "sha256": "c619be93a30306275923b27018dfbd2f4f43a5b299b14e69584f8f30fb8b97e3"
+      "name": "settings.gif",
+      "sha256": "f715c69680b1203440fdf1b7b829eda9dd0d4db1fb1626319bb50986b21ed5be"
     },
     {
-      "name": "dssmm-superfw-menu-7.gif",
-      "sha256": "c9e616fb3cc31b85b70a6c1a17e60fd9e6879536cf45f4486a0c5299d63b8cd1"
+      "name": "interface.gif",
+      "sha256": "02fdb50c74c61338f6dbc2732dfba8316dd415123608a13e84139256a29a9303"
     },
     {
-      "name": "dssmm-superfw-menu-8.gif",
-      "sha256": "8123f4457b8fda15af3741e57dc4eb5f358b78c28ff8607bb6ceaaac0fb558e1"
+      "name": "load-popup-theme-6-screen-4.png",
+      "sha256": "75b5b43ebc2f9eb55ece336be965e007e7ed53285a672972009ff0911e6abd03"
+    },
+    {
+      "name": "load-popup-theme-6-screen-5.png",
+      "sha256": "eb60514c7ecb171342f67193404abdaf7254987df028174e8db116ad09a09441"
+    },
+    {
+      "name": "load-popup-theme-6-screen-6.png",
+      "sha256": "0fffa7e6d9dced0cf899b952f8c1acb709d7e5d8206b63d6eaeee6a09ea24f20"
+    },
+    {
+      "name": "pending-save.gif",
+      "sha256": "fdeb72bc3ac3c39e7bf7672b86a7edf9b563d69e39ffa62fc2d03e09ecc2d6ec"
     }
   ],
   "size": [
     480,
     320
   ],
-  "duration_ms": 5600,
-  "sha256": "34cf8e01925a2d5b3803db3c49a698acc113223a0b9e6c3e9832e34c766317e2",
+  "duration_ms": 9800,
+  "sha256": "aaa671e3add93e9a9eec03e42dd9f1d42964b2cc05280c56a3107cb5e1b2d74d",
   "presentation": "Native menu captures; nearest-neighbor2x, no generated in-between frames"
 }
