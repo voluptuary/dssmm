@@ -38,6 +38,7 @@ typedef enum {
 	SD_list=1,
 	SET_win=2,
 	HELP=3,
+	RECENT=4,
 }PAGE_NUM ;
 
 //----------------------------
