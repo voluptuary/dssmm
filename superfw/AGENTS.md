@@ -12,16 +12,17 @@ Preserve upstream copyright headers, `COPYING`, component notices and attributio
 
 ## Current published checkpoint
 
-`v8.4.3-superfw` is Build 1070 from firmware source `35ef5ef`; its release tag
+`v8.4.3-superfw` is Build 1096 from firmware source `5335137`; its release tag
 still points to `dcc53bc`. See `docs/releases/v8.4.3-superfw.md` and the
 publication record `docs/releases/v8.4.3-superfw-publication.json`. The owner
-reports Emerald's 128 KiB flash-save corruption still reproduces on Build 1070;
-board and save mode are unknown, and the root cause remains unresolved.
+reports Build 1096 fixes the Recents 128 KiB flash-save issue, but the test
+board, save settings and sequence were not recorded. Only earlier Build 822
+has board-identified owner Chis observations; SD/Lite remain physically
+unqualified.
 (8.4.2 Build 928 evidence `docs/build-928-validation.json` and
 `docs/releases/v8.4.2-superfw.md` retained historically; Build 928 source
-`4093e38`.) Only earlier Build 822 has board-identified owner Chis observations.
-SD/Lite remain physically unqualified. Older "current" blocks below are
-retained as history and must not override this checkpoint.
+`4093e38`.) Older "current" blocks below are retained as history and must not
+override this checkpoint.
 
 Development GB/GBC builds use Satoru; see `docs/plugins/SATORU.md`. Preserve
 the native `GCEM` and SRAM path and verify all three board images. Lite's

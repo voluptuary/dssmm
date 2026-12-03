@@ -6,6 +6,20 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-03 — Build 1096 published
+
+- Replaced the three firmware assets in place on `v8.4.3-superfw` with Build
+  1096, updated the release title, added the Recents save-path fix under
+  **New fixes**, and removed only the resolved **Known BUG!** notice. The tag
+  remains `dcc53bc`; folder-art and license assets were preserved.
+- Downloaded SD/Lite/Chis images match the staged Build 1096 hashes. The DE
+  `v8.4.3` release remains `/latest`; hosted SuperFW, integration and final
+  synchronized checks passed (`47025607835`, `47026994134`, `47028481773`).
+- The owner reports the Recents save issue is fixed on Build 1096; board, save
+  settings and test sequence were not included. See
+  `docs/releases/v8.4.3-superfw-publication.json` and
+  `docs/build-1096-validation.json`.
+
 ## 2026-12-03 — Build 1096 Recents save-path fix
 
 - The owner confirmed Emerald's corruption warning on Build 1079 occurred only

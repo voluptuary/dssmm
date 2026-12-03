@@ -44,26 +44,27 @@ first; this file replaces the pre-compaction chronological handoff.
   passed at `9e2a1b938fd718ce8b0da34429ea511ca2abe888`; Build 1054 images,
   manifests, hashes and verification log are under
   `hardware-test/superfw/build1054/`. The package includes no ROM.
-- Current local hardware-test candidate: Build 1096 from
+- Current published firmware: Build 1096 from
   `53351371bf9f1cd843cf00788d23e3ad9dc0a2eb`. It snapshots a GBA path before
   Recents can reorder its backing table, preventing save/cheat paths from
   resolving through a stale row pointer. The focused Recents regression and
-  full standard verifier passed; candidate images, manifests, checksums, logs
-  and test steps are under `hardware-test/superfw/build1096/`, with no ROM.
-  SD/Lite/Chis images are 518,656 / 506,880 / 1,880,576 bytes.
+  full standard verifier passed; images, manifests, checksums, logs and test
+  steps are under `hardware-test/superfw/build1096/`, with no ROM. SD/Lite/Chis
+  images are 518,656 / 506,880 / 1,880,576 bytes.
 - The owner confirmed Build 1079 fails only when Emerald is not already the
   most recent entry and is launched from Recents. It loads correctly from the
   SD browser or from Recents when it is already first. In `browser_open_gba`,
   promoting a selected older entry reordered `sdr_state->rentries` while
   `fn` still pointed into that table; later save-path calculation could then
-  use the former top entry's path. Build 1096 fixes this source-level cause;
-  physical retest is pending. See `docs/build-1096-validation.json`.
+  use the former top entry's path. The owner now reports Build 1096 fixes this
+  issue; board, save settings and test sequence were not recorded. See
+  `docs/build-1096-validation.json`.
 - Build 1079's prior exact-transfer and SRAM-bank checks remain recorded in
   `docs/build-1079-validation.json`; it is not the fixed candidate.
 - Build 1075 also reproduced the warning while forcing SRAM conversion for
   128KiB Flash; its tested board was not provided.
-- The published Build 1070 remains available; its Emerald report also lacks
-  the tested board and selected save policy.
+- Build 1070's prior Emerald report did not identify the tested board or save
+  policy; its firmware assets were backed up locally before replacement.
 - Previous diagnostic candidate: Build 1068 from
   `84d79ca8418a88f795b41a3616b8e8829053243f`. It records save mode and
   recovery state in `/SYSTEM/superfwlog.txt`; the owner reported that the
@@ -84,13 +85,13 @@ first; this file replaces the pre-compaction chronological handoff.
   `build/mgba/load-popup-theme-{6,7}-screen-{4,5,6}.png`. Six more verify
   pending-save List/Title/Box artwork and panel bounds in both themes; see
   `build/native-settings/visual-pending-save-theme{6,7}-{list,title,box}.png`.
-- Release: **8.4.3 Build 1070, normal release** (`v8.4.3-superfw`); firmware source `35ef5ef`, tag still points to `dcc53bc`. All-board local verification passed; hosted SuperFW and integration runs `46983923343` and `46986149177` passed.
-- All three downloaded firmware assets match Build 1070; folder art and license assets were preserved. The release body warns that the Emerald save issue still reproduces, with board and save mode unknown. See `docs/releases/v8.4.3-superfw-publication.json`; Build 928 (`v8.4.2-superfw`, source `4093e38`) remains historical.
+- Release: **8.4.3 Build 1096, normal release** (`v8.4.3-superfw`); firmware source `5335137`, tag still points to `dcc53bc`. All-board local verification passed; hosted SuperFW, integration and final synchronized branch checks passed.
+- All three downloaded firmware assets match Build 1096; folder art and license assets were preserved. The release notes now record the Recents save-path fix and remove the resolved Known BUG notice. See `docs/releases/v8.4.3-superfw-publication.json`; Build 928 (`v8.4.2-superfw`, source `4093e38`) remains historical.
 - Hardware: Only earlier Build 822 has board-identified owner Chis functional
-  observations. The Build 1079 Recents-only failure has a source-level cause
-  and Build 1096 contains the fix, but physical save retention is not yet
-  confirmed. The Build 1070 report did not identify board or save mode. Host
-  tests and CI do not establish physical save retention or card compatibility.
+  observations. The owner reports Build 1096 fixes the Build 1079 Recents-only
+  failure, but the reported board, save mode and test sequence are not
+  recorded. SD/Lite remain physically unqualified. Host tests and CI do not
+  establish physical save retention or card compatibility.
 
 - Base: upstream SuperFW 0.23; DS Style 19px top bar with Steel color and Default/Dark order. Start clock corners reach the 19px bar bottom, all seven accents persist, and the empty-Recent slot now uses the `GBA` missing-art placeholder. Native SD folder and multi-system artwork scenes are software fixtures only.
 - Development checkpoint: Start selection now expands/contracts between the
@@ -121,17 +122,14 @@ stages the full save across two 64 KiB SRAM banks and uses a pending-save
 sentinel flushed at startup or before another title/plugin reuses SRAM. Both
 paths have those recovery steps in software. The Build 1079 symptom is now
 explained by the independent Recents filename-pointer invalidation, fixed in
-Build 1096; whether the fix preserves the owner's save on Chis awaits hardware
-retest.
+Build 1096; the owner reports the issue resolved, without identifying the
+board, save mode or test sequence.
 
-1. Back up the Emerald `.sav` and test Build 1096's Chis image from
-   `hardware-test/superfw/build1096/README.md`. Reproduce the failing condition
-   deliberately: make Emerald not the most recent game, then launch it from
-   Recents with the same DirectSave options. Record whether its existing save
-   loads; do not create a replacement save without a backup.
-2. Record the exact Chis revision and `/SYSTEM/superfwlog.txt` if available.
-   Keep Build 1070 published until the fix is physically retested. SD currently
-   has 5,632 bytes of firmware headroom at UPKR level 9.
+1. Retain the owner's Build 1096 fix report without assigning an unreported
+   board or save configuration. If those details are provided, record them in
+   `docs/build-1096-validation.json`.
+2. SD/Lite remain physically unqualified. SD currently has 5,632 bytes of
+   firmware headroom at UPKR level 9.
 3. Keep parity work within the existing RAM/flash budgets. Atari plugin
    development remains in `voluptuary/pogo.gba`, not this repository.
 

@@ -38,16 +38,12 @@
   "candidate_directory_ignored": true,
   "candidate_contains_rom": false,
   "owner_retest": {
-    "status": "pending",
-    "board": "Chis",
-    "save_mode": "DirectSave",
-    "options": {
-      "savegame_load": "Load",
-      "savegame_save": "Automatic",
-      "patching": "Database"
-    },
-    "test_condition": "Launch Emerald from Recents while another game is ahead of it, after saving/backing up the existing Emerald save.",
-    "result": "Pending physical retest; the prior Build 1079 report says the warning occurred only when Emerald was not already the most-recent entry."
+    "status": "owner_reported_fixed",
+    "board": null,
+    "save_mode": null,
+    "options": null,
+    "test_condition": null,
+    "result": "Owner reports Build 1096 fixes the Recents save issue. The board, save settings and test sequence were not included in the report."
   },
-  "qualification": "The code-level recent-path defect is fixed and software verification passed. Build 1096 is a local hardware-test candidate, not a release or physical qualification; Build 1070 remains published."
+  "qualification": "The code-level recent-path defect is fixed and software verification passed. The owner reports the issue is resolved on Build 1096, but the tested board and configuration were not recorded; this report does not establish qualification for any specific board."
 }
