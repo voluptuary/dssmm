@@ -2,6 +2,7 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+sh scripts/test-launcher-navigation-host.sh
 python3 tests/test-air-payload.py
 make -B BUILD=build-verify TARGET=ezairverify \
     OUTPUT="$PWD/build-verify/ezairverify"
