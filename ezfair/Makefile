@@ -1,5 +1,5 @@
 # Origin: EZ-FLASH AIR Kernel by EZ-FLASH team; Apache-2.0.
-# DSSMM modification: give the GBA payload a stable AIR-specific target name.
+# DSSMM modification: name the GBA payload and add an opt-in AIR package target.
 # Date: 2026-12-03.
 #---------------------------------------------------------------------------------
 .SUFFIXES:
@@ -120,10 +120,15 @@ $(BUILD):
 	@[ -d $@ ] || mkdir -p $@
 	@$(MAKE)  BUILDDIR=`cd $(BUILD) && pwd`  --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile
 
+.PHONY: package
+package: $(BUILD)
+	python3 scripts/package_air.py "$(OUTPUT).gba" "build-package/ezairkernel.bin" \
+		$(if $(AIR_ASSETS),--assets "$(AIR_ASSETS)",--fetch)
+
 #---------------------------------------------------------------------------------
 clean:
 	@echo clean ...
-	@rm -fr $(BUILD) $(TARGET).elf $(TARGET).gba
+	@rm -fr $(BUILD) build-mgba build-package $(TARGET).elf $(TARGET).gba
 
 
 #---------------------------------------------------------------------------------

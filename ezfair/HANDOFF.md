@@ -12,23 +12,31 @@
   selection, directory changes, and thumbnail reads.
   It is not yet a DSSMM menu port.
 - AIR hardware is unavailable to the owner; no physical qualification exists.
-- The source build emits `ezairkernel.gba`, not the complete AIR upgrade image.
-  Upstream `image.bin` and `Link_kernel_image.exe` are intentionally omitted.
-- `verify-air.sh` builds an isolated `build-verify/ezairverify.gba` target and
-  checks its GBA header, EWRAM layout, and fixed-address ROM asset boundary.
-  It preserves the normal output and does not establish hardware compatibility.
+- The source build emits `ezairkernel.gba`; it is not the complete AIR upgrade image.
+  `make -C ezfair package` combines it with the pinned upstream `image.bin` at
+  the layout used by `Link_kernel_image.exe`; neither upstream file is committed
+  and no package is published.
+- `verify-air.sh` builds an isolated `build-verify/ezairverify.gba` target,
+  checks its GBA header, EWRAM layout and fixed-address ROM asset boundary, and
+  runs an mGBA fixture over a generated FAT32 SD image. It preserves the normal
+  output, reads `build-mgba/air-sd-fixture.sav` only as SRAM trace evidence, and
+  does not establish hardware compatibility.
 
 ## Build and verify
 
 ```sh
 make ezfair
 make verify-ezfair
+make -C ezfair package AIR_ASSETS=/path/to/upstream/image.bin
 ```
 
-The verifier runs the host navigation fixture and compiles the GBA payload
-with the repository devkitARM toolchain.
-It does not package or qualify a cartridge update. Generated output remains
-ignored in this project.
+`package` verifies the pinned asset size and SHA-256 before writing
+`build-package/ezairkernel.bin`; omit `AIR_ASSETS` to download that exact asset
+from the pinned upstream commit. The verifier runs the host navigation fixture,
+compiles the GBA payload, and mounts the generated FAT32 image in mGBA to read
+a PogoShell plugin, an NES ROM and the synthetic GBA launch target. The fixture
+does not execute third-party plugins. Generated output remains ignored in this
+project, and no package or hardware result is published.
 
 ## Next parity checkpoint
 

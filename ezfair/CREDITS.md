@@ -35,5 +35,8 @@ AIR ten-row viewport; see `source/launcher_navigation.h`.
 
 The upstream `image.bin`, Windows `Link_kernel_image.exe`, removed
 `deair_FW3` firmware blobs, and generated firmware outputs are intentionally
-not included. The local build produces only `ezairkernel.gba`; it does not
-produce the AIR upgrade package.
+not included. The default local build produces only `ezairkernel.gba`. The
+opt-in `make package` target can verify the pinned upstream `image.bin` by size
+and SHA-256 and assemble it with the payload using the upstream linker layout;
+the resulting package remains unpublished and does not establish hardware
+compatibility.

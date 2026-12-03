@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Focused tests for AIR GBA payload header and layout checks."""
 import importlib.util
+import hashlib
 from pathlib import Path
 import struct
+import sys
 import unittest
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -12,6 +15,8 @@ SPEC = importlib.util.spec_from_file_location(
 )
 CHECKER = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(CHECKER)
+sys.path.insert(0, str(ROOT / "scripts"))
+import package_air
 
 
 def valid_payload():
@@ -79,6 +84,20 @@ class AirPayload(unittest.TestCase):
             CHECKER.validate_ewram("__eheap_start B 2040628")
         with self.assertRaisesRegex(ValueError, "missing"):
             CHECKER.validate_ewram("__eheap_end A 2040000")
+
+    def test_update_layout_and_asset_pin(self):
+        payload = bytes(valid_payload())
+        assets = b"synthetic AIR assets"
+        with patch.multiple(package_air, ASSET_SIZE=len(assets),
+                            ASSET_SHA256=hashlib.sha256(assets).hexdigest()):
+            update = package_air.assemble(payload, assets)
+            self.assertEqual(payload, update[:len(payload)])
+            self.assertEqual(bytes(CHECKER.ASSET_OFFSET - len(payload)),
+                             update[len(payload):CHECKER.ASSET_OFFSET])
+            self.assertEqual(assets, update[CHECKER.ASSET_OFFSET:])
+            for invalid in (assets + b"!", b"x" + assets[1:]):
+                with self.assertRaisesRegex(ValueError, "pinned upstream"):
+                    package_air.assemble(payload, invalid)
 
 
 if __name__ == "__main__":
