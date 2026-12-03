@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Focused tests for the AIR payload's standard GBA header checks."""
+"""Focused tests for AIR GBA payload header and layout checks."""
 import importlib.util
 from pathlib import Path
 import struct
@@ -64,6 +64,21 @@ class AirPayload(unittest.TestCase):
         payload[0xBD] = (-sum(payload[0xA0:0xBD]) - 0x19) & 0xFF
         with self.assertRaisesRegex(ValueError, "title"):
             CHECKER.validate(payload)
+
+    def test_payload_must_fit_before_fixed_assets(self):
+        payload = valid_payload()
+        payload.extend(b"\0" * (CHECKER.ASSET_OFFSET - len(payload)))
+        CHECKER.validate(payload)
+        with self.assertRaisesRegex(ValueError, "asset segment"):
+            CHECKER.validate(payload + b"\0" * 4)
+
+    def test_ewram_static_data_must_fit(self):
+        self.assertEqual(0x1000, CHECKER.validate_ewram("__eheap_start B 203f000"))
+        self.assertEqual(0, CHECKER.validate_ewram("__eheap_start B 2040000"))
+        with self.assertRaisesRegex(ValueError, "outside EWRAM"):
+            CHECKER.validate_ewram("__eheap_start B 2040628")
+        with self.assertRaisesRegex(ValueError, "missing"):
+            CHECKER.validate_ewram("__eheap_end A 2040000")
 
 
 if __name__ == "__main__":

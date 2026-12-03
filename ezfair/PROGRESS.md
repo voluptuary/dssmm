@@ -1,5 +1,17 @@
 # ezfair progress log
 
+## 2026-12-03 — Fit AIR's linked static data in EWRAM
+
+- The upstream baseline map ended static EWRAM at `0x02040628`, 1,576 bytes
+  beyond the GBA's EWRAM boundary. Removed its unused Recents reader, renderer,
+  launch branch and 5,120-byte cache. The stock menu did not expose Recents.
+  No browser entries, cheat capacity, or NOR transfer space were reduced.
+- `make ezfair` and `make verify-ezfair` passed with devkitARM GCC 16.1.0 on
+  `6d22b83` plus this change. The verifier reports 3,444 bytes of unallocated
+  EWRAM above static data, and a 686,824-byte payload ending below the fixed ROM
+  asset segment at offset `0x100000`. It rejects both static EWRAM overflow and
+  payloads that overlap the asset segment. This does not measure runtime heap use.
+
 ## 2026-12-03 — Begin DSSMM browser parity
 
 - Ported DE-style vertical wrapping to the SD and NOR lists. SD selection
@@ -16,6 +28,8 @@
   exercised empty/single/short/full lists, wrap, scrolling, stale selection
   and file-row bounds; the isolated payload measured 687,248 bytes with
   entry offset `0xc0`. This is host and build evidence only.
+- [Hosted AIR checks](https://github.com/voluptuary/dssmm/actions/runs/47145222695)
+  passed for `6d22b83`.
 - Continue with the AIR list renderer fixture and asset layout in `HANDOFF.md`.
 
 ## 2026-12-03 — Harden the AIR payload verifier

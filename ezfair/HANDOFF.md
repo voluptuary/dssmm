@@ -14,9 +14,9 @@
 - AIR hardware is unavailable to the owner; no physical qualification exists.
 - The source build emits `ezairkernel.gba`, not the complete AIR upgrade image.
   Upstream `image.bin` and `Link_kernel_image.exe` are intentionally omitted.
-- `verify-air.sh` validates standard GBA header structure and builds an
-  isolated `build-verify/ezairverify.gba` target. It preserves the normal build
-  output and does not establish bootability or hardware compatibility.
+- `verify-air.sh` builds an isolated `build-verify/ezairverify.gba` target and
+  checks its GBA header, EWRAM layout, and fixed-address ROM asset boundary.
+  It preserves the normal output and does not establish hardware compatibility.
 
 ## Build and verify
 
@@ -35,8 +35,9 @@ ignored in this project.
 Start with a renderer fixture for the AIR ten-row browser and then port the
 DS-style list renderer into it. Stock AIR UI graphics and colours currently
 live at fixed ROM addresses beginning at `0x08100000` (`source/ez_define.h`);
-the standalone payload does not contain that asset segment. Measure ROM
-and RAM use before introducing the DSSMM assets, and preserve AIR's existing
+the standalone payload does not contain that asset segment. Only 3,444 bytes
+remain above linked static EWRAM in the current build. Measure ROM and RAM
+use when introducing the DSSMM assets, and preserve AIR's existing
 storage and launch interfaces while adapting the renderer. Follow with
 full-length name handling and mirrored artwork, then settings, Recents,
 Favourites and plugin compatibility. Qualify save, reset, and NOR changes

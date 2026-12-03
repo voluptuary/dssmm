@@ -1,3 +1,5 @@
+/* EZ-FLASH AIR upstream (Apache-2.0); DSSMM removed unreachable
+   Recents launch plumbing, 2026-12-03. */
 //#ifndef	EZKERNEL_HEADER
 //#define EZKERNEL_HEADER
 
@@ -59,5 +61,5 @@ void delay(u32 R0);
 u32 LoadRTSfile(TCHAR *filename);
 void ShowTime(u32 page_num ,u32 page_mode);
 u8 NOR_list_MENU(u32 show_offset,	u32 file_select);
-u8 SD_list_MENU(u32 show_offset,	u32 file_select,u32 play_re);
+u8 SD_list_MENU(u32 show_offset, u32 file_select);
 //#endif
