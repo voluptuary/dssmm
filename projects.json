@@ -28,7 +28,7 @@
     "superfw": {
       "directory": "superfw",
       "branch": "superfw",
-      "baseline_commit": "9fe9c41f377d0021a04a8f3afeb33bb229b8e84d",
+      "baseline_commit": "7fe32b7938cf33548d4afc54444ff0fc450f6009",
       "baseline_directory": "superfw"
     }
   },

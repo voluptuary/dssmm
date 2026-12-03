@@ -1,20 +1,30 @@
 # DSSMM offline harnesses
 
-The repository-wide entry point is:
+## Fast path
+
+Use the smallest check that covers the change:
 
 ```sh
-python3 harnesses/run.py
-# equivalent:
-make verify-harnesses
+make verify-ezfomegade      # run only the verifier for the changed lane
+make check-agent            # shared docs, isolation and host harness checks
+make verify-harnesses       # explicit full five-lane offline sweep
 ```
 
-Run it from the standard DSSMM devcontainer after its toolchain is installed;
-that environment provides GCC, dosfstools and mtools for the shared-card test.
-The runner makes no network requests, installs no packages, and downloads no
-ROMs, images, emulator source, or test data. It runs the shared policy checks,
-all five project verifiers, then the deterministic SuperFW ARM artwork
-compositor microbenchmark. SuperFW's SD, Lite, and Chis builds remain
-sequential.
+Substitute the changed project in `make verify-<project>`. Documentation,
+policy and test-only changes need shared checks, not a firmware build. Changes
+to `Makefile`, `.devcontainer/`, `projects.json` or `scripts/project.py` affect
+kernel build dispatch and require the full `make verify-harnesses` sweep.
+
+Run the full suite from the standard DSSMM devcontainer after its toolchain is
+installed. All fixtures and build inputs are local or vendored; test commands
+do not download ROMs, images, emulator source, test data or packages. The
+runner itself does not sandbox child processes from network access.
+
+`python3 harnesses/run.py` and `make verify-harnesses` are equivalent. The
+runner executes shared policy/tests, all five project verifiers, then the
+deterministic SuperFW ARM artwork-compositor microbenchmark. Direct SuperFW
+board builds share intermediates and must be sequential; the clean
+`verify-superfw` verifier may build SD and Lite in isolated worktrees.
 
 The per-project verifiers own the hardware-specific tests and fixtures. The
 shared PogoShell conformance test builds one local FAT32 image from
@@ -33,11 +43,13 @@ verifiers.
   fixed synthetic workload. These are not physical GBA cycles or hardware
   performance measurements.
 
-Each run records the source commit, dirty-tree state, tool versions, command
-durations, exit status, and full logs under the ignored `build/harnesses/`
-directory. Screenshots and other project-specific artifacts remain in their
-own project build directories. A passing run establishes software behavior
-only, not cartridge qualification or physical save/SD behavior.
+Each run records source commit and branch, dirty paths, selected environment
+variables, tool versions/status, per-step timeouts, command durations, exit
+status and full logs under ignored `build/harnesses/`. The default timeout is
+two hours per step; use `--step-timeout 0` only when intentionally disabling
+the bound. Screenshots and project artifacts remain in their project build
+directories. A passing run establishes software behavior only, not cartridge
+qualification or physical save/SD behavior.
 
 The checked Pogo harness at commit
 `3e3ac393e6f0ed6edd4de933a57560958cd1daa7` uses separate C card models,

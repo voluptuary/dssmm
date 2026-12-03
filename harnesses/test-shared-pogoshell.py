@@ -11,6 +11,12 @@ from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "harnesses/fixtures/shared-card.json"
+SANITIZER_FLAGS = [
+    "-fsanitize=address,undefined",
+    "-fno-omit-frame-pointer",
+    "-fno-pie",
+    "-no-pie",
+]
 EZ_SOURCES = {
     "ezfomegade": ROOT / "ezfomegade/source/ezkernelnew.c",
     "ezfomega": ROOT / "ezfomega/source/ezkernelnew.c",
@@ -29,10 +35,87 @@ def run(command, *, cwd=ROOT, capture=False, binary=False):
         command,
         cwd=cwd,
         check=True,
+        stdin=subprocess.DEVNULL,
         text=not binary,
         stdout=subprocess.PIPE if capture else None,
         stderr=subprocess.PIPE if capture else None,
+        timeout=120,
     )
+
+
+def c_literal(value):
+    if not isinstance(value, str):
+        raise AssertionError("C fixture strings must be text")
+    try:
+        value.encode("ascii")
+    except UnicodeEncodeError as error:
+        raise AssertionError("C fixture strings must be ASCII") from error
+    if any(ord(character) < 0x20 for character in value):
+        raise AssertionError("C fixture strings must not contain controls")
+    return json.dumps(value)
+
+
+def validate_manifest(manifest):
+    if manifest.get("format") != "FAT32":
+        raise AssertionError("The common test card must remain FAT32")
+    size_mib = manifest.get("size_mib")
+    if not isinstance(size_mib, int) or not 32 <= size_mib <= 128:
+        raise AssertionError("The test card size must be between 32 and 128 MiB")
+    files = manifest.get("files")
+    if not isinstance(files, list) or not files or len(files) > 128:
+        raise AssertionError("The card fixture must contain 1 to 128 files")
+
+    image_size = size_mib * 1024 * 1024
+    total_size = 0
+    paths = set()
+    for item in files:
+        path = item.get("path")
+        size = item.get("size")
+        seed = item.get("seed")
+        c_literal(path)
+        parts = PurePosixPath(path).parts
+        if not path.startswith("/") or ".." in parts:
+            raise AssertionError(f"Fixture path must be rooted and bounded: {path}")
+        if not re.fullmatch(r"[A-Za-z0-9_./ -]+", path):
+            raise AssertionError(f"Fixture path has unsupported characters: {path}")
+        if not isinstance(size, int) or not 1 <= size <= image_size:
+            raise AssertionError(f"Invalid fixture size for {path}")
+        if not isinstance(seed, int) or not 0 <= seed <= 255:
+            raise AssertionError(f"Invalid fixture seed for {path}")
+        key = path.casefold()
+        if key in paths:
+            raise AssertionError(f"Duplicate case-insensitive fixture path: {path}")
+        paths.add(key)
+        total_size += size
+    if total_size > image_size:
+        raise AssertionError("Fixture payloads exceed the test card capacity")
+
+    cases = manifest.get("resolution_cases")
+    if not isinstance(cases, list) or not cases or len(cases) > 128:
+        raise AssertionError("The resolver fixture must contain 1 to 128 cases")
+    for case in cases:
+        filename = case.get("filename")
+        c_literal(filename)
+        if not re.fullmatch(r"[A-Za-z0-9_. -]+", filename):
+            raise AssertionError(f"Invalid resolver filename: {filename}")
+        plugin = case.get("plugin")
+        if plugin is not None:
+            c_literal(plugin)
+            if plugin.casefold() not in paths:
+                raise AssertionError(f"Resolver plugin is absent from card fixture: {plugin}")
+        expected_type = case.get("type", case.get("builtin_type", 255))
+        if not isinstance(expected_type, int) or not 0 <= expected_type <= 255:
+            raise AssertionError(f"Invalid resolver type for {filename}")
+
+    vector = manifest.get("abi_vector")
+    if not isinstance(vector, dict):
+        raise AssertionError("Missing PogoShell ABI vector")
+    for key in ("plugin", "game"):
+        c_literal(vector.get(key))
+    for key in ("plugin_size", "game_size"):
+        value = vector.get(key)
+        if not isinstance(value, int) or not 0 <= value <= image_size:
+            raise AssertionError(f"Invalid PogoShell ABI {key}")
 
 
 def extract_function(source, name):
@@ -95,8 +178,7 @@ def build_card(manifest, directory):
     for tool in ("mkfs.vfat", "mmd", "mcopy"):
         if shutil.which(tool) is None:
             raise RuntimeError(f"Required offline tool is missing: {tool}")
-    if manifest["format"] != "FAT32":
-        raise AssertionError("The common test card must remain FAT32")
+    validate_manifest(manifest)
 
     image = directory / "shared-card.img"
     with image.open("wb") as stream:
@@ -129,6 +211,7 @@ def compile_and_run(name, source, directory, extra_sources=(), includes=()):
         "gcc",
         "-std=c99",
         "-O2",
+        *SANITIZER_FLAGS,
         "-Wall",
         "-Wextra",
         "-Werror",
@@ -144,7 +227,7 @@ def compile_and_run(name, source, directory, extra_sources=(), includes=()):
 
 def card_test_c(manifest):
     rows = ",\n".join(
-        f'    {{"{item["path"]}", {item["size"]}, {item["seed"]}}}'
+        f'    {{{c_literal(item["path"])}, {item["size"]}, {item["seed"]}}}'
         for item in manifest["files"]
     )
     return f"""
@@ -165,7 +248,8 @@ DSTATUS disk_status(BYTE drive) {{
     return drive == 0 ? 0 : STA_NOINIT;
 }}
 DRESULT disk_read(BYTE drive, BYTE *buffer, LBA_t sector, UINT count) {{
-    if (drive != 0 || !count || sector + count > card_sectors) return RES_PARERR;
+    if (drive != 0 || !count || sector > card_sectors ||
+        count > card_sectors - sector) return RES_PARERR;
     if (fseek(card_image, (long)sector * 512, SEEK_SET) != 0) return RES_ERROR;
     return fread(buffer, 512, count, card_image) == count ? RES_OK : RES_ERROR;
 }}
@@ -237,16 +321,21 @@ def compile_fatfs_harness(name, source, fatfs_dir, directory):
     for source_path in (fatfs_dir / "ff.c", fatfs_dir / "ffunicode.c"):
         object_path = directory / f"{name}-{source_path.stem}.o"
         run([
-            "gcc", "-std=c99", "-O2", "-w", f"-I{fatfs_dir}",
+            "gcc", "-std=c99", "-O2", *SANITIZER_FLAGS,
+            "-w", f"-I{fatfs_dir}",
             "-c", str(source_path), "-o", str(object_path),
         ])
         objects.append(object_path)
     harness_object = directory / f"{name}-harness.o"
     run([
-        "gcc", "-std=c99", "-O2", "-Wall", "-Wextra", "-Werror",
+        "gcc", "-std=c99", "-O2", *SANITIZER_FLAGS,
+        "-Wall", "-Wextra", "-Werror",
         f"-I{fatfs_dir}", "-c", str(c_file), "-o", str(harness_object),
     ])
-    run(["gcc", str(harness_object), *(str(path) for path in objects), "-o", str(executable)])
+    run([
+        "gcc", *SANITIZER_FLAGS, str(harness_object),
+        *(str(path) for path in objects), "-o", str(executable),
+    ])
     return executable
 
 
@@ -255,7 +344,7 @@ def test_ez_resolver(name, source_path, manifest, image, directory):
     function = extract_function(source, "Check_file_type")
     cases = manifest["resolution_cases"]
     case_rows = ",\n".join(
-        f'    "{case["filename"]}"' for case in cases
+        f'    {c_literal(case["filename"])}' for case in cases
     )
     harness = f"""
 #include "ff.h"
@@ -265,7 +354,7 @@ def test_ez_resolver(name, source_path, manifest, image, directory):
 #include <string.h>
 #include <strings.h>
 typedef uint32_t u32;
-char plugin[256];
+char plugin[256] = {{0}};
 {card_test_c(manifest)}
 {function}
 int main(int argc, char **argv) {{
@@ -274,7 +363,9 @@ int main(int argc, char **argv) {{
 {case_rows}
     }};
     for (unsigned i = 0; i < sizeof(names) / sizeof(names[0]); ++i) {{
+        memset(plugin, 0, sizeof(plugin));
         u32 type = Check_file_type((TCHAR *)names[i]);
+        if (memchr(plugin, 0, sizeof(plugin)) == NULL) return 3;
         printf("%u\\t%s\\n", type, plugin);
     }}
     return 0;
@@ -313,7 +404,9 @@ def test_superfw_resolver(manifest, image, directory):
         )
     )
     cases = manifest["resolution_cases"]
-    case_rows = ",\n".join(f'    "{case["filename"]}"' for case in cases)
+    case_rows = ",\n".join(
+        f'    {c_literal(case["filename"])}' for case in cases
+    )
     harness = f"""
 #include "ff.h"
 #include "diskio.h"
@@ -420,6 +513,9 @@ def test_ez_abi(name, source_path, vector, directory):
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
+#ifndef MAP_FIXED_NOREPLACE
+#error "MAP_FIXED_NOREPLACE is required to avoid clobbering host mappings"
+#endif
 typedef uint32_t u32;
 typedef char TCHAR;
 #define IWRAM_CODE
@@ -432,10 +528,11 @@ void dmaCopy(const void *source, void *destination, unsigned size) {{
 {function}
 int main(int argc, char **argv) {{
     if (argc != 3) return 2;
-    void *mapped = mmap((void *)0x0203f000, 0x1000,
+    void *requested = (void *)0x0203f000;
+    void *mapped = mmap(requested, 0x1000,
         PROT_READ | PROT_WRITE,
-        MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
-    if (mapped == MAP_FAILED) return 3;
+        MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0);
+    if (mapped == MAP_FAILED || mapped != requested) return 3;
     const char *plugin_base = strrchr(argv[1], '/');
     const char *game_base = strrchr(argv[2], '/');
     plugin_base = plugin_base ? plugin_base + 1 : argv[1];
@@ -465,7 +562,8 @@ int main(void) {{
     uint32_t ram[24], table[22], file_offset, table_offset;
     if (!pogo_layout({vector["plugin_size"]}, {vector["game_size"]},
                      &file_offset, &table_offset)) return 2;
-    pogo_arguments(ram, table, "{vector["plugin"]}", "{vector["game"]}",
+    pogo_arguments(ram, table, {c_literal(vector["plugin"])},
+                   {c_literal(vector["game"])},
                    file_offset, {vector["game_size"]}, table_offset);
     if (fwrite(ram, 1, 96, stdout) != 96) return 3;
     if (fwrite(table, 1, 88, stdout) != 88) return 4;
@@ -484,6 +582,7 @@ int main(void) {{
 
 def main():
     manifest = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    validate_manifest(manifest)
     with tempfile.TemporaryDirectory(prefix="dssmm-shared-card-") as work:
         directory = Path(work)
         image, _ = build_card(manifest, directory)

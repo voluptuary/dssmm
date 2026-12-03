@@ -54,9 +54,10 @@ make verify-ezfomegade                # build + full project verifier
 make ezfomega   / make verify-ezfomega
 make ezfblue    / make verify-ezfblue
 make ezfair     / make verify-ezfair
-make superfw BOARD=sd|lite|chis        # direct SuperFW board builds: sequential
+make superfw BOARD=sd|lite|chis        # direct board builds share intermediates
 make verify-superfw
 make build-all / make verify-all       # explicit full sweep, not routine lane work
+make verify-harnesses                  # shared checks + all five verifiers
 make check-isolation
 make check-doc-pointers                # canonical doc pointers and current state
 make check-agent                       # pointer, layout and merge fixtures
@@ -137,6 +138,10 @@ mandatory reading set.
 - Direct SuperFW board builds share intermediates: build them sequentially.
   The clean `verify-superfw` path isolates SD/Lite in local worktrees; dirty or
   mismatched trees fall back to sequential builds.
+- For the full offline harness and a change-to-check decision guide, see
+  [`harnesses/README.md`](../harnesses/README.md). Harness commands use local
+  fixtures and vendored sources without downloads; network access is not
+  sandboxed from child processes.
 - Build numbers derive from full Git history; use a full clone.
 - Kernel builds are offline: third-party build inputs, including the Satoru
   core, are vendored under `third_party/`.

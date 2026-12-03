@@ -5,10 +5,12 @@ Advisory by default. `--check` exits nonzero when a set exceeds its budget, so a
 release checkpoint or CI job can catch unbounded journal growth.
 """
 import argparse
+import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-LANES = ('ezfomegade', 'ezfomega', 'ezfblue', 'superfw')
+PROJECTS = json.loads((ROOT / 'projects.json').read_text(encoding='utf-8'))['projects']
+LANES = tuple(PROJECTS)
 TRIO = ('AGENTS.md', 'HANDOFF.md', 'PROGRESS.md')
 
 

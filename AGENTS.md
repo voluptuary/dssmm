@@ -297,7 +297,7 @@ Release rules:
 Current priorities:
 
 1. Preserve the validated 8.4.2 source/artifact checkpoint and prove fresh-clone
-   reproducibility for the four established kernels and six SuperFW board variants when needed.
+   reproducibility for all five project lanes and six SuperFW board variants when needed.
 2. Continue SuperFW parity: settings persistence and layout, artwork/NOR
    carousel behavior, PCE icon/return polish, plugin exit paths, then SD/Lite
    behavior where hardware permits.
