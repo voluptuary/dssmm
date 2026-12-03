@@ -6,6 +6,23 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-03 — Build 1079 Chis/DirectSave report
+
+- Owner reports the Emerald corruption warning still reproduces on Build 1079
+  on Chis with DirectSave, `Load`, `Automatic`, and `Database` options. Pokemon
+  Blue via Satoru 0.9-rc1 was played between Emerald loads. Exiting or
+  power-cycling without creating a new Emerald save allows the previous save to
+  load on the next attempt.
+- This narrows the observed configuration but does not establish that the SD
+  save was overwritten or identify the failing stage. Exact Chis revision,
+  plugin filename, and diagnostic log remain unavailable; no hardware fix or
+  qualification is claimed. Details are in
+  `docs/build-1079-validation.json` and
+  `docs/BOARD-BUILD-SAVE-AUDIT.md`.
+- The artwork/README work is committed as `e9aa071` and `8b048df`; the full
+  SuperFW verifier passed at `e9aa071` in 1,423s. The save report remains
+  unresolved; Build 1070 remains published.
+
 ## 2026-12-03 — Build 1079 save-transfer candidate and board audit
 
 - The owner reports Build 1075 still corrupts Emerald while forcing SRAM

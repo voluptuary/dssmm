@@ -22,10 +22,11 @@ first; this file replaces the pre-compaction chronological handoff.
   button-to-launch latency or SuperCard behavior.
 - Recent browsing now supports List, Horizontal and Vertical modes through the
   shared carousel/cache, with eight list rows starting below the 19px top bar.
-  Pending-save Title/Box art is scaled to a 60px-high viewport. Production
-  mGBA captures and pixel checks pass in both themes, including D-pad selection
-  and first-row bounds. The EZ startup splash is deferred: its ~31KB compressed
-  asset exceeds Build 1043 SD's 512-byte headroom. No hardware result is implied.
+  Pending-save Title/Box art is scaled to a 60px-high viewport, starting at
+  y=63 after a 5px downward shift. Production mGBA captures and pixel checks
+  pass in both themes, including D-pad selection and first-row bounds. The EZ
+  startup splash is deferred: its ~31KB compressed asset exceeds Build 1043
+  SD's 512-byte headroom. No hardware result is implied.
 - Previous candidate: clean Build 1043 from `821daea9458e28012292c1764934dfea47c174d8`.
   The all-board verifier passed in 1,259s; candidate images, hashes, manifests,
   integrity report and log are under `hardware-test/superfw/build1043/`.
@@ -53,10 +54,16 @@ first; this file replaces the pre-compaction chronological handoff.
   images, manifests, checksums, logs and test steps are under
   `hardware-test/superfw/build1079/`, with no ROM. SD/Lite/Chis images are
   518,656 / 506,880 / 1,880,576 bytes.
-- The owner reports the Emerald corruption still reproduces on Build 1075,
-  which forced SRAM conversion for 128KiB Flash. The tested board was not
-  provided. Build 1079 is an unqualified retest candidate, not a proven fix or
-  a public release update; see `docs/build-1079-validation.json`.
+- The owner reports the Emerald corruption still reproduces on Build 1079 with
+  Chis and DirectSave (`Load`, `Automatic`, `Database`). The reported sequence
+  played Pokemon Blue through Satoru 0.9-rc1 between Emerald loads. If the owner
+  exits or power-cycles without making a new Emerald save, the previous save
+  loads on the next attempt. This does not establish that the SD save file was
+  overwritten or identify the failing stage; the exact Chis revision, plugin
+  filename, and diagnostic log were not provided. Build 1079 is not a proven
+  fix or a public release update; see `docs/build-1079-validation.json`.
+- Build 1075 also reproduced the warning while forcing SRAM conversion for
+  128KiB Flash; its tested board was not provided.
 - The published Build 1070 remains available; its Emerald report also lacks
   the tested board and selected save policy.
 - Previous diagnostic candidate: Build 1068 from
@@ -81,11 +88,11 @@ first; this file replaces the pre-compaction chronological handoff.
   `build/native-settings/visual-pending-save-theme{6,7}-{list,title,box}.png`.
 - Release: **8.4.3 Build 1070, normal release** (`v8.4.3-superfw`); firmware source `35ef5ef`, tag still points to `dcc53bc`. All-board local verification passed; hosted SuperFW and integration runs `46983923343` and `46986149177` passed.
 - All three downloaded firmware assets match Build 1070; folder art and license assets were preserved. The release body warns that the Emerald save issue still reproduces, with board and save mode unknown. See `docs/releases/v8.4.3-superfw-publication.json`; Build 928 (`v8.4.2-superfw`, source `4093e38`) remains historical.
-- Hardware: Only earlier Build 822 has board-identified owner Chis
-  observations. The owner reports Emerald save corruption on Build 1070, but
-  the board and save mode are unknown; no board-specific qualification is
-  recorded. Host tests and CI do not establish physical save retention or card
-  compatibility.
+- Hardware: Only earlier Build 822 has board-identified owner Chis functional
+  observations. The Build 1079 Chis/DirectSave report documents a failure, not
+  qualification or a confirmed root cause. The Build 1070 report did not
+  identify board or save mode. Host tests and CI do not establish physical save
+  retention or card compatibility.
 
 - Base: upstream SuperFW 0.23; DS Style 19px top bar with Steel color and Default/Dark order. Start clock corners reach the 19px bar bottom, all seven accents persist, and the empty-Recent slot now uses the `GBA` missing-art placeholder. Native SD folder and multi-system artwork scenes are software fixtures only.
 - Development checkpoint: Start selection now expands/contracts between the
@@ -117,13 +124,15 @@ sentinel flushed at startup or before another title/plugin reuses SRAM. Both
 paths have those recovery steps in software; the reported hardware failure is
 not yet isolated to either path.
 
-1. Have the owner test the matching Build 1079 image using
-   `hardware-test/superfw/build1079/README.md`; record the exact board, save
-   policy and full Emerald power-cycle/title-reuse result.
-2. If corruption persists, compare SRAM conversion and DirectSave where the
-   menu permits and preserve the save/logs for diagnosis. Keep Build 1070
-   published until the issue is physically resolved and retested. SD currently
-   has 5,632 bytes of firmware headroom at UPKR level 9.
+1. For the reproduced Build 1079 failure, preserve `/SYSTEM/superfwlog.txt`
+   and the Emerald save files before further tests; identify the exact Chis
+   revision and Satoru plugin filename if available. Do not treat the recovered
+   save on retry as proof that the SD file was overwritten or that the issue is
+   fixed.
+2. Continue isolating the DirectSave/Chis/plugin handoff using retained files
+   and targeted diagnostics. Keep Build 1070 published until a fix is
+   established and physically retested. SD currently has 5,632 bytes of
+   firmware headroom at UPKR level 9.
 3. Keep parity work within the existing RAM/flash budgets. Atari plugin
    development remains in `voluptuary/pogo.gba`, not this repository.
 
