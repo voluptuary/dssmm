@@ -22,7 +22,7 @@
     "ezfair": {
       "directory": "ezfair",
       "branch": "ezfair",
-      "baseline_commit": "491e0e0cf39224ccca80c97a451f7485c67c7f8e",
+      "baseline_commit": "4c58a35edff5003917efa1ebc1773cf77032031a",
       "baseline_directory": "ezfair"
     },
     "superfw": {
