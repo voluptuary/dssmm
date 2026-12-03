@@ -1,0 +1,61 @@
+{
+  "date": "2026-12-03",
+  "scope": "Validate full 128KiB save transfers and three-board build isolation",
+  "source_commit": "fadcc9bff318d10ffe53d2dbd12a2733134a8cb3",
+  "source_tree_sha256": "136f7aa9b72b097c2a69b53ab056710a5a983edc882706acec278c4d7c5cb399",
+  "dssmm_build": 1079,
+  "changes": [
+    "Require exact-size and exact-read handling for 128KiB Flash save loads; verify the complete SRAM image before save rotation and the contiguous DirectSave transfer before promotion.",
+    "Keep DirectSave available for 128KiB Flash after restoring the temporary exclusion.",
+    "Run the save-transfer and production bank-switch fixtures under SD, Lite and Chis board defines.",
+    "Document firmware-visible board differences and the limits of available physical hardware specifications."
+  ],
+  "boards": [
+    {
+      "board": "sd",
+      "firmware_bytes": 518656,
+      "firmware_limit_bytes": 524288,
+      "firmware_headroom_bytes": 5632,
+      "firmware_sha256": "20ddd708849083a8ae12ef201af2d699af5071d3aa56a8b7395a80f04532b57b"
+    },
+    {
+      "board": "lite",
+      "firmware_bytes": 506880,
+      "firmware_limit_bytes": 507904,
+      "firmware_headroom_bytes": 1024,
+      "firmware_sha256": "9e684672521097ecbc4a4eea1d72d99ec7b13c2b44a9ccb918023de41e16bb86"
+    },
+    {
+      "board": "chis",
+      "firmware_bytes": 1880576,
+      "firmware_limit_bytes": 2097152,
+      "firmware_headroom_bytes": 216576,
+      "firmware_sha256": "b25228f324f9d409e603ae543ddbb4111e034449beefcacf9dbbd613e2a6d93f"
+    }
+  ],
+  "checks": {
+    "python3 scripts/agent-flow.py verify superfw --release": "pass; all host, ARM and mGBA tests; 2,800 seconds. Its initial SD build captured build number 1077 while the source commit advanced to fadcc9b; that mixed image set was rejected and rebuilt.",
+    "clean parallel board matrix": "pass; SD and Lite built concurrently in separate detached worktrees, Chis built in the primary checkout; all board ARM resource checks used DSSMM_ARM_IGM=1.",
+    "python3 superfw/scripts/check-build-set.py": "pass; all images share source commit fadcc9b, Build 1079 and the same clean source fingerprint; hashes, sizes, headers and seals match.",
+    "bash superfw/scripts/test-superfw-directsave-cache.sh": "pass; exact 128KiB transfers, two-bank roundtrips and failure cases on SD, Lite and Chis.",
+    "python3 superfw/scripts/test-superfw-save-bank-switch.py": "pass; production Flash read/write/erase routines across all 32 sectors on SD, Lite and Chis mappings.",
+    "bash superfw/scripts/test-nor-launch.sh": "pass; 128KiB Flash DirectSave remains available.",
+    "make check-doc-pointers": "pass",
+    "git diff --check": "pass"
+  },
+  "board_audit": {
+    "firmware_profiles": "SD, Lite and Chis compile with distinct documented board profiles; SD/Lite share the bit-2 SRAM bank path, while Chis uses its separate bit-3 mode encoding.",
+    "parallel_isolation": "Clean parallel build completed with separate SD/Lite worktrees and the primary Chis checkout; final identity gate passed.",
+    "physical_specifications": "Exact per-board SRAM chip capacities and Chis Prime revision-specific bank behavior are not established by available documentation. The public Chis HDL does not document the same SRAM bank-select path used by the firmware; see docs/BOARD-BUILD-SAVE-AUDIT.md."
+  },
+  "candidate_directory": "hardware-test/superfw/build1079/",
+  "candidate_directory_ignored": true,
+  "candidate_contains_rom": false,
+  "owner_retest": {
+    "status": "pending",
+    "board": "not provided",
+    "save_mode": "not provided",
+    "result": "Build 1079 is staged for the same Emerald power-cycle/title-reuse retest; Build 1075 reproduced corruption while forcing SRAM conversion."
+  },
+  "qualification": "Clean software and image-integrity checks passed. This candidate does not prove the Emerald save issue is fixed or qualify physical SRAM behavior. The published release remains Build 1070."
+}

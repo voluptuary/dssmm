@@ -6,6 +6,27 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-03 — Build 1079 save-transfer candidate and board audit
+
+- The owner reports Build 1075 still corrupts Emerald while forcing SRAM
+  conversion for 128KiB Flash saves; the board is unknown. The candidate now
+  requires exact 128KiB loads and verifies full SRAM-image writes before
+  rotation. DirectSave remains available for 128KiB Flash.
+- The save-transfer fixture passed on SD, Lite and Chis, as did the production
+  assembly test for all 32 Flash sectors on the three modeled bank mappings.
+  The full release verifier passed in 2,800s. Its first SD artifact captured
+  build 1077 while the source commit advanced; the identity gate rejected that
+  mixed set. A clean parallel SD/Lite worktree build plus Chis primary build
+  then passed at `fadcc9bff318d10ffe53d2dbd12a2733134a8cb3`, Build 1079.
+- Candidate images and manifests are staged under
+  `hardware-test/superfw/build1079/`; no ROM is included. SD/Lite/Chis are
+  518,656 / 506,880 / 1,880,576 bytes, with 5,632 / 1,024 / 216,576 bytes of
+  headroom. See `docs/build-1079-validation.json`.
+- Firmware profiles and source-level bank mappings are documented in
+  `docs/BOARD-BUILD-SAVE-AUDIT.md`. Exact chip capacities and Chis Prime
+  revision-specific SRAM behavior remain unverified; no physical save fix or
+  hardware qualification is claimed. Next: owner retests Build 1079.
+
 ## 2026-12-03 — Build 1065 retest and save-path diagnostics
 
 - Owner reports the 128KiB Emerald save corruption still reproduces on Build

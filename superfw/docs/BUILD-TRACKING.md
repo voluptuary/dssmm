@@ -11,6 +11,24 @@ records with validation evidence before cleaning output. A successful build does
 not qualify runtime or hardware behavior. Record hardware reports by board,
 build number, displayed hash and image hash when available.
 
+## Build 1079 save-transfer hardware-test candidate
+
+Source `fadcc9bff318d10ffe53d2dbd12a2733134a8cb3`; source fingerprint
+`136f7aa9b72b097c2a69b53ab056710a5a983edc882706acec278c4d7c5cb399`.
+The full release verifier passed in 2,800 seconds. A source/build-number race
+invalidated its first SD output, so that set was rejected; clean SD/Lite
+worktree builds plus a Chis primary build then passed board ARM checks and the
+three-image identity/integrity gate. Focused 128KiB save-transfer and
+production bank-switch tests pass on SD, Lite and Chis. See
+`docs/build-1079-validation.json`.
+
+Images, per-board manifests, checksums, test steps and logs are staged locally
+under `hardware-test/superfw/build1079/`; no ROM is included. SD is 518,656 /
+524,288 bytes (5,632 free), Lite is 506,880 / 507,904 (1,024 free), and Chis
+is 1,880,576 / 2,097,152 (216,576 free). Build 1075 still reproduced Emerald
+corruption on its forced SRAM-conversion path; Build 1079 is not a proven fix
+or release. Board and save-mode hardware retest is pending.
+
 ## Build 1068 save-diagnostics candidate
 
 Source `84d79ca8418a88f795b41a3616b8e8829053243f`. The clean
