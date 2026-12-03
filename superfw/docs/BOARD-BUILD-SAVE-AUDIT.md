@@ -51,11 +51,17 @@ mismatch, not proof either that the firmware mapping is wrong or that it is
 correct. Physical bank-switch/read-back verification on the exact board is
 required.
 
-The owner-reported Emerald corruption remains unresolved: Build 1075 reportedly
-reproduces it on the candidate's forced SRAM-conversion path; the board is
-unknown. Passing the banked fixtures demonstrates the intended software
-transfer path only; it does not prove that a 128 KiB save survives power cycling
-or SRAM reuse on any physical board.
+The owner reports that Build 1079 still shows Emerald's corruption warning on
+Chis with DirectSave, `Savegame load -> Load`, `Savegame save -> Automatic`,
+and `Patching -> Database`. The reported sequence includes playing Pokemon
+Blue through the Satoru 0.9-rc1 plugin; when the owner exits or power-cycles
+without creating a new Emerald save, the previous in-game save loads on the next
+Emerald attempt. Build 1075 had also reproduced the warning while forcing SRAM
+conversion. These observations do not establish that the SD save file was
+overwritten or identify the failing stage. Passing the banked fixtures
+demonstrates the intended software transfer path only; it does not prove that a
+128 KiB save survives power cycling or SRAM reuse on any physical board. The
+exact Chis revision, plugin filename, and diagnostic log remain unavailable.
 
 ## References
 

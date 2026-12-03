@@ -52,10 +52,17 @@
   "candidate_directory_ignored": true,
   "candidate_contains_rom": false,
   "owner_retest": {
-    "status": "pending",
-    "board": "not provided",
-    "save_mode": "not provided",
-    "result": "Build 1079 is staged for the same Emerald power-cycle/title-reuse retest; Build 1075 reproduced corruption while forcing SRAM conversion."
+    "status": "reproduced",
+    "board": "Chis; exact hardware revision not provided",
+    "save_mode": "DirectSave",
+    "options": {
+      "savegame_load": "Load",
+      "savegame_save": "Automatic",
+      "patching": "Database"
+    },
+    "sequence": "After an Emerald load showed the corruption warning, the owner played Pokemon Blue through the Satoru 0.9-rc1 plugin, then loaded Emerald again.",
+    "result": "The warning still reproduces on Build 1079. If the owner exits or power-cycles without starting a new Emerald save, the previous in-game save loads on the next Emerald attempt.",
+    "evidence_limits": "This does not establish that the SD save file was overwritten or identify the failure stage. Exact Chis revision, plugin filename, and diagnostic log were not provided."
   },
   "qualification": "Clean software and image-integrity checks passed. This candidate does not prove the Emerald save issue is fixed or qualify physical SRAM behavior. The published release remains Build 1070."
 }
