@@ -115,10 +115,10 @@ elif artwork=='box':
 else:
  left=right=None
 if left is not None:
- fill=rgb(left,58)
- assert fill!=rgb(left-1,58) and fill!=rgb(right,58),'Artwork is not contained at the selected native size'
- assert rgb(left,57)!=fill and rgb(right-1,118)!=fill,'Artwork overlaps the caption or save-status row'
- assert all(rgb(x,y)==fill for y in range(58,118) for x in range(left,right)),f'{artwork} artwork was stretched, clipped, or overwritten'
+ fill=rgb(left,63)
+ assert fill!=rgb(left-1,63) and fill!=rgb(right,63),'Artwork is not contained at the selected native size'
+ assert rgb(left,62)!=fill and rgb(right-1,123)!=fill,'Artwork does not start at the expected y=63 position or overlaps the save-status row'
+ assert all(rgb(x,y)==fill for y in range(63,123) for x in range(left,right)),f'{artwork} artwork was stretched, clipped, or overwritten'
 else:
  assert all(rgb(20,y)==rgb(219,y) for y in range(68,81)),'List artwork row escaped its selection bounds'
  assert any(rgb(x,y)!=rgb(20,y) for y in range(68,81) for x in range(68,210)),'List mode omitted the saved game title'

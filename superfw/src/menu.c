@@ -1,7 +1,8 @@
 /*
- * DSSMM modification to SuperFW (GPL-3.0-or-later), 2026-12-02:
+ * DSSMM modification to SuperFW (GPL-3.0-or-later), 2026-12-03:
  * Adds the themed pending-save screen, ROM-option arrows and recent carousels;
- * routes 128KiB Flash saves through the full SRAM-to-SD recovery path.
+ * shifts pending-save artwork down 5 pixels and routes 128KiB Flash saves
+ * through the full SRAM-to-SD recovery path.
  *
  * Original project: SuperFW by David Guillen Fandos, GPL-3.0-or-later.
  * DSSMM modification: flush pending saves before the SRAM diagnostic overwrites
@@ -3027,7 +3028,7 @@ void menu_render_pending_save(const char *rom_path, bool is_nor, const char *err
       unsigned height = 60;
       unsigned x = ((SCREEN_WIDTH - width) / 2) & ~1u;
       artwork_blit_scaled_cropped((volatile uint16_t *)frame,
-          sdr_state->artwork_pixels, &preview_info, x, 58, width, height);
+          sdr_state->artwork_pixels, &preview_info, x, 63, width, height);
     } else {
       draw_central_text("GBA", frame, SCREEN_WIDTH / 2, 88);
     }

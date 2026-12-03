@@ -22,10 +22,11 @@ first; this file replaces the pre-compaction chronological handoff.
   button-to-launch latency or SuperCard behavior.
 - Recent browsing now supports List, Horizontal and Vertical modes through the
   shared carousel/cache, with eight list rows starting below the 19px top bar.
-  Pending-save Title/Box art is scaled to a 60px-high viewport. Production
-  mGBA captures and pixel checks pass in both themes, including D-pad selection
-  and first-row bounds. The EZ startup splash is deferred: its ~31KB compressed
-  asset exceeds Build 1043 SD's 512-byte headroom. No hardware result is implied.
+  Pending-save Title/Box art is scaled to a 60px-high viewport, starting at
+  y=63 after a 5px downward shift. Production mGBA captures and pixel checks
+  pass in both themes, including D-pad selection and first-row bounds. The EZ
+  startup splash is deferred: its ~31KB compressed asset exceeds Build 1043
+  SD's 512-byte headroom. No hardware result is implied.
 - Previous candidate: clean Build 1043 from `821daea9458e28012292c1764934dfea47c174d8`.
   The all-board verifier passed in 1,259s; candidate images, hashes, manifests,
   integrity report and log are under `hardware-test/superfw/build1043/`.
