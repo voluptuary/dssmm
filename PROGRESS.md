@@ -12,6 +12,9 @@
   1,624s, ARM benchmark 0.668s. Evidence:
   `build/harnesses/20261203T145450Z-60760/run.json`. Later `mkfs.vfat` probe
   fix passed `make check-agent`; `make check-context` passed. Software-only.
+- Hosted checks passed at `a485814` on all six branches: runs
+  `47139195329`, `47139200610`, `47139204994`, `47139212766`, `47139218952`,
+  `47139225053`.
 
 ## 2026-12-03 — Complete hosted AIR integration checks
 
