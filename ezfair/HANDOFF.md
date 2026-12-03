@@ -34,10 +34,11 @@ always runs the offline host and linked ARM/mGBA fixtures.
 
 ## Next parity checkpoint
 
-- Port DE's mirrored artwork lookup and Title/Box selection to the AIR SD
-  list. Retain the existing AIR game-code thumbnail fallback. Use separate
-  synthetic cases for mirrored names, malformed artwork and fallback, with
-  a native VRAM check for the exact preview pixels.
+- The SD browser now loads 120×80 GBA Title art from the DSSMM mirror tree,
+  then tries the DSSMM and stock AIR game-code paths. mGBA asserts the preview
+  pixels for all three routes, including fallback from a malformed mirror.
+  Continue with 80×80 Box selection, transparent art and artwork for the other
+  launchable formats.
 - Add favourites and richer settings persistence within AIR's RAM budget.
   Continue with the SD/NOR carousel renderer and then the shared plugin path
   and ABI fixtures, retaining AIR's own cartridge protocols.

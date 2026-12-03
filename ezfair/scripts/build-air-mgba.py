@@ -36,6 +36,13 @@ def build_kernel():
     return output.with_suffix(".gba").read_bytes()
 
 
+def write_thumbnail(path, pixel):
+    pixels = struct.pack("<H", pixel) * (120 * 80)
+    header = struct.pack("<2sI4sI", b"BM", 54 + len(pixels), bytes(4), 54)
+    header += struct.pack("<IiiHHIIiiII", 40, 120, -80, 1, 16, 0, len(pixels), 0, 0, 0, 0)
+    path.write_bytes(header + pixels)
+
+
 def make_fixture_card(payload, card):
     # Copy the standard GBA header and give our synthetic ROM a distinct game
     # code. Its only instruction is a branch to itself.
@@ -45,6 +52,10 @@ def make_fixture_card(payload, card):
     game += struct.pack("<I", 0xeafffffe)
     rom = BUILD / "AIRTEST.GBA"
     rom.write_bytes(game)
+    legacy_rom = BUILD / "ZZLEGACY.GBA"
+    game[0xac:0xb0] = b"ZBFX"
+    game[0xbd] = (-sum(game[0xa0:0xbd]) - 0x19) & 0xff
+    legacy_rom.write_bytes(game)
     plugin = BUILD / "nes.bin"
     plugin.write_bytes(b"AIR POGO" + bytes(249))
     nes = BUILD / "PROBE.NES"
@@ -54,9 +65,28 @@ def make_fixture_card(payload, card):
     with card.open("wb") as file:
         file.truncate(64 * 1024 * 1024)
     subprocess.run(["mkfs.fat", "-F", "32", str(card)], check=True)
-    subprocess.run(["mmd", "-i", str(card), "::/SYSTEM", "::/SYSTEM/PLUG", "::/ROMS"], check=True)
-    for local, dest in ((rom, "::/"), (plugin, "::/SYSTEM/PLUG/"), (nes, "::/ROMS/"),
-                        (nes, "::/ROMS/AARDVARK.NES"), (recent, "::/SYSTEM/")):
+    subprocess.run(["mmd", "-i", str(card), "::/SYSTEM", "::/SYSTEM/PLUG", "::/ROMS",
+                    "::/SYSTEM/IMGS", "::/SYSTEM/IMGS/ROMS", "::/SYSTEM/IMGS/A", "::/SYSTEM/IMGS/A/R",
+                    "::/IMGS", "::/IMGS/Z", "::/IMGS/Z/B"], check=True)
+    # Exceed the browser display field so ROM lookup uses the short alias.
+    mirror_title = "Z Mirrored Game " + "Artwork " * 14 + "Title"
+    mirrored = BUILD / "mirror.bmp"
+    fallback = BUILD / "fallback.bmp"
+    legacy = BUILD / "legacy.bmp"
+    malformed = BUILD / "malformed.bmp"
+    write_thumbnail(mirrored, 0x031a)
+    write_thumbnail(fallback, 0x5615)
+    write_thumbnail(legacy, 0x1703)
+    malformed.write_bytes(b"BM" + bytes(54 + 120 * 80 - 2))
+    for local, dest in (
+        (rom, "::/"), (plugin, "::/SYSTEM/PLUG/"), (nes, "::/ROMS/"),
+        (nes, "::/ROMS/AARDVARK.NES"), (recent, "::/SYSTEM/"),
+        (rom, f"::/ROMS/{mirror_title}.GBA"), (rom, "::/ROMS/ZZFALL.GBA"),
+        (mirrored, f"::/SYSTEM/IMGS/ROMS/{mirror_title}.bmp"),
+        (malformed, "::/SYSTEM/IMGS/ROMS/ZZFALL.bmp"),
+        (fallback, "::/SYSTEM/IMGS/A/R/ARFX.bmp"), (legacy_rom, "::/ROMS/"),
+        (legacy, "::/IMGS/Z/B/ZBFX.bmp"),
+    ):
         subprocess.run(["mcopy", "-i", str(card), str(local), dest], check=True)
 
 

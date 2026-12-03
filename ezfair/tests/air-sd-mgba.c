@@ -54,7 +54,7 @@ void __wrap_Check_FW_update(void) {}
 void __wrap_rtc_enable(void) {}
 void __wrap_rtc_disenable(void) {}
 int __wrap_rtc_gettime(u8 *time) { memset(time, 0, 3); return 0; }
-u16 __wrap_Read_SET_info(u32 offset) { (void)offset; return 0; }
+u16 __wrap_Read_SET_info(u32 offset) { return offset == address_show_Thumbnail && CARD_META[3]; }
 u16 __wrap_Read_sav_info(u32 offset) { (void)offset; return 0; }
 
 FRESULT __real_f_mount(FATFS *fs, const TCHAR *path, BYTE immediately);
@@ -151,6 +151,13 @@ void __wrap_scanKeys(void)
 	}
 	if(!header_matches(pixels, background))
 		return;
+
+	if(TRACE[10] == 0xda && pixels[90 * 240 + 130] == 0x031a)
+		TRACE[11] = 0xeb;
+	if(TRACE[11] == 0xeb && pixels[90 * 240 + 130] == 0x5615)
+		TRACE[12] = 0xfc;
+	if(TRACE[12] == 0xfc && pixels[90 * 240 + 130] == 0x1703)
+		TRACE[13] = 0xad;
 
 	if(pixels[row0] == gl_color_selectBG_sd && pixels[row1] == background[row1])
 	{

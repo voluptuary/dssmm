@@ -35,5 +35,28 @@
     "trace_hex": "53a1b2c3d4e5f6a7b8c9da",
     "coverage": "Synthetic FAT32 read, SD highlight down and up, Recents screen and selection of the matching file in a nested directory"
   },
-  "qualification": "local software only"
+  "qualification": "local software only",
+  "hosted_theme_checkpoint": {
+    "source": "dd21d67d236027f95d94d28d7f3ec908207181aa",
+    "run_id": 47228268604,
+    "result": "pass"
+  },
+  "mirrored_artwork_checkpoint": {
+    "source_base": "dd21d67",
+    "source_tree": "The AIR artwork changes introducing this record",
+    "commands": [
+      "make ezfair",
+      "make -C ezfair package",
+      "make verify-ezfair",
+      "bash ezfair/scripts/test-air-sd-mgba.sh"
+    ],
+    "result": "pass",
+    "payload_bytes": 689224,
+    "static_ewram_free_bytes": 8436,
+    "payload_sha256": "92a33c6a3696b28db02cd4c2f95f951bdabca67983c7c4869fb8716afb92fa8b",
+    "package_bytes": 2123424,
+    "package_sha256": "2bccbf95fdf98f1f8fff4be9e4193b72533c2ff770b692f1c79a72de2cf532c2",
+    "mgba_trace_hex": "53a1b2c3d4e5f6a7b8c9daebfcad",
+    "coverage": "The offline SD fixture sees exact VRAM pixels for a mirrored Title image found through an 8.3 file alias, the DSSMM game-code fallback after a malformed mirror, and the stock game-code fallback."
+  }
 }
