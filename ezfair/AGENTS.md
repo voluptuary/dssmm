@@ -11,12 +11,15 @@ merge to `dssmm` normally; synchronize `dssmm` back after integration.
 
 Build and verify from the repository root with `make ezfair` and
 `make verify-ezfair`. `make -C ezfair package` assembles an installable AIR
-update from the payload and the pinned upstream `image.bin`; the upstream
-Windows linker and asset image are not committed. The package target verifies
-the exact upstream asset size and SHA-256, or downloads it from the pinned
-commit. Publishing follows the normal root release gate: only when the owner
-requests it, after the lane checks pass and downloaded assets match local
-bytes. Do not claim AIR hardware compatibility.
+update from the payload and an `image.bin`; the upstream Windows linker and
+asset image are not committed. The package verifies payload layout and the
+pinned LX16/FPGA tail, so custom UI assets are allowed when that tail is
+unchanged. `make -C ezfair image-extract/image-build/image-verify` provide a
+repeatable framework for editing UI regions while preserving the LX16 tail;
+`AIR_ASSETS` or `--fetch` supplies the pinned upstream base. Publishing
+follows the normal root release gate: only when the owner requests it, after
+the lane checks pass and downloaded assets match local bytes. Do not claim AIR
+hardware compatibility.
 The owner cannot test this lane on hardware; all current evidence is software-only.
 
 The verifier builds an isolated `build-verify/ezairverify.gba` target without

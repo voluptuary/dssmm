@@ -12,13 +12,23 @@ from verify_air_payload import ASSET_OFFSET, validate
 UPSTREAM_COMMIT = "ceab997cce40f87d99e03dd807818520c577b00a"
 ASSET_URL = f"https://raw.githubusercontent.com/ezflash-team/ezairkernel/{UPSTREAM_COMMIT}/image.bin"
 ASSET_SIZE = 1074848
-ASSET_SHA256 = "a97a46124faf5a73dda597c1d047ac1b1e020fee22b6431d1d8ce326a778c101"
+LX16_OFFSET = 0x95000
+LX16_SIZE = 0x716A0
+LX16_SHA256 = "f2416cacb492792bb2c56a7df864b88c7b2f0069c83cda7eea6c74cd00037f67"
+UPSTREAM_IMAGE_SHA256 = "a97a46124faf5a73dda597c1d047ac1b1e020fee22b6431d1d8ce326a778c101"
+
+
+def verify_asset(assets):
+    if len(assets) != ASSET_SIZE:
+        raise ValueError(f"image.bin size {len(assets)} != {ASSET_SIZE}")
+    lx = assets[LX16_OFFSET:LX16_OFFSET + LX16_SIZE]
+    if hashlib.sha256(lx).hexdigest() != LX16_SHA256:
+        raise ValueError("image.bin LX16/FPGA tail does not match the pinned upstream asset")
 
 
 def assemble(payload, assets):
     validate(payload)
-    if len(assets) != ASSET_SIZE or hashlib.sha256(assets).hexdigest() != ASSET_SHA256:
-        raise ValueError("image.bin does not match the pinned upstream AIR asset and FPGA image")
+    verify_asset(assets)
     return payload.ljust(ASSET_OFFSET, b"\0") + assets
 
 
@@ -27,7 +37,7 @@ def main():
     parser.add_argument("payload", type=Path)
     parser.add_argument("output", type=Path)
     source = parser.add_mutually_exclusive_group(required=True)
-    source.add_argument("--assets", type=Path, help="pinned upstream image.bin")
+    source.add_argument("--assets", type=Path, help="image.bin (custom UI allowed; LX16/FPGA tail must match pinned upstream)")
     source.add_argument("--fetch", action="store_true", help="download and verify the pinned image")
     args = parser.parse_args()
 

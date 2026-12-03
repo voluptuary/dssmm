@@ -1,5 +1,18 @@
 # ezfair progress log
 
+## 2026-12-03 — image.bin rebuild framework and LX16-safe custom UI packaging
+
+- Added `scripts/image_bin_tool.py` with extract/build/verify for AIR image.bin
+  regions (GBA BGR555 PNG round-trip for image regions, raw for manuals/gap/LX16).
+  The tool always preserves the pinned LX16/FPGA tail and rejects tail corruption.
+- `package_air.py` now accepts custom `image.bin` assets when size and LX16 tail
+  match; the full upstream SHA-256 is no longer required for custom UI builds.
+  `tests/test-air-payload.py` covers custom-UI-allowed, wrong-size and bad-LX16 cases.
+- `make -C ezfair image-extract/image-build/image-verify` added; `build-image/`
+  ignored by existing build* rule. `test-image-bin-host.sh` added to host suite.
+- Local `make verify-ezfair` PASS: host suite (now includes image-bin round-trip/
+  LX16 guard), payload checks, cppcheck, mGBA fixture. No AIR hardware qualification.
+
 ## 2026-12-03 — Browser highlight, compact Recents and package smoke
 
 - SD/NOR browser rows now draw selected text at 0x7FFF and selection bars over

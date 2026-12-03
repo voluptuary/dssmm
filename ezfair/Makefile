@@ -129,10 +129,28 @@ package: $(BUILD)
 	python3 scripts/package_air.py "$(OUTPUT).gba" "build-package/ezairkernel.bin" \
 		$(if $(AIR_ASSETS),--assets "$(AIR_ASSETS)",--fetch)
 
+# Image.bin framework: extract/edit/rebuild UI assets while preserving the
+# pinned LX16/FPGA tail. Set AIR_ASSETS to a custom or upstream image.bin.
+.PHONY: image-extract image-build image-verify
+image-extract:
+	python3 scripts/image_bin_tool.py extract \
+		$(if $(AIR_ASSETS),--image "$(AIR_ASSETS)",) \
+		$(if $(AIR_UPSTREAM),--upstream "$(AIR_UPSTREAM)",) \
+		--out "$(or $(AIR_IMAGE_DIR),build-image/image)"
+
+image-build:
+	python3 scripts/image_bin_tool.py build \
+		--dir "$(or $(AIR_IMAGE_DIR),build-image/image)" \
+		$(if $(AIR_UPSTREAM),--upstream "$(AIR_UPSTREAM)",) \
+		--out "$(or $(AIR_IMAGE_OUT),build-image/image.bin)"
+
+image-verify:
+	python3 scripts/image_bin_tool.py verify "$(or $(AIR_IMAGE_OUT),build-image/image.bin)"
+
 #---------------------------------------------------------------------------------
 clean:
 	@echo clean ...
-	@rm -fr $(BUILD) build-mgba build-package $(TARGET).elf $(TARGET).gba
+	@rm -fr $(BUILD) build-mgba build-package build-image $(TARGET).elf $(TARGET).gba
 
 
 #---------------------------------------------------------------------------------
