@@ -5,6 +5,16 @@
 void dma_memcpy16(volatile void *dst,const void *src,uint16_t words){memcpy((void*)dst,src,words*2);}
 static t_rentry entries[RECENT_MAXFN_CNT],loaded[RECENT_MAXFN_CNT],scratch[RECENT_MAXFN_CNT];
 int main(void){char tmp[]="/tmp/dssmm-recents-XXXXXX";assert(mkdtemp(tmp));strcpy(root,tmp);
+ t_rentry launch_entries[2]={0};
+ unsigned launch_count=insert_recent_fn(launch_entries,0,"/Games/Emerald.gba",FLAG_RECENT_SD);
+ launch_count=insert_recent_fn(launch_entries,launch_count,"/Games/Blue.gba",FLAG_RECENT_SD);
+ const char *selected_path=launch_entries[1].fpath;
+ char stable_path[MAX_FN_LEN];strbcpy(stable_path,selected_path,sizeof(stable_path));
+ launch_count=insert_recent_fn(launch_entries,launch_count,stable_path,FLAG_RECENT_SD);
+ assert(launch_count==2&&!strcmp(stable_path,"/Games/Emerald.gba"));
+ assert(!strcmp(launch_entries[0].fpath,stable_path));
+ assert(strcmp(selected_path,stable_path));
+
  unsigned count=0;
  for(unsigned i=0;i<20;i++){char name[256];snprintf(name,sizeof(name),"/Game Boy Advance/%u/Game (USA) %u.gba",i,i);count=insert_recent_fn(entries,count,name,FLAG_RECENT_SD);}
  assert(count==20);count=insert_recent_fn(entries,count,"/NOR Game.gba",FLAG_RECENT_NOR);assert(count==21);
