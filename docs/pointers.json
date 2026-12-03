@@ -350,6 +350,7 @@
     "superfw-chis.fw",
     "pogo.gba",
     "ezairkernel.gba",
+    "build-verify/",
     "voluptuary/pogo.gba",
     "mgba-util/image.h",
     ".release-assets/",
