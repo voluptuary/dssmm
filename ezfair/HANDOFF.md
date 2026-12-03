@@ -42,16 +42,19 @@ ignored in this project.
 
 ## Next parity checkpoint
 
-Start with a renderer fixture for the AIR ten-row browser and then port the
-DS-style list renderer into it. Stock AIR UI graphics and colours currently
-live at fixed ROM addresses beginning at `0x08100000` (`source/ez_define.h`);
-the standalone payload does not contain that asset segment. Only 9,716 bytes
-remain above linked static EWRAM in the current build. Measure ROM and RAM
-use when introducing the DSSMM assets, and preserve AIR's existing
-storage and launch interfaces while adapting the renderer. Full-length names,
-the save error paths and the adapted host suite are in place; follow with
-mirrored artwork, then settings, Recents, Favourites and plugin compatibility.
-Qualify save, reset, and NOR changes separately against AIR's own interfaces.
+- Browser: selected-row highlight added for SD/NOR lists; DS-style renderer
+  still needs a renderer fixture and custom/ported assets (stock UI assets
+  live at fixed ROM 0x08100000 in the pinned upstream image segment).
+- Features: compact Recents page added (10 entries, 128-byte paths, SD-backed
+  `/SYSTEM/RECENT.TXT`, no large permanent EWRAM table beyond 1,280 bytes).
+  Favourites, mirrored artwork, richer settings, and plugin compatibility
+  remain.
+- Verification: `verify-air.sh` now smoke-tests real package assembly when the
+  pinned local upstream asset is available. Full host suite and mGBA fixture
+  remain green.
+- RAM: ~8,436 bytes free above linked static EWRAM (link-time bound; 4 KiB
+  reserve remains required). ROM payload ~689 KB, below the 1 MiB asset
+  boundary. Qualify save, reset, NOR and hardware behavior only on real AIR.
 
 ## Licensing and provenance
 

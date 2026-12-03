@@ -1,5 +1,22 @@
 # ezfair progress log
 
+## 2026-12-03 — Browser highlight, compact Recents and package smoke
+
+- SD/NOR browser rows now draw selected text at 0x7FFF and selection bars over
+  the full row/icon area; Refresh_filename redraws icons to avoid transparent
+  selection artifacts. `make verify-ezfair` PASS after the change.
+- Added a minimal Recents page (PAGE_NUM RECENT, L/R reachable, 10 entries *
+  128 bytes EWRAM, `/SYSTEM/RECENT.TXT` on SD). Launches from SD menu record
+  the full path; selecting a recent rescans the target directory and positions
+  the cursor. No permanent large path cache; RAM cost 1,280 bytes.
+- `verify-air.sh` smoke-tests real package assembly/verification when the
+  pinned upstream `image.bin` is available locally. Offline synthetic package
+  coverage remains in `tests/test-air-payload.py`.
+- Local `make verify-ezfair` PASS on merge `749b1e1`: host suite 8/8, payload
+  checks, cppcheck, mGBA fixture. Payload 689,048 bytes; static EWRAM free
+  8,436 bytes; IWRAM gap 10,768 bytes (link-time bounds). No AIR hardware
+  qualification.
+
 ## 2026-12-03 — Long-name records, save error paths and the adapted host suite
 
 - Long names now keep a bounded display field and address FatFs through its
