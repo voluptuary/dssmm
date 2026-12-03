@@ -14,6 +14,11 @@
   menu. This is emulator evidence only; it does not prove card boot, plugin
   execution or physical AIR compatibility.
 - Focused host tests cover the update layout and pinned-asset rejection.
+- `make verify-ezfair` and `make check-agent` passed locally at `84d5b7b`.
+  [Hosted AIR checks](https://github.com/voluptuary/dssmm/actions/runs/47153271728)
+  passed for the same commit after the shared pointer allowlist was updated.
+  An earlier `329795c` run failed only on the missing `build-mgba/` pointer and
+  was superseded; no kernel input changed. Evidence remains software-only.
 
 ## 2026-12-03 — Fit AIR's linked static data in EWRAM
 
