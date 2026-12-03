@@ -7,7 +7,8 @@ Read root `AGENTS.md` and `docs/AGENT-QUICKSTART.md`, then this directory's
 compact `HANDOFF.md`; use `PROGRESS.md` for recent entries. Pre-compaction
 journals are archived under `docs/history/journal-pre-compaction-2026-11-26/`.
 
-All five branches (`dssmm`, `ezfomegade`, `ezfomega`, `ezfblue`, `superfw`) track the same combined tree with four isolated project directories. This hardware branch is a
+All six branches (`dssmm`, `ezfomegade`, `ezfomega`, `ezfblue`, `ezfair`,
+`superfw`) track the same combined tree with five isolated project directories. This hardware branch is a
 development lane for ezfomega/, optionally shown through worktree-local sparse
 checkout. Other project directories remain tracked even when hidden. Never
 commit their removal. Kernel source/assets/tests/protocols stay private here.
@@ -29,9 +30,11 @@ snapshot and blanket merge prohibitions are historical, superseded by this
 architecture. Current project HANDOFF/PROGRESS preserve their complete history.
 
 Preserve hardware-specific flash/save/reset protocols, all credits and logs.
-Source/build/host checks do not qualify physical hardware. The current 8.4.2
-normal releases use source `0667532b`: DE is stable/latest; OMEGA and BLUE are
-hardware-untested. New MiGoomba integration needs hardware testing.
+Source/build/host checks do not qualify physical hardware. The historical 8.4.2
+normal releases use source `0667532b`; current 8.4.3 releases use `dcc53bc`.
+DE is stable/latest; OMEGA and BLUE are hardware-untested. AIR remains an
+upstream baseline without a DSSMM port. New MiGoomba integration needs
+hardware testing.
 Do not recreate candidates, replace releases or upload manual source ZIPs for
 repository maintenance. Never claim arbitrary future same-file changes cannot
 conflict; test merges and builds relevant to the actual change.
