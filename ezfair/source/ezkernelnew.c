@@ -629,6 +629,7 @@ void Refresh_filename_NOR(u32 show_offset,u32 file_select,u32 updown)
 	clean_len = 240-17;
 	
 	name_color1 = gl_color_text;
+	u16 color1, color2;
 
 	if(updown ==2) //down
 	{
@@ -636,8 +637,10 @@ void Refresh_filename_NOR(u32 show_offset,u32 file_select,u32 updown)
 		xx2 = file_select;
 		showy1 = y_offset +(file_select-1)*14;
 		showy2 = y_offset +(file_select)*14;
-		ClearWithBG((u16*)gImage_NOR,17, 20 + xx1*14, clean_len, 13, 1);
-		Clear(17,20 + xx2*14,clean_len,13,gl_color_selectBG_nor,1);
+		ClearWithBG((u16*)gImage_NOR,0, 20 + xx1*14, clean_len+16, 13, 1);
+		Clear(0,20 + xx2*14,clean_len+16,13,gl_color_selectBG_nor,1);
+		color1 = name_color1;
+		color2 = 0x7FFF;
 	}
 	else //if(updown ==3)//up
 	{
@@ -645,22 +648,22 @@ void Refresh_filename_NOR(u32 show_offset,u32 file_select,u32 updown)
 		xx2 = file_select+1;
 		showy1 = y_offset +(file_select)*14;
 		showy2 = y_offset +(file_select+1)*14;
-		Clear(17,20 + xx1*14,clean_len,13,gl_color_selectBG_nor,1);
-		ClearWithBG((u16*)gImage_NOR,17, 20 + xx2*14,clean_len, 13, 1);
+		Clear(0,20 + xx1*14,clean_len+16,13,gl_color_selectBG_nor,1);
+		ClearWithBG((u16*)gImage_NOR,0, 20 + xx2*14,clean_len+16, 13, 1);
+		color1 = 0x7FFF;
+		color2 = name_color1;
 	}
 
-	DrawHZText12(pNorFS[show_offset+xx1].filename, char_num, 1+16, showy1, name_color1,1);
-	DrawHZText12(pNorFS[show_offset+xx2].filename, char_num, 1+16, showy2, name_color1,1);
+	DrawPic((u16*)gImage_icon_nor, 0, showy1, 16, 14, 1, gl_color_text, 1);
+	DrawPic((u16*)gImage_icon_nor, 0, showy2, 16, 14, 1, gl_color_text, 1);
+	DrawHZText12(pNorFS[show_offset+xx1].filename, char_num, 1+16, showy1, color1,1);
+	DrawHZText12(pNorFS[show_offset+xx2].filename, char_num, 1+16, showy2, color2,1);
 
 	filesize = Get_file_size_NOR(show_offset,xx1,msg);		
-	//sprintf(msg,"%4luM",filesize );
-	//sprintf(msg,"%4luM",(pNorFS[show_offset+xx1].filesize) >>20 );
-	DrawHZText12(msg,0,208,showy1, name_color1,1);
+	DrawHZText12(msg,0,208,showy1, color1,1);
 	
 	filesize = Get_file_size_NOR(show_offset,xx2,msg);		
-	//sprintf(msg,"%4luM",filesize );
-	//sprintf(msg,"%4luM",(pNorFS[show_offset+xx2].filesize) >>20 );
-	DrawHZText12(msg,0,208,showy2, name_color1,1);
+	DrawHZText12(msg,0,208,showy2, color2,1);
 
 }
 //---------------------------------------------------------------------------------
