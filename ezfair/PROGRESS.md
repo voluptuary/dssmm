@@ -5,9 +5,10 @@
 - Added focused positive/negative tests for the GBA header checker and made the
   verifier build into `build-verify/ezairverify.gba`, preserving normal build
   outputs. It checks header structure, entry-point bounds and checksum only.
-- `make verify-ezfair` passed at source `7fe32b7`: 687,032-byte payload,
-  `ezairverify` title and entry offset `0xc0`. This is structural software
-  evidence only; bootability and hardware compatibility are not established.
+- `make verify-ezfair` passed before integration at base `7fe32b7`, and again
+  in the clean full-lane run at `2eb4cf6`: 687,032-byte payload, `ezairverify`
+  title and entry offset `0xc0`. This is structural software evidence only;
+  bootability and hardware compatibility are not established.
 
 ## 2026-12-03 — Validate the initial AIR payload
 
