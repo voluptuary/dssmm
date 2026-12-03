@@ -1,3 +1,4 @@
+/* EZ-FLASH AIR upstream (Apache-2.0); DSSMM adds Help-to-Recents navigation, 2026-12-03. */
 #include <gba_systemcalls.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -10,6 +11,7 @@
 #include "RTC.h"
 #include "draw.h"
 #include "Ezcard_OP.h"
+#include "helpwindow.h"
 
 
 
@@ -26,7 +28,7 @@ void Show_ver(void)
 	Rev = FPGAver & 0xF000;
 }
 //---------------------------------------------------------------------------------
-void Show_help_window()
+int Show_help_window(void)
 {
 	char msg[20];
 	
@@ -55,6 +57,7 @@ void Show_help_window()
 	DrawHZText12("L+START       :",0,3,20+linex*4, gl_color_selected,1);
 		DrawHZText12(gl_LSTART_help,0,92,20+linex*4, gl_color_text,1);	
 	
+	DrawHZText12("R: Recent games",0,3,135, gl_color_selected,1);
 	sprintf(msg,"Rev.%s","Air");
 	DrawHZText12(msg,0,3,149, gl_color_text,1);	
 				
@@ -64,8 +67,9 @@ void Show_help_window()
 		VBlankIntrWait(); 	
 		scanKeys();
 		u16 keys = keysUp();
-		if (keys & KEY_L) {//return
-			return;
-		}	
+		if (keys & KEY_L)
+			return 0;
+		if (keys & KEY_R)
+			return 1;	
 	}
 }

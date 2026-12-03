@@ -1,5 +1,5 @@
 # Origin: EZ-FLASH AIR Kernel by EZ-FLASH team; Apache-2.0.
-# DSSMM modification: name the GBA payload and add an opt-in AIR package target.
+# DSSMM modification: build the AIR package and generate editable DSSMM assets.
 # Date: 2026-12-03.
 #---------------------------------------------------------------------------------
 .SUFFIXES:
@@ -127,11 +127,16 @@ $(BUILD):
 .PHONY: package
 package: $(BUILD)
 	python3 scripts/package_air.py "$(OUTPUT).gba" "build-package/ezairkernel.bin" \
-		$(if $(AIR_ASSETS),--assets "$(AIR_ASSETS)",--fetch)
+		$(if $(AIR_ASSETS),--assets "$(AIR_ASSETS)",--dssmm $(if $(AIR_UPSTREAM),--upstream "$(AIR_UPSTREAM)"))
 
 # Image.bin framework: extract/edit/rebuild UI assets while preserving the
 # pinned LX16/FPGA tail. Set AIR_ASSETS to a custom or upstream image.bin.
-.PHONY: image-extract image-build image-verify
+.PHONY: image-theme image-extract image-build image-verify
+image-theme:
+	python3 scripts/image_bin_tool.py theme \
+		$(if $(AIR_UPSTREAM),--upstream "$(AIR_UPSTREAM)",) \
+		--out "$(or $(AIR_IMAGE_OUT),build-image/image.bin)"
+
 image-extract:
 	python3 scripts/image_bin_tool.py extract \
 		$(if $(AIR_ASSETS),--image "$(AIR_ASSETS)",) \

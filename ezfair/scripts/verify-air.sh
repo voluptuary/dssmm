@@ -15,27 +15,38 @@ python3 tests/test-air-payload.py
 # AIR's stock UI, ff16 and one-SD hardware model.
 bash scripts/run-host-test-suite.sh
 
-# Package assembly is offline-tested by test-air-payload.py with a synthetic
-# asset. When the pinned upstream image.bin is available locally, also verify
-# the real installable package layout and payload/asset boundaries.
-asset="${AIR_ASSETS:-}"
-for candidate in "$asset" \
-    /tmp/dssmm-ezairkernel-upstream/image.bin \
-    /tmp/opencode/ezair-upstream/image.bin; do
-  if [ -n "$candidate" ] && [ -f "$candidate" ]; then
-    asset="$candidate"
-    break
-  fi
-  asset=""
-done
-if [ -n "$asset" ]; then
-  mkdir -p build-verify
-  python3 scripts/package_air.py build-verify/ezairverify.gba \
-      build-verify/ezairkernel.bin --assets "$asset"
-  python3 -c "from pathlib import Path; p=Path('build-verify/ezairverify.gba').read_bytes(); k=Path('build-verify/ezairkernel.bin').read_bytes(); a=Path('$asset').read_bytes(); assert k[:len(p)]==p; assert all(b==0 for b in k[len(p):0x100000]); assert k[0x100000:]==a; print('AIR package smoke: layout OK')"
-  echo "AIR package smoke: assembled and verified with pinned local asset"
+# Test real package bytes when a local input is present. The host suite
+# covers synthetic inputs; this verifier never downloads assets.
+if [ -n "${AIR_ASSETS:-}" ]; then
+    python3 scripts/package_air.py build-verify/ezairverify.gba \
+        build-verify/ezairkernel.bin --assets "$AIR_ASSETS"
+elif [ -n "${AIR_UPSTREAM:-}" ] || [ -f .upstream/image.bin ]; then
+    python3 scripts/package_air.py build-verify/ezairverify.gba \
+        build-verify/ezairkernel.bin --dssmm --upstream "${AIR_UPSTREAM:-.upstream/image.bin}"
 else
-  echo "AIR package smoke: skipped (no local pinned upstream image.bin)"
+    echo "AIR package smoke: skipped (no local pinned upstream image.bin)"
+fi
+if [ -n "${AIR_ASSETS:-}${AIR_UPSTREAM:-}" ] || [ -f .upstream/image.bin ]; then
+    PYTHONPATH=scripts python3 - <<'PYTHON'
+import os
+from pathlib import Path
+
+from package_air import ASSET_OFFSET, read_upstream, verify_asset
+
+payload = Path("build-verify/ezairverify.gba").read_bytes()
+package = Path("build-verify/ezairkernel.bin").read_bytes()
+assets = package[ASSET_OFFSET:]
+verify_asset(assets)
+assert package[:ASSET_OFFSET] == payload.ljust(ASSET_OFFSET, b"\0")
+if os.environ.get("AIR_ASSETS"):
+    assert assets == Path(os.environ["AIR_ASSETS"]).read_bytes()
+else:
+    from air_theme import apply_theme
+
+    upstream = read_upstream(Path(os.environ.get("AIR_UPSTREAM") or ".upstream/image.bin"))
+    assert assets == apply_theme(upstream)
+print("AIR package smoke: payload, zero padding, UI and pinned LX16 tail verified")
+PYTHON
 fi
 
 python3 tests/test-cppcheck-input.py
