@@ -85,7 +85,7 @@ game, use the D-pad to choose loading or writing to NOR; replacing games require
 confirmation. Hardware-specific features stay with the cards that support them.
 Prime has no hardware RTC or rumble, so themes switch manually.
 
-**Only SuperChis Prime v1.0 has hardware testing; SD and Lite remain physically untested by Merkin.** Full EZ-FLASH menu parity
+**Only SuperChis Prime v1.0 has owner-observed hardware testing (Build 822); Build 928 is software-qualified for all three boards, but SD and Lite remain physically untested.** Full EZ-FLASH menu parity
 and plugin compatibility are still in progress. Read the release’s known issues,
 back up saves/current firmware and
 follow [SuperFW’s installation and recovery guide](https://superfw.davidgf.net/docs/install/flash/).
