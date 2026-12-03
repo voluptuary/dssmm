@@ -1,5 +1,20 @@
 # ezfair progress log
 
+## 2026-12-03 — Package and emulate the AIR update
+
+- Added `scripts/package_air.py` and an opt-in `make package` target. It places
+  the linked payload at offset 0 and the pinned upstream `image.bin` at
+  `0x100000`, matching `Link_kernel_image.exe`; assembly rejects a different
+  asset size or SHA-256. A downloaded run produced a 2,123,424-byte local
+  `build-package/ezairkernel.bin` without committing or publishing it.
+- Added an mGBA fixture that embeds a generated FAT32 SD image in ROM and wraps
+  AIR's FatFs, disk, RTC and save seams. `verify-air.sh` now mounts the image,
+  reads `/SYSTEM/PLUG/nes.bin`, `/ROMS/PROBE.NES` and the synthetic
+  `AIRTEST.GBA` launch target, and checks the SRAM trace plus the GBA launch
+  menu. This is emulator evidence only; it does not prove card boot, plugin
+  execution or physical AIR compatibility.
+- Focused host tests cover the update layout and pinned-asset rejection.
+
 ## 2026-12-03 — Fit AIR's linked static data in EWRAM
 
 - The upstream baseline map ended static EWRAM at `0x02040628`, 1,576 bytes
