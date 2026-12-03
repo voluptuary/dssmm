@@ -34,14 +34,14 @@ always runs the offline host and linked ARM/mGBA fixtures.
 
 ## Next parity checkpoint
 
-- The SD browser now loads 120×80 GBA Title art from the DSSMM mirror tree,
-  then tries the DSSMM and stock AIR game-code paths. mGBA asserts the preview
-  pixels for all three routes, including fallback from a malformed mirror.
-  Continue with 80×80 Box selection, transparent art and artwork for the other
-  launchable formats.
-- Add favourites and richer settings persistence within AIR's RAM budget.
-  Continue with the SD/NOR carousel renderer and then the shared plugin path
-  and ABI fixtures, retaining AIR's own cartridge protocols.
+- AIR reads the shared `Thumbnails` setting at boot and renders Title or
+  centered Box art in the SD list. GB, GBC, NES and GBA use mirrored art.
+  The native fixture checks both styles, transparent and opaque black
+  pixels, mirrored NES art, and both game-code fallback paths.
+- Add favourites and on-device artwork style selection with settings
+  persistence within AIR's RAM budget. Continue with the SD/NOR carousel
+  renderer and the shared plugin path and ABI fixtures. Keep AIR's cartridge
+  protocols local.
 - The Recents fixture tests navigation and reading a seeded history. Add
   write-failure and replacement tests before changing how that history file
   is written. Qualify cartridge installation, saves, reset and NOR behavior
