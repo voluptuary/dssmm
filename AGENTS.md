@@ -243,7 +243,7 @@ Current published state (verify on GitHub before relying on it):
 | DE Rev. A/B | 8.4.3 | `v8.4.3` / `dcc53bc` | Stable, latest |
 | Original OMEGA | 8.4.3 | `v8.4.3-omega` / `dcc53bc` | Normal release, hardware-untested |
 | BLUE | 8.4.3 | `v8.4.3-blue` / `dcc53bc` | Normal release, hardware-untested |
-| SuperFW | 8.4.3 Build 1070 | `v8.4.3-superfw` tag / `dcc53bc`; firmware source `35ef5ef` | Normal release; Emerald 128 KiB save corruption still reported, board/save mode unknown |
+| SuperFW | 8.4.3 Build 1096 | `v8.4.3-superfw` tag / `dcc53bc`; firmware source `5335137` | Normal release; owner reports the Recents save issue fixed, but board/save settings/test sequence were not recorded; only earlier Build 822 has board-identified Chis observations, SD/Lite unqualified |
 
 The 8.4.3 firmware downloads were corrected in place from `9a13ea1`; the tags retain `dcc53bc`. See `PROGRESS.md` for the verification record.
 

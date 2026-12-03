@@ -122,8 +122,8 @@
       "file": "AGENTS.md",
       "phrases": [
         "v8.4.3-superfw",
-        "Build 1070",
-        "35ef5ef",
+        "Build 1096",
+        "5335137",
         "dcc53bc",
         "path-scoped",
         "shared build inputs"
@@ -132,8 +132,8 @@
     {
       "file": "HANDOFF.md",
       "phrases": [
-        "Build 1070",
-        "35ef5ef",
+        "Build 1096",
+        "5335137",
         "Build 928",
         "4093e38",
         "Path-scoped CI"
@@ -146,8 +146,8 @@
         "0667532b",
         "v8.4.2-omega",
         "v8.4.2-blue",
-        "Build 1070",
-        "35ef5ef",
+        "Build 1096",
+        "5335137",
         "Build 928",
         "4093e38",
         "skips unchanged kernels"
@@ -165,8 +165,8 @@
     {
       "file": "docs/current-builds.md",
       "phrases": [
-        "Build 1070",
-        "35ef5ef",
+        "Build 1096",
+        "5335137",
         "Build 928",
         "4093e38"
       ]

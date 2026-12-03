@@ -35,12 +35,13 @@ Published state (re-verify on GitHub; see `docs/current-builds.md`):
 - Original OMEGA `v8.4.3-omega` — normal release, hardware-untested.
 - BLUE `v8.4.3-blue` — normal release, hardware-untested; sealed stock-size
   image, official FPGA update required.
-- SuperFW `v8.4.3-superfw` — Build 1070 normal release, firmware source
-  `35ef5ef`; release tag remains at `dcc53bc`. Emerald 128 KiB save corruption
-  still reproduces per owner report; board and save mode are unknown.
+- SuperFW `v8.4.3-superfw` — Build 1096 normal release, firmware source
+  `5335137`; release tag remains at `dcc53bc`. The owner reports the Recents
+  save issue fixed, but board, save settings and test sequence were not
+  recorded.
 
-Build 822 remains the latest owner-observed Chis image. Corrected Build 928 has not had
-physical owner testing; SD and Lite remain physically untested.
+Build 822 remains the latest board-identified Chis image. Corrected Build 928
+has not had physical owner testing; SD and Lite remain physically untested.
 
 ## 2. Rebuild from zero
 
@@ -484,10 +485,9 @@ Earlier history is condensed in `PROGRESS.md` and fully archived in
    OMEGA/BLUE qualification and the affected Recent-artwork report remain open.
 3. Use `hardware-test/<lane>/<build>/README.md` for physical test instructions;
    preserve the original Build 911 source `0667532b`. The current SuperFW
-   release is `v8.4.3-superfw` / Build 1070 from firmware source `35ef5ef`;
-   the release tag remains at `dcc53bc`. Test local Build 1075
-   (`superfw/docs/build-1075-validation.json`), which routes 128KiB Flash saves
-   through full SRAM-to-SD staging, on the exact board; do not claim the issue
-   fixed until the reproduction passes. SD/Lite remain without physical
-   qualification.
+   release is `v8.4.3-superfw` / Build 1096 from firmware source `5335137`;
+   the release tag remains at `dcc53bc`. The owner reports the Recents save
+   issue fixed on Build 1096, but the board, save settings and test sequence
+   were not recorded; only earlier Build 822 has board-identified Chis
+   observations. SD/Lite remain without physical qualification.
 4. Do not recreate withdrawn Build 640/Test 6 or resume Atari engine work here.

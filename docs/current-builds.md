@@ -35,7 +35,7 @@ in the integration worktree and hosted CI.
 | DE Rev.A/B | 8.4.3, source `dcc53bc` | Full local/hosted verification and downloaded asset match |
 | Original OMEGA | 8.4.3, source `dcc53bc` | Full local/hosted verification and downloaded asset match; hardware untested |
 | BLUE | 8.4.3, source `dcc53bc` | Sealed stock-size image, full local/hosted verification and downloaded asset match; hardware untested |
-| SuperFW SD/Lite/Chis | 8.4.3 Build 1070, firmware source `35ef5ef`; tag remains `dcc53bc` | Local all-board verification and hosted runs `46983923343`/`46986149177` passed; downloaded firmware hashes match; owner reports Emerald 128 KiB save corruption still reproduces (board/mode unknown); only earlier Build 822 has board-identified Chis observations; SD/Lite unqualified; 8.4.2 Build 928 `4093e38` is historical |
+| SuperFW SD/Lite/Chis | 8.4.3 Build 1096, firmware source `5335137`; tag remains `dcc53bc` | Local all-board verification passed at source `5335137`; hosted runs `47025607835`/`47026994134`/`47028481773` passed; downloaded firmware hashes match; owner reports the Recents save issue fixed, but board/save settings/test sequence were not recorded; only earlier Build 822 has board-identified Chis observations; SD/Lite unqualified; 8.4.2 Build 928 `4093e38` is historical |
 
 To reproduce a checkpoint's exact build stamp, make a detached worktree at the
 full source commit recorded in its JSON report and run the matching project
