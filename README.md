@@ -70,7 +70,7 @@ for your model, and follow its release instructions.
 
 ## SuperCard and SuperChis
 
-**[Download SuperFW 8.4.3 (Build 989)](https://github.com/voluptuary/dssmm/releases/tag/v8.4.3-superfw)**
+**[Download SuperFW 8.4.3 (Build 1070)](https://github.com/voluptuary/dssmm/releases/tag/v8.4.3-superfw)**
 for **SuperChis/SuperChis Prime**, **SuperCard SD** or **SuperCard Lite**. Choose
 the file for your exact card. The optional folder-art pack is included.
 
