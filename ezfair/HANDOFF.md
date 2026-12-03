@@ -12,6 +12,9 @@
 - AIR hardware is unavailable to the owner; no physical qualification exists.
 - The source build emits `ezairkernel.gba`, not the complete AIR upgrade image.
   Upstream `image.bin` and `Link_kernel_image.exe` are intentionally omitted.
+- `verify-air.sh` validates standard GBA header structure and builds an
+  isolated `build-verify/ezairverify.gba` target. It preserves the normal build
+  output and does not establish bootability or hardware compatibility.
 
 ## Build and verify
 
