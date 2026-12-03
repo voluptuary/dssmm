@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check structural integrity of the AIR GBA payload without cartridge claims."""
+"""Verify structural integrity of the AIR GBA payload without cartridge claims."""
 import argparse
 from pathlib import Path
 
