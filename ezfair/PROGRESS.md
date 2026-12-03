@@ -11,6 +11,8 @@
   EWRAM above static data, and a 686,824-byte payload ending below the fixed ROM
   asset segment at offset `0x100000`. It rejects both static EWRAM overflow and
   payloads that overlap the asset segment. This does not measure runtime heap use.
+- [Hosted AIR checks](https://github.com/voluptuary/dssmm/actions/runs/47145905151)
+  passed for `5563b1d`.
 
 ## 2026-12-03 — Begin DSSMM browser parity
 
