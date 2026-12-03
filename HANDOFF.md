@@ -257,6 +257,20 @@ portable and not required; do not rely on their absolute paths.
 Newest first. Detailed entries are in `PROGRESS.md`; this is the short takeover
 log.
 
+### 2026-12-03 — Establish experimental EZ-FLASH AIR lane
+
+- Added the root `ezfair/` project, pinned to upstream
+  `ceab997cce40f87d99e03dd807818520c577b00a` (Apache-2.0). The current build
+  produces only `ezairkernel.gba`; this is not a complete AIR update image or
+  a DSSMM menu port. AIR has no physical qualification.
+- The dedicated `ezfair` branch was created and synchronized with `dssmm`.
+  All six remote branches were pushed to the same integration commit; hosted
+  CI for that commit is still running.
+- `make verify-all` passed locally for all five projects, and the shared
+  isolation, merge, agent-flow and documentation checks passed. The AIR
+  verifier built the payload in 8 seconds. See `PROGRESS.md` for exact
+  evidence and the existing snapshot-baseline exception.
+
 ### 2026-12-02 — Offline parallel SuperFW verification
 
 - Refreshed all four `projects.json` input baselines to the fully hosted-

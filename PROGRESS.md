@@ -1,5 +1,25 @@
 # DSSMM progress log
 
+## 2026-12-03 — Establish experimental EZ-FLASH AIR lane
+
+- Added `ezfair/` from EZ-FLASH AIR upstream commit
+  `ceab997cce40f87d99e03dd807818520c577b00a`, preserving the Apache-2.0
+  license and documenting component attribution. The starting point builds
+  only `ezairkernel.gba`; it is not yet a DSSMM menu port or a complete
+  cartridge update image. No hardware qualification is claimed.
+- Local `make verify-all` passed for DE, OMEGA, BLUE, AIR and SuperFW at source
+  commit `263910e` with only a pending `ezfair/CREDITS.md` documentation edit.
+  The AIR verifier passed in 8 seconds. `make check-agent`,
+  `make check-isolation`, project isolation/merge tests and
+  `make check-doc-pointers` also passed. No AIR kernel inputs changed.
+- `scripts/check-snapshots.py` still reports the pre-existing SuperFW
+  `Makefile` baseline mismatch; the AIR baseline check matched 42 inputs at
+  `4c58a35`. The unrelated SuperFW baseline was not changed.
+- Integrated into `dssmm` at `edfd903`, added the lane verification record at
+  `5a02959`, then synchronized `dssmm` to `ezfomegade`, `ezfomega`, `ezfblue`,
+  `superfw` and `ezfair` at `bc45081`. Hosted checks for this shared commit
+  are running.
+
 ## 2026-12-02 — Refresh kernel-input baselines at verified checkpoint
 
 - Updated all four `projects.json` baselines to `9fe9c41`, the source commit
