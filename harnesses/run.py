@@ -31,7 +31,7 @@ VERSION_COMMANDS = (
     ("make", ["--version"]),
     ("gcc", ["--version"]),
     ("g++", ["--version"]),
-    ("mkfs.vfat", ["-V"]),
+    ("mkfs.vfat", ["--help"]),
     ("mmd", ["-V"]),
     ("mcopy", ["-V"]),
     ("arm-none-eabi-gcc", ["--version"]),
@@ -89,10 +89,17 @@ def command_version(name, arguments, timeout_seconds=10):
             "error": f"{type(error).__name__}: {error}",
         }
     output = (result.stdout or result.stderr).strip().splitlines()
+    if name == "mkfs.vfat":
+        version = next(
+            (line for line in reversed(output) if line.startswith("mkfs.fat ")),
+            output[0] if output else "",
+        )
+    else:
+        version = output[0] if output else ""
     return {
         "executable": executable,
         "exit_code": result.returncode,
-        "version": output[0] if output else "",
+        "version": version,
         "status": "ok" if result.returncode == 0 else "error",
     }
 

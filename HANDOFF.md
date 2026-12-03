@@ -257,6 +257,14 @@ portable and not required; do not rely on their absolute paths.
 Newest first. Detailed entries are in `PROGRESS.md`; this is the short takeover
 log.
 
+### 2026-12-03 — Adversarial offline harness audit
+
+- `make verify-harnesses` passed clean at `2eb4cf6`; details are in
+  `PROGRESS.md` and `build/harnesses/20261203T145450Z-60760/run.json`.
+- Hardened runner/shared FAT32 tests, added runner/context and AIR header
+  checks, removed a duplicate DE test, refreshed the SuperFW baseline and
+  clarified offline test guidance. Evidence is software-only.
+
 ### 2026-12-03 — Establish experimental EZ-FLASH AIR lane
 
 - Added the root `ezfair/` project, pinned to upstream

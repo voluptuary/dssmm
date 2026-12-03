@@ -1,5 +1,18 @@
 # DSSMM progress log
 
+## 2026-12-03 — Adversarial offline harness audit
+
+- Hardened runner evidence/timeouts/process cleanup and the shared FAT32/
+  PogoShell fixture (bounds, safe mapping, ASan/UBSan). Added runner/context
+  tests, AIR header validation, and offline guidance; removed the duplicate DE
+  IWRAM test and corrected current lane counts.
+- Refreshed SuperFW baseline to `7fe32b7`; snapshots pass for all five lanes
+  (341/336/352/42/234 inputs).
+- Clean `make verify-harnesses` pass at `2eb4cf6`: shared 42s, five verifiers
+  1,624s, ARM benchmark 0.668s. Evidence:
+  `build/harnesses/20261203T145450Z-60760/run.json`. Later `mkfs.vfat` probe
+  fix passed `make check-agent`; `make check-context` passed. Software-only.
+
 ## 2026-12-03 — Complete hosted AIR integration checks
 
 - Hosted full-kernel workflows passed at `bc45081` on all six branches:

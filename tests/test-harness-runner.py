@@ -6,6 +6,7 @@ import io
 import json
 from pathlib import Path
 import sys
+from subprocess import CompletedProcess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -63,6 +64,20 @@ class HarnessRunner(unittest.TestCase):
             )
         self.assertEqual("timeout", result["status"])
         self.assertEqual(0.02, result["timeout_seconds"])
+
+    def test_mkfs_help_probe_extracts_its_version(self):
+        response = CompletedProcess(
+            ["mkfs.vfat", "--help"],
+            0,
+            stdout="Usage: mkfs.vfat ...\nmkfs.fat 4.2 (2021-01-31)\n",
+            stderr="",
+        )
+        with patch("shutil.which", return_value="/usr/sbin/mkfs.vfat"), patch(
+            "subprocess.run", return_value=response
+        ):
+            result = runner.command_version("mkfs.vfat", ["--help"])
+        self.assertEqual("ok", result["status"])
+        self.assertEqual("mkfs.fat 4.2 (2021-01-31)", result["version"])
 
     def test_failure_is_recorded_with_bounded_log_reference(self):
         result, manifest, _, _ = self.run_main([
