@@ -42,15 +42,20 @@ behavior are not established by those checks. The public SuperChis README
 describes a CPLD, DDR SDRAM, Flash, SRAM and SD interface, without quantitative
 capacities. Its published HDL exposes `SRAM_A16` and bank-control logic, but it
 does not document enough revision-specific detail to independently certify the
-firmware's `0x70`/`0x78` SRAM-bank mode on the owner's card. Treat that mapping
-as a software expectation pending exact board documentation or physical
-read/write verification.
+firmware's `0x70`/`0x78` SRAM-bank mode on the owner's card. In particular, the
+HDL describes `SRAM_A16` using `config_write_enable` or `config_sram_bank`, with
+the latter set through a `0x09000000` access; the firmware's Chis helper instead
+writes `0x70`/`0x78` mode values. The public README does not establish that this
+HDL/revision is the owner's Prime design. Treat this as an unresolved source
+mismatch, not proof either that the firmware mapping is wrong or that it is
+correct. Physical bank-switch/read-back verification on the exact board is
+required.
 
 The owner-reported Emerald corruption remains unresolved: Build 1075 reportedly
-reproduces it, with board and selected save policy unknown. Passing the banked
-fixtures demonstrates the intended software transfer path only; it does not
-prove that a 128 KiB save survives power cycling or SRAM reuse on any physical
-board.
+reproduces it on the candidate's forced SRAM-conversion path; the board is
+unknown. Passing the banked fixtures demonstrates the intended software
+transfer path only; it does not prove that a 128 KiB save survives power cycling
+or SRAM reuse on any physical board.
 
 ## References
 
