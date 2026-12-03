@@ -1,6 +1,8 @@
+/* EZ-FLASH AIR upstream (Apache-2.0); DSSMM matches the DE folder
+   limit and adds long-name records, 2026-12-03. */
 #define MAX_pReadCache_size 0x20000
 #define MAX_files     0x200
-#define MAX_folder    0x100
+#define MAX_folder    0x60
 #define MAX_NOR				0x40
 
 #define MAX_path_len 0x100
