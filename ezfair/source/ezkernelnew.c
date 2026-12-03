@@ -43,10 +43,8 @@ u8 pReadCache [MAX_pReadCache_size]EWRAM_BSS;
 
 u8 NOR_FAT_buffer[NOR_FAT_SIZE]EWRAM_BSS;
 
-char p_recently_play[10][512]EWRAM_BSS;
 TCHAR currentpath[MAX_path_len];//
 TCHAR currentpath_temp[MAX_path_len];
-TCHAR current_filename[200];
 
 u16 p_folder_select_show_offset[100]EWRAM_BSS;
 u8 p_folder_select_file_select[100]EWRAM_BSS;
@@ -783,63 +781,6 @@ void Show_MENU(u32 menu_select,PAGE_NUM page,u32 havecht,u32 Save_num,u32 is_men
 	}
 }
 //------------------------------------------------------------------
-void Show_game_name(u32 total,u32 Select)
-{
-	u32 need_show;	
-	u32 line;
-	
-	char msg[256];
-	
-	u32 X_offset=1;
-	u32 Y_offset=20;
-	u32 line_x = 14;
-	//u32 str_len;
-	u16 name_color;
-	
-	if(total<10)
-		need_show = total;
-	else
-		need_show = 10;
-	for(line=0;line<need_show;line++)
-	{
-		if(line== Select)
-			name_color = gl_color_selected;
-		else
-			name_color = gl_color_text;
-			
-		sprintf(msg,"%s",p_recently_play[line]);				
-		DrawHZText12(msg,39,X_offset,Y_offset+line*line_x, name_color,1);					
-			
-	}		
-}
-//---------------------------------------------------------------------------------
-u32  get_count(void)
-{
-	u32 res;
-	u32 count=0;
-	char buf[512];	
-	res = f_open(&gfile,"/SAVER/Recently play.txt", FA_READ);	
-	if(res == FR_OK)//have a play file
-	{
-		f_lseek(&gfile, 0x0);
-		memset(buf,0x00,512);
-		while(f_gets(buf, 512, &gfile) != NULL)
-		{		
-			//DrawHZText12(buf, 32, 1+16, showy, name_color,1);
-			Trim(buf);
-			if(buf[0] != '/') break;
-			memset(p_recently_play[count],0x00,512);
-			dmaCopy(buf,&(p_recently_play[count]), 512);		
-			memset(buf,0x00,512);
-			count++;
-			if(count==10)break;
-		}
-	}
-	f_close(&gfile);
-	return count;
-}
-//---------------------------------------------------------------------------------
-//---------------------------------------------------------------------------------
 void Draw_use(u32 X,u32 Y,u32 mode)
 {
 	
@@ -1829,8 +1770,6 @@ refind_file:
 	u32 is_GBA_old=0;
 	u32 is_GBA;
 	
-	u32 play_re;
-	play_re = 0xBB;
 //NOR_list:
 //SD_list:
 re_showfile:
@@ -2124,7 +2063,7 @@ re_showfile:
 			      goto refind_file;
 			    }
 		      else if(show_offset + file_select < game_folder_total){   //SD_list file
-		      	res = SD_list_MENU(show_offset,file_select,play_re);
+		      	res = SD_list_MENU(show_offset,file_select);
 						if(res){
 							if(res==2){
 								page_num = NOR_list;
@@ -2460,7 +2399,7 @@ void Show_NOR_FULL(void)
 	wait_btn();
 }
 //---------------------------------------------------------------
-u8 SD_list_MENU(u32 show_offset,	u32 file_select,u32 play_re )
+u8 SD_list_MENU(u32 show_offset, u32 file_select)
 {
 	u32 res;
 	u8 Save_num=0;//save tpye: auto
@@ -2477,25 +2416,8 @@ u8 SD_list_MENU(u32 show_offset,	u32 file_select,u32 play_re )
 	u8 error_num;
 	//u32 page_mode;
 	//TCHAR savfilename[100];	
-	TCHAR *pfilename;
 	BYTE SAVEMODE;
-	
-	//press A, show boot MENU;	
-	if(play_re==0xBB){
-		pfilename = pFilename_buffer[show_offset+file_select-folder_total].filename;
-	}
-	else{		
-		char *p=strrchr(p_recently_play[play_re], '/');
-		strncpy(currentpath_temp, currentpath, 256);//old
-		memset(currentpath,00,256);
-		strncpy(currentpath, p_recently_play[play_re], p-p_recently_play[play_re]);
-		if(currentpath[0]==0){
-			currentpath[0] = '/';
-		}			
-		memset(current_filename,00,200);
-		strncpy(current_filename, p+1, 100);//remove directory path	
-		pfilename = current_filename;						
-	}		
+	TCHAR *pfilename = pFilename_buffer[show_offset + file_select - folder_total].filename;
 
 	is_EMU=Check_file_type(pfilename);
 	if(is_EMU == 0xff) //can not boot
@@ -2556,9 +2478,6 @@ re_show_menu:
 		else if(keysup & KEY_B)
 		{
 			gl_cheat_count = 0;
-			if(play_re!=0xBB){
-				strncpy(currentpath, currentpath_temp, 256);//
-			}
 			f_chdir(currentpath);//return to old folder
 			return 0;
 		}
