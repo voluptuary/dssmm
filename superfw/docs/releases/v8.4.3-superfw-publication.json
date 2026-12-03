@@ -1,14 +1,14 @@
 {
-  "recorded_utc": "2026-12-02T22:48:33Z",
+  "recorded_utc": "2026-12-03T03:39:13Z",
   "release_url": "https://github.com/voluptuary/dssmm/releases/tag/v8.4.3-superfw",
   "release_id": 463876704,
-  "release_name": "DS Style Merkin's Mix 8.4.3 — SuperFW Build 1070",
+  "release_name": "DS Style Merkin's Mix 8.4.3 — SuperFW Build 1096",
   "tag": "v8.4.3-superfw",
   "tag_commit": "dcc53bc25fdbff3501ef78b7f6daf35c93f43f3f",
-  "source_commit": "35ef5ef16bca9f34f140a493502a647d4d3bda2f",
+  "source_commit": "53351371bf9f1cd843cf00788d23e3ad9dc0a2eb",
   "release_type": "normal",
   "release_body_matches_canonical_notes": true,
-  "release_body_sha256": "cd98332f42251ca6f2157a164edb61125b5bf35f93cd54d6adfcde6fd237652e",
+  "release_body_sha256": "40a034a18204ae81ebef97dc31a1a33d861f26e85e5040ac318c7ff1d8798d30",
   "previous_release_body_sha256": "11b401d6cfe068cdfafaeec454e7c0a16392e2450a2c9e862cc84b658731be69",
   "earlier_release_body_sha256_before_build_1058": "727ae6babcdc7a1314f8569754a71b0070c9659d20842d5d74b4c5ade566baeb",
   "previous_in_place_replacement": {
@@ -90,27 +90,29 @@
   "local_verify": {
     "exit_code": 0,
     "project_result": "PASS",
-    "source": "35ef5ef",
-    "duration_seconds": 1173,
-    "log": "hardware-test/superfw/build1070/verify-superfw.log",
+    "source": "5335137",
+    "source_commit": "53351371bf9f1cd843cf00788d23e3ad9dc0a2eb",
+    "source_tree_sha256": "a076673c6c5e4943639438e1ba74d8c82afb4471d132dc45ba19461ca9ec5668",
+    "duration_seconds": 1552,
+    "log": "hardware-test/superfw/build1096/verify-superfw.log",
     "candidate_identity_and_integrity": "PASS"
   },
   "hosted_isolated_kernels": {
-    "run_id": 46983923343,
+    "run_id": 47025607835,
     "conclusion": "success",
     "event": "push",
-    "source": "35ef5ef16bca9f34f140a493502a647d4d3bda2f",
-    "url": "https://github.com/voluptuary/dssmm/actions/runs/46983923343",
+    "source": "30e48780acf5dac6fce551d4b52a8bab3e379d8d",
+    "url": "https://github.com/voluptuary/dssmm/actions/runs/47025607835",
     "targets": [
       "superfw"
     ]
   },
   "integration_hosted_run": {
-    "run_id": 46986149177,
+    "run_id": 47026994134,
     "conclusion": "success",
     "event": "push",
-    "source": "702829afcc14d023cbf2e24de0523d02bd91b3c3",
-    "url": "https://github.com/voluptuary/dssmm/actions/runs/46986149177",
+    "source": "09b269be191bb76dc584425c91a982eeaed27a35",
+    "url": "https://github.com/voluptuary/dssmm/actions/runs/47026994134",
     "targets": [
       "superfw"
     ]
@@ -118,25 +120,25 @@
   "downloaded_assets": [
     {
       "name": "superfw-sd.fw",
-      "asset_id": 824457892,
-      "size": 518144,
-      "sha256": "cf2cbf9cc9ca72d3736c31d4a8cc08a8af7aae2de4bb53d300366b9411e3d1bb",
+      "asset_id": 825357173,
+      "size": 518656,
+      "sha256": "924860c07c4d61a370689667be7390c1c85351eab4a6fe1402c4d93730d6cecb",
       "download_matches_local": true,
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.4.3-superfw/superfw-sd.fw"
     },
     {
       "name": "superfw-lite.fw",
-      "asset_id": 824457893,
-      "size": 506368,
-      "sha256": "08def5da29960f674dcf411697777fca9d0c86d98d8fbfa17bf2927ca095bef7",
+      "asset_id": 825357170,
+      "size": 506880,
+      "sha256": "020b533a11fecc1fef8c085c427c663c4a5503a4ee05a2575cbef068f6a0fcf0",
       "download_matches_local": true,
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.4.3-superfw/superfw-lite.fw"
     },
     {
       "name": "superfw-chis.fw",
-      "asset_id": 824457896,
+      "asset_id": 825357174,
       "size": 1880576,
-      "sha256": "b2ff23e7aebd98526d9c5ac79a5a7d5b5db4f68933e4d8f03a0811076970b127",
+      "sha256": "324e4d96f2a0e46380bd100be07d4135049cabcb5f8c106be8870aa89051f319",
       "download_matches_local": true,
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.4.3-superfw/superfw-chis.fw"
     }
@@ -163,7 +165,81 @@
     "message": "Kernel input differs from recorded baseline: superfw/Makefile",
     "scope": "Intentional SD/Lite UPKR compression-default change to reclaim firmware space; baseline refresh is deferred to a validated release checkpoint."
   },
-  "physical_qualification": "Owner reports the Emerald 128 KiB flash-save corruption still reproduces on Build 1070. The board and selected save mode are unknown; only earlier Build 822 has board-identified Chis observations, and SD/Lite remain physically unqualified.",
-  "latest_endpoint": "v8.4.3 DE remains latest; confirmed through /repos/voluptuary/dssmm/releases/latest after the in-place SuperFW update.",
-  "superfw_build": 1070
+  "physical_qualification": "Owner reports Build 1096 fixes the Recents save issue, but the board, save settings and test sequence were not recorded. Only earlier Build 822 has board-identified Chis observations; SD/Lite remain physically unqualified.",
+  "latest_endpoint": "v8.4.3 DE remains latest; confirmed through /repos/voluptuary/dssmm/releases/latest after the Build 1096 in-place update.",
+  "superfw_build": 1096,
+  "final_synchronized_branch_run": {
+    "run_id": 47028481773,
+    "conclusion": "success",
+    "event": "push",
+    "source": "09b269be191bb76dc584425c91a982eeaed27a35",
+    "url": "https://github.com/voluptuary/dssmm/actions/runs/47028481773",
+    "targets": [
+      "superfw"
+    ]
+  },
+  "latest_in_place_replacement": {
+    "owner_authorized": true,
+    "previous_release_name": "DS Style Merkin's Mix 8.4.3 — SuperFW Build 1070",
+    "previous_asset_source_commit": "35ef5ef16bca9f34f140a493502a647d4d3bda2f",
+    "previous_superfw_build": 1070,
+    "previous_release_body_sha256": "4af13aa87f8ca72a2e4112c417df5a8a04c3856e46a0adb2cc73b83947498d9d",
+    "tag_moved": false,
+    "previous_assets_downloaded_before_replacement": true,
+    "previous_asset_backup_directory": "hardware-test/superfw/build1070-published-original/",
+    "previous_assets": [
+      {
+        "name": "superfw-sd.fw",
+        "asset_id": 824457892,
+        "size": 518144,
+        "sha256": "cf2cbf9cc9ca72d3736c31d4a8cc08a8af7aae2de4bb53d300366b9411e3d1bb",
+        "download_matches_local": true,
+        "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.4.3-superfw/superfw-sd.fw"
+      },
+      {
+        "name": "superfw-lite.fw",
+        "asset_id": 824457893,
+        "size": 506368,
+        "sha256": "08def5da29960f674dcf411697777fca9d0c86d98d8fbfa17bf2927ca095bef7",
+        "download_matches_local": true,
+        "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.4.3-superfw/superfw-lite.fw"
+      },
+      {
+        "name": "superfw-chis.fw",
+        "asset_id": 824457896,
+        "size": 1880576,
+        "sha256": "b2ff23e7aebd98526d9c5ac79a5a7d5b5db4f68933e4d8f03a0811076970b127",
+        "download_matches_local": true,
+        "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.4.3-superfw/superfw-chis.fw"
+      }
+    ],
+    "new_assets": [
+      {
+        "name": "superfw-sd.fw",
+        "asset_id": 825357173,
+        "size": 518656,
+        "sha256": "924860c07c4d61a370689667be7390c1c85351eab4a6fe1402c4d93730d6cecb",
+        "download_matches_local": true,
+        "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.4.3-superfw/superfw-sd.fw"
+      },
+      {
+        "name": "superfw-lite.fw",
+        "asset_id": 825357170,
+        "size": 506880,
+        "sha256": "020b533a11fecc1fef8c085c427c663c4a5503a4ee05a2575cbef068f6a0fcf0",
+        "download_matches_local": true,
+        "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.4.3-superfw/superfw-lite.fw"
+      },
+      {
+        "name": "superfw-chis.fw",
+        "asset_id": 825357174,
+        "size": 1880576,
+        "sha256": "324e4d96f2a0e46380bd100be07d4135049cabcb5f8c106be8870aa89051f319",
+        "download_matches_local": true,
+        "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.4.3-superfw/superfw-chis.fw"
+      }
+    ],
+    "folder_art_and_license_assets_preserved": true,
+    "release_body_changed_only_as_requested": true
+  }
 }
