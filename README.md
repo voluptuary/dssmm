@@ -157,7 +157,7 @@ DSSMM builds on the work of the following contributors:
   with case-sensitive build systems.
 - **ChaN** — FatFs, the filesystem library used by the kernels.
 - **michyprima** — MiGoomba, the GB/GBC emulator in DSSMM 8.4.0 and a foundation
-  on which Satoru is heavily based. MiGoomba builds on **Jaga / EvilJagaGenius**'s
+  on which Satoru is based. MiGoomba builds on **Jaga / EvilJagaGenius**'s
   Jagoomba Color, **Dwedit**'s Goomba Color and **FluBBa**'s Goomba. Its upstream
   acknowledgments also credit **Minucce**, **Nuvie**, **Radimerry**,
   **Therealteamplayer** and **Endrift / mGBA**.
