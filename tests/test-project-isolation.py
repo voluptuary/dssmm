@@ -37,6 +37,19 @@ def fixture(root):
             source = project / ('targets/blue/source' if target == 'ezfblue' else 'source')
             source.mkdir(parents=True)
             (source / ('ezbluekernel.c' if target == 'ezfblue' else 'ezkernelnew.c')).write_text('')
+            if target == 'ezfair':
+                metadata = {
+                    'id': target,
+                    'upstream': 'https://github.com/ezflash-team/ezairkernel',
+                    'upstream_commit': 'ceab997cce40f87d99e03dd807818520c577b00a',
+                    'upstream_license': 'Apache-2.0',
+                }
+                (project / 'project.json').write_text(json.dumps(metadata))
+                (project / 'LICENSE').write_text('Apache fixture\n')
+                (project / 'COPYING-GPL-2.0').write_text('GPL fixture\n')
+                (project / 'CREDITS.md').write_text('AIR credits fixture\n')
+                (project / 'scripts').mkdir()
+                (project / 'scripts/verify-air.sh').write_text('')
         for name in ('AGENTS.md', 'HANDOFF.md', 'PROGRESS.md', 'Makefile'):
             (project / name).write_text('')
 
@@ -72,6 +85,8 @@ class Isolation(unittest.TestCase):
             ['AGENTS.md', 'docs/pointers.json', 'superfw/docs/UI-PARITY.md']))
         self.assertEqual(['superfw'], policy['select_ci_targets'](
             ['superfw/HANDOFF.md', 'superfw/src/menu.c']))
+        self.assertEqual(['ezfair'], policy['select_ci_targets'](
+            ['ezfair/source/ezkernelnew.c']))
         self.assertEqual(['ezfblue', 'superfw'], policy['select_ci_targets'](
             ['superfw/src/menu.c', 'ezfblue/source/ezbluekernel.c']))
         self.assertEqual(['superfw'], policy['select_ci_targets'](
@@ -93,6 +108,8 @@ class Isolation(unittest.TestCase):
         self.assertEqual(all_targets, policy['select_ci_targets'](None))
         self.assertEqual(['ezfomega'], policy['ci_targets_for_event'](
             'push', 'ezfomega', '', '', ['ezfomega/source/file.c']))
+        self.assertEqual(['ezfair'], policy['ci_targets_for_event'](
+            'push', 'ezfair', '', '', ['ezfair/source/ezkernelnew.c']))
         self.assertEqual(['ezfomega'], policy['ci_targets_for_event'](
             'push', 'ezfomega', '', '', ['ezfomega/source/file.c', 'docs/pointers.json']))
         self.assertEqual([], policy['ci_targets_for_event'](
@@ -104,6 +121,8 @@ class Isolation(unittest.TestCase):
             'pull_request', 'ezfblue', 'ezfblue', 'feature/fix', ['ezfblue/source/file.c']))
         self.assertEqual(['superfw'], policy['ci_targets_for_event'](
             'pull_request', 'dssmm', 'dssmm', 'superfw', ['superfw/src/menu.c']))
+        self.assertEqual(['ezfair'], policy['ci_targets_for_event'](
+            'pull_request', 'dssmm', 'dssmm', 'ezfair', ['ezfair/source/ezkernelnew.c']))
         self.assertEqual([], policy['ci_targets_for_event'](
             'push', 'superfw', 'superfw', '', ['superfw/HANDOFF.md']))
         self.assertEqual(all_targets, policy['ci_targets_for_event'](
@@ -153,6 +172,27 @@ class Isolation(unittest.TestCase):
             (project / 'project.json').write_text(json.dumps({'id': 'superfw', 'upstream': 'https://example.invalid', 'upstream_commit': 'fixture'}))
             with self.assertRaises(ValueError):
                 self.validate(root, expected='superfw', branch='superfw')
+
+    def test_air_provenance_and_firmware_package_exclusions(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            fixture(root)
+            project = root / 'ezfair'
+            metadata = {
+                'id': 'ezfair',
+                'upstream': 'https://github.com/ezflash-team/ezairkernel',
+                'upstream_commit': 'ceab997cce40f87d99e03dd807818520c577b00a',
+                'upstream_license': 'Apache-2.0',
+            }
+            (project / 'project.json').write_text(json.dumps(metadata))
+            for name in ('LICENSE', 'COPYING-GPL-2.0', 'CREDITS.md', 'scripts/verify-air.sh'):
+                path = project / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text('')
+            self.validate(root, expected='ezfair', branch='ezfair')
+            (project / 'image.bin').write_bytes(b'firmware')
+            with self.assertRaises(ValueError):
+                self.validate(root, expected='ezfair', branch='ezfair')
 
     def test_deleted_directory_is_not_sparse_checkout(self):
         with tempfile.TemporaryDirectory() as folder:

@@ -87,6 +87,16 @@
       "heading": "ezfblue cold-start handoff"
     },
     {
+      "id": "air-charter",
+      "path": "ezfair/AGENTS.md",
+      "heading": "ezfair \u2014 experimental EZ-FLASH AIR lane"
+    },
+    {
+      "id": "air-handoff",
+      "path": "ezfair/HANDOFF.md",
+      "heading": "ezfair cold-start handoff"
+    },
+    {
       "id": "superfw-charter",
       "path": "superfw/AGENTS.md",
       "heading": "SuperFW project instructions"
@@ -114,6 +124,8 @@
     "ezfomega/HANDOFF.md",
     "ezfblue/AGENTS.md",
     "ezfblue/HANDOFF.md",
+    "ezfair/AGENTS.md",
+    "ezfair/HANDOFF.md",
     "superfw/AGENTS.md",
     "superfw/HANDOFF.md"
   ],
@@ -224,6 +236,21 @@
       ]
     },
     {
+      "file": "ezfair/AGENTS.md",
+      "phrases": [
+        "ceab997cce40f87d99e03dd807818520c577b00a",
+        "not yet a DSSMM menu port",
+        "owner cannot test this lane on hardware"
+      ]
+    },
+    {
+      "file": "ezfair/HANDOFF.md",
+      "phrases": [
+        "not yet a DSSMM menu port",
+        "not the complete AIR upgrade image"
+      ]
+    },
+    {
       "file": "superfw/AGENTS.md",
       "phrases": [
         "Build 928",
@@ -322,6 +349,7 @@
     "superfw-lite.fw",
     "superfw-chis.fw",
     "pogo.gba",
+    "ezairkernel.gba",
     "voluptuary/pogo.gba",
     "mgba-util/image.h",
     ".release-assets/",

@@ -1,14 +1,14 @@
 .DEFAULT_GOAL := help
-.PHONY: help ezfomegade ezfomega ezfblue superfw build-all verify-all verify-harnesses check-isolation check-doc-pointers check-agent check-context
+.PHONY: help ezfomegade ezfomega ezfblue ezfair superfw build-all verify-all verify-harnesses check-isolation check-doc-pointers check-agent check-context
 AVAILABLE := $(shell python3 -c 'import json; from pathlib import Path; print(" ".join(p for p in json.load(open("projects.json"))["projects"] if (Path(p)/"project.json").is_file()))')
 help:
-	@echo "Choose hardware: make ezfomegade | ezfomega | ezfblue | superfw [BOARD=sd|lite|chis]"
-	@echo "Verify: make verify-ezfomegade | verify-ezfomega | verify-ezfblue | verify-superfw"
+	@echo "Choose hardware: make ezfomegade | ezfomega | ezfblue | ezfair | superfw [BOARD=sd|lite|chis]"
+	@echo "Verify: make verify-ezfomegade | verify-ezfomega | verify-ezfblue | verify-ezfair | verify-superfw"
 	@echo "Explicit aggregate: make build-all | verify-all (use -j4 to run lanes in parallel)"
 	@echo "Offline repository-wide harness: make verify-harnesses"
 	@echo "Agent docs cost: make check-context"
 	@echo "Pointer/layout checks: make check-doc-pointers | make check-agent"
-ezfomegade ezfomega ezfblue:
+ezfomegade ezfomega ezfblue ezfair:
 	+python3 scripts/project.py build $@
 superfw:
 	+python3 scripts/project.py build superfw --board $(if $(BOARD),$(BOARD),sd)

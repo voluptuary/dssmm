@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-TARGETS = {'ezfomegade', 'ezfomega', 'ezfblue', 'superfw'}
+TARGETS = {'ezfomegade', 'ezfomega', 'ezfblue', 'ezfair', 'superfw'}
 UNIVERSAL = {'.devcontainer', '.editorconfig', '.git-blame-ignore-revs', '.gitattributes',
              '.github', '.gitignore', '.ignore', 'AGENTS.md', 'CREDITS.md', 'HANDOFF.md', 'LICENSE',
              'Makefile', 'PROGRESS.md', 'README.md', 'docs', 'harnesses', 'projects.json', 'scripts', 'src', 'tests',
@@ -124,6 +124,21 @@ def validate_project(root, target):
     elif target == 'ezfblue':
         if (root / 'source').exists() or not (root / 'targets/blue/source/ezbluekernel.c').exists():
             raise ValueError('BLUE must contain only its own firmware source')
+    elif target == 'ezfair':
+        metadata = json.loads((root / 'project.json').read_text())
+        if (metadata.get('upstream') != 'https://github.com/ezflash-team/ezairkernel'
+                or metadata.get('upstream_commit') != 'ceab997cce40f87d99e03dd807818520c577b00a'
+                or metadata.get('upstream_license') != 'Apache-2.0'):
+            raise ValueError('AIR upstream provenance is missing or unexpected')
+        if not (root / 'source/ezkernelnew.c').exists():
+            raise ValueError('Missing EZ-FLASH AIR kernel source')
+        required = ('LICENSE', 'COPYING-GPL-2.0', 'CREDITS.md', 'scripts/verify-air.sh')
+        if not all((root / name).is_file() for name in required):
+            raise ValueError('AIR license, credit or verifier records are missing')
+        excluded = ('image.bin', 'Link_kernel_image.exe',
+                    'source/deair_FW3.bin', 'source/deair_FW3.h')
+        if any((root / name).exists() for name in excluded):
+            raise ValueError('AIR project must not contain firmware images or Windows linker binaries')
     elif not (root / 'source/ezkernelnew.c').exists():
         raise ValueError('Missing DE/OMEGA firmware source')
     for path in root.rglob('*'):
@@ -142,7 +157,7 @@ def validate_project(root, target):
 def validate_layout(root, expected=None, branch=None):
     records = json.loads((root / 'projects.json').read_text())['projects']
     if set(records) != TARGETS:
-        raise ValueError('Every branch must track all four projects in the common registry')
+        raise ValueError('Every branch must track all five projects in the common registry')
     raw = subprocess.check_output(['git', '-C', str(root), 'ls-files', '-t', '-z'])
     entries = {entry[2:].decode(): entry[:1] == b'S' for entry in raw.split(b'\0') if entry}
     misplaced = {Path(name).parts[0] for name in entries} - UNIVERSAL - TARGETS

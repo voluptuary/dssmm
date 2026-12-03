@@ -27,6 +27,7 @@ investigating history.
 | `ezfomegade/` | OMEGA Definitive Edition Rev. A/B — stable primary lane |
 | `ezfomega/` | Original OMEGA — experimental, hardware-untested |
 | `ezfblue/` | OMEGA DE B / BLUE — experimental, hardware-untested |
+| `ezfair/` | EZ-FLASH AIR — experimental upstream baseline; no DSSMM menu port or hardware test |
 | `superfw/` | SuperCard SD/Lite/Chis — independent GPL SuperFW fork |
 | `docs/` | Current builds, environment, isolation policy, release records |
 | `scripts/` | Universal dispatch, policy, packaging and capture tools |
@@ -52,6 +53,7 @@ make ezfomegade                       # build one project
 make verify-ezfomegade                # build + full project verifier
 make ezfomega   / make verify-ezfomega
 make ezfblue    / make verify-ezfblue
+make ezfair     / make verify-ezfair
 make superfw BOARD=sd|lite|chis        # direct SuperFW board builds: sequential
 make verify-superfw
 make build-all / make verify-all       # explicit full sweep, not routine lane work
@@ -98,6 +100,7 @@ Verify on GitHub before relying on release state.
 | DE Rev. A/B | `v8.4.3`, source `dcc53bc` | Stable/latest; `ezfomegade/docs/` release records (8.4.2 `v8.4.2`/`0667532b` historical) |
 | Original OMEGA | `v8.4.3-omega`, source `dcc53bc` | `ezfomega/docs/`; hardware untested (8.4.2 `v8.4.2-omega` historical) |
 | BLUE | `v8.4.3-blue`, source `dcc53bc` | `ezfblue/docs/`; hardware untested (8.4.2 `v8.4.2-blue` historical) |
+| AIR | No release | `ezfair/`; upstream build baseline only, not a DSSMM port or installable upgrade image; hardware untested |
 | SuperFW | `v8.4.3-superfw`, Build 1096, firmware source `5335137`; tag `dcc53bc` | `superfw/docs/releases/v8.4.3-superfw.md`; publication record `superfw/docs/releases/v8.4.3-superfw-publication.json`; owner reports the Recents save issue fixed on Build 1096, but board/save settings/test sequence were not recorded; only earlier Build 822 has board-identified Chis observations (8.4.2 Build 928 `v8.4.2-superfw`/`4093e38` and `superfw/docs/build-928-validation.json` are historical) |
 
 - `docs/current-builds.md` — validated checkpoints and reproduction notes.

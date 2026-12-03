@@ -1,9 +1,9 @@
 name: Isolated kernel checks
 on:
   push:
-    branches: [dssmm, ezfomegade, ezfomega, ezfblue, superfw]
+    branches: [dssmm, ezfomegade, ezfomega, ezfblue, ezfair, superfw]
   pull_request:
-    branches: [dssmm, ezfomegade, ezfomega, ezfblue, superfw]
+    branches: [dssmm, ezfomegade, ezfomega, ezfblue, ezfair, superfw]
   workflow_dispatch:
 permissions:
   contents: read
@@ -39,7 +39,7 @@ jobs:
           python3 scripts/check-doc-pointers.py
           args=()
           case "$CI_BRANCH" in
-            ezfomegade|ezfomega|ezfblue|superfw) args+=(--expected-target "$CI_BRANCH") ;;
+            ezfomegade|ezfomega|ezfblue|ezfair|superfw) args+=(--expected-target "$CI_BRANCH") ;;
           esac
           python3 scripts/project_policy.py "${args[@]}" \
             --branch "$CI_BRANCH" --base-branch "$PR_BASE" --head-branch "$PR_HEAD" \

@@ -2,7 +2,7 @@
 
 Repository: <https://github.com/voluptuary/dssmm>
 Default/integration branch: `dssmm`
-Hardware lanes: `ezfomegade`, `ezfomega`, `ezfblue`, `superfw`
+Hardware lanes: `ezfomegade`, `ezfomega`, `ezfblue`, `ezfair`, `superfw`
 Retired branches: do not recreate `main` or `ezfode`.
 
 Read this file first, then [`docs/AGENT-QUICKSTART.md`](docs/AGENT-QUICKSTART.md)
@@ -15,13 +15,14 @@ journals, so grep their newest headings instead of reading them whole.
 ## 1. Mission
 
 DSSMM ("DS Style Merkin's Mix") is a DS-style game-menu firmware family. One
-shared root and one development process support four independent kernels:
+shared root and one development process support five independent projects:
 
 | Directory | Card | Lane purpose |
 | --- | --- | --- |
 | `ezfomegade/` | EZ-FLASH OMEGA Definitive Edition Rev. A/B | Stable, primary lane |
 | `ezfomega/` | Original EZ-FLASH OMEGA | Experimental port |
 | `ezfblue/` | Newer EZ-FLASH OMEGA Definitive Edition B / BLUE | Experimental port |
+| `ezfair/` | EZ-FLASH AIR | Experimental upstream-based port; hardware unavailable |
 | `superfw/` | SuperCard SD, Lite and SuperChis/Prime | Independent GPL SuperFW fork/port |
 
 Goals, in order:
@@ -30,6 +31,8 @@ Goals, in order:
    reproducible.
 2. Bring the Original OMEGA and BLUE ports to the same feature quality, then
    obtain physical qualification where possible.
+   Establish the AIR port from its upstream source; the owner cannot qualify
+   this lane on hardware.
 3. Continue the SuperFW port toward DS Style menu/artwork/settings parity
    without pretending emulator or host evidence is cartridge qualification.
 4. Preserve upstream licenses, credits, user data and every published artifact.
@@ -47,8 +50,8 @@ only.
   documentation-only changes.
 - Verify before claiming. Running or interrupted jobs are not passes. If a
   command was lost, rerun it; never convert a missing log into evidence.
-- Build and verify only kernels whose own directory changed. A shared change
-  requires the full four-kernel sweep only when it can alter a kernel build
+- Build and verify only projects whose own directory changed. A shared change
+  requires the full five-project sweep only when it can alter a project build
   outcome (`Makefile`, `.devcontainer/`, `projects.json`, `scripts/project.py`);
   docs, CI policy and tests use the shared checks. `make verify-all` and manual
   CI dispatch are explicit full sweeps.
@@ -128,10 +131,11 @@ rename must update `docs/pointers.json`, verifier `verify*.sh`,
 
 ## 3. One tracked layout, separate hardware ownership
 
-All five branches track the **same complete tree**: universal root
-infrastructure plus `ezfomegade/`, `ezfomega/`, `ezfblue/` and `superfw/`.
+All six branches track the **same complete tree**: universal root
+infrastructure plus `ezfomegade/`, `ezfomega/`, `ezfblue/`, `ezfair/` and
+`superfw/`.
 Project branches are development lanes, not different repository layouts.
-GitHub therefore shows all four projects on every branch. Never commit the
+GitHub therefore shows all five projects on every branch. Never commit the
 removal of other projects to "focus" a branch. On a hardware branch, edit only
 its matching directory, including that project's own
 `AGENTS.md`/`HANDOFF.md`/`PROGRESS.md`.
@@ -200,6 +204,7 @@ make ezfomegade            # build one project
 make verify-ezfomegade     # build + project verifier
 make ezfomega / make verify-ezfomega
 make ezfblue  / make verify-ezfblue
+make ezfair   / make verify-ezfair
 make superfw BOARD=sd|lite|chis
 make verify-superfw
 make build-all             # all projects materialized in this view
@@ -214,7 +219,7 @@ python3 tests/test-project-merges.py
 Hosted CI is path-scoped: a change under one project schedules only that
 project's verifier. Only shared inputs that can alter kernel build outcomes
 (`Makefile`, `.devcontainer/`, `projects.json`, `scripts/project.py`) schedule
-all four. Docs, CI workflow/policy scripts and tests do not change firmware
+all five. Docs, CI workflow/policy scripts and tests do not change firmware
 bytes, so they run shared checks without a firmware build; manual dispatch is
 an explicit full sweep. Agents follow the same rule locally; use `make
 verify-all` for shared build inputs or a deliberate release checkpoint.
@@ -292,7 +297,7 @@ Release rules:
 Current priorities:
 
 1. Preserve the validated 8.4.2 source/artifact checkpoint and prove fresh-clone
-   reproducibility for all four projects and six board variants when needed.
+   reproducibility for the four established kernels and six SuperFW board variants when needed.
 2. Continue SuperFW parity: settings persistence and layout, artwork/NOR
    carousel behavior, PCE icon/return polish, plugin exit paths, then SD/Lite
    behavior where hardware permits.
@@ -303,14 +308,16 @@ Current priorities:
    byte-parsed settings into cartridge SDRAM or reduce settings capacity or the
    stack reserve.
 5. Maintain the EZ-FLASH lanes, fix regressions with focused fixtures, and take
-   physical qualification opportunities when the owner offers them.
+   physical qualification opportunities for supported hardware when available.
 6. At release checkpoints, refresh only the affected project's input baseline,
    user-facing README links and canonical release notes.
 
 Open risks: SuperFW main-EWRAM is near its limit; BLUE/OMEGA are physically
-untested; SuperFW SD/Lite are not physically qualified; NOR RTS combinations
-remain blocked pending a compatible validated runtime; preview GIFs and mGBA
-fixtures are not performance measurements.
+untested; AIR is still an upstream build baseline without a DSSMM menu port or
+complete installable package and cannot be hardware-tested by the owner; SuperFW
+SD/Lite are not physically qualified; NOR RTS combinations remain blocked
+pending a compatible validated runtime; preview GIFs and mGBA fixtures are not
+performance measurements.
 
 ## 8. Do not
 

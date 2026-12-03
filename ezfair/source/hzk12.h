@@ -1,0 +1,6 @@
+#ifndef DSSMM_EZFAIR_HZK12_CASE_SHIM_H
+#define DSSMM_EZFAIR_HZK12_CASE_SHIM_H
+
+#include "HZK12.h"
+
+#endif

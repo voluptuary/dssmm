@@ -22,6 +22,7 @@ DSSMM is a DS-style menu firmware family in one shared tree:
 | `ezfomegade/` | EZ-FLASH OMEGA Definitive Edition Rev. A/B | `ezkernelnew.bin` |
 | `ezfomega/` | Original EZ-FLASH OMEGA | `ezkernel.bin` |
 | `ezfblue/` | Newer EZ-FLASH OMEGA DE B / BLUE | `ezbluekernel.bin` |
+| `ezfair/` | EZ-FLASH AIR experimental upstream baseline | `ezairkernel.gba` (payload only, not an installable upgrade) |
 | `superfw/` | SuperCard SD / Lite / SuperChis | `build/<board>/superfw.fw` |
 
 The first three are the OMEGA-family kernels and are **not interchangeable**.
@@ -164,6 +165,7 @@ python3 tests/test-project-merges.py
 make ezfomegade && make verify-ezfomegade
 make ezfomega   && make verify-ezfomega
 make ezfblue    && make verify-ezfblue
+make ezfair     && make verify-ezfair
 make superfw BOARD=sd
 make superfw BOARD=lite
 make superfw BOARD=chis
@@ -171,7 +173,7 @@ make verify-superfw
 ```
 
 `make build-all` / `make verify-all` select the projects materialized in the
-current working view (all four on a full `dssmm` checkout). In a sparse lane view
+current working view (all five on a full `dssmm` checkout). In a sparse lane view
 they select only that lane. Build SuperFW board variants **sequentially**: they
 share intermediates and overlapping direct builds corrupt the result. The
 clean `make verify-superfw` path isolates SD/Lite in local worktrees and builds
@@ -195,7 +197,7 @@ cartridge or performance qualification. See `superfw/docs/BACKGROUND-PERFORMANCE
 ## 4. Branch and worktree workflow
 
 Branches: `dssmm` (integration/default), `ezfomegade`, `ezfomega`, `ezfblue`,
-`superfw`. All track the same combined tree. Develop only in the matching
+`ezfair`, `superfw`. All track the same combined tree. Develop only in the matching
 project directory on its lane. Never force-push, reset, or delete other
 projects to focus a lane.
 
@@ -213,7 +215,8 @@ git switch dssmm
 To integrate: merge/PR the lane into `dssmm` with an ordinary merge commit, then
 merge `dssmm` back into the lane to sync. Use merge commits, not squash/rebase,
 for long-lived hardware PRs. Direct hardware-to-other-hardware PRs are rejected.
-See `docs/isolation.md` for the full policy.
+See `docs/isolation.md` for the full policy. AIR's current output is not an
+installable upgrade image; do not treat its software build as hardware evidence.
 
 Newer worktrees may exist under `/tmp` (preview/test fixtures). They are not
 portable and not required; do not rely on their absolute paths.
@@ -491,3 +494,6 @@ Earlier history is condensed in `PROGRESS.md` and fully archived in
    were not recorded; only earlier Build 822 has board-identified Chis
    observations. SD/Lite remain without physical qualification.
 4. Do not recreate withdrawn Build 640/Test 6 or resume Atari engine work here.
+5. Continue the experimental EZ-FLASH AIR port in `ezfair/`. Its current
+   upstream source builds a GBA payload only; no DSSMM menu port, installable
+   upgrade image, or hardware qualification exists.

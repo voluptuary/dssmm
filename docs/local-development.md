@@ -160,11 +160,12 @@ make ezfomegade
 make verify-ezfomegade
 # Or: make ezfomega / make verify-ezfomega
 # Or: make ezfblue / make verify-ezfblue
+# Or: make ezfair / make verify-ezfair (upstream GBA payload only)
 # SuperCard GBA family: make superfw BOARD=sd|lite|chis
 # Verify all SuperFW variants and upstream host tests: make verify-superfw
 ```
 
-In a full checkout, `make build-all` and `make verify-all` select all four.
+In a full checkout, `make build-all` and `make verify-all` select all five.
 MiGoomba's generated headers are checked in, so normal kernel builds do NOT
 need a MiGoomba checkout, mGBA, commercial games or a network download.
 

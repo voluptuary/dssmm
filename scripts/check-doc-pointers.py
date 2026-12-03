@@ -170,7 +170,7 @@ def inline_candidates(root: Path, doc: Path, token: str) -> list[Path]:
     candidates = [(doc.parent / token).resolve()]
     candidates.append((root / token).resolve())
     parts = doc.relative_to(root).parts
-    if parts and parts[0] in {'ezfomegade', 'ezfomega', 'ezfblue', 'superfw'}:
+    if parts and parts[0] in {'ezfomegade', 'ezfomega', 'ezfblue', 'ezfair', 'superfw'}:
         candidates.append((root / parts[0] / token).resolve())
     return candidates
 
