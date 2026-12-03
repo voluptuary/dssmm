@@ -31,10 +31,10 @@ policy, IWRAM/EWRAM static placement, and preprocessed Cppcheck input. It also
 checks the GBA header, the fixed-address ROM asset boundary, the linked EWRAM
 limit, and the AIR FatFs path over a generated FAT32 image containing a
 PogoShell plugin and an NES ROM. The mGBA fixture also verifies SD selection and Recents highlights in VRAM.
-The SD browser supports mirrored Title artwork for GBA files, with DSSMM and
-stock AIR game-code fallbacks. Third-party plugin execution, the carousel/NOR
-catalog, runtime themes, Box artwork, favourites and physical cartridge
-operation remain open.
+The SD browser reads the shared Title/Box setting and supports mirrored
+artwork and DSSMM transparency. GBA files retain DSSMM and stock AIR
+game-code fallbacks. Runtime themes, favourites, the carousel/NOR catalog,
+third-party plugin execution and physical cartridge operation remain open.
 
 The upstream Apache-2.0 license and component notices are in `LICENSE`,
 `COPYING-GPL-2.0` and `CREDITS.md`. Preserve upstream notices and the required

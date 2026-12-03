@@ -2,6 +2,18 @@
 
 
 
+
+## 2026-12-03 — Render DSSMM Box art and transparent previews on AIR
+
+- AIR reads the shared Title/Box setting at boot, centers 80×80 Box art in
+  the SD preview and composites marked DSSMM transparency. GB, GBC and NES
+  now use mirrored artwork alongside GBA.
+- The native fixture replays navigation at the kernel's input polling
+  boundary and checks both styles in independent boots. It checks mirrored
+  NES art, transparent and opaque black pixels, and both game-code fallbacks.
+- See the [validation record](docs/themed-package-validation.json) and
+  [next parity checkpoint](HANDOFF.md#next-parity-checkpoint).
+
 ## 2026-12-03 — Load DSSMM mirrored GBA Title artwork on AIR
 
 - AIR resolves the visible directory and filename through FatFs to look up

@@ -82,24 +82,32 @@ Use `AIR_UPSTREAM` as above for offline theme generation and rebuild.
 Extraction from an explicit image verifies its size and FPGA tail and uses
 that image as the source of all editable regions.
 
-## SD Title artwork
+## SD artwork
 
-With thumbnails enabled, AIR looks for GBA artwork at
-`/SYSTEM/IMGS/<ROM directory>/<ROM filename stem>.bmp`. It resolves the
-visible names through FatFs, including ROMs opened by their short aliases.
-If the mirrored image is absent or malformed, AIR tries the GBA game-code
-file in the DSSMM `/SYSTEM/IMGS` tree and then the stock `/IMGS` tree. For
-example, code `ARFX` resolves to `A/R/ARFX.bmp` beneath either root.
-Mirrored and DSSMM game-code art uses the existing 120×80 renderer-ready
-BGR555 bitmap layout. Box art selection and transparent composition remain
-open.
+With thumbnails enabled, the SD browser reads `Thumbnails = Box` from
+`/SYSTEM/SETTINGS.TXT` at boot. Box mode centers 80×80 art from
+`/SYSTEM/IMGS2`. The default Title mode draws 120×80 art from `/SYSTEM/IMGS`.
+AIR keeps the artwork setting read-only.
+
+GBA, GB, GBC and NES look for `<ROM directory>/<ROM filename stem>.bmp`
+below the selected root. AIR resolves visible FAT names even when the browser
+opens a ROM by its short alias. For GBA, the game-code file beneath the
+selected root is the next candidate, followed by the stock Title image under
+`/IMGS`. For example, code `ARFX` resolves to `A/R/ARFX.bmp` beneath the
+applicable root.
+
+DSSMM artwork uses the renderer-ready 16-bit BGR555 bitmap layout. In files
+marked `DST1` at header bytes 6–9, the word `0x0000` reveals the browser
+background and `0x8000` draws opaque black. Unmarked artwork retains its
+opaque rendering.
 
 ## Verification
 
 `make verify-ezfair` checks synthetic exact round-trips, RGB and color edits,
 size failures, corrupted LX16 rejection and the theme's byte boundaries
 offline. The mGBA test runs the linked kernel against a synthetic FAT32 disk
-and verifies the themed SD selection and Recents navigation in VRAM. The
+and verifies the themed SD selection, Recents navigation, artwork fallbacks
+and Box transparency in VRAM. The
 verifier also checks the assembled production package when a local pinned
 asset or explicit custom image is available. Physical installation and
 cartridge operation remain unqualified.

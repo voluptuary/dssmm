@@ -1,5 +1,5 @@
 /* EZ-FLASH AIR upstream (Apache-2.0); DSSMM browser navigation,
-   bounds fixes, long-name aliases, Recents and mirrored artwork, 2026-12-03. */
+   bounds fixes, long-name aliases, Recents and Title/Box artwork, 2026-12-03. */
 #include <gba_video.h>
 #include <gba_interrupt.h>
 #include <gba_systemcalls.h>
@@ -1445,12 +1445,51 @@ void Sort_file(u32 game_total_SD)
 	}	
 }	
 //---------------------------------------------------------------------------------
-enum { THUMBNAIL_HEADER = 54, THUMBNAIL_WIDTH = 120, THUMBNAIL_HEIGHT = 80 };
+enum { THUMBNAIL_HEADER = 54, TITLE_WIDTH = 120, BOX_WIDTH = 80, THUMBNAIL_HEIGHT = 80 };
+static u16 thumbnail_width = TITLE_WIDTH;
 
-static int Read_thumbnail_file(const TCHAR *path, int check_header)
+static char *Trim_artwork_setting(char *text)
+{
+	text += strspn(text, " \t\r\n");
+	char *end = text + strlen(text);
+	while(end > text && strchr(" \t\r\n", end[-1]))
+		*--end = 0;
+	return text;
+}
+
+static void Read_thumbnail_style(void)
+{
+	char line[96];
+	if(f_open(&gfile, "/SYSTEM/SETTINGS.TXT", FA_READ) != FR_OK)
+		return;
+	while(f_gets(line, sizeof(line), &gfile))
+	{
+		if(!strchr(line, '\n') && !f_eof(&gfile))
+		{
+			while(f_gets(line, sizeof(line), &gfile) && !strchr(line, '\n'))
+				;
+			continue;
+		}
+		line[strcspn(line, "#;")] = 0;
+		char *value = strchr(line, '=');
+		if(!value)
+			continue;
+		*value++ = 0;
+		if(!strcasecmp(Trim_artwork_setting(line), "Thumbnails"))
+		{
+			value = Trim_artwork_setting(value);
+			if(!strcasecmp(value, "Box") || !strcmp(value, "1"))
+				thumbnail_width = BOX_WIDTH;
+			break;
+		}
+	}
+	f_close(&gfile);
+}
+
+static u16 Read_thumbnail_file(const TCHAR *path, u16 width, int *transparent)
 {
 	u8 *bitmap = pReadCache + 0x10000;
-	const UINT size = THUMBNAIL_HEADER + THUMBNAIL_WIDTH * THUMBNAIL_HEIGHT * 2;
+	const UINT size = THUMBNAIL_HEADER + width * THUMBNAIL_HEIGHT * 2;
 	UINT bytes_read;
 	if(f_open(&gfile, path, FA_READ) != FR_OK)
 		return 0;
@@ -1458,23 +1497,31 @@ static int Read_thumbnail_file(const TCHAR *path, int check_header)
 	f_close(&gfile);
 	if(result != FR_OK || bytes_read != size)
 		return 0;
-	if(!check_header)
-		return 1;
+	if(!transparent)
+		return width; // Match the original AIR game-code pack reader.
 
-	// AIR and DSSMM art stores renderer-ready BGR555 pixels at offset 54.
-	// Accept either height sign, as existing packs use the same row order.
-	static const u8 dib_prefix[] = {54,0,0,0, 40,0,0,0, 120,0,0,0};
+	// Both DSSMM bitmap height signs use the renderer's existing row order.
+	static const u8 dib_prefix[] = {54,0,0,0, 40,0,0,0};
 	static const u8 top_down[] = {0xb0,0xff,0xff,0xff};
 	static const u8 bottom_up[] = {80,0,0,0};
 	static const u8 pixel_format[] = {1,0, 16,0, 0,0,0,0};
-	return bitmap[0] == 'B' && bitmap[1] == 'M' &&
-		!memcmp(bitmap + 10, dib_prefix, sizeof(dib_prefix)) &&
-		(!memcmp(bitmap + 22, top_down, sizeof(top_down)) ||
-		 !memcmp(bitmap + 22, bottom_up, sizeof(bottom_up))) &&
-		!memcmp(bitmap + 26, pixel_format, sizeof(pixel_format));
+	if(bitmap[0] != 'B' || bitmap[1] != 'M' ||
+	   memcmp(bitmap + 10, dib_prefix, sizeof(dib_prefix)) ||
+	   bitmap[18] != width || bitmap[19] || bitmap[20] || bitmap[21] ||
+	   (memcmp(bitmap + 22, top_down, sizeof(top_down)) &&
+	    memcmp(bitmap + 22, bottom_up, sizeof(bottom_up))) ||
+	   memcmp(bitmap + 26, pixel_format, sizeof(pixel_format)))
+		return 0;
+	*transparent = !memcmp(bitmap + 6, "DST1", 4);
+	return width;
 }
 
-static int Read_mirrored_thumbnail(const TCHAR *filename)
+static const char *Thumbnail_root(void)
+{
+	return thumbnail_width == BOX_WIDTH ? "/SYSTEM/IMGS2" : "/SYSTEM/IMGS";
+}
+
+static u16 Read_mirrored_thumbnail(const TCHAR *filename, int *transparent)
 {
 	TCHAR directory[MAX_path_len];
 	TCHAR image_path[MAX_path_len * 2 + 32];
@@ -1485,15 +1532,21 @@ static int Read_mirrored_thumbnail(const TCHAR *filename)
 	const char *dot = strrchr(fileinfo.fname, '.');
 	if(!dot || dot == fileinfo.fname)
 		return 0;
-	int size = snprintf(image_path, sizeof(image_path), "/SYSTEM/IMGS%s%s%.*s.bmp",
-		directory, directory[1] ? "/" : "", (int)(dot - fileinfo.fname), fileinfo.fname);
-	return size > 0 && (size_t)size < sizeof(image_path) && Read_thumbnail_file(image_path, 1);
+	int size = snprintf(image_path, sizeof(image_path), "%s%s%s%.*s.bmp",
+		Thumbnail_root(), directory, directory[1] ? "/" : "",
+		(int)(dot - fileinfo.fname), fileinfo.fname);
+	if(size <= 0 || (size_t)size >= sizeof(image_path))
+		return 0;
+	return Read_thumbnail_file(image_path, thumbnail_width, transparent);
 }
 
-static u32 Load_Thumbnail(TCHAR *filename)
+static u16 Load_Thumbnail(TCHAR *filename, u32 file_type, int *transparent)
 {
-	if(Read_mirrored_thumbnail(filename))
-		return 1;
+	if(file_type > 3)
+		return 0;
+	u16 width = Read_mirrored_thumbnail(filename, transparent);
+	if(width || file_type != 0)
+		return width;
 
 	TCHAR picpath[40];
 	u8 gamecode[4];
@@ -1514,11 +1567,15 @@ static u32 Load_Thumbnail(TCHAR *filename)
 			return 0;
 	}
 
-	int stock_start = snprintf(picpath, sizeof(picpath), "/SYSTEM/IMGS/%c/%c/%c%c%c%c.bmp",
+	const char *format = "%s/%c/%c/%c%c%c%c.bmp";
+	snprintf(picpath, sizeof(picpath), format, Thumbnail_root(),
 		gamecode[0], gamecode[1], gamecode[0], gamecode[1], gamecode[2], gamecode[3]);
-	if(stock_start <= 0 || (size_t)stock_start >= sizeof(picpath))
-		return 0;
-	return Read_thumbnail_file(picpath, 1) || Read_thumbnail_file(picpath + sizeof("/SYSTEM") - 1, 0);
+	width = Read_thumbnail_file(picpath, thumbnail_width, transparent);
+	if(width)
+		return width;
+	snprintf(picpath, sizeof(picpath), format, "/IMGS",
+		gamecode[0], gamecode[1], gamecode[0], gamecode[1], gamecode[2], gamecode[3]);
+	return Read_thumbnail_file(picpath, TITLE_WIDTH, NULL);
 }
 //---------------------------------------------------------------------------------
 static void init_recently_play(void)
@@ -1931,6 +1988,7 @@ int main(void) {
 	VBlankIntrWait();	
 
 	Check_save_flag();
+	Read_thumbnail_style();
 
 	strcpy(currentpath, "/");
 	folder_select = 1;
@@ -2021,9 +2079,7 @@ refind_file:
 	}
 	continue_MENU = 0;
 	
-	u32 haveThumbnail;
-	u32 is_GBA_old=0;
-	u32 is_GBA;
+	u32 preview_was_visible = 0;
 	
 //NOR_list:
 //SD_list:
@@ -2058,8 +2114,9 @@ re_showfile:
 			}			
 			shift++;
 			
-			haveThumbnail = 0;
-			is_GBA = 0;
+			u16 preview_width = 0;
+			int preview_transparent = 0;
+			int preview_visible = 0;
 			
 			if(updata && gl_show_Thumbnail && page_num == SD_list)
 			{
@@ -2068,16 +2125,14 @@ re_showfile:
 				if(file_index >= 0)
 				{
 					TCHAR *filename = File_io_name(&pFilename_buffer[file_index]);
-					if(Check_file_type(filename) == 0)
-					{
-						is_GBA = 1;
-						haveThumbnail = Load_Thumbnail(filename);
-					}
+					u32 file_type = Check_file_type(filename);
+					preview_width = Load_Thumbnail(filename, file_type, &preview_transparent);
+					preview_visible = preview_width || file_type == 0;
 				}
-				if(is_GBA != is_GBA_old)
+				if(preview_visible != preview_was_visible)
 					updata = 1;
-				short_filename = is_GBA;
-				is_GBA_old = is_GBA;
+				short_filename = preview_visible;
+				preview_was_visible = preview_visible;
 			}
 	    if(updata==1){//reshow all
 	    	if(page_num==SD_list)
@@ -2086,7 +2141,7 @@ re_showfile:
 	    		ClearWithBG((u16*)gImage_SD,0, 0, 90, 20, 1);  //  		
 	    		ClearWithBG((u16*)gImage_SD,185+6, 3, 6*3, 16, 1);//Show_game_num
 	    		ClearWithBG((u16*)gImage_SD,0, 20, 240, 160-20, 1);
-	    		Show_ICON_filename_SD(show_offset,file_select,gl_show_Thumbnail&&is_GBA);
+	    		Show_ICON_filename_SD(show_offset,file_select,preview_visible);
 	    		Show_game_num(file_select+show_offset+1,page_num);   		
 	    	}
 	    	else if(page_num==SET_win)//set windows
@@ -2156,22 +2211,24 @@ re_showfile:
 	    	}
 	    	else
 	    	{
-	    		Refresh_filename(show_offset,file_select,updata,gl_show_Thumbnail&&is_GBA);
+	    		Refresh_filename(show_offset,file_select,updata,preview_visible);
 	    		ClearWithBG((u16*)gImage_SD,185, 0, 30, 18, 1);
 	    		Show_game_num(file_select+show_offset+1,page_num );
 	    	}
 	    	//
 	  	}
 	  	
-	  	if( updata && gl_show_Thumbnail && is_GBA && (page_num==SD_list) )
+			if(updata && preview_visible && page_num == SD_list)
 			{
-	  		if(haveThumbnail){				
-	  			DrawPic((u16*)(pReadCache+0x10000+THUMBNAIL_HEADER), 120, 80,
-						THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT, 0, 0, 1);//show game pic				
+				if(preview_width)
+				{
+					ClearWithBG(gImage_SD, 120, 80, TITLE_WIDTH, THUMBNAIL_HEIGHT, 1);
+					DrawPic((u16*)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
+						120 + (TITLE_WIDTH - preview_width) / 2, 80,
+						preview_width, THUMBNAIL_HEIGHT, preview_transparent, 0, 1);
 				}
-				else{
-					DrawPic((u16*)(gImage_NOTFOUND), 120, 80, 120, 80, 0, 0, 1);//show game pic	
-				}
+				else
+					DrawPic(gImage_NOTFOUND, 120, 80, TITLE_WIDTH, THUMBNAIL_HEIGHT, 0, 0, 1);
 			}
 			if(continue_MENU) break;
 			if(page_num==SD_list){

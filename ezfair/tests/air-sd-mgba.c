@@ -117,6 +117,48 @@ FRESULT __wrap_f_chdir(const TCHAR *path)
 }
 
 void __real_scanKeys(void);
+u16 __real_keysDown(void);
+u16 __real_keysUp(void);
+u16 __real_keysDownRepeat(void);
+
+static u16 scripted_key;
+static u16 previous_key;
+
+u16 __wrap_keysDown(void)
+{
+	return CARD_META[3] ? scripted_key & ~previous_key : __real_keysDown();
+}
+
+u16 __wrap_keysDownRepeat(void)
+{
+	return CARD_META[3] ? scripted_key & ~previous_key : __real_keysDownRepeat();
+}
+
+u16 __wrap_keysUp(void)
+{
+	return CARD_META[3] ? previous_key & ~scripted_key : __real_keysUp();
+}
+
+static void Replay_browser_input(void)
+{
+	static const u16 sequence[] = {
+		KEY_DOWN, KEY_UP, KEY_R, KEY_R, KEY_R, KEY_A, KEY_DOWN, KEY_DOWN, KEY_DOWN
+	};
+	static unsigned int poll;
+	previous_key = scripted_key;
+	scripted_key = 0;
+	if(TRACE[5] != 0xe5)
+		return;
+
+	// Each edge is visible for one scan, with release and idle scans between keys.
+	unsigned int step = poll / 6;
+	if(step < sizeof(sequence) / sizeof(sequence[0]))
+	{
+		if(poll % 6 == 0)
+			scripted_key = sequence[step];
+		poll++;
+	}
+}
 
 static int header_matches(const volatile u16 *pixels, const u16 *background)
 {
@@ -133,6 +175,7 @@ void __wrap_scanKeys(void)
 	__real_scanKeys();
 	if(!CARD_META[3])
 		return;
+	Replay_browser_input();
 
 	const volatile u16 *pixels = VideoBuffer;
 	const u16 *background = gImage_SD;
@@ -152,11 +195,20 @@ void __wrap_scanKeys(void)
 	if(!header_matches(pixels, background))
 		return;
 
-	if(TRACE[10] == 0xda && pixels[90 * 240 + 130] == 0x031a)
+	const unsigned int sample = 90 * 240;
+	const int box = CARD_META[3] == 2;
+	if(box && TRACE[9] == 0xc9 && pixels[sample + 140] == 0x2710 &&
+	   pixels[sample + 141] == background[sample + 141] &&
+	   (pixels[sample + 142] & 0x7fff) == 0 &&
+	   pixels[sample + 130] == background[sample + 130] &&
+	   pixels[sample + 219] == 0x2710 &&
+	   pixels[sample + 220] == background[sample + 220])
+		TRACE[14] = 0xbe;
+	if(TRACE[10] == 0xda && pixels[sample + (box ? 140 : 130)] == (box ? 0x29b4 : 0x031a))
 		TRACE[11] = 0xeb;
-	if(TRACE[11] == 0xeb && pixels[90 * 240 + 130] == 0x5615)
+	if(TRACE[11] == 0xeb && pixels[sample + (box ? 140 : 130)] == (box ? 0x544a : 0x5615))
 		TRACE[12] = 0xfc;
-	if(TRACE[12] == 0xfc && pixels[90 * 240 + 130] == 0x1703)
+	if(TRACE[12] == 0xfc && pixels[sample + 130] == 0x1703)
 		TRACE[13] = 0xad;
 
 	if(pixels[row0] == gl_color_selectBG_sd && pixels[row1] == background[row1])

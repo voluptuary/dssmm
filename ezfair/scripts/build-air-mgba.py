@@ -18,7 +18,7 @@ SECTOR = 512
 WRAPS = (
     "disk_initialize disk_status disk_read disk_write SD_Disable Set_RTC_status "
     "Check_FW_update rtc_enable rtc_disenable rtc_gettime Read_SET_info Read_sav_info "
-    "f_mount f_chdir Check_cheat_file scanKeys"
+    "f_mount f_chdir Check_cheat_file scanKeys keysDown keysUp keysDownRepeat"
 ).split()
 
 
@@ -36,14 +36,17 @@ def build_kernel():
     return output.with_suffix(".gba").read_bytes()
 
 
-def write_thumbnail(path, pixel):
-    pixels = struct.pack("<H", pixel) * (120 * 80)
-    header = struct.pack("<2sI4sI", b"BM", 54 + len(pixels), bytes(4), 54)
-    header += struct.pack("<IiiHHIIiiII", 40, 120, -80, 1, 16, 0, len(pixels), 0, 0, 0, 0)
+def write_thumbnail(path, pixel, width=120, transparent=False):
+    pixels = bytearray(struct.pack("<H", pixel) * (width * 80))
+    if transparent:
+        struct.pack_into("<HH", pixels, 2 * (10 * width + 1), 0, 0x8000)
+    marker = b"DST1" if transparent else bytes(4)
+    header = struct.pack("<2sI4sI", b"BM", 54 + len(pixels), marker, 54)
+    header += struct.pack("<IiiHHIIiiII", 40, width, -80, 1, 16, 0, len(pixels), 0, 0, 0, 0)
     path.write_bytes(header + pixels)
 
 
-def make_fixture_card(payload, card):
+def make_fixture_card(payload, card, box):
     # Copy the standard GBA header and give our synthetic ROM a distinct game
     # code. Its only instruction is a branch to itself.
     game = bytearray(payload[:0xc0])
@@ -67,7 +70,8 @@ def make_fixture_card(payload, card):
     subprocess.run(["mkfs.fat", "-F", "32", str(card)], check=True)
     subprocess.run(["mmd", "-i", str(card), "::/SYSTEM", "::/SYSTEM/PLUG", "::/ROMS",
                     "::/SYSTEM/IMGS", "::/SYSTEM/IMGS/ROMS", "::/SYSTEM/IMGS/A", "::/SYSTEM/IMGS/A/R",
-                    "::/IMGS", "::/IMGS/Z", "::/IMGS/Z/B"], check=True)
+                    "::/IMGS", "::/IMGS/Z", "::/IMGS/Z/B", "::/SYSTEM/IMGS2",
+                    "::/SYSTEM/IMGS2/ROMS", "::/SYSTEM/IMGS2/A", "::/SYSTEM/IMGS2/A/R"], check=True)
     # Exceed the browser display field so ROM lookup uses the short alias.
     mirror_title = "Z Mirrored Game " + "Artwork " * 14 + "Title"
     mirrored = BUILD / "mirror.bmp"
@@ -88,6 +92,20 @@ def make_fixture_card(payload, card):
         (legacy, "::/IMGS/Z/B/ZBFX.bmp"),
     ):
         subprocess.run(["mcopy", "-i", str(card), str(local), dest], check=True)
+
+    if box:
+        settings = BUILD / "SETTINGS.TXT"
+        settings.write_bytes(b"# Shared DE settings\r\n Thumbnails = Box ; comment\r\n")
+        write_thumbnail(mirrored, 0x29b4, width=80)
+        write_thumbnail(fallback, 0x544a, width=80)
+        probe = BUILD / "probe.bmp"
+        write_thumbnail(probe, 0x2710, width=80, transparent=True)
+        for local, dest in (
+            (settings, "::/SYSTEM/"), (probe, "::/SYSTEM/IMGS2/ROMS/PROBE.bmp"),
+            (mirrored, f"::/SYSTEM/IMGS2/ROMS/{mirror_title}.bmp"),
+            (fallback, "::/SYSTEM/IMGS2/A/R/ARFX.bmp"),
+        ):
+            subprocess.run(["mcopy", "-i", str(card), str(local), dest], check=True)
 
 
 def embed_card(rom, card, automated):
@@ -113,6 +131,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sd-image", type=Path, help="use an existing image instead of building the fixture")
     parser.add_argument("--assets", type=Path, help="use a verified stock or custom image.bin instead of synthetic assets")
+    parser.add_argument("--box", action="store_true", help="seed shared Box artwork settings and assets")
     args = parser.parse_args()
     payload = build_kernel()
     validate(payload)
@@ -125,9 +144,10 @@ def main():
     card = args.sd_image
     if card is None:
         card = BUILD / "fixture-sd.img"
-        make_fixture_card(payload, card)
+        make_fixture_card(payload, card, args.box)
     output = BUILD / "air-sd-fixture.gba"
-    output.write_bytes(embed_card(rom, card, args.sd_image is None))
+    scenario = 0 if args.sd_image else (2 if args.box else 1)
+    output.write_bytes(embed_card(rom, card, scenario))
     print(output)
 
 
