@@ -1,3 +1,5 @@
+/* EZ-FLASH AIR upstream (Apache-2.0); DSSMM browser navigation and
+   bounds fixes, 2026-12-03. */
 #include <gba_video.h>
 #include <gba_interrupt.h>
 #include <gba_systemcalls.h>
@@ -14,6 +16,7 @@
 #include "ff.h"
 #include "draw.h"
 #include "ezkernel.h"
+#include "launcher_navigation.h"
 #include "Ezcard_OP.h"
 #include "saveMODE.h"
 #include "RTC.h"
@@ -45,7 +48,7 @@ TCHAR currentpath[MAX_path_len];//
 TCHAR currentpath_temp[MAX_path_len];
 TCHAR current_filename[200];
 
-u8 p_folder_select_show_offset[100]EWRAM_BSS;
+u16 p_folder_select_show_offset[100]EWRAM_BSS;
 u8 p_folder_select_file_select[100]EWRAM_BSS;
 u32 folder_select;
 
@@ -150,6 +153,32 @@ u32 Get_file_size_NOR(u32 show_offset,u32 line,char*str)
 		return filesize;
 }
 //---------------------------------------------------------------------------------
+static u32 Check_file_type(const TCHAR *pfilename)
+{
+	u32 strlen8 = strlen(pfilename) ;
+	//u32 is_EMU;
+	if(strlen8 >= 3 && !strcasecmp(&(pfilename[strlen8-3]), "gba"))
+	{
+		return 0;
+	}	
+	else if(strlen8 >= 3 && !strcasecmp(&(pfilename[strlen8-3]), "gbc"))
+	{
+    return 1;
+	}
+	else if(strlen8 >= 2 && !strcasecmp(&(pfilename[strlen8-2]), "gb"))
+	{
+    return 2;
+	}
+	else if(strlen8 >= 3 && !strcasecmp(&(pfilename[strlen8-3]), "nes"))
+	{
+    return 3;
+	}
+	else 
+	{
+		return 0xff;
+	}	
+}
+//---------------------------------------------------------------------------------
 void Show_ICON_filename_SD(u32 show_offset,u32 file_select,u32 haveThumbnail)
 {
 	u32 need_show_game;
@@ -218,7 +247,6 @@ void Show_ICON_filename_SD(u32 show_offset,u32 file_select,u32 haveThumbnail)
 
 
 	u32 offset=0;
-	u32 strlen8;
 	TCHAR *pfilename;
 	if(show_offset >= folder_total)
 		offset = show_offset - folder_total;
@@ -245,28 +273,15 @@ void Show_ICON_filename_SD(u32 show_offset,u32 file_select,u32 haveThumbnail)
 
 		u32 showy = y_offset +(line)*14;
 		pfilename = pFilename_buffer[offset+line-need_show_folder].filename;
-		strlen8 = strlen(pfilename) ;
-		u16* icon; 
-		if(!strcasecmp(&(pfilename[strlen8-3]), "gba"))
+		u16 *icon;
+		switch(Check_file_type(pfilename))
 		{
-			icon = (u16*)(gImage_icon_gba/*gImage_icons+1*16*14*2*/);
-		}	
-		else if(!strcasecmp(&(pfilename[strlen8-3]), "gbc"))
-		{
-			icon = (u16*)(gImage_icon_GB);
+			case 0: icon = (u16*)gImage_icon_gba; break;
+			case 1:
+			case 2: icon = (u16*)gImage_icon_GB; break;
+			case 3: icon = (u16*)gImage_icon_FC; break;
+			default: icon = (u16*)gImage_icon_other; break;
 		}
-		else if(!strcasecmp(&(pfilename[strlen8-2]), "gb"))
-		{
-			icon = (u16*)(gImage_icon_GB);
-		}
-		else if(!strcasecmp(&(pfilename[strlen8-3]), "nes"))
-		{
-			icon = (u16*)(gImage_icon_FC);
-		}
-		else 
-		{
-			icon = (u16*)(gImage_icon_other/*gImage_icons+2*16*14*2*/);
-		}	
 		DrawPic(icon,
 			0,
 			showy,
@@ -644,8 +659,8 @@ void Filename_loop(u32 shift,u32 show_offset,u32 file_select,u32 haveThumbnail)
 			if(orgtt!= tt )
 			{	
 				orgtt = tt ;
-				sprintf(msg,"%s   ",temp_filename + tt);
-				strncpy(msg+strlen(msg) ,temp_filename , 128 - strlen(msg) );
+				snprintf(msg, sizeof(msg), "%s   %.*s", temp_filename + tt,
+					(int)tt, temp_filename);
 				if(temp_filename[tt] > 0x80)
 				{						
 					if(dwName)
@@ -1408,29 +1423,26 @@ void Sort_file(u32 game_total_SD)
 //---------------------------------------------------------------------------------
 u32 Load_Thumbnail(TCHAR *pfilename_pic)
 {
-  u32 rett;
-  u32 res;
-  TCHAR picpath[30];
-	
-	res = f_open(&gfile, pfilename_pic, FA_READ);
+	TCHAR picpath[30];
+	UINT bytes_read;
+	FRESULT res;
+
+	if(f_open(&gfile, pfilename_pic, FA_READ) != FR_OK)
+		return 0;
+	res = f_lseek(&gfile, 0xAC);
 	if(res == FR_OK)
-	{
-		f_lseek(&gfile, 0xAC);
-		f_read(&gfile, GAMECODE, 4, (UINT *)&rett);
-		f_close(&gfile);
-					
-		memset(picpath,00,30);
-		sprintf(picpath,"/IMGS/%c/%c/%c%c%c%c.bmp",GAMECODE[0],GAMECODE[1],GAMECODE[0],GAMECODE[1],GAMECODE[2],GAMECODE[3]);						
-		res = f_open(&gfile,picpath, FA_READ);
-		if(res == FR_OK)
-		{
-			f_read(&gfile, pReadCache+0x10000, 0x4B38, (UINT*)&rett);			
-			f_close(&gfile);	
-			return 1;												
-		}		
-				
-	}			
-	return 0;	
+		res = f_read(&gfile, GAMECODE, 4, &bytes_read);
+	f_close(&gfile);
+	if(res != FR_OK || bytes_read != 4)
+		return 0;
+
+	sprintf(picpath, "/IMGS/%c/%c/%c%c%c%c.bmp", GAMECODE[0], GAMECODE[1],
+		GAMECODE[0], GAMECODE[1], GAMECODE[2], GAMECODE[3]);
+	if(f_open(&gfile, picpath, FA_READ) != FR_OK)
+		return 0;
+	res = f_read(&gfile, pReadCache + 0x10000, 0x36 + 120 * 80 * 2, &bytes_read);
+	f_close(&gfile);
+	return res == FR_OK && bytes_read == 0x36 + 120 * 80 * 2;
 }
 //---------------------------------------------------------------------------------
 //Delete file
@@ -1459,31 +1471,6 @@ void SD_list_L_START(u32 show_offset,u32 file_select,u32 folder_total)
 	}	
 }
 //---------------------------------------------------------------------------------
-u32 Check_file_type(TCHAR *pfilename)
-{
-	u32 strlen8 = strlen(pfilename) ;
-	//u32 is_EMU;
-	if(!strcasecmp(&(pfilename[strlen8-3]), "gba"))
-	{
-		return 0;
-	}	
-	else if(!strcasecmp(&(pfilename[strlen8-3]), "gbc"))
-	{
-    return 1;
-	}
-	else if(!strcasecmp(&(pfilename[strlen8-2]), "gb"))
-	{
-    return 2;
-	}
-	else if(!strcasecmp(&(pfilename[strlen8-3]), "nes"))
-	{
-    return 3;
-	}
-	else 
-	{
-		return 0xff;
-	}	
-}
 //---------------------------------------------------------------------------------
 void Show_error_num(u8 error_num)
 {
@@ -1718,7 +1705,7 @@ int main(void) {
 	u32 res;
 	u32 game_folder_total=0;
 	u32 file_select;
-	u32 show_offset;
+	unsigned int show_offset;
 	u32 updata;
 	u32 continue_MENU;
 	PAGE_NUM page_num=SD_list;
@@ -1761,15 +1748,10 @@ int main(void) {
 
 	Check_save_flag();
 
-	f_chdir("/");
-	//TCHAR currentpath[MAX_path_len];
-	memset(currentpath,00,MAX_path_len);
-	memset(currentpath_temp,0x00,MAX_path_len);
+	strcpy(currentpath, "/");
 	folder_select = 1;
-	memset(p_folder_select_show_offset,0x00,100);
-	memset(p_folder_select_file_select,0x00,100);
-	
-	res = f_getcwd(currentpath, sizeof currentpath / sizeof *currentpath);
+	memset(p_folder_select_show_offset, 0, sizeof(p_folder_select_show_offset));
+	memset(p_folder_select_file_select, 0, sizeof(p_folder_select_file_select));
 
 	
 refind_file:
@@ -1780,7 +1762,9 @@ refind_file:
 		folder_total = 0;
 		game_total_SD = 0; 
 
-		res = f_opendir(&dir,currentpath);
+		res = f_chdir(currentpath);
+		if(res == FR_OK)
+			res = f_opendir(&dir, currentpath);
 		if (res == FR_OK)
 		{
 			while(1)
@@ -1790,24 +1774,28 @@ refind_file:
 				//wait_btn();								
 				if (res != FR_OK || fileinfo.fname[0] == 0) break;
 
+				/* A truncated name could refer to a different item on disk. */
+				if(strlen(fileinfo.fname) >= sizeof(pFolder[0].filename))
+					continue;
+
 				if(	(fileinfo.fattrib == AM_DIR) || (fileinfo.fattrib == 0x30))//DIR and exFAT dir
 				{
-					memcpy(pFolder[folder_total].filename,fileinfo.fname,100);
-					pFolder[folder_total++].filename[99] = 0;
-					if ( folder_total > MAX_folder )//cut
-	      		break;
+					if(folder_total == MAX_folder)
+						continue;
+					strcpy(pFolder[folder_total++].filename, fileinfo.fname);
 				}
 				else if(	(fileinfo.fattrib == AM_ARC) || (fileinfo.fattrib == 0x21) )
 				{
-					memcpy(pFilename_buffer[game_total_SD].filename,fileinfo.fname,100);
-					pFilename_buffer[game_total_SD].filename[99] = 0;
+					if(game_total_SD == MAX_files)
+						continue;
+					strcpy(pFilename_buffer[game_total_SD].filename, fileinfo.fname);
 					pFilename_buffer[game_total_SD++].filesize = fileinfo.fsize;
-	    		if ( game_total_SD > MAX_files )//cut
-	      		break;
 				}
+				if(folder_total == MAX_folder && game_total_SD == MAX_files)
+					break;
 			}
+			f_closedir(&dir);
 		}
-		f_closedir(&dir);
 		
 		game_folder_total = folder_total + game_total_SD;
 		
@@ -1825,9 +1813,11 @@ refind_file:
 		//wait_btn();	
   }
   
-  if(folder_select){
+  if(page_num == SD_list){
 		file_select = p_folder_select_file_select[folder_select];
 		show_offset = p_folder_select_show_offset[folder_select];
+		file_select = LauncherNavigationShowIndex(show_offset + file_select,
+			game_folder_total, &show_offset);
   }
   else{	
 		file_select = 0;
@@ -1877,32 +1867,22 @@ re_showfile:
 			haveThumbnail = 0;
 			is_GBA = 0;
 			
-			if(updata && gl_show_Thumbnail)
+			if(updata && gl_show_Thumbnail && page_num == SD_list)
 			{
-		  	//TCHAR picpath[30];
-	
-				TCHAR *pfilename_pic;
-				
-				if(page_num==SD_list){
-					pfilename_pic = pFilename_buffer[show_offset+file_select-folder_total].filename;
-				}
-				else{
-					pfilename_pic = pNorFS[show_offset+file_select].filename;
-				}
-
-				u32 strlengba = strlen(pfilename_pic) ;
-				if(!strcasecmp(&(pfilename_pic[strlengba-3]), "gba"))
+				int file_index = LauncherNavigationFileIndex(show_offset + file_select,
+					folder_total, game_total_SD);
+				if(file_index >= 0)
 				{
-					is_GBA = 1;		
-					haveThumbnail = Load_Thumbnail(pfilename_pic);	
-					short_filename = 1;			
-				}
-				else{
-					if((is_GBA_old==1) && (is_GBA==0)){
-						updata = 1;
+					TCHAR *filename = pFilename_buffer[file_index].filename;
+					if(Check_file_type(filename) == 0)
+					{
+						is_GBA = 1;
+						haveThumbnail = Load_Thumbnail(filename);
 					}
-				}	
-				
+				}
+				if(is_GBA != is_GBA_old)
+					updata = 1;
+				short_filename = is_GBA;
 				is_GBA_old = is_GBA;
 			}
 	    if(updata==1){//reshow all
@@ -1923,6 +1903,7 @@ re_showfile:
 						//DrawPic((u16*)gImage_NOR, 0, 0, 240, 160, 0, 0, 1);
 						//page_num = NOR_list;//NOR
 						page_num = SD_list;
+						goto refind_file;
 					}
 					else{//return keysdown KEY_R
 						DrawPic((u16*)gImage_HELP, 0, 0, 240, 160, 0, 0, 1);
@@ -1994,32 +1975,23 @@ re_showfile:
 				list_game_total = game_folder_total;
 			}
 
-			if (keysrepeat  & KEY_DOWN) {
-				if (file_select + show_offset+1 < (list_game_total )) {
-	        if ( file_select > 8 ){
-	          if ( file_select == 9 ) {
-	            show_offset++;
-	            updata=1;
-	          }
-	        }else{
-	          file_select++;
-	          updata=2;
-	        }
+			if(keysrepeat & (KEY_DOWN | KEY_UP))
+			{
+				int direction = (keysrepeat & KEY_DOWN) ? 1 : -1;
+				unsigned int current = show_offset + file_select;
+				unsigned int next = LauncherNavigationStepIndex(current, list_game_total,
+					direction, 1);
+				if(next != current)
+				{
+					unsigned int previous_offset = show_offset;
+					file_select = LauncherNavigationShowIndex(next, list_game_total, &show_offset);
+					if(show_offset != previous_offset ||
+					   (direction > 0 ? next < current : next > current))
+						updata = 1;
+					else
+						updata = direction > 0 ? 2 : 3;
 					shift = 0;
 				}
-			}
-			else if(keysrepeat & KEY_UP)
-			{
-				if (file_select ) {
-					file_select--;
-					updata=3;
-				}else{
-					if (show_offset){
-						show_offset--;
-						updata=1;
-					}
-				}
-				shift = 0;
 			}
 			else if(keysrepeat & KEY_LEFT)
 			{
@@ -2074,10 +2046,14 @@ re_showfile:
 			else if(keys_released/*keysdown*/ & KEY_R)
 			{			
 	      if(page_num==HELP){continue;}
+				if(page_num == SD_list)
+				{
+					p_folder_select_show_offset[folder_select] = show_offset;
+					p_folder_select_file_select[folder_select] = file_select;
+				}
 				page_num ++;
 				//if(page_num==NOR_list)DrawPic((u16*)gImage_NOR, 0, 0, 240, 160, 0, 0, 1);
 				updata=1;
-				folder_select=0;
 				shift = 0;
 				goto refind_file;
 			}   
@@ -2087,19 +2063,19 @@ re_showfile:
 				{
 	   			//res = f_getcwd(currentpath, sizeof currentpath / sizeof *currentpath);
 	   			if(strcmp(currentpath,"/") !=0 ){		
-		    		dmaCopy(currentpath, currentpath_temp, MAX_path_len);
-		    		TCHAR *p=strrchr(currentpath_temp, '/');
-		    		memset(currentpath,0x00,MAX_path_len);
-		    		strncpy(currentpath, currentpath_temp, p-currentpath_temp);
-		    		if(currentpath[0]==0) currentpath[0]='/';
-		    		
-						res=f_chdir(currentpath);
+		    		strcpy(currentpath_temp, currentpath);
+						TCHAR *parent_end = strrchr(currentpath_temp, '/');
+						if(parent_end == currentpath_temp)
+							parent_end++;
+						*parent_end = '\0';
+						res = f_chdir(currentpath_temp);
 						if(res != FR_OK){
 							error_num = 10;
 							Show_error_num(error_num);
 							goto re_showfile;
 						}						
 						
+						strcpy(currentpath, currentpath_temp);
 						p_folder_select_show_offset[folder_select] = 0;//clean
 						p_folder_select_file_select[folder_select] = 0;//clean
 						if(folder_select){
@@ -2124,12 +2100,16 @@ re_showfile:
 					//res = f_getcwd(currentpath, sizeof currentpath / sizeof *currentpath);		
 		      if( show_offset+file_select <  folder_total)
 		      {	   				
-	   				if(strcmp(currentpath,"/") !=0){	
-	   					sprintf(currentpath,"%s%s",currentpath,"/");
+	   				const TCHAR *separator = currentpath[1] ? "/" : "";
+						int length = snprintf(currentpath_temp, sizeof(currentpath_temp),
+							"%s%s%s", currentpath, separator, pFolder[show_offset + file_select].filename);
+						if(folder_select + 1 >= sizeof(p_folder_select_file_select) ||
+						   length < 0 || (size_t)length >= sizeof(currentpath_temp))
+						{
+							Show_error_num(0);
+							goto re_showfile;
 						}
-		      	sprintf(currentpath,"%s%s",currentpath,pFolder[show_offset+file_select].filename);
-		      	
-						res=f_chdir(currentpath);
+						res = f_chdir(currentpath_temp);
 						if(res != FR_OK){
 							error_num = 0;
 							Show_error_num(error_num);
@@ -2138,11 +2118,12 @@ re_showfile:
 											
 						p_folder_select_show_offset[folder_select] = show_offset;
 						p_folder_select_file_select[folder_select] = file_select;
+						strcpy(currentpath, currentpath_temp);
 						folder_select++;
 
 			      goto refind_file;
 			    }
-		      else{   //SD_list file
+		      else if(show_offset + file_select < game_folder_total){   //SD_list file
 		      	res = SD_list_MENU(show_offset,file_select,play_re);
 						if(res){
 							if(res==2){
@@ -2175,8 +2156,10 @@ re_showfile:
 				if(page_num==SD_list){//only work on sd list								
 					if(key_L)
 					{
-						if(show_offset+file_select >= folder_total){
+						if(LauncherNavigationFileIndex(show_offset + file_select, folder_total, game_total_SD) >= 0){
 							SD_list_L_START(show_offset,file_select,folder_total);
+							p_folder_select_show_offset[folder_select] = show_offset;
+							p_folder_select_file_select[folder_select] = file_select;
 							goto refind_file;	
 						}				
 					}

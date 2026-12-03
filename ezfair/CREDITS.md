@@ -12,6 +12,9 @@ upstream files carry the required origin/license/modification/date notices.
 include-case shim for upstream `draw.c`'s lowercase include of tracked
 `HZK12.h` on case-sensitive filesystems.
 
+The AIR browser uses DSSMM's OMEGA DE list-stepping policy, adapted to the
+AIR ten-row viewport; see `source/launcher_navigation.h`.
+
 ## Components and notices
 
 - **ChaN** — FatFs R0.16. Its source files retain their own redistribution

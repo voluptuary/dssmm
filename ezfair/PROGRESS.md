@@ -1,5 +1,23 @@
 # ezfair progress log
 
+## 2026-12-03 — Begin DSSMM browser parity
+
+- Ported DE-style vertical wrapping to the SD and NOR lists. SD selection
+  survives tab changes and rescans, including offsets beyond 255 entries.
+  Directory changes are bounded and commit the new path only after FatFs
+  accepts it.
+- Guarded directory capacity, empty and folder-only selections, short
+  filenames, and incomplete thumbnail reads. Entries with names of 100
+  bytes or more are skipped until full-length name handling is ported, so a
+  truncated name cannot be used as a launch or deletion target.
+- `make ezfair` and `make verify-ezfair` passed with devkitARM GCC 16.1.0
+  from base `08915a5516cb3fd41d38ba24001deadbc22f70e6` plus these lane changes.
+  Logs: `build/build-ezfair.log` and `build/verify-ezfair.log`. The verifier
+  exercised empty/single/short/full lists, wrap, scrolling, stale selection
+  and file-row bounds; the isolated payload measured 687,248 bytes with
+  entry offset `0xc0`. This is host and build evidence only.
+- Continue with the AIR list renderer fixture and asset layout in `HANDOFF.md`.
+
 ## 2026-12-03 — Harden the AIR payload verifier
 
 - Added focused positive/negative tests for the GBA header checker and made the

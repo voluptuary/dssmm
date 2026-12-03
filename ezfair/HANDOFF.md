@@ -8,7 +8,9 @@
   see `PROGRESS.md` for the shared-check evidence and exact limitations.
 - Upstream: `https://github.com/ezflash-team/ezairkernel`,
   `ceab997cce40f87d99e03dd807818520c577b00a` (Apache-2.0).
-- This is a buildable upstream starting point, not yet a DSSMM menu port.
+- The stock AIR browser now has DE-style Up/Down list wrapping and safer SD
+  selection, directory changes, and thumbnail reads.
+  It is not yet a DSSMM menu port.
 - AIR hardware is unavailable to the owner; no physical qualification exists.
 - The source build emits `ezairkernel.gba`, not the complete AIR upgrade image.
   Upstream `image.bin` and `Link_kernel_image.exe` are intentionally omitted.
@@ -23,9 +25,22 @@ make ezfair
 make verify-ezfair
 ```
 
-The verifier compiles the GBA payload with the repository devkitARM toolchain.
+The verifier runs the host navigation fixture and compiles the GBA payload
+with the repository devkitARM toolchain.
 It does not package or qualify a cartridge update. Generated output remains
 ignored in this project.
+
+## Next parity checkpoint
+
+Start with a renderer fixture for the AIR ten-row browser and then port the
+DS-style list renderer into it. Stock AIR UI graphics and colours currently
+live at fixed ROM addresses beginning at `0x08100000` (`source/ez_define.h`);
+the standalone payload does not contain that asset segment. Measure ROM
+and RAM use before introducing the DSSMM assets, and preserve AIR's existing
+storage and launch interfaces while adapting the renderer. Follow with
+full-length name handling and mirrored artwork, then settings, Recents,
+Favourites and plugin compatibility. Qualify save, reset, and NOR changes
+separately against AIR's own interfaces.
 
 ## Licensing and provenance
 
