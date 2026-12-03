@@ -42,10 +42,10 @@
   "candidate_directory_ignored": true,
   "candidate_contains_rom": false,
   "owner_retest": {
-    "status": "pending",
+    "status": "reproduced",
     "board": "not provided",
-    "save_mode": "128KiB Flash is forced through SRAM conversion in this candidate",
-    "result": "not tested by owner"
+    "save_mode": "128KiB Flash was forced through SRAM conversion; DirectSave was disabled for this type in Build 1075.",
+    "result": "Owner reports the Emerald corruption still reproduces on Build 1075 and suspects a 64KiB portion of the save transfer is incomplete. The board was not reported."
   },
-  "qualification": "Software-verified hardware-test candidate only. Build 1070's Emerald save corruption remains unresolved until the owner tests this candidate on the exact board."
+  "qualification": "Build 1075 did not resolve the owner-reported Emerald corruption on its forced SRAM-conversion path. Board-specific hardware behavior remains unverified; this candidate is not a validated fix."
 }

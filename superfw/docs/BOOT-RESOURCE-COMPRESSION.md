@@ -7,9 +7,9 @@ fonts on SD/Lite. SD/Lite bundle only GB/GBC after MiGoomba integration;
 Chis retains its additional supported emulators.
 
 With the built-in Satoru core, Lite builds the main firmware for size (`-Os`)
-and uses UPKR level 9. SD and Chis still default to level 4. Lite's higher
-compression takes longer at build time. The flash limits stay at 512 KiB for
-SD, 496 KiB for Lite and 2 MiB for Chis.
+and uses UPKR level 9. SD also uses level 9 to recover firmware headroom;
+Chis remains at level 4. Higher compression takes longer at build time. The
+flash limits stay at 512 KiB for SD, 496 KiB for Lite and 2 MiB for Chis.
 
 Lite stores each 16-column CJK glyph as its 16 low bytes followed by its 16
 high bytes before compression. The normal UPKR decoder runs first, then the
@@ -42,9 +42,11 @@ Offline measurements for the734296-byte standard resource pack:
 These are instruction counts, not GBA cycles or physical boot timing. UPKR
 saves about30KiB but spends more CPU on SD/Lite startup. The inline decoder
 reduces that extra work; carousel rendering is unaffected. Chis raw-font startup
-does not incur this font-decoding cost. Level9 took over8minutes for another
-3821bytes, so level4 remains the default. The initial SD prototype fits493056
-of524288bytes (31232free); clean final builds must recheck the exact margin.
+does not incur this font-decoding cost. Level 9 took over 8 minutes for another
+3,821 bytes on the measured resource pack; it is used for SD/Lite to preserve
+their tighter flash budgets, while Chis remains at level 4. The initial SD
+prototype fit 493,056 of 524,288 bytes; current margins are recorded in each
+candidate's validation evidence.
 
 Byte-plane/delta/XOR preprocessing and smaller apultra windows produced larger
 packs and were rejected. Run memory-heavy compressor experiments serially:

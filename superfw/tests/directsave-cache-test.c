@@ -25,6 +25,7 @@ static bool banked_sram_mode;
 static unsigned active_sram_bank;
 static uint8_t sram_banks[2][64u * 1024u];
 uint8_t backup_sram_default;
+static FATFS fixture_fs = {.csize = 1, .database = SAVE_BASE_SECTOR};
 
 static void select_sram_bank(unsigned bank) {
   if (!banked_sram_mode || bank == active_sram_bank)
@@ -195,7 +196,8 @@ FRESULT f_expand(FIL *file, FSIZE_t size, BYTE opt) {
 }
 
 FRESULT test_contiguous_file(FIL *file, int *contiguous) {
-  (void)file;
+  file->obj.fs = &fixture_fs;
+  file->obj.sclust = 2;
   *contiguous = 1;
   return FR_OK;
 }
@@ -406,6 +408,9 @@ int main(void) {
   assert(prepare_savegame(SaveLoadSav, SaveDirect, SaveTypeFlash1024K,
                           &dsinfo, "/SYSTEM/Direct.sav") == ERR_SAVE_CANTWRITE);
   assert(corrupt_data_write == 0);
+  assert_file_filled("/SYSTEM/Direct.sav", SAVE_SIZE, 0x27);
+  assert(prepare_savegame(SaveLoadSav, SaveDirect, SaveTypeFlash1024K,
+                          &dsinfo, "/SYSTEM/Direct.sav") == 0);
   assert_file_filled("/SYSTEM/Direct.sav", SAVE_SIZE, 0x27);
 
   fill_sram_banks(0x71, 0x82);
