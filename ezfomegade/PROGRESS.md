@@ -6,6 +6,13 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-03 — Remove duplicate IWRAM placement test
+
+- The verifier now relies on `run-host-test-suite.sh` to run
+  `test-launcher-iwram-placement.sh` once, rather than invoking it a second
+  time. The full `make verify-harnesses` pass covered DE and all other lanes;
+  see the root harness manifest `build/harnesses/20261203T145450Z-60760/run.json`.
+
 ## 2026-12-01 — Built-in Satoru patch application
 
 - Firmware builds now apply the Satoru patch in an isolated scratch Git tree. The previous nested build could silently skip the patch and cache the stock core. Incorporated the display startup and Palette back-out fixes from pogo.gba `bee3304`.
