@@ -82,6 +82,18 @@ Use `AIR_UPSTREAM` as above for offline theme generation and rebuild.
 Extraction from an explicit image verifies its size and FPGA tail and uses
 that image as the source of all editable regions.
 
+## SD Title artwork
+
+With thumbnails enabled, AIR looks for GBA artwork at
+`/SYSTEM/IMGS/<ROM directory>/<ROM filename stem>.bmp`. It resolves the
+visible names through FatFs, including ROMs opened by their short aliases.
+If the mirrored image is absent or malformed, AIR tries the GBA game-code
+file in the DSSMM `/SYSTEM/IMGS` tree and then the stock `/IMGS` tree. For
+example, code `ARFX` resolves to `A/R/ARFX.bmp` beneath either root.
+Mirrored and DSSMM game-code art uses the existing 120×80 renderer-ready
+BGR555 bitmap layout. Box art selection and transparent composition remain
+open.
+
 ## Verification
 
 `make verify-ezfair` checks synthetic exact round-trips, RGB and color edits,

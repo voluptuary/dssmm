@@ -1,6 +1,17 @@
 # ezfair progress log
 
 
+
+## 2026-12-03 — Load DSSMM mirrored GBA Title artwork on AIR
+
+- AIR resolves the visible directory and filename through FatFs to look up
+  mirrored GBA Title art. It tries the DSSMM game-code tree next and retains
+  the stock game-code fallback.
+- The mGBA fixture checks the preview pixels for a long-name ROM opened by
+  alias, a malformed mirrored bitmap with valid DSSMM game-code art, and a
+  game with only stock art. The AIR build, verifier and update-package check
+  passed. See the [validation record](docs/themed-package-validation.json).
+
 ## 2026-12-03 — Build the DSSMM-themed AIR update
 
 - Added the reproducible DSSMM bitmap skin and default update package,

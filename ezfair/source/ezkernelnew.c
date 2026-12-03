@@ -1,5 +1,5 @@
 /* EZ-FLASH AIR upstream (Apache-2.0); DSSMM browser navigation,
-   bounds fixes, long-name aliases and Recents navigation, 2026-12-03. */
+   bounds fixes, long-name aliases, Recents and mirrored artwork, 2026-12-03. */
 #include <gba_video.h>
 #include <gba_interrupt.h>
 #include <gba_systemcalls.h>
@@ -1445,28 +1445,80 @@ void Sort_file(u32 game_total_SD)
 	}	
 }	
 //---------------------------------------------------------------------------------
-u32 Load_Thumbnail(TCHAR *pfilename_pic)
+enum { THUMBNAIL_HEADER = 54, THUMBNAIL_WIDTH = 120, THUMBNAIL_HEIGHT = 80 };
+
+static int Read_thumbnail_file(const TCHAR *path, int check_header)
 {
-	TCHAR picpath[30];
+	u8 *bitmap = pReadCache + 0x10000;
+	const UINT size = THUMBNAIL_HEADER + THUMBNAIL_WIDTH * THUMBNAIL_HEIGHT * 2;
+	UINT bytes_read;
+	if(f_open(&gfile, path, FA_READ) != FR_OK)
+		return 0;
+	FRESULT result = f_read(&gfile, bitmap, size, &bytes_read);
+	f_close(&gfile);
+	if(result != FR_OK || bytes_read != size)
+		return 0;
+	if(!check_header)
+		return 1;
+
+	// AIR and DSSMM art stores renderer-ready BGR555 pixels at offset 54.
+	// Accept either height sign, as existing packs use the same row order.
+	static const u8 dib_prefix[] = {54,0,0,0, 40,0,0,0, 120,0,0,0};
+	static const u8 top_down[] = {0xb0,0xff,0xff,0xff};
+	static const u8 bottom_up[] = {80,0,0,0};
+	static const u8 pixel_format[] = {1,0, 16,0, 0,0,0,0};
+	return bitmap[0] == 'B' && bitmap[1] == 'M' &&
+		!memcmp(bitmap + 10, dib_prefix, sizeof(dib_prefix)) &&
+		(!memcmp(bitmap + 22, top_down, sizeof(top_down)) ||
+		 !memcmp(bitmap + 22, bottom_up, sizeof(bottom_up))) &&
+		!memcmp(bitmap + 26, pixel_format, sizeof(pixel_format));
+}
+
+static int Read_mirrored_thumbnail(const TCHAR *filename)
+{
+	TCHAR directory[MAX_path_len];
+	TCHAR image_path[MAX_path_len * 2 + 32];
+	if(f_stat(filename, &fileinfo) != FR_OK ||
+	   f_getcwd(directory, sizeof(directory)) != FR_OK)
+		return 0;
+
+	const char *dot = strrchr(fileinfo.fname, '.');
+	if(!dot || dot == fileinfo.fname)
+		return 0;
+	int size = snprintf(image_path, sizeof(image_path), "/SYSTEM/IMGS%s%s%.*s.bmp",
+		directory, directory[1] ? "/" : "", (int)(dot - fileinfo.fname), fileinfo.fname);
+	return size > 0 && (size_t)size < sizeof(image_path) && Read_thumbnail_file(image_path, 1);
+}
+
+static u32 Load_Thumbnail(TCHAR *filename)
+{
+	if(Read_mirrored_thumbnail(filename))
+		return 1;
+
+	TCHAR picpath[40];
+	u8 gamecode[4];
 	UINT bytes_read;
 	FRESULT res;
-
-	if(f_open(&gfile, pfilename_pic, FA_READ) != FR_OK)
+	if(f_open(&gfile, filename, FA_READ) != FR_OK)
 		return 0;
 	res = f_lseek(&gfile, 0xAC);
 	if(res == FR_OK)
-		res = f_read(&gfile, GAMECODE, 4, &bytes_read);
+		res = f_read(&gfile, gamecode, 4, &bytes_read);
 	f_close(&gfile);
 	if(res != FR_OK || bytes_read != 4)
 		return 0;
+	for(unsigned int i = 0; i < 4; i++)
+	{
+		u8 c = gamecode[i];
+		if(!((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')))
+			return 0;
+	}
 
-	sprintf(picpath, "/IMGS/%c/%c/%c%c%c%c.bmp", GAMECODE[0], GAMECODE[1],
-		GAMECODE[0], GAMECODE[1], GAMECODE[2], GAMECODE[3]);
-	if(f_open(&gfile, picpath, FA_READ) != FR_OK)
+	int stock_start = snprintf(picpath, sizeof(picpath), "/SYSTEM/IMGS/%c/%c/%c%c%c%c.bmp",
+		gamecode[0], gamecode[1], gamecode[0], gamecode[1], gamecode[2], gamecode[3]);
+	if(stock_start <= 0 || (size_t)stock_start >= sizeof(picpath))
 		return 0;
-	res = f_read(&gfile, pReadCache + 0x10000, 0x36 + 120 * 80 * 2, &bytes_read);
-	f_close(&gfile);
-	return res == FR_OK && bytes_read == 0x36 + 120 * 80 * 2;
+	return Read_thumbnail_file(picpath, 1) || Read_thumbnail_file(picpath + sizeof("/SYSTEM") - 1, 0);
 }
 //---------------------------------------------------------------------------------
 static void init_recently_play(void)
@@ -2114,7 +2166,8 @@ re_showfile:
 	  	if( updata && gl_show_Thumbnail && is_GBA && (page_num==SD_list) )
 			{
 	  		if(haveThumbnail){				
-	  			DrawPic((u16*)(pReadCache+0x10036), 120, 80, 120, 80, 0, 0, 1);//show game pic				
+	  			DrawPic((u16*)(pReadCache+0x10000+THUMBNAIL_HEADER), 120, 80,
+						THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT, 0, 0, 1);//show game pic				
 				}
 				else{
 					DrawPic((u16*)(gImage_NOTFOUND), 120, 80, 120, 80, 0, 0, 1);//show game pic	
