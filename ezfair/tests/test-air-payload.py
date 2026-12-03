@@ -87,17 +87,28 @@ class AirPayload(unittest.TestCase):
 
     def test_update_layout_and_asset_pin(self):
         payload = bytes(valid_payload())
-        assets = b"synthetic AIR assets"
+        assets = bytearray(b"synthetic AIR assets".ljust(package_air.LX16_OFFSET + package_air.LX16_SIZE, b"\0"))
+        lx = bytes(range(256)) * (package_air.LX16_SIZE // 256) + bytes(range(package_air.LX16_SIZE % 256))
+        assets[package_air.LX16_OFFSET:package_air.LX16_OFFSET + package_air.LX16_SIZE] = lx
+        assets = bytes(assets)
         with patch.multiple(package_air, ASSET_SIZE=len(assets),
-                            ASSET_SHA256=hashlib.sha256(assets).hexdigest()):
+                            LX16_SHA256=hashlib.sha256(lx).hexdigest()):
             update = package_air.assemble(payload, assets)
             self.assertEqual(payload, update[:len(payload)])
             self.assertEqual(bytes(CHECKER.ASSET_OFFSET - len(payload)),
                              update[len(payload):CHECKER.ASSET_OFFSET])
             self.assertEqual(assets, update[CHECKER.ASSET_OFFSET:])
-            for invalid in (assets + b"!", b"x" + assets[1:]):
-                with self.assertRaisesRegex(ValueError, "pinned upstream"):
-                    package_air.assemble(payload, invalid)
+            # Custom UI with same LX16 tail is allowed.
+            custom = bytearray(assets)
+            custom[0] ^= 1
+            self.assertEqual(bytes(custom), package_air.assemble(payload, bytes(custom))[CHECKER.ASSET_OFFSET:])
+            # Wrong size or corrupted LX16 tail rejected.
+            with self.assertRaisesRegex(ValueError, "size"):
+                package_air.assemble(payload, assets + b"!")
+            bad = bytearray(assets)
+            bad[package_air.LX16_OFFSET] ^= 1
+            with self.assertRaisesRegex(ValueError, "LX16/FPGA"):
+                package_air.assemble(payload, bytes(bad))
 
 
 if __name__ == "__main__":
