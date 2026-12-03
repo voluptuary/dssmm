@@ -48,5 +48,4 @@ python3 scripts/assemble-menu-previews.py --out /tmp/carousels.gif /tmp/folder.g
 Static menu montages use native scene captures with 1.4s holds. DE includes
 Start and grouped settings. Generated binaries/screenshots remain in ignored
 project build dirs; only the final GIFs, sample PNGs, prompts and provenance are
-tracked here. SuperFW GIF copies and the user-facing change list are also in the
-repository-root `media/` folder.
+tracked here.

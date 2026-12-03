@@ -517,6 +517,6 @@ Earlier history is condensed in `PROGRESS.md` and fully archived in
    were not recorded; only earlier Build 822 has board-identified Chis
    observations. SD/Lite remain without physical qualification.
 4. Do not recreate withdrawn Build 640/Test 6 or resume Atari engine work here.
-5. Continue the experimental EZ-FLASH AIR port in `ezfair/`. Its current
-   upstream source builds a GBA payload only; no DSSMM menu port, installable
-   upgrade image, or hardware qualification exists.
+5. Continue AIR menu parity in `ezfair/`. The local DSSMM-themed update and
+   remaining parity work are documented in the [AIR handoff](ezfair/HANDOFF.md).
+   Hardware qualification remains open.

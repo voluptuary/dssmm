@@ -39,7 +39,7 @@ in the integration worktree and hosted CI.
 | DE Rev.A/B | 8.4.3, source `dcc53bc` | Full local/hosted verification and downloaded asset match |
 | Original OMEGA | 8.4.3, source `dcc53bc` | Full local/hosted verification and downloaded asset match; hardware untested |
 | BLUE | 8.4.3, source `dcc53bc` | Sealed stock-size image, full local/hosted verification and downloaded asset match; hardware untested |
-| AIR | No release | Experimental upstream build baseline; no DSSMM menu port, published upgrade image or hardware qualification; local package layout and mGBA SD fixture are software evidence only |
+| AIR | No release | Experimental DSSMM-themed local update; [package and browser fixture evidence](../ezfair/docs/themed-package-validation.json); hardware untested |
 | SuperFW SD/Lite/Chis | 8.4.3 Build 1096, firmware source `5335137`; tag remains `dcc53bc` | Local all-board verification passed at source `5335137`; hosted runs `47025607835`/`47026994134`/`47028481773` passed; downloaded firmware hashes match; owner reports the Recents save issue fixed, but board/save settings/test sequence were not recorded; only earlier Build 822 has board-identified Chis observations; SD/Lite unqualified; 8.4.2 Build 928 `4093e38` is historical |
 
 To reproduce a checkpoint's exact build stamp, make a detached worktree at the

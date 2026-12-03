@@ -30,10 +30,9 @@ The per-project verifiers own the hardware-specific tests and fixtures. The
 shared PogoShell conformance test builds one local FAT32 image from
 `harnesses/fixtures/shared-card.json`, reads it through each kernel's own
 FatFs implementation, and checks external-plugin paths and ABI arguments
-against the four production menu kernels. AIR remains an upstream baseline
-without the DSSMM plugin ABI and is covered by its own verifier, which now
-also mounts a generated FAT32 image in mGBA to read synthetic plugin, ROM and
-launch fixtures without executing third-party plugins. Built-in
+against the four production menu kernels. The AIR verifier separately mounts a generated FAT32 image in mGBA, reads
+synthetic plugin and ROM data, and checks the themed browser and Recents in
+VRAM. DSSMM plugin ABI execution on AIR remains open. Built-in
 GB/GBC cores are intentionally lane-adaptable and remain covered by their own
 verifiers.
 
