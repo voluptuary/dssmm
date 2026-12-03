@@ -14,13 +14,15 @@
 - AIR hardware is unavailable to the owner; no physical qualification exists.
 - The source build emits `ezairkernel.gba`; it is not the complete AIR upgrade image.
   `make -C ezfair package` combines it with the pinned upstream `image.bin` at
-  the layout used by `Link_kernel_image.exe`; neither upstream file is committed
-  and no package is published.
+  the layout used by `Link_kernel_image.exe`; neither upstream file is committed.
+  A package may be published only through the root release gate, after the
+  owner asks for it and the lane checks pass.
 - `verify-air.sh` builds an isolated `build-verify/ezairverify.gba` target,
-  checks its GBA header, EWRAM layout and fixed-address ROM asset boundary, and
-  runs an mGBA fixture over a generated FAT32 SD image. It preserves the normal
-  output, reads `build-mgba/air-sd-fixture.sav` only as SRAM trace evidence, and
-  does not establish hardware compatibility.
+  checks its GBA header, EWRAM layout and fixed-address ROM asset boundary, runs
+  the AIR host suite (the generic DE checks that apply to AIR), and runs an
+  mGBA fixture over a generated FAT32 SD image. It preserves the normal output,
+  reads `build-mgba/air-sd-fixture.sav` only as SRAM trace evidence, and does
+  not establish hardware compatibility.
 
 ## Build and verify
 
@@ -32,24 +34,24 @@ make -C ezfair package AIR_ASSETS=/path/to/upstream/image.bin
 
 `package` verifies the pinned asset size and SHA-256 before writing
 `build-package/ezairkernel.bin`; omit `AIR_ASSETS` to download that exact asset
-from the pinned upstream commit. The verifier runs the host navigation fixture,
-compiles the GBA payload, and mounts the generated FAT32 image in mGBA to read
-a PogoShell plugin, an NES ROM and the synthetic GBA launch target. The fixture
-does not execute third-party plugins. Generated output remains ignored in this
-project, and no package or hardware result is published.
+from the pinned upstream commit. The verifier runs the adapted host suite, then
+compiles and checks the GBA payload, and mounts the generated FAT32 image in
+mGBA to read a PogoShell plugin, an NES ROM and the synthetic GBA launch target.
+The fixture does not execute third-party plugins. Generated output remains
+ignored in this project.
 
 ## Next parity checkpoint
 
 Start with a renderer fixture for the AIR ten-row browser and then port the
 DS-style list renderer into it. Stock AIR UI graphics and colours currently
 live at fixed ROM addresses beginning at `0x08100000` (`source/ez_define.h`);
-the standalone payload does not contain that asset segment. Only 3,444 bytes
+the standalone payload does not contain that asset segment. Only 9,716 bytes
 remain above linked static EWRAM in the current build. Measure ROM and RAM
 use when introducing the DSSMM assets, and preserve AIR's existing
-storage and launch interfaces while adapting the renderer. Follow with
-full-length name handling and mirrored artwork, then settings, Recents,
-Favourites and plugin compatibility. Qualify save, reset, and NOR changes
-separately against AIR's own interfaces.
+storage and launch interfaces while adapting the renderer. Full-length names,
+the save error paths and the adapted host suite are in place; follow with
+mirrored artwork, then settings, Recents, Favourites and plugin compatibility.
+Qualify save, reset, and NOR changes separately against AIR's own interfaces.
 
 ## Licensing and provenance
 

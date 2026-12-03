@@ -1,5 +1,34 @@
 # ezfair progress log
 
+## 2026-12-03 — Long-name records, save error paths and the adapted host suite
+
+- Long names now keep a bounded display field and address FatFs through its
+  unique 8.3 alias. FatFs supplies `altname` for every entry it can read, so
+  entries without an alias are rejected instead of being opened through a
+  possibly colliding truncated prefix. `MAX_folder` moved from `0x100` to
+  `0x60` to pay for the per-record alias; `MAX_files` stays at `0x200`, and no
+  browser capacity was reduced.
+- `Loadsavefile` now stages the complete save in `pReadCache` before touching
+  cartridge SRAM, and fails without mutation on a short read, read error or
+  close error. `Save_savefile` and `SavefileWrite` now check every `f_write`
+  and `f_close` result and report failure. AIR still has no journal/transaction
+  layer, so a media failure during a multi-sector write can leave an incomplete
+  save; the tests record that limitation rather than claiming atomicity.
+- Added the AIR host suite and verifier checks: kernel size guard at the
+  `0x100000` asset boundary, FatFs long-name identity, save creation/full-size/
+  failure reporting, save-load clamp and fault staging, launcher navigation,
+  launcher name policy, IWRAM/EWRAM static placement, and preprocessed
+  Cppcheck input. Test names match the DE lane where the check is equivalent;
+  DE-only carousel, NOR catalog, themes, artwork, PSRAM and favourites/Recents
+  checks have no AIR implementation and are documented as not applicable.
+- The Makefile `.gba` recipe rejects payloads at or above 1 MiB and reports the
+  remaining asset-boundary headroom. The linked payload is 687,176 bytes.
+- `make verify-ezfair` passed locally in 39s on `af1e108` plus this change:
+  host suite 8/8, structural payload checks, and the mGBA FAT32 fixture. Static
+  EWRAM headroom is 9,716 bytes and the IWRAM static-to-IRQ-stack gap is
+  10,768 bytes. These are link-time bounds, not runtime high-water marks. No
+  AIR hardware is available; nothing here qualifies a card.
+
 ## 2026-12-03 — Package and emulate the AIR update
 
 - Added `scripts/package_air.py` and an opt-in `make package` target. It places

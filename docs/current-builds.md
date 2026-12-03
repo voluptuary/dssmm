@@ -15,9 +15,10 @@ make superfw BOARD=chis
 
 `build-all` builds the three OMEGA-family projects, the experimental AIR
 upstream payload and SuperFW SD. The extra two commands build SuperFW Lite and
-Chis. Outputs stay within the owning project; AIR's GBA payload is not
-published as an installable upgrade image, and its optional
-`make -C ezfair package` layout check is local evidence only.
+Chis. Outputs stay within the owning project. No AIR release has been
+published; the bare GBA payload is not an installable upgrade image, and the
+optional `make -C ezfair package` candidate remains local evidence until a
+release is explicitly authorized.
 Build numbers on current source follow the complete Git history; use a full
 clone, not a shallow checkout, when reproducing SuperFW's recorded build number.
 

@@ -31,8 +31,8 @@ Goals, in order:
    reproducible.
 2. Bring the Original OMEGA and BLUE ports to the same feature quality, then
    obtain physical qualification where possible.
-   Establish the AIR port from its upstream source; the owner cannot qualify
-   this lane on hardware.
+   Deliver an installable AIR package and DE-comparable automated verification,
+   adapted to AIR; the owner cannot qualify this lane on hardware.
 3. Continue the SuperFW port toward DS Style menu/artwork/settings parity
    without pretending emulator or host evidence is cartridge qualification.
 4. Preserve upstream licenses, credits, user data and every published artifact.
@@ -76,8 +76,9 @@ only.
   change. If an imported component does not state its license, assume and apply
   GPL-2.0. Keep component licenses, copyright notices, and attribution records
   updated whenever third-party code or assets are imported or updated.
-- Do not add a GBA BIOS image, commercial ROM, generated firmware, emulator
-  state or source archive to the repository or releases.
+- Do not add a GBA BIOS image, commercial ROM, emulator state or source archive
+  to the repository or releases. Never commit generated firmware binaries;
+  production firmware may be published only under §6.
 - Do not invent features, versions, hardware results or release dates.
 - Record the actual test/result and exact continuation point at each checkpoint.
 - Keep documentation pointers live: when a path, canonical heading or current-state
@@ -312,17 +313,16 @@ Current priorities:
 6. At release checkpoints, refresh only the affected project's input baseline,
    user-facing README links and canonical release notes.
 
-Open risks: SuperFW main-EWRAM is near its limit; BLUE/OMEGA are physically
-untested; AIR is still an upstream build baseline without a DSSMM menu port or
-complete installable package and cannot be hardware-tested by the owner; SuperFW
-SD/Lite are not physically qualified; NOR RTS combinations remain blocked
-pending a compatible validated runtime; preview GIFs and mGBA fixtures are not
-performance measurements.
+Open risks: SuperFW EWRAM remains near its limit; BLUE/OMEGA are physically
+untested; AIR has a package target and offline fixtures but lacks full DSSMM
+parity and hardware qualification; SuperFW SD/Lite unqualified; NOR RTS awaits
+a compatible runtime; previews/mGBA are not performance measurements.
 
 ## 8. Do not
 
 - Do not recreate `main`/`ezfode` or re-add removed release pages.
-- Do not publish test builds, source ZIPs, BIOS files or generated binaries.
+- Do not publish test builds, source ZIPs, BIOS files or unvalidated binaries;
+  production firmware follows §6.
 - Do not claim hardware validation from a build, mock, emulator or CI run.
 - Do not combine OMEGA-family and SuperFW drivers/protocols.
 - Do not add a public repository ZIP or Artifacts containing one.

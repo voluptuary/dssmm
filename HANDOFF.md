@@ -22,7 +22,7 @@ DSSMM is a DS-style menu firmware family in one shared tree:
 | `ezfomegade/` | EZ-FLASH OMEGA Definitive Edition Rev. A/B | `ezkernelnew.bin` |
 | `ezfomega/` | Original EZ-FLASH OMEGA | `ezkernel.bin` |
 | `ezfblue/` | Newer EZ-FLASH OMEGA DE B / BLUE | `ezbluekernel.bin` |
-| `ezfair/` | EZ-FLASH AIR experimental upstream baseline | `ezairkernel.gba` (payload only, not an installable upgrade) |
+| `ezfair/` | EZ-FLASH AIR experimental upstream port | `ezairkernel.gba`; `build-package/ezairkernel.bin` is the installable package |
 | `superfw/` | SuperCard SD / Lite / SuperChis | `build/<board>/superfw.fw` |
 
 The first three are the OMEGA-family kernels and are **not interchangeable**.
