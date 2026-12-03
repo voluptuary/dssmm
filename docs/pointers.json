@@ -247,7 +247,7 @@
       "file": "ezfair/HANDOFF.md",
       "phrases": [
         "not yet a DSSMM menu port",
-        "not the complete AIR upgrade image"
+        "no package is published"
       ]
     },
     {
@@ -351,6 +351,8 @@
     "pogo.gba",
     "ezairkernel.gba",
     "build-verify/",
+    "build-mgba/",
+    "build-package/",
     "voluptuary/pogo.gba",
     "mgba-util/image.h",
     ".release-assets/",
