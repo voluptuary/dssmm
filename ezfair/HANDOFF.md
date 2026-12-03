@@ -32,19 +32,21 @@ make verify-ezfair
 make -C ezfair package AIR_ASSETS=/path/to/upstream/image.bin
 ```
 
-`package` verifies the pinned asset size and SHA-256 before writing
-`build-package/ezairkernel.bin`; omit `AIR_ASSETS` to download that exact asset
-from the pinned upstream commit. The verifier runs the adapted host suite, then
-compiles and checks the GBA payload, and mounts the generated FAT32 image in
-mGBA to read a PogoShell plugin, an NES ROM and the synthetic GBA launch target.
-The fixture does not execute third-party plugins. Generated output remains
-ignored in this project.
+`package` verifies payload layout and the pinned LX16/FPGA tail before
+writing `build-package/ezairkernel.bin`; custom UI assets are allowed when the
+tail is unchanged. Omit `AIR_ASSETS` to download the pinned upstream asset.
+`image-extract/image-build/image-verify` provide a repeatable image.bin
+workflow; see `ezfair/docs/image-bin-framework.md`. The verifier runs the
+adapted host suite, checks the GBA payload, and mounts a generated FAT32 image
+in mGBA. Generated output remains ignored in this project.
 
 ## Next parity checkpoint
 
 - Browser: selected-row highlight added for SD/NOR lists; DS-style renderer
-  still needs a renderer fixture and custom/ported assets (stock UI assets
-  live at fixed ROM 0x08100000 in the pinned upstream image segment).
+  still needs a renderer fixture and actual DS-style assets. Stock UI assets
+  live at fixed ROM 0x08100000 in the upstream image segment; the image.bin
+  framework (`ezfair/docs/image-bin-framework.md`) can rebuild/replace UI while
+  preserving the pinned LX16/FPGA tail.
 - Features: compact Recents page added (10 entries, 128-byte paths, SD-backed
   `/SYSTEM/RECENT.TXT`, no large permanent EWRAM table beyond 1,280 bytes).
   Favourites, mirrored artwork, richer settings, and plugin compatibility
