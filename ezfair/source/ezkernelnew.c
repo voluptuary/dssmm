@@ -52,6 +52,11 @@ u16 p_folder_select_show_offset[100]EWRAM_BSS;
 u8 p_folder_select_file_select[100]EWRAM_BSS;
 u32 folder_select;
 
+#define MAX_RECENT 10
+#define RECENT_PATH_MAX 128
+char p_recently_play[MAX_RECENT][RECENT_PATH_MAX]EWRAM_BSS;
+u32 recent_total = 0;
+
 u32 game_total_SD;
 u32 game_total_NOR;
 u32 folder_total;
@@ -1465,6 +1470,116 @@ u32 Load_Thumbnail(TCHAR *pfilename_pic)
 }
 //---------------------------------------------------------------------------------
 //Delete file
+static void init_recently_play(void)
+{
+	FIL file;
+	char linebuf[RECENT_PATH_MAX];
+	UINT br;
+	u32 i, n;
+
+	recent_total = 0;
+	for(i=0;i<MAX_RECENT;i++) p_recently_play[i][0] = 0;
+	if(f_open(&file, "/SYSTEM/RECENT.TXT", FA_READ) != FR_OK)
+		return;
+	n = 0;
+	while(n < MAX_RECENT && f_gets(linebuf, sizeof(linebuf), &file)) {
+		u32 len = strlen(linebuf);
+		while(len && (linebuf[len-1]=='\r' || linebuf[len-1]=='\n' || linebuf[len-1]==' ')) linebuf[--len]=0;
+		if(len==0) continue;
+		strncpy(p_recently_play[n], linebuf, RECENT_PATH_MAX-1);
+		p_recently_play[n][RECENT_PATH_MAX-1]=0;
+		n++;
+	}
+	recent_total = n;
+	f_close(&file);
+	(void)br;
+}
+
+static void Make_recently_play_file(TCHAR* path, TCHAR* gamefilename)
+{
+	FIL file;
+	char fullname[RECENT_PATH_MAX];
+	u32 i, j;
+	int len;
+
+	if(!path || !gamefilename) return;
+	if(path[0]=='/' && path[1]==0)
+		len = snprintf(fullname, sizeof(fullname), "/%s", gamefilename);
+	else
+		len = snprintf(fullname, sizeof(fullname), "%s/%s", path, gamefilename);
+	if(len <= 0 || (u32)len >= sizeof(fullname)) return;
+
+	/* remove existing duplicate */
+	for(i=0;i<recent_total;i++) {
+		if(strcasecmp(p_recently_play[i], fullname)==0) {
+			for(j=i; j+1<recent_total; j++)
+				strcpy(p_recently_play[j], p_recently_play[j+1]);
+			recent_total--;
+			break;
+		}
+	}
+	if(recent_total < MAX_RECENT) recent_total++;
+	for(i=recent_total-1; i>0; i--)
+		strcpy(p_recently_play[i], p_recently_play[i-1]);
+	strncpy(p_recently_play[0], fullname, RECENT_PATH_MAX-1);
+	p_recently_play[0][RECENT_PATH_MAX-1]=0;
+
+	f_mkdir("/SYSTEM");
+	if(f_open(&file, "/SYSTEM/RECENT.TXT", FA_WRITE | FA_CREATE_ALWAYS) != FR_OK)
+		return;
+	for(i=0;i<recent_total;i++) {
+		f_puts(p_recently_play[i], &file);
+		f_puts("\n", &file);
+	}
+	f_close(&file);
+}
+
+static u32 show_recently_play(void)
+{
+	u32 select = 0;
+	u32 re_show = 1;
+	u32 i;
+	char msg[128];
+
+	init_recently_play();
+	if(recent_total == 0) {
+		DrawPic((u16*)gImage_SD, 0, 0, 240, 160, 0, 0, 1);
+		DrawHZText12(gl_Loading,0,(240-strlen(gl_Loading)*6)/2,74, gl_color_text,1);
+		ClearWithBG((u16*)gImage_SD,20,60,200,20,1);
+		DrawHZText12("No recent games",0,60,74,gl_color_text,1);
+		while(1) {
+			VBlankIntrWait();
+			scanKeys();
+			if(keysDown() & (KEY_B|KEY_A)) return 0xBB;
+		}
+	}
+
+	setRepeat(15,1);
+	while(1) {
+		VBlankIntrWait();
+		if(re_show) {
+			DrawPic((u16*)gImage_SD, 0, 0, 240, 160, 0, 0, 1);
+			ClearWithBG((u16*)gImage_SD,0,20,240,140,1);
+			for(i=0;i<recent_total && i<10;i++) {
+				u16 color = (i==select)?0x7FFF:gl_color_text;
+				u32 y = 20 + i*14;
+				if(i==select) Clear(0,y,240,13,gl_color_selectBG_sd,1);
+				strncpy(msg, p_recently_play[i], sizeof(msg)-1);
+				msg[sizeof(msg)-1]=0;
+				DrawHZText12(msg, 32, 1, y, color, 1);
+			}
+			re_show = 0;
+		}
+		scanKeys();
+		u16 keysrepeat = keysDownRepeat();
+		u16 keysdown = keysDown();
+		if(keysrepeat & KEY_DOWN) { if(select+1<recent_total){select++; re_show=1;} }
+		else if(keysrepeat & KEY_UP) { if(select>0){select--; re_show=1;} }
+		else if(keysdown & KEY_B) return 0xBB;
+		else if(keysdown & KEY_A) return select;
+	}
+}
+
 void SD_list_L_START(u32 show_offset,u32 file_select,u32 folder_total)
 {
 	//u32 res;	
@@ -1936,6 +2051,64 @@ re_showfile:
 					page_num = SET_win;//
 					goto re_showfile;
 	    	}
+	    	else if(page_num==RECENT)
+	    	{
+					u32 sel = show_recently_play();
+					if(sel != 0xBB && sel < recent_total) {
+						/* boot selected recent: set path and find file */
+						char *rp = p_recently_play[sel];
+						char *slash = strrchr(rp, '/');
+						if(slash) {
+							char fname[128];
+							strncpy(fname, slash+1, sizeof(fname)-1); fname[sizeof(fname)-1]=0;
+							if(slash == rp) { strcpy(currentpath_temp, "/"); }
+							else { u32 l = slash-rp; if(l>=MAX_path_len) l=MAX_path_len-1; memcpy(currentpath_temp,rp,l); currentpath_temp[l]=0; }
+							strcpy(currentpath, currentpath_temp);
+							folder_select = 0;
+							memset(p_folder_select_show_offset,0,sizeof(p_folder_select_show_offset));
+							memset(p_folder_select_file_select,0,sizeof(p_folder_select_file_select));
+							page_num = SD_list;
+							/* refind and then locate the file */
+							/* store desired name in currentpath_temp for post-refind */
+							strncpy(currentpath_temp, fname, sizeof(currentpath_temp)-1);
+							currentpath_temp[sizeof(currentpath_temp)-1]=0;
+							/* use a special flow: refind then search */
+							{
+								u32 ri;
+								folder_total = 0; game_total_SD = 0;
+								res = f_chdir(currentpath);
+								if(res==FR_OK) res=f_opendir(&dir,currentpath);
+								if(res==FR_OK){
+									while(1){
+										res=f_readdir(&dir,&fileinfo);
+										if(res!=FR_OK||fileinfo.fname[0]==0) break;
+										if((fileinfo.fattrib==AM_DIR)||(fileinfo.fattrib==0x30)){
+											if(folder_total==MAX_folder) continue;
+											if(Store_folder_record(&pFolder[folder_total],fileinfo.fname,fileinfo.altname)) folder_total++;
+										}
+										else if((fileinfo.fattrib==AM_ARC)||(fileinfo.fattrib==0x21)){
+											if(game_total_SD==MAX_files) continue;
+											if(Store_file_record(&pFilename_buffer[game_total_SD],fileinfo.fname,fileinfo.altname,fileinfo.fsize)) game_total_SD++;
+										}
+										if(folder_total==MAX_folder && game_total_SD==MAX_files) break;
+									}
+									f_closedir(&dir);
+								}
+								Sort_folder(folder_total); Sort_file(game_total_SD);
+								file_select=0; show_offset=0;
+								for(ri=0;ri<game_total_SD;ri++){
+									if(strcasecmp(File_io_name(&pFilename_buffer[ri]), currentpath_temp)==0 || strcasecmp(pFilename_buffer[ri].filename, currentpath_temp)==0){
+										file_select = LauncherNavigationShowIndex(folder_total+ri, folder_total+game_total_SD, &show_offset);
+										break;
+									}
+								}
+							}
+							goto re_showfile;
+						}
+					}
+					page_num = HELP;
+					goto re_showfile;
+	    	}
 	    	else
 	    	{    		
 	      	DrawPic((u16*)gImage_NOR, 0, 0, 240, 160, 0, 0, 1);
@@ -2061,7 +2234,7 @@ re_showfile:
 			}
 			else if(keys_released/*keysdown*/ & KEY_R)
 			{			
-	      if(page_num==HELP){continue;}
+	      if(page_num==RECENT){continue;}
 				if(page_num == SD_list)
 				{
 					p_folder_select_show_offset[folder_select] = show_offset;
@@ -2646,6 +2819,9 @@ re_show_menu:
 		if(res==2)
 		{
 			Show_NOR_FULL();
+		}
+		else {
+			Make_recently_play_file(currentpath, pfilename);
 		}	
 		//SetRompageWithHardReset(0x200,key_L);
 		return 2; //return NOR list
@@ -2677,6 +2853,7 @@ re_show_menu:
 					{
 						Set_saveMODE(SAVEMODE);
 					}
+					Make_recently_play_file(currentpath, pfilename);
 					return 2;
 				}
 				else if(res==2)
@@ -2710,6 +2887,7 @@ re_show_menu:
 					{
 						Set_saveMODE(SAVEMODE);
 					}
+					Make_recently_play_file(currentpath, pfilename);
 					return 2;
 				}	
 				else if(res==2)
