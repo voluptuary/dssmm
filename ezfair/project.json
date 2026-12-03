@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "id": "ezfair",
+  "hardware": "EZ-FLASH AIR only",
+  "verification": "scripts/verify-air.sh",
+  "upstream": "https://github.com/ezflash-team/ezairkernel",
+  "upstream_commit": "ceab997cce40f87d99e03dd807818520c577b00a",
+  "upstream_license": "Apache-2.0",
+  "status": "experimental upstream build; DSSMM menu port and hardware untested"
+}

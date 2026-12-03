@@ -11,10 +11,13 @@ flow = runpy.run_path(str(ROOT / 'scripts' / 'agent-flow.py'))
 class AgentFlow(unittest.TestCase):
     def test_hardware_scope_rejects_foreign_and_root_paths(self):
         self.assertIsNone(flow['validate_scope'](['superfw/src/main.c', 'superfw/HANDOFF.md'], 'superfw'))
+        self.assertIsNone(flow['validate_scope'](['ezfair/source/ezkernelnew.c'], 'ezfair'))
         for paths in (['README.md'], ['ezfblue/src/main.c'],
                       ['superfw/src/main.c', 'scripts/project.py']):
             with self.assertRaises(flow['FlowError']):
                 flow['validate_scope'](paths, 'superfw')
+        with self.assertRaises(flow['FlowError']):
+            flow['validate_scope'](['ezfair/source/ezkernelnew.c', 'README.md'], 'ezfair')
 
     def test_root_scope_rejects_project_paths(self):
         self.assertIsNone(flow['validate_scope'](['AGENTS.md', 'docs/AGENT-WORKFLOW.md'], 'root'))

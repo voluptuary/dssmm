@@ -10,7 +10,7 @@ import time
 from project_policy import validate_layout
 
 ROOT = Path(__file__).resolve().parents[1]
-TARGETS = ('ezfomegade', 'ezfomega', 'ezfblue', 'superfw')
+TARGETS = ('ezfomegade', 'ezfomega', 'ezfblue', 'ezfair', 'superfw')
 LOG_DIR = ROOT / 'build'
 PASS_TAIL = 6
 FAIL_TAIL = 60
@@ -79,13 +79,16 @@ def main():
             command = ['make']
         if args.target == 'ezfomega':
             command += ['BUILD=build-omega', 'TARGET=omega-port']
+        elif args.target == 'ezfair':
+            command += ['TARGET=ezairkernel']
     else:
         if args.target == 'superfw':
             command = ['bash', 'scripts/verify.sh']
         else:
             verifier = {'ezfomegade': 'verify-ezfomegade.sh',
                         'ezfomega': 'verify-omega-port.sh',
-                        'ezfblue': 'verify-blue-port.sh'}[args.target]
+                        'ezfblue': 'verify-blue-port.sh',
+                        'ezfair': 'verify-air.sh'}[args.target]
             command = ['bash', 'scripts/' + verifier]
     label = args.command + '-' + args.target
     if args.target == 'superfw' and args.command == 'build':

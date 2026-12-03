@@ -1,13 +1,15 @@
 # Shared layout and hardware isolation
 
-All five branches (`dssmm`, `ezfomegade`, `ezfomega`, `ezfblue`, `superfw`) track the same
-combined repository layout. There are four independent projects at root:
+All six branches (`dssmm`, `ezfomegade`, `ezfomega`, `ezfblue`, `ezfair`,
+`superfw`) track the same combined repository layout. There are five independent
+projects at root:
 
 | Directory | Hardware | Project-local verifier |
 | --- | --- | --- |
 | ezfomegade/ | Definitive Edition Rev. A/B | scripts/verify-ezfomegade.sh |
 | ezfomega/ | Original OMEGA | scripts/verify-omega-port.sh |
 | ezfblue/ | Newer Definitive Edition B / BLUE | scripts/verify-blue-port.sh |
+| ezfair/ | EZ-FLASH AIR (experimental upstream baseline) | ezfair/scripts/verify-air.sh |
 | superfw/ | SuperCard GBA flash carts (upstream SD, Lite and SuperChis variants) | superfw/scripts/verify.sh |
 
 Source, assets, hardware protocols, settings, tools, tests and platform journals
@@ -21,20 +23,30 @@ is a development lane; it does not delete the other projects from Git.
 In the hardware branch's own worktree:
 
 ```sh
+git sparse-checkout set --cone .devcontainer .github docs scripts tests third_party ezfair
+make ezfair
+make verify-ezfair
+```
+
+For another lane, substitute its project directory and build command. The AIR
+output is only an upstream GBA payload, not a complete installable upgrade
+image.
+
+```sh
 git sparse-checkout set --cone .devcontainer .github docs scripts tests third_party ezfomega
 make ezfomega
 make verify-ezfomega
 ```
 
-Replace ezfomega with the appropriate OMEGA project; for SuperCard use `superfw` and `make superfw BOARD=sd|lite|chis`. Sparse checkout is local to the
-worktree and leaves all hidden files tracked. Root files stay visible; common
+For SuperCard use `superfw` and `make superfw BOARD=sd|lite|chis`. Sparse
+checkout is local to the worktree and leaves all hidden files tracked. Root files stay visible; common
 CI, environment, scripts, tests, docs and vendored third-party sources are
 included explicitly. Use
-`git sparse-checkout disable` to restore all four projects. The full dssmm
+`git sparse-checkout disable` to restore all five projects. The full dssmm
 workspace remains unchanged when another worktree is focused.
 
 `make build-all` and `make verify-all` operate on projects present in that working
-view; complete checkouts select all four. Layout checks distinguish real sparse
+view; complete checkouts select all five. Layout checks distinguish real sparse
 index entries from accidentally deleted projects. Builds never borrow another
 project's source or assets. Pages composition requires a complete checkout.
 
@@ -53,7 +65,7 @@ Generated theme headers are checked in; when changing theme bitmaps, regenerate
 them using the owning project's Grit tools from that project directory.
 CI is path-scoped: a change confined to one project folder verifies that kernel
 alone. Only shared build inputs (`Makefile`, `.devcontainer/`, `projects.json`,
-`scripts/project.py`) verify all four kernels. Docs, CI policy/workflow scripts
+`scripts/project.py`) verify all five projects. Docs, CI policy/workflow scripts
 and tests change no firmware bytes, so they run shared checks without a firmware
 build; manual dispatch is an explicit full sweep. User-facing README files
 describe hardware and features, not the branch/build workflow.

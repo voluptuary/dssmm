@@ -19,6 +19,12 @@
       "baseline_commit": "9fe9c41f377d0021a04a8f3afeb33bb229b8e84d",
       "baseline_directory": "ezfblue"
     },
+    "ezfair": {
+      "directory": "ezfair",
+      "branch": "ezfair",
+      "baseline_commit": "4c58a35edff5003917efa1ebc1773cf77032031a",
+      "baseline_directory": "ezfair"
+    },
     "superfw": {
       "directory": "superfw",
       "branch": "superfw",

@@ -48,7 +48,7 @@ verifiers from changed inputs. The owner's rule is:
   including a hardware PR into `dssmm` and a push to that hardware lane;
 - docs, CI workflow/policy scripts and tests select no kernel build; shared
   checks still run;
-- only shared inputs that can alter kernel build outcomes select all four:
+- only shared inputs that can alter kernel build outcomes select all five:
   `Makefile`, `.devcontainer/`, `projects.json` and `scripts/project.py`;
 - a mixed change takes the broadest selection above;
 - manual `workflow_dispatch` and `make verify-all` are explicit full sweeps.
@@ -99,7 +99,7 @@ fixture or evidence fields. Use this checklist before the first run.
   scene cycling races repaint. Use `--reference` when comparing against EZ-FLASH
   captures, not when testing real input/persistence.
 - Repository-wide offline harness: `python3 harnesses/run.py` (or
-  `make verify-harnesses`). It runs shared checks, all four project verifiers,
+  `make verify-harnesses`). It runs shared checks, all five project verifiers,
   and a deterministic ARM compositor microbenchmark, then records logs and a
   run manifest under ignored `build/harnesses/`. It uses no external ROMs,
   images, runner source or network downloads. See `harnesses/README.md` and

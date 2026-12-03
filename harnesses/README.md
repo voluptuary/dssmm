@@ -12,7 +12,7 @@ Run it from the standard DSSMM devcontainer after its toolchain is installed;
 that environment provides GCC, dosfstools and mtools for the shared-card test.
 The runner makes no network requests, installs no packages, and downloads no
 ROMs, images, emulator source, or test data. It runs the shared policy checks,
-all four project verifiers, then the deterministic SuperFW ARM artwork
+all five project verifiers, then the deterministic SuperFW ARM artwork
 compositor microbenchmark. SuperFW's SD, Lite, and Chis builds remain
 sequential.
 
@@ -20,8 +20,10 @@ The per-project verifiers own the hardware-specific tests and fixtures. The
 shared PogoShell conformance test builds one local FAT32 image from
 `harnesses/fixtures/shared-card.json`, reads it through each kernel's own
 FatFs implementation, and checks external-plugin paths and ABI arguments
-against all four production kernels. Built-in GB/GBC cores are intentionally
-lane-adaptable and remain covered by their own verifiers.
+against the four production menu kernels. AIR remains an upstream baseline
+without the DSSMM plugin ABI and is covered by its own verifier only. Built-in
+GB/GBC cores are intentionally lane-adaptable and remain covered by their own
+verifiers.
 
 - host tests exercise card/filesystem shims and virtual storage paths;
 - plugin and launch tests use local synthetic fixtures;
