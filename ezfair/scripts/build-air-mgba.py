@@ -5,7 +5,8 @@ from pathlib import Path
 import struct
 import subprocess
 
-from package_air import ASSET_OFFSET, assemble
+from air_theme import apply_theme
+from package_air import ASSET_OFFSET, ASSET_SIZE, assemble
 from verify_air_payload import validate
 
 
@@ -17,7 +18,7 @@ SECTOR = 512
 WRAPS = (
     "disk_initialize disk_status disk_read disk_write SD_Disable Set_RTC_status "
     "Check_FW_update rtc_enable rtc_disenable rtc_gettime Read_SET_info Read_sav_info "
-    "f_mount Check_cheat_file"
+    "f_mount f_chdir Check_cheat_file scanKeys"
 ).split()
 
 
@@ -48,11 +49,14 @@ def make_fixture_card(payload, card):
     plugin.write_bytes(b"AIR POGO" + bytes(249))
     nes = BUILD / "PROBE.NES"
     nes.write_bytes(b"NES\x1a\x01" + bytes(11 + 16384))
+    recent = BUILD / "RECENT.TXT"
+    recent.write_text("/ROMS/PROBE.NES\n/AIRTEST.GBA\n", encoding="ascii")
     with card.open("wb") as file:
         file.truncate(64 * 1024 * 1024)
     subprocess.run(["mkfs.fat", "-F", "32", str(card)], check=True)
     subprocess.run(["mmd", "-i", str(card), "::/SYSTEM", "::/SYSTEM/PLUG", "::/ROMS"], check=True)
-    for local, dest in ((rom, "::/"), (plugin, "::/SYSTEM/PLUG/"), (nes, "::/ROMS/")):
+    for local, dest in ((rom, "::/"), (plugin, "::/SYSTEM/PLUG/"), (nes, "::/ROMS/"),
+                        (nes, "::/ROMS/AARDVARK.NES"), (recent, "::/SYSTEM/")):
         subprocess.run(["mcopy", "-i", str(card), str(local), dest], check=True)
 
 
@@ -78,17 +82,16 @@ def embed_card(rom, card, automated):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sd-image", type=Path, help="use an existing image instead of building the fixture")
-    parser.add_argument("--assets", type=Path, help="use pinned upstream image.bin instead of blank test assets")
+    parser.add_argument("--assets", type=Path, help="use a verified stock or custom image.bin instead of synthetic assets")
     args = parser.parse_args()
     payload = build_kernel()
     validate(payload)
     if args.assets:
         rom = assemble(payload, args.assets.read_bytes())
     else:
-        assets = bytearray(0x94426)
+        assets = bytearray(ASSET_SIZE)
         struct.pack_into("<H", assets, 0x94410, 0x7fff)  # text
-        struct.pack_into("<H", assets, 0x94412, 0x7c00)  # selected SD row
-        rom = payload.ljust(ASSET_OFFSET, b"\0") + assets
+        rom = payload.ljust(ASSET_OFFSET, b"\0") + apply_theme(assets)
     card = args.sd_image
     if card is None:
         card = BUILD / "fixture-sd.img"

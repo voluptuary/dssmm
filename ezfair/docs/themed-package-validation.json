@@ -1,0 +1,39 @@
+{
+  "source_base": "36d62d2",
+  "source_tree": "AIR changes in the commit introducing this record, validated before commit",
+  "commands": [
+    "make ezfair",
+    "make -C ezfair package",
+    "make verify-ezfair",
+    "make -C ezfair image-extract AIR_IMAGE_DIR=build-image/roundtrip",
+    "make -C ezfair image-build AIR_IMAGE_DIR=build-image/roundtrip AIR_IMAGE_OUT=build-image/roundtrip.bin",
+    "cmp ezfair/.upstream/image.bin ezfair/build-image/roundtrip.bin",
+    "make -C ezfair image-theme",
+    "make -C ezfair image-verify"
+  ],
+  "tools": {
+    "devkitARM GCC": "16.1.0",
+    "mGBA": "0.10.1",
+    "Pillow": "9.4.0"
+  },
+  "result": "pass",
+  "payload": {
+    "bytes": 688832,
+    "entry": "0xc0",
+    "static_ewram_free_bytes": 8436,
+    "sha256": "31748a38ecc256d89c9a608333f455f1344dfda79bd3b5621bf593a5e7d5fda4"
+  },
+  "package": {
+    "path": "ezfair/build-package/ezairkernel.bin",
+    "bytes": 2123424,
+    "sha256": "f66f252f07ed5c1901799b5edebd2b49cef5d58bcbea08d4f1e3c207916332a9",
+    "image_sha256": "965bf95f8945ebd88f601ecc0fc78fb90f635384715883d9d01d93148754d8f1",
+    "lx16_sha256": "f2416cacb492792bb2c56a7df864b88c7b2f0069c83cda7eea6c74cd00037f67",
+    "stock_image_round_trip": "byte-identical"
+  },
+  "mgba": {
+    "trace_hex": "53a1b2c3d4e5f6a7b8c9da",
+    "coverage": "Synthetic FAT32 read, SD highlight down and up, Recents screen and selection of the matching file in a nested directory"
+  },
+  "qualification": "local software only"
+}

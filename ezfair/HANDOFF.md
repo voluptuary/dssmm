@@ -8,55 +8,43 @@
   see `PROGRESS.md` for the shared-check evidence and exact limitations.
 - Upstream: `https://github.com/ezflash-team/ezairkernel`,
   `ceab997cce40f87d99e03dd807818520c577b00a` (Apache-2.0).
-- The stock AIR browser now has DE-style Up/Down list wrapping and safer SD
-  selection, directory changes, and thumbnail reads.
-  It is not yet a DSSMM menu port.
-- AIR hardware is unavailable to the owner; no physical qualification exists.
-- The source build emits `ezairkernel.gba`; it is not the complete AIR upgrade image.
-  `make -C ezfair package` combines it with the pinned upstream `image.bin` at
-  the layout used by `Link_kernel_image.exe`; neither upstream file is committed.
-  A package may be published only through the root release gate, after the
-  owner asks for it and the lane checks pass.
-- `verify-air.sh` builds an isolated `build-verify/ezairverify.gba` target,
-  checks its GBA header, EWRAM layout and fixed-address ROM asset boundary, runs
-  the AIR host suite (the generic DE checks that apply to AIR), and runs an
-  mGBA fixture over a generated FAT32 SD image. It preserves the normal output,
-  reads `build-mgba/air-sd-fixture.sav` only as SRAM trace evidence, and does
-  not establish hardware compatibility.
+- AIR packages default to a DSSMM skin for the AIR bitmap renderer. The lane
+  is not yet a DSSMM menu port at DE feature parity. AIR hardware is
+  unavailable to the owner.
+- Press R in Help to open Recents. Selecting a saved path opens its directory
+  and selects the matching SD entry. AIR retains ten recent paths of at most
+  127 bytes.
+- The production package preserves the pinned LX16 byte range and may be
+  published only through the root release gate after an owner request.
 
 ## Build and verify
 
 ```sh
 make ezfair
 make verify-ezfair
-make -C ezfair package AIR_ASSETS=/path/to/upstream/image.bin
+make -C ezfair package
 ```
 
-`package` verifies payload layout and the pinned LX16/FPGA tail before
-writing `build-package/ezairkernel.bin`; custom UI assets are allowed when the
-tail is unchanged. Omit `AIR_ASSETS` to download the pinned upstream asset.
-`image-extract/image-build/image-verify` provide a repeatable image.bin
-workflow; see `ezfair/docs/image-bin-framework.md`. The verifier runs the
-adapted host suite, checks the GBA payload, and mounts a generated FAT32 image
-in mGBA. Generated output remains ignored in this project.
+The package goes to `build-package/ezairkernel.bin` under `ezfair/`. Use
+`AIR_UPSTREAM` for a pinned local base and `AIR_ASSETS` for an edited asset
+image. See [the image layout and editing workflow](docs/image-bin-framework.md).
+The verifier keeps its payload, package and mGBA outputs in ignored build
+directories. It checks package assembly when local assets are available and
+always runs the offline host and linked ARM/mGBA fixtures.
 
 ## Next parity checkpoint
 
-- Browser: selected-row highlight added for SD/NOR lists; DS-style renderer
-  still needs a renderer fixture and actual DS-style assets. Stock UI assets
-  live at fixed ROM 0x08100000 in the upstream image segment; the image.bin
-  framework (`ezfair/docs/image-bin-framework.md`) can rebuild/replace UI while
-  preserving the pinned LX16/FPGA tail.
-- Features: compact Recents page added (10 entries, 128-byte paths, SD-backed
-  `/SYSTEM/RECENT.TXT`, no large permanent EWRAM table beyond 1,280 bytes).
-  Favourites, mirrored artwork, richer settings, and plugin compatibility
-  remain.
-- Verification: `verify-air.sh` now smoke-tests real package assembly when the
-  pinned local upstream asset is available. Full host suite and mGBA fixture
-  remain green.
-- RAM: ~8,436 bytes free above linked static EWRAM (link-time bound; 4 KiB
-  reserve remains required). ROM payload ~689 KB, below the 1 MiB asset
-  boundary. Qualify save, reset, NOR and hardware behavior only on real AIR.
+- Port DE's mirrored artwork lookup and Title/Box selection to the AIR SD
+  list. Retain the existing AIR game-code thumbnail fallback. Use separate
+  synthetic cases for mirrored names, malformed artwork and fallback, with
+  a native VRAM check for the exact preview pixels.
+- Add favourites and richer settings persistence within AIR's RAM budget.
+  Continue with the SD/NOR carousel renderer and then the shared plugin path
+  and ABI fixtures, retaining AIR's own cartridge protocols.
+- The Recents fixture tests navigation and reading a seeded history. Add
+  write-failure and replacement tests before changing how that history file
+  is written. Qualify cartridge installation, saves, reset and NOR behavior
+  only with physical AIR evidence.
 
 ## Licensing and provenance
 

@@ -1,8 +1,10 @@
 /* mGBA fixture: bridge a read-only SD image to the AIR FatFs disk interface. */
 #include <gba_base.h>
+#include <gba_input.h>
 #include <string.h>
 #include "ff.h"
 #include "diskio.h"
+#include "../source/ez_define.h"
 
 #define CARD_BASE ((const BYTE *)0x08400000)
 #define CARD_META ((const volatile u32 *)0x083ffff0)
@@ -101,5 +103,66 @@ static void __attribute__((constructor)) air_sd_probe(void)
 		TRACE[2] = file_bytes_match("/SYSTEM/PLUG/nes.bin", "AIR POGO", 8) ? 0xb2 : 0;
 		TRACE[3] = file_bytes_match("/ROMS/PROBE.NES", "NES\x1a", 4) ? 0xc3 : 0;
 		__wrap_Check_cheat_file("AIRTEST.GBA");
+	}
+}
+
+FRESULT __real_f_chdir(const TCHAR *path);
+
+FRESULT __wrap_f_chdir(const TCHAR *path)
+{
+	FRESULT result = __real_f_chdir(path);
+	if(CARD_META[3] && TRACE[8] == 0xb8 && result == FR_OK && !strcmp(path, "/ROMS"))
+		TRACE[9] = 0xc9;
+	return result;
+}
+
+void __real_scanKeys(void);
+
+static int header_matches(const volatile u16 *pixels, const u16 *background)
+{
+	// The themed page title occupies the first 90 pixels of the header.
+	for(unsigned int y = 2; y < 14; y++)
+		for(unsigned int x = 5; x < 90; x++)
+			if(pixels[y * 240 + x] != background[y * 240 + x])
+				return 0;
+	return 1;
+}
+
+void __wrap_scanKeys(void)
+{
+	__real_scanKeys();
+	if(!CARD_META[3])
+		return;
+
+	const volatile u16 *pixels = VideoBuffer;
+	const u16 *background = gImage_SD;
+	const unsigned int row0 = 21 * 240 + 110;
+	const unsigned int row1 = 35 * 240 + 110;
+	const unsigned int divider = 18 * 240 + 110;
+	if(pixels[divider] != background[divider] || !background[divider])
+		return;
+
+	if(header_matches(pixels, gImage_RECENTLY))
+	{
+		if(TRACE[7] == 0xa7 && pixels[row0] == gl_color_selectBG_sd &&
+		   pixels[row1] != gl_color_selectBG_sd)
+			TRACE[8] = 0xb8;
+		return;
+	}
+	if(!header_matches(pixels, background))
+		return;
+
+	if(pixels[row0] == gl_color_selectBG_sd && pixels[row1] == background[row1])
+	{
+		if(TRACE[6] == 0xf6)
+			TRACE[7] = 0xa7;
+		TRACE[5] = 0xe5;
+	}
+	if(TRACE[5] == 0xe5 && pixels[row0] == background[row0] &&
+	   pixels[row1] == gl_color_selectBG_sd)
+	{
+		TRACE[6] = 0xf6;
+		if(TRACE[9] == 0xc9)
+			TRACE[10] = 0xda;
 	}
 }

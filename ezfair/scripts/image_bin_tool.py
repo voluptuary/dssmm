@@ -15,22 +15,22 @@ import json
 import struct
 from pathlib import Path
 
-ASSET_SIZE = 1074848
-LX16_OFFSET = 0x95000
-LX16_SIZE = 0x716A0
-LX16_SHA256 = "f2416cacb492792bb2c56a7df864b88c7b2f0069c83cda7eea6c74cd00037f67"
-UPSTREAM_IMAGE_SHA256 = "a97a46124faf5a73dda597c1d047ac1b1e020fee22b6431d1d8ce326a778c101"
+from package_air import (
+    ASSET_SIZE, LOCAL_UPSTREAM, LX16_OFFSET, LX16_SIZE, LX16_SHA256,
+    read_upstream, verify_asset, write_atomic,
+)
 
 # Regions inside image.bin, offset relative to image.bin start.
 # Sizes are in bytes. Image regions are GBA 15-bit BGR555 little-endian.
 REGIONS = [
-    {"name": "Chinese_manual", "offset": 0x00000, "size": 9800, "kind": "raw"},
-    {"name": "English_manual", "offset": 0x02648, "size": 9800, "kind": "raw"},
+    {"name": "Chinese_manual", "offset": 0x00000, "size": 9800, "kind": "image", "w": 70, "h": 70},
+    {"name": "English_manual", "offset": 0x02648, "size": 9800, "kind": "image", "w": 70, "h": 70},
     {"name": "splash", "offset": 0x04C90, "size": 76800, "kind": "image", "w": 240, "h": 160},
     {"name": "NOR", "offset": 0x17890, "size": 76800, "kind": "image", "w": 240, "h": 160},
     {"name": "SD", "offset": 0x2A490, "size": 76800, "kind": "image", "w": 240, "h": 160},
     {"name": "SET", "offset": 0x3D090, "size": 76800, "kind": "image", "w": 240, "h": 160},
-    {"name": "HELP", "offset": 0x4FC90, "size": 153600, "kind": "raw"},  # two 240x160 screens
+    {"name": "HELP", "offset": 0x4FC90, "size": 76800, "kind": "image", "w": 240, "h": 160},
+    {"name": "help_reserved", "offset": 0x62890, "size": 76800, "kind": "raw"},
     {"name": "RECENTLY", "offset": 0x75490, "size": 76800, "kind": "image", "w": 240, "h": 160},
     {"name": "NOTFOUND", "offset": 0x88090, "size": 19200, "kind": "image", "w": 120, "h": 80},
     {"name": "icon_gba", "offset": 0x8CB90, "size": 448, "kind": "image", "w": 16, "h": 14},
@@ -77,58 +77,25 @@ def decode_image(data: bytes, w: int, h: int):
     return im
 
 
-def encode_image(path: Path, w: int, h: int) -> bytes:
-    from PIL import Image
-    im = Image.open(path).convert('RGB')
-    if im.size != (w, h):
-        raise ValueError(f'{path}: expected {w}x{h}, got {im.size[0]}x{im.size[1]}')
-    out = bytearray(w * h * 2)
-    for i, (r, g, b) in enumerate(im.getdata()):
-        struct.pack_into('<H', out, i * 2, rgb_to_bgr555(r, g, b))
-    return bytes(out)
-
-
-def find_upstream(override: str | None) -> Path:
-    candidates = [override,
-        str(Path(__file__).resolve().parents[1] / '.upstream/image.bin'),
-        '/tmp/dssmm-ezairkernel-upstream/image.bin',
-        '/tmp/opencode/ezair-upstream/image.bin']
-    for c in candidates:
-        if c and Path(c).is_file():
-            return Path(c)
-    raise FileNotFoundError('pinned upstream image.bin not found; pass --upstream')
-
-
-def load_upstream(path: Path) -> bytes:
-    data = path.read_bytes()
-    if len(data) != ASSET_SIZE:
-        raise ValueError(f'upstream image size {len(data)} != {ASSET_SIZE}')
-    if hashlib.sha256(data).hexdigest() != UPSTREAM_IMAGE_SHA256:
-        raise ValueError('upstream image.bin SHA-256 mismatch')
-    return data
+def encode_image(image) -> bytes:
+    return b"".join(struct.pack("<H", rgb_to_bgr555(*pixel)) for pixel in image.getdata())
 
 
 def verify_image(data: bytes) -> None:
-    if len(data) != ASSET_SIZE:
-        raise ValueError(f'size {len(data)} != {ASSET_SIZE}')
-    lx = data[LX16_OFFSET:LX16_OFFSET + LX16_SIZE]
-    if hashlib.sha256(lx).hexdigest() != LX16_SHA256:
-        raise ValueError('LX16 tail SHA-256 mismatch - FPGA payload corrupted')
-    # check region boundaries
-    covered = bytearray(ASSET_SIZE)
-    for r in REGIONS:
-        end = r['offset'] + r['size']
-        if end > ASSET_SIZE:
-            raise ValueError(f'{r["name"]} extends past image end')
-        for i in range(r['offset'], end):
-            if covered[i]:
-                raise ValueError(f'overlapping region at {i}')
-            covered[i] = 1
+    verify_asset(data)
+    end = 0
+    for region in REGIONS:
+        if region["offset"] != end:
+            raise ValueError(f'{region["name"]}: unexpected start at {region["offset"]:#x}')
+        if region["kind"] == "image" and region["size"] != 2 * region["w"] * region["h"]:
+            raise ValueError(f'{region["name"]}: dimensions do not match region size')
+        end += region["size"]
+    if end != ASSET_SIZE:
+        raise ValueError("region sizes do not match image size")
 
 
 def cmd_extract(args):
-    upstream = load_upstream(find_upstream(args.upstream))
-    src = Path(args.image).read_bytes() if args.image else upstream
+    src = Path(args.image).read_bytes() if args.image else read_upstream(args.upstream)
     verify_image(src)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -139,6 +106,12 @@ def cmd_extract(args):
         if r['kind'] == 'image':
             fn = f"{r['name']}.png"
             decode_image(chunk, r['w'], r['h']).save(out / fn)
+            # BGR555 display ignores bit 15, but an untouched export must
+            # reconstruct the exact source words, including that bit.
+            flags = bytes(value & 0x80 for value in chunk[1::2])
+            flag_path = out / f"{r['name']}.bit15"
+            flag_path.write_bytes(flags)
+            entry['bit15'] = flag_path.name
             entry['file'] = fn
         else:
             fn = f"{r['name']}.bin"
@@ -156,29 +129,76 @@ def cmd_extract(args):
 
 
 def cmd_build(args):
-    upstream = load_upstream(find_upstream(args.upstream))
+    from PIL import Image
+
+    upstream = read_upstream(args.upstream)
     srcdir = Path(args.dir)
-    manifest = json.loads((srcdir / 'manifest.json').read_text())
-    out_img = bytearray(upstream)  # start from upstream for safety
-    # zero UI region, keep LX16
-    for i in range(0, LX16_OFFSET):
-        out_img[i] = 0
-    for r in REGIONS:
-        if r['name'] == 'LX16':
-            # always from verified upstream
-            out_img[r['offset']:r['offset']+r['size']] = upstream[r['offset']:r['offset']+r['size']]
+    output_path = Path(args.out)
+    if output_path.resolve().is_relative_to(srcdir.resolve()):
+        raise ValueError("output must be outside the extracted asset directory")
+    if output_path.resolve() == (args.upstream or LOCAL_UPSTREAM).resolve():
+        raise ValueError("output must differ from the pinned input image")
+    out_img = bytearray(upstream)
+    # Earlier exports stored both Help screens in HELP.bin, and the manuals
+    # as raw bitmaps. Keep those edit directories usable.
+    legacy_help = srcdir / "HELP.bin"
+    if not (srcdir / "help_reserved.bin").exists() and legacy_help.exists():
+        help_data = legacy_help.read_bytes()
+        start, end = 0x4FC90, 0x75490
+        if len(help_data) != end - start:
+            raise ValueError(f"{legacy_help}: expected {end - start} bytes")
+        out_img[start:end] = help_data
+    else:
+        legacy_help = None
+    for region in REGIONS:
+        name, offset, size = region["name"], region["offset"], region["size"]
+        if name == "LX16" or (legacy_help and name in {"HELP", "help_reserved"}):
             continue
-        fn = srcdir / (f"{r['name']}.png" if r['kind'] == 'image' else f"{r['name']}.bin")
-        if not fn.exists():
-            raise FileNotFoundError(f'missing {fn}')
-        data = encode_image(fn, r['w'], r['h']) if r['kind'] == 'image' else fn.read_bytes()
-        if len(data) != r['size']:
-            raise ValueError(f'{fn}: size {len(data)} != {r["size"]}')
-        out_img[r['offset']:r['offset']+r['size']] = data
-    verify_image(bytes(out_img))
-    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-    Path(args.out).write_bytes(out_img)
-    print(f'built {args.out} ({len(out_img)} bytes, sha256={hashlib.sha256(out_img).hexdigest()})')
+        path = srcdir / f"{name}.png"
+        if region["kind"] == "image" and (path.exists() or name not in {"Chinese_manual", "English_manual"}):
+            with Image.open(path) as image:
+                expected = (region["w"], region["h"])
+                if image.size != expected:
+                    raise ValueError(f"{path}: expected dimensions {expected}, got {image.size}")
+                data = bytearray(encode_image(image.convert("RGB")))
+            flag_path = srcdir / f"{name}.bit15"
+            if flag_path.exists():
+                flags = flag_path.read_bytes()
+                if len(flags) != size // 2 or set(flags) - {0, 0x80}:
+                    raise ValueError(f"{flag_path}: invalid bit-15 data")
+                data[1::2] = bytes(value | flag for value, flag in zip(data[1::2], flags))
+        else:
+            path = srcdir / f"{name}.bin"
+            data = path.read_bytes()
+        if len(data) != size:
+            raise ValueError(f"{path}: size {len(data)} != {size}")
+        out_img[offset:offset + size] = data
+
+    color_path = srcdir / "colors.json"
+    if color_path.exists():
+        colors = json.loads(color_path.read_text())
+        for name, offset in COLOR_NAMES:
+            if name in colors:
+                value = int(colors[name]["bgr555"], 16)
+                if not 0 <= value <= 0xffff:
+                    raise ValueError(f"{name}: invalid 16-bit color")
+                struct.pack_into("<H", out_img, offset, value)
+
+    verify_image(out_img)
+    write_atomic(output_path, out_img)
+    print(f"built {output_path} ({len(out_img)} bytes, sha256={hashlib.sha256(out_img).hexdigest()})")
+
+
+def cmd_theme(args):
+    from air_theme import apply_theme
+
+    output = Path(args.out)
+    if output.resolve() == (args.upstream or LOCAL_UPSTREAM).resolve():
+        raise ValueError("output must differ from the pinned input image")
+    data = apply_theme(read_upstream(args.upstream))
+    verify_image(data)
+    write_atomic(output, data)
+    print(f"built {output} ({len(data)} bytes, sha256={hashlib.sha256(data).hexdigest()})")
 
 
 def cmd_verify(args):
@@ -192,19 +212,26 @@ def main():
     s = p.add_subparsers(dest='cmd', required=True)
     e = s.add_parser('extract', help='extract image.bin regions into editable files')
     e.add_argument('--image', help='image.bin to extract (default: pinned upstream)')
-    e.add_argument('--upstream', help='pinned upstream image.bin for verification/LX16')
+    e.add_argument('--upstream', type=Path, help='pinned upstream image.bin for verification/LX16')
     e.add_argument('--out', required=True)
     e.set_defaults(fn=cmd_extract)
     b = s.add_parser('build', help='build image.bin from extracted/edited files')
     b.add_argument('--dir', required=True)
-    b.add_argument('--upstream', help='pinned upstream image.bin for LX16 tail')
+    b.add_argument('--upstream', type=Path, help='pinned upstream image.bin for LX16 tail')
     b.add_argument('--out', required=True)
     b.set_defaults(fn=cmd_build)
+    t = s.add_parser('theme', help='generate the DSSMM skin on the pinned image')
+    t.add_argument('--upstream', type=Path, help='local pinned upstream image.bin')
+    t.add_argument('--out', required=True)
+    t.set_defaults(fn=cmd_theme)
     v = s.add_parser('verify', help='verify image.bin size and LX16 tail')
     v.add_argument('image')
     v.set_defaults(fn=cmd_verify)
     args = p.parse_args()
-    args.fn(args)
+    try:
+        args.fn(args)
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        p.exit(1, f"AIR image tool: {error}\n")
 
 
 if __name__ == '__main__':

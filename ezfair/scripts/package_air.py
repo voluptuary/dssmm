@@ -11,6 +11,7 @@ from verify_air_payload import ASSET_OFFSET, validate
 
 UPSTREAM_COMMIT = "ceab997cce40f87d99e03dd807818520c577b00a"
 ASSET_URL = f"https://raw.githubusercontent.com/ezflash-team/ezairkernel/{UPSTREAM_COMMIT}/image.bin"
+LOCAL_UPSTREAM = Path(__file__).resolve().parents[1] / ".upstream/image.bin"
 ASSET_SIZE = 1074848
 LX16_OFFSET = 0x95000
 LX16_SIZE = 0x716A0
@@ -32,6 +33,34 @@ def assemble(payload, assets):
     return payload.ljust(ASSET_OFFSET, b"\0") + assets
 
 
+def read_upstream(path):
+    if path is None:
+        if not LOCAL_UPSTREAM.exists():
+            with urlopen(ASSET_URL, timeout=30) as response:
+                data = response.read(ASSET_SIZE + 1)
+        else:
+            data = LOCAL_UPSTREAM.read_bytes()
+    else:
+        data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != UPSTREAM_IMAGE_SHA256:
+        raise ValueError("upstream image.bin SHA-256 mismatch")
+    verify_asset(data)
+    return data
+
+
+def write_atomic(output, data):
+    output.parent.mkdir(parents=True, exist_ok=True)
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=output.parent, delete=False) as file:
+            temporary = Path(file.name)
+            file.write(data)
+        temporary.replace(output)
+    finally:
+        if temporary:
+            temporary.unlink(missing_ok=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("payload", type=Path)
@@ -39,28 +68,27 @@ def main():
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--assets", type=Path, help="image.bin (custom UI allowed; LX16/FPGA tail must match pinned upstream)")
     source.add_argument("--fetch", action="store_true", help="download and verify the pinned image")
+    source.add_argument("--dssmm", action="store_true", help="build the DSSMM AIR theme on the pinned image")
+    parser.add_argument("--upstream", type=Path, help="local pinned base for --dssmm or --fetch")
     args = parser.parse_args()
 
-    temporary = None
+    if args.assets and args.upstream:
+        parser.error("--upstream cannot be combined with --assets")
+    inputs = (args.payload, args.assets or args.upstream or LOCAL_UPSTREAM)
     try:
-        if args.output.resolve() in {p.resolve() for p in (args.payload, args.assets) if p}:
+        if args.output.resolve() in {path.resolve() for path in inputs}:
             raise ValueError("output must differ from the input paths")
-        if args.fetch:
-            with urlopen(ASSET_URL, timeout=30) as response:
-                assets = response.read(ASSET_SIZE + 1)
-        else:
+        if args.assets:
             assets = args.assets.read_bytes()
+        else:
+            assets = read_upstream(args.upstream)
+            if args.dssmm:
+                from air_theme import apply_theme
+                assets = apply_theme(assets)
         update = assemble(args.payload.read_bytes(), assets)
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.NamedTemporaryFile(dir=args.output.parent, delete=False) as file:
-            temporary = Path(file.name)
-            file.write(update)
-        temporary.replace(args.output)
+        write_atomic(args.output, update)
     except (OSError, ValueError) as error:
         parser.exit(1, f"AIR packaging failed: {error}\n")
-    finally:
-        if temporary:
-            temporary.unlink(missing_ok=True)
     print(f"{args.output}: {len(update)} bytes, SHA-256 {hashlib.sha256(update).hexdigest()}")
 
 

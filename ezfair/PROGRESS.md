@@ -1,5 +1,18 @@
 # ezfair progress log
 
+
+## 2026-12-03 — Build the DSSMM-themed AIR update
+
+- Added the reproducible DSSMM bitmap skin and default update package,
+  byte-exact stock image extraction and rebuild, named color editing and
+  fixed-offset tests. The packaged LX16 range matches the upstream pin.
+- Connected Help to Recents, repaired file selection through the SD
+  browser's normal directory scan and reload history before recording.
+- `make ezfair`, `make verify-ezfair` and production package verification
+  passed. The native mGBA fixture confirms SD selection redraw and
+  Recents-to-SD navigation. See [validation](docs/themed-package-validation.json)
+  and [the next checkpoint](HANDOFF.md#next-parity-checkpoint).
+
 ## 2026-12-03 — image.bin rebuild framework and LX16-safe custom UI packaging
 
 - Added `scripts/image_bin_tool.py` with extract/build/verify for AIR image.bin
