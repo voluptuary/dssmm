@@ -20,6 +20,9 @@ include-case shim for upstream `draw.c`'s lowercase include of tracked
   bundled `HZK12.h` font data and `gba_nes_patch.h`; the pinned upstream tree
   gives no separate license for these files. Under the DSSMM import policy,
   these files are treated as GPL-2.0-only; see `COPYING-GPL-2.0`.
+- **Unidentified upstream ASCII font data** — `asc126.h` has no separate
+  license notice in the pinned snapshot and is treated as GPL-2.0-only under
+  the DSSMM import policy; see `COPYING-GPL-2.0`.
 - **Jagoomba Color and PocketNES** — emulator payloads embedded in
   `jagoombacolor.h` and `pocketnes.h` as supplied by the pinned upstream
   project. No separate license notice was present in that snapshot; under the
