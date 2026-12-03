@@ -1,5 +1,15 @@
 # DSSMM progress log
 
+## 2026-12-03 — Complete hosted AIR integration checks
+
+- Hosted full-kernel workflows passed at `bc45081` on all six branches:
+  dssmm `47124623101`, DE `47124655368`, OMEGA `47124666433`, BLUE
+  `47124678924`, SuperFW `47124719681`, and AIR `47124730896`.
+- The final documentation-only commit `b945888` passed hosted checks on all
+  six branches: dssmm `47124879627`, DE `47124899669`, OMEGA `47124908915`,
+  BLUE `47124922166`, SuperFW `47124934094`, and AIR `47124943402`. All six
+  remote branches were verified at that commit.
+
 ## 2026-12-03 — Establish experimental EZ-FLASH AIR lane
 
 - Added `ezfair/` from EZ-FLASH AIR upstream commit

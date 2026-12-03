@@ -264,8 +264,9 @@ log.
   produces only `ezairkernel.gba`; this is not a complete AIR update image or
   a DSSMM menu port. AIR has no physical qualification.
 - The dedicated `ezfair` branch was created and synchronized with `dssmm`.
-  All six remote branches were pushed to the same integration commit; hosted
-  CI for that commit is still running.
+  All six remote branches are synchronized at `b945888`. Hosted full-kernel
+  checks passed at `bc45081` on all six branches; the final documentation-only
+  sync checks passed at `b945888`.
 - `make verify-all` passed locally for all five projects, and the shared
   isolation, merge, agent-flow and documentation checks passed. The AIR
   verifier built the payload in 8 seconds. See `PROGRESS.md` for exact
