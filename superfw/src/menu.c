@@ -1,8 +1,8 @@
 /*
  * DSSMM modification to SuperFW (GPL-3.0-or-later), 2026-12-03:
  * Adds the themed pending-save screen, ROM-option arrows and recent carousels;
- * shifts pending-save artwork down 5 pixels and routes 128KiB Flash saves
- * through the full SRAM-to-SD recovery path.
+ * shifts pending-save artwork down 5 pixels, stabilizes GBA launch paths before
+ * recent-list reordering, and routes 128KiB Flash saves through recovery.
  *
  * Original project: SuperFW by David Guillen Fandos, GPL-3.0-or-later.
  * DSSMM modification: flush pending saves before the SRAM diagnostic overwrites
@@ -871,6 +871,11 @@ static void prepare_gba_settings(t_load_gba_lcfg *data, bool uses_dsaving, uint3
 
 static bool insert_recent_flush(const char *fn,unsigned flags);
 static void browser_open_gba(const char *fn, uint32_t fs, bool prompt_patchgen) {
+  /* Recents may be reordered below; keep fn valid for save/cheat path lookup. */
+  char stable_filename[MAX_FN_LEN];
+  strbcpy(stable_filename, fn, sizeof(stable_filename));
+  fn = stable_filename;
+
   if (fs > MAX_GBA_ROM_SIZE) {
     // The ROM is too big to be loaded!
     spop.alert_msg = msgs[lang_id][MSG_ERR_TOOBIG];

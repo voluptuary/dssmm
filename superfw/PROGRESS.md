@@ -6,6 +6,25 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-03 — Build 1096 Recents save-path fix
+
+- The owner confirmed Emerald's corruption warning on Build 1079 occurred only
+  when launching it from Recents while it was not the most-recent entry.
+  Launching from the SD browser or selecting it when already first worked.
+- Root cause: `browser_open_gba` kept the selected path pointer into the Recents
+  table, then `insert_recent_fn` promoted/reordered that table before later
+  save-path lookup. A non-first selection could therefore use the old top
+  entry's save path. The launch path is now snapshotted before reordering.
+- `bash superfw/scripts/test-recents.sh` passed, covering both newest and
+  non-first entries, plus a guard that the production path is copied before
+  `insert_recent_fn`. `python3 scripts/agent-flow.py verify superfw` passed in
+  1,552s at `53351371bf9f1cd843cf00788d23e3ad9dc0a2eb`, Build 1096. All three
+  board images and verification logs are staged under
+  `hardware-test/superfw/build1096/`; no ROM is included.
+- This is a source-level fix, not physical qualification. Chis retest is
+  pending; Build 1070 remains published. See
+  `docs/build-1096-validation.json`.
+
 ## 2026-12-03 — Build 1079 Chis/DirectSave report
 
 - Owner reports the Emerald corruption warning still reproduces on Build 1079

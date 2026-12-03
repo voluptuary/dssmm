@@ -1,0 +1,53 @@
+{
+  "date": "2026-12-03",
+  "scope": "Fix save-path lookup when a non-most-recent GBA is launched from Recents",
+  "source_commit": "53351371bf9f1cd843cf00788d23e3ad9dc0a2eb",
+  "source_tree_sha256": "a076673c6c5e4943639438e1ba74d8c82afb4471d132dc45ba19461ca9ec5668",
+  "dssmm_build": 1096,
+  "root_cause": "browser_open_gba received fn pointing into the recent-entry table. insert_recent_fn promoted the selected ROM and reordered that table, invalidating fn before prepare_gba_cheats and sram_filename_calc used it. For a non-first entry, the stale pointer could resolve to the previous top entry's path.",
+  "fix": "Snapshot fn into a local stable filename before any operation can reorder Recents.",
+  "boards": [
+    {
+      "board": "sd",
+      "firmware_bytes": 518656,
+      "firmware_limit_bytes": 524288,
+      "firmware_headroom_bytes": 5632,
+      "firmware_sha256": "924860c07c4d61a370689667be7390c1c85351eab4a6fe1402c4d93730d6cecb"
+    },
+    {
+      "board": "lite",
+      "firmware_bytes": 506880,
+      "firmware_limit_bytes": 507904,
+      "firmware_headroom_bytes": 1024,
+      "firmware_sha256": "020b533a11fecc1fef8c085c427c663c4a5503a4ee05a2575cbef068f6a0fcf0"
+    },
+    {
+      "board": "chis",
+      "firmware_bytes": 1880576,
+      "firmware_limit_bytes": 2097152,
+      "firmware_headroom_bytes": 216576,
+      "firmware_sha256": "324e4d96f2a0e46380bd100be07d4135049cabcb5f8c106be8870aa89051f319"
+    }
+  ],
+  "checks": {
+    "bash superfw/scripts/test-recents.sh": "pass; verifies the first entry remains stable, demonstrates the stale pointer after promoting a non-first entry, and checks the production path snapshot occurs before recent-list reordering.",
+    "python3 scripts/agent-flow.py verify superfw": "pass; all standard shared and SuperFW checks, 1552 seconds, at the exact source commit and clean source tree.",
+    "build_identity": "All three board outputs report Build 1096, source commit 53351371bf9f1cd843cf00788d23e3ad9dc0a2eb, and source tree SHA-256 a076673c6c5e4943639438e1ba74d8c82afb4471d132dc45ba19461ca9ec5668."
+  },
+  "candidate_directory": "hardware-test/superfw/build1096/",
+  "candidate_directory_ignored": true,
+  "candidate_contains_rom": false,
+  "owner_retest": {
+    "status": "pending",
+    "board": "Chis",
+    "save_mode": "DirectSave",
+    "options": {
+      "savegame_load": "Load",
+      "savegame_save": "Automatic",
+      "patching": "Database"
+    },
+    "test_condition": "Launch Emerald from Recents while another game is ahead of it, after saving/backing up the existing Emerald save.",
+    "result": "Pending physical retest; the prior Build 1079 report says the warning occurred only when Emerald was not already the most-recent entry."
+  },
+  "qualification": "The code-level recent-path defect is fixed and software verification passed. Build 1096 is a local hardware-test candidate, not a release or physical qualification; Build 1070 remains published."
+}
