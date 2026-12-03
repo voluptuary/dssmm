@@ -2,31 +2,31 @@
   "sources": [
     {
       "name": "start.gif",
-      "sha256": "c8109171ae0c5d29367ec4d13dbd73aed73c5e7d62d1daf944cf73e7b5382996"
+      "sha256": "7c45f4621792c10b3c4475ec38ccc6d9ca727445cd3de79c35db390782dc5898"
     },
     {
       "name": "settings.gif",
-      "sha256": "f715c69680b1203440fdf1b7b829eda9dd0d4db1fb1626319bb50986b21ed5be"
+      "sha256": "55d439340b06d275facd7699d9416c64bc3bc878ecbf214f4b89e14bbfe78643"
     },
     {
-      "name": "interface.gif",
-      "sha256": "02fdb50c74c61338f6dbc2732dfba8316dd415123608a13e84139256a29a9303"
+      "name": "hardware.gif",
+      "sha256": "5b413e7c583b5886ff65a04f3b0be671a38bf6ac857fcba84ffa2fe28331dad5"
     },
     {
-      "name": "load-popup-theme-6-screen-4.png",
-      "sha256": "75b5b43ebc2f9eb55ece336be965e007e7ed53285a672972009ff0911e6abd03"
+      "name": "rom-info.gif",
+      "sha256": "37f8dd39648a91321f0ef37a0ce19a875168697dd886effe24b60aa6ae4d2ac1"
     },
     {
-      "name": "load-popup-theme-6-screen-5.png",
-      "sha256": "eb60514c7ecb171342f67193404abdaf7254987df028174e8db116ad09a09441"
+      "name": "loading-options.gif",
+      "sha256": "7a3d82da452ea2e0df51099180e979fd4812fd597df376b67d2c3977015de433"
     },
     {
-      "name": "load-popup-theme-6-screen-6.png",
-      "sha256": "0fffa7e6d9dced0cf899b952f8c1acb709d7e5d8206b63d6eaeee6a09ea24f20"
+      "name": "patching-options.gif",
+      "sha256": "4e1f606f5329d491333c7ddbdc416c8863c28afefeab2995393a309153328c41"
     },
     {
       "name": "pending-save.gif",
-      "sha256": "fdeb72bc3ac3c39e7bf7672b86a7edf9b563d69e39ffa62fc2d03e09ecc2d6ec"
+      "sha256": "e84ccba19be2570f0086e51cc8ee6d3f60c89cf5af1c1ee94f7a8b8f6f076e36"
     }
   ],
   "size": [
@@ -34,6 +34,6 @@
     320
   ],
   "duration_ms": 9800,
-  "sha256": "aaa671e3add93e9a9eec03e42dd9f1d42964b2cc05280c56a3107cb5e1b2d74d",
+  "sha256": "0defb10f4fdd98b369d8c998964ba77f190204c5e3782223b11066820b6d92cf",
   "presentation": "Native menu captures; nearest-neighbor2x, no generated in-between frames"
 }

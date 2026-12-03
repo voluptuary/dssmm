@@ -18,7 +18,8 @@ The SuperFW menu GIF shows a populated Start tile, settings, ROM information,
 Loading and Patching options, and the pending-save screen. The carousel GIF
 shows folder art, a mixed SD Box carousel with
 square Game Boy/GBA/GBC covers and a taller NES cover, plus horizontal and
-vertical Chis NOR carousels. Final GIFs are 480x320 pixels, twice the native
+vertical Chis NOR carousels. SuperFW captures consistently use the Steel
+accent and top-bar colors. Final GIFs are 480x320 pixels, twice the native
 240x160 frame size using nearest-neighbor scaling.
 
 The universal record-menu-preview.py and assemble-menu-previews.py tools use

@@ -2,19 +2,19 @@
   "sources": [
     {
       "name": "folder-art.gif",
-      "sha256": "a453bd98bd8e0a2b4e568054639ed12457a6171f235f34a79c0692148912fc62"
+      "sha256": "f29f650c0c1589cbeeb845c32664c94f95c6c4bf98c69486705d9b8aa12b4007"
     },
     {
       "name": "carousel-24.gif",
-      "sha256": "95f705b00ac57ce988d510d6ca17a52ec4458fd4d54ff7fe815ec704db6264d6"
+      "sha256": "40160a11dfe49656186778d4ec8fc250742b1ca0e1edd60ba3628e549713489b"
     },
     {
       "name": "carousel-18.gif",
-      "sha256": "7f711a76f56f75d95f1f903473b3ac47ac6c5ad84f4592729b2c303341c03875"
+      "sha256": "8d09f7379d7e33cb939b5dc9d850f0f8f47b8ceac1a6b47bb3502429a9388564"
     },
     {
       "name": "carousel-19.gif",
-      "sha256": "b82c9c0f2fbdb10c71c1805593a83cc3fa7cd6e02d9492950139ef84522379ac"
+      "sha256": "835e9203563206d10432c2d2574a840b69b9e56aab1ceb2d49f6aab05aba273b"
     }
   ],
   "size": [
@@ -22,6 +22,6 @@
     320
   ],
   "duration_ms": 14400,
-  "sha256": "502f22918fc8f4864972e8c3e24a094c3f73352a50a96c9c6346901137bb8ee5",
+  "sha256": "7c838bcd49eb90dffc195002bc9d2f461ab3a82ad3ba5316dbd36be4e05e458b",
   "presentation": "Native menu captures; nearest-neighbor2x, no generated in-between frames"
 }

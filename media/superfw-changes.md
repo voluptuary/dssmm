@@ -4,40 +4,46 @@ This list covers DSSMM-specific changes made after work began from the original
 SuperFW 0.22 source. It excludes features already present in that base and
 changes made upstream for SuperFW 0.23.
 
-## Features and user-facing changes
+## Features added
 
-- Restyled the browser, settings and system screens with DS Style backgrounds,
-  framed panels, icons and clearer game-selection feedback.
 - Added a Start screen with last-played game artwork, SD and (on Chis) NOR
   shortcuts, an optional username and a configurable 12/24-hour menu clock.
-  B returns from the SD root and Recents to Start.
 - Added List, horizontal carousel and vertical carousel browsing, including
-  wraparound, recent-game carousels, neighboring game pictures while scrolling,
-  and cleaner displayed names that hide No-Intro tags without renaming files.
+  wraparound, recent-game carousels and neighboring game pictures while
+  scrolling.
 - Added List, Title and Box artwork modes, including DSSCC filename-matched
   artwork, higher-priority CUSTOM images, GBA ROM-header title art, folder
   pictures, global `#`/A–Z folder art and marked transparency.
 - Added Light/Dark themes, selectable accents, independent top-bar colors
-  (including Steel), an optional DSSMM font and grouped settings with animated
-  selection movement.
-- Moved portable settings, recent-game history, new saves and optional
-  Pogoshell plugins under `SYSTEM`. Settings save automatically, and older
-  settings/save locations remain supported during migration.
-- Added extension-based BIN/GBA/MB/MBZ plugin lookup before native emulator
-  fallbacks. Game Gear uses the SMS plugin; icons identify Game Boy/Color,
-  Game Gear, PC Engine, Neo Geo Pocket/Color and Atari 2600 files. Atari 2600
-  games still require a separate plugin, which is not bundled.
-- Replaced the bundled GB/GBC emulator with Satoru, with a text menu and
-  L/R-based display controls. Its saves are not compatible with MiGoomba saves;
-  convert or back up existing saves before switching.
+  (including Steel), an optional DSSMM font and grouped settings.
 - Added artwork carousels for Chis NOR games, alongside NOR capacity and
-  management screens and the Load/Write-to-NOR choice.
-- Restyled ROM information, Loading and Patching options; added themed
-  pending-save artwork and clearer loading/flashing progress screens.
+  management screens.
+- Added extension-based BIN/GBA/MB/MBZ plugin lookup before native emulator
+  fallbacks.
 - Added an update-menu unlock sequence: Down, Up, Left, Right within five
   seconds.
 
-## User-facing fixes
+## Changes made
+
+- Restyled the browser, settings and system screens with DS Style backgrounds,
+  framed panels, icons and clearer game-selection feedback. Displayed game names
+  can hide No-Intro tags without renaming files; settings selection has animated
+  movement.
+- Moved portable settings, recent-game history, new saves and optional
+  Pogoshell plugins under `SYSTEM`. Settings save automatically, and older
+  settings/save locations remain supported during migration.
+- Replaced the bundled GB/GBC emulator with Satoru, with a text menu and
+  L/R-based display controls. Its saves are not compatible with MiGoomba saves;
+  convert or back up existing saves before switching.
+- Game Gear uses the SMS plugin. Icons identify Game Boy/Color, Game Gear,
+  PC Engine, Neo Geo Pocket/Color and Atari 2600 files; Atari 2600 games still
+  require a separate plugin, which is not bundled.
+- Restyled ROM information, Loading and Patching options; the pending-save
+  screen now follows the selected theme and artwork mode. Loading and flashing
+  progress screens provide clearer feedback.
+- B returns from the SD root and Recents to Start.
+
+## Fixes implemented
 
 - Improved preservation of pending DirectSave and SRAM-based saves before
   shared memory is reused. A failed recovery blocks the transition instead of
