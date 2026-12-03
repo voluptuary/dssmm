@@ -168,6 +168,68 @@ static void assert_saved_banks(const char *filename, uint8_t bank0, uint8_t bank
   free(saved);
 }
 
+static void fill_sram_pattern(void) {
+  for (unsigned i = 0; i < 64u * 1024u; i++) {
+    sram_banks[0][i] = (uint8_t)(i * 37 + (i >> 8) * 11);
+    sram_banks[1][i] = (uint8_t)(i * 53 + (i >> 7) * 19 + 0xA7);
+  }
+  active_sram_bank = 0;
+  memcpy((void*)SRAM_ADDRESS, sram_banks[0], sizeof(sram_banks[0]));
+}
+
+static void assert_saved_pattern(const char *filename) {
+  uint8_t *saved = malloc(SAVE_SIZE + 1);
+  assert(saved);
+  assert(read_file(filename, (char*)saved, SAVE_SIZE + 1) == SAVE_SIZE);
+  assert(!memcmp(saved, sram_banks[0], sizeof(sram_banks[0])));
+  assert(!memcmp(saved + sizeof(sram_banks[0]), sram_banks[1],
+                 sizeof(sram_banks[1])));
+  free(saved);
+}
+
+FRESULT f_expand(FIL *file, FSIZE_t size, BYTE opt) {
+  (void)file;
+  (void)size;
+  (void)opt;
+  return FR_OK;
+}
+
+FRESULT test_contiguous_file(FIL *file, int *contiguous) {
+  (void)file;
+  *contiguous = 1;
+  return FR_OK;
+}
+
+static void write_test_save(const char *filename, unsigned size, uint8_t value) {
+  char fullpath[1024];
+  uint8_t block[1024];
+  memset(block, value, sizeof(block));
+  path(fullpath, filename);
+  FILE *file = fopen(fullpath, "wb");
+  assert(file);
+  for (unsigned i = 0; i < size; i += sizeof(block)) {
+    unsigned count = MIN(sizeof(block), size - i);
+    assert(fwrite(block, 1, count, file) == count);
+  }
+  assert(fclose(file) == 0);
+}
+
+static void assert_file_filled(const char *filename, unsigned size, uint8_t value) {
+  char fullpath[1024];
+  uint8_t block[1024];
+  path(fullpath, filename);
+  FILE *file = fopen(fullpath, "rb");
+  assert(file);
+  for (unsigned i = 0; i < size; i += sizeof(block)) {
+    unsigned count = MIN(sizeof(block), size - i);
+    assert(fread(block, 1, count, file) == count);
+    for (unsigned j = 0; j < count; j++)
+      assert(block[j] == value);
+  }
+  assert(fgetc(file) == EOF);
+  assert(fclose(file) == 0);
+}
+
 int main(void) {
   void *memory = mmap((void*)SRAM_ADDRESS, SRAM_WINDOW_SIZE,
                       PROT_READ | PROT_WRITE,
@@ -307,8 +369,9 @@ int main(void) {
   assert(flush_pending_saves_before_reuse() == 0);
   assert_saved_banks("/SYSTEM/Other.sav", 0x55, 0x66);
 
-  assert(prepare_sram_based_savegame(SaveLoadSav, SaveReboot,
-                                     "/SYSTEM/Emerald.sav") == 0);
+  t_dirsave_info dsinfo = {0};
+  assert(prepare_savegame(SaveLoadSav, SaveReboot, SaveTypeFlash1024K,
+                          &dsinfo, "/SYSTEM/Emerald.sav") == 0);
   uint8_t loaded[SAVE_SIZE];
   read_sram_buffer(loaded, 0, 64u * 1024u);
   read_sram_buffer(loaded + 64u * 1024u, 64u * 1024u, 64u * 1024u);
@@ -316,6 +379,34 @@ int main(void) {
     assert(loaded[i] == 0x33);
   for (unsigned i = 64u * 1024u; i < SAVE_SIZE; i++)
     assert(loaded[i] == 0x44);
+
+  fill_sram_banks(0x55, 0x66);
+  corrupt_data_write = 1;
+  assert(flush_pending_saves_before_reuse() == ERR_SAVE_FLUSH_WRITEFAIL);
+  assert(corrupt_data_write == 0);
+  assert(f_stat(PENDING_SAVE_FILEPATH, NULL) == FR_OK);
+  assert_saved_banks("/SYSTEM/Emerald.sav", 0x33, 0x44);
+  assert(flush_pending_saves_before_reuse() == 0);
+  assert(f_stat(PENDING_SAVE_FILEPATH, NULL) == FR_NO_FILE);
+  assert_saved_banks("/SYSTEM/Emerald.sav", 0x55, 0x66);
+
+  write_test_save("/SYSTEM/Truncated.sav", 64u * 1024u, 0x5A);
+  assert(prepare_savegame(SaveLoadSav, SaveReboot, SaveTypeFlash1024K,
+                          &dsinfo, "/SYSTEM/Truncated.sav") == ERR_SAVE_BADSAVE);
+  assert(prepare_savegame(SaveLoadSav, SaveDirect, SaveTypeFlash1024K,
+                          &dsinfo, "/SYSTEM/Truncated.sav") == ERR_SAVE_BADSAVE);
+  short_read = 1;
+  assert(prepare_savegame(SaveLoadSav, SaveReboot, SaveTypeFlash1024K,
+                          &dsinfo, "/SYSTEM/Emerald.sav") == ERR_SAVE_BADSAVE);
+  short_read = 0;
+  assert(f_stat(PENDING_SAVE_FILEPATH, NULL) == FR_NO_FILE);
+
+  write_test_save("/SYSTEM/Direct.sav", SAVE_SIZE, 0x27);
+  corrupt_data_write = 1;
+  assert(prepare_savegame(SaveLoadSav, SaveDirect, SaveTypeFlash1024K,
+                          &dsinfo, "/SYSTEM/Direct.sav") == ERR_SAVE_CANTWRITE);
+  assert(corrupt_data_write == 0);
+  assert_file_filled("/SYSTEM/Direct.sav", SAVE_SIZE, 0x27);
 
   fill_sram_banks(0x71, 0x82);
   assert(write_save_sram("/SYSTEM/Rotation.sav"));
@@ -329,10 +420,27 @@ int main(void) {
   assert(f_stat(PENDING_SAVE_FILEPATH, NULL) == FR_NO_FILE);
   assert_saved_banks("/SYSTEM/Rotation.sav", 0x93, 0xA4);
 
+  fill_sram_pattern();
+  assert(program_sram_dump("/SYSTEM/Pattern", 0));
+  assert(flush_pending_saves_before_reuse() == 0);
+  assert_saved_pattern("/SYSTEM/Pattern.sav");
+  assert(prepare_savegame(SaveLoadSav, SaveReboot, SaveTypeFlash1024K,
+                          &dsinfo, "/SYSTEM/Pattern.sav") == 0);
+  uint8_t loaded_pattern[SAVE_SIZE];
+  read_sram_buffer(loaded_pattern, 0, 64u * 1024u);
+  read_sram_buffer(loaded_pattern + 64u * 1024u, 64u * 1024u,
+                   64u * 1024u);
+  assert(!memcmp(loaded_pattern, sram_banks[0], sizeof(sram_banks[0])));
+  assert(!memcmp(loaded_pattern + sizeof(sram_banks[0]), sram_banks[1],
+                 sizeof(sram_banks[1])));
+  assert(flush_pending_saves_before_reuse() == 0);
+
   assert(munmap(memory, SRAM_WINDOW_SIZE) == 0);
   const char *files[] = {
     "/SYSTEM/fixture", "/SYSTEM/Plugin.sav", "/SYSTEM/Next.sav",
     "/SYSTEM/Retry.sav", "/SYSTEM/Emerald.sav", "/SYSTEM/Other.sav",
+    "/SYSTEM/Truncated.sav", "/SYSTEM/Pattern.sav",
+    "/SYSTEM/Direct.sav", "/SYSTEM/Direct.tmp.sav",
     "/SYSTEM/Rotation.sav", "/SYSTEM/Rotation.1.sav",
     "/SYSTEM/Rotation.tmp.sav", "/SYSTEM/pending-save.txt"
   };
@@ -343,6 +451,6 @@ int main(void) {
   }
   assert(rmdir(system_dir) == 0);
   assert(rmdir(root) == 0);
-  puts("128KiB DirectSave boundaries and two-bank SRAM saves survive title reuse.");
+  puts("128KiB Flash boundaries, exact transfers and two-bank SRAM roundtrips passed.");
   return 0;
 }

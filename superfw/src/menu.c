@@ -714,10 +714,7 @@ bool dirsav_avail_sdram(const t_load_gba_info *info) {
       return false;   // Too big to fit!
   }
 
-  // 128KiB Flash titles use the complete SRAM save image, not the one-sector
-  // DirectSave writeback cache.
-  return (p && p->save_mode != SaveTypeFlash1024K &&
-          supports_directsave(p->save_mode));
+  return (p && supports_directsave(p->save_mode));
 }
 
 bool dirsav_avail_flash(const t_load_gba_info *info) {
@@ -731,9 +728,7 @@ bool dirsav_avail_flash(const t_load_gba_info *info) {
       return false;   // Too big to fit!
   }
 
-  // Keep the 128KiB Flash path consistent when launching from NOR.
-  return (p && p->save_mode != SaveTypeFlash1024K &&
-          supports_directsave(p->save_mode));
+  return (p && supports_directsave(p->save_mode));
 }
 
 bool rtcemu_avail(const t_load_gba_info *info) {

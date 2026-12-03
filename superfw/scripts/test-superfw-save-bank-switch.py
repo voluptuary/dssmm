@@ -121,8 +121,9 @@ def check_board(image: bytes, offsets: dict[str, int], superchis: bool) -> None:
         assert banks[bank] == expected
         assert banks[1 - bank] == before[1 - bank]
 
-    for sector in (0, 15, 16, 31):
-        data = bytes((offset * 37 + sector) & 0xFF for offset in range(4096))
+    for sector in range(32):
+        data = bytes((offset * 37 + sector * 53) & 0xFF
+                     for offset in range(4096))
         cpu.mem_write(0x02010000, data)
         run(ROUTINES[2], sector, 0x02010000)
         bank = sector // 16
@@ -134,10 +135,13 @@ def check_board(image: bytes, offsets: dict[str, int], superchis: bool) -> None:
         assert banks[bank][start + 0x321] == value
 
         destination = 0x02012000
-        length = 512
-        run(ROUTINES[4], sector, 0x123, destination, length)
-        expected = banks[bank][start + 0x123:start + 0x123 + length]
-        assert cpu.mem_read(destination, length) == expected
+        run(ROUTINES[4], sector, 0, destination, 4096)
+        expected = banks[bank][start:start + 4096]
+        assert cpu.mem_read(destination, 4096) == expected
+
+        run(ROUTINES[4], sector, 0x123, destination, 512)
+        expected = banks[bank][start + 0x123:start + 0x123 + 512]
+        assert cpu.mem_read(destination, 512) == expected
 
 
 with tempfile.TemporaryDirectory() as temporary:
