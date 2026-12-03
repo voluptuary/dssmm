@@ -2,6 +2,7 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-make clean
-make
-test -s ezairkernel.gba
+python3 tests/test-air-payload.py
+make -B BUILD=build-verify TARGET=ezairverify \
+    OUTPUT="$PWD/build-verify/ezairverify"
+python3 scripts/check_air_payload.py build-verify/ezairverify.gba

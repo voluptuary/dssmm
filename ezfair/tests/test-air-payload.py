@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Focused tests for the AIR payload's standard GBA header checks."""
+import importlib.util
+from pathlib import Path
+import struct
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location(
+    "check_air_payload", ROOT / "scripts/check_air_payload.py"
+)
+CHECKER = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(CHECKER)
+
+
+def valid_payload():
+    payload = bytearray(1024)
+    struct.pack_into("<I", payload, 0, 0xEA00002E)
+    payload[0xA0:0xAC] = b"ezairkernel\0"
+    payload[0xAC:0xB0] = b"0000"
+    payload[0xB0:0xB2] = b"00"
+    payload[0xB2] = 0x96
+    payload[0xBC] = 0
+    payload[0xBD] = (-sum(payload[0xA0:0xBD]) - 0x19) & 0xFF
+    payload[0xC0] = 0xEA
+    return payload
+
+
+class AirPayload(unittest.TestCase):
+    def test_valid_rom_header_passes(self):
+        result = CHECKER.validate(valid_payload())
+        self.assertEqual("ezairkernel", result["title"])
+        self.assertEqual(0xC0, result["entry_offset"])
+
+    def test_truncated_and_unaligned_payloads_fail(self):
+        with self.assertRaisesRegex(ValueError, "shorter"):
+            CHECKER.validate(b"\0" * 100)
+        with self.assertRaisesRegex(ValueError, "word-aligned"):
+            CHECKER.validate(valid_payload()[:-1])
+
+    def test_invalid_entry_opcode_and_target_fail(self):
+        payload = valid_payload()
+        struct.pack_into("<I", payload, 0, 0xE1A00000)
+        with self.assertRaisesRegex(ValueError, "branch instruction"):
+            CHECKER.validate(payload)
+        struct.pack_into("<I", payload, 0, 0xEA7FFFFF)
+        with self.assertRaisesRegex(ValueError, "outside"):
+            CHECKER.validate(payload)
+
+    def test_fixed_header_byte_and_checksum_fail_closed(self):
+        payload = valid_payload()
+        payload[0xB2] = 0
+        with self.assertRaisesRegex(ValueError, "fixed header"):
+            CHECKER.validate(payload)
+        payload = valid_payload()
+        payload[0xBD] ^= 1
+        with self.assertRaisesRegex(ValueError, "checksum"):
+            CHECKER.validate(payload)
+
+    def test_non_printable_title_is_rejected(self):
+        payload = valid_payload()
+        payload[0xA0] = 0x01
+        payload[0xBD] = (-sum(payload[0xA0:0xBD]) - 0x19) & 0xFF
+        with self.assertRaisesRegex(ValueError, "title"):
+            CHECKER.validate(payload)
+
+
+if __name__ == "__main__":
+    unittest.main()

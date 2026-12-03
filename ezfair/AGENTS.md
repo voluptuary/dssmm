@@ -15,6 +15,12 @@ not an installable AIR upgrade package. Do not publish it or claim AIR hardware
 compatibility. The owner cannot test this lane on hardware; all current evidence
 is software-only.
 
+The verifier tests the payload-header checker and builds an isolated
+`build-verify/ezairverify.gba` target without cleaning or overwriting the
+normal ignored build outputs. It checks the GBA branch target, fixed header byte
+and checksum; it does not prove that the payload boots or that the omitted AIR
+package is usable.
+
 The upstream Apache-2.0 license and component notices are in `LICENSE`,
 `COPYING-GPL-2.0` and `CREDITS.md`. Preserve upstream notices and the required
 origin/license/modification/date comment at the top of any externally sourced
