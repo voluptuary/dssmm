@@ -84,10 +84,16 @@ that image as the source of all editable regions.
 
 ## SD artwork
 
-With thumbnails enabled, the SD browser reads `Thumbnails = Box` from
-`/SYSTEM/SETTINGS.TXT` at boot. Box mode centers 80×80 art from
-`/SYSTEM/IMGS2`. The default Title mode draws 120×80 art from `/SYSTEM/IMGS`.
-AIR keeps the artwork setting read-only.
+Press SELECT in the SD browser to cycle through Off, Title and Box. AIR
+persists the selection using its existing cartridge settings save path.
+Box centers 80×80 art from `/SYSTEM/IMGS2`; Title draws 120×80 art from
+`/SYSTEM/IMGS`. The SD settings file is read-only.
+
+Legacy AIR artwork settings retain their meanings. An existing Off
+setting stays off. An existing enabled setting follows `Thumbnails` in
+`/SYSTEM/SETTINGS.TXT` and defaults to Title when the key is absent. An
+explicit selection in DSSMM AIR takes precedence at the next boot. Stock AIR
+firmware reads these explicit Title and Box values as Off.
 
 GBA, GB, GBC and NES look for `<ROM directory>/<ROM filename stem>.bmp`
 below the selected root. AIR resolves visible FAT names even when the browser

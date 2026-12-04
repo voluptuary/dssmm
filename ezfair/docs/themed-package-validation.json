@@ -78,5 +78,26 @@
     "mgba_title_trace_hex": "53a1b2c3d4e5f6a7b8c9daebfcad",
     "mgba_box_trace_hex": "53a1b2c3d4e5f6a7b8c9daebfcadbe",
     "coverage": "Separate boots with deterministic key edges. Title retains alias and malformed-art fallbacks. Box reads shared settings, centers mirrored NES and GBA artwork, preserves transparent and opaque black pixels, and retains DSSMM Box and stock Title game-code fallbacks. Both scenes passed with synthetic and production assets."
+  },
+  "artwork_settings_checkpoint": {
+    "source_base": "18285a5299362a5488c0c5e2e6e92f337284d124",
+    "source_tree": "The AIR artwork settings changes introducing this record",
+    "commands": [
+      "make ezfair",
+      "make -C ezfair package",
+      "make verify-ezfair",
+      "bash ezfair/scripts/test-air-sd-mgba.sh --assets build-image/image.bin"
+    ],
+    "result": "pass",
+    "payload_bytes": 689928,
+    "static_ewram_free_bytes": 8436,
+    "payload_sha256": "3fd617d6e3d6ab5bab9eac5b4d05e3e41ae77969117a44812851300d31b82654",
+    "package_bytes": 2123424,
+    "package_sha256": "a15457edec8a036e549dc0235e4f0b203562e7ce60195b84387b53b54c778dc2",
+    "lx16_sha256": "f2416cacb492792bb2c56a7df864b88c7b2f0069c83cda7eea6c74cd00037f67",
+    "mgba_title_trace_hex": "53a1b2c3d4e5f6a7b8c9daebfcad",
+    "mgba_box_cycle_trace_hex": "53a1b2c3d4e5f6a7b8c9daebfcadbe03505253606263",
+    "mgba_saved_title_trace_hex": "53a1b2c3d4e5f6a7b8c9daebfcadbf",
+    "coverage": "Legacy preference, Off/Title/Box redraws and writes at the AIR settings boundary, a preserved settings word, and a boot with a saved Title override on a shared Box card. Synthetic and packaged assets passed."
   }
 }

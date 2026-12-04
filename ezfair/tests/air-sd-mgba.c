@@ -54,7 +54,22 @@ void __wrap_Check_FW_update(void) {}
 void __wrap_rtc_enable(void) {}
 void __wrap_rtc_disenable(void) {}
 int __wrap_rtc_gettime(u8 *time) { memset(time, 0, 3); return 0; }
-u16 __wrap_Read_SET_info(u32 offset) { return offset == address_show_Thumbnail && CARD_META[3]; }
+u16 __wrap_Read_SET_info(u32 offset)
+{
+	if(offset == address_show_Thumbnail)
+		return CARD_META[3] == 3 ? 2 : CARD_META[3] != 0;
+	return offset == 61 ? 0x6123 : 0;
+}
+
+void __wrap_Save_SET_info(u16 *settings, u32 size)
+{
+	if(size != 0x200 || settings[61] != 0x6123 || TRACE[15] >= 3)
+	{
+		TRACE[15] = 0xff;
+		return;
+	}
+	TRACE[16 + TRACE[15]++] = 0x50 + settings[address_show_Thumbnail];
+}
 u16 __wrap_Read_sav_info(u32 offset) { (void)offset; return 0; }
 
 FRESULT __real_f_mount(FATFS *fs, const TCHAR *path, BYTE immediately);
@@ -97,6 +112,7 @@ static void __attribute__((constructor)) air_sd_probe(void)
 {
 	FATFS filesystem;
 	TRACE[0] = save_type[0];
+	TRACE[15] = 0;
 	TRACE[1] = __real_f_mount(&filesystem, "", 1) == FR_OK ? 0xa1 : 0;
 	if(TRACE[1] && CARD_META[3])
 	{
@@ -142,7 +158,8 @@ u16 __wrap_keysUp(void)
 static void Replay_browser_input(void)
 {
 	static const u16 sequence[] = {
-		KEY_DOWN, KEY_UP, KEY_R, KEY_R, KEY_R, KEY_A, KEY_DOWN, KEY_DOWN, KEY_DOWN
+		KEY_DOWN, KEY_UP, KEY_R, KEY_R, KEY_R, KEY_A, KEY_DOWN, KEY_DOWN, KEY_DOWN,
+		KEY_UP, KEY_UP, KEY_UP, KEY_SELECT, KEY_SELECT, KEY_SELECT
 	};
 	static unsigned int poll;
 	previous_key = scripted_key;
@@ -152,7 +169,8 @@ static void Replay_browser_input(void)
 
 	// Each edge is visible for one scan, with release and idle scans between keys.
 	unsigned int step = poll / 6;
-	if(step < sizeof(sequence) / sizeof(sequence[0]))
+	unsigned int count = CARD_META[3] == 2 ? sizeof(sequence) / sizeof(sequence[0]) : 9;
+	if(step < count)
 	{
 		if(poll % 6 == 0)
 			scripted_key = sequence[step];
@@ -210,6 +228,19 @@ void __wrap_scanKeys(void)
 		TRACE[12] = 0xfc;
 	if(TRACE[12] == 0xfc && pixels[sample + 130] == 0x1703)
 		TRACE[13] = 0xad;
+	if(box && TRACE[13] == 0xad)
+	{
+		const u16 left = pixels[sample + 130];
+		const u16 center = pixels[sample + 140];
+		if(TRACE[15] == 1 && left == background[sample + 130] && center == background[sample + 140])
+			TRACE[19] = 0x60;
+		if(TRACE[15] == 2 && left == 0x6194 && center == 0x6194)
+			TRACE[20] = 0x62;
+		if(TRACE[15] == 3 && left == background[sample + 130] && center == 0x2710)
+			TRACE[21] = 0x63;
+	}
+	if(CARD_META[3] == 3 && TRACE[9] == 0xc9 && pixels[sample + 130] == 0x6194)
+		TRACE[14] = 0xbf;
 
 	if(pixels[row0] == gl_color_selectBG_sd && pixels[row1] == background[row1])
 	{

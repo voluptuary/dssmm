@@ -1,5 +1,6 @@
 /* EZ-FLASH AIR upstream (Apache-2.0); DSSMM browser navigation,
    bounds fixes, long-name aliases, Recents and Title/Box artwork, 2026-12-03. */
+/* DSSMM (2026-12-04): cycle and persist thumbnail styles via AIR settings. */
 #include <gba_video.h>
 #include <gba_interrupt.h>
 #include <gba_systemcalls.h>
@@ -66,6 +67,15 @@ u32 gl_norOffset;
 u16 gl_select_lang;
 u16 gl_engine_sel;
 
+
+// Persisted in the existing artwork settings word; retain the legacy 0 and 1.
+enum ThumbnailMode
+{
+	ThumbnailOff = 0,
+	ThumbnailShared = 1,
+	ThumbnailTitle = 2,
+	ThumbnailBox = 3
+};
 
 u16 gl_show_Thumbnail;
 u16 gl_ingame_RTC_open_status;
@@ -1218,10 +1228,8 @@ void CheckSwitch(void)
 	}		
 	
 	gl_show_Thumbnail = Read_SET_info(address_show_Thumbnail);
-	if( (gl_show_Thumbnail != 0x0) && (gl_show_Thumbnail != 0x1))
-	{
-		gl_show_Thumbnail = 0x0;
-	}
+	if(gl_show_Thumbnail > ThumbnailBox)
+		gl_show_Thumbnail = ThumbnailOff;
 	
 	
 	gl_auto_save_sel = Read_SET_info(address_auto_save_sel);
@@ -1446,7 +1454,14 @@ void Sort_file(u32 game_total_SD)
 }	
 //---------------------------------------------------------------------------------
 enum { THUMBNAIL_HEADER = 54, TITLE_WIDTH = 120, BOX_WIDTH = 80, THUMBNAIL_HEIGHT = 80 };
-static u16 thumbnail_width = TITLE_WIDTH;
+static u16 shared_thumbnail_width = TITLE_WIDTH;
+
+static u16 Thumbnail_width(void)
+{
+	if(gl_show_Thumbnail == ThumbnailShared)
+		return shared_thumbnail_width;
+	return gl_show_Thumbnail == ThumbnailBox ? BOX_WIDTH : TITLE_WIDTH;
+}
 
 static char *Trim_artwork_setting(char *text)
 {
@@ -1479,7 +1494,7 @@ static void Read_thumbnail_style(void)
 		{
 			value = Trim_artwork_setting(value);
 			if(!strcasecmp(value, "Box") || !strcmp(value, "1"))
-				thumbnail_width = BOX_WIDTH;
+				shared_thumbnail_width = BOX_WIDTH;
 			break;
 		}
 	}
@@ -1518,7 +1533,7 @@ static u16 Read_thumbnail_file(const TCHAR *path, u16 width, int *transparent)
 
 static const char *Thumbnail_root(void)
 {
-	return thumbnail_width == BOX_WIDTH ? "/SYSTEM/IMGS2" : "/SYSTEM/IMGS";
+	return Thumbnail_width() == BOX_WIDTH ? "/SYSTEM/IMGS2" : "/SYSTEM/IMGS";
 }
 
 static u16 Read_mirrored_thumbnail(const TCHAR *filename, int *transparent)
@@ -1537,7 +1552,7 @@ static u16 Read_mirrored_thumbnail(const TCHAR *filename, int *transparent)
 		(int)(dot - fileinfo.fname), fileinfo.fname);
 	if(size <= 0 || (size_t)size >= sizeof(image_path))
 		return 0;
-	return Read_thumbnail_file(image_path, thumbnail_width, transparent);
+	return Read_thumbnail_file(image_path, Thumbnail_width(), transparent);
 }
 
 static u16 Load_Thumbnail(TCHAR *filename, u32 file_type, int *transparent)
@@ -1570,7 +1585,7 @@ static u16 Load_Thumbnail(TCHAR *filename, u32 file_type, int *transparent)
 	const char *format = "%s/%c/%c/%c%c%c%c.bmp";
 	snprintf(picpath, sizeof(picpath), format, Thumbnail_root(),
 		gamecode[0], gamecode[1], gamecode[0], gamecode[1], gamecode[2], gamecode[3]);
-	width = Read_thumbnail_file(picpath, thumbnail_width, transparent);
+	width = Read_thumbnail_file(picpath, Thumbnail_width(), transparent);
 	if(width)
 		return width;
 	snprintf(picpath, sizeof(picpath), format, "/IMGS",
@@ -2365,7 +2380,12 @@ re_showfile:
 			else if(keysdown & KEY_SELECT)
 			{
 				if(page_num==SD_list){		
-					gl_show_Thumbnail = !gl_show_Thumbnail;
+					if(gl_show_Thumbnail == ThumbnailOff)
+						gl_show_Thumbnail = ThumbnailTitle;
+					else if(Thumbnail_width() == TITLE_WIDTH)
+						gl_show_Thumbnail = ThumbnailBox;
+					else
+						gl_show_Thumbnail = ThumbnailOff;
 					save_set_info_SELECT();
 					updata=1;
 				}

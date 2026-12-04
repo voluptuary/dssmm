@@ -14,6 +14,9 @@
 - Press R in Help to open Recents. Selecting a saved path opens its directory
   and selects the matching SD entry. AIR retains ten recent paths of at most
   127 bytes.
+- SELECT in the SD browser cycles Off, Title and Box. The choice persists
+  through AIR's settings writer. Legacy enabled preferences still follow
+  the shared SD setting until changed on AIR.
 - The production package preserves the pinned LX16 byte range and may be
   published only through the root release gate after an owner request.
 
@@ -38,8 +41,7 @@ always runs the offline host and linked ARM/mGBA fixtures.
   centered Box art in the SD list. GB, GBC, NES and GBA use mirrored art.
   The native fixture checks both styles, transparent and opaque black
   pixels, mirrored NES art, and both game-code fallback paths.
-- Add favourites and on-device artwork style selection with settings
-  persistence within AIR's RAM budget. Continue with the SD/NOR carousel
+- Add favourites within AIR's RAM budget. Continue with the SD/NOR carousel
   renderer and the shared plugin path and ABI fixtures. Keep AIR's cartridge
   protocols local.
 - The Recents fixture tests navigation and reading a seeded history. Add

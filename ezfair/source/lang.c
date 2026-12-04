@@ -1,3 +1,4 @@
+/* EZ-FLASH AIR upstream (Apache-2.0); DSSMM documents the thumbnail modes, 2026-12-04. */
 #include "lang.h"
 
 char* gl_init_error;
@@ -132,7 +133,7 @@ const char zh_loading_game[]="加载游戏";
 
 const char zh_LRSTART_help[]="软复位热键";
 const char zh_LRSELECT_help[]="金手指开关";
-const char zh_SELECT_help[]="缩略图开关";
+const char zh_SELECT_help[]="封面:关闭/标题/盒图";
 const char zh_L_A_help[]="冷启动";
 const char zh_LSTART_help[]="删除文件";
 const char zh_online_manual[]="  在线说明书";
@@ -226,7 +227,7 @@ const char en_loading_game[]="LOADING GAME";
 const char en_LRSTART_help[]="Reset hotkey";
 const char en_LRSELECT_help[]="Cheat toggle";
 	
-const char en_SELECT_help[]="Thumbnail toggle";
+const char en_SELECT_help[]="Art: Off/Title/Box";
 const char en_L_A_help[]="Multiboot";
 const char en_LSTART_help[]="Delete file";
 const char en_online_manual[]="Online manual";
