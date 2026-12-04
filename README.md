@@ -134,6 +134,12 @@ Satoru is GPL-2.0; its corresponding source is vendored under `third_party/sator
 
 ## Guides
 
+For installation, mirrored artwork and optional emulator plugins, start with
+the guide for your card family:
+
+- [First-time setup: OMEGA family](docs/setup/omega-family.md)
+- [First-time setup: EZ-FLASH AIR](docs/setup/ezflash-air.md)
+- [First-time setup: SuperCard family](docs/setup/supercard-family.md)
 - [Definitive Edition Rev. A/B](ezfomegade/README.md)
 - [Original OMEGA](ezfomega/README.md)
 - [Definitive Edition B / BLUE](ezfblue/README.md)
