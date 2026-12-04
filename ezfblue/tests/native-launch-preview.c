@@ -5,7 +5,22 @@
 static const volatile char save_marker[]="SRAM_V113";
 #define TRACE ((volatile u8*)0x0e000000)
 static unsigned directory_cursor;
-static const char test_name[]=PREVIEW_TEST_NAME;
+/* Fixture metadata is appended to each ROM after linking the shared kernel. */
+#define PREVIEW_SCENE_VALUE (*(const volatile u32 *)0x08fff004)
+#define PREVIEW_NO_ALIAS (*(const volatile u32 *)0x08fff008)
+#define PREVIEW_TEST_LONG (*(const volatile u32 *)0x08fff00c)
+static const char *const test_name=(const char *)0x08fff010;
+/* Replay the popup's single A edge at the real input polling boundary. */
+u16 __wrap_keysDown(void)
+{
+ static int pressed;
+ if(!pressed && PREVIEW_SCENE_VALUE == 0 && TRACE[0] == 0xd7)
+ {
+  pressed = 1;
+  return KEY_A;
+ }
+ return 0;
+}
 static void phase(unsigned bit){TRACE[1]|=bit;}
 FRESULT __wrap_f_opendir(DIR *dir,const TCHAR *path){(void)dir;(void)path;directory_cursor=0;phase(1);return FR_OK;}
 FRESULT __wrap_f_readdir(DIR *dir,FILINFO *info){(void)dir;memset(info,0,sizeof(*info));if(!directory_cursor++){strcpy(info->fname,test_name);if(!PREVIEW_NO_ALIAS)strcpy(info->altname,"NATIVE~1.GBA");info->fsize=32768;}return FR_OK;}
@@ -37,7 +52,7 @@ static void Save_last_launch_mode(u32 mode){(void)mode;}
 void __wrap_Blue_BootNative(u16 page,u32 hard_reset){
  if(page==0x400&&hard_reset==0)phase(128);
  TRACE[2]=0xaa;
- for(unsigned i=0;i<240*160;++i)((volatile u16*)VideoBuffer)[i]=TRACE[1]==(PREVIEW_SCENE==2?191:255)?RGB(0,31,0):RGB(31,0,0);
+ for(unsigned i=0;i<240*160;++i)((volatile u16*)VideoBuffer)[i]=TRACE[1]==(PREVIEW_SCENE_VALUE==2?191:255)?RGB(0,31,0):RGB(31,0,0);
  for(;;)VBlankIntrWait();
 }
 int main(void){
@@ -46,7 +61,7 @@ int main(void){
  LoadEnglish();launcher_theme_index=0;Launcher_ApplyThemeColours();
  strcpy(launcher_system_name,"Launch test");strcpy(currentpath,"/");
  folder_total=0;game_total_SD=1;launcher_active_page=SD_list;
- gl_boot_mode_pref=PREVIEW_SCENE;gl_toggle_reset=0;
+ gl_boot_mode_pref=PREVIEW_SCENE_VALUE;gl_toggle_reset=0;
  for(unsigned i=0;i<8;++i)TRACE[i]=0;
  TRACE[0]=0xd7;
  (void)SD_list_MENU(0,0,0xbb);TRACE[2]=0xee;
