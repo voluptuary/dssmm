@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Actual linked plugin loader/FatFs with FAT16 sectors and a halfword-only cart."""
 from pathlib import Path
-import argparse,struct,subprocess,tempfile,ctypes
-from unicorn import Uc,UC_ARCH_ARM,UC_MODE_ARM,UC_HOOK_CODE,UC_HOOK_MEM_WRITE
+import argparse,struct,subprocess,tempfile,ctypes,os
+from unicorn import Uc,UC_ARCH_ARM,UC_MODE_ARM,UC_HOOK_BLOCK,UC_HOOK_CODE,UC_HOOK_MEM_WRITE
 from unicorn.arm_const import *
 root=Path(__file__).resolve().parents[1];p=argparse.ArgumentParser();p.add_argument('--native-gbc',action='store_true');p.add_argument('--native-pce',action='store_true');p.add_argument('--pack',type=Path);p.add_argument('--extension');p.add_argument('--game-bytes',type=int,default=32768)
 p.add_argument('--game-rom',type=Path,help='Use a GB/GBC ROM instead of the generated test file')
 p.add_argument('--output-rom',type=Path,help='Save the ROM assembled by the native loader for emulator testing')
 a=p.parse_args();assert 0<a.game_bytes<=3*1024*1024
+exact_stack = os.environ.get('DSSMM_ARM_IGM') == '1'
 if a.game_rom or a.output_rom:
  assert a.native_gbc and a.game_rom and a.game_rom.suffix.lower() in ('.gb','.gbc')
  a.extension=a.game_rom.suffix.lower()[1:]
@@ -86,8 +87,11 @@ for extension,suffix,payload in cases:
   cpu.reg_write(UC_ARM_REG_R2,0x0203fe80);cpu.reg_write(UC_ARM_REG_R3,syms['loadrom_progress']|1)
  cpu.reg_write(UC_ARM_REG_SP,0x03007f00);cpu.reg_write(UC_ARM_REG_LR,0x01000001)
  state={'launched':False,'minimum':0x03007f00,'phases':set()}
- def code(uc,address,size,user):
+ def stack_sample(uc,address,size,user):
   state['minimum']=min(state['minimum'],uc.reg_read(UC_ARM_REG_SP))
+ def code(uc,address,size,user):
+  if exact_stack:
+   stack_sample(uc,address,size,user)
   if (a.native_gbc or a.native_pce) and address==syms['launch_reset']:
    assert uc.reg_read(UC_ARM_REG_R0)==0,'Native GB/GBC reset policy changed'
    expected=adapted_native_pce(payload) if a.native_pce else payload
@@ -120,8 +124,21 @@ for extension,suffix,payload in cases:
   else:disk[sector*512:(sector+count)*512]=uc.mem_read(buf,count*512)
   uc.reg_write(UC_ARM_REG_R0,0);uc.reg_write(UC_ARM_REG_PC,uc.reg_read(UC_ARM_REG_LR))
  def bus(uc,access,address,size,value,user):
-  if 0x08000000<=address<0x0a000000:assert size==2 and address%2==0,('Cartridge write',hex(address),size)
- cpu.hook_add(UC_HOOK_CODE,code);cpu.hook_add(UC_HOOK_MEM_WRITE,bus)
+  assert size==2 and address%2==0,('Cartridge write',hex(address),size)
+ def stack_guard(uc,access,address,size,value,user):
+  raise AssertionError(f'Native plugin wrote to the IWRAM stack guard at {address:#010x}')
+ stack_base=syms['__IWRAM_END__']
+ cpu.hook_add(UC_HOOK_MEM_WRITE,bus,begin=0x08000000,end=0x09ffffff)
+ cpu.hook_add(UC_HOOK_MEM_WRITE,stack_guard,begin=stack_base,end=stack_base+127)
+ if exact_stack:
+  cpu.hook_add(UC_HOOK_CODE,code)
+ else:
+  cpu.hook_add(UC_HOOK_BLOCK,stack_sample)
+  for symbol in ('launch_reset','launch_pogo_reset','loadrom_progress',
+                 'sdcard_read_blocks','sdcard_write_blocks'):
+   if symbol in syms:
+    address=syms[symbol]
+    cpu.hook_add(UC_HOOK_CODE,code,begin=address,end=address)
  try:cpu.emu_start(entry|1,0x01000000,count=30000000)
  except Exception:
   print(f'{extension}: PC={cpu.reg_read(UC_ARM_REG_PC):08x} LR={cpu.reg_read(UC_ARM_REG_LR):08x} SP={cpu.reg_read(UC_ARM_REG_SP):08x}')
@@ -129,4 +146,5 @@ for extension,suffix,payload in cases:
  assert state['phases']==({0} if (a.native_gbc or a.native_pce) else {0,1}),'Plugin/game progress phases missing'
  assert state['launched'],(extension,suffix,'Native loader returned',cpu.reg_read(UC_ARM_REG_R0))
  assert state['minimum']>=syms['__IWRAM_END__']+128,'Native plugin stack crossed live globals'
- print(f'Native {extension}.{suffix} '+('Satoru ' if a.native_gbc else '')+f'loader/FatFs/ABI/cart bus passed; stack peak {0x03007f00-state["minimum"]}B.')
+ metric='instruction-level' if exact_stack else 'basic-block sampled'
+ print(f'Native {extension}.{suffix} '+('Satoru ' if a.native_gbc else '')+f'loader/FatFs/ABI/cart bus passed; {metric} stack peak {0x03007f00-state["minimum"]}B.')

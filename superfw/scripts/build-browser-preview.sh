@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 project_root="$(cd "$(dirname "$0")/.." && pwd)"
-out="$project_root/build/mgba"
+out="${PREVIEW_OUTPUT:-$project_root/build/mgba}"
 mkdir -p "$out"
 python3 "$project_root/scripts/generate-ingame-preview.py" "$out/ingame_preview.h"
 python3 "$project_root/res/messages.py" h main > "$out/messages_data.h"

@@ -128,8 +128,8 @@ board, save mode or test sequence.
 1. Retain the owner's Build 1096 fix report without assigning an unreported
    board or save configuration. If those details are provided, record them in
    `docs/build-1096-validation.json`.
-2. SD/Lite remain physically unqualified. SD currently has 5,632 bytes of
-   firmware headroom at UPKR level 9.
+2. SD/Lite remain physically unqualified. Use the board package manifest for
+   flash headroom at the exact candidate commit.
 3. Keep parity work within the existing RAM/flash budgets. Atari plugin
    development remains in `voluptuary/pogo.gba`, not this repository.
 
@@ -151,11 +151,26 @@ make superfw BOARD=sd
 make superfw BOARD=lite
 make superfw BOARD=chis
 make verify-superfw
+bash superfw/scripts/verify.sh sd  # also lite or chis
 ```
 
 Output is log-first: full transcripts are in repository-root
 `build/build-superfw-<board>.log` and `build/verify-superfw.log`;
 `DSSMM_VERBOSE=1` streams them.
+
+The verifier logs individual concurrent checks in
+`superfw/build/verify-checks/`. Direct board verification uses the selected
+board for linked checks. The all-board verifier executes board-independent
+host and renderer tests once. The normal linked plugin probe samples stack
+at basic-block boundaries, protects the IWRAM guard on writes, and checks all
+cartridge writes. `DSSMM_ARM_IGM=1` also keeps instruction-level stack
+tracking and the ARM in-game menu unpacker replay.
+
+UPKR reuses verified compressed inputs from the local cache. Level 9 remains
+the default for compressed SD/Lite assets. Their changing EWRAM payload uses
+level 6 by default, with the same board size limits and exact ARM
+decompression checks. Use `FIRMWARE_COMPRESSION_RATIO=9` to compare against
+the former level. The root harness documents the seven-card timing sweep.
 
 ## Evidence
 

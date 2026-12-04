@@ -2,6 +2,12 @@
 set -euo pipefail
 
 project_root="$(cd "$(dirname "$0")/.." && pwd)"
+selected_board="${1:-all}"
+case "$selected_board" in
+  all|sd|lite|chis) ;;
+  *) echo "Usage: $0 [sd|lite|chis]" >&2; exit 2 ;;
+esac
+
 parallel_build_root=""
 parallel_sd_pid=""
 parallel_lite_pid=""
@@ -31,9 +37,9 @@ build_boards_sequentially() {
   local board
   for board in sd lite chis; do
     if [[ "$board" == chis ]]; then
-      bash "$project_root/scripts/build.sh" "$board"
+      DSSMM_SUPERFW_BUILD_JOBS="${DSSMM_SUPERFW_BUILD_JOBS:-2}" DSSMM_BUILD_TESTS=full bash "$project_root/scripts/build.sh" "$board"
     else
-      DSSMM_BUILD_TESTS=board bash "$project_root/scripts/build.sh" "$board"
+      DSSMM_SUPERFW_BUILD_JOBS="${DSSMM_SUPERFW_BUILD_JOBS:-2}" DSSMM_BUILD_TESTS=board bash "$project_root/scripts/build.sh" "$board"
     fi
   done
 }
@@ -49,9 +55,7 @@ build_boards() {
       echo "flock is unavailable: building boards sequentially to protect the shared Satoru cache."
     fi
     build_boards_sequentially
-    if [[ -z "$dirty_tree" ]]; then
-      python3 "$project_root/scripts/check-build-set.py"
-    fi
+    python3 "$project_root/scripts/check-build-set.py" --working-tree
     return
   fi
 
@@ -131,17 +135,17 @@ PY
   mkdir -p "$project_root/build"
   (
     cd "$parallel_build_root/sd/superfw"
-    DSSMM_BUILD_TESTS=board bash scripts/build.sh sd
+    DSSMM_SUPERFW_BUILD_JOBS="${DSSMM_SUPERFW_BUILD_JOBS:-2}" DSSMM_BUILD_TESTS=board bash scripts/build.sh sd
   ) > "$project_root/build/verify-superfw-sd-parallel.log" 2>&1 &
   parallel_sd_pid=$!
   (
     cd "$parallel_build_root/lite/superfw"
-    DSSMM_BUILD_TESTS=board bash scripts/build.sh lite
+    DSSMM_SUPERFW_BUILD_JOBS="${DSSMM_SUPERFW_BUILD_JOBS:-2}" DSSMM_BUILD_TESTS=board bash scripts/build.sh lite
   ) > "$project_root/build/verify-superfw-lite-parallel.log" 2>&1 &
   parallel_lite_pid=$!
 
   echo "Building SD and Lite in isolated worktrees while Chis uses the main checkout."
-  bash "$project_root/scripts/build.sh" chis
+  DSSMM_SUPERFW_BUILD_JOBS="${DSSMM_SUPERFW_BUILD_JOBS:-2}" DSSMM_BUILD_TESTS=full bash "$project_root/scripts/build.sh" chis
 
   if wait "$parallel_sd_pid"; then sd_status=0; else sd_status=$?; fi
   parallel_sd_pid=""
@@ -167,56 +171,126 @@ PY
 for tool in arm-none-eabi-gcc arm-none-eabi-g++ gcc g++ lcov; do
   command -v "$tool" >/dev/null || { echo "Missing required validation tool: $tool" >&2; exit 2; }
 done
-bash "$project_root/scripts/test-theme-settings.sh"
-bash "$project_root/scripts/test-settings-io.sh"
-bash "$project_root/scripts/test-clean-list.sh"
-bash "$project_root/scripts/test-recents.sh"
-bash "$project_root/scripts/test-recent-artwork.sh"
-bash "$project_root/scripts/test-carousel-source.sh"
-bash "$project_root/scripts/test-fileutil-boundaries.sh"
-bash "$project_root/scripts/test-patchengine-bounds.sh"
-bash "$project_root/scripts/test-nds-loader.sh"
-bash "$project_root/scripts/test-loader-layout.sh"
-bash "$project_root/scripts/test-nor-launch.sh"
-bash "$project_root/scripts/test-superfw-directsave-cache.sh"
-python3 "$project_root/scripts/test-superfw-save-bank-switch.py"
-bash "$project_root/scripts/test-pogo-plugins.sh"
-bash "$project_root/scripts/test-native-emulator-transfer.sh"
-python3 "$project_root/scripts/test-pogo-adapters.py"
-python3 "$project_root/scripts/test-pogo-reset-arm.py"
-python3 "$project_root/scripts/test-pogo-return-arm.py"
-python3 "$project_root/scripts/test-pogo-boot-arm.py"
-python3 "$project_root/scripts/test-icon-resources-arm.py"
-bash "$project_root/scripts/test-emulator-recovery.sh"
-bash "$project_root/scripts/test-cartridge-icons.sh"
-bash "$project_root/scripts/test-start-corners.sh"
-bash "$project_root/scripts/test-topbar.sh"
-bash "$project_root/scripts/test-settings-highlight.sh"
-bash "$project_root/scripts/test-update-unlock.sh"
-bash "$project_root/scripts/test-system-layout.sh"
-python3 "$project_root/tests/test-firmware-limits.py"
-bash "$project_root/scripts/test-letter-folder-pack.sh"
-bash "$project_root/scripts/test-dssmm-font.sh"
-bash "$project_root/scripts/test-dssmm-background.sh"
-bash "$project_root/scripts/test-dssmm-panel.sh"
-python3 "$project_root/tests/test-preview-pixels.py"
-bash "$project_root/scripts/test-launcher-navigation.sh"
-bash "$project_root/scripts/test-launcher-profile.sh"
-bash "$project_root/scripts/test-load-feedback.sh"
-bash "$project_root/scripts/test-load-popup-visuals.sh"
-bash "$project_root/scripts/test-artwork.sh"
-bash "$project_root/scripts/test-ingame-selection.sh"
-bash "$project_root/scripts/test-browser-motion.sh"
-bash "$project_root/scripts/test-carousel-cache.sh"
-bash "$project_root/scripts/test-fast-carousel-pages.sh"
-bash "$project_root/scripts/test-browser-navigation.sh"
-build_boards
-bash "$project_root/scripts/test-native-settings-mgba.sh"
-DSSMM_PREVIEW_FONTS=1 DSSMM_NOR_SCENES="16 19" bash "$project_root/scripts/test-native-nor-carousel-mgba.sh"
-DSSMM_PREVIEW_SAVE_CAROUSEL=1 DSSMM_PREVIEW_FONTS=1 DSSMM_NOR_SCENES="16 19" bash "$project_root/scripts/test-native-nor-carousel-mgba.sh"
-bash "$project_root/scripts/test-native-recent-carousel-mgba.sh"
-bash "$project_root/scripts/test-plugin-preview-mgba.sh"
-bash "$project_root/scripts/test-satoru-mgba.sh"
+jobs="${DSSMM_SUPERFW_CHECK_JOBS:-3}"
+if [[ ! "$jobs" =~ ^[1-9][0-9]*$ ]]; then
+  echo "DSSMM_SUPERFW_CHECK_JOBS must be a positive integer." >&2
+  exit 2
+fi
+logs="$project_root/build/verify-checks"
+mkdir -p "$logs"
+check_pids=()
+check_names=()
+
+finish_check() {
+  local pid="${check_pids[0]}" name="${check_names[0]}" status=0
+  wait "$pid" || status=$?
+  check_pids=("${check_pids[@]:1}")
+  check_names=("${check_names[@]:1}")
+  cat "$logs/$name.log"
+  return "$status"
+}
+
+finish_checks() {
+  local status=0
+  while ((${#check_pids[@]})); do
+    finish_check || status=1
+  done
+  return "$status"
+}
+
+queue_check() {
+  local name="$1"
+  shift
+  (
+    started=$SECONDS
+    status=0
+    "$@" || status=$?
+    printf '%s: %ds (exit %s)\n' "$name" "$((SECONDS - started))" "$status"
+    exit "$status"
+  ) > "$logs/$name.log" 2>&1 &
+  check_pids+=("$!")
+  check_names+=("$name")
+  if ((${#check_pids[@]} >= jobs)); then
+    if ! finish_check; then
+      finish_checks || true
+      return 1
+    fi
+  fi
+}
+
+queue_check test-build-set python3 "$project_root/tests/test-build-set.py"
+queue_check test-theme-settings bash "$project_root/scripts/test-theme-settings.sh"
+queue_check test-settings-io bash "$project_root/scripts/test-settings-io.sh"
+queue_check test-clean-list bash "$project_root/scripts/test-clean-list.sh"
+queue_check test-recents bash "$project_root/scripts/test-recents.sh"
+queue_check test-recent-artwork bash "$project_root/scripts/test-recent-artwork.sh"
+queue_check test-carousel-source bash "$project_root/scripts/test-carousel-source.sh"
+queue_check test-fileutil-boundaries bash "$project_root/scripts/test-fileutil-boundaries.sh"
+queue_check test-patchengine-bounds bash "$project_root/scripts/test-patchengine-bounds.sh"
+queue_check test-nds-loader bash "$project_root/scripts/test-nds-loader.sh"
+queue_check test-loader-layout bash "$project_root/scripts/test-loader-layout.sh"
+queue_check test-nor-launch bash "$project_root/scripts/test-nor-launch.sh"
+queue_check test-superfw-directsave-cache bash "$project_root/scripts/test-superfw-directsave-cache.sh"
+queue_check test-superfw-save-bank-switch python3 "$project_root/scripts/test-superfw-save-bank-switch.py"
+queue_check test-pogo-plugins bash "$project_root/scripts/test-pogo-plugins.sh"
+queue_check test-native-emulator-transfer bash "$project_root/scripts/test-native-emulator-transfer.sh"
+queue_check test-pogo-adapters python3 "$project_root/scripts/test-pogo-adapters.py"
+queue_check test-pogo-reset-arm python3 "$project_root/scripts/test-pogo-reset-arm.py"
+queue_check test-pogo-return-arm python3 "$project_root/scripts/test-pogo-return-arm.py"
+queue_check test-pogo-boot-arm python3 "$project_root/scripts/test-pogo-boot-arm.py"
+queue_check test-icon-resources-arm python3 "$project_root/scripts/test-icon-resources-arm.py"
+queue_check test-emulator-recovery bash "$project_root/scripts/test-emulator-recovery.sh"
+queue_check test-cartridge-icons bash "$project_root/scripts/test-cartridge-icons.sh"
+queue_check test-start-corners bash "$project_root/scripts/test-start-corners.sh"
+queue_check test-topbar bash "$project_root/scripts/test-topbar.sh"
+queue_check test-settings-highlight bash "$project_root/scripts/test-settings-highlight.sh"
+queue_check test-update-unlock bash "$project_root/scripts/test-update-unlock.sh"
+queue_check test-flash-update bash "$project_root/scripts/test-flash-update.sh"
+queue_check test-system-layout bash "$project_root/scripts/test-system-layout.sh"
+queue_check test-firmware-limits python3 "$project_root/tests/test-firmware-limits.py"
+queue_check test-letter-folder-pack bash "$project_root/scripts/test-letter-folder-pack.sh"
+queue_check test-dssmm-font bash "$project_root/scripts/test-dssmm-font.sh"
+queue_check test-dssmm-background bash "$project_root/scripts/test-dssmm-background.sh"
+queue_check test-dssmm-panel bash "$project_root/scripts/test-dssmm-panel.sh"
+queue_check test-preview-pixels python3 "$project_root/tests/test-preview-pixels.py"
+queue_check test-launcher-navigation bash "$project_root/scripts/test-launcher-navigation.sh"
+queue_check test-launcher-profile bash "$project_root/scripts/test-launcher-profile.sh"
+queue_check test-load-feedback bash "$project_root/scripts/test-load-feedback.sh"
+queue_check test-artwork bash "$project_root/scripts/test-artwork.sh"
+queue_check test-ingame-selection bash "$project_root/scripts/test-ingame-selection.sh"
+queue_check test-browser-motion bash "$project_root/scripts/test-browser-motion.sh"
+queue_check test-carousel-cache bash "$project_root/scripts/test-carousel-cache.sh"
+queue_check test-fast-carousel-pages bash "$project_root/scripts/test-fast-carousel-pages.sh"
+queue_check test-browser-navigation bash "$project_root/scripts/test-browser-navigation.sh"
+finish_checks
+if [[ "$selected_board" == all ]]; then
+  build_boards
+else
+  DSSMM_SUPERFW_BUILD_JOBS="${DSSMM_SUPERFW_BUILD_JOBS:-2}" DSSMM_BUILD_TESTS=full \
+    bash "$project_root/scripts/build.sh" "$selected_board"
+  python3 "$project_root/scripts/check-build-set.py" --working-tree "$selected_board"
+fi
+
+# Start the longest independent render checks together. Separate each theme's
+# work directory, keeping the paired list/empty captures within the same job.
+for theme in 6 7; do
+  queue_check "recent-carousel-$theme" env -u DSSMM_RECENT_SCENES DSSMM_RECENT_THEMES="$theme" \
+    DSSMM_RECENT_OUTPUT="$project_root/build/native-recent-carousel-$theme" \
+    bash "$project_root/scripts/test-native-recent-carousel-mgba.sh"
+done
+queue_check plugin-preview env -u DSSMM_PLUGIN_SYSTEMS bash "$project_root/scripts/test-plugin-preview-mgba.sh"
+for theme in 6 7; do
+  queue_check "load-popup-$theme" env PREVIEW_OUTPUT="$project_root/build/mgba-popup-$theme" \
+    bash "$project_root/scripts/test-load-popup-visuals.sh" "$theme"
+done
+queue_check native-settings bash "$project_root/scripts/test-native-settings-mgba.sh"
+queue_check satoru bash "$project_root/scripts/test-satoru-mgba.sh"
+if [[ "$selected_board" == all || "$selected_board" == chis ]]; then
+  queue_check nor-carousel env DSSMM_PREVIEW_SAVE_CAROUSEL=0 DSSMM_PREVIEW_FONTS=1 DSSMM_NOR_SCENES="16 19" bash "$project_root/scripts/test-native-nor-carousel-mgba.sh"
+  queue_check nor-carousel-save env DSSMM_PREVIEW_SAVE_CAROUSEL=1 DSSMM_PREVIEW_FONTS=1 DSSMM_NOR_SCENES="16 19" bash "$project_root/scripts/test-native-nor-carousel-mgba.sh"
+fi
+finish_checks
+
 python3 "$project_root/tools/pack-dssmm-resources.py" --check
 make -C "$project_root/tests" clean
 make -C "$project_root/tests" all

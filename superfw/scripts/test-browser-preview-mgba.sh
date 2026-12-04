@@ -5,7 +5,7 @@ if [[ -v PREVIEW_ANIMATION || -v PREVIEW_EXPECT_ANIMATION ]]; then
   exit 2
 fi
 project_root="$(cd "$(dirname "$0")/.." && pwd)"
-out="$project_root/build/mgba"
+out="${PREVIEW_OUTPUT:-$project_root/build/mgba}"
 emulator="${MGBA_BIN:-/usr/games/mgba}"
 if [ "${PREVIEW_MATRIX:-0}" = 1 ]; then
   for vertical in 0 1; do

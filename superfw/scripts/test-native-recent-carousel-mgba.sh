@@ -2,14 +2,14 @@
 # Exercise Recent list/carousel rendering in the linked menu under mGBA.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
-out="$root/build/native-recent-carousel"
+out="${DSSMM_RECENT_OUTPUT:-$root/build/native-recent-carousel}"
 emulator="${MGBA_BIN:-/usr/games/mgba}"
 
 for theme in ${DSSMM_RECENT_THEMES:-6 7}; do
  for scene in ${DSSMM_RECENT_SCENES:-28 29 30 31 32 33 34}; do
   python3 "$root/scripts/build-native-settings-preview.py" \
    --scene "$scene" --theme "$theme" --out "$out"
-  rm -f "$out"/native-settings-*.png "$out"/recent-capture-*.png
+  rm -f "$out"/native-settings-*.png "$out"/recent-capture-*.png "$out/native-settings.sav"
   SDL_AUDIODRIVER=dummy xvfb-run -a bash -c '
    set -euo pipefail
    out="$1";emulator="$2";tests="$3";scene="$4"
@@ -18,11 +18,13 @@ for theme in ${DSSMM_RECENT_THEMES:-6 7}; do
    emulator_pid=$!
    finish() { kill "$emulator_pid" 2>/dev/null || true; wait "$emulator_pid" 2>/dev/null || true; }
    trap finish EXIT
+   window=$(timeout 12 xdotool search --sync --limit 1 --pid "$emulator_pid" --onlyvisible)
+   xdotool windowfocus --sync "$window"
    capture() {
     slot="$1"
-    for attempt in {1..20}; do
+    for attempt in {1..40}; do
      kill -0 "$emulator_pid"
-     sleep 1
+     sleep 0.35
      xdotool key F12
      sleep 0.2
      if python3 - "$PWD" "$tests" <<PYREADY

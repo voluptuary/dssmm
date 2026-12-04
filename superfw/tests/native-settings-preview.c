@@ -268,6 +268,9 @@ int main(void) {
   if(TEST_SHOWCASE)VAR8(NATIVE_clean_list)=1;
   visual_scene();
   unsigned previous=0,seeded_pages=0;
+#if !TEST_REFERENCE
+  unsigned scene_start=VAR32(NATIVE_frame_count);
+#endif
 #if TEST_WORKSPACE_SAVE
   bool workspace_requested=false,workspace_seen=false,workspace_checked=false;
   unsigned expected_clock=0;
@@ -325,7 +328,9 @@ int main(void) {
     ok=ok&&frame_intact();
     wait_frame();((void(*)(void))(NATIVE_menu_flip|1u))();
 #if !TEST_REFERENCE
-    bool passed=ok;
+    /* Scene 34 advances selection. Publish its marker only after the
+       production carousel has had time to settle on both framebuffers. */
+    bool passed=ok && (TEST_SCENE!=34 || VAR32(NATIVE_frame_count)-scene_start>=32);
 #if TEST_WORKSPACE_SAVE
     passed=passed&&workspace_checked;
 #endif
