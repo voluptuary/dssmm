@@ -46,20 +46,23 @@ screens. The native launch matrices now link once and run the same five
 scenarios. The artwork differential compares the full frame and the DMA
 count directly for every original case.
 
-All seven complete card jobs passed the
+All seven complete card jobs passed both the
 [first isolated hosted sweep](https://github.com/voluptuary/dssmm/actions/runs/47330580569)
-at `c00091a`. Times are rounded from the verifier step's timestamped output
-and exclude checkout and dependency installation.
+at `c00091a` and the
+[repeat sweep](https://github.com/voluptuary/dssmm/actions/runs/47331234939)
+at `8ed2322`. The first sweep uses the verifier step's timestamped output.
+The repeat uses the verifier step's elapsed-time summary. Both exclude
+checkout and dependency installation.
 
-| Card | Wall time |
-| --- | ---: |
-| OMEGA DE | 24 s |
-| Original OMEGA | 48 s |
-| BLUE | 32 s |
-| AIR | 27 s |
-| SuperFW Chis | 121 s |
-| SuperFW SD | 148 s |
-| SuperFW Lite | 116 s |
+| Card | First sweep | Repeat |
+| --- | ---: | ---: |
+| OMEGA DE | 24 s | 24 s |
+| Original OMEGA | 48 s | 48 s |
+| BLUE | 32 s | 30 s |
+| AIR | 27 s | 26 s |
+| SuperFW Chis | 121 s | 122 s |
+| SuperFW SD | 148 s | 133 s |
+| SuperFW Lite | 116 s | 114 s |
 
 On the audit host, compressing one 243,700-byte SuperFW payload took roughly
 4 seconds at UPKR level 4, 40 at level 7 and 129 at level 9. The level-9
@@ -79,6 +82,9 @@ board images. Its overlapping package/link phases took 86 seconds for Chis,
 107 for SD and 105 for Lite. The verified images had 216,576, 5,120 and
 512 bytes of flash headroom, respectively. These are phase timings and do
 not substitute for individually timed complete board verifiers.
+The standalone Chis run at `d21320f` passed locally in 230 seconds.
+Use the isolated hosted sweep as the baseline for the 180-second target.
+Local CPU and cache conditions can still cause an overrun.
 
 ## Coverage and gaps
 
