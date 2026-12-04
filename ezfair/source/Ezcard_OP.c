@@ -1,13 +1,12 @@
+/*
+ * Origin: EZ-FLASH AIR Kernel by EZ-FLASH team; Apache-2.0.
+ * DSSMM: match the NOR FAT table save type and propagate SD transfer timeouts
+ * while restoring the cartridge's SD state. Updated 2026-12-04.
+ */
 #include <gba_video.h>
 #include <gba_interrupt.h>
 #include <gba_systemcalls.h>
 #include <gba_input.h>
-/*
- * Origin: EZ-FLASH AIR Kernel by EZ-FLASH team; Apache-2.0.
- * DSSMM modification: explicitly pass the byte-sized NOR FAT table to the
- * existing halfword save routine, matching its other table accesses.
- * Date: 2026-12-03.
- */
 #include <stdio.h>
 #include <stdlib.h>
 #include <gba_base.h>
@@ -85,14 +84,10 @@ u32 IWRAM_CODE Read_SD_sectors(u32 address,u16 count,u8* SDbuffer)
 {
 	SD_Enable();
 	
-	u16 i;
-	u16 blocks;
-	u32 res;
-	u32 times=2;
-	u16 maxsec=4;
-	for(i=0;i<count;i+=maxsec)
+	for(u32 i = 0; i < count; i += 4)
 	{
-		blocks = (count-i>maxsec)?maxsec:(count-i);
+		u16 blocks = count - i > 4 ? 4 : count - i;
+		u32 times = 2;
 			
 	read_again:
 		*(vu16 *)0x9fe0000 = 0xd200;
@@ -104,16 +99,18 @@ u32 IWRAM_CODE Read_SD_sectors(u32 address,u16 count,u8* SDbuffer)
 		*(vu16 *)0x9640000 = blocks;
 		*(vu16 *)0x9fc0000 = 0x1500;
 		SD_Read_state();
-		res = Wait_SD_Response();	
+		u32 res = Wait_SD_Response();
 		SD_Enable();
-		if(res==1)
+		if(res != 0)
 		{
 			times--;
 			if(times) 
 			{
 				delay(5000);
 				goto read_again;
-			}			
+			}
+			SD_Disable();
+			return 1;
 		}
 		dmaCopy((void*)0x9E00000, SDbuffer+i*512, blocks*512);
 	}
@@ -125,12 +122,9 @@ u32 IWRAM_CODE Write_SD_sectors(u32 address,u16 count, const u8* SDbuffer)
 {
 	SD_Enable();
 	SD_Read_state();
-	u16 i;
-	u16 blocks;
-	u32 res;
-	for(i=0;i<count;i+=4)
+	for(u32 i = 0; i < count; i += 4)
 	{
-		blocks = (count-i>4)?4:(count-i);
+		u16 blocks = count - i > 4 ? 4 : count - i;
 			
 		dmaCopy( SDbuffer+i*512,(void*)0x9E00000, blocks*512);	
 		*(vu16 *)0x9fe0000 = 0xd200;
@@ -142,9 +136,11 @@ u32 IWRAM_CODE Write_SD_sectors(u32 address,u16 count, const u8* SDbuffer)
 		*(vu16 *)0x9640000 = 0x8000+blocks;
 		*(vu16 *)0x9fc0000 = 0x1500;
 				
-		res = Wait_SD_Response();
-		if(res==1)
+		if(Wait_SD_Response() != 0)
+		{
+			SD_Disable();
 			return 1;
+		}
 	}
 	delay(3000);
 	SD_Disable();

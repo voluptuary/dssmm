@@ -53,6 +53,11 @@ always runs the offline host and linked ARM/mGBA fixtures.
   runtime themes and shared plugin execution path/ABI fixtures. The current
   linked image leaves 7,156 static EWRAM bytes free; recover headroom before
   adding substantial UI caches. Keep AIR's cartridge protocols local.
+- gbaSD is a reference for register-level test design and RAM-residency
+  checks. Its supported-cart list omits AIR and its OMEGA driver uses
+  OMEGA-specific mapping. AIR keeps its own SD driver and has a host
+  fixture for burst retries, DMA bounds and state restoration.
+  See [the pinned gbaSD review](docs/gbasd-review.md).
 - NOR deletion now bounds the selected index and its page/FAT range before
   erase, then compacts within the 64-entry catalog and clears the trailing
   slot. Do not copy another kernel's NOR allocation or erase protocol.

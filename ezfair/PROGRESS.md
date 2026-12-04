@@ -1,6 +1,20 @@
 # ezfair progress log
 
 
+## 2026-12-04 — Propagate AIR SD transfer failures
+
+- Kept AIR's existing cartridge handshake. Each four-sector read burst gets
+  its own retry budget. An exhausted retry reports failure before copying
+  stale data, and a write timeout disables SD before returning failure.
+- The host fixture exercises production transfer code with mock registers
+  and DMA, including independent retries, an LBA crossing a 16-bit boundary,
+  partial tails and timeout cleanup. Physical cartridge behavior remains open.
+- The package preserves the pinned LX16 bytes and leaves 7,156 bytes of static
+  EWRAM free. Package SHA-256
+  `d7803461772ba7df2085842acb63bca600b6bdf67f80eff25225a424ab692fce`.
+- [gbaSD review](docs/gbasd-review.md) records its supported hardware,
+  contributors, license and relevance to AIR test design.
+
 ## 2026-12-04 — Add a memory-bounded AIR carousel presentation
 
 - START+SELECT toggles the persisted static carousel presentation while SELECT
