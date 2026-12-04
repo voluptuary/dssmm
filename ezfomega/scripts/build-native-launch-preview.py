@@ -22,7 +22,7 @@ fixture_source=out/'kernel.c'
 if not fixture_source.exists() or fixture_source.read_text()!=s:
  fixture_source.write_text(s)
 files=[p.name for directory in ('source','source/ff15')for p in (kernel/directory).glob('*.c')if p.name!='ezkernelnew.c'];files+=['native-launch-preview.c']
-wrap='f_opendir f_readdir f_readdir_with_offset f_closedir f_chdir f_getcwd f_stat f_open f_read f_lseek f_close f_mkdir Read_SET_info Read_sav_info Check_mde_file Check_cheat_file Set_64MROM_flag Send_FATbuffer GBApatch_Cleanrom GBApatch_DDR rtc_enable rtc_disenable rtc_gettime SetRompageWithHardReset'.split()
+wrap='f_opendir f_readdir f_readdir_with_offset f_closedir f_chdir f_getcwd f_stat f_open f_read f_lseek f_close f_mkdir Read_SET_info Read_sav_info Check_mde_file Check_cheat_file Set_64MROM_flag Send_FATbuffer GBApatch_Cleanrom GBApatch_DDR rtc_enable rtc_disenable rtc_gettime SetRompageWithHardReset keysDown'.split()
 subprocess.run(['make','-j2','BUILD=build-launch','TARGET=native-launch','SOURCES=source source/ff15 tests','CFILES='+' '.join(files),'PREVIEW_SCENE=0','PREVIEW_LAUNCH_FLAGS='+' '.join('-Wl,--wrap='+x for x in wrap)],cwd=kernel,check=True)
 scenarios=(
  ('fat-sfn',0,False,False), ('exfat',0,True,False),

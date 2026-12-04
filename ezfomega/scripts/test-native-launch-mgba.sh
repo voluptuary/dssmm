@@ -20,13 +20,19 @@ PY
   "${MGBA_BIN:-/usr/games/mgba}" -1 native-launch.gba >/dev/null 2>&1 &
   launch_pid=$!
   trap "kill $launch_pid 2>/dev/null || true; wait $launch_pid 2>/dev/null || true" EXIT
-  sleep 3
-  xdotool keydown x
-  sleep 0.15
-  xdotool keyup x
-  sleep 2
-  xdotool key F12
-  sleep 1
+  timeout 12 xdotool search --sync --limit 1 --pid "$launch_pid" --onlyvisible >/dev/null
+  python3 - <<PYREADY
+from pathlib import Path
+import time
+save=Path("native-launch.sav")
+deadline=time.monotonic()+20
+while time.monotonic()<deadline:
+    if save.exists() and save.read_bytes()[:3][2:] in (bytes([0xaa]), bytes([0xee])):
+        break
+    time.sleep(0.1)
+else:
+    raise SystemExit("Native launch did not write a terminal state")
+PYREADY
  ' _ "$out"
  python3 - "$out" "$case" <<'PY'
 from pathlib import Path

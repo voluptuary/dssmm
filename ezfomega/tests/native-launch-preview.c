@@ -11,6 +11,17 @@ static unsigned directory_cursor;
 #define PREVIEW_NO_ALIAS (*(const volatile u32 *)0x08fff008)
 #define PREVIEW_TEST_LONG (*(const volatile u32 *)0x08fff00c)
 static const char *const test_name=(const char *)0x08fff010;
+/* Replay the popup's single A edge at the real input polling boundary. */
+u16 __wrap_keysDown(void)
+{
+ static int pressed;
+ if(!pressed && PREVIEW_SCENE_VALUE == 0 && TRACE[0] == 0xd7)
+ {
+  pressed = 1;
+  return KEY_A;
+ }
+ return 0;
+}
 static void phase(unsigned bit){TRACE[1]|=bit;}
 static int is_test_name(const char *name){return !strcmp(name,test_name)||(!PREVIEW_NO_ALIAS&&!strcmp(name,"NATIVE~1.GBA"));}
 FRESULT __wrap_f_opendir(DIR *dir,const TCHAR *path){(void)dir;(void)path;directory_cursor=0;phase(1);return FR_OK;}
