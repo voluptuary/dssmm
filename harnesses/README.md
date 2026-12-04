@@ -15,6 +15,11 @@ policy and test-only changes need shared checks, not a firmware build. Changes
 to `Makefile`, `.devcontainer/`, `projects.json` or `scripts/project.py` affect
 kernel build dispatch and require the full `make verify-harnesses` sweep.
 
+For per-card elapsed times, run
+`python3 harnesses/run.py --card-timings --budget-seconds 180`.
+See the [verification audit](verification-audit.md) for cache controls,
+coverage and update safety gaps.
+
 Run the full suite from the standard DSSMM devcontainer after its toolchain is
 installed. All fixtures and build inputs are local or vendored; test commands
 do not download ROMs, images, emulator source, test data or packages. The

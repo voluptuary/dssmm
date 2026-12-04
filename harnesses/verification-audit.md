@@ -1,0 +1,72 @@
+# Verification audit and timing budget
+
+The target is 180 seconds of wall time **per card**, from the start of its
+local verifier through its verdict. Record the checkout, toolchain, CPU
+allocation and cache state. GitHub container setup, dependency installation
+and queue time are separate. A passing verifier that exceeds the budget
+still has valid test evidence and needs performance work.
+
+Run the seven verifiers in a fixed order without competing builds:
+
+    python3 harnesses/run.py --card-timings --budget-seconds 180
+
+For a cold-cache measurement, use fresh DSSMM_UPKR_CACHE and
+DSSMM_SATORU_CACHE directories and a fresh worktree. The caches can be shared
+across the seven cards in a sweep. Repeat against the same commit and caches
+to measure repeated verification. DSSMM_UPKR_NO_CACHE=1 requires
+recompression. Cache hits decode and compare against the current input.
+A different input, compressor executable or compression level selects a
+different entry. The run manifest keeps durations, outcomes and log paths.
+
+Run all SuperFW boards together with `make verify-superfw`, or run
+`bash superfw/scripts/verify.sh chis` (also `sd` or `lite`). The aggregate
+runs common host and renderer checks once. Standalone board runs include the
+shared tests and run settings and browser fixtures against that board's
+linked firmware. Chis adds NOR and bundled PCE cases.
+DSSMM_SUPERFW_BUILD_JOBS and DSSMM_SUPERFW_CHECK_JOBS set local parallelism.
+Use separate checkouts for concurrent invocations of the board verifier.
+
+## Coverage and gaps
+
+| Target | High-value offline evidence | Remaining qualification |
+| --- | --- | --- |
+| OMEGA DE | Size and linked layout, save failures, NOR status, patch bounds, native menu-to-launch stages | Exact candidate on supported revisions, flash update and recovery |
+| Original OMEGA | Linked layout, save failures, NOR scan/write flow, patch bounds, native menu-to-launch stages | Physical update acceptance and reset/save/NOR behavior |
+| BLUE | Stock-size, firmware-free package and full-image seal, linked layout, native launch and save failures | Physical acceptance on the exact BLUE revision. FPGA updates require the official BLUE kernel |
+| AIR | Header/layout, package round-trip and pinned LX16 tail, save fixtures, native FAT32 browser and Recents | Physical package acceptance and recovery, flash/FPGA sequencing, native third-party launches. Real package smoke requires the pinned stock asset locally |
+| SuperFW Chis | Embedded board, seal, budget, linked boot, settings, save bank, plugins and NOR renderer | CFI/erase geometry, NOR preservation and update/recovery on the exact board |
+| SuperFW SD | Embedded board, seal, budget, compressed boot, settings and save bank, portable and GB/GBC loaders | Physical flash address permutation, SD/save and interrupted update recovery |
+| SuperFW Lite | SD functional contract with Lite transport, Lite font restore and a smaller flash budget | Physical Lite bus/flash identification, SD/save and interrupted update recovery |
+
+The goal is equivalent assertions for shared behavior and explicit coverage
+for hardware variations. The shared PogoShell fixture compares four production
+kernels. AIR exercises FAT32 plugin-file access and still needs linked
+loader/handoff coverage. The EZ launcher replay mocks save, FAT transfer,
+patch and final cartridge reset. SuperFW's destructive-update unlock test
+covers confirmation input only.
+
+## Adversarial findings
+
+- A valid SuperFW checksum could accompany a mislabeled board manifest.
+  The checker now validates the embedded board, firmware magic and both
+  boot branches alongside size, seal, file hash and source provenance.
+  Negative tests mutate and reseal images to exercise semantic checks.
+- A raw SuperFW update can reach the confirmation prompt with a GBA header
+  and without native SuperFW board or seal validation. Its recovery use
+  needs separate qualification. The updater also stages a full 4 KiB DMA
+  copy for a short final read and reopens the input after the prompt. Test
+  the staging boundaries and changes between selection and the actual read.
+- Wrong flash ID, failed read/write/readback, power loss, bad erase geometry
+  and lack of an independent recovery method are distinct failure modes.
+  Offline fixtures cannot establish physical safety. Record exact board
+  and revision, original firmware, candidate digest, recovery method, and
+  observed erase, program, readback and cold boot before claiming physical
+  update qualification. Exercise interruption first in a software mock.
+- Check the exact assembled candidate and match downloaded bytes to its
+  recorded digest before publication. Development binaries and renderer
+  captures provide evidence for the paths they actually execute.
+
+The highest-priority remaining safety gap is a production-path
+fault-injection fixture that verifies erase/program is never entered after
+invalid input, and that read, erase, program and readback errors surface.
+Controlled physical recovery evidence remains separate.

@@ -26,6 +26,13 @@ STEPS = [
         "--benchmark",
     ]),
 ]
+CARD_STEPS = [
+    (lane, ["make", f"verify-{lane}"])
+    for lane in ("ezfomegade", "ezfomega", "ezfblue", "ezfair")
+] + [
+    (f"superfw-{board}", ["bash", "superfw/scripts/verify.sh", board])
+    for board in ("chis", "sd", "lite")
+]
 VERSION_COMMANDS = (
     ("python3", ["--version"]),
     ("make", ["--version"]),
@@ -44,6 +51,12 @@ ENVIRONMENT_KEYS = (
     "DEVKITARM",
     "DSSMM_ARM_IGM",
     "DSSMM_VERBOSE",
+    "DSSMM_SUPERFW_BUILD_JOBS",
+    "DSSMM_SUPERFW_CHECK_JOBS",
+    "DSSMM_UPKR_CACHE",
+    "DSSMM_UPKR_NO_CACHE",
+    "DSSMM_SATORU_CACHE",
+    "DSSMM_SATORU_NO_CACHE",
     "MGBA_BIN",
 )
 
@@ -194,7 +207,13 @@ def main(argv=None):
         metavar="SECONDS",
         help="per-step limit; 0 disables it (default: %(default)s)",
     )
+    parser.add_argument("--card-timings", action="store_true",
+                        help="time seven card verifiers individually in a fixed order")
+    parser.add_argument("--budget-seconds", type=int, metavar="SECONDS",
+                        help="fail after the card sweep if any passing verifier exceeds this budget")
     args = parser.parse_args(argv)
+    if args.budget_seconds is not None and (not args.card_timings or args.budget_seconds <= 0):
+        parser.error("--budget-seconds requires --card-timings and a positive limit")
     if args.step_timeout < 0:
         parser.error("--step-timeout must be zero or a positive number")
 
@@ -223,6 +242,9 @@ def main(argv=None):
         },
         "tools": {},
         "steps": [],
+        "logical_cpus": len(os.sched_getaffinity(0)),
+        "card_timings": args.card_timings,
+        "budget_seconds": args.budget_seconds,
         "current_step": None,
         "step_timeout_seconds": args.step_timeout or None,
         "status": "running",
@@ -236,7 +258,8 @@ def main(argv=None):
             manifest["tools"][name] = command_version(name, arguments)
         save_manifest(manifest_path, manifest)
 
-        for name, command in STEPS:
+        steps = CARD_STEPS if args.card_timings else STEPS
+        for name, command in steps:
             log_path = run_dir / f"{name}.log"
             step_started_utc = datetime.now(timezone.utc)
             step_started = time.monotonic()
@@ -267,6 +290,10 @@ def main(argv=None):
                 "duration_seconds": round(time.monotonic() - step_started, 3),
                 **result,
             }
+            if args.budget_seconds is not None:
+                step["within_budget"] = (
+                    step["exit_code"] == 0 and step["duration_seconds"] <= args.budget_seconds
+                )
             manifest["steps"].append(step)
             manifest["current_step"] = None
             save_manifest(manifest_path, manifest)
@@ -275,6 +302,7 @@ def main(argv=None):
             print(
                 f"{outcome} {name} ({step['duration_seconds']}s); "
                 f"log: {step['log']}"
+                + (" (over budget)" if outcome == "PASS" and step.get("within_budget") is False else "")
             )
             if step["exit_code"] != 0:
                 print("".join(tail_lines(log_path, 40)), file=sys.stderr)
@@ -283,8 +311,9 @@ def main(argv=None):
                 exit_code = step["exit_code"] or 1
                 break
         else:
-            manifest["status"] = "passed"
-            exit_code = 0
+            exceeded = any(step.get("within_budget") is False for step in manifest["steps"])
+            manifest["status"] = "over-budget" if exceeded else "passed"
+            exit_code = int(exceeded)
     except (KeyboardInterrupt, HarnessSignal) as interruption:
         manifest["status"] = "interrupted"
         manifest["current_step"] = None

@@ -106,6 +106,25 @@ class HarnessRunner(unittest.TestCase):
         self.assertTrue(manifest["steps"][0]["timed_out"])
         self.assertIsNone(manifest["current_step"])
 
+    def test_budget_failure_preserves_passing_card_verdicts(self):
+        cards = [("card-a", ["unused"]), ("card-b", ["unused"])]
+
+        def pass_check(_command, log_path, _timeout):
+            log_path.write_text("verification passed\n", encoding="utf-8")
+            return {"exit_code": 0}
+
+        with (patch.object(runner, "CARD_STEPS", cards),
+              patch.object(runner, "run_step", pass_check),
+              patch.object(runner.time, "monotonic", side_effect=[0, 0, 2, 2, 2.5, 2.5]),
+              redirect_stdout(io.StringIO())):
+            result = runner.main(["--card-timings", "--budget-seconds", "1"])
+        run_dir = next(Path(self.tempdir.name).iterdir())
+        manifest = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
+        self.assertEqual(result, 1)
+        self.assertEqual(manifest["status"], "over-budget")
+        self.assertEqual([step["exit_code"] for step in manifest["steps"]], [0, 0])
+        self.assertEqual([step["within_budget"] for step in manifest["steps"]], [False, True])
+
     def test_interrupt_is_not_reported_as_success(self):
         runner.STEPS = [("interrupted", ["unused"])]
         def interrupt(_command, log_path, _timeout):
