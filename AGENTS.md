@@ -73,9 +73,17 @@ only.
 - Third-party modifications: any vendored or externally sourced file that is
   modified in this repository must begin with a clear comment identifying the
   original project, original license, the DSSMM modification, and the date of
-  change. If an imported component does not state its license, assume and apply
-  GPL-2.0. Keep component licenses, copyright notices, and attribution records
+  change. Resolve unclear licensing before importing a component.
+  Keep component licenses, copyright notices, and attribution records
   updated whenever third-party code or assets are imported or updated.
+- External repository imports: preserve upstream commit history as far as
+  practical, for example with a full-history subtree import. Record the
+  upstream URL and pinned commit, credit contributors, retain applicable
+  licenses and notices, and explain any history that could not be retained.
+  Commit all imported source, build inputs and dependency source that DSSMM
+  uses so a standard checkout can build that code locally with the documented
+  toolchain, without fetching repositories or initializing submodules.
+  Verify the imported code builds with those local files before integration.
 - Do not add a GBA BIOS image, commercial ROM, emulator state or source archive
   to the repository or releases. Never commit generated firmware binaries;
   production firmware may be published only under §6.
