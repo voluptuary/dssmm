@@ -6,6 +6,19 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-04 — Per-board verification and update audit
+
+- `a74dbf2` added independent board verifiers, sealed package checks and
+  fault injection against the production updater for Chis, SD and Lite.
+  Changed or short reads, failed close, wrong board and invalid seal are
+  rejected before erase. The fixture checks erase, write and readback failure
+  ordering. Physical update, interruption recovery and NOR preservation remain open.
+- `2c77558` added verified level-9 font data for SD and Lite. The [cold aggregate CI run](https://github.com/voluptuary/dssmm/actions/runs/47329502299)
+  passed all boards in 136 seconds and exercised both font seeds.
+  The [isolated card sweep](https://github.com/voluptuary/dssmm/actions/runs/47330580569)
+  passed Chis in 121 seconds, SD in 148 and Lite in 116, from the verifier
+  step timestamps. The shared audit records how to reproduce the timings.
+
 ## 2026-12-03 — Build 1096 published
 
 - Replaced the three firmware assets in place on `v8.4.3-superfw` with Build
