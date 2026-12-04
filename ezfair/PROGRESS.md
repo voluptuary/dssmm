@@ -1,6 +1,124 @@
 # ezfair progress log
 
 
+## 2026-12-04 — Propagate AIR SD transfer failures
+
+- Kept AIR's existing cartridge handshake. Each four-sector read burst gets
+  its own retry budget. An exhausted retry reports failure before copying
+  stale data, and a write timeout disables SD before returning failure.
+- The host fixture exercises production transfer code with mock registers
+  and DMA, including independent retries, an LBA crossing a 16-bit boundary,
+  partial tails and timeout cleanup. Physical cartridge behavior remains open.
+- The package preserves the pinned LX16 bytes and leaves 7,156 bytes of static
+  EWRAM free. Package SHA-256
+  `d7803461772ba7df2085842acb63bca600b6bdf67f80eff25225a424ab692fce`.
+- [gbaSD review](docs/gbasd-review.md) records its supported hardware,
+  contributors, license and relevance to AIR test design.
+
+## 2026-12-04 — Add a memory-bounded AIR carousel presentation
+
+- START+SELECT toggles the persisted static carousel presentation while SELECT
+  retains Off/Title/Box cycling and can select Carousel Box. The SD screen
+  centers the selected item and scales neighboring mirrored artwork into
+  compact cards; the NOR view presents neighboring catalog names without
+  changing AIR's NOR protocol. This is not yet DE's animated carousel.
+- The mGBA SD fixture covers the chord, entry navigation, and scaled mirrored
+  side artwork in Title and Box modes, and verifies selected artwork remains
+  centered while neighboring previews load into the shared scratch buffer.
+  `bash ezfair/scripts/test-air-sd-mgba.sh`,
+  `make verify-ezfair`, `make -C ezfair package` and
+  `python3 ezfair/scripts/verify_air_payload.py ezfair/ezairkernel.gba`
+  passed. The payload is 692,928 bytes (SHA-256
+  `393be7bb3cf1e0e71538899202781ad234d777eb2c30e2631bab9ca7beb0e414`),
+  with 7,156 static EWRAM bytes free; package is 2,123,424 bytes (SHA-256
+  `762ccc1f9686ca4fc33792393ab5167f7dd4b9ac1cfa0e7fb1189ad0434edf5b`).
+  Full evidence is in `docs/themed-package-validation.json`.
+- Evidence is local software only. Runtime themes, animation, fuller NOR
+  presentation, third-party plugin execution, and hardware qualification
+  remain open.
+
+## 2026-12-04 — Require AIR NOR allocation ownership before erase
+
+- Extended the extracted production-helper fixture to check that deletion
+  accepts only fully allocated FAT spans and rejects mixed/free, zero-length,
+  null and out-of-range spans. This exercises the latest guard without
+  issuing any NOR operation.
+- `bash ezfair/scripts/test-air-nor-catalog-host.sh`, `make verify-ezfair`,
+  `make -C ezfair package` and
+  `python3 ezfair/scripts/verify_air_payload.py ezfair/ezairkernel.gba`
+  passed. The payload is 691,792 bytes (SHA-256
+  `9ec23d03338baf32dac75a0461a8874058c0a5af88fac87ca7c553500bfa305f`),
+  with 7,156 static EWRAM bytes free; package is 2,123,424 bytes (SHA-256
+  `57c6cd51d1abef001ea0a431481118f284e7c3c5a99a963b012cee4cf2e7d4b5`).
+  Full details are in `docs/themed-package-validation.json`.
+- Evidence is local software only. No physical NOR erase or AIR behavior was
+  qualified. Next: continue toward the SD/NOR carousel and broader NOR catalog
+  parity while respecting AIR's limited EWRAM; plugin execution remains open.
+
+## 2026-12-04 — Bound AIR NOR catalog removal
+
+- NOR menu entry now rejects invalid catalog indices/counts, and deletion
+  validates the selected page and FAT allocation span before touching flash,
+  showing the localized file error on invalid catalog metadata.
+  Catalog compaction stays within `MAX_NOR` and clears the vacated last slot,
+  including when all 64 entries are populated. `FormatNor` now reports whether
+  the user confirmed; cancellation leaves catalog and allocation metadata
+  intact.
+- `bash ezfair/scripts/test-air-nor-catalog-host.sh`, `make -C ezfair`,
+  `make verify-ezfair`, `make -C ezfair package` and
+  `python3 ezfair/scripts/verify_air_payload.py ezfair/ezairkernel.gba` passed.
+  Software validation only; the AIR-specific NOR behavior remains unqualified
+  on hardware; no AIR flash erase was exercised.
+
+## 2026-12-04 — Strengthen AIR boundary and image-source checks
+
+- Added exact maximum-length Favorite path coverage through list validation and
+  production persistence/reload. The AIR image-bin host test now also asserts
+  that extraction, successful edits and rejected edits never mutate the pinned
+  source image.
+- `bash ezfair/scripts/test-launcher-favourites-host.sh`,
+  `bash ezfair/scripts/test-favourites-store-host.sh` and
+  `bash ezfair/scripts/test-image-bin-host.sh` passed; `make verify-ezfair`,
+  `make check-doc-pointers` and `git diff --check` passed.
+
+## 2026-12-04 — Exercise Favorite creation through the FAT32 fixture
+
+- Extended the mGBA SD write overlay to the Favorites-add scenario. Scripted
+  navigation adds `/ROMS/AARDVARK.NES`, then checks production FatFs persisted
+  that exact path and that the Favorites screen navigated back to `/ROMS`.
+- `bash ezfair/scripts/test-air-sd-mgba.sh` passed all Title/Box/Recents,
+  seeded Favorite, removal/reload and creation/reload scenarios. The add trace
+  was `53a1b2c3d4e5f6a7c9ffffffffff00fffffffffffff4f5ff0500fffaffffff`
+  with five overlay sectors and no overflow.
+- `make verify-ezfair` passed the host suite, linked checks and mGBA fixtures.
+  The host Favorites tests also round-trip the longest valid path through the
+  production persistence functions. `make check-doc-pointers`, JSON parsing
+  and `git diff --check` passed. This is software fixture evidence only.
+
+## 2026-12-04 — Exercise Favorites writes through the FAT32 fixture
+
+- Added a bounded, test-only SRAM sector overlay for the mGBA SD bridge;
+  ordinary fixtures remain write-protected. The seeded Favorites scenario
+  removes its entry through the production menu/FatFs path, reopens the list,
+  and confirms the persisted file is empty.
+- `bash ezfair/scripts/test-air-sd-mgba.sh` passed the original Title/Box/
+  Recents scenarios and both Favorites navigation and write/reload scenarios.
+  Software fixture evidence only.
+
+## 2026-12-04 — Add a persistent AIR Favorites list
+
+- START toggles launchable SD entries into a ten-path Favorites list; Help >
+  SELECT opens it, A follows a saved path, and START removes an entry.
+- Favorites use staged writes with backup recovery. Host tests cover path
+  bounds, case-insensitive duplicates, capacity/removal, and preservation of
+  the previous file across read/write/close/rename faults.
+- `make verify-ezfair` passed all 12 host tests, linked payload checks, and
+  mGBA replay for Help access, selecting a seeded Favorite and navigating to
+  its directory, alongside Recents/artwork fixtures. `make -C ezfair package`
+  produced a 2,123,424-byte DSSMM-themed AIR update with the pinned LX16 tail.
+  Software evidence only; no AIR hardware is available.
+- See `docs/themed-package-validation.json` (`favourites_checkpoint`).
+
 
 
 ## 2026-12-04 — Preserve AIR Recents during failed writes

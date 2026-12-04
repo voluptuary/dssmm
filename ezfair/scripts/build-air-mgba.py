@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the AIR kernel with an mGBA-only, read-only SD sector bridge."""
+"""Build AIR with an mGBA SD bridge and a bounded test-only write overlay."""
 import argparse
 from pathlib import Path
 import struct
@@ -18,7 +18,7 @@ SECTOR = 512
 WRAPS = (
     "disk_initialize disk_status disk_read disk_write SD_Disable Set_RTC_status "
     "Check_FW_update rtc_enable rtc_disenable rtc_gettime Read_SET_info Save_SET_info Read_sav_info "
-    "f_mount f_chdir Check_cheat_file scanKeys keysDown keysUp keysDownRepeat"
+    "f_mount f_open f_rename f_chdir Check_cheat_file scanKeys keysDown keysUp keysDownRepeat"
 ).split()
 
 
@@ -46,7 +46,7 @@ def write_thumbnail(path, pixel, width=120, transparent=False):
     path.write_bytes(header + pixels)
 
 
-def make_fixture_card(payload, card, box):
+def make_fixture_card(payload, card, box, favorites, empty_favorites=False):
     # Copy the standard GBA header and give our synthetic ROM a distinct game
     # code. Its only instruction is a branch to itself.
     game = bytearray(payload[:0xc0])
@@ -65,6 +65,8 @@ def make_fixture_card(payload, card, box):
     nes.write_bytes(b"NES\x1a\x01" + bytes(11 + 16384))
     recent = BUILD / "RECENT.TXT"
     recent.write_text("/ROMS/PROBE.NES\n/AIRTEST.GBA\n", encoding="ascii")
+    favorite = BUILD / "FAVOURITE.TXT"
+    favorite.write_text("" if empty_favorites else "/ROMS/PROBE.NES\n", encoding="ascii")
     with card.open("wb") as file:
         file.truncate(64 * 1024 * 1024)
     subprocess.run(["mkfs.fat", "-F", "32", str(card)], check=True)
@@ -92,6 +94,9 @@ def make_fixture_card(payload, card, box):
         (legacy, "::/IMGS/Z/B/ZBFX.bmp"),
     ):
         subprocess.run(["mcopy", "-i", str(card), str(local), dest], check=True)
+    if favorites:
+        subprocess.run(["mcopy", "-i", str(card), str(favorite),
+                        "::/SYSTEM/FAVOURITE.TXT"], check=True)
 
     if box:
         settings = BUILD / "SETTINGS.TXT"
@@ -137,6 +142,13 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--box", action="store_true", help="seed shared Box artwork settings and assets")
     mode.add_argument("--saved-title", action="store_true", help="boot a saved Title override on a shared Box card")
+    mode.add_argument("--carousel", action="store_true", help="replay AIR's SD carousel with mirrored artwork")
+    mode.add_argument("--carousel-box", action="store_true", help="replay the Box-art AIR carousel")
+    parser.add_argument("--favorites", action="store_true", help="seed and replay a Favorites selection")
+    parser.add_argument("--favorites-write", action="store_true",
+                        help="remove a Favorite through the writable SD fixture")
+    parser.add_argument("--favorites-add", action="store_true",
+                        help="add a Favorite through the writable SD fixture")
     args = parser.parse_args()
     payload = build_kernel()
     validate(payload)
@@ -149,9 +161,14 @@ def main():
     card = args.sd_image
     if card is None:
         card = BUILD / "fixture-sd.img"
-        make_fixture_card(payload, card, args.box or args.saved_title)
+        favorites = args.favorites or args.favorites_write or args.favorites_add
+        make_fixture_card(payload, card, args.box or args.saved_title or args.carousel_box, favorites,
+                          args.favorites_add)
     output = BUILD / "air-sd-fixture.gba"
-    scenario = 0 if args.sd_image else (3 if args.saved_title else 2 if args.box else 1)
+    scenario = 0 if args.sd_image else (
+        8 if args.carousel_box else 7 if args.carousel else
+        6 if args.favorites_add else 5 if args.favorites_write else
+        4 if args.favorites else 3 if args.saved_title else 2 if args.box else 1)
     output.write_bytes(embed_card(rom, card, scenario))
     print(output)
 

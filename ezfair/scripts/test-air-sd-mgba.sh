@@ -33,3 +33,109 @@ print(f"AIR mGBA {sys.argv[1]}: SD navigation, Recents and artwork VRAM checks p
 PY
     cd ..
 done
+
+python3 scripts/build-air-mgba.py --carousel "$@"
+cd build-mgba
+rm -f air-sd-fixture.sav
+xvfb-run -a bash -euc '
+"${MGBA_BIN:-/usr/games/mgba}" -1 air-sd-fixture.gba >mgba.log 2>&1 &
+pid=$!
+trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
+timeout 10 xdotool search --sync --limit 1 --pid "$pid" --onlyvisible >/dev/null
+sleep 4
+'
+python3 - <<'PY'
+from pathlib import Path
+
+trace = Path("air-sd-fixture.sav").read_bytes()
+art_pixels = trace[31] + (trace[32] << 8) if len(trace) > 32 else 0
+if len(trace) <= 32 or trace[29] != 0x54 or trace[30] != 0x55 or art_pixels < 1600:
+    raise SystemExit(f"AIR mGBA carousel failed: SRAM trace {trace[:40].hex()}")
+print("AIR mGBA carousel: chord, navigation, centered mirrored artwork and side scaling passed")
+PY
+cd ..
+
+python3 scripts/build-air-mgba.py --carousel-box "$@"
+cd build-mgba
+rm -f air-sd-fixture.sav
+xvfb-run -a bash -euc '
+"${MGBA_BIN:-/usr/games/mgba}" -1 air-sd-fixture.gba >mgba.log 2>&1 &
+pid=$!
+trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
+timeout 10 xdotool search --sync --limit 1 --pid "$pid" --onlyvisible >/dev/null
+sleep 4
+'
+python3 - <<'PY'
+from pathlib import Path
+
+trace = Path("air-sd-fixture.sav").read_bytes()
+art_pixels = trace[31] + (trace[32] << 8) if len(trace) > 32 else 0
+if len(trace) <= 32 or trace[29] != 0x55 or trace[30] != 0x55 or art_pixels < 1600:
+    raise SystemExit(f"AIR mGBA Box carousel failed: SRAM trace {trace[:40].hex()}")
+print("AIR mGBA Box carousel: persisted mode, centered artwork and side scaling passed")
+PY
+cd ..
+
+python3 scripts/build-air-mgba.py --favorites "$@"
+cd build-mgba
+rm -f air-sd-fixture.sav
+xvfb-run -a bash -euc '
+"${MGBA_BIN:-/usr/games/mgba}" -1 air-sd-fixture.gba >mgba.log 2>&1 &
+pid=$!
+trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
+timeout 10 xdotool search --sync --limit 1 --pid "$pid" --onlyvisible >/dev/null
+sleep 4
+'
+python3 - <<'PY'
+from pathlib import Path
+
+trace = Path("air-sd-fixture.sav").read_bytes()
+if len(trace) <= 22 or trace[22] != 0xF4:
+    raise SystemExit("AIR mGBA Favorites fixture failed: saved path was not opened")
+print("AIR mGBA Favorites: Help entry, seeded list selection and SD directory navigation passed")
+PY
+cd ..
+
+python3 scripts/build-air-mgba.py --favorites-write "$@"
+cd build-mgba
+rm -f air-sd-fixture.sav
+xvfb-run -a bash -euc '
+"${MGBA_BIN:-/usr/games/mgba}" -1 air-sd-fixture.gba >mgba.log 2>&1 &
+pid=$!
+trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
+timeout 10 xdotool search --sync --limit 1 --pid "$pid" --onlyvisible >/dev/null
+sleep 4
+'
+python3 - <<'PY'
+from pathlib import Path
+
+trace = Path("air-sd-fixture.sav").read_bytes()
+if len(trace) <= 26 or trace[23] != 0xF5 or trace[24] != 0xF6:
+    raise SystemExit(f"AIR mGBA Favorites write failed: SRAM trace {trace[:27].hex()}")
+if trace[25] == 0 or trace[26] != 0:
+    raise SystemExit("AIR mGBA Favorites write failed: SD sector overlay was empty or overflowed")
+print("AIR mGBA Favorites: FatFs removal, sector writes and empty-list reload passed")
+PY
+cd ..
+
+python3 scripts/build-air-mgba.py --favorites-add "$@"
+cd build-mgba
+rm -f air-sd-fixture.sav
+xvfb-run -a bash -euc '
+"${MGBA_BIN:-/usr/games/mgba}" -1 air-sd-fixture.gba >mgba.log 2>&1 &
+pid=$!
+trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
+timeout 10 xdotool search --sync --limit 1 --pid "$pid" --onlyvisible >/dev/null
+sleep 4
+'
+python3 - <<'PY'
+from pathlib import Path
+
+trace = Path("air-sd-fixture.sav").read_bytes()
+if len(trace) <= 28 or trace[23] != 0xF5 or trace[28] != 0xFA or trace[22] != 0xF4:
+    raise SystemExit(f"AIR mGBA Favorites add failed: SRAM trace {trace[:32].hex()}")
+if trace[25] == 0 or trace[26] != 0:
+    raise SystemExit("AIR mGBA Favorites add failed: SD sector overlay was empty or overflowed")
+print("AIR mGBA Favorites: browser add, persisted path reload and launch navigation passed")
+PY
+cd ..

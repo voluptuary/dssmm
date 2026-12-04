@@ -69,6 +69,7 @@ class ImageBin(unittest.TestCase):
         self.extract()
         self.rebuild()
         self.assertEqual(self.original, self.output.read_bytes())
+        self.assertEqual(self.original, self.upstream.read_bytes())
 
         with Image.open(self.edits / "SD.png") as source:
             image = source.copy()
@@ -88,11 +89,13 @@ class ImageBin(unittest.TestCase):
         struct.pack_into("<H", expected, offset, (original_word & 0x8000) | 31)
         struct.pack_into("<H", expected, 0x94410, 0x1234)
         self.assertEqual(expected, self.output.read_bytes())
+        self.assertEqual(self.original, self.upstream.read_bytes())
 
         Image.new("RGB", (1, 1)).save(self.edits / "SD.png")
         with self.assertRaisesRegex(ValueError, "dimensions"):
             self.rebuild()
         self.assertEqual(expected, self.output.read_bytes())
+        self.assertEqual(self.original, self.upstream.read_bytes())
 
     def test_theme_preserves_opaque_regions_and_rejects_bad_tail(self):
         themed = air_theme.apply_theme(self.original)

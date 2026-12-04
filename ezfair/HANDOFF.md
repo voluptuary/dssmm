@@ -19,6 +19,9 @@
 - SELECT in the SD browser cycles Off, Title and Box. The choice persists
   through AIR's settings writer. Legacy enabled preferences still follow
   the shared SD setting until changed on AIR.
+- START toggles a launchable SD entry in Favorites. Help > SELECT opens the
+  list; A opens a saved path and START removes it. Up to ten paths persist in
+  `/SYSTEM/FAVOURITE.TXT`, staged through a closed temporary file and backup.
 - The production package preserves the pinned LX16 byte range and may be
   published only through the root release gate after an owner request.
 
@@ -40,16 +43,32 @@ always runs the offline host and linked ARM/mGBA fixtures.
 ## Next parity checkpoint
 
 - AIR reads the shared `Thumbnails` setting at boot and renders Title or
-  centered Box art in the SD list. GB, GBC, NES and GBA use mirrored art.
+  centered Box art in the SD list. START+SELECT toggles the persisted static
+  carousel: SD shows the selected artwork and scaled neighboring previews;
+  NOR shows adjacent catalog names. GB, GBC, NES and GBA use mirrored art.
   The native fixture checks both styles, transparent and opaque black
-  pixels, mirrored NES art, and both game-code fallback paths.
-- Add favourites within AIR's RAM budget. Continue with the SD/NOR carousel
-  renderer and the shared plugin path and ABI fixtures. Keep AIR's cartridge
-  protocols local.
+  pixels, mirrored NES art, both game-code fallback paths, and carousel
+  navigation/scaled artwork.
+- Continue with animated carousel parity, fuller NOR catalog presentation,
+  runtime themes and shared plugin execution path/ABI fixtures. The current
+  linked image leaves 7,156 static EWRAM bytes free; recover headroom before
+  adding substantial UI caches. Keep AIR's cartridge protocols local.
+- gbaSD is a reference for register-level test design and RAM-residency
+  checks. Its supported-cart list omits AIR and its OMEGA driver uses
+  OMEGA-specific mapping. AIR keeps its own SD driver and has a host
+  fixture for burst retries, DMA bounds and state restoration.
+  See [the pinned gbaSD review](docs/gbasd-review.md).
+- NOR deletion now bounds the selected index and its page/FAT range before
+  erase, then compacts within the 64-entry catalog and clears the trailing
+  slot. Do not copy another kernel's NOR allocation or erase protocol.
+- `FormatNor` now reports confirmation; catalog and NOR-FAT metadata are reset
+  only after a confirmed erase. Its hardware erase sequence remains unqualified.
 - The linked Recents fixture tests navigation from seeded history. The
   Recents host fixture checks failed reads, writes, closes and rename recovery
-  through the production persistence functions. Qualify interrupted physical
-  writes, cartridge installation, saves, reset and NOR only with AIR hardware.
+  through the production persistence functions. The mGBA Favorites fixtures
+  exercise add and remove through production FatFs with a bounded sector
+  overlay. Qualify interrupted physical writes, cartridge installation, saves,
+  reset and NOR only with AIR hardware.
 
 ## Licensing and provenance
 

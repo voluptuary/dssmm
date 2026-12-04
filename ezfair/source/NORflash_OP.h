@@ -1,7 +1,7 @@
 /*
  * Origin: EZ-FLASH AIR Kernel by EZ-FLASH team; Apache-2.0.
- * DSSMM modification: declare existing NOR helpers used by the kernel menu.
- * Date: 2026-12-03.
+ * DSSMM modification: declare existing NOR helpers and report format cancellation.
+ * Date: 2026-12-04.
  */
 #include <gba_base.h>
 
@@ -10,7 +10,7 @@
 //void Chip_Reset();
 void Block_Erase(u32 blockAdd);
 void Chip_Erase();
-void FormatNor();
+u8 IWRAM_CODE FormatNor(void);
 void IWRAM_CODE WriteFlash_with64word(u32 address, u8 *buffer, u32 size);
 u32 Find_NOR_space(u32 needsize);
 void Check_NOR_flash(void);

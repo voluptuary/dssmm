@@ -118,5 +118,85 @@
     "package_sha256": "2df2de7e038ece9cafdbced8a6a5b7eaae2c9b1da266aa078eb451af67bdbb98",
     "lx16_sha256": "f2416cacb492792bb2c56a7df864b88c7b2f0069c83cda7eea6c74cd00037f67",
     "coverage": "Faults at the FatFs API boundary preserve the previous Recents after failed reads, writes, closes, renames and failed rollback. Recovery reads a stranded backup and replaces it on the next successful refresh. The linked fixture continues to cover normal Recents navigation."
+  },
+  "favourites_checkpoint": {
+    "source_base": "c465ac5",
+    "source_tree": "Uncommitted AIR Favorites changes based on this source revision",
+    "commands": [
+      "make verify-ezfair",
+      "make -C ezfair package",
+      "python3 ezfair/scripts/verify_air_payload.py ezfair/ezairkernel.gba"
+    ],
+    "result": "pass",
+    "payload_bytes": 691696,
+    "static_ewram_free_bytes": 7156,
+    "payload_sha256": "67486af6bf9ea1f4a359c038f3692ddae318a7ed1b6c5391803421701f0b92b9",
+    "package_bytes": 2123424,
+    "package_sha256": "0b78ffc618948297c86853b21322a7a88475a87afc9be19070ad4554cfa9d7d7",
+    "lx16_sha256": "f2416cacb492792bb2c56a7df864b88c7b2f0069c83cda7eea6c74cd00037f67",
+    "host_tests": {
+      "passed": 12,
+      "coverage": "Favorite path bounds including a maximum-length path round-trip through persistence, case-insensitive duplicate toggles, ten-entry capacity and removal; production persistence functions preserve prior data during injected read, write, close and rename failures and recover a stranded backup."
+    },
+    "mgba": {
+      "result": "pass",
+      "coverage": "Help access, seeded Favorites selection and directory navigation; write-enabled FAT32 scenarios add and remove Favorites through production FatFs and reload the saved path or empty list from the copy-on-write SD overlay. Existing SD navigation, Recents, Title/Box artwork, settings persistence and fallback fixtures also pass.",
+      "favorites_write_trace_hex": "53a1b2c3d4e5f6a7b8ffffffffffff00fffffffffffffff5f60400ffffffffff",
+      "favorites_add_trace_hex": "53a1b2c3d4e5f6a7c9ffffffffff00fffffffffffff4f5ff0500fffaffffff",
+      "overlay_capacity_sectors": 48,
+      "overlay_sectors_used": {
+        "remove": 4,
+        "add": 5
+      }
+    },
+    "qualification": "local software only"
+  },
+  "nor_catalog_checkpoint": {
+    "source_base": "c465ac5",
+    "source_tree": "Uncommitted AIR NOR catalog bounds, compaction, and allocation-ownership checks based on this source revision",
+    "commands": [
+      "bash ezfair/scripts/test-air-nor-catalog-host.sh",
+      "make -C ezfair",
+      "make verify-ezfair",
+      "make -C ezfair package",
+      "python3 ezfair/scripts/verify_air_payload.py ezfair/ezairkernel.gba"
+    ],
+    "result": "pass",
+    "payload_bytes": 691792,
+    "payload_sha256": "9ec23d03338baf32dac75a0461a8874058c0a5af88fac87ca7c553500bfa305f",
+    "static_ewram_free_bytes": 7156,
+    "package_bytes": 2123424,
+    "package_sha256": "57c6cd51d1abef001ea0a431481118f284e7c3c5a99a963b012cee4cf2e7d4b5",
+    "image_sha256": "965bf95f8945ebd88f601ecc0fc78fb90f635384715883d9d01d93148754d8f1",
+    "lx16_sha256": "f2416cacb492792bb2c56a7df864b88c7b2f0069c83cda7eea6c74cd00037f67",
+    "host_tests": {
+      "passed": 13,
+      "coverage": "Catalog removal preserves order and clears the final slot at 64 entries, rejects out-of-range indices and corrupt counts, and keeps an adjacent canary intact. NOR page/FAT extents reject invalid and unaligned spans. Allocation ownership accepts fully allocated spans and rejects free, mixed, zero-length, null and out-of-bounds spans. The stubbed format path verifies cancel performs no erase and confirmed format resets and persists catalog/FAT metadata. The linked AIR payload, host suite, mGBA fixtures and installable package passed."
+    },
+    "qualification": "local software only"
+  },
+  "carousel_checkpoint": {
+    "source_base": "c465ac5",
+    "source_tree": "Uncommitted AIR SD/NOR static carousel and mGBA fixture changes based on this source revision",
+    "commands": [
+      "bash ezfair/scripts/test-air-sd-mgba.sh",
+      "make verify-ezfair",
+      "make -C ezfair package",
+      "python3 ezfair/scripts/verify_air_payload.py ezfair/ezairkernel.gba"
+    ],
+    "result": "pass",
+    "payload_bytes": 692928,
+    "payload_sha256": "393be7bb3cf1e0e71538899202781ad234d777eb2c30e2631bab9ca7beb0e414",
+    "static_ewram_free_bytes": 7156,
+    "package_bytes": 2123424,
+    "package_sha256": "762ccc1f9686ca4fc33792393ab5167f7dd4b9ac1cfa0e7fb1189ad0434edf5b",
+    "image_sha256": "965bf95f8945ebd88f601ecc0fc78fb90f635384715883d9d01d93148754d8f1",
+    "pinned_upstream_image_sha256": "a97a46124faf5a73dda597c1d047ac1b1e020fee22b6431d1d8ce326a778c101",
+    "lx16_sha256": "f2416cacb492792bb2c56a7df864b88c7b2f0069c83cda7eea6c74cd00037f67",
+    "mgba": {
+      "result": "pass",
+      "coverage": "START+SELECT persists carousel mode 4 and navigates to a selected mirrored Title image; SELECT cycles to Box before the chord persists carousel mode 5 and renders centered scaled Box artwork. Both modes also scale neighboring SD artwork. Existing list, Title/Box/Recents, Favorites write, and reload fixtures also pass."
+    },
+    "qualification": "local software only"
   }
 }

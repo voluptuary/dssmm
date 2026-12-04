@@ -1,6 +1,7 @@
 /* EZ-FLASH AIR upstream (Apache-2.0); DSSMM browser navigation,
-   bounds fixes, long-name aliases, Recents and Title/Box artwork, 2026-12-03. */
-/* DSSMM (2026-12-04): persist thumbnail styles and preserve Recents on SD write failures. */
+   bounds fixes, NOR catalog safety, long-name aliases, Recents, Favorites
+   and artwork, 2026-12-04. */
+/* DSSMM (2026-12-04): persist artwork styles and stage SD list writes safely. */
 #include <gba_video.h>
 #include <gba_interrupt.h>
 #include <gba_systemcalls.h>
@@ -18,6 +19,7 @@
 #include "draw.h"
 #include "ezkernel.h"
 #include "launcher_navigation.h"
+#include "launcher_favourites.h"
 #include "launcher_names.h"
 #include "Ezcard_OP.h"
 #include "saveMODE.h"
@@ -57,6 +59,8 @@ u32 folder_select;
 #define RECENT_PATH_MAX 128
 char p_recently_play[MAX_RECENT][RECENT_PATH_MAX]EWRAM_BSS;
 u32 recent_total = 0;
+static char air_favourites[AIR_MAX_FAVOURITES][AIR_FAVOURITE_PATH_MAX]EWRAM_BSS;
+static u32 air_favourite_total;
 
 u32 game_total_SD;
 u32 game_total_NOR;
@@ -74,7 +78,9 @@ enum ThumbnailMode
 	ThumbnailOff = 0,
 	ThumbnailShared = 1,
 	ThumbnailTitle = 2,
-	ThumbnailBox = 3
+	ThumbnailBox = 3,
+	ThumbnailCarouselTitle = 4,
+	ThumbnailCarouselBox = 5
 };
 
 u16 gl_show_Thumbnail;
@@ -1228,7 +1234,7 @@ void CheckSwitch(void)
 	}		
 	
 	gl_show_Thumbnail = Read_SET_info(address_show_Thumbnail);
-	if(gl_show_Thumbnail > ThumbnailBox)
+	if(gl_show_Thumbnail > ThumbnailCarouselBox)
 		gl_show_Thumbnail = ThumbnailOff;
 	
 	
@@ -1460,7 +1466,14 @@ static u16 Thumbnail_width(void)
 {
 	if(gl_show_Thumbnail == ThumbnailShared)
 		return shared_thumbnail_width;
-	return gl_show_Thumbnail == ThumbnailBox ? BOX_WIDTH : TITLE_WIDTH;
+	return gl_show_Thumbnail == ThumbnailBox ||
+		gl_show_Thumbnail == ThumbnailCarouselBox ? BOX_WIDTH : TITLE_WIDTH;
+}
+
+static int Thumbnail_is_carousel(void)
+{
+	return gl_show_Thumbnail == ThumbnailCarouselTitle ||
+		gl_show_Thumbnail == ThumbnailCarouselBox;
 }
 
 static char *Trim_artwork_setting(char *text)
@@ -1592,6 +1605,121 @@ static u16 Load_Thumbnail(TCHAR *filename, u32 file_type, int *transparent)
 		gamecode[0], gamecode[1], gamecode[0], gamecode[1], gamecode[2], gamecode[3]);
 	return Read_thumbnail_file(picpath, TITLE_WIDTH, NULL);
 }
+
+static void Draw_Carousel_ScaledThumbnail(int x, int y, u16 width,
+	int transparent)
+{
+	const u16 *source = (const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER);
+	u16 *destination = VideoBuffer;
+	for(u32 dy = 0; dy < 40; dy++)
+	{
+		u32 source_y = dy * THUMBNAIL_HEIGHT / 40;
+		for(u32 dx = 0; dx < 40; dx++)
+		{
+			u16 pixel = source[source_y * width + dx * width / 40];
+			if(!transparent || pixel)
+				destination[(y + dy) * 240 + x + dx] = pixel;
+		}
+	}
+}
+
+static void Draw_CarouselSide(u32 index, u32 total, int x)
+{
+	Clear(x, 48, 40, 40, 0x2108, 1);
+	if(index >= total)
+		return;
+
+	if(index < folder_total)
+	{
+		DrawPic((u16 *)gImage_icon_folder, x + 12, 60, 16, 14, 1, 0, 1);
+		DrawHZText12(pFolder[index].filename, 6, x - 1, 96, gl_color_text, 1);
+		return;
+	}
+
+	u32 file_index = index - folder_total;
+	TCHAR *filename = File_io_name(&pFilename_buffer[file_index]);
+	int transparent = 0;
+	u16 width = Load_Thumbnail(filename, Check_file_type(filename), &transparent);
+	if(width)
+		Draw_Carousel_ScaledThumbnail(x, 48, width, transparent);
+	else
+	{
+		u16 *icon = (u16 *)gImage_icon_other;
+		switch(Check_file_type(filename))
+		{
+			case 0: icon = (u16 *)gImage_icon_gba; break;
+			case 1:
+			case 2: icon = (u16 *)gImage_icon_GB; break;
+			case 3: icon = (u16 *)gImage_icon_FC; break;
+		}
+		DrawPic(icon, x + 12, 60, 16, 14, 1, gl_color_text, 1);
+	}
+	DrawHZText12(pFilename_buffer[file_index].filename, 6, x - 1, 96,
+		gl_color_text, 1);
+}
+
+static void Draw_SD_Carousel(u32 show_offset, u32 file_select,
+	u16 preview_width, int center_transparent)
+{
+	u32 total = folder_total + game_total_SD;
+	u32 selected = show_offset + file_select;
+	u32 previous = selected ? selected - 1 : total;
+	u32 next = selected + 1 < total ? selected + 1 : total;
+	int file_index = LauncherNavigationFileIndex(selected, folder_total,
+		game_total_SD);
+	u16 center_width = Thumbnail_width();
+	int center_x = (240 - center_width) / 2;
+
+	ClearWithBG((u16 *)gImage_SD, 0, 20, 240, 140, 1);
+	if(file_index >= 0)
+	{
+		if(preview_width)
+			DrawPic((u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
+				center_x, 42, preview_width, THUMBNAIL_HEIGHT,
+				center_transparent, 0, 1);
+		else
+			DrawPic((u16 *)gImage_NOTFOUND, center_x, 42,
+				center_width, THUMBNAIL_HEIGHT, 0, 0, 1);
+		DrawHZText12(pFilename_buffer[file_index].filename, 32, 12, 132,
+			0x7fff, 1);
+	}
+	else
+	{
+		DrawPic((u16 *)gImage_icon_folder, center_x + (center_width - 16) / 2,
+			72, 16, 14, 1, gl_color_text, 1);
+		DrawHZText12(pFolder[selected].filename, 32, 12, 132, 0x7fff, 1);
+	}
+	Draw_CarouselSide(previous, total, 10);
+	Draw_CarouselSide(next, total, 190);
+	Show_game_num(selected + 1, SD_list);
+}
+
+static void Draw_NOR_Carousel(u32 show_offset, u32 file_select)
+{
+	u32 selected = show_offset + file_select;
+	ClearWithBG((u16 *)gImage_NOR, 0, 20, 240, 140, 1);
+	if(!game_total_NOR || game_total_NOR > MAX_NOR || selected >= game_total_NOR)
+	{
+		Show_free_space();
+		return;
+	}
+	u32 previous = selected ? selected - 1 : game_total_NOR;
+	u32 next = selected + 1 < game_total_NOR ? selected + 1 : game_total_NOR;
+
+	if(previous < game_total_NOR)
+	{
+		DrawPic((u16 *)gImage_icon_nor, 24, 58, 16, 14, 1, gl_color_text, 1);
+		DrawHZText12(pNorFS[previous].filename, 8, 42, 64, gl_color_text, 1);
+	}
+	if(next < game_total_NOR)
+	{
+		DrawPic((u16 *)gImage_icon_nor, 200, 58, 16, 14, 1, gl_color_text, 1);
+		DrawHZText12(pNorFS[next].filename, 8, 178, 64, gl_color_text, 1);
+	}
+	DrawPic((u16 *)gImage_icon_nor, 112, 62, 16, 14, 1, gl_color_text, 1);
+	DrawHZText12(pNorFS[selected].filename, 32, 24, 104, 0x7fff, 1);
+	Show_free_space();
+}
 //---------------------------------------------------------------------------------
 #define AIR_RECENT_PATH "/SYSTEM/RECENT.TXT"
 #define AIR_RECENT_TEMP "/SYSTEM/RECENT.TMP"
@@ -1706,17 +1834,130 @@ static void Make_recently_play_file(TCHAR* path, TCHAR* gamefilename)
 	Write_recent_snapshot();
 }
 
-static u32 show_recently_play(void)
+#define AIR_FAVOURITE_PATH "/SYSTEM/FAVOURITE.TXT"
+#define AIR_FAVOURITE_TEMP "/SYSTEM/FAVOURITE.TMP"
+#define AIR_FAVOURITE_BACKUP "/SYSTEM/FAVOURITE.BAK"
+
+static int init_favourites(void)
+{
+	FIL file;
+	char line[AIR_FAVOURITE_PATH_MAX + 2];
+	FRESULT result;
+
+	air_favourite_total = 0;
+	memset(air_favourites, 0, sizeof(air_favourites));
+	result = f_open(&file, AIR_FAVOURITE_PATH, FA_READ);
+	if(Recent_missing(result))
+		result = f_open(&file, AIR_FAVOURITE_BACKUP, FA_READ);
+	if(Recent_missing(result))
+		return 1;
+	if(result != FR_OK)
+		return 0;
+
+	while(air_favourite_total < AIR_MAX_FAVOURITES &&
+		f_gets(line, sizeof(line), &file))
+	{
+		size_t length = strlen(line);
+		if(length && line[length - 1] != '\n' && !f_eof(&file))
+		{
+			while(f_gets(line, sizeof(line), &file) && !strchr(line, '\n'))
+				;
+			continue;
+		}
+		while(length && (line[length - 1] == '\r' || line[length - 1] == '\n'))
+			line[--length] = 0;
+		if(length < 2 || length >= AIR_FAVOURITE_PATH_MAX || line[0] != '/' ||
+			strchr(line, '\r') || strchr(line, '\n'))
+			continue;
+		u32 duplicate = 0;
+		for(u32 i = 0; i < air_favourite_total; i++)
+			if(!strcasecmp(air_favourites[i], line))
+				duplicate = 1;
+		if(!duplicate)
+			memcpy(air_favourites[air_favourite_total++], line, length + 1);
+	}
+
+	int read_ok = !f_error(&file);
+	if(f_close(&file) != FR_OK || !read_ok)
+	{
+		air_favourite_total = 0;
+		memset(air_favourites, 0, sizeof(air_favourites));
+		return 0;
+	}
+	return 1;
+}
+
+static int Write_favourites(void)
+{
+	FRESULT result = f_mkdir("/SYSTEM");
+	if(result != FR_OK && result != FR_EXIST)
+		return 0;
+
+	FIL file;
+	if(f_open(&file, AIR_FAVOURITE_TEMP, FA_WRITE | FA_CREATE_ALWAYS) != FR_OK)
+		return 0;
+	u32 i;
+	for(i = 0; i < air_favourite_total; i++)
+	{
+		if(f_puts(air_favourites[i], &file) < 0 ||
+			f_putc('\n', &file) != 1)
+			break;
+	}
+	if(f_close(&file) != FR_OK || i != air_favourite_total)
+		return 0;
+
+	result = f_stat(AIR_FAVOURITE_PATH, NULL);
+	int existed = result == FR_OK;
+	if(!existed && !Recent_missing(result))
+		return 0;
+	if(existed)
+	{
+		result = f_unlink(AIR_FAVOURITE_BACKUP);
+		if(result != FR_OK && !Recent_missing(result))
+			return 0;
+		if(f_rename(AIR_FAVOURITE_PATH, AIR_FAVOURITE_BACKUP) != FR_OK)
+			return 0;
+	}
+	if(f_rename(AIR_FAVOURITE_TEMP, AIR_FAVOURITE_PATH) == FR_OK)
+	{
+		f_unlink(AIR_FAVOURITE_BACKUP);
+		return 1;
+	}
+	if(existed)
+		f_rename(AIR_FAVOURITE_BACKUP, AIR_FAVOURITE_PATH);
+	return 0;
+}
+
+static int Toggle_favourite(const char *path)
+{
+	if(!init_favourites())
+		return AIR_FAVOURITE_INVALID;
+	int result = AirFavouriteToggle(air_favourites, &air_favourite_total, path);
+	if(result == AIR_FAVOURITE_ADDED || result == AIR_FAVOURITE_REMOVED)
+	{
+		if(!Write_favourites())
+		{
+			init_favourites();
+			return AIR_FAVOURITE_INVALID;
+		}
+	}
+	return result;
+}
+
+static u32 show_path_list(char *title,
+	char paths[AIR_MAX_FAVOURITES][AIR_FAVOURITE_PATH_MAX],
+	u32 *total, u32 allow_remove)
 {
 	u32 select = 0;
 	u32 re_show = 1;
 	u32 i;
 	char msg[128];
 
-	init_recently_play();
-	if(recent_total == 0) {
+	if(!total || !*total) {
 		DrawPic((u16*)gImage_RECENTLY, 0, 0, 240, 160, 0, 0, 1);
-		DrawHZText12("No recent games",0,60,74,gl_color_text,1);
+		DrawHZText12(title,0,100,55,gl_color_text,1);
+		DrawHZText12(allow_remove ? "No favourites yet" : "No recent games",
+			0,60,74,gl_color_text,1);
 		while(1) {
 			VBlankIntrWait();
 			scanKeys();
@@ -1729,11 +1970,12 @@ static u32 show_recently_play(void)
 		VBlankIntrWait();
 		if(re_show) {
 			DrawPic((u16*)gImage_RECENTLY, 0, 0, 240, 160, 0, 0, 1);
-			for(i=0;i<recent_total && i<10;i++) {
+			DrawHZText12(title,0,100,4,gl_color_text,1);
+			for(i=0;i<*total && i<AIR_MAX_FAVOURITES;i++) {
 				u16 color = (i==select)?0x7FFF:gl_color_text;
 				u32 y = 20 + i*14;
 				if(i==select) Clear(0,y,240,13,gl_color_selectBG_sd,1);
-				strncpy(msg, p_recently_play[i], sizeof(msg)-1);
+				strncpy(msg, paths[i], sizeof(msg)-1);
 				msg[sizeof(msg)-1]=0;
 				DrawHZText12(msg, 32, 1, y, color, 1);
 			}
@@ -1742,10 +1984,29 @@ static u32 show_recently_play(void)
 		scanKeys();
 		u16 keysrepeat = keysDownRepeat();
 		u16 keysdown = keysDown();
-		if(keysrepeat & KEY_DOWN) { if(select+1<recent_total){select++; re_show=1;} }
+		if(keysrepeat & KEY_DOWN) { if(select+1<*total){select++; re_show=1;} }
 		else if(keysrepeat & KEY_UP) { if(select>0){select--; re_show=1;} }
 		else if(keysdown & KEY_B) return 0xBB;
 		else if(keysdown & KEY_A) return select;
+		else if(allow_remove && (keysdown & KEY_START))
+		{
+			char selected_path[AIR_FAVOURITE_PATH_MAX];
+			memcpy(selected_path, paths[select], sizeof(selected_path));
+			int result = Toggle_favourite(selected_path);
+			if(result == AIR_FAVOURITE_REMOVED)
+			{
+				if(!*total)
+					return 0xBB;
+				if(select >= *total && select)
+					select--;
+				re_show = 1;
+			}
+			else
+			{
+				DrawHZText12("Unable to update favourites",0,12,148,
+					gl_color_text,1);
+			}
+		}
 	}
 }
 
@@ -2197,15 +2458,24 @@ re_showfile:
 				short_filename = preview_visible;
 				preview_was_visible = preview_visible;
 			}
+	    if(updata > 1 && Thumbnail_is_carousel())
+	    	updata = 1;
 	    if(updata==1){//reshow all
 	    	if(page_num==SD_list)
 	    	{
-	    		//DrawPic((u16*)gImage_SD, 0, 0, 240, 160, 0, 0, 1);	
-	    		ClearWithBG((u16*)gImage_SD,0, 0, 90, 20, 1);  //  		
-	    		ClearWithBG((u16*)gImage_SD,185+6, 3, 6*3, 16, 1);//Show_game_num
-	    		ClearWithBG((u16*)gImage_SD,0, 20, 240, 160-20, 1);
-	    		Show_ICON_filename_SD(show_offset,file_select,preview_visible);
-	    		Show_game_num(file_select+show_offset+1,page_num);   		
+	    		ClearWithBG((u16*)gImage_SD,0, 0, 90, 20, 1);
+	    		ClearWithBG((u16*)gImage_SD,185+6, 3, 6*3, 16, 1);
+	    		if(Thumbnail_is_carousel())
+	    		{
+	    			Draw_SD_Carousel(show_offset, file_select, preview_width,
+	    				preview_transparent);
+	    		}
+	    		else
+	    		{
+	    			ClearWithBG((u16*)gImage_SD,0, 20, 240, 160-20, 1);
+	    			Show_ICON_filename_SD(show_offset,file_select,preview_visible);
+	    			Show_game_num(file_select+show_offset+1,page_num);
+	    		}
 	    	}
 	    	else if(page_num==SET_win)//set windows
 	    	{
@@ -2226,15 +2496,49 @@ re_showfile:
 	    	else if(page_num==HELP)//HELP windows
 	    	{
 					DrawPic((u16*)gImage_HELP, 0, 0, 240, 160, 0, 0, 1);
-					page_num = Show_help_window() ? RECENT : SET_win;
+	    				int help_result = Show_help_window();
+	    				page_num = help_result == 2 ? FAVOURITES :
+	    					(help_result ? RECENT : SET_win);
 					goto re_showfile;
 	    	}
-	    	else if(page_num==RECENT)
+	    	else if(page_num==RECENT || page_num==FAVOURITES)
 	    	{
-				u32 selected = show_recently_play();
-				if(selected < recent_total)
+				char (*paths)[AIR_FAVOURITE_PATH_MAX];
+				u32 *total;
+				u32 selected;
+				if(page_num == FAVOURITES)
 				{
-					const TCHAR *path = p_recently_play[selected];
+					if(!init_favourites())
+					{
+						DrawPic((u16*)gImage_RECENTLY, 0, 0, 240, 160, 0, 0, 1);
+						DrawHZText12("Unable to read favourites",0,16,74,
+							gl_color_text,1);
+						wait_btn();
+						page_num = HELP;
+						goto re_showfile;
+					}
+					paths = air_favourites;
+					total = &air_favourite_total;
+					selected = show_path_list("Favourites", paths, total, 1);
+				}
+				else
+				{
+					if(!init_recently_play())
+					{
+						DrawPic((u16*)gImage_RECENTLY, 0, 0, 240, 160, 0, 0, 1);
+						DrawHZText12("Unable to read recent games",0,16,74,
+							gl_color_text,1);
+						wait_btn();
+						page_num = HELP;
+						goto re_showfile;
+					}
+					paths = (char (*)[AIR_FAVOURITE_PATH_MAX])p_recently_play;
+					total = &recent_total;
+					selected = show_path_list("Recent games", paths, total, 0);
+				}
+				if(selected < *total)
+				{
+					const TCHAR *path = paths[selected];
 					const TCHAR *slash = strrchr(path, '/');
 					if(slash && slash[1] && f_stat(path, &fileinfo) == FR_OK &&
 					   !(fileinfo.fattrib & AM_DIR))
@@ -2259,10 +2563,14 @@ re_showfile:
 	    	}
 	    	else
 	    	{    		
-	      	DrawPic((u16*)gImage_NOR, 0, 0, 240, 160, 0, 0, 1);
-					Show_ICON_filename_NOR(show_offset,file_select);	
-					//		
-					Show_free_space();    		
+	      	if(Thumbnail_is_carousel())
+	      		Draw_NOR_Carousel(show_offset, file_select);
+	      	else
+	      	{
+	      		DrawPic((u16*)gImage_NOR, 0, 0, 240, 160, 0, 0, 1);
+	      		Show_ICON_filename_NOR(show_offset,file_select);
+	      		Show_free_space();
+	      	}
 	    	}
 	    	//
 	  	}
@@ -2281,7 +2589,8 @@ re_showfile:
 	    	//
 	  	}
 	  	
-			if(updata && preview_visible && page_num == SD_list)
+			if(updata && preview_visible && page_num == SD_list &&
+				!Thumbnail_is_carousel())
 			{
 				if(preview_width)
 				{
@@ -2295,7 +2604,7 @@ re_showfile:
 			}
 			if(continue_MENU) break;
 			if(page_num==SD_list){
-				if(game_folder_total)
+				if(game_folder_total && !Thumbnail_is_carousel())
 					Filename_loop(shift,show_offset,file_select,short_filename);
 			}
 				
@@ -2385,7 +2694,7 @@ re_showfile:
 			}
 			else if(keys_released/*keysdown*/ & KEY_R)
 			{			
-	      if(page_num==RECENT){continue;}
+	      if(page_num==RECENT || page_num==FAVOURITES){continue;}
 				if(page_num == SD_list)
 				{
 					p_folder_select_show_offset[folder_select] = show_offset;
@@ -2428,7 +2737,22 @@ re_showfile:
 			else if(keysdown & KEY_SELECT)
 			{
 				if(page_num==SD_list){		
-					if(gl_show_Thumbnail == ThumbnailOff)
+					if(keysdown & KEY_START)
+					{
+						if(gl_show_Thumbnail == ThumbnailCarouselTitle)
+							gl_show_Thumbnail = ThumbnailTitle;
+						else if(gl_show_Thumbnail == ThumbnailCarouselBox)
+							gl_show_Thumbnail = ThumbnailBox;
+						else if(Thumbnail_width() == BOX_WIDTH)
+							gl_show_Thumbnail = ThumbnailCarouselBox;
+						else
+							gl_show_Thumbnail = ThumbnailCarouselTitle;
+					}
+					else if(gl_show_Thumbnail == ThumbnailCarouselTitle)
+						gl_show_Thumbnail = ThumbnailCarouselBox;
+					else if(gl_show_Thumbnail == ThumbnailCarouselBox)
+						gl_show_Thumbnail = ThumbnailOff;
+					else if(gl_show_Thumbnail == ThumbnailOff)
 						gl_show_Thumbnail = ThumbnailTitle;
 					else if(Thumbnail_width() == TITLE_WIDTH)
 						gl_show_Thumbnail = ThumbnailBox;
@@ -2508,6 +2832,31 @@ re_showfile:
 							p_folder_select_file_select[folder_select] = file_select;
 							goto refind_file;	
 						}				
+					}
+					else
+					{
+						int file_index = LauncherNavigationFileIndex(
+							show_offset + file_select, folder_total, game_total_SD);
+						if(file_index >= 0)
+						{
+							TCHAR *filename = File_io_name(&pFilename_buffer[file_index]);
+							if(Check_file_type(filename) <= 3)
+							{
+								char fullpath[AIR_FAVOURITE_PATH_MAX];
+								int length = snprintf(fullpath, sizeof(fullpath),
+									"%s%s%s", currentpath,
+									currentpath[1] ? "/" : "", filename);
+								int result = length < 0 ||
+									(size_t)length >= sizeof(fullpath) ?
+									AIR_FAVOURITE_INVALID : Toggle_favourite(fullpath);
+								char *status =
+									result == AIR_FAVOURITE_ADDED ? "Added favourite" :
+									result == AIR_FAVOURITE_REMOVED ? "Removed favourite" :
+									result == AIR_FAVOURITE_FULL ? "Favourites list full" :
+									"Unable to update favourites";
+								DrawHZText12(status,0,8,148,gl_color_text,1);
+							}
+						}
 					}
 
 				}
@@ -2639,6 +2988,62 @@ u8 FRAM_save_op(u8 OP)
 	
 }
 //---------------------------------------------------------------
+static inline int AirNorCatalogRemove(FM_NOR_FS entries[MAX_NOR],
+	u32 *count, u32 index)
+{
+	if(!entries || !count || *count > MAX_NOR || index >= *count)
+		return 0;
+
+	for(u32 next = index + 1; next < *count; next++)
+		entries[next - 1] = entries[next];
+	memset(&entries[--(*count)], 0, sizeof(entries[0]));
+	return 1;
+}
+
+static inline int AirNorCatalogPageRange(u32 page, u32 file_size,
+	u32 *fat_start, u32 *page_count)
+{
+	const u32 first_page = First_game_address >> 17;
+	const u32 end_page = NOR_end_address >> 17;
+	if(!fat_start || !page_count || page < first_page || page >= end_page ||
+		!file_size || (file_size & 0x1ffff))
+		return 0;
+
+	u32 start = page - first_page;
+	u32 count = file_size >> 17;
+	if(!count || start >= NOR_FAT_SIZE || count > NOR_FAT_SIZE - start ||
+		count > end_page - page)
+		return 0;
+	*fat_start = start;
+	*page_count = count;
+	return 1;
+}
+
+static inline int AirNorCatalogPagesAllocated(const u8 *fat,
+	u32 start, u32 count)
+{
+	if(!fat || !count || start >= NOR_FAT_SIZE ||
+		count > NOR_FAT_SIZE - start)
+		return 0;
+	for(u32 page = 0; page < count; page++)
+		if(fat[start + page] != 0xff)
+			return 0;
+	return 1;
+}
+
+static int AirNorCatalogResetAfterFormat(u32 format_confirmed)
+{
+	if(!format_confirmed)
+		return 0;
+
+	memset(pNorFS, 0, sizeof(FM_NOR_FS) * MAX_NOR);
+	memset(NOR_FAT_buffer, 0, NOR_FAT_SIZE);
+	game_total_NOR = 0;
+	Save_NORgame_info((u16*)pNorFS, sizeof(FM_NOR_FS) * MAX_NOR);
+	Save_NOR_FAT_info();
+	return 1;
+}
+
 u8 NOR_list_MENU(u32 show_offset,	u32 file_select)
 {
 	//u32 res;
@@ -2653,10 +3058,22 @@ u8 NOR_list_MENU(u32 show_offset,	u32 file_select)
 
 	u32 key_L=0;
 	u8 error_num;
+	u32 selected_index;
 
-			
-	//pfilename = pNorFS[show_offset+file_select].filename;
-	if(show_offset+file_select==0){
+	if(show_offset > 0xffffffffUL - file_select)
+	{
+		Show_error_num(1);
+		return 0;
+	}
+	selected_index = show_offset + file_select;
+	if(game_total_NOR == 0 || game_total_NOR > MAX_NOR ||
+		selected_index >= game_total_NOR)
+	{
+		Show_error_num(1);
+		return 0;
+	}
+
+	if(selected_index==0){
 		MENU_max = 4;	//first game	
 	}
 	else{
@@ -2668,7 +3085,7 @@ u8 NOR_list_MENU(u32 show_offset,	u32 file_select)
 	{
 		if(re_menu)
 		{				
-			Show_MENU(MENU_line,NOR_list, 0,0,0,(show_offset+file_select==0));								
+			Show_MENU(MENU_line,NOR_list, 0,0,0,(selected_index==0));								
 		}
 		VBlankIntrWait();
 		
@@ -2725,52 +3142,40 @@ u8 NOR_list_MENU(u32 show_offset,	u32 file_select)
 					DrawHZText12(gl_lastest_game,0,66,118-15,gl_color_delete_geme,1);	
 					wait_btn();
 				}*/
-				u32 thisgame_page = pNorFS[show_offset+file_select].rompage;
-				//DEBUG_printf("show_offset+file_select = %d, Block_Erase  addr =%x   " ,show_offset+file_select,thisgame_page << 17);
-				
-				Block_Erase(thisgame_page << 17);
-				
-				u32 startpage = thisgame_page - (First_game_address>>17);
-				u32 pagesize = pNorFS[show_offset+file_select].filesize>>17  ;
-				
-				//DEBUG_printf("delete page =%x,  pagesize %x",thisgame_page, pagesize );
-				//DEBUG_printf("startpage   =%x   " ,startpage);
-				for(u32 page=0;page < pagesize ;page++)
+				u32 thisgame_page = pNorFS[selected_index].rompage;
+				u32 startpage;
+				u32 pagesize;
+				if(!AirNorCatalogPageRange(thisgame_page,
+					pNorFS[selected_index].filesize, &startpage, &pagesize))
 				{
-					//DEBUG_printf("delete page =%x" ,page);
-					NOR_FAT_buffer[startpage+page] = 0x00;
-				}	
-
-				//DEBUG_printf("%x %x %x %x" ,NOR_FAT_buffer[0x1e],NOR_FAT_buffer[0x1F],NOR_FAT_buffer[0x20],NOR_FAT_buffer[0x21]);
-						
-				//wait_btn();
-
-				memset(&pNorFS[show_offset+file_select],0x00, sizeof(FM_NOR_FS));
-				for(u32 count=show_offset+file_select ;count < game_total_NOR;count++)
-				{
-					dmaCopy(&pNorFS[count+1],&pNorFS[count], sizeof(FM_NOR_FS));
-					
-					//DEBUG_printf("dmaCopy %x to %x " ,count+1,count);
-					
+					Show_error_num(1);
+					return 0;
 				}
-				//wait_btn();
-				
-				
-				Save_NORgame_info((u16*)pNorFS,sizeof(FM_NOR_FS)*0x40);
+				if(!AirNorCatalogPagesAllocated(NOR_FAT_buffer, startpage, pagesize))
+				{
+					Show_error_num(1);
+					return 0;
+				}
+
+				if(!AirNorCatalogRemove(pNorFS, &game_total_NOR, selected_index))
+				{
+					Show_error_num(1);
+					return 0;
+				}
+
+				Block_Erase(thisgame_page << 17);
+				for(u32 page = 0; page < pagesize; page++)
+					NOR_FAT_buffer[startpage + page] = 0x00;
+
+				Save_NORgame_info((u16*)pNorFS,sizeof(FM_NOR_FS)*MAX_NOR);
 				
 				Save_NOR_FAT_info();
 				
 				return 1;	
 			}
 			else if(MENU_line==2){ //
-				//format all
-				FormatNor();
-				memset(pNorFS,00,sizeof(FM_NOR_FS)*MAX_NOR);
-				Save_NORgame_info((u16*)pNorFS,sizeof(FM_NOR_FS)*MAX_NOR);
-			
-				memset(NOR_FAT_buffer,0x0,NOR_FAT_SIZE);
-				Save_NOR_FAT_info();
-				
+				if(!AirNorCatalogResetAfterFormat(FormatNor()))
+					return 0;
 				return 1;				
 			}
 			else if(MENU_line==3){ //load save data to FARM

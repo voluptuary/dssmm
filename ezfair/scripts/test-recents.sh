@@ -10,7 +10,7 @@ import sys
 
 source = Path(sys.argv[1]).read_text(encoding="latin1")
 start = source.index("#define AIR_RECENT_PATH")
-end = source.index("static u32 show_recently_play(", start)
+end = source.index("#define AIR_FAVOURITE_PATH", start)
 Path(sys.argv[2]).write_text(source[start:end])
 PY
 gcc -std=c99 -O2 -Wall -Wextra -Werror -I"$work" -I"$root/source/ff16" \

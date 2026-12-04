@@ -30,13 +30,27 @@ long names, save creation/load failure handling, launcher navigation and name
 policy, IWRAM/EWRAM static placement, and preprocessed Cppcheck input. It also
 checks the GBA header, the fixed-address ROM asset boundary, the linked EWRAM
 limit, and the AIR FatFs path over a generated FAT32 image containing a
-PogoShell plugin and an NES ROM. The mGBA fixture also verifies SD selection and Recents highlights in VRAM.
+PogoShell plugin and an NES ROM. The mGBA fixture verifies Recents/artwork
+highlights in VRAM, Title/Box carousel navigation and scaled artwork,
+Help-to-Favorites navigation, opening a seeded Favorite,
+and, in bounded writable scenarios, adding and removing Favorites through
+production FatFs and checking the persisted path or empty-list reload from its
+SD-sector overlay.
 The SD browser cycles Off, Title and Box with SELECT and persists the choice
-through AIR's existing settings writer. Legacy enabled settings read the
-shared SD Title/Box key. The browser supports mirrored artwork and DSSMM
-transparency. GBA files retain DSSMM and stock AIR
-game-code fallbacks. Runtime themes, favourites, the carousel/NOR catalog,
-third-party plugin execution and physical cartridge operation remain open.
+through AIR's existing settings writer. START+SELECT toggles the persisted
+carousel presentation: SD uses neighboring scaled artwork with a centered
+selected entry, and NOR shows adjacent catalog names. Legacy enabled settings
+read the shared SD Title/Box key. The browser supports mirrored artwork and
+DSSMM transparency. GBA files retain DSSMM and stock AIR game-code fallbacks.
+START toggles a launchable SD entry in the persisted
+Favorites list; Help > SELECT opens Favorites, where START removes an entry
+and A opens it. AIR stores up to ten paths in `/SYSTEM/FAVOURITE.TXT` using
+staged replacement and backup recovery. Animated carousel parity, runtime
+themes, full NOR catalog presentation parity, third-party plugin execution
+and physical cartridge operation remain open. NOR deletion validates the
+selected catalog entry and allocated NOR/FAT extent before erase; keep this AIR
+allocation logic separate from other card kernels. NOR format cancellation
+preserves its catalog and allocation metadata.
 
 The upstream Apache-2.0 license and component notices are in `LICENSE`,
 `COPYING-GPL-2.0` and `CREDITS.md`. Preserve upstream notices and the required
