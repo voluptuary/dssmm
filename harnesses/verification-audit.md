@@ -26,6 +26,24 @@ linked firmware. Chis adds NOR and bundled PCE cases.
 DSSMM_SUPERFW_BUILD_JOBS and DSSMM_SUPERFW_CHECK_JOBS set local parallelism.
 Use separate checkouts for concurrent invocations of the board verifier.
 
+## Timing findings
+
+The original DE and OMEGA runs finished in 246 and 329 seconds during the
+audit. Those runs overlapped other work and serve as bottleneck evidence,
+not as isolated benchmark scores. DE's transcript attributed 72 seconds to
+the artwork differential, 96 to native launch and 49 to native menu
+screens. The native launch matrices now link once and run the same five
+scenarios. The artwork differential compares the full frame and the DMA
+count directly for every original case.
+
+On the audit host, compressing one 243,700-byte SuperFW payload took roughly
+4 seconds at UPKR level 4, 40 at level 7 and 129 at level 9. The level-9
+font jobs for SD and Lite each exceeded three minutes of CPU time during the
+cold probe. The new cache removes that repeated cost when an exact compressed
+asset is already available. A cold SD or Lite run still exceeds the target.
+Treat the budget flag as a measurement gate and retain the full log on
+overruns.
+
 ## Coverage and gaps
 
 | Target | High-value offline evidence | Remaining qualification |
@@ -43,7 +61,8 @@ for hardware variations. The shared PogoShell fixture compares four production
 kernels. AIR exercises FAT32 plugin-file access and still needs linked
 loader/handoff coverage. The EZ launcher replay mocks save, FAT transfer,
 patch and final cartridge reset. SuperFW's destructive-update unlock test
-covers confirmation input only.
+covers confirmation input only. Cppcheck warnings and performance findings
+are diagnostic in the current AIR verifier and do not gate the build.
 
 ## Adversarial findings
 
