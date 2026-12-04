@@ -13,8 +13,10 @@ Run the seven verifiers in a fixed order without competing builds:
 For a cold-cache measurement, use fresh DSSMM_UPKR_CACHE and
 DSSMM_SATORU_CACHE directories and a fresh worktree. The caches can be shared
 across the seven cards in a sweep. Repeat against the same commit and caches
-to measure repeated verification. DSSMM_UPKR_NO_CACHE=1 requires
-recompression. Cache hits decode and compare against the current input.
+to measure repeated verification. The tracked SD and Lite font seeds are
+available in a fresh checkout and are validated against the current source
+and decoded input. DSSMM_UPKR_NO_CACHE=1 bypasses both cache and seeds to
+measure full recompression.
 A different input, compressor executable or compression level selects a
 different entry. The run manifest keeps durations, outcomes and log paths.
 A failed card still lets the sweep collect the later cards; an interruption
@@ -51,10 +53,14 @@ These measure the verifier itself and exclude dependency installation.
 On the audit host, compressing one 243,700-byte SuperFW payload took roughly
 4 seconds at UPKR level 4, 40 at level 7 and 129 at level 9. The level-9
 font jobs for SD and Lite each exceeded three minutes of CPU time during the
-cold probe. The new cache removes that repeated cost when an exact compressed
-asset is already available. A cold SD or Lite run still exceeds the target.
-Treat the budget flag as a measurement gate and retain the full log on
-overruns.
+cold probe. On hosted CI before the seeds, the cold aggregate passed in
+291 seconds, with SD and Lite build phases taking 183 and 198 seconds. The
+verified font seeds preserve level-9 compression and reduce the cold cost.
+The [first hosted run with seeds](https://github.com/voluptuary/dssmm/actions/runs/47329502299)
+passed the complete aggregate in 136 seconds. Chis, SD and Lite build
+and linked phases took 25, 52 and 51 seconds respectively. The aggregate
+shares checks and overlaps builds. Treat individual timings from the budget
+command as the standalone measurement, and retain logs on overruns.
 
 The warm SuperFW aggregate passed in 278 seconds on the audit host at
 `d21320f`. It performed one shared pass and built and validated all three
