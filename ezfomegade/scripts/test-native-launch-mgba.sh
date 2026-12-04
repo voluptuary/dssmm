@@ -1,17 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
-out="$root/build/native-launch"
-mkdir -p "$out"
+mkdir -p "$root/build"
+if ! python3 "$root/scripts/build-native-launch-preview.py" --matrix > "$root/build/native-launch-build.log" 2>&1; then
+ cat "$root/build/native-launch-build.log" >&2
+ exit 1
+fi
 for case in fat-sfn exfat exfat-long quick-clean quick-addon; do
- flags=()
- case "$case" in
-  exfat)flags=(--no-alias);;
-  exfat-long)flags=(--no-alias --long-name);;
-  quick-clean)flags=(--no-alias --mode 1);;
-  quick-addon)flags=(--no-alias --mode 2);;
- esac
- python3 "$root/scripts/build-native-launch-preview.py" "${flags[@]}" > "$root/build/native-launch-$case-build.log" 2>&1
+ out="$root/build/native-launch/$case"
  python3 - "$out" <<'PY'
 from pathlib import Path
 import sys
@@ -24,13 +20,19 @@ PY
   "${MGBA_BIN:-/usr/games/mgba}" -1 native-launch.gba >/dev/null 2>&1 &
   launch_pid=$!
   trap "kill $launch_pid 2>/dev/null || true; wait $launch_pid 2>/dev/null || true" EXIT
-  sleep 3
-  xdotool keydown x
-  sleep 0.15
-  xdotool keyup x
-  sleep 2
-  xdotool key F12
-  sleep 1
+  timeout 12 xdotool search --sync --limit 1 --pid "$launch_pid" --onlyvisible >/dev/null
+  python3 - <<PYREADY
+from pathlib import Path
+import time
+save=Path("native-launch.sav")
+deadline=time.monotonic()+20
+while time.monotonic()<deadline:
+    if save.exists() and save.read_bytes()[:3][2:] in (bytes([0xaa]), bytes([0xee])):
+        break
+    time.sleep(0.1)
+else:
+    raise SystemExit("Native launch did not write a terminal state")
+PYREADY
  ' _ "$out"
  python3 - "$out" "$case" <<'PY'
 from pathlib import Path
@@ -39,7 +41,7 @@ out=Path(sys.argv[1]);case=sys.argv[2];saved=(out/'native-launch.sav').read_byte
 expected=191 if case=='quick-addon' else 255
 assert saved[:3]==bytes([0xd7,expected,0xaa]),f'{case}: launch stage trace {saved[:8].hex()}'
 record=json.loads((out/'fixture.json').read_text());record.update(status='all launch stages reached handoff',trace=saved[:8].hex(),emulator='stock SDL mGBA0.10.1, Xvfb, no BIOS')
-(out/(case+'.json')).write_text(json.dumps(record,indent=2)+'\n')
+(out.parent/(case+'.json')).write_text(json.dumps(record,indent=2)+'\n')
 print(f'DE native mGBA {case}: A/quick launch resolves file and reaches all stages through page0x200 handoff (hardware seams mocked).')
 PY
 done
