@@ -46,15 +46,20 @@ screens. The native launch matrices now link once and run the same five
 scenarios. The artwork differential compares the full frame and the DMA
 count directly for every original case.
 
-The hosted verifier command logs recorded these successful EZ-FLASH runs.
-These measure the verifier itself and exclude dependency installation.
+All seven complete card jobs passed the
+[first isolated hosted sweep](https://github.com/voluptuary/dssmm/actions/runs/47330580569)
+at `c00091a`. Times are rounded from the verifier step's timestamped output
+and exclude checkout and dependency installation.
 
-| Card | Wall time | Hosted evidence |
-| --- | ---: | --- |
-| OMEGA DE | 26 s | [Run 47327642271](https://github.com/voluptuary/dssmm/actions/runs/47327642271) |
-| Original OMEGA | 33 s | [Run 47240334472](https://github.com/voluptuary/dssmm/actions/runs/47240334472) |
-| BLUE | 35 s | [Run 47240363436](https://github.com/voluptuary/dssmm/actions/runs/47240363436) |
-| AIR | 21 s | [Run 47232133381](https://github.com/voluptuary/dssmm/actions/runs/47232133381) |
+| Card | Wall time |
+| --- | ---: |
+| OMEGA DE | 24 s |
+| Original OMEGA | 48 s |
+| BLUE | 32 s |
+| AIR | 27 s |
+| SuperFW Chis | 121 s |
+| SuperFW SD | 148 s |
+| SuperFW Lite | 116 s |
 
 On the audit host, compressing one 243,700-byte SuperFW payload took roughly
 4 seconds at UPKR level 4, 40 at level 7 and 129 at level 9. The level-9
@@ -109,6 +114,10 @@ are diagnostic in the current AIR verifier and do not gate the build.
   The partial final read stages only the necessary 512-byte blocks.
 - Wrong flash ID, failed read/write/readback, power loss, bad erase geometry
   and lack of an independent recovery method are distinct failure modes.
+  The Chis updater falls back to whole-chip erase when CFI supplies no
+  sector size. The mock verifies the known-geometry sector path. Exact
+  hardware qualification must establish how the fallback affects NOR data
+  and confirm the update job preserves NOR outside the firmware region.
   Offline fixtures cannot establish physical safety. Record exact board
   and revision, original firmware, candidate digest, recovery method, and
   observed erase, program, readback and cold boot before claiming physical
