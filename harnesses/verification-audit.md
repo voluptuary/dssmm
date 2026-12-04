@@ -30,6 +30,12 @@ linked firmware. Chis adds NOR and bundled PCE cases.
 DSSMM_SUPERFW_BUILD_JOBS and DSSMM_SUPERFW_CHECK_JOBS set local parallelism.
 Use separate checkouts for concurrent invocations of the board verifier.
 
+Hosted CI still selects changed projects by path. It runs a selected
+SuperFW project as three separate card jobs, each with a clean checkout
+and its full standalone verifier. The job summary reports the command
+duration and flags overruns. The local budget command returns a failing
+exit status on overruns as well as on test failures.
+
 ## Timing findings
 
 The original DE and OMEGA runs finished in 246 and 329 seconds during the

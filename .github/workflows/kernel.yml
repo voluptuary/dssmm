@@ -114,6 +114,7 @@ jobs:
       - name: Configure checked-out repository ownership
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: Verify selected hardware
+        shell: bash
         env:
           KERNEL_TARGET: ${{ matrix.target }}
         run: |
