@@ -1,3 +1,8 @@
+/*
+ * Origin: EZ-FLASH AIR Kernel by EZ-FLASH team; Apache-2.0.
+ * DSSMM modification: report NOR format cancellation before catalog reset.
+ * Date: 2026-12-04.
+ */
 #include <gba_interrupt.h>
 #include <gba_input.h>
 #include <stdio.h>
@@ -93,7 +98,7 @@ void IWRAM_CODE Block_Erase(u32 blockAdd) //0x20000 BYTE pre block
 }
 //---------------------------------------------------------------
 //---------------------------------------------------------------
-void IWRAM_CODE FormatNor()
+u8 IWRAM_CODE FormatNor(void)
 {
 	char msg[128];
 	sprintf(msg,"%s",gl_formatnor_info);
@@ -118,11 +123,10 @@ void IWRAM_CODE FormatNor()
 				DrawHZText12(msg,0,60,90+13,gl_color_text,1);
 				Block_Erase(blocknum);
 			}		
-			memset(pNorFS,00,sizeof(FM_NOR_FS)*MAX_NOR);
-			return;
+			return 1;
 		}
 		else if(keys & KEY_B) {
-			return;
+			return 0;
 		}
 	}
 }

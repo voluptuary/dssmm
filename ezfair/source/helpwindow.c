@@ -1,4 +1,5 @@
-/* EZ-FLASH AIR upstream (Apache-2.0); DSSMM adds Help-to-Recents navigation, 2026-12-03. */
+/* EZ-FLASH AIR upstream (Apache-2.0); DSSMM adds Help navigation for Recents
+   and Favorites, 2026-12-04. */
 #include <gba_systemcalls.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -30,8 +31,6 @@ void Show_ver(void)
 //---------------------------------------------------------------------------------
 int Show_help_window(void)
 {
-	char msg[20];
-	
 	u32 linex= 15;
 	
 	Show_ver();
@@ -57,9 +56,9 @@ int Show_help_window(void)
 	DrawHZText12("L+START       :",0,3,20+linex*4, gl_color_selected,1);
 		DrawHZText12(gl_LSTART_help,0,92,20+linex*4, gl_color_text,1);	
 	
-	DrawHZText12("R: Recent games",0,3,135, gl_color_selected,1);
-	sprintf(msg,"Rev.%s","Air");
-	DrawHZText12(msg,0,3,149, gl_color_text,1);	
+	DrawHZText12("START: Toggle favourite",0,3,121, gl_color_selected,1);
+	DrawHZText12("R: Recent games",0,3,133, gl_color_selected,1);
+	DrawHZText12("SELECT: Favorites",0,3,145, gl_color_selected,1);
 				
 	DrawHZText12(gl_online_manual,0,240-70-7,77, gl_color_text,1);
 	while(1)
@@ -70,6 +69,8 @@ int Show_help_window(void)
 		if (keys & KEY_L)
 			return 0;
 		if (keys & KEY_R)
-			return 1;	
+			return 1;
+		if (keys & KEY_SELECT)
+			return 2;
 	}
 }

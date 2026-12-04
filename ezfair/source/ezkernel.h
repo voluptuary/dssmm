@@ -1,5 +1,5 @@
-/* EZ-FLASH AIR upstream (Apache-2.0); DSSMM removed unreachable
-   Recents launch plumbing and added long-name aliases, 2026-12-03. */
+/* EZ-FLASH AIR upstream (Apache-2.0); DSSMM removed unreachable Recents
+   launch plumbing, added long-name aliases and a Favorites page, 2026-12-04. */
 //#ifndef	EZKERNEL_HEADER
 //#define EZKERNEL_HEADER
 
@@ -39,6 +39,7 @@ typedef enum {
 	SET_win=2,
 	HELP=3,
 	RECENT=4,
+	FAVOURITES=5,
 }PAGE_NUM ;
 
 //----------------------------

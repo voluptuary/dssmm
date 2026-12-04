@@ -113,7 +113,10 @@ opaque rendering.
 size failures, corrupted LX16 rejection and the theme's byte boundaries
 offline. The mGBA test runs the linked kernel against a synthetic FAT32 disk
 and verifies the themed SD selection, Recents navigation, artwork fallbacks
-and Box transparency in VRAM. The
-verifier also checks the assembled production package when a local pinned
-asset or explicit custom image is available. Physical installation and
-cartridge operation remain unqualified.
+and Box transparency in VRAM. It also opens a seeded Favorite and exercises
+Favorite add/remove and persistence through FatFs using a bounded SRAM-backed
+SD write overlay. The verifier also checks the assembled production package
+when a local pinned asset or explicit custom image is available. Physical
+installation and cartridge operation remain unqualified. Image-tool fixtures
+also verify that successful and rejected edits leave the pinned source image
+byte-identical.

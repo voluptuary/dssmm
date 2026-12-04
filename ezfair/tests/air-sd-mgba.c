@@ -1,21 +1,63 @@
-/* mGBA fixture: bridge a read-only SD image to the AIR FatFs disk interface. */
+/* mGBA fixture: bridge an SD image to AIR FatFs with a test-only SRAM overlay. */
 #include <gba_base.h>
 #include <gba_input.h>
 #include <string.h>
+#include <strings.h>
 #include "ff.h"
 #include "diskio.h"
 #include "../source/ez_define.h"
+#include "../source/launcher_favourites.h"
 
 #define CARD_BASE ((const BYTE *)0x08400000)
 #define CARD_META ((const volatile u32 *)0x083ffff0)
 #define TRACE ((volatile u8 *)0x0e000000)
+#define OVERLAY_BASE ((volatile struct OverlayEntry *)0x0e000100)
+#define OVERLAY_CAPACITY 48
+
+struct OverlayEntry
+{
+	BYTE sector[4];
+	BYTE data[512];
+};
+
+static LBA_t overlay_sector(unsigned int index)
+{
+	const volatile BYTE *bytes = OVERLAY_BASE[index].sector;
+	return (LBA_t)bytes[0] | ((LBA_t)bytes[1] << 8) |
+		((LBA_t)bytes[2] << 16) | ((LBA_t)bytes[3] << 24);
+}
+
+static void overlay_set_sector(unsigned int index, LBA_t sector)
+{
+	volatile BYTE *bytes = OVERLAY_BASE[index].sector;
+	bytes[0] = (BYTE)sector;
+	bytes[1] = (BYTE)(sector >> 8);
+	bytes[2] = (BYTE)(sector >> 16);
+	bytes[3] = (BYTE)(sector >> 24);
+}
+
+static void overlay_copy_from(BYTE *destination, unsigned int index)
+{
+	const volatile BYTE *source = OVERLAY_BASE[index].data;
+	for(unsigned int i = 0; i < 512; i++)
+		destination[i] = source[i];
+}
+
+static void overlay_copy_to(unsigned int index, const BYTE *source)
+{
+	volatile BYTE *destination = OVERLAY_BASE[index].data;
+	for(unsigned int i = 0; i < 512; i++)
+		destination[i] = source[i];
+}
 
 /* Keep stock mGBA's save autodetection on SRAM without requiring a BIOS. */
 static const volatile char save_type[] = "SRAM_V113";
 
 DSTATUS __wrap_disk_initialize(BYTE drive)
 {
-	return drive == 0 && CARD_META[0] == 0x52494153 ? STA_PROTECT : STA_NOINIT;
+	if(drive != 0 || CARD_META[0] != 0x52494153)
+		return STA_NOINIT;
+	return CARD_META[3] == 5 || CARD_META[3] == 6 ? 0 : STA_PROTECT;
 }
 
 DSTATUS __wrap_disk_status(BYTE drive)
@@ -30,7 +72,13 @@ DRESULT __wrap_disk_read(BYTE drive, BYTE *buffer, LBA_t sector, UINT count)
 
 	while(count--)
 	{
-		if(sector < CARD_META[2])
+		int overlay_index = -1;
+		for(unsigned int i = 0; i < TRACE[25]; i++)
+			if(overlay_sector(i) == sector)
+				overlay_index = (int)i;
+		if(overlay_index >= 0)
+			overlay_copy_from(buffer, (unsigned int)overlay_index);
+		else if(sector < CARD_META[2])
 			memcpy(buffer, CARD_BASE + sector * 512, 512);
 		else
 			memset(buffer, 0, 512);
@@ -42,10 +90,31 @@ DRESULT __wrap_disk_read(BYTE drive, BYTE *buffer, LBA_t sector, UINT count)
 
 DRESULT __wrap_disk_write(BYTE drive, const BYTE *buffer, LBA_t sector, UINT count)
 {
-	(void)buffer;
-	(void)sector;
-	(void)count;
-	return drive == 0 ? RES_WRPRT : RES_PARERR;
+	if(drive != 0 || (CARD_META[3] != 5 && CARD_META[3] != 6) || !count ||
+		sector >= CARD_META[1] || count > CARD_META[1] - sector)
+		return drive == 0 ? RES_WRPRT : RES_PARERR;
+
+	while(count--)
+	{
+		unsigned int index;
+		for(index = 0; index < TRACE[25]; index++)
+			if(overlay_sector(index) == sector)
+				break;
+		if(index == TRACE[25])
+		{
+			if(TRACE[25] >= OVERLAY_CAPACITY)
+			{
+				TRACE[26] = 0xff;
+				return RES_ERROR;
+			}
+			overlay_set_sector(index, sector);
+			TRACE[25]++;
+		}
+		overlay_copy_to(index, buffer);
+		buffer += 512;
+		sector++;
+	}
+	return RES_OK;
 }
 
 void __wrap_SD_Disable(void) {}
@@ -57,7 +126,11 @@ int __wrap_rtc_gettime(u8 *time) { memset(time, 0, 3); return 0; }
 u16 __wrap_Read_SET_info(u32 offset)
 {
 	if(offset == address_show_Thumbnail)
+	{
+		if(CARD_META[3] == 7 || CARD_META[3] == 8)
+			return 0;
 		return CARD_META[3] == 3 ? 2 : CARD_META[3] != 0;
+	}
 	return offset == 61 ? 0x6123 : 0;
 }
 
@@ -69,6 +142,10 @@ void __wrap_Save_SET_info(u16 *settings, u32 size)
 		return;
 	}
 	TRACE[16 + TRACE[15]++] = 0x50 + settings[address_show_Thumbnail];
+	if(settings[address_show_Thumbnail] == 4)
+		TRACE[29] = 0x54;
+	else if(settings[address_show_Thumbnail] == 5)
+		TRACE[29] = 0x55;
 }
 u16 __wrap_Read_sav_info(u32 offset) { (void)offset; return 0; }
 
@@ -89,6 +166,45 @@ static int file_bytes_match(const char *path, const char *expected, UINT size)
 FRESULT __wrap_f_mount(FATFS *fs, const TCHAR *path, BYTE immediately)
 {
 	return __real_f_mount(fs, path, immediately);
+}
+
+FRESULT __real_f_open(FIL *file, const TCHAR *path, BYTE mode);
+
+FRESULT __wrap_f_open(FIL *file, const TCHAR *path, BYTE mode)
+{
+	FRESULT result = __real_f_open(file, path, mode);
+	if(result == FR_OK && (mode & FA_READ) &&
+		!strcasecmp(path, "/SYSTEM/FAVOURITE.TXT"))
+	{
+		if(CARD_META[3] == 5 && f_size(file) == 0)
+			TRACE[24] = 0xf6;
+		else if(CARD_META[3] == 6 && f_size(file) > 0)
+		{
+			char contents[AIR_FAVOURITE_PATH_MAX + 1];
+			UINT read;
+			u32 size = f_size(file);
+			if(size < sizeof(contents) && f_read(file, contents, size, &read) == FR_OK &&
+				read == size)
+			{
+				contents[size] = 0;
+				if(!strcmp(contents, "/ROMS/AARDVARK.NES\n"))
+					TRACE[28] = 0xfa;
+			}
+			f_lseek(file, 0);
+		}
+	}
+	return result;
+}
+
+FRESULT __real_f_rename(const TCHAR *old_path, const TCHAR *new_path);
+
+FRESULT __wrap_f_rename(const TCHAR *old_path, const TCHAR *new_path)
+{
+	FRESULT result = __real_f_rename(old_path, new_path);
+	if((CARD_META[3] == 5 || CARD_META[3] == 6) && result == FR_OK &&
+		!strcasecmp(new_path, "/SYSTEM/FAVOURITE.TXT"))
+		TRACE[23] = 0xf5;
+	return result;
 }
 
 u32 __wrap_Check_cheat_file(TCHAR *name)
@@ -113,6 +229,14 @@ static void __attribute__((constructor)) air_sd_probe(void)
 	FATFS filesystem;
 	TRACE[0] = save_type[0];
 	TRACE[15] = 0;
+	TRACE[25] = 0;
+	TRACE[26] = 0;
+	if(CARD_META[3] == 7 || CARD_META[3] == 8)
+	{
+		TRACE[30] = 0;
+		TRACE[31] = 0;
+		TRACE[32] = 0;
+	}
 	TRACE[1] = __real_f_mount(&filesystem, "", 1) == FR_OK ? 0xa1 : 0;
 	if(TRACE[1] && CARD_META[3])
 	{
@@ -127,6 +251,9 @@ FRESULT __real_f_chdir(const TCHAR *path);
 FRESULT __wrap_f_chdir(const TCHAR *path)
 {
 	FRESULT result = __real_f_chdir(path);
+	if((CARD_META[3] == 4 || CARD_META[3] == 6) &&
+		result == FR_OK && !strcmp(path, "/ROMS"))
+		TRACE[22] = 0xf4;
 	if(CARD_META[3] && TRACE[8] == 0xb8 && result == FR_OK && !strcmp(path, "/ROMS"))
 		TRACE[9] = 0xc9;
 	return result;
@@ -161,6 +288,27 @@ static void Replay_browser_input(void)
 		KEY_DOWN, KEY_UP, KEY_R, KEY_R, KEY_R, KEY_A, KEY_DOWN, KEY_DOWN, KEY_DOWN,
 		KEY_UP, KEY_UP, KEY_UP, KEY_SELECT, KEY_SELECT, KEY_SELECT
 	};
+	static const u16 favorites_sequence[] = {
+		KEY_DOWN, KEY_UP, KEY_R, KEY_R, KEY_SELECT, KEY_A
+	};
+	static const u16 favorites_write_sequence[] = {
+		KEY_DOWN, KEY_UP, KEY_R, KEY_R, KEY_SELECT, KEY_START,
+		KEY_SELECT, KEY_A
+	};
+	static const u16 favorites_add_sequence[] = {
+		KEY_DOWN, KEY_UP, KEY_DOWN, KEY_A, KEY_START,
+		KEY_R, KEY_R, KEY_SELECT, KEY_A
+	};
+	static const u16 carousel_sequence[] = {
+		KEY_DOWN, KEY_A, KEY_START | KEY_SELECT,
+		KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN,
+		KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN
+	};
+	static const u16 carousel_box_sequence[] = {
+		KEY_DOWN, KEY_A, KEY_SELECT, KEY_SELECT, KEY_START | KEY_SELECT,
+		KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN,
+		KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN
+	};
 	static unsigned int poll;
 	previous_key = scripted_key;
 	scripted_key = 0;
@@ -169,11 +317,26 @@ static void Replay_browser_input(void)
 
 	// Each edge is visible for one scan, with release and idle scans between keys.
 	unsigned int step = poll / 6;
-	unsigned int count = CARD_META[3] == 2 ? sizeof(sequence) / sizeof(sequence[0]) : 9;
+	const u16 *keys = CARD_META[3] == 8 ? carousel_box_sequence :
+		(CARD_META[3] == 7 ? carousel_sequence :
+		(CARD_META[3] == 6 ? favorites_add_sequence :
+		(CARD_META[3] == 5 ? favorites_write_sequence :
+		(CARD_META[3] == 4 ? favorites_sequence : sequence))));
+	unsigned int count = CARD_META[3] == 8 ?
+		sizeof(carousel_box_sequence) / sizeof(carousel_box_sequence[0]) :
+		(CARD_META[3] == 7 ?
+		sizeof(carousel_sequence) / sizeof(carousel_sequence[0]) :
+		(CARD_META[3] == 6 ?
+		sizeof(favorites_add_sequence) / sizeof(favorites_add_sequence[0]) :
+		(CARD_META[3] == 5 ?
+		sizeof(favorites_write_sequence) / sizeof(favorites_write_sequence[0]) :
+		(CARD_META[3] == 4 ?
+		sizeof(favorites_sequence) / sizeof(favorites_sequence[0]) :
+		(CARD_META[3] == 2 ? sizeof(sequence) / sizeof(sequence[0]) : 9)))));
 	if(step < count)
 	{
 		if(poll % 6 == 0)
-			scripted_key = sequence[step];
+			scripted_key = keys[step];
 		poll++;
 	}
 }
@@ -197,6 +360,22 @@ void __wrap_scanKeys(void)
 
 	const volatile u16 *pixels = VideoBuffer;
 	const u16 *background = gImage_SD;
+	if((CARD_META[3] == 7 && TRACE[29] == 0x54) ||
+	   (CARD_META[3] == 8 && TRACE[29] == 0x55))
+	{
+		const u16 expected_pixel = CARD_META[3] == 8 ? 0x29b4 : 0x031a;
+		unsigned int matches = 0;
+		for(unsigned int i = 0; i < 240 * 160; i++)
+			if(pixels[i] == expected_pixel)
+				matches++;
+		if(pixels[80 * 240 + 120] == expected_pixel)
+			TRACE[30] = 0x55;
+		if(matches > TRACE[31] + ((unsigned int)TRACE[32] << 8))
+		{
+			TRACE[31] = (u8)matches;
+			TRACE[32] = (u8)(matches >> 8);
+		}
+	}
 	const unsigned int row0 = 21 * 240 + 110;
 	const unsigned int row1 = 35 * 240 + 110;
 	const unsigned int divider = 18 * 240 + 110;
