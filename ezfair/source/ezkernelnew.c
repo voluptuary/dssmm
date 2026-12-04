@@ -1,6 +1,6 @@
 /* EZ-FLASH AIR upstream (Apache-2.0); DSSMM browser navigation,
    bounds fixes, long-name aliases, Recents and Title/Box artwork, 2026-12-03. */
-/* DSSMM (2026-12-04): cycle and persist thumbnail styles via AIR settings. */
+/* DSSMM (2026-12-04): persist thumbnail styles and preserve Recents on SD write failures. */
 #include <gba_video.h>
 #include <gba_interrupt.h>
 #include <gba_systemcalls.h>
@@ -1593,14 +1593,26 @@ static u16 Load_Thumbnail(TCHAR *filename, u32 file_type, int *transparent)
 	return Read_thumbnail_file(picpath, TITLE_WIDTH, NULL);
 }
 //---------------------------------------------------------------------------------
-static void init_recently_play(void)
+#define AIR_RECENT_PATH "/SYSTEM/RECENT.TXT"
+#define AIR_RECENT_TEMP "/SYSTEM/RECENT.TMP"
+#define AIR_RECENT_BACKUP "/SYSTEM/RECENT.BAK"
+
+static int Recent_missing(FRESULT result)
+{
+	return result == FR_NO_FILE || result == FR_NO_PATH;
+}
+
+static int init_recently_play(void)
 {
 	FIL file;
 	char line[RECENT_PATH_MAX + 2]; // Allow a full path followed by CRLF.
 
 	recent_total = 0;
-	if(f_open(&file, "/SYSTEM/RECENT.TXT", FA_READ) != FR_OK)
-		return;
+	FRESULT result = f_open(&file, AIR_RECENT_PATH, FA_READ);
+	if(Recent_missing(result))
+		result = f_open(&file, AIR_RECENT_BACKUP, FA_READ);
+	if(result != FR_OK)
+		return Recent_missing(result);
 	while(recent_total < MAX_RECENT && f_gets(line, sizeof(line), &file))
 	{
 		size_t length = strlen(line);
@@ -1615,12 +1627,54 @@ static void init_recently_play(void)
 		if(length > 1 && length < RECENT_PATH_MAX && line[0] == '/')
 			memcpy(p_recently_play[recent_total++], line, length + 1);
 	}
-	f_close(&file);
+	int read_ok = !f_error(&file);
+	if(f_close(&file) != FR_OK || !read_ok)
+	{
+		recent_total = 0;
+		return 0;
+	}
+	return 1;
+}
+
+static void Write_recent_snapshot(void)
+{
+	FRESULT result = f_mkdir("/SYSTEM");
+	if(result != FR_OK && result != FR_EXIST)
+		return;
+
+	FIL file;
+	if(f_open(&file, AIR_RECENT_TEMP, FA_WRITE | FA_CREATE_ALWAYS) != FR_OK)
+		return;
+	u32 i;
+	for(i = 0; i < recent_total; i++)
+	{
+		if(f_puts(p_recently_play[i], &file) < 0 || f_putc('\n', &file) != 1)
+			break;
+	}
+	if(f_close(&file) != FR_OK || i != recent_total)
+		return;
+
+	// Only move the original after the complete replacement is closed.
+	result = f_stat(AIR_RECENT_PATH, NULL);
+	int existed = result == FR_OK;
+	if(!existed && !Recent_missing(result))
+		return;
+	if(existed)
+	{
+		result = f_unlink(AIR_RECENT_BACKUP);
+		if(result != FR_OK && !Recent_missing(result))
+			return;
+		if(f_rename(AIR_RECENT_PATH, AIR_RECENT_BACKUP) != FR_OK)
+			return;
+	}
+	if(f_rename(AIR_RECENT_TEMP, AIR_RECENT_PATH) == FR_OK)
+		f_unlink(AIR_RECENT_BACKUP);
+	else if(existed)
+		f_rename(AIR_RECENT_BACKUP, AIR_RECENT_PATH);
 }
 
 static void Make_recently_play_file(TCHAR* path, TCHAR* gamefilename)
 {
-	FIL file;
 	char fullname[RECENT_PATH_MAX];
 	u32 i, j;
 	int len;
@@ -1632,7 +1686,8 @@ static void Make_recently_play_file(TCHAR* path, TCHAR* gamefilename)
 		len = snprintf(fullname, sizeof(fullname), "%s/%s", path, gamefilename);
 	if(len <= 0 || (u32)len >= sizeof(fullname)) return;
 
-	init_recently_play();
+	if(!init_recently_play())
+		return;
 	/* remove existing duplicate */
 	for(i=0;i<recent_total;i++) {
 		if(strcasecmp(p_recently_play[i], fullname)==0) {
@@ -1648,14 +1703,7 @@ static void Make_recently_play_file(TCHAR* path, TCHAR* gamefilename)
 	strncpy(p_recently_play[0], fullname, RECENT_PATH_MAX-1);
 	p_recently_play[0][RECENT_PATH_MAX-1]=0;
 
-	f_mkdir("/SYSTEM");
-	if(f_open(&file, "/SYSTEM/RECENT.TXT", FA_WRITE | FA_CREATE_ALWAYS) != FR_OK)
-		return;
-	for(i=0;i<recent_total;i++) {
-		f_puts(p_recently_play[i], &file);
-		f_puts("\n", &file);
-	}
-	f_close(&file);
+	Write_recent_snapshot();
 }
 
 static u32 show_recently_play(void)
