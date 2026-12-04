@@ -80,9 +80,13 @@ only.
   practical, for example with a full-history subtree import. Record the
   upstream URL and pinned commit, credit contributors, retain applicable
   licenses and notices, and explain any history that could not be retained.
-  Commit all imported source, build inputs and dependency source that DSSMM
-  uses so a standard checkout can build that code locally with the documented
-  toolchain, without fetching repositories or initializing submodules.
+  Any external repository used as a build dependency must be vendored under
+  the repository-root `third_party/<component>/`, not added as a submodule or
+  nested checkout. Builds must consume those checked-in sources without
+  fetching or initializing repositories. This applies to dependencies, not a
+  lane's own upstream kernel or firmware baseline, which stays in its owning
+  project directory. Commit the dependency source and build inputs needed for a
+  standard checkout to build it with the documented toolchain.
   Verify the imported code builds with those local files before integration.
 - Do not add a GBA BIOS image, commercial ROM, emulator state or source archive
   to the repository or releases. Never commit generated firmware binaries;

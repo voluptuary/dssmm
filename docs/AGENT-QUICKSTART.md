@@ -29,6 +29,7 @@ investigating history.
 | `ezfblue/` | OMEGA DE B / BLUE — experimental, hardware-untested |
 | `ezfair/` | EZ-FLASH AIR — experimental DSSMM-themed AIR update; local package and linked mGBA SD renderer fixtures; physical testing pending |
 | `superfw/` | SuperCard SD/Lite/Chis — independent GPL SuperFW fork |
+| `third_party/` | Vendored external repositories used as local build dependencies |
 | `docs/` | Current builds, environment, isolation policy, release records |
 | `scripts/` | Universal dispatch, policy, packaging and capture tools |
 | `tests/` | Isolation/merge/policy fixtures |

@@ -2,10 +2,10 @@
 
 # DS Style Merkin's Mix (DSSMM)
 
-DSSMM brings a Nintendo DS-inspired game menu to EZ-FLASH OMEGA-family cards
-and, through the developing SuperFW port, SuperCard-family cards. Browse games
-by their artwork, return to favorites and recently played titles, and make the
-menu your own.
+DSSMM brings a Nintendo DS-inspired game menu to EZ-FLASH OMEGA-family cards,
+an experimental DSSMM-themed update package to EZ-FLASH AIR, and a separate
+SuperFW port to SuperCard-family cards. Browse games by their artwork, return
+to favorites and recently played titles, and make the menu your own.
 
 Maintained by [Merkin](https://github.com/voluptuary), Merkin's Mix builds on
 [FrankieT19’s DS Style forks](https://github.com/FrankieT19), EZ-FLASH’s kernels
@@ -67,6 +67,14 @@ for your model, and follow its release instructions.
 > need verification. BLUE’s sealed update image also needs updater verification.
 > **Use these experimental builds with caution and at your own risk.**
 > Back up the SD card and saves; avoid powering off during updates or writes.
+
+## EZ-FLASH AIR (experimental)
+
+The AIR lane builds a DSSMM-themed update package around AIR's bitmap renderer.
+It is not a published release and has not been tested on physical hardware.
+See the [AIR package and image workflow](ezfair/docs/image-bin-framework.md)
+for the pinned asset layout and local package steps. This package is not
+compatible with OMEGA-family cards.
 
 ## SuperCard and SuperChis
 
