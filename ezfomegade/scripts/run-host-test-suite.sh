@@ -11,11 +11,40 @@ if (( ${#test_scripts[@]} == 0 )); then
 fi
 
 start_time=$SECONDS
-for index in "${!test_scripts[@]}"; do
-	test_script=${test_scripts[$index]}
-	printf '\n[%d/%d, %ds elapsed] %s\n' "$((index + 1))" "${#test_scripts[@]}" \
-		"$((SECONDS - start_time))" "${test_script##*/}"
-	bash "$test_script"
+logs=$(mktemp -d)
+trap 'rm -rf "$logs"' EXIT
+background_scripts=()
+background_pids=()
+status=0
+
+# These fixtures own separate temporary/output directories and can overlap
+# the small host checks. Keep each fixture transcript and exit status intact.
+for test_script in "${test_scripts[@]}"; do
+    case "${test_script##*/}" in
+        test-launcher-artwork-draw-host.sh|test-native-launch-mgba.sh|test-native-menu-preview-mgba.sh)
+            bash "$test_script" >"$logs/${test_script##*/}" 2>&1 &
+            background_pids+=("$!")
+            background_scripts+=("$test_script")
+            ;;
+    esac
 done
 
+for test_script in "${test_scripts[@]}"; do
+    case "${test_script##*/}" in
+        test-launcher-artwork-draw-host.sh|test-native-launch-mgba.sh|test-native-menu-preview-mgba.sh) continue ;;
+    esac
+    printf '\n[%ds elapsed] %s\n' "$((SECONDS - start_time))" "${test_script##*/}"
+    bash "$test_script" || status=1
+done
+
+for index in "${!background_pids[@]}"; do
+    name="${background_scripts[$index]##*/}"
+    printf '\n[%ds elapsed] %s\n' "$((SECONDS - start_time))" "$name"
+    wait "${background_pids[$index]}" || status=1
+    cat "$logs/$name"
+done
+
+if ((status)); then
+    exit "$status"
+fi
 printf '\nAll %d host test scripts passed in %ds.\n' "${#test_scripts[@]}" "$((SECONDS - start_time))"
