@@ -73,6 +73,15 @@ jobs:
             matrix='{"target": ["none"]}'
             echo "none=true" >> "$GITHUB_OUTPUT"
           else
+            # The path policy selects projects. Each SuperFW board gets its own
+            # complete verifier and clean checkout for comparable card timings.
+            matrix=$(python3 -c '
+          import json, sys
+          targets = json.load(sys.stdin)["target"]
+          boards = ["superfw-chis", "superfw-sd", "superfw-lite"]
+          print(json.dumps({"target": [card for target in targets
+              for card in (boards if target == "superfw" else [target])]}))
+          ' <<< "$matrix")
             echo "none=false" >> "$GITHUB_OUTPUT"
           fi
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
@@ -107,4 +116,18 @@ jobs:
       - name: Verify selected hardware
         env:
           KERNEL_TARGET: ${{ matrix.target }}
-        run: python3 scripts/project.py verify "$KERNEL_TARGET"
+        run: |
+          started=$SECONDS
+          status=0
+          case "$KERNEL_TARGET" in
+            superfw-chis|superfw-sd|superfw-lite)
+              bash superfw/scripts/verify.sh "${KERNEL_TARGET#superfw-}" || status=$? ;;
+            *)
+              python3 scripts/project.py verify "$KERNEL_TARGET" || status=$? ;;
+          esac
+          elapsed=$((SECONDS - started))
+          printf '%s verifier took %ss (exit %s)\n' "$KERNEL_TARGET" "$elapsed" "$status" | tee -a "$GITHUB_STEP_SUMMARY"
+          if ((elapsed > 180)); then
+            echo "::warning title=Verification exceeded 180 seconds::$KERNEL_TARGET took ${elapsed}s"
+          fi
+          exit "$status"
