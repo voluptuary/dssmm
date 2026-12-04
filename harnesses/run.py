@@ -258,6 +258,7 @@ def main(argv=None):
             manifest["tools"][name] = command_version(name, arguments)
         save_manifest(manifest_path, manifest)
 
+        card_failure = None
         steps = CARD_STEPS if args.card_timings else STEPS
         for name, command in steps:
             log_path = run_dir / f"{name}.log"
@@ -309,11 +310,18 @@ def main(argv=None):
                 if manifest["status"] != "interrupted":
                     manifest["status"] = "failed"
                 exit_code = step["exit_code"] or 1
+                if args.card_timings and manifest["status"] != "interrupted":
+                    card_failure = card_failure or exit_code
+                    continue
                 break
         else:
             exceeded = any(step.get("within_budget") is False for step in manifest["steps"])
-            manifest["status"] = "over-budget" if exceeded else "passed"
-            exit_code = int(exceeded)
+            if card_failure:
+                manifest["status"] = "failed"
+                exit_code = card_failure
+            else:
+                manifest["status"] = "over-budget" if exceeded else "passed"
+                exit_code = int(exceeded)
     except (KeyboardInterrupt, HarnessSignal) as interruption:
         manifest["status"] = "interrupted"
         manifest["current_step"] = None

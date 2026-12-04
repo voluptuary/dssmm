@@ -125,6 +125,18 @@ class HarnessRunner(unittest.TestCase):
         self.assertEqual([step["exit_code"] for step in manifest["steps"]], [0, 0])
         self.assertEqual([step["within_budget"] for step in manifest["steps"]], [False, True])
 
+    def test_card_sweep_times_later_cards_after_a_failure(self):
+        cards = [("card-a", [sys.executable, "-c", "raise SystemExit(7)"]),
+                 ("card-b", [sys.executable, "-c", "print('verified')"])]
+        with (patch.object(runner, "CARD_STEPS", cards),
+              redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO())):
+            result = runner.main(["--card-timings"])
+        run_dir = next(Path(self.tempdir.name).iterdir())
+        manifest = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
+        self.assertEqual(result, 7)
+        self.assertEqual(manifest["status"], "failed")
+        self.assertEqual([step["exit_code"] for step in manifest["steps"]], [7, 0])
+
     def test_interrupt_is_not_reported_as_success(self):
         runner.STEPS = [("interrupted", ["unused"])]
         def interrupt(_command, log_path, _timeout):

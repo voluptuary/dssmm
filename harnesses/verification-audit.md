@@ -17,6 +17,8 @@ to measure repeated verification. DSSMM_UPKR_NO_CACHE=1 requires
 recompression. Cache hits decode and compare against the current input.
 A different input, compressor executable or compression level selects a
 different entry. The run manifest keeps durations, outcomes and log paths.
+A failed card still lets the sweep collect the later cards; an interruption
+ends the run.
 
 Run all SuperFW boards together with `make verify-superfw`, or run
 `bash superfw/scripts/verify.sh chis` (also `sd` or `lite`). The aggregate
@@ -72,9 +74,10 @@ are diagnostic in the current AIR verifier and do not gate the build.
   Negative tests mutate and reseal images to exercise semantic checks.
 - A raw SuperFW update can reach the confirmation prompt with a GBA header
   and without native SuperFW board or seal validation. Its recovery use
-  needs separate qualification. The updater also stages a full 4 KiB DMA
-  copy for a short final read and reopens the input after the prompt. Test
-  the staging boundaries and changes between selection and the actual read.
+  needs separate qualification. The updater rechecks the reopened file's
+  size, header, native/raw classification and close result before erase.
+  Native images must also pass the existing board and checksum checks.
+  The partial final read stages only the necessary 512-byte blocks.
 - Wrong flash ID, failed read/write/readback, power loss, bad erase geometry
   and lack of an independent recovery method are distinct failure modes.
   Offline fixtures cannot establish physical safety. Record exact board
@@ -85,7 +88,10 @@ are diagnostic in the current AIR verifier and do not gate the build.
   recorded digest before publication. Development binaries and renderer
   captures provide evidence for the paths they actually execute.
 
-The highest-priority remaining safety gap is a production-path
-fault-injection fixture that verifies erase/program is never entered after
-invalid input, and that read, erase, program and readback errors surface.
-Controlled physical recovery evidence remains separate.
+The production update path now has a fault-injection fixture for all three
+SuperFW variants. It checks that size changes, short reads, close failures,
+header changes, wrong boards and invalid seals do not reach erase. It also
+checks failure ordering for erase, programming and readback, and that
+the staged tail ends on the promised boundary. The fixture replaces the
+hardware flash calls. Actual flash mapping, interrupted physical writes
+and recovery on each cartridge still require evidence.
