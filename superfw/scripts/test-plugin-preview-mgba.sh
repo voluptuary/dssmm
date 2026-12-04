@@ -22,6 +22,7 @@ import sys
 p=Path(sys.argv[1])/'preview.sav'
 if p.exists():p.unlink()
 PY
+ rm -f "$out"/preview-*.png
  SDL_AUDIODRIVER=dummy xvfb-run -a bash -c '
   cd "$1"
   "$2" -1 preview.gba >/dev/null 2>&1 &

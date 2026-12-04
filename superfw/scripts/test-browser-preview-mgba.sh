@@ -24,6 +24,9 @@ done
 "$emulator" --version
 bash "$project_root/scripts/build-browser-preview.sh"
 rm -f "$out"/browser-preview*.png
+if [[ "${PREVIEW_WAIT_POPUP:-0}" == 1 ]]; then
+  rm -f "$out/browser-preview.sav"
+fi
 SDL_AUDIODRIVER=dummy xvfb-run -a bash -c '
   set -euo pipefail
   cd "$1"
@@ -31,8 +34,26 @@ SDL_AUDIODRIVER=dummy xvfb-run -a bash -c '
   emulator_pid=$!
   finish() { kill "$emulator_pid" 2>/dev/null || true; wait "$emulator_pid" 2>/dev/null || true; }
   trap finish EXIT
-  # First startup in a fresh Xvfb session can take several seconds.
-  sleep 5
+  window=$(timeout 12 xdotool search --sync --limit 1 --pid "$emulator_pid" --onlyvisible)
+  xdotool windowfocus --sync "$window"
+  if [[ "${PREVIEW_WAIT_POPUP:-0}" == 1 ]]; then
+    python3 - <<PYREADY
+from pathlib import Path
+import os
+import time
+expected = bytes([0xd8, int(os.environ["PREVIEW_SCREEN"]), int(os.environ["PREVIEW_THEME"])])
+save = Path("browser-preview.sav")
+deadline = time.monotonic() + 15
+while time.monotonic() < deadline:
+    if save.exists() and save.read_bytes()[:3] == expected:
+        break
+    time.sleep(0.1)
+else:
+    raise SystemExit("Popup fixture did not render the requested scene")
+PYREADY
+  else
+    sleep 5
+  fi
   if [ -n "${PREVIEW_KEYS:-}" ]; then
     for key in $PREVIEW_KEYS; do
       xdotool keydown --clearmodifiers "$key"
@@ -42,7 +63,10 @@ SDL_AUDIODRIVER=dummy xvfb-run -a bash -c '
     done
   fi
   xdotool key F12
-  sleep 1
+  for attempt in {1..30}; do
+    sleep 0.1
+    compgen -G "browser-preview-*.png" >/dev/null && break
+  done
 ' _ "$out" "$emulator"
 python3 - "$out" "$project_root/tests" <<'PY'
 import os
