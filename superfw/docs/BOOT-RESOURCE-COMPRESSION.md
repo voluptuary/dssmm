@@ -6,10 +6,13 @@ artwork and languages; board guards omit Chis-only NOR data/icons and extended
 fonts on SD/Lite. SD/Lite bundle only GB/GBC after MiGoomba integration;
 Chis retains its additional supported emulators.
 
-With the built-in Satoru core, Lite builds the main firmware for size (`-Os`)
-and uses UPKR level 9. SD also uses level 9 to recover firmware headroom;
-Chis remains at level 4. Higher compression takes longer at build time. The
-flash limits stay at 512 KiB for SD, 496 KiB for Lite and 2 MiB for Chis.
+With the built-in Satoru core, Lite builds the main firmware for size (`-Os`).
+SD and Lite use UPKR level 9 for static resources and level 6 by default for
+the changing EWRAM firmware payload. Verified precompressed font data avoids
+recompressing matching inputs on a fresh checkout. The [font seed record](../res/upkr-seeds/README.md)
+documents regeneration and the cache bypass. Chis uses level 4 where it
+compresses assets. The flash limits are 512 KiB for SD, 496 KiB for Lite and
+2 MiB for Chis.
 
 Lite stores each 16-column CJK glyph as its 16 low bytes followed by its 16
 high bytes before compression. The normal UPKR decoder runs first, then the
