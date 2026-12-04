@@ -166,7 +166,9 @@ at basic-block boundaries, protects the IWRAM guard on writes, and checks all
 cartridge writes. `DSSMM_ARM_IGM=1` also keeps instruction-level stack
 tracking and the ARM in-game menu unpacker replay.
 
-UPKR reuses verified compressed inputs from the local cache. Level 9 remains
+UPKR reuses verified compressed inputs from the local cache. The checked-in
+[font encodings](res/upkr-seeds/README.md) also avoid full font compression
+on a fresh checkout with matching inputs. Level 9 remains
 the default for compressed SD/Lite assets. Their changing EWRAM payload uses
 level 6 by default, with the same board size limits and exact ARM
 decompression checks. Use `FIRMWARE_COMPRESSION_RATIO=9` to compare against

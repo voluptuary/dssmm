@@ -4,6 +4,7 @@ import argparse
 from contextlib import nullcontext
 import fcntl
 import hashlib
+import json
 import os
 from pathlib import Path
 import shutil
@@ -18,6 +19,26 @@ def digest(path):
 
 def run(compressor, *arguments):
     subprocess.run([str(compressor), *map(str, arguments)], check=True)
+
+
+def copy_seed(compressor, level, original, packed):
+    # Only the checked-in SuperFW encoder and its pinned font inputs
+    # participate. Every use still compares decompressed bytes.
+    project = Path(__file__).resolve().parents[1]
+    if compressor != project / "upkr.elf" or level != 9:
+        return False
+    seed_dir = project / "res/upkr-seeds"
+    manifest = json.loads((seed_dir / "manifest.json").read_text())
+    if digest(project / "tools/upkr.cc").hex() != manifest["encoder_source_sha256"]:
+        return False
+    for seed in manifest["assets"]:
+        if seed["level"] == level and seed["input_sha256"] == original.hex():
+            source = seed_dir / seed["file"]
+            if digest(source).hex() != seed["packed_sha256"]:
+                raise ValueError(f"Corrupted UPKR seed: {source}")
+            shutil.copyfile(source, packed)
+            return True
+    return False
 
 
 def main():
@@ -53,10 +74,14 @@ def main():
                 packed.replace(args.output)
                 return
 
-        run(compressor, "-l", args.level, args.source, packed)
+        seeded = cache and copy_seed(compressor, args.level, original, packed)
+        if not seeded:
+            run(compressor, "-l", args.level, args.source, packed)
         run(compressor, "-d", packed, decoded)
         if digest(decoded) != original:
             raise ValueError(f"UPKR round trip failed: {args.source}")
+        if seeded:
+            print(f"UPKR verified font seed: {args.source} (level {args.level})", flush=True)
         if cache:
             with TemporaryDirectory(dir=cache) as publish:
                 pending = Path(publish) / "packed"

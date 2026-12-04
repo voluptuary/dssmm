@@ -1,5 +1,5 @@
 # Origin: SuperFW by David Guillen Fandos, GPL-3.0-or-later.
-# DSSMM modification: validate and reuse exact UPKR compression results, 2026-12-04.
+# DSSMM modification: validate and reuse exact UPKR encodings and font seeds, 2026-12-04.
 
 VERSION_WORD := 0x00000017
 DSSMM_RELEASE_VERSION := 8.4.3
@@ -249,7 +249,9 @@ build/satoru.gba.comp: build/satoru.gba ./upkr.elf scripts/compress-resource.py
 %.pack.upkr:	%.pack ./upkr.elf scripts/compress-resource.py
 	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) $< $@
 
-res/fonts-dssmm-lite.pack.upkr: res/fonts-dssmm.pack tools/pack-lite-font-planes.py ./upkr.elf scripts/compress-resource.py
+res/fonts-dssmm.pack.upkr: res/upkr-seeds/manifest.json res/upkr-seeds/sd-fonts.upkr
+
+res/fonts-dssmm-lite.pack.upkr: res/fonts-dssmm.pack tools/pack-lite-font-planes.py ./upkr.elf scripts/compress-resource.py res/upkr-seeds/manifest.json res/upkr-seeds/lite-fonts.upkr
 	@set -e; trap 'rm -f "$@.input.comp" "$@.output.comp"' EXIT; \
 	python3 tools/pack-lite-font-planes.py "$<" "$@.input.comp"; \
 	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) "$@.input.comp" "$@.output.comp"; \
