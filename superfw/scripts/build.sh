@@ -8,6 +8,7 @@ case "$board" in
   *) echo "Unknown SuperFW board '$board' (choose sd, lite, or chis)." >&2; exit 2 ;;
 esac
 cd "$project_root"
+started=$SECONDS
 build_number="$(git rev-list --count HEAD)"
 # A build-only caller still packages the image and checks its size below.
 # The verifier uses "board" for SD/Lite and "full" for Chis.
@@ -17,37 +18,39 @@ case "$test_mode" in
   *) echo "Unknown DSSMM_BUILD_TESTS='$test_mode' (choose full, board or none)" >&2; exit 2 ;;
 esac
 make clean
-make DSSMM_BUILD_NUMBER="$build_number" BOARD="$board"
-case "$test_mode" in
-  full)
-    python3 scripts/test-boot-resources-arm.py
-    python3 scripts/check-carousel-memory.py firmware.ewram.elf
-    python3 scripts/test-artwork-compositor-arm.py
-    python3 scripts/test-native-settings-arm.py
-    python3 scripts/test-native-plugins-arm.py
-    python3 scripts/test-native-plugins-arm.py --native-gbc
+jobs="${DSSMM_SUPERFW_BUILD_JOBS:-1}"
+if [[ ! "$jobs" =~ ^[1-9][0-9]*$ ]]; then
+  echo "DSSMM_SUPERFW_BUILD_JOBS must be a positive integer." >&2
+  exit 2
+fi
+make -j"$jobs" DSSMM_BUILD_NUMBER="$build_number" BOARD="$board"
+if [[ "$test_mode" != none ]]; then
+  python3 scripts/test-boot-resources-arm.py
+  python3 scripts/check-carousel-memory.py firmware.ewram.elf
+  python3 scripts/test-native-settings-arm.py
+  python3 scripts/test-native-plugins-arm.py
+  python3 scripts/test-native-plugins-arm.py --native-gbc
+  python3 scripts/check-ingame-package.py
+fi
+if [[ "$test_mode" == full ]]; then
+  python3 scripts/test-artwork-compositor-arm.py
+  if [[ "$board" == chis ]]; then
     python3 scripts/test-native-plugins-arm.py --native-pce --game-bytes 131584
-    python3 scripts/check-ingame-package.py
-    ;;
-  board)
-    python3 scripts/test-boot-resources-arm.py
-    python3 scripts/check-carousel-memory.py firmware.ewram.elf
-    python3 scripts/check-ingame-package.py
-    ;;
-  none) ;;
-esac
+  fi
+fi
 if [[ "$test_mode" != none && "${DSSMM_ARM_IGM:-0}" == 1 ]]; then
   python3 scripts/check-ingame-package.py --arm
 fi
 mkdir -p "build/$board"
-cp superfw.gba "build/$board/superfw.fw"
 python3 - "$board" "$build_number" <<'PY'
 import hashlib,json,pathlib,subprocess,sys
 board,number=sys.argv[1:]
 sys.path.insert(0,str(pathlib.Path('scripts').resolve()))
-from firmware_limits import check_size
+from firmware_limits import check_image
 def git(*args): return subprocess.check_output(['git',*args],text=True).strip()
 image=pathlib.Path('build')/board/'superfw.fw'
+image_bytes=pathlib.Path('superfw.gba').read_bytes()
+sizes=check_image(board,image_bytes)
 fingerprint=hashlib.sha256()
 for name in sorted(set(git('ls-files','--cached','--others','--exclude-standard','.').splitlines())):
     path=pathlib.Path(name)
@@ -55,10 +58,15 @@ for name in sorted(set(git('ls-files','--cached','--others','--exclude-standard'
         fingerprint.update(name.encode()+b'\0'+hashlib.sha256(path.read_bytes()).digest())
 record={'source_tree_sha256':fingerprint.hexdigest(),'board':board,'dssmm_build':int(number),'source_commit':git('rev-parse','HEAD'),
         'source_dirty':bool(git('status','--porcelain','--untracked-files=normal','--','.')),
-        'firmware_sha256':hashlib.sha256(image.read_bytes()).hexdigest(),
+        'firmware_sha256':hashlib.sha256(image_bytes).hexdigest(),
         'validation':'built; runtime and hardware validation not implied'}
-record.update(check_size(board,image.stat().st_size))
-(image.parent/'build-info.json').write_text(json.dumps(record,indent=2)+'\n')
+record.update(sizes)
+pending_image=image.with_suffix('.fw.tmp')
+pending_record=image.parent/'build-info.json.tmp'
+pending_image.write_bytes(image_bytes)
+pending_record.write_text(json.dumps(record,indent=2)+'\n')
+pending_image.replace(image)
+pending_record.replace(image.parent/'build-info.json')
 print(f"DSSMM Build {number} ({board}); source {record['source_commit']}; dirty={record['source_dirty']}")
 PY
-printf 'Built %s\n'  "$project_root/build/$board/superfw.fw"
+printf 'Built %s (%ss including board checks)\n' "$project_root/build/$board/superfw.fw" "$((SECONDS - started))"

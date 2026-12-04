@@ -1,3 +1,5 @@
+/* DSSMM modification to SuperFW (GPL-3.0-or-later), 2026-12-04: validate and close
+ * the reopened update image before erase, and bound the staged tail. */
 /*
  * DSSMM modification to SuperFW (GPL-3.0-or-later), 2026-12-03:
  * Adds the themed pending-save screen, ROM-option arrows and recent carousels;
@@ -3327,25 +3329,40 @@ int movedir_up() {
 }
 
 void start_flash_update(const char *fn, unsigned fwsize, bool validate_superfw) {
-  // We read the file into SDRAM, apply the update from there.
+  // Check again after confirmation, before opening or staging the update.
+  if (fwsize < 512 || (fwsize & 1) || fwsize > FW_MAX_SIZE_KB*1024 ||
+      (flashinfo.size && fwsize > flashinfo.size)) {
+    spop.alert_msg = msgs[lang_id][MSG_FWUP_ERRSZ];
+    return;
+  }
   FIL fd;
   FRESULT res = f_open(&fd, fn, FA_READ);
   if (res != FR_OK)
     spop.alert_msg = msgs[lang_id][MSG_FWUP_ERRRD];
   else {
-    // Loading file...
+    bool loaded = f_size(&fd) == fwsize;
     spop.p.update.curr_state = FlashingLoading;
     menu_render(1); menu_flip();
-    for (unsigned i = 0; i < fwsize; i += 4*1024) {
+    for (unsigned i = 0; loaded && i < fwsize; i += 4*1024) {
       UINT rdbytes;
-      unsigned tord = fwsize >= i + 4*1024 ? 4*1024 : fwsize - i;
+      unsigned tord = MIN(4*1024u, fwsize - i);
       uint32_t tmp[1024];
-      if (FR_OK != f_read(&fd, tmp, tord, &rdbytes) || rdbytes != tord) {
-        spop.alert_msg = msgs[lang_id][MSG_FWUP_ERRRD];
-        return;
-      }
-      // Copy (ensure aligned copy!)
-      dma_memcpy32(&sdr_state->scratch[i], tmp, 1024);
+      // The flash writers read complete 512-byte staging blocks.
+      unsigned staged = (tord + 511) & ~511u;
+      if (staged != tord)
+        memset(tmp, 0xff, staged);
+      loaded = f_read(&fd, tmp, tord, &rdbytes) == FR_OK && rdbytes == tord;
+      if (loaded)
+        dma_memcpy32(&sdr_state->scratch[i], tmp, staged / sizeof(tmp[0]));
+    }
+    if (f_close(&fd) != FR_OK || !loaded) {
+      spop.alert_msg = msgs[lang_id][MSG_FWUP_ERRRD];
+      return;
+    }
+    if (!validate_gba_header(sdr_state->scratch) ||
+        check_superfw(sdr_state->scratch, NULL) != validate_superfw) {
+      spop.alert_msg = msgs[lang_id][MSG_FWUP_BADHD];
+      return;
     }
     spop.p.update.curr_state = FlashingChecking;
     menu_render(1); menu_flip();

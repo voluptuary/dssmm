@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
-out="$root/build/mgba"
+out="${PREVIEW_OUTPUT:-$root/build/mgba}"
 
-for theme in 6 7; do
+if (( $# == 0 )); then set -- 6 7; fi
+for theme in "$@"; do
 for screen in 4 5 6; do
-  PREVIEW_THEME="$theme" PREVIEW_SCREEN="$screen" PREVIEW_FONT=1 \
+  PREVIEW_THEME="$theme" PREVIEW_SCREEN="$screen" PREVIEW_FONT=1 PREVIEW_WAIT_POPUP=1 \
     bash "$root/scripts/test-browser-preview-mgba.sh"
   screenshot=$(find "$out" -maxdepth 1 -name 'browser-preview*.png' -print -quit)
   test -n "$screenshot"

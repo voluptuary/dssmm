@@ -209,7 +209,11 @@ static void render(volatile uint8_t *frame, int vertical, int selected, int offs
       vertical ? 98 : 43, vertical ? 85 : 122, vertical ? 136 : 154, &text_animation);
 }
 
+static const volatile char popup_save_type[] = "SRAM_V113";
+
 int main(void) {
+  if (PREVIEW_SCREEN >= 4 && PREVIEW_SCREEN <= 6)
+    (void)popup_save_type[0];
   launcher_clock_set(13*3600+37*60+42);
   menu_font=PREVIEW_FONT;
   font_set_style(menu_font);
@@ -298,6 +302,12 @@ int main(void) {
     }
     wait_vblank();
     REG_DISPCNT = 4 | 0x0400 | (back_page ? 0x0010 : 0);
+    if (PREVIEW_SCREEN >= 4 && PREVIEW_SCREEN <= 6 && frame_count == 2) {
+      volatile uint8_t *status = (volatile uint8_t *)0x0e000000;
+      status[0] = 0xd8;
+      status[1] = PREVIEW_SCREEN;
+      status[2] = PREVIEW_THEME;
+    }
     back_page ^= 1;
   }
 }

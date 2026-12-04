@@ -1,3 +1,5 @@
+# Origin: SuperFW by David Guillen Fandos, GPL-3.0-or-later.
+# DSSMM modification: validate and reuse exact UPKR encodings and font seeds, 2026-12-04.
 
 VERSION_WORD := 0x00000017
 DSSMM_RELEASE_VERSION := 8.4.3
@@ -12,6 +14,8 @@ OBJDUMP		:= $(PREFIX)objdump
 OBJCOPY		:= $(PREFIX)objcopy
 
 COMPRESSION_RATIO ?= $(if $(filter sd lite,$(BOARD)),9,4)
+# Firmware bytes change with each source build; keep the tight fonts and shared packs at level 9.
+FIRMWARE_COMPRESSION_RATIO ?= $(if $(filter file,$(origin COMPRESSION_RATIO)),6,$(COMPRESSION_RATIO))
 FIRMWARE_OPT := -O2
 COMPRESSED_FONTS := res/fonts-dssmm.pack.upkr
 
@@ -223,32 +227,34 @@ src/menu_messages.h:	res/messages.py
 src/sighash.h:	src/save_signatures.h tools/gensighash.py
 	./tools/gensighash.py src/save_signatures.h --max-ops=1 > $@
 
-ingamemenu.payload.comp: ingamemenu.payload ./upkr.elf
-	./upkr.elf -l $(COMPRESSION_RATIO) $< $@
+ingamemenu.payload.comp: ingamemenu.payload ./upkr.elf scripts/compress-resource.py
+	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) $< $@
 
-firmware.ewram.gba.comp:	firmware.ewram.gba ./upkr.elf
-	./upkr.elf -l $(COMPRESSION_RATIO) $< $@
+firmware.ewram.gba.comp:	firmware.ewram.gba ./upkr.elf scripts/compress-resource.py
+	python3 scripts/compress-resource.py ./upkr.elf $(FIRMWARE_COMPRESSION_RATIO) $< $@
 
-%.gba.comp:	%.gba.bin ./upkr.elf
-	./upkr.elf -l $(COMPRESSION_RATIO) $< $@
+%.gba.comp:	%.gba.bin ./upkr.elf scripts/compress-resource.py
+	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) $< $@
 
 build/satoru.gba: scripts/build-satoru.sh scripts/satoru-dssmm.patch
 	mkdir -p build
 	bash "$<" superchis "$@"
 
-build/satoru.gba.comp: build/satoru.gba ./upkr.elf
-	./upkr.elf -l $(COMPRESSION_RATIO) $< $@
+build/satoru.gba.comp: build/satoru.gba ./upkr.elf scripts/compress-resource.py
+	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) $< $@
 
-%.db.comp:	%.db ./upkr.elf
-	./upkr.elf -l $(COMPRESSION_RATIO) $< $@
+%.db.comp:	%.db ./upkr.elf scripts/compress-resource.py
+	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) $< $@
 
-%.pack.upkr:	%.pack ./upkr.elf
-	./upkr.elf -l $(COMPRESSION_RATIO) $< $@
+%.pack.upkr:	%.pack ./upkr.elf scripts/compress-resource.py
+	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) $< $@
 
-res/fonts-dssmm-lite.pack.upkr: res/fonts-dssmm.pack tools/pack-lite-font-planes.py ./upkr.elf
+res/fonts-dssmm.pack.upkr: res/upkr-seeds/manifest.json res/upkr-seeds/sd-fonts.upkr
+
+res/fonts-dssmm-lite.pack.upkr: res/fonts-dssmm.pack tools/pack-lite-font-planes.py ./upkr.elf scripts/compress-resource.py res/upkr-seeds/manifest.json res/upkr-seeds/lite-fonts.upkr
 	@set -e; trap 'rm -f "$@.input.comp" "$@.output.comp"' EXIT; \
 	python3 tools/pack-lite-font-planes.py "$<" "$@.input.comp"; \
-	./upkr.elf -l $(COMPRESSION_RATIO) "$@.input.comp" "$@.output.comp"; \
+	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) "$@.input.comp" "$@.output.comp"; \
 	mv "$@.output.comp" "$@"
 
 %.ld.i:	%.ld

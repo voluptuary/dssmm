@@ -10,6 +10,7 @@ import sys
 p=Path(sys.argv[1])/(sys.argv[2]+'.sav')
 if p.exists():p.unlink()
 PY
+ rm -f "$out"/$system-*.png
  SDL_AUDIODRIVER=dummy xvfb-run -a bash -c '
   set -euo pipefail
   cd "$1"
