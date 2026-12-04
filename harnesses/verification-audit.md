@@ -38,6 +38,16 @@ screens. The native launch matrices now link once and run the same five
 scenarios. The artwork differential compares the full frame and the DMA
 count directly for every original case.
 
+The hosted verifier command logs recorded these successful EZ-FLASH runs.
+These measure the verifier itself and exclude dependency installation.
+
+| Card | Wall time | Hosted evidence |
+| --- | ---: | --- |
+| OMEGA DE | 26 s | [Run 47327642271](https://github.com/voluptuary/dssmm/actions/runs/47327642271) |
+| Original OMEGA | 33 s | [Run 47240334472](https://github.com/voluptuary/dssmm/actions/runs/47240334472) |
+| BLUE | 35 s | [Run 47240363436](https://github.com/voluptuary/dssmm/actions/runs/47240363436) |
+| AIR | 21 s | [Run 47232133381](https://github.com/voluptuary/dssmm/actions/runs/47232133381) |
+
 On the audit host, compressing one 243,700-byte SuperFW payload took roughly
 4 seconds at UPKR level 4, 40 at level 7 and 129 at level 9. The level-9
 font jobs for SD and Lite each exceeded three minutes of CPU time during the
@@ -45,6 +55,13 @@ cold probe. The new cache removes that repeated cost when an exact compressed
 asset is already available. A cold SD or Lite run still exceeds the target.
 Treat the budget flag as a measurement gate and retain the full log on
 overruns.
+
+The warm SuperFW aggregate passed in 278 seconds on the audit host at
+`d21320f`. It performed one shared pass and built and validated all three
+board images. Its overlapping package/link phases took 86 seconds for Chis,
+107 for SD and 105 for Lite. The verified images had 216,576, 5,120 and
+512 bytes of flash headroom, respectively. These are phase timings and do
+not substitute for individually timed complete board verifiers.
 
 ## Coverage and gaps
 
