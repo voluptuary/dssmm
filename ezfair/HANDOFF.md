@@ -13,7 +13,12 @@
   unavailable to the owner.
 - Press R in Help to open Recents. Selecting a saved path opens its directory
   and selects the matching SD entry. AIR retains ten recent paths of at most
-  127 bytes.
+  127 bytes. AIR stages history in `/SYSTEM/RECENT.TMP` and swaps it into
+  `RECENT.TXT` after the write closes. A stranded `RECENT.BAK` supplies the
+  previous history when the primary file is missing.
+- SELECT in the SD browser cycles Off, Title and Box. The choice persists
+  through AIR's settings writer. Legacy enabled preferences still follow
+  the shared SD setting until changed on AIR.
 - The production package preserves the pinned LX16 byte range and may be
   published only through the root release gate after an owner request.
 
@@ -38,14 +43,13 @@ always runs the offline host and linked ARM/mGBA fixtures.
   centered Box art in the SD list. GB, GBC, NES and GBA use mirrored art.
   The native fixture checks both styles, transparent and opaque black
   pixels, mirrored NES art, and both game-code fallback paths.
-- Add favourites and on-device artwork style selection with settings
-  persistence within AIR's RAM budget. Continue with the SD/NOR carousel
+- Add favourites within AIR's RAM budget. Continue with the SD/NOR carousel
   renderer and the shared plugin path and ABI fixtures. Keep AIR's cartridge
   protocols local.
-- The Recents fixture tests navigation and reading a seeded history. Add
-  write-failure and replacement tests before changing how that history file
-  is written. Qualify cartridge installation, saves, reset and NOR behavior
-  only with physical AIR evidence.
+- The linked Recents fixture tests navigation from seeded history. The
+  Recents host fixture checks failed reads, writes, closes and rename recovery
+  through the production persistence functions. Qualify interrupted physical
+  writes, cartridge installation, saves, reset and NOR only with AIR hardware.
 
 ## Licensing and provenance
 

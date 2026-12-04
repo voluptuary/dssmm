@@ -1,5 +1,6 @@
 /* EZ-FLASH AIR upstream (Apache-2.0); DSSMM browser navigation,
    bounds fixes, long-name aliases, Recents and Title/Box artwork, 2026-12-03. */
+/* DSSMM (2026-12-04): persist thumbnail styles and preserve Recents on SD write failures. */
 #include <gba_video.h>
 #include <gba_interrupt.h>
 #include <gba_systemcalls.h>
@@ -66,6 +67,15 @@ u32 gl_norOffset;
 u16 gl_select_lang;
 u16 gl_engine_sel;
 
+
+// Persisted in the existing artwork settings word; retain the legacy 0 and 1.
+enum ThumbnailMode
+{
+	ThumbnailOff = 0,
+	ThumbnailShared = 1,
+	ThumbnailTitle = 2,
+	ThumbnailBox = 3
+};
 
 u16 gl_show_Thumbnail;
 u16 gl_ingame_RTC_open_status;
@@ -1218,10 +1228,8 @@ void CheckSwitch(void)
 	}		
 	
 	gl_show_Thumbnail = Read_SET_info(address_show_Thumbnail);
-	if( (gl_show_Thumbnail != 0x0) && (gl_show_Thumbnail != 0x1))
-	{
-		gl_show_Thumbnail = 0x0;
-	}
+	if(gl_show_Thumbnail > ThumbnailBox)
+		gl_show_Thumbnail = ThumbnailOff;
 	
 	
 	gl_auto_save_sel = Read_SET_info(address_auto_save_sel);
@@ -1446,7 +1454,14 @@ void Sort_file(u32 game_total_SD)
 }	
 //---------------------------------------------------------------------------------
 enum { THUMBNAIL_HEADER = 54, TITLE_WIDTH = 120, BOX_WIDTH = 80, THUMBNAIL_HEIGHT = 80 };
-static u16 thumbnail_width = TITLE_WIDTH;
+static u16 shared_thumbnail_width = TITLE_WIDTH;
+
+static u16 Thumbnail_width(void)
+{
+	if(gl_show_Thumbnail == ThumbnailShared)
+		return shared_thumbnail_width;
+	return gl_show_Thumbnail == ThumbnailBox ? BOX_WIDTH : TITLE_WIDTH;
+}
 
 static char *Trim_artwork_setting(char *text)
 {
@@ -1479,7 +1494,7 @@ static void Read_thumbnail_style(void)
 		{
 			value = Trim_artwork_setting(value);
 			if(!strcasecmp(value, "Box") || !strcmp(value, "1"))
-				thumbnail_width = BOX_WIDTH;
+				shared_thumbnail_width = BOX_WIDTH;
 			break;
 		}
 	}
@@ -1518,7 +1533,7 @@ static u16 Read_thumbnail_file(const TCHAR *path, u16 width, int *transparent)
 
 static const char *Thumbnail_root(void)
 {
-	return thumbnail_width == BOX_WIDTH ? "/SYSTEM/IMGS2" : "/SYSTEM/IMGS";
+	return Thumbnail_width() == BOX_WIDTH ? "/SYSTEM/IMGS2" : "/SYSTEM/IMGS";
 }
 
 static u16 Read_mirrored_thumbnail(const TCHAR *filename, int *transparent)
@@ -1537,7 +1552,7 @@ static u16 Read_mirrored_thumbnail(const TCHAR *filename, int *transparent)
 		(int)(dot - fileinfo.fname), fileinfo.fname);
 	if(size <= 0 || (size_t)size >= sizeof(image_path))
 		return 0;
-	return Read_thumbnail_file(image_path, thumbnail_width, transparent);
+	return Read_thumbnail_file(image_path, Thumbnail_width(), transparent);
 }
 
 static u16 Load_Thumbnail(TCHAR *filename, u32 file_type, int *transparent)
@@ -1570,7 +1585,7 @@ static u16 Load_Thumbnail(TCHAR *filename, u32 file_type, int *transparent)
 	const char *format = "%s/%c/%c/%c%c%c%c.bmp";
 	snprintf(picpath, sizeof(picpath), format, Thumbnail_root(),
 		gamecode[0], gamecode[1], gamecode[0], gamecode[1], gamecode[2], gamecode[3]);
-	width = Read_thumbnail_file(picpath, thumbnail_width, transparent);
+	width = Read_thumbnail_file(picpath, Thumbnail_width(), transparent);
 	if(width)
 		return width;
 	snprintf(picpath, sizeof(picpath), format, "/IMGS",
@@ -1578,14 +1593,26 @@ static u16 Load_Thumbnail(TCHAR *filename, u32 file_type, int *transparent)
 	return Read_thumbnail_file(picpath, TITLE_WIDTH, NULL);
 }
 //---------------------------------------------------------------------------------
-static void init_recently_play(void)
+#define AIR_RECENT_PATH "/SYSTEM/RECENT.TXT"
+#define AIR_RECENT_TEMP "/SYSTEM/RECENT.TMP"
+#define AIR_RECENT_BACKUP "/SYSTEM/RECENT.BAK"
+
+static int Recent_missing(FRESULT result)
+{
+	return result == FR_NO_FILE || result == FR_NO_PATH;
+}
+
+static int init_recently_play(void)
 {
 	FIL file;
 	char line[RECENT_PATH_MAX + 2]; // Allow a full path followed by CRLF.
 
 	recent_total = 0;
-	if(f_open(&file, "/SYSTEM/RECENT.TXT", FA_READ) != FR_OK)
-		return;
+	FRESULT result = f_open(&file, AIR_RECENT_PATH, FA_READ);
+	if(Recent_missing(result))
+		result = f_open(&file, AIR_RECENT_BACKUP, FA_READ);
+	if(result != FR_OK)
+		return Recent_missing(result);
 	while(recent_total < MAX_RECENT && f_gets(line, sizeof(line), &file))
 	{
 		size_t length = strlen(line);
@@ -1600,12 +1627,54 @@ static void init_recently_play(void)
 		if(length > 1 && length < RECENT_PATH_MAX && line[0] == '/')
 			memcpy(p_recently_play[recent_total++], line, length + 1);
 	}
-	f_close(&file);
+	int read_ok = !f_error(&file);
+	if(f_close(&file) != FR_OK || !read_ok)
+	{
+		recent_total = 0;
+		return 0;
+	}
+	return 1;
+}
+
+static void Write_recent_snapshot(void)
+{
+	FRESULT result = f_mkdir("/SYSTEM");
+	if(result != FR_OK && result != FR_EXIST)
+		return;
+
+	FIL file;
+	if(f_open(&file, AIR_RECENT_TEMP, FA_WRITE | FA_CREATE_ALWAYS) != FR_OK)
+		return;
+	u32 i;
+	for(i = 0; i < recent_total; i++)
+	{
+		if(f_puts(p_recently_play[i], &file) < 0 || f_putc('\n', &file) != 1)
+			break;
+	}
+	if(f_close(&file) != FR_OK || i != recent_total)
+		return;
+
+	// Only move the original after the complete replacement is closed.
+	result = f_stat(AIR_RECENT_PATH, NULL);
+	int existed = result == FR_OK;
+	if(!existed && !Recent_missing(result))
+		return;
+	if(existed)
+	{
+		result = f_unlink(AIR_RECENT_BACKUP);
+		if(result != FR_OK && !Recent_missing(result))
+			return;
+		if(f_rename(AIR_RECENT_PATH, AIR_RECENT_BACKUP) != FR_OK)
+			return;
+	}
+	if(f_rename(AIR_RECENT_TEMP, AIR_RECENT_PATH) == FR_OK)
+		f_unlink(AIR_RECENT_BACKUP);
+	else if(existed)
+		f_rename(AIR_RECENT_BACKUP, AIR_RECENT_PATH);
 }
 
 static void Make_recently_play_file(TCHAR* path, TCHAR* gamefilename)
 {
-	FIL file;
 	char fullname[RECENT_PATH_MAX];
 	u32 i, j;
 	int len;
@@ -1617,7 +1686,8 @@ static void Make_recently_play_file(TCHAR* path, TCHAR* gamefilename)
 		len = snprintf(fullname, sizeof(fullname), "%s/%s", path, gamefilename);
 	if(len <= 0 || (u32)len >= sizeof(fullname)) return;
 
-	init_recently_play();
+	if(!init_recently_play())
+		return;
 	/* remove existing duplicate */
 	for(i=0;i<recent_total;i++) {
 		if(strcasecmp(p_recently_play[i], fullname)==0) {
@@ -1633,14 +1703,7 @@ static void Make_recently_play_file(TCHAR* path, TCHAR* gamefilename)
 	strncpy(p_recently_play[0], fullname, RECENT_PATH_MAX-1);
 	p_recently_play[0][RECENT_PATH_MAX-1]=0;
 
-	f_mkdir("/SYSTEM");
-	if(f_open(&file, "/SYSTEM/RECENT.TXT", FA_WRITE | FA_CREATE_ALWAYS) != FR_OK)
-		return;
-	for(i=0;i<recent_total;i++) {
-		f_puts(p_recently_play[i], &file);
-		f_puts("\n", &file);
-	}
-	f_close(&file);
+	Write_recent_snapshot();
 }
 
 static u32 show_recently_play(void)
@@ -2365,7 +2428,12 @@ re_showfile:
 			else if(keysdown & KEY_SELECT)
 			{
 				if(page_num==SD_list){		
-					gl_show_Thumbnail = !gl_show_Thumbnail;
+					if(gl_show_Thumbnail == ThumbnailOff)
+						gl_show_Thumbnail = ThumbnailTitle;
+					else if(Thumbnail_width() == TITLE_WIDTH)
+						gl_show_Thumbnail = ThumbnailBox;
+					else
+						gl_show_Thumbnail = ThumbnailOff;
 					save_set_info_SELECT();
 					updata=1;
 				}

@@ -3,12 +3,11 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 export SDL_AUDIODRIVER=dummy
-for style in title box; do
-    if [ "$style" = box ]; then
-        python3 scripts/build-air-mgba.py --box "$@"
-    else
-        python3 scripts/build-air-mgba.py "$@"
-    fi
+for style in title box saved-title; do
+    case "$style" in
+        title) python3 scripts/build-air-mgba.py "$@" ;;
+        *) python3 scripts/build-air-mgba.py "--$style" "$@" ;;
+    esac
     cd build-mgba
     rm -f air-sd-fixture.sav
     xvfb-run -a bash -euc '
@@ -24,7 +23,9 @@ import sys
 
 expected = bytes.fromhex("53a1b2c3d4e5f6a7b8c9daebfcad")
 if sys.argv[1] == "box":
-    expected += bytes([0xbe])
+    expected += bytes.fromhex("be03505253606263")
+elif sys.argv[1] == "saved-title":
+    expected += bytes([0xbf])
 trace = Path("air-sd-fixture.sav").read_bytes()[:len(expected)]
 if trace != expected:
     raise SystemExit(f"AIR mGBA {sys.argv[1]} fixture failed: SRAM trace {trace.hex()}")

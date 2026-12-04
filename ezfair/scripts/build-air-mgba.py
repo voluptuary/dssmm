@@ -17,7 +17,7 @@ ROM_LIMIT = 0x2000000
 SECTOR = 512
 WRAPS = (
     "disk_initialize disk_status disk_read disk_write SD_Disable Set_RTC_status "
-    "Check_FW_update rtc_enable rtc_disenable rtc_gettime Read_SET_info Read_sav_info "
+    "Check_FW_update rtc_enable rtc_disenable rtc_gettime Read_SET_info Save_SET_info Read_sav_info "
     "f_mount f_chdir Check_cheat_file scanKeys keysDown keysUp keysDownRepeat"
 ).split()
 
@@ -96,12 +96,15 @@ def make_fixture_card(payload, card, box):
     if box:
         settings = BUILD / "SETTINGS.TXT"
         settings.write_bytes(b"# Shared DE settings\r\n Thumbnails = Box ; comment\r\n")
+        title_probe = BUILD / "title-probe.bmp"
+        write_thumbnail(title_probe, 0x6194)
         write_thumbnail(mirrored, 0x29b4, width=80)
         write_thumbnail(fallback, 0x544a, width=80)
         probe = BUILD / "probe.bmp"
         write_thumbnail(probe, 0x2710, width=80, transparent=True)
         for local, dest in (
             (settings, "::/SYSTEM/"), (probe, "::/SYSTEM/IMGS2/ROMS/PROBE.bmp"),
+            (title_probe, "::/SYSTEM/IMGS/ROMS/PROBE.bmp"),
             (mirrored, f"::/SYSTEM/IMGS2/ROMS/{mirror_title}.bmp"),
             (fallback, "::/SYSTEM/IMGS2/A/R/ARFX.bmp"),
         ):
@@ -131,7 +134,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sd-image", type=Path, help="use an existing image instead of building the fixture")
     parser.add_argument("--assets", type=Path, help="use a verified stock or custom image.bin instead of synthetic assets")
-    parser.add_argument("--box", action="store_true", help="seed shared Box artwork settings and assets")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--box", action="store_true", help="seed shared Box artwork settings and assets")
+    mode.add_argument("--saved-title", action="store_true", help="boot a saved Title override on a shared Box card")
     args = parser.parse_args()
     payload = build_kernel()
     validate(payload)
@@ -144,9 +149,9 @@ def main():
     card = args.sd_image
     if card is None:
         card = BUILD / "fixture-sd.img"
-        make_fixture_card(payload, card, args.box)
+        make_fixture_card(payload, card, args.box or args.saved_title)
     output = BUILD / "air-sd-fixture.gba"
-    scenario = 0 if args.sd_image else (2 if args.box else 1)
+    scenario = 0 if args.sd_image else (3 if args.saved_title else 2 if args.box else 1)
     output.write_bytes(embed_card(rom, card, scenario))
     print(output)
 

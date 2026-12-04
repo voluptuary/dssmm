@@ -31,8 +31,10 @@ policy, IWRAM/EWRAM static placement, and preprocessed Cppcheck input. It also
 checks the GBA header, the fixed-address ROM asset boundary, the linked EWRAM
 limit, and the AIR FatFs path over a generated FAT32 image containing a
 PogoShell plugin and an NES ROM. The mGBA fixture also verifies SD selection and Recents highlights in VRAM.
-The SD browser reads the shared Title/Box setting and supports mirrored
-artwork and DSSMM transparency. GBA files retain DSSMM and stock AIR
+The SD browser cycles Off, Title and Box with SELECT and persists the choice
+through AIR's existing settings writer. Legacy enabled settings read the
+shared SD Title/Box key. The browser supports mirrored artwork and DSSMM
+transparency. GBA files retain DSSMM and stock AIR
 game-code fallbacks. Runtime themes, favourites, the carousel/NOR catalog,
 third-party plugin execution and physical cartridge operation remain open.
 

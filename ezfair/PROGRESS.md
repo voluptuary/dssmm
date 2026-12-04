@@ -3,6 +3,26 @@
 
 
 
+## 2026-12-04 — Preserve AIR Recents during failed writes
+
+- Stage and close the replacement before moving `RECENT.TXT` aside.
+  When the primary file is missing, reopen history from the backup.
+- The production functions passed host fault injection for read, write,
+  close, rename and rollback failures, with retry and duplicate handling.
+  The AIR build, lane verifier and LX16-safe update package passed. See
+  the [validation record](docs/themed-package-validation.json).
+
+## 2026-12-04 — Select and persist artwork style on AIR
+
+- SELECT cycles Off, Title and Box using the existing AIR settings word
+  and save path. Legacy enabled settings still follow the shared SD key.
+- The linked mGBA fixture covers all three redraws and saved values, preserves
+  an unrelated settings word, and boots a stored Title override on a shared
+  Box card. Build, package and lane verifier passed, including replay with
+  production assets. The package retains the pinned LX16 bytes.
+- See the [validation record](docs/themed-package-validation.json) and
+  [next parity checkpoint](HANDOFF.md#next-parity-checkpoint).
+
 ## 2026-12-03 — Render DSSMM Box art and transparent previews on AIR
 
 - AIR reads the shared Title/Box setting at boot, centers 80×80 Box art in
