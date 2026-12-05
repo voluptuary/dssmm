@@ -164,6 +164,7 @@ def main():
     mode.add_argument("--carousel-motion", action="store_true", help="verify animated SD artwork transitions")
     mode.add_argument("--start-screen", action="store_true", help="verify Start navigation and runtime appearance")
     mode.add_argument("--start-screen-saved", action="store_true", help="restore a saved Light/Pale Blue appearance")
+    mode.add_argument("--interface-settings", action="store_true", help="exercise Interface preview, cancel and save")
     parser.add_argument("--favorites", action="store_true", help="seed and replay a Favorites selection")
     parser.add_argument("--favorites-write", action="store_true",
                         help="remove a Favorite through the writable SD fixture")
@@ -185,10 +186,10 @@ def main():
         make_fixture_card(payload, card, args.box or args.saved_title or args.carousel_box or
                           args.nor_carousel_box or args.nor_list_box, favorites,
                           args.favorites_add, args.nor_carousel_box or args.nor_list_box,
-                          args.start_screen or args.start_screen_saved)
+                          args.start_screen or args.start_screen_saved or args.interface_settings)
     output = BUILD / "air-sd-fixture.gba"
     scenario = 0 if args.sd_image else (
-        15 if args.start_screen_saved else 14 if args.start_screen else
+        16 if args.interface_settings else 15 if args.start_screen_saved else 14 if args.start_screen else
         13 if args.nor_list_box else 12 if args.nor_list_title else
         11 if args.carousel_motion else
         10 if args.nor_carousel_box else 9 if args.nor_carousel else

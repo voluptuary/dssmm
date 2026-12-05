@@ -195,7 +195,7 @@ print("AIR mGBA Favorites: browser add, persisted path reload and launch navigat
 PY
 cd ..
 
-for appearance in start-screen start-screen-saved; do
+for appearance in start-screen start-screen-saved interface-settings; do
     python3 scripts/build-air-mgba.py "--$appearance" "$@"
     cd build-mgba
     rm -f air-sd-fixture.sav
@@ -209,7 +209,8 @@ from pathlib import Path
 import sys
 import time
 
-offset, expected = (51, 0x87) if sys.argv[1] == "start-screen-saved" else (49, 0x85)
+offset, expected = {"start-screen-saved": (51, 0x87), "interface-settings": (55, 0x94)}.get(
+    sys.argv[1], (49, 0x85))
 save = Path("air-sd-fixture.sav")
 deadline = time.monotonic() + 12
 while time.monotonic() < deadline:
@@ -223,6 +224,11 @@ from pathlib import Path
 import sys
 
 trace = Path("air-sd-fixture.sav").read_bytes()
+if sys.argv[1] == "interface-settings":
+    if trace[52:56] != bytes(range(0x91, 0x95)) or trace[15] != 1:
+        raise SystemExit(f"AIR mGBA Interface settings failed: SRAM trace {trace[:56].hex()}")
+    print("AIR mGBA Interface: preview, cancel, combined settings save and return to Start passed")
+    sys.exit()
 if sys.argv[1] == "start-screen-saved":
     if trace[51:52] != b"\x87":
         raise SystemExit(f"AIR mGBA saved appearance did not override SD settings: {trace[:52].hex()}")

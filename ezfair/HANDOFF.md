@@ -28,6 +28,11 @@
 - Start offers Light, Dark and Auto, plus the sixteen named DE accents.
   The DSSMM package defaults to Light and Pale Blue. See the
   [appearance settings](docs/image-bin-framework.md#start-and-appearance).
+- Settings opens a category screen from Start or the browser. Interface
+  previews Theme and Colour and edits Thumbnails and Browser layout.
+  A saves, and B restores the previous appearance without writing settings.
+  Games & hardware opens the original AIR controls for clock, add-ons,
+  language, autosave and Mode B.
 - The production package preserves the pinned LX16 byte range and may be
   published only through the root release gate after an owner request.
 - The static NOR carousel now shows Title/Box artwork from valid GBA game codes
@@ -73,10 +78,18 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
   navigation/scaled artwork. Its NOR fixture checks both artwork sizes and
   side previews against a stubbed catalog without accessing the cartridge NOR.
 - Continue with the DE Start artwork and last-played tile, full runtime
-  theme asset parity, NOR catalog controls and
+  theme asset parity, fuller Settings categories and boot preferences,
+  NOR catalog controls and
   shared plugin execution path/ABI fixtures. The current linked image leaves
   7,156 static EWRAM bytes free; recover headroom before adding substantial UI
   caches. Keep AIR's cartridge protocols local.
+- The next Settings slice starts in `Show_Settings_menu` and
+  `Show_Interface_settings` in `source/ezkernelnew.c`. Separate Games from
+  Hardware as AIR-specific controls come across, and add a Boot to selector.
+  Preserve the legacy cartridge settings words and any unrelated SD settings.
+  The `--interface-settings` scenario in `scripts/build-air-mgba.py` replays
+  preview, cancel, Save and Back. Run `make verify-ezfair` to include it with
+  the packaged assets when available.
 - gbaSD is a reference for register-level test design and RAM-residency
   checks. Its supported-cart list omits AIR and its OMEGA driver uses
   OMEGA-specific mapping. AIR keeps its own SD driver and has a host
