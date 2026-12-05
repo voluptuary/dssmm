@@ -11,6 +11,18 @@ records with validation evidence before cleaning output. A successful build does
 not qualify runtime or hardware behavior. Record hardware reports by board,
 build number, displayed hash and image hash when available.
 
+## Build 1234 pending-save list alignment hardware-test candidate
+
+Source `c5cbb0853165704a7ad97e2c3f6d60696beed369`; clean all-board builds
+at the same commit (displayed number 1234) and the full
+`make verify-superfw` pass. The pending-save screen in List artwork mode
+drew the game title 2px below its selection bar; text now aligns at bar
+y=68 like settings rows. Images, per-board manifests, checksums, the
+verification log and test steps are staged locally under
+`hardware-test/superfw/build1234/`; no ROM is included. Physical
+pending-save alignment on SD/Lite/Chis is not qualified by the software
+verifier and needs owner retest.
+
 ## Build 1079 save-transfer hardware-test candidate
 
 Source `fadcc9bff318d10ffe53d2dbd12a2733134a8cb3`; source fingerprint
