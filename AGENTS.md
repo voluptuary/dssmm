@@ -69,7 +69,10 @@ only.
   third-party plugin.
 - Preserve user edits (including the owner's README lineage), credits, tags,
   release assets, journals and ignored local caches. Never delete tracked history
-  to "clean up".
+  to "clean up". **Manual user edits are authoritative: never undo, revert,
+  overwrite, rebase away, reset, force-push over, or "clean up" a user's manual
+  edit.** Inspect and preserve it, work around it, and if it conflicts, say so
+  and ask for explicit direction before changing or removing it.
 - Third-party modifications: any vendored or externally sourced file that is
   modified in this repository must begin with a clear comment identifying the
   original project, original license, the DSSMM modification, and the date of
@@ -339,4 +342,5 @@ a compatible runtime; previews/mGBA are not performance measurements.
 - Do not combine OMEGA-family and SuperFW drivers/protocols.
 - Do not add a public repository ZIP or Artifacts containing one.
 - Do not bypass failing checks, force-push, or rewrite published tags/assets.
+- Do not undo a user's manual edit; preserve it and ask before changing it.
 - Do not update the root logs for routine project work.
