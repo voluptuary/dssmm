@@ -1102,7 +1102,7 @@
  "limits": "Real menu renderer previews with synthetic storage/art. No BIOS supplied; no card protocol/performance qualification.",
  "superfw_showcase": {
   "gif": "docs/media/superfw-carousels.gif",
-  "gif_sha256": "8f49c4c59c96b5f3de9365dd1737aca038978dd50624e05f3a3fb43e83de1618",
+  "gif_sha256": "f526727afa679e4ef7172e9796d57d652f36784f5c45ceab051a4b83321a07f5",
   "topbars": [
    "Default",
    "Blue",
@@ -1162,7 +1162,7 @@
  },
  "readme_carousels": {
   "gif": "docs/media/superfw-carousels.gif",
-  "gif_sha256": "8f49c4c59c96b5f3de9365dd1737aca038978dd50624e05f3a3fb43e83de1618",
+  "gif_sha256": "f526727afa679e4ef7172e9796d57d652f36784f5c45ceab051a4b83321a07f5",
   "source_commit": "fd7e02124a6b243352728d98a6f6c8de8dd7ae59",
   "ezflash_fixture_scenes": [
    7,
@@ -1183,5 +1183,47 @@
   "sample_art": "docs/media/demo-art; original fictional covers and landscape title screens",
   "folder_art_sha256": "8c6dffce82da8e4915f37a0d0b71d53cb88844ab23ab584d36b4f348a172079b",
   "limits": "Native menu renderers with synthetic directory/artwork inputs; no cartridge hardware qualification"
+ },
+ "superfw_menus": {
+  "gif": "docs/media/superfw-menus.gif",
+  "gif_sha256": "b125a2eb72ba6133ca97396cc017b9b93238a618e25fc2dbf6937bd497763c2b",
+  "source": "docs/media/superfw-menus.json",
+  "art": "actual original fictional game title/box art from docs/media/demo-art",
+  "no_solid_color_art": true,
+  "no_gradient_placeholders": true,
+  "scenes": [
+   1,
+   2,
+   3,
+   6,
+   7,
+   8,
+   10,
+   16,
+   19,
+   24,
+   27,
+   28,
+   30
+  ],
+  "accents": [
+   "Default",
+   "Blue",
+   "Green",
+   "Orange",
+   "Purple",
+   "Dark",
+   "Steel"
+  ],
+  "topbars": [
+   "Default",
+   "Blue",
+   "Green",
+   "Orange",
+   "Purple",
+   "Dark",
+   "Steel"
+  ],
+  "limits": "Native menu renderer with synthetic storage; no hardware qualification"
  }
 }
