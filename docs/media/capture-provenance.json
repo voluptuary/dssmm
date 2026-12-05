@@ -1102,7 +1102,7 @@
  "limits": "Real menu renderer previews with synthetic storage/art. No BIOS supplied; no card protocol/performance qualification.",
  "superfw_showcase": {
   "gif": "docs/media/superfw-carousels.gif",
-  "gif_sha256": "f526727afa679e4ef7172e9796d57d652f36784f5c45ceab051a4b83321a07f5",
+  "gif_sha256": "e1f1ec3ffa785e1c658309b47f0890d52828a724cea66484a5e074acae80e2f6",
   "topbars": [
    "Default",
    "Blue",
@@ -1158,11 +1158,12 @@
   "nor_supported": true,
   "virtual_sd": "64KiB sparse FAT12; low32KiB persists in SRAM",
   "firmware_functions": "actual linked menu/settings/FatFs; only physical SD entrypoints replaced",
-  "bios": "not used"
+  "bios": "not used",
+  "recents_reduced": "one short clip per view; accent/topbar one color per view set; actual game art"
  },
  "readme_carousels": {
   "gif": "docs/media/superfw-carousels.gif",
-  "gif_sha256": "f526727afa679e4ef7172e9796d57d652f36784f5c45ceab051a4b83321a07f5",
+  "gif_sha256": "e1f1ec3ffa785e1c658309b47f0890d52828a724cea66484a5e074acae80e2f6",
   "source_commit": "fd7e02124a6b243352728d98a6f6c8de8dd7ae59",
   "ezflash_fixture_scenes": [
    7,
@@ -1186,7 +1187,7 @@
  },
  "superfw_menus": {
   "gif": "docs/media/superfw-menus.gif",
-  "gif_sha256": "b125a2eb72ba6133ca97396cc017b9b93238a618e25fc2dbf6937bd497763c2b",
+  "gif_sha256": "5ddc9831f35d79c7ed6724a38a3af2158efd2ea36a52f7ec1d1ee04aa3c56fa3",
   "source": "docs/media/superfw-menus.json",
   "art": "actual original fictional game title/box art from docs/media/demo-art",
   "no_solid_color_art": true,
@@ -1198,9 +1199,15 @@
    6,
    7,
    8,
+   9,
    10,
+   12,
+   14,
    16,
    19,
+   20,
+   21,
+   22,
    24,
    27,
    28,
@@ -1224,6 +1231,10 @@
    "Dark",
    "Steel"
   ],
-  "limits": "Native menu renderer with synthetic storage; no hardware qualification"
+  "limits": "Native menu renderer with synthetic storage; no hardware qualification",
+  "settings_scene": 9,
+  "scrolling_animation": "scene9 settings + scene12 accent cycling + real key Right/Down/Up/Left; no invented frames",
+  "game_loading_animation": "scene14 / loadrom_progress; progress-action 0",
+  "recents_reduced": "one short clip per view; recents scenes 28,30 + SD/NOR; no long Recent runs"
  }
 }

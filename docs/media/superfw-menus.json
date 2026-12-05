@@ -1,11 +1,11 @@
 {
   "sources": [
     {
-      "name": "start-last-played-title.gif",
-      "sha256": "d9b4a889218bff685c05f98c0573598468ca52beb96894379bb08ad86a59b954"
+      "name": "start.gif",
+      "sha256": "59664d38282087ff9c39730c9f607d60288ef14adabe6745563241f03569dbd8"
     },
     {
-      "name": "start-last-played-box.gif",
+      "name": "start-box.gif",
       "sha256": "c134e3cb6bc6849abc7500e6c1ca431aa3b8ecfeaa128b4a8f186da387882a55"
     },
     {
@@ -33,27 +33,51 @@
       "sha256": "50c7f6fafcc159aac825f40d8b33545b8b792aabd9fa429f24ab02083088575d"
     },
     {
+      "name": "game-loading.gif",
+      "sha256": "f4408d3aa110e2c977c1ce4b54962b4641ed01a3fb7dd9a55a1a862b25580ea5"
+    },
+    {
+      "name": "settings-interface.gif",
+      "sha256": "4288fa4277e7b5b3ac6ada60b7fa31f3988e83c7a74ae39eb5b602e78c93b001"
+    },
+    {
+      "name": "settings-categories.gif",
+      "sha256": "09f6527c72532259eb6c801317e9fc80f156f15ee358a986ccbc4d3dc7c96655"
+    },
+    {
+      "name": "settings-accent-scroll.gif",
+      "sha256": "10c8391c5a5f79d443f1649af217e4c60587decfdb4e8a9a749ea7e12256c55b"
+    },
+    {
+      "name": "settings-layout.gif",
+      "sha256": "a4c41555688406fb462fdc22718163708e274894dbaa609541cb81f6b4b6b319"
+    },
+    {
+      "name": "settings-tools.gif",
+      "sha256": "a7ee8ab48e5ecb17096ab23e5696c6f8df41fe02153221169a03c8e45adb1bb6"
+    },
+    {
       "name": "recents-title.gif",
-      "sha256": "45735849008a97fad2f61e64311895abab09c3905cdbc28b2835de0f1d3d1432"
+      "sha256": "86b9ad31c67f62f22fc5d021ed9f85d9403e05744ac5bbb07664facfce2e609e"
     },
     {
       "name": "recents-box.gif",
-      "sha256": "202ee6ab471e54d79ba8335582253cb67427b97676d087d4f87ec6c8e9cf1eb0"
+      "sha256": "3765a19d3bf62da3028080319e495fda5e20acc7e1e1f7d27cdaaf415e600ab5"
     },
     {
       "name": "sd-carousel.gif",
-      "sha256": "8d29b68940f491570de2127de51ecea1bea915b6acb375596a1d04eec868b7de"
+      "sha256": "f30442fd02d967d6de6aeb9e65218c736456474c7f290f79b3812a9949389f18"
     },
     {
       "name": "nor-title.gif",
-      "sha256": "7cbdd29682640423f83e6e49e21be580fe2309fb177669600fab87575b746c0f"
+      "sha256": "b710889a79bddbb4308fe0915124869ee51d1343250fff8fefc3f25035c2ee2e"
     },
     {
       "name": "nor-box.gif",
-      "sha256": "111b3c561ebb33d8cdf980f8b3bade9d6403aad05639095af304747ae8b08070"
+      "sha256": "b515b2965a0d1366ff2782f549eff3f74dc6bc65f1250c4fa99347a37ece25fa"
     },
     {
-      "name": "pending-save-art.gif",
+      "name": "pending-save.gif",
       "sha256": "a5bd156e8d6de51b802598f10f78482e7cebb150fa69628ae2b100278992c358"
     },
     {
@@ -117,7 +141,7 @@
     480,
     320
   ],
-  "duration_ms": 43130,
-  "sha256": "b125a2eb72ba6133ca97396cc017b9b93238a618e25fc2dbf6937bd497763c2b",
+  "duration_ms": 43140,
+  "sha256": "5ddc9831f35d79c7ed6724a38a3af2158efd2ea36a52f7ec1d1ee04aa3c56fa3",
   "presentation": "Native menu captures; nearest-neighbor2x, no generated in-between frames"
 }
