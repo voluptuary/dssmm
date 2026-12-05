@@ -105,6 +105,9 @@ static void visual_scene(void) {
       VAR8(NATIVE_smenu+OFFSET_smenu_browser_cpath+i)=native_sd_path[i];
     VAR8(NATIVE_carousel_wrap)=1;VAR8(NATIVE_browser_view)=2;
     VAR8(NATIVE_artwork_mode)=2;
+#if TEST_SD_FOLDERS
+    if(TEST_SCENE==24)VAR8(NATIVE_artwork_mode)=TEST_FOLDER_ART_MODE;
+#endif
     return;
   }
 #endif
@@ -174,7 +177,7 @@ static void visual_scene(void) {
   }
   if (TEST_SCENE==9) {
     select_option(8);VAR32(NATIVE_smenu+OFFSET_uiset_seloff)=TEST_FONT?0:2;
-    VAR8(NATIVE_menu_accent)=3;
+    if(TEST_ACCENT<0)VAR8(NATIVE_menu_accent)=3;
     ((void(*)(unsigned))(NATIVE_reload_theme|1u))(VAR8(NATIVE_menu_theme));
     return;
   }
@@ -259,7 +262,11 @@ int main(void) {
     ok=ok&&((bool(*)(void))(NATIVE_settings_save_flush|1u))() && restored();bootstrap();ok=ok&&restored();
   } else ok=restored();
   VAR8(NATIVE_menu_font)=TEST_FONT;VAR8(NATIVE_menu_theme)=TEST_THEME;
-  VAR8(NATIVE_menu_topbar)=TEST_TOPBAR;select_option(2);
+  VAR8(NATIVE_menu_topbar)=TEST_TOPBAR;
+#ifdef TEST_ACCENT
+  if(TEST_ACCENT>=0)VAR8(NATIVE_menu_accent)=TEST_ACCENT;
+#endif
+  select_option(2);
   ((void(*)(unsigned))(NATIVE_reload_theme|1u))(VAR8(NATIVE_menu_theme));
 #if TEST_REFERENCE
   const char reference_name[]="Test User";
@@ -267,6 +274,9 @@ int main(void) {
 #endif
   if(TEST_SHOWCASE)VAR8(NATIVE_clean_list)=1;
   visual_scene();
+#ifdef TEST_VIEW
+  if(TEST_VIEW>=0)VAR8(NATIVE_browser_view)=TEST_VIEW;
+#endif
   unsigned previous=0,seeded_pages=0;
 #if !TEST_REFERENCE
   unsigned scene_start=VAR32(NATIVE_frame_count);
