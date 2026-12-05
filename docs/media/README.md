@@ -58,7 +58,8 @@ no host-key races or interpolated frames. It visits every Start tile with
 Light/Dark/Auto theme cycles, SD folders and Off/Title/Box/carousel views,
 the SD and NOR file menus and the delete confirmation, the NOR list and
 carousel, Recents, Favorites, Settings with all 16 Interface accents, the
-nested View options, the Games editor and read-only System page, and Help.
+nested View options (Thumbnails, Wrap list, Clean list, Animations), the
+Games editor and read-only System page, and Help.
 Carousel captions are centered under the artwork (the NOR caption no longer
 sits on the art). It uses the reconstructed DSSMM
 `image.bin` and the demo-art BMP showcase card built by
