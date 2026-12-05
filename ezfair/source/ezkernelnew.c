@@ -1,6 +1,7 @@
 /* EZ-FLASH AIR upstream (Apache-2.0); DSSMM browser navigation,
    bounds fixes, NOR catalog safety and artwork, long-name aliases, Recents,
    Favorites and NOR carousel art, 2026-12-05. */
+/* DSSMM (2026-12-05): use shared SD settings for Interface changes. */
 /* DSSMM (2026-12-05): add the Settings categories and Interface editor. */
 /* DSSMM (2026-12-05): add Start navigation and runtime appearance controls. */
 /* DSSMM (2026-12-05): render selected Title/Box artwork in the AIR NOR list. */
@@ -17,6 +18,7 @@
 #include <stdarg.h>
 #include <gba_timers.h>
 
+#include "air_settings.h"
 #include "ez_define.h"
 #include "ff.h"
 #include "draw.h"
@@ -1385,7 +1387,7 @@ u32 IWRAM_CODE LoadEMU2NOR(TCHAR *filename, u32 NORaddress,u32 is_EMU)
 }
 //---------------------------------------------------------------------------------
 extern u16 SET_info_buffer [0x200]EWRAM_BSS;
-void save_set_info_SELECT(int save_appearance)
+void save_set_info_SELECT(void)
 {
 	u32 address;
 	for(address=0;address < address_max;address++)
@@ -1393,8 +1395,6 @@ void save_set_info_SELECT(int save_appearance)
 		SET_info_buffer[address] = Read_SET_info(address);
 	}
 	SET_info_buffer[address_show_Thumbnail] = gl_show_Thumbnail;
-	if(save_appearance)
-		SET_info_buffer[address_air_appearance] = 0xa600 | (air_theme << 5) | air_accent;
 	
 	//save to nor 
 	Save_SET_info(SET_info_buffer,0x200);
@@ -1578,19 +1578,24 @@ static char *Trim_artwork_setting(char *text)
 	return text;
 }
 
-static int boot_to_start = 1;
+static const char *const air_boot_names[] = {"Start", "SD", "NOR", "Recents", "Favourites"};
+static const PAGE_NUM air_boot_pages[] = {START_PAGE, SD_list, NOR_list, RECENT, FAVOURITES};
+#define AIR_BOOT_COUNT (sizeof(air_boot_pages) / sizeof(air_boot_pages[0]))
+static u16 air_boot;
+static int shared_view_explicit;
 
 static void Read_launcher_preferences(void)
 {
 	char line[96];
-	int have_thumbnails = 0;
+	int have_thumbnails = 0, have_theme = 0, have_colour = 0;
+	int view = -1;
 	const u16 *skin = gImage_SD;
 	if(skin[18 * 240] == RGB(14, 27, 31) && skin[20 * 240] == RGB(3, 6, 9))
 	{
 		air_theme = 1;
 		air_accent = 1;
 	}
-	if(f_open(&gfile, "/SYSTEM/SETTINGS.TXT", FA_READ) != FR_OK)
+	if(AirSettings_Open(&gfile) != FR_OK)
 		goto apply_saved_appearance;
 	while(f_gets(line, sizeof(line), &gfile))
 	{
@@ -1615,22 +1620,41 @@ static void Read_launcher_preferences(void)
 		}
 		else if(!strcasecmp(key, "Theme"))
 		{
-			if(!strcasecmp(value, "DSSMM")) air_theme = 0;
+			if(!strcasecmp(value, "DSSMM")) { air_theme = 0; have_theme = 1; }
 			for(u16 i = 0; i < AIR_THEME_COUNT; i++)
 				if(!strcasecmp(value, air_theme_names[i]))
+				{
 					air_theme = i + 1;
-			if(!strcasecmp(value, "Lite"))
-				air_theme = 1;
+					have_theme = 1;
+				}
+			if(!strcasecmp(value, "Lite")) { air_theme = 1; have_theme = 1; }
 		}
 		else if(!strcasecmp(key, "Colour"))
 		{
-			if(!strcasecmp(value, "Default")) air_accent = 0;
+			if(!strcasecmp(value, "Default")) { air_accent = 0; have_colour = 1; }
 			for(u16 i = 0; i < AIR_ACCENT_COUNT; i++)
 				if(!strcasecmp(value, air_accent_names[i]))
+				{
 					air_accent = i + 1;
+					have_colour = 1;
+				}
+		}
+		else if(!strcasecmp(key, "View mode"))
+		{
+			if(!strcasecmp(value, "List")) view = 0;
+			else if(!strcasecmp(value, "List + art")) view = 1;
+			else if(!strcasecmp(value, "Horizontal") || !strcasecmp(value, "Vertical")) view = 2;
 		}
 		else if(!strcasecmp(key, "Boot to"))
-			boot_to_start = !strcasecmp(value, "Start screen") || !strcasecmp(value, "Start");
+		{
+			for(u16 i = 0; i < AIR_BOOT_COUNT; i++)
+				if(!strcasecmp(value, air_boot_names[i]))
+					air_boot = i;
+			if(!strcasecmp(value, "SD Card") || !strcmp(value, "1")) air_boot = 1;
+			if(!strcmp(value, "2")) air_boot = 2;
+			if(!strcmp(value, "4")) air_boot = 3;
+			if(!strcasecmp(value, "Favorites") || !strcmp(value, "5")) air_boot = 4;
+		}
 	}
 	f_close(&gfile);
 
@@ -1638,9 +1662,16 @@ apply_saved_appearance:;
 	u16 stored = Read_SET_info(address_air_appearance);
 	if((stored & 0xff80) == 0xa600 && (stored & 31) <= AIR_ACCENT_COUNT)
 	{
-		air_theme = (stored >> 5) & 3;
-		air_accent = stored & 31;
+		if(!have_theme) air_theme = (stored >> 5) & 3;
+		if(!have_colour) air_accent = stored & 31;
 	}
+	shared_view_explicit = view >= 0;
+	if(view == 0)
+		gl_show_Thumbnail = ThumbnailOff;
+	else if(view == 1)
+		gl_show_Thumbnail = shared_thumbnail_width == BOX_WIDTH ? ThumbnailBox : ThumbnailTitle;
+	else if(view == 2)
+		gl_show_Thumbnail = shared_thumbnail_width == BOX_WIDTH ? ThumbnailCarouselBox : ThumbnailCarouselTitle;
 }
 
 static void Apply_theme_mode(void)
@@ -2549,13 +2580,55 @@ static u16 Wrap_setting(u16 value, u16 count, int direction)
 	return (value + count + direction) % count;
 }
 
+static int Artwork_view(u16 mode)
+{
+	return mode == ThumbnailOff ? 0 :
+		mode == ThumbnailCarouselTitle || mode == ThumbnailCarouselBox ? 2 : 1;
+}
+
+static int Save_AIR_interface(u16 previous_theme, u16 previous_accent,
+	u16 previous_thumbnail, u16 previous_boot)
+{
+	int artwork_changed = gl_show_Thumbnail != previous_thumbnail;
+	int changed_view = artwork_changed && (!shared_view_explicit ||
+		Artwork_view(previous_thumbnail) != Artwork_view(gl_show_Thumbnail));
+	const char *values[AIR_SETTING_COUNT] = {
+		air_theme != previous_theme ? air_theme_names[air_theme - 1] : NULL,
+		air_accent != previous_accent ? air_accent_names[air_accent - 1] : NULL,
+		artwork_changed && gl_show_Thumbnail ? (Thumbnail_width() == BOX_WIDTH ? "Box" : "Title") : NULL,
+		changed_view ? (!gl_show_Thumbnail ? "List" :
+			Thumbnail_is_carousel() ? "Vertical" : "List + art") : NULL,
+		air_boot != previous_boot ? air_boot_names[air_boot] : NULL
+	};
+	if(air_theme == previous_theme && air_accent == previous_accent &&
+	   !artwork_changed && air_boot == previous_boot)
+		return 1;
+	if(AirSettings_Write(values))
+	{
+		if(changed_view)
+			shared_view_explicit = 1;
+		return 1;
+	}
+
+	air_theme = previous_theme;
+	air_accent = previous_accent;
+	gl_show_Thumbnail = previous_thumbnail;
+	air_boot = previous_boot;
+	Apply_theme_mode();
+	DrawPic(gImage_SET, 0, 0, 240, 160, 0, 0, 1);
+	DrawHZText12("Unable to save SD settings", 0, 27, 73, gl_color_text, 1);
+	wait_btn();
+	return 0;
+}
+
 static void Show_Interface_settings(void)
 {
-	static const char *const labels[] = {"Theme", "Colour", "Thumbnails", "Browser layout"};
+	static const char *const labels[] = {"Theme", "Colour", "Thumbnails", "View mode", "Boot to"};
 	static const char *const thumbnails[] = {"Off", "Title", "Box"};
 	const u16 previous_theme = air_theme;
 	const u16 previous_accent = air_accent;
 	const u16 previous_thumbnail = gl_show_Thumbnail;
+	const u16 previous_boot = air_boot;
 	const int previous_carousel = Thumbnail_is_carousel();
 	const u16 previous_style = gl_show_Thumbnail == ThumbnailOff ? 0 :
 		Thumbnail_width() == BOX_WIDTH ? 2 : 1;
@@ -2567,10 +2640,11 @@ static void Show_Interface_settings(void)
 		const char *values[] = {
 			air_theme ? air_theme_names[air_theme - 1] : "DSSMM",
 			air_accent ? air_accent_names[air_accent - 1] : "Pale Blue",
-			thumbnails[style], carousel ? "Carousel" : "List"
+			thumbnails[style], carousel ? "Carousel" : style ? "List + art" : "List",
+			air_boot_names[air_boot]
 		};
 		VBlankIntrWait();
-		Draw_Settings_options("Interface", labels, values, 4, selected,
+		Draw_Settings_options("Interface", labels, values, 5, selected,
 			"Left/Right  A: Save  B: Cancel");
 
 		u16 keys;
@@ -2584,23 +2658,22 @@ static void Show_Interface_settings(void)
 		{
 			air_theme = previous_theme;
 			air_accent = previous_accent;
+			air_boot = previous_boot;
 			Apply_theme_mode();
 			return;
 		}
 		if(keys & KEY_A)
 		{
-			int appearance_changed = air_theme != previous_theme || air_accent != previous_accent;
 			if(style != previous_style || carousel != previous_carousel)
 				gl_show_Thumbnail = !style ? ThumbnailOff :
 					carousel ? (style == 2 ? ThumbnailCarouselBox : ThumbnailCarouselTitle) :
 					(style == 2 ? ThumbnailBox : ThumbnailTitle);
-			if(appearance_changed || gl_show_Thumbnail != previous_thumbnail)
-				save_set_info_SELECT(appearance_changed);
+			Save_AIR_interface(previous_theme, previous_accent, previous_thumbnail, previous_boot);
 			return;
 		}
 		if(keys & (KEY_UP | KEY_DOWN))
 		{
-			selected = Wrap_setting(selected, 4, keys & KEY_UP ? -1 : 1);
+			selected = Wrap_setting(selected, 5, keys & KEY_UP ? -1 : 1);
 			continue;
 		}
 		int direction = keys & KEY_LEFT ? -1 : 1;
@@ -2622,6 +2695,9 @@ static void Show_Interface_settings(void)
 			carousel = !carousel;
 			if(carousel && !style)
 				style = 1;
+			break;
+		case 4:
+			air_boot = Wrap_setting(air_boot, AIR_BOOT_COUNT, direction);
 			break;
 		}
 	}
@@ -2728,10 +2804,9 @@ int main(void) {
 	u32 start_origin = SD_list;
 	u32 start_selection = 0;
 	int sd_ready = 0;
-	int return_to_start = 0;
+	page_num = air_boot_pages[air_boot];
+	int return_to_start = page_num == RECENT || page_num == FAVOURITES;
 	char *start_notice = NULL;
-	if(boot_to_start)
-		page_num = START_PAGE;
 	memset(p_folder_select_show_offset, 0, sizeof(p_folder_select_show_offset));
 	memset(p_folder_select_file_select, 0, sizeof(p_folder_select_file_select));
 
@@ -2911,12 +2986,14 @@ re_showfile:
 				u32 action = Show_Start_window(&start_selection);
 				if(action == START_THEME || action == START_COLOUR)
 				{
+					u16 previous_theme = air_theme;
+					u16 previous_accent = air_accent;
 					if(action == START_THEME)
 						air_theme = air_theme % AIR_THEME_COUNT + 1;
 					else
 						air_accent = air_accent % AIR_ACCENT_COUNT + 1;
 					Apply_theme_mode();
-					save_set_info_SELECT(1);
+					Save_AIR_interface(previous_theme, previous_accent, gl_show_Thumbnail, air_boot);
 					goto re_showfile;
 				}
 				if(action == START_FAVOURITE && start_origin == SD_list && sd_ready)
@@ -3242,7 +3319,8 @@ re_showfile:
 			}
 			else if(keysdown & KEY_SELECT)
 			{
-				if(page_num==SD_list){		
+				if(page_num==SD_list){
+					u16 previous_thumbnail = gl_show_Thumbnail;		
 					if(keysdown & KEY_START)
 					{
 						if(gl_show_Thumbnail == ThumbnailCarouselTitle)
@@ -3264,7 +3342,10 @@ re_showfile:
 						gl_show_Thumbnail = ThumbnailBox;
 					else
 						gl_show_Thumbnail = ThumbnailOff;
-					save_set_info_SELECT(0);
+					if(shared_view_explicit)
+						Save_AIR_interface(air_theme, air_accent, previous_thumbnail, air_boot);
+					else
+						save_set_info_SELECT();
 					updata=1;
 				}
 

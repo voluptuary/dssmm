@@ -7,6 +7,7 @@
 #include "ff.h"
 #include "diskio.h"
 #include "launcher_names.h"
+#include "air_settings.h"
 
 #define TEST_SECTORS 4096U
 #define SECTOR_SIZE 512U
@@ -215,6 +216,62 @@ static void test_maximum_component(void)
 		"FatFs stores and finds a 255-byte filename");
 }
 
+static int fail_settings_install;
+FRESULT __real_f_rename(const TCHAR *old_path, const TCHAR *new_path);
+
+FRESULT __wrap_f_rename(const TCHAR *old_path, const TCHAR *new_path)
+{
+	if(fail_settings_install && !strcmp(old_path, "/SYSTEM/SETTINGS.TMP"))
+		return FR_DISK_ERR;
+	return __real_f_rename(old_path, new_path);
+}
+
+static void read_settings(char *output, UINT capacity)
+{
+	FIL file;
+	UINT length;
+	check(AirSettings_Open(&file) == FR_OK, "open current or recoverable settings");
+	check(f_read(&file, output, capacity - 1, &length) == FR_OK && f_eof(&file),
+		"read complete settings");
+	output[length] = 0;
+	check(f_close(&file) == FR_OK, "close settings");
+}
+
+static void test_settings_replacement(void)
+{
+	const char *values[AIR_SETTING_COUNT] = {[AIR_SETTING_THEME] = "Dark"};
+	char actual[512], original[512], expected[512], comment[240];
+	check(AirSettings_Write(values), "create SYSTEM and settings on an empty card");
+	read_settings(actual, sizeof(actual));
+	check(!strcmp(actual, "Theme = Dark\n"), "read first settings file");
+
+	memset(comment, 'q', sizeof(comment) - 1);
+	comment[0] = '#';
+	comment[sizeof(comment) - 1] = 0;
+	snprintf(original, sizeof(original), "Theme = Light\r\n%s\r\n"
+		"Clock format = 24h\r\n theme = Auto ; duplicate\nView mode = Horizontal", comment);
+	check(f_unlink("/SYSTEM/SETTINGS.TXT") == FR_OK, "replace the seed");
+	write_file("/SYSTEM/SETTINGS.TXT", original);
+
+	fail_settings_install = 1;
+	check(!AirSettings_Write(values), "report failed replacement rename");
+	read_settings(actual, sizeof(actual));
+	check(!strcmp(actual, original), "failed install keeps all previous bytes");
+	fail_settings_install = 0;
+
+	check(f_rename("/SYSTEM/SETTINGS.TXT", "/SYSTEM/SETTINGS.BAK") == FR_OK,
+		"simulate an interrupted settings swap");
+	read_settings(actual, sizeof(actual));
+	check(!strcmp(actual, original), "recover previous settings when primary is absent");
+	check(AirSettings_Write(values), "replace settings after interruption");
+	read_settings(actual, sizeof(actual));
+	snprintf(expected, sizeof(expected), "Theme = Dark\n%s\r\n"
+		"Clock format = 24h\r\nView mode = Horizontal", comment);
+	check(!strcmp(actual, expected), "preserve comments, long lines and unrelated options exactly");
+	check(f_stat("/SYSTEM/SETTINGS.BAK", NULL) == FR_NO_FILE, "remove backup after successful write");
+	puts("AIR shared SD settings creation, replacement and backup recovery passed.");
+}
+
 int main(void)
 {
 	MKFS_PARM options;
@@ -230,6 +287,7 @@ int main(void)
 	test_prefix_collision_uses_alias();
 	test_long_directory_resolution();
 	test_maximum_component();
+	test_settings_replacement();
 
 	puts("AIR FatFs long-name identity and bounded launcher records passed.");
 	return 0;

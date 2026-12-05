@@ -29,8 +29,10 @@
   The DSSMM package defaults to Light and Pale Blue. See the
   [appearance settings](docs/image-bin-framework.md#start-and-appearance).
 - Settings opens a category screen from Start or the browser. Interface
-  previews Theme and Colour and edits Thumbnails and Browser layout.
-  A saves, and B restores the previous appearance without writing settings.
+  previews Theme and Colour and edits Thumbnails, View mode and Boot to.
+  A stages a shared `/SYSTEM/SETTINGS.TXT` replacement. B restores the
+  previous appearance without writing settings. Start theme shortcuts
+  use the same SD writer.
   Games & hardware opens the original AIR controls for clock, add-ons,
   language, autosave and Mode B.
 - The production package preserves the pinned LX16 byte range and may be
@@ -85,8 +87,9 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
   caches. Keep AIR's cartridge protocols local.
 - The next Settings slice starts in `Show_Settings_menu` and
   `Show_Interface_settings` in `source/ezkernelnew.c`. Separate Games from
-  Hardware as AIR-specific controls come across, and add a Boot to selector.
-  Preserve the legacy cartridge settings words and any unrelated SD settings.
+  Hardware as AIR-specific controls come across. Continue with distinct
+  Horizontal/Vertical layouts and the DE last-played Start tile. Preserve
+  cartridge settings unrelated to appearance and unrelated SD keys.
   The `--interface-settings` scenario in `scripts/build-air-mgba.py` replays
   preview, cancel, Save and Back. Run `make verify-ezfair` to include it with
   the packaged assets when available.

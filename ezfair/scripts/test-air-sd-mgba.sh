@@ -225,16 +225,17 @@ import sys
 
 trace = Path("air-sd-fixture.sav").read_bytes()
 if sys.argv[1] == "interface-settings":
-    if trace[52:56] != bytes(range(0x91, 0x95)) or trace[15] != 1:
-        raise SystemExit(f"AIR mGBA Interface settings failed: SRAM trace {trace[:56].hex()}")
-    print("AIR mGBA Interface: preview, cancel, combined settings save and return to Start passed")
+    if trace[52:57] != bytes([0x91, 0x92, 0x93, 0x94, 1]) or trace[15] != 0:
+        raise SystemExit(f"AIR mGBA Interface settings failed: SRAM trace {trace[:57].hex()}")
+    print("AIR mGBA Interface: preview, cancel, shared SD settings with preserved keys and return to Start passed")
     sys.exit()
 if sys.argv[1] == "start-screen-saved":
     if trace[51:52] != b"\x87":
-        raise SystemExit(f"AIR mGBA saved appearance did not override SD settings: {trace[:52].hex()}")
-    print("AIR mGBA Start: saved Light/Pale Blue overrides shared Dark/Purple")
+        raise SystemExit(f"AIR mGBA legacy appearance fallback failed: {trace[:52].hex()}")
+    print("AIR mGBA Start: legacy Light/Pale Blue restored when shared appearance keys are absent")
     sys.exit()
-if trace[41:44] != bytes([0x70, 0x30, 0x21]) or trace[45:51] != bytes(range(0x81, 0x87)):
+if (trace[41:44] != bytes([0x70, 0x30, 0x21]) or trace[45:51] != bytes(range(0x81, 0x87))
+        or trace[56] != 3 or trace[15] != 0):
     raise SystemExit(f"AIR mGBA Start and appearance failed: SRAM trace {trace[:52].hex()}")
 print("AIR mGBA Start: boot, SD and Recents navigation, runtime themes and saved accent passed")
 PY
