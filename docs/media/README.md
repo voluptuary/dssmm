@@ -14,19 +14,36 @@ covers. The transparent `R` folder sprite comes from the release folder-art
 archive. These are illustrative assets, not actual games. Hardware
 timing/storage behavior is not qualified.
 
-The SuperFW menu GIF shows a populated Start tile with last-played game art
-(title and box), ROM information, Tools, game/loading/patching options, erase
-confirmation, Recents and SD/NOR carousels, pending-save with game art, a
-seven-stop accent-color montage, and a seven-stop top-bar-color montage.
-The carousel GIF shows smooth horizontal/vertical Recents with title and box
-art, selection motion, a mixed SD artwork carousel (square Game Boy/GBA/GBC
-covers and a taller NES cover), per-system custom folder art from the release
-folder-art archive, transparent `DST1` letter art, and Chis NOR Title/Box
-carousels. Transparent folder sprites and cover margins blend with the
-background; captures use actual renderer frames with no invented in-between
-frames. SuperFW uses multiple accent and top-bar colors; light is used unless
-noted. Final GIFs are 480x320 pixels, twice the native 240x160 frame size
-using nearest-neighbor scaling.
+The SuperFW menu GIF is a Chis management walk: populated Start tiles with
+last-played title and box art, Info and Tools (System), ROM information with
+load/launch actions, firmware update, NOR erase confirmation,
+loading/patching options, SD loading and NOR writing progress, pending-save
+("Saving previous game") screens with box and title art, Settings home with
+Games and Hardware categories, Interface settings changes, and the
+settings-saving notice. The carousel GIF is display-focused: horizontal and
+vertical Recents in title and box art plus list and empty states, a mixed
+SD artwork carousel in vertical, horizontal and list views (square
+Game Boy/GBA/GBC covers and a taller transparent-margined NES cover),
+per-system custom folder art in box and title forms from the release
+folder-art archive, transparent `DST1` letter-folder art, Chis NOR
+title/box carousels in both orientations, and seven-stop top-bar-color and
+accent-color montages on the reference header. Transparent folder sprites
+and cover margins blend with the background; captures use actual renderer
+frames with no invented in-between frames. SuperFW uses multiple accent and
+top-bar colors; light is used unless noted. Final GIFs are 480x320 pixels,
+twice the native 240x160 frame size using nearest-neighbor scaling.
+
+SuperFW capture notes (2026-12-05 recapture, Chis ELF): clips are built with
+`superfw/scripts/build-native-settings-preview.py` scenes and recorded with
+`scripts/record-menu-preview.py` (real D-pad input where the fixture
+forwards it: Start/showcase and carousel scenes), then joined with
+`scripts/assemble-menu-previews.py`; the sidecar JSON lists every source
+clip. Static popup scenes do not forward keys and are captured as stills.
+Single-entry and list scenes can produce no visible change under the
+recorder's input assertion and must be captured keyless. Help scenes 25/26
+currently fail to build on the Chis ELF (`launcher_help_topic` symbol
+absent) and are not included. Progress callbacks render a static 50% bar at
+the fixture's fixed `(1, 2)` progress point.
 
 The EZ-FLASH AIR GIF (`media/dssmm-ezfair-menus.gif`, provenance in its JSON
 sidecar) is a single deterministic scene walk recorded with
@@ -71,6 +88,8 @@ python3 superfw/scripts/build-native-settings-preview.py --scene 23 --font 1 --r
 #   --sd-folders --folder-art-mode box --folder-art-archive /path/to/folder-art.zip \
 #   --view 1 --showcase ...
 python3 scripts/assemble-menu-previews.py --out /tmp/carousels.gif /tmp/folder.gif /tmp/sd-box.gif /tmp/nor-title.gif /tmp/nor-box.gif
+# The shipped SuperFW GIFs are assembled the same way from recorder clips;
+# docs/media/superfw-*.json lists every source clip for the exact order.
 # EZ-FLASH AIR scene walk (see ezfair/HANDOFF.md for the full method):
 make -C ezfair image-theme
 python3 ezfair/scripts/build-air-mgba.py --box --favorites --assets ezfair/build-image/image-themed.bin --scenario 20
