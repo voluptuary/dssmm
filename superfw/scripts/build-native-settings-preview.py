@@ -12,6 +12,7 @@ p.add_argument('--out',type=Path,default=root/'build/native-settings')
 p.add_argument('--scene',type=int,choices=range(35),default=0)
 p.add_argument('--font',type=int,choices=(0,1),default=1)
 p.add_argument("--reference",action="store_true")
+p.add_argument('--clock-format',type=str,choices=('24','12'),default='24',help="Reference-mode clock format; 12 shows AM/PM")
 p.add_argument("--art-dir",type=Path,help="Optional original showcase PNGs")
 p.add_argument("--folder-art-archive",type=Path,help="Folder-art ZIP for the SD folder scene")
 p.add_argument("--save-during-carousel",action="store_true",help="Exercise real settings IO while rendering cached NOR art")
@@ -30,6 +31,7 @@ a=p.parse_args()
 assert not a.recent_art or (a.scene==10 and a.recent_title),"Start art needs scene10 and --recent-title"
 assert not a.pending_art or (a.scene==27 and a.recent_title),"Pending-save art needs scene27 and --recent-title"
 assert a.scene!=27 or a.recent_title,"Pending-save scene needs --recent-title"
+assert a.clock_format!='12' or a.reference,"12-hour clock needs --reference"
 a.out.mkdir(parents=True,exist_ok=True)
 if a.scene==24 and not a.art_dir and not a.sd_folders:p.error('SD artwork showcase needs --art-dir')
 if a.sd_folders and not (a.scene==24 and a.folder_art_archive):p.error('Per-system folder art needs scene24 and --folder-art-archive')
@@ -90,7 +92,7 @@ if a.save_during_carousel:
  for name in ['settings_busy','menu_clock_24','browser_fast_valid']:
   text+='#define NATIVE_'+name+f' 0x{syms[name]:08x}u\n'
 if a.reference:
- for name in ['clock_seconds','clock_frame']:
+ for name in ['clock_seconds','clock_frame','menu_clock_24']:
   text+='#define NATIVE_'+name+f' 0x{syms[name]:08x}u\n'
 text+='#define NATIVE_nor_write_progress '+(f'0x{syms["nor_write_progress"]:08x}u' if 'nor_write_progress' in syms else '0')+'\n'
 # Struct offsets are queried from the actual ELF, never from a host ABI.
@@ -146,7 +148,7 @@ text+='#define TEST_RECENT '+str(int(bool(a.recent_title)))+'\n'
 text+='#define TEST_PENDING_ART_MODE '+str({'list':0,'title':1,'box':2}.get(a.pending_art,0))+'\n'
 text+='#define TEST_WORKSPACE_SAVE '+str(int(a.save_during_carousel))+'\n'
 text+='#define TEST_SHOWCASE '+str(int(a.showcase))+'\n'
-text+='#define TEST_REFERENCE '+str(int(a.reference))+'\n#define TEST_SCENE '+str(a.scene)+'\n#define TEST_FONT '+str(a.font)+'\n'
+text+='#define TEST_REFERENCE '+str(int(a.reference))+'\n#define TEST_CLOCK12 '+str(int(a.clock_format=='12'))+'\n#define TEST_SCENE '+str(a.scene)+'\n#define TEST_FONT '+str(a.font)+'\n'
 text+='#define TEST_ACCENT '+str(a.accent if a.accent is not None else -1)+'\n'
 text+='#define TEST_VIEW '+str(a.view)+'\n'
 text+='#define TEST_SD_FOLDERS '+str(int(a.sd_folders))+'\n'
@@ -282,5 +284,5 @@ font=(root/('res/fonts-ext-dssmm.pack' if 'nor_write_progress' in syms else 'res
 # Standard GBA header complement; commercial BIOS is not needed for the harness.
 rom[0xb2]=0x96;rom[0xbd]=(-sum(rom[0xa0:0xbd])-0x19)&255
 (a.out/'native-settings.gba').write_bytes(rom)
-(a.out/'fixture.json').write_text(json.dumps({'save_during_carousel':a.save_during_carousel,'external_sample_art':bool(a.art_dir),'showcase':a.showcase,'nor_carousel_fixture':16<=a.scene<20,'sd_carousel_fixture':a.scene in (23,24),'recent_carousel_fixture':a.scene in recent_carousel_scenes,'folder_letter_art':a.scene==23,'sd_entries':'ROM-backed synthetic directory records and decoded artwork cache' if a.scene in (23,24) else None,'progress_action':a.progress_action,'recent_title':a.recent_title,'recent_art':a.recent_art,'scene':a.scene,'font':a.font,'reference':a.reference,'native_elf_sha256':hashlib.sha256(elf).hexdigest(),'native_elf':str(a.elf),'nor_supported':'nor_write_progress' in syms,'virtual_sd':'64KiB sparse FAT12; low32KiB persists in SRAM','firmware_functions':'actual linked menu/settings/FatFs; only physical SD entrypoints replaced','bios':'not used','limits':('Synthetic recent records and artwork caches; not SD enumeration, card protocol or physical powercycle qualification' if a.scene in recent_carousel_scenes else 'SD showcase entries are synthetic renderer data; not SD enumeration, card protocol or physical powercycle qualification' if a.scene in (23,24) else 'not SuperCard protocol or physical powercycle qualification')},indent=2)+'\n')
+(a.out/'fixture.json').write_text(json.dumps({'save_during_carousel':a.save_during_carousel,'external_sample_art':bool(a.art_dir),'showcase':a.showcase,'nor_carousel_fixture':16<=a.scene<20,'sd_carousel_fixture':a.scene in (23,24),'recent_carousel_fixture':a.scene in recent_carousel_scenes,'folder_letter_art':a.scene==23,'sd_entries':'ROM-backed synthetic directory records and decoded artwork cache' if a.scene in (23,24) else None,'progress_action':a.progress_action,'recent_title':a.recent_title,'recent_art':a.recent_art,'scene':a.scene,'font':a.font,'reference':a.reference,'clock_format':a.clock_format,'native_elf_sha256':hashlib.sha256(elf).hexdigest(),'native_elf':str(a.elf),'nor_supported':'nor_write_progress' in syms,'virtual_sd':'64KiB sparse FAT12; low32KiB persists in SRAM','firmware_functions':'actual linked menu/settings/FatFs; only physical SD entrypoints replaced','bios':'not used','limits':('Synthetic recent records and artwork caches; not SD enumeration, card protocol or physical powercycle qualification' if a.scene in recent_carousel_scenes else 'SD showcase entries are synthetic renderer data; not SD enumeration, card protocol or physical powercycle qualification' if a.scene in (23,24) else 'not SuperCard protocol or physical powercycle qualification')},indent=2)+'\n')
 print(a.out/'native-settings.gba')

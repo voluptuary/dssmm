@@ -183,6 +183,15 @@ the former level. The root harness documents the seven-card timing sweep.
 - `docs/releases/v8.4.2-superfw-publication.json` — publication record; the original Build 911 record is preserved beside it.
 - `docs/BUILD-TRACKING.md`, `docs/UI-PARITY.md`, `docs/PLUGIN-COMPATIBILITY.md`.
 - `docs/topbar-color-2026-11-28.json` — 19px top bar and ordered Dark/Steel choices; full software verifier passed on the dirty precommit tree.
+- 2026-12-05 list-row fix: the SD browser and NOR flash browser still placed
+  their first row at y=16 from before the 19px top bar, so in List view the
+  top entry straddled/clipped under the bar (Recents already started at
+  y=20). Both lists now start at y=20 with 7 visible rows, clearing the
+  y=144 bottom bar; page/selection math follows `BROWSER_ROWS` /
+  `NORGAMES_ROWS`. `make verify-superfw` passes. Showcase captures use
+  `--reference --clock-format 12` (builder option) for a visible
+  `03:34 PM` clock and no fixture completion marker in the top-right
+  corner; see the capture notes in root `docs/media/README.md`.
 - `docs/upstream-023-validation.json` — upstream 0.23 source integration at `62340db`, with clean all-board software verification and linked size limits. Current local hardware-test artifacts live under ignored root `hardware-test/superfw/` with a per-build `README.md`.
 - Pre-compaction journals:
   `docs/history/journal-pre-compaction-2026-11-26/`.

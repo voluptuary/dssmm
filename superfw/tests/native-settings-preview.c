@@ -315,8 +315,9 @@ int main(void) {
     }
 #endif
 #if TEST_REFERENCE
-    VAR32(NATIVE_clock_seconds)=12*3600+34*60+56;
+    VAR32(NATIVE_clock_seconds)=TEST_CLOCK12?15*3600+34*60+56:12*3600+34*60+56;
     VAR32(NATIVE_clock_frame)=VAR32(NATIVE_frame_count);
+    VAR8(NATIVE_menu_clock_24)=TEST_CLOCK12?0:1;
 #endif
     if(!TEST_SHOWCASE && TEST_SCENE && ((TEST_SCENE<16 && TEST_SCENE!=10 && TEST_SCENE!=15) || !(seeded_pages&(1u<<VAR8(NATIVE_framen))))) {
       seeded_pages|=1u<<VAR8(NATIVE_framen);
