@@ -305,5 +305,16 @@
       "verify_air_payload.py on the production payload and ELF"
     ],
     "fixture": "--interface-settings replays preview, cancel, combined appearance/artwork save and return to Start"
+  },
+  "shared_sd_settings_checkpoint": {
+    "source_base": "3301a78",
+    "payload_bytes": 699624,
+    "payload_sha256": "2420bdfe51b6882d605834843166ea0468d8afbb2cb7e6b12db4401386ea5a3f",
+    "static_ewram_free_bytes": 7156,
+    "package_bytes": 2123424,
+    "package_sha256": "5b6d3f01dcd547d91ce8528bfe244f867e15cdfd8e92da6908bbbe1ba655c1cf",
+    "host_coverage": "Real FatFs creates SYSTEM on an empty card, preserves comments and long lines, replaces duplicate edited keys, retains unrelated settings, and recovers from a failed final rename or a stranded backup.",
+    "verification_command": "make verify-ezfair",
+    "mgba_coverage": "Start shortcuts update the shared file; Interface preview and Cancel leave it alone; Save replaces edited keys exactly once and preserves an unrelated clock setting and comment. The fixture verifies the changed Theme, Colour, Thumbnails, View mode and Boot to values through production FatFs."
   }
 }

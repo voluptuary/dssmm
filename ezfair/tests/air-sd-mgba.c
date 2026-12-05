@@ -56,11 +56,16 @@ static const volatile char save_type[] = "SRAM_V113";
 extern u32 game_total_NOR;
 extern u32 gl_norOffset;
 
+static int writable_fixture(void)
+{
+	return CARD_META[3] == 5 || CARD_META[3] == 6 || CARD_META[3] == 14 || CARD_META[3] == 16;
+}
+
 DSTATUS __wrap_disk_initialize(BYTE drive)
 {
 	if(drive != 0 || CARD_META[0] != 0x52494153)
 		return STA_NOINIT;
-	return CARD_META[3] == 5 || CARD_META[3] == 6 ? 0 : STA_PROTECT;
+	return writable_fixture() ? 0 : STA_PROTECT;
 }
 
 DSTATUS __wrap_disk_status(BYTE drive)
@@ -93,7 +98,7 @@ DRESULT __wrap_disk_read(BYTE drive, BYTE *buffer, LBA_t sector, UINT count)
 
 DRESULT __wrap_disk_write(BYTE drive, const BYTE *buffer, LBA_t sector, UINT count)
 {
-	if(drive != 0 || (CARD_META[3] != 5 && CARD_META[3] != 6) || !count ||
+	if(drive != 0 || !writable_fixture() || !count ||
 		sector >= CARD_META[1] || count > CARD_META[1] - sector)
 		return drive == 0 ? RES_WRPRT : RES_PARERR;
 
@@ -151,11 +156,6 @@ void __wrap_Save_SET_info(u16 *settings, u32 size)
 		return;
 	}
 	TRACE[16 + TRACE[15]++] = 0x50 + settings[address_show_Thumbnail];
-	if(CARD_META[3] == 14 && (settings[address_air_appearance] & 0xff80) == 0xa600)
-		TRACE[40 + TRACE[15]] = settings[address_air_appearance] & 0x7f;
-	if(CARD_META[3] == 16 && TRACE[15] == 1 &&
-	   settings[address_air_appearance] == 0xa621 && settings[address_show_Thumbnail] == 5)
-		TRACE[54] = 0x93;
 	if(settings[address_show_Thumbnail] == 4)
 		TRACE[29] = 0x54;
 	else if(settings[address_show_Thumbnail] == 5)
@@ -245,6 +245,38 @@ FRESULT __wrap_f_rename(const TCHAR *old_path, const TCHAR *new_path)
 	if((CARD_META[3] == 5 || CARD_META[3] == 6) && result == FR_OK &&
 		!strcasecmp(new_path, "/SYSTEM/FAVOURITE.TXT"))
 		TRACE[23] = 0xf5;
+	if((CARD_META[3] == 14 || CARD_META[3] == 16) && result == FR_OK &&
+	   !strcasecmp(new_path, "/SYSTEM/SETTINGS.TXT"))
+	{
+		FIL file;
+		char data[256];
+		UINT length;
+		TRACE[56]++;
+		if(__real_f_open(&file, new_path, FA_READ) == FR_OK)
+		{
+			FRESULT read = f_read(&file, data, sizeof(data) - 1, &length);
+			f_close(&file);
+			if(read == FR_OK && length < sizeof(data) - 1)
+			{
+				data[length] = 0;
+				if(CARD_META[3] == 14)
+				{
+					if(TRACE[56] == 1 && strstr(data, "Theme = Auto\n"))
+						TRACE[41] = 0x70;
+					if(TRACE[56] == 2 && strstr(data, "Theme = Light\n"))
+						TRACE[42] = 0x30;
+					if(TRACE[56] == 3 && strstr(data, "Colour = Pale Blue\n"))
+						TRACE[43] = 0x21;
+				}
+				else if(TRACE[56] == 1 && strstr(data, "Theme = Light\n") &&
+					strstr(data, "Colour = Pale Blue\n") && strstr(data, "Thumbnails = Box\n") &&
+					strstr(data, "View mode = Vertical\n") && strstr(data, "Boot to = SD\n") &&
+					strstr(data, "# keep this comment\r\nClock format = 24h\r\n") &&
+					!strstr(data, "Theme = Dark") && !strstr(data, "Boot to = Start"))
+					TRACE[54] = 0x93;
+			}
+		}
+	}
 	return result;
 }
 
@@ -272,6 +304,7 @@ static void __attribute__((constructor)) air_sd_probe(void)
 	TRACE[15] = 0;
 	TRACE[25] = 0;
 	TRACE[26] = 0;
+	TRACE[56] = 0;
 	if(CARD_META[3] == 7 || CARD_META[3] == 8)
 	{
 		TRACE[30] = 0;
@@ -369,7 +402,7 @@ static void Replay_browser_input(void)
 	static const u16 interface_sequence[] = {
 		KEY_DOWN, KEY_DOWN, KEY_A, KEY_A, KEY_LEFT, KEY_B,
 		KEY_A, KEY_LEFT, KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_RIGHT,
-		KEY_DOWN, KEY_RIGHT, KEY_A, KEY_B
+		KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_RIGHT, KEY_A, KEY_B
 	};
 	static unsigned int poll;
 	previous_key = scripted_key;
@@ -486,9 +519,9 @@ void __wrap_scanKeys(void)
 	if(CARD_META[3] == 16)
 	{
 		u16 body = pixels[125 * 240 + 230];
-		if(body == RGB(31, 31, 31) && pixels[19 * 240 + 230] == RGB(17, 0, 26) && !TRACE[15])
+		if(body == RGB(31, 31, 31) && pixels[19 * 240 + 230] == RGB(17, 0, 26) && !TRACE[56])
 			TRACE[52] = 0x91; /* Theme preview without writing cartridge settings. */
-		if(TRACE[52] == 0x91 && !TRACE[15] && body == RGB(4, 4, 4))
+		if(TRACE[52] == 0x91 && !TRACE[56] && body == RGB(4, 4, 4))
 			TRACE[53] = 0x92; /* Cancel restores the dark palette. */
 		if(TRACE[54] == 0x93 && pixels[22 * 240 + 230] == RGB(29, 29, 29) &&
 		   pixels[19 * 240 + 230] == RGB(10, 14, 17))

@@ -85,9 +85,10 @@ that image as the source of all editable regions.
 ## SD artwork
 
 Press SELECT in the SD browser to cycle through Off, Title and Box. AIR
-persists the selection using its existing cartridge settings save path.
+updates the shared settings when `View mode` is present. Older cards
+without that key retain the cartridge settings shortcut.
 Box centers 80×80 art from `/SYSTEM/IMGS2`; Title draws 120×80 art from
-`/SYSTEM/IMGS`. The SD settings file is read-only.
+`/SYSTEM/IMGS`.
 
 Legacy AIR artwork settings retain their meanings. An existing Off
 setting stays off. An existing enabled setting follows `Thumbnails` in
@@ -120,17 +121,25 @@ The DSSMM package opens Start by default and uses Light with Pale Blue.
 Theme and Colour tiles cycle Light, Dark and Auto and the sixteen DE accent
 names. Auto uses the RTC when loading or changing the setting. AIR recolors
 the DSSMM bitmap palette and preserves artwork and cartridge resources.
-AIR reads `Boot to`, `Theme` and `Colour` from `/SYSTEM/SETTINGS.TXT`.
-Use `Boot to = SD` to skip Start on startup. Changes made through Start
-are stored in AIR's cartridge settings and override the shared SD values.
+Start writes Theme and Colour to `/SYSTEM/SETTINGS.TXT`. The SD keys
+take precedence. Older saved appearance values are used if the matching SD
+keys are absent.
 
 ## Settings
 
 Open Settings from Start, or press R from the SD browser. In Interface,
-use Up/Down to choose Theme, Colour, Thumbnails, or Browser layout. Left
-and Right change the value. Theme and Colour preview immediately. Press A
-to save all edits together or B to discard them. The Games & hardware
-category opens AIR's clock, add-on, language, autosave, and Mode B controls.
+use Up/Down to choose Theme, Colour, Thumbnails, View mode, or Boot to.
+Left and Right change the value. Theme and Colour preview immediately.
+Press A to save all edits together or B to discard them. The Games &
+hardware category opens AIR's clock, add-on, language, autosave, and Mode B
+controls.
+
+AIR creates `/SYSTEM` as needed and stages a replacement for
+`SETTINGS.TXT` before moving the previous file aside. It preserves
+comments and keys outside the edited items. `Boot to` supports Start, SD,
+NOR, Recents and Favourites. AIR recognizes the DE values `List`,
+`List + art`, `Horizontal` and `Vertical` for `View mode`. Both
+carousel names currently render AIR's single carousel layout.
 
 ## Verification
 

@@ -47,7 +47,7 @@ def write_thumbnail(path, pixel, width=120, transparent=False):
 
 
 def make_fixture_card(payload, card, box, favorites, empty_favorites=False,
-                      nor_carousel_box=False, start_screen=False):
+                      nor_carousel_box=False, start_screen=False, saved_appearance=False):
     # Copy the standard GBA header and give our synthetic ROM a distinct game
     # code. Its only instruction is a branch to itself.
     game = bytearray(payload[:0xc0])
@@ -101,8 +101,10 @@ def make_fixture_card(payload, card, box, favorites, empty_favorites=False,
                         "::/SYSTEM/FAVOURITE.TXT"], check=True)
 
     settings = BUILD / "SETTINGS.TXT"
-    preferences = "Boot to = Start screen\nTheme = Dark\nColour = Purple\n" if start_screen else (
-        "Boot to = SD\nTheme = DSSMM\nColour = Default\n")
+    preferences = "Boot to = Start\n" if start_screen else "Boot to = SD\n"
+    if not saved_appearance:
+        preferences += "Theme = Dark\nColour = Purple\n" if start_screen else "Theme = DSSMM\nColour = Default\n"
+    preferences += "# keep this comment\nClock format = 24h\n"
     if box:
         preferences += " Thumbnails = Box ; comment\n"
     settings.write_bytes(preferences.replace("\n", "\r\n").encode("ascii"))
@@ -186,7 +188,8 @@ def main():
         make_fixture_card(payload, card, args.box or args.saved_title or args.carousel_box or
                           args.nor_carousel_box or args.nor_list_box, favorites,
                           args.favorites_add, args.nor_carousel_box or args.nor_list_box,
-                          args.start_screen or args.start_screen_saved or args.interface_settings)
+                          args.start_screen or args.start_screen_saved or args.interface_settings,
+                          args.start_screen_saved)
     output = BUILD / "air-sd-fixture.gba"
     scenario = 0 if args.sd_image else (
         16 if args.interface_settings else 15 if args.start_screen_saved else 14 if args.start_screen else

@@ -1,6 +1,20 @@
 # ezfair progress log
 
 
+## 2026-12-05 — Use the DE-compatible SD settings file on AIR
+
+- Start and Interface update `/SYSTEM/SETTINGS.TXT`, creating `/SYSTEM`
+  on a new card. The writer stages and closes a replacement, preserves
+  unrelated settings and comments, and recovers from a missing primary.
+- Interface adds View mode and Boot to. Shared names and values match
+  supported DE settings. AIR currently renders one carousel layout for
+  both the Horizontal and Vertical values.
+- The host FatFs fixture passed fresh-card creation, exact preservation of
+  unedited lines and recovery after a failed rename. The linked fixture
+  exercised preview, Cancel, Save and return to Start with the SD writer.
+  See the [artifact evidence](docs/themed-package-validation.json) and
+  [next Settings checkpoint](HANDOFF.md#next-parity-checkpoint).
+
 ## 2026-12-05 — Add Settings categories and an Interface editor on AIR
 
 - Settings offers Interface, Games & hardware and Help. The Games &
