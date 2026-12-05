@@ -7,7 +7,8 @@
 #define SETTINGS_BACKUP "/SYSTEM/SETTINGS.BAK"
 
 static const char *const keys[AIR_SETTING_COUNT] = {
-	"Theme", "Colour", "Thumbnails", "View mode", "Boot to", "Wrap list"
+	"Theme", "Colour", "Thumbnails", "View mode", "Boot to", "Wrap list",
+	"Clean list", "Animations"
 };
 
 static int missing(FRESULT result)

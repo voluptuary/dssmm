@@ -90,6 +90,8 @@ enum ThumbnailMode
 };
 
 u16 gl_show_Thumbnail;
+static u16 air_clean_list;
+static u16 air_animations = 1;
 u16 gl_ingame_RTC_open_status;
 
 
@@ -236,12 +238,73 @@ static u32 Check_file_type(const TCHAR *pfilename)
 	}	
 }
 //---------------------------------------------------------------------------------
+static void AirCleanDisplayName(const char *src, char *dst, unsigned dst_size)
+{
+	unsigned i, j = 0;
+	int paren = 0, bracket = 0;
+	char temp[128];
+	char *dot;
+	if(!dst || !dst_size)
+		return;
+	dst[0] = '\0';
+	if(!src)
+		return;
+	memset(temp, 0, sizeof(temp));
+	strncpy(temp, src, sizeof(temp) - 1);
+	dot = strrchr(temp, '.');
+	if(dot)
+		*dot = '\0';
+	for(i = 0; temp[i] != '\0' && j < dst_size - 1; i++)
+	{
+		if(temp[i] == '(')
+		{
+			paren = 1;
+			continue;
+		}
+		if(temp[i] == ')')
+		{
+			paren = 0;
+			continue;
+		}
+		if(temp[i] == '[')
+		{
+			bracket = 1;
+			continue;
+		}
+		if(temp[i] == ']')
+		{
+			bracket = 0;
+			continue;
+		}
+		if(!paren && !bracket)
+			dst[j++] = temp[i];
+	}
+	dst[j] = '\0';
+	while(j > 0 && (dst[j - 1] == ' ' || dst[j - 1] == '\t'))
+		dst[--j] = '\0';
+	if(dst[0] == '\0')
+	{
+		strncpy(dst, temp, dst_size - 1);
+		dst[dst_size - 1] = '\0';
+	}
+}
+
+static const char *Air_DisplayName(const char *name, char *buffer,
+	unsigned size, int is_dir)
+{
+	if(!air_clean_list || is_dir || !name)
+		return name;
+	AirCleanDisplayName(name, buffer, size);
+	return buffer[0] ? buffer : name;
+}
+
 void Show_ICON_filename_SD(u32 show_offset,u32 file_select,u32 haveThumbnail)
 {
 	u32 need_show_game;
 	u32 need_show_folder;
 	u32 line;
 	u32 char_num;
+	char cleanbuf[128];
 
 	if(show_offset >= folder_total)
 	{
@@ -350,7 +413,7 @@ void Show_ICON_filename_SD(u32 show_offset,u32 file_select,u32 haveThumbnail)
 			gl_color_text,
 			1);
 
-		DrawHZText12(pFilename_buffer[offset+line-need_show_folder].filename, char_num, 1+16, showy, name_color,1);
+		DrawHZText12(Air_DisplayName(pFilename_buffer[offset+line-need_show_folder].filename, cleanbuf, sizeof(cleanbuf), 0), char_num, 1+16, showy, name_color,1);
 		if((haveThumbnail==1)&&(line>3))
 		{}
 		else
@@ -373,6 +436,7 @@ void IWRAM_CODE Refresh_filename(u32 show_offset,u32 file_select,u32 updown,u32 
 	u32 char_num2;
 	u32 clean_len1;
 	u32 clean_len2;
+	char cleanbuf[128];
 	
 	if(show_offset >= folder_total)
 	{
@@ -510,7 +574,7 @@ void IWRAM_CODE Refresh_filename(u32 show_offset,u32 file_select,u32 updown,u32 
 		}
 		DrawPic(icon2, 0, showy2, 16, 14, 1, gl_color_text, 1);
 		DrawHZText12(pFolder[show_offset+xx1].filename, char_num1, 1+16, showy1, color1,1);
-		DrawHZText12(pFilename_buffer[0].filename, char_num2, 1+16, showy2, color2,1);
+		DrawHZText12(Air_DisplayName(pFilename_buffer[0].filename, cleanbuf, sizeof(cleanbuf), 0), char_num2, 1+16, showy2, color2,1);
 		
 		if(char_num1==32){
 			sprintf(msg,"%s","DIR");
@@ -551,7 +615,7 @@ void IWRAM_CODE Refresh_filename(u32 show_offset,u32 file_select,u32 updown,u32 
 		}
 		DrawPic(icon2, 0, showy2, 16, 14, 1, gl_color_text, 1);
 		DrawHZText12(pFolder[show_offset+xx1].filename,char_num1, 1+16, showy1, color1,1);
-		DrawHZText12(pFilename_buffer[0].filename, char_num2, 1+16, showy2, color2,1);
+		DrawHZText12(Air_DisplayName(pFilename_buffer[0].filename, cleanbuf, sizeof(cleanbuf), 0), char_num2, 1+16, showy2, color2,1);
 		
 		if(char_num1==32){
 			sprintf(msg,"%s","DIR");			
@@ -585,8 +649,8 @@ void IWRAM_CODE Refresh_filename(u32 show_offset,u32 file_select,u32 updown,u32 
 		}
 		DrawPic(icon1, 0, showy1, 16, 14, 1, gl_color_text, 1);
 		DrawPic(icon2, 0, showy2, 16, 14, 1, gl_color_text, 1);
-		DrawHZText12(pFilename_buffer[offset+xx1-need_show_folder].filename, char_num1, 1+16, showy1, color1,1);
-		DrawHZText12(pFilename_buffer[offset+xx2-need_show_folder].filename, char_num2, 1+16, showy2, color2,1);
+		DrawHZText12(Air_DisplayName(pFilename_buffer[offset+xx1-need_show_folder].filename, cleanbuf, sizeof(cleanbuf), 0), char_num1, 1+16, showy1, color1,1);
+		DrawHZText12(Air_DisplayName(pFilename_buffer[offset+xx2-need_show_folder].filename, cleanbuf, sizeof(cleanbuf), 0), char_num2, 1+16, showy2, color2,1);
 
 		if(char_num1==32){
 			Get_file_size(offset+xx1-need_show_folder,msg);
@@ -603,6 +667,7 @@ static void Show_ICON_filename_NOR(u32 show_offset, u32 file_select,
 	int preview_visible)
 {
 	char size[20];
+	char cleanbuf[128];
 	if(game_total_NOR > MAX_NOR || show_offset >= game_total_NOR)
 		return;
 	u32 rows = game_total_NOR - show_offset;
@@ -618,7 +683,7 @@ static void Show_ICON_filename_NOR(u32 show_offset, u32 file_select,
 			Clear(0, y, compact ? 120 : 240, 13, gl_color_selectBG_nor, 1);
 
 		DrawPic(gImage_icon_nor, 0, y, 16, 14, 1, gl_color_text, 1);
-		DrawHZText12(pNorFS[show_offset + line].filename, compact ? 17 : 31,
+		DrawHZText12(Air_DisplayName(pNorFS[show_offset + line].filename, cleanbuf, sizeof(cleanbuf), 0), compact ? 17 : 31,
 			17, y, color, 1);
 		if(!compact)
 		{
@@ -631,6 +696,7 @@ static void Show_ICON_filename_NOR(u32 show_offset, u32 file_select,
 void Refresh_filename_NOR(u32 show_offset,u32 file_select,u32 updown)
 {
 	char msg[20];
+	char cleanbuf[128];
 	u16 name_color1;
 	u32 xx1;
 	u32 xx2;
@@ -672,8 +738,8 @@ void Refresh_filename_NOR(u32 show_offset,u32 file_select,u32 updown)
 
 	DrawPic((u16*)gImage_icon_nor, 0, showy1, 16, 14, 1, gl_color_text, 1);
 	DrawPic((u16*)gImage_icon_nor, 0, showy2, 16, 14, 1, gl_color_text, 1);
-	DrawHZText12(pNorFS[show_offset+xx1].filename, char_num, 1+16, showy1, color1,1);
-	DrawHZText12(pNorFS[show_offset+xx2].filename, char_num, 1+16, showy2, color2,1);
+	DrawHZText12(Air_DisplayName(pNorFS[show_offset+xx1].filename, cleanbuf, sizeof(cleanbuf), 0), char_num, 1+16, showy1, color1,1);
+	DrawHZText12(Air_DisplayName(pNorFS[show_offset+xx2].filename, cleanbuf, sizeof(cleanbuf), 0), char_num, 1+16, showy2, color2,1);
 
 	filesize = Get_file_size_NOR(show_offset,xx1,msg);		
 	DrawHZText12(msg,0,208,showy1, color1,1);
@@ -1654,6 +1720,16 @@ static void Read_launcher_preferences(void)
 				if(!strcasecmp(value, air_wrap_names[i]))
 					air_wrap = i;
 		}
+		else if(!strcasecmp(key, "Clean list"))
+		{
+			if(!strcasecmp(value, "On")) air_clean_list = 1;
+			else if(!strcasecmp(value, "Off")) air_clean_list = 0;
+		}
+		else if(!strcasecmp(key, "Animations"))
+		{
+			if(!strcasecmp(value, "On")) air_animations = 1;
+			else if(!strcasecmp(value, "Off")) air_animations = 0;
+		}
 		else if(!strcasecmp(key, "Boot to"))
 		{
 			for(u16 i = 0; i < AIR_BOOT_COUNT; i++)
@@ -1890,6 +1966,7 @@ static void Draw_CarouselBorder(int x, int y, int w, int h)
 
 static void Draw_CarouselSide(u32 index, u32 total, int x)
 {
+	char cleanbuf[128];
 	Clear(x, 48, 40, 40, 0x2108, 1);
 	if(index >= total)
 		return;
@@ -1922,13 +1999,14 @@ static void Draw_CarouselSide(u32 index, u32 total, int x)
 		DrawPic(icon, x + 12, 60, 16, 14, 1, gl_color_text, 1);
 	}
 	Draw_CarouselBorder(x - 1, 47, 42, 42);
-	Draw_CarouselCenteredText(pFilename_buffer[file_index].filename, x + 20, 96,
+	Draw_CarouselCenteredText(Air_DisplayName(pFilename_buffer[file_index].filename, cleanbuf, sizeof(cleanbuf), 0), x + 20, 96,
 		gl_color_text, 40);
 }
 
 static void Draw_SD_Carousel(u32 show_offset, u32 file_select,
 	u16 preview_width, int center_transparent)
 {
+	char cleanbuf[128];
 	u32 total = folder_total + game_total_SD;
 	u32 selected = show_offset + file_select;
 	u32 previous = selected ? selected - 1 : total;
@@ -1938,7 +2016,7 @@ static void Draw_SD_Carousel(u32 show_offset, u32 file_select,
 	u16 center_width = Thumbnail_width();
 	int center_x = (240 - center_width) / 2;
 
-	if(file_index >= 0 && preview_width == center_width)
+	if(file_index >= 0 && air_animations && preview_width == center_width)
 		Animate_Carousel_Thumbnail(SD_list, selected, gImage_SD,
 			preview_width, center_transparent);
 	ClearWithBG((u16 *)gImage_SD, 0, 20, 240, 140, 1);
@@ -1956,7 +2034,7 @@ static void Draw_SD_Carousel(u32 show_offset, u32 file_select,
 				center_width, THUMBNAIL_HEIGHT, 0, 0, 1);
 		Cache_Carousel_Thumbnail(SD_list, selected, preview_width,
 			center_transparent);
-		Draw_CarouselCaption(pFilename_buffer[file_index].filename, 120, 132);
+		Draw_CarouselCaption(Air_DisplayName(pFilename_buffer[file_index].filename, cleanbuf, sizeof(cleanbuf), 0), 120, 132);
 	}
 	else
 	{
@@ -1972,6 +2050,7 @@ static void Draw_SD_Carousel(u32 show_offset, u32 file_select,
 
 static void Draw_NOR_Carousel(u32 show_offset, u32 file_select)
 {
+	char cleanbuf[128];
 	u32 selected = show_offset + file_select;
 	u16 width;
 	u16 center_width = Thumbnail_width();
@@ -1988,7 +2067,7 @@ static void Draw_NOR_Carousel(u32 show_offset, u32 file_select)
 	u32 next = selected + 1 < game_total_NOR ? selected + 1 : game_total_NOR;
 
 	width = Load_NOR_Thumbnail(selected, &transparent);
-	if(width == center_width)
+	if(width == center_width && air_animations)
 		Animate_Carousel_Thumbnail(NOR_list, selected, gImage_NOR,
 			width, transparent);
 	if(width)
@@ -2002,7 +2081,7 @@ static void Draw_NOR_Carousel(u32 show_offset, u32 file_select)
 			center_x + (center_width - 16) / 2, 72, 16, 14,
 			1, gl_color_text, 1);
 
-	Draw_CarouselCaption(pNorFS[selected].filename, 120, 132);
+	Draw_CarouselCaption(Air_DisplayName(pNorFS[selected].filename, cleanbuf, sizeof(cleanbuf), 0), 120, 132);
 	Cache_Carousel_Thumbnail(NOR_list, selected, width, transparent);
 	if(previous < game_total_NOR)
 	{
@@ -2015,7 +2094,7 @@ static void Draw_NOR_Carousel(u32 show_offset, u32 file_select)
 			DrawPic((u16 *)gImage_icon_nor, 22, 61, 16, 14,
 				1, gl_color_text, 1);
 		Draw_CarouselBorder(9, 47, 42, 42);
-		Draw_CarouselCenteredText(pNorFS[previous].filename, 30, 96,
+		Draw_CarouselCenteredText(Air_DisplayName(pNorFS[previous].filename, cleanbuf, sizeof(cleanbuf), 0), 30, 96,
 			gl_color_text, 40);
 	}
 	if(next < game_total_NOR)
@@ -2029,7 +2108,7 @@ static void Draw_NOR_Carousel(u32 show_offset, u32 file_select)
 			DrawPic((u16 *)gImage_icon_nor, 202, 61, 16, 14,
 				1, gl_color_text, 1);
 		Draw_CarouselBorder(189, 47, 42, 42);
-		Draw_CarouselCenteredText(pNorFS[next].filename, 210, 96,
+		Draw_CarouselCenteredText(Air_DisplayName(pNorFS[next].filename, cleanbuf, sizeof(cleanbuf), 0), 210, 96,
 			gl_color_text, 40);
 	}
 	Show_free_space();
@@ -2733,14 +2812,15 @@ static int Save_Standalone_view_option(AirSetting key, const char *value)
 
 static void Show_View_options(void)
 {
-	static const char *const labels[] = {"Thumbnails", "Wrap list"};
+	static const char *const labels[] = {"Thumbnails", "Wrap list", "Clean list", "Animations"};
 	u32 selected = 0;
 	for(;;)
 	{
 		int box = (gl_show_Thumbnail ? Thumbnail_width() : shared_thumbnail_width) == BOX_WIDTH;
-		const char *values[] = {box ? "Box" : "Title", air_wrap_names[air_wrap]};
+		const char *values[] = {box ? "Box" : "Title", air_wrap_names[air_wrap],
+			air_clean_list ? "On" : "Off", air_animations ? "On" : "Off"};
 		VBlankIntrWait();
-		Draw_Settings_options("View options", labels, values, 2, selected,
+		Draw_Settings_options("View options", labels, values, 4, selected,
 			"A / arrows: Change  B: Back");
 		u16 keys;
 		do {
@@ -2752,23 +2832,33 @@ static void Show_View_options(void)
 			return;
 		if(keys & (KEY_UP | KEY_DOWN))
 		{
-			selected ^= 1;
+			selected = Wrap_setting(selected, 4, keys & KEY_UP ? -1 : 1);
 			continue;
 		}
-		if(selected == 1)
+		if(selected == 0)
+		{
+			if(Save_Standalone_view_option(AIR_SETTING_THUMBNAILS, box ? "Title" : "Box"))
+			{
+				shared_thumbnail_width = box ? TITLE_WIDTH : BOX_WIDTH;
+				if(gl_show_Thumbnail)
+					gl_show_Thumbnail = Thumbnail_is_carousel() ?
+						(box ? ThumbnailCarouselTitle : ThumbnailCarouselBox) :
+						(box ? ThumbnailTitle : ThumbnailBox);
+			}
+		}
+		else if(selected == 1)
 		{
 			u16 next = Wrap_setting(air_wrap, 3, keys & KEY_LEFT ? -1 : 1);
 			if(Save_Standalone_view_option(AIR_SETTING_WRAP, air_wrap_names[next]))
 				air_wrap = next;
 		}
-		else if(Save_Standalone_view_option(AIR_SETTING_THUMBNAILS, box ? "Title" : "Box"))
+		else if(selected == 2)
 		{
-			shared_thumbnail_width = box ? TITLE_WIDTH : BOX_WIDTH;
-			if(gl_show_Thumbnail)
-				gl_show_Thumbnail = Thumbnail_is_carousel() ?
-					(box ? ThumbnailCarouselTitle : ThumbnailCarouselBox) :
-					(box ? ThumbnailTitle : ThumbnailBox);
+			if(Save_Standalone_view_option(AIR_SETTING_CLEANLIST, air_clean_list ? "Off" : "On"))
+				air_clean_list ^= 1;
 		}
+		else if(Save_Standalone_view_option(AIR_SETTING_ANIMATIONS, air_animations ? "Off" : "On"))
+			air_animations ^= 1;
 	}
 }
 

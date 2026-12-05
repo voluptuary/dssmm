@@ -31,10 +31,12 @@
 - Settings opens Interface, Games, Hardware, System and Help from Start
   or the browser. A and Right apply an edit immediately; Left cycles the
   other way and B goes back. Interface opens nested View options for
-  Thumbnails and Wrap list. Theme, Color, View mode and Boot to remain in
-  Interface. The original AIR controls supply clock, language, add-ons,
-  autosave and Mode B in their corresponding categories. System currently
-  shows read-only model and configuration information.
+  Thumbnails, Wrap list, Clean list and Animations. Theme, Color, View
+  mode and Boot to remain in Interface. The original AIR controls supply
+  clock, language, add-ons, autosave and Mode B in their corresponding
+  categories. System currently shows read-only model and configuration
+  information. Clean list shortens browser names (extension and
+  bracketed groups removed); Animations toggles carousel sliding.
 - The production package preserves the pinned LX16 byte range and may be
   published only through the root release gate after an owner request.
 - The packaged boot splash uses DE's exact 240×160 BGR555 pixels. Its
@@ -120,8 +122,8 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
 ## Scene-walk showcase capture (2026-12-05)
 
 `media/dssmm-ezfair-menus.gif` at the repository root is one continuous
-deterministic walk of the committed ezfair UI (228 unique frames, 117.3 s,
-874 KB; hashes in the GIF sidecar JSON). Scenario 20 in
+deterministic walk of the committed ezfair UI (226 unique frames, 120.9 s,
+873 KB; hashes in the GIF sidecar JSON). Scenario 20 in
 `tests/air-sd-mgba.c` injects `scene_walk_keys` from `__wrap_scanKeys`: after
 360 boot scans, one key is held for the first 2 scans of each 24-scan step.
 The step clock therefore only advances when the firmware itself polls keys,
