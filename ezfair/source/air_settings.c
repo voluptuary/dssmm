@@ -7,7 +7,7 @@
 #define SETTINGS_BACKUP "/SYSTEM/SETTINGS.BAK"
 
 static const char *const keys[AIR_SETTING_COUNT] = {
-	"Theme", "Colour", "Thumbnails", "View mode", "Boot to"
+	"Theme", "Colour", "Thumbnails", "View mode", "Boot to", "Wrap list"
 };
 
 static int missing(FRESULT result)
@@ -29,6 +29,10 @@ static int replacing(const char *line, const char *const values[AIR_SETTING_COUN
 		return 0;
 	while(end > line && (end[-1] == ' ' || end[-1] == '\t'))
 		end--;
+	if(values[AIR_SETTING_COLOUR] && end - line == 5 && !strncasecmp(line, "Color", 5))
+		return 1;
+	if(values[AIR_SETTING_WRAP] && end - line == 11 && !strncasecmp(line, "Wrap around", 11))
+		return 1;
 	for(unsigned int i = 0; i < AIR_SETTING_COUNT; i++)
 		if(values[i] && (size_t)(end - line) == strlen(keys[i]) &&
 		   !strncasecmp(line, keys[i], end - line))

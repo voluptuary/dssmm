@@ -212,7 +212,7 @@ import time
 offset, expected = {"start-screen-saved": (51, 0x87), "interface-settings": (55, 0x94)}.get(
     sys.argv[1], (49, 0x85))
 save = Path("air-sd-fixture.sav")
-deadline = time.monotonic() + 12
+deadline = time.monotonic() + 30
 while time.monotonic() < deadline:
     if save.exists() and save.read_bytes()[offset:offset + 1] == bytes([expected]):
         break
@@ -225,9 +225,9 @@ import sys
 
 trace = Path("air-sd-fixture.sav").read_bytes()
 if sys.argv[1] == "interface-settings":
-    if trace[52:57] != bytes([0x91, 0x92, 0x93, 0x94, 1]) or trace[15] != 0:
+    if trace[52:57] != bytes([0x91, 0x92, 0x93, 0x94, 6]) or trace[15] != 0:
         raise SystemExit(f"AIR mGBA Interface settings failed: SRAM trace {trace[:57].hex()}")
-    print("AIR mGBA Interface: preview, cancel, shared SD settings with preserved keys and return to Start passed")
+    print("AIR mGBA Interface: immediate edits, nested View options, shared SD settings and Back passed")
     sys.exit()
 if sys.argv[1] == "start-screen-saved":
     if trace[51:52] != b"\x87":

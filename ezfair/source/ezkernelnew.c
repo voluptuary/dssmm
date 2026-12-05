@@ -1,6 +1,7 @@
 /* EZ-FLASH AIR upstream (Apache-2.0); DSSMM browser navigation,
    bounds fixes, NOR catalog safety and artwork, long-name aliases, Recents,
    Favorites and NOR carousel art, 2026-12-05. */
+/* DSSMM (2026-12-05): align Settings categories and immediate edits with DE. */
 /* DSSMM (2026-12-05): use shared SD settings for Interface changes. */
 /* DSSMM (2026-12-05): add the Settings categories and Interface editor. */
 /* DSSMM (2026-12-05): add Start navigation and runtime appearance controls. */
@@ -1583,6 +1584,8 @@ static const PAGE_NUM air_boot_pages[] = {START_PAGE, SD_list, NOR_list, RECENT,
 #define AIR_BOOT_COUNT (sizeof(air_boot_pages) / sizeof(air_boot_pages[0]))
 static u16 air_boot;
 static int shared_view_explicit;
+static u16 air_wrap = 1;
+static const char *const air_wrap_names[] = {"Off", "On", "On, Not SYSTEM"};
 
 static void Read_launcher_preferences(void)
 {
@@ -1629,7 +1632,7 @@ static void Read_launcher_preferences(void)
 				}
 			if(!strcasecmp(value, "Lite")) { air_theme = 1; have_theme = 1; }
 		}
-		else if(!strcasecmp(key, "Colour"))
+		else if(!strcasecmp(key, "Colour") || !strcasecmp(key, "Color"))
 		{
 			if(!strcasecmp(value, "Default")) { air_accent = 0; have_colour = 1; }
 			for(u16 i = 0; i < AIR_ACCENT_COUNT; i++)
@@ -1644,6 +1647,12 @@ static void Read_launcher_preferences(void)
 			if(!strcasecmp(value, "List")) view = 0;
 			else if(!strcasecmp(value, "List + art")) view = 1;
 			else if(!strcasecmp(value, "Horizontal") || !strcasecmp(value, "Vertical")) view = 2;
+		}
+		else if(!strcasecmp(key, "Wrap list") || !strcasecmp(key, "Wrap around"))
+		{
+			for(u16 i = 0; i < 3; i++)
+				if(!strcasecmp(value, air_wrap_names[i]))
+					air_wrap = i;
 		}
 		else if(!strcasecmp(key, "Boot to"))
 		{
@@ -1834,6 +1843,51 @@ static void Draw_Carousel_ScaledThumbnail(int x, int y, u16 width,
 	}
 }
 
+static unsigned Draw_CarouselCenteredText(const char *text, int center_x,
+	int y, u16 color, unsigned max_width)
+{
+	unsigned width = 0, chars = 0;
+	while(text[chars])
+	{
+		unsigned step = (unsigned char)text[chars] < 0x80 ? 6 : 12;
+		if(width + step > max_width)
+			break;
+		width += step;
+		chars++;
+	}
+	if(chars)
+		DrawHZText12((char *)text, chars, center_x - (int)width / 2, y,
+			color, 1);
+	return width;
+}
+
+static void Draw_CarouselCaption(const char *text, int center_x, int y)
+{
+	unsigned width = 0, chars = 0;
+	while(text[chars])
+	{
+		unsigned step = (unsigned char)text[chars] < 0x80 ? 6 : 12;
+		if(width + step > 216)
+			break;
+		width += step;
+		chars++;
+	}
+	if(!chars)
+		return;
+	Clear(center_x - (int)width / 2 - 6, y - 2, width + 12, 16,
+		RGB(2, 4, 6), 1);
+	DrawHZText12((char *)text, chars, center_x - (int)width / 2, y, 0x7fff, 1);
+}
+
+static void Draw_CarouselBorder(int x, int y, int w, int h)
+{
+	u16 color = RGB(57, 90, 115);
+	Clear(x, y, w, 1, color, 1);
+	Clear(x, y + h - 1, w, 1, color, 1);
+	Clear(x, y, 1, h, color, 1);
+	Clear(x + w - 1, y, 1, h, color, 1);
+}
+
 static void Draw_CarouselSide(u32 index, u32 total, int x)
 {
 	Clear(x, 48, 40, 40, 0x2108, 1);
@@ -1843,7 +1897,9 @@ static void Draw_CarouselSide(u32 index, u32 total, int x)
 	if(index < folder_total)
 	{
 		DrawPic((u16 *)gImage_icon_folder, x + 12, 60, 16, 14, 1, 0, 1);
-		DrawHZText12(pFolder[index].filename, 6, x - 1, 96, gl_color_text, 1);
+		Draw_CarouselBorder(x - 1, 47, 42, 42);
+		Draw_CarouselCenteredText(pFolder[index].filename, x + 20, 96,
+			gl_color_text, 40);
 		return;
 	}
 
@@ -1865,8 +1921,9 @@ static void Draw_CarouselSide(u32 index, u32 total, int x)
 		}
 		DrawPic(icon, x + 12, 60, 16, 14, 1, gl_color_text, 1);
 	}
-	DrawHZText12(pFilename_buffer[file_index].filename, 6, x - 1, 96,
-		gl_color_text, 1);
+	Draw_CarouselBorder(x - 1, 47, 42, 42);
+	Draw_CarouselCenteredText(pFilename_buffer[file_index].filename, x + 20, 96,
+		gl_color_text, 40);
 }
 
 static void Draw_SD_Carousel(u32 show_offset, u32 file_select,
@@ -1888,23 +1945,25 @@ static void Draw_SD_Carousel(u32 show_offset, u32 file_select,
 	if(file_index >= 0)
 	{
 		if(preview_width)
+		{
 			DrawPic((u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
 				center_x, 42, preview_width, THUMBNAIL_HEIGHT,
 				center_transparent, 0, 1);
+			Draw_CarouselBorder(center_x - 1, 41, center_width + 2, 82);
+		}
 		else
 			DrawPic((u16 *)gImage_NOTFOUND, center_x, 42,
 				center_width, THUMBNAIL_HEIGHT, 0, 0, 1);
 		Cache_Carousel_Thumbnail(SD_list, selected, preview_width,
 			center_transparent);
-		DrawHZText12(pFilename_buffer[file_index].filename, 32, 12, 132,
-			0x7fff, 1);
+		Draw_CarouselCaption(pFilename_buffer[file_index].filename, 120, 132);
 	}
 	else
 	{
 		Clear_Carousel_Thumbnail_Cache();
 		DrawPic((u16 *)gImage_icon_folder, center_x + (center_width - 16) / 2,
 			72, 16, 14, 1, gl_color_text, 1);
-		DrawHZText12(pFolder[selected].filename, 32, 12, 132, 0x7fff, 1);
+		Draw_CarouselCaption(pFolder[selected].filename, 120, 132);
 	}
 	Draw_CarouselSide(previous, total, 10);
 	Draw_CarouselSide(next, total, 190);
@@ -1933,14 +1992,17 @@ static void Draw_NOR_Carousel(u32 show_offset, u32 file_select)
 		Animate_Carousel_Thumbnail(NOR_list, selected, gImage_NOR,
 			width, transparent);
 	if(width)
+	{
 		DrawPic((u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
 			center_x, 42, width, THUMBNAIL_HEIGHT, transparent, 0, 1);
+		Draw_CarouselBorder(center_x - 1, 41, center_width + 2, 82);
+	}
 	else
 		DrawPic((u16 *)gImage_icon_nor,
 			center_x + (center_width - 16) / 2, 72, 16, 14,
 			1, gl_color_text, 1);
 
-	DrawHZText12(pNorFS[selected].filename, 32, 24, 104, 0x7fff, 1);
+	Draw_CarouselCaption(pNorFS[selected].filename, 120, 132);
 	Cache_Carousel_Thumbnail(NOR_list, selected, width, transparent);
 	if(previous < game_total_NOR)
 	{
@@ -1952,7 +2014,9 @@ static void Draw_NOR_Carousel(u32 show_offset, u32 file_select)
 		else
 			DrawPic((u16 *)gImage_icon_nor, 22, 61, 16, 14,
 				1, gl_color_text, 1);
-		DrawHZText12(pNorFS[previous].filename, 8, 9, 96, gl_color_text, 1);
+		Draw_CarouselBorder(9, 47, 42, 42);
+		Draw_CarouselCenteredText(pNorFS[previous].filename, 30, 96,
+			gl_color_text, 40);
 	}
 	if(next < game_total_NOR)
 	{
@@ -1964,7 +2028,9 @@ static void Draw_NOR_Carousel(u32 show_offset, u32 file_select)
 		else
 			DrawPic((u16 *)gImage_icon_nor, 202, 61, 16, 14,
 				1, gl_color_text, 1);
-		DrawHZText12(pNorFS[next].filename, 8, 189, 96, gl_color_text, 1);
+		Draw_CarouselBorder(189, 47, 42, 42);
+		Draw_CarouselCenteredText(pNorFS[next].filename, 210, 96,
+			gl_color_text, 40);
 	}
 	Show_free_space();
 }
@@ -2204,7 +2270,7 @@ static u32 show_path_list(char *title,
 	if(!total || !*total) {
 		DrawPic((u16*)gImage_RECENTLY, 0, 0, 240, 160, 0, 0, 1);
 		DrawHZText12(title,0,100,55,gl_color_text,1);
-		DrawHZText12(allow_remove ? "No favourites yet" : "No recent games",
+		DrawHZText12(allow_remove ? "No favorites yet" : "No recent games",
 			0,60,74,gl_color_text,1);
 		while(1) {
 			VBlankIntrWait();
@@ -2251,7 +2317,7 @@ static u32 show_path_list(char *title,
 			}
 			else
 			{
-				DrawHZText12("Unable to update favourites",0,12,148,
+				DrawHZText12("Unable to update favorites",0,12,148,
 					gl_color_text,1);
 			}
 		}
@@ -2509,8 +2575,8 @@ enum { START_THEME = 6, START_COLOUR, START_FAVOURITE, START_CANCEL };
 static u32 Show_Start_window(u32 *selection)
 {
 	static const char *const labels[] = {
-		"SD Card", "NOR Flash", "Recent Games", "Favourites",
-		"Settings", "Help", "Theme", "Colour"
+		"SD Card", "NOR Flash", "Recent Games", "Favorites",
+		"Settings", "Help", "Theme", "Color"
 	};
 	u32 selected = *selection;
 	u16 ink = air_theme && !air_dark ? 0 : 0x7fff;
@@ -2521,6 +2587,10 @@ static u32 Show_Start_window(u32 *selection)
 		Clear(0, 0, 240, 160, panel, 1);
 		Clear(0, 0, 240, 20, gl_color_selectBG_sd, 1);
 		DrawHZText12("DS Style - Start", 0, 7, 4, 0x7fff, 1);
+		Clear(4, 24, 232, 1, ink, 1);
+		Clear(4, 136, 232, 1, ink, 1);
+		Clear(4, 24, 1, 113, ink, 1);
+		Clear(235, 24, 1, 113, ink, 1);
 		for(u32 item = 0; item < sizeof(labels) / sizeof(labels[0]); item++)
 		{
 			u32 x = 6 + 118 * (item & 1);
@@ -2537,8 +2607,19 @@ static u32 Show_Start_window(u32 *selection)
 				DrawHZText12((char *)value, 0, x + 4, y + 13,
 					highlighted ? 0x7fff : ink, 1);
 			}
+			{
+				u16 corner = highlighted ? 0x7fff : ink;
+				Clear(x - 1, y - 1, 7, 2, corner, 1);
+				Clear(x + 104, y - 1, 7, 2, corner, 1);
+				Clear(x - 1, y + 24, 7, 2, corner, 1);
+				Clear(x + 104, y + 24, 7, 2, corner, 1);
+				Clear(x - 1, y - 1, 2, 7, corner, 1);
+				Clear(x + 109, y - 1, 2, 7, corner, 1);
+				Clear(x - 1, y + 19, 2, 7, corner, 1);
+				Clear(x + 109, y + 19, 2, 7, corner, 1);
+			}
 		}
-		DrawHZText12("A: Select  B: Back  SELECT: Favourite", 0, 4, 145, ink, 1);
+		DrawHZText12("A: Select  B: Back  SELECT: Favorite", 0, 4, 145, ink, 1);
 
 		for(;;)
 		{
@@ -2564,12 +2645,12 @@ static void Draw_Settings_options(const char *heading, const char *const labels[
 	DrawHZText12((char *)heading, 0, 7, 4, 0x7fff, 1);
 	for(u32 row = 0; row < count; row++)
 	{
-		u32 y = 31 + row * 22;
+		u32 y = 28 + row * 15;
 		u16 color = row == selected ? 0x7fff : gl_color_text;
 		if(row == selected)
-			Clear(6, y - 2, 228, 16, gl_color_selectBG_sd, 1);
+			Clear(6, y - 1, 228, 14, gl_color_selectBG_sd, 1);
 		DrawHZText12((char *)labels[row], 0, 12, y, color, 1);
-		if(values)
+		if(values && values[row])
 			DrawHZText12((char *)values[row], 0, 133, y, color, 1);
 	}
 	DrawHZText12((char *)footer, 0, 7, 143, gl_color_text, 1);
@@ -2607,6 +2688,8 @@ static int Save_AIR_interface(u16 previous_theme, u16 previous_accent,
 	{
 		if(changed_view)
 			shared_view_explicit = 1;
+		if(artwork_changed && gl_show_Thumbnail)
+			shared_thumbnail_width = Thumbnail_width();
 		return 1;
 	}
 
@@ -2621,31 +2704,92 @@ static int Save_AIR_interface(u16 previous_theme, u16 previous_accent,
 	return 0;
 }
 
+static void Show_System_settings(void)
+{
+	const char *const labels[] = {"Model", "Internal storage", "SD config"};
+	const char *const values[] = {"EZ-FLASH AIR", "NOR Flash", "SETTINGS.TXT"};
+	VBlankIntrWait();
+	Draw_Settings_options("System", labels, values, 3, 3, "B: Back");
+	for(;;)
+	{
+		VBlankIntrWait();
+		scanKeys();
+		if(keysDown() & KEY_B)
+			return;
+	}
+}
+
+static int Save_Standalone_view_option(AirSetting key, const char *value)
+{
+	const char *values[AIR_SETTING_COUNT] = {0};
+	values[key] = value;
+	if(AirSettings_Write(values))
+		return 1;
+	DrawPic(gImage_SET, 0, 0, 240, 160, 0, 0, 1);
+	DrawHZText12("Unable to save SD settings", 0, 27, 73, gl_color_text, 1);
+	wait_btn();
+	return 0;
+}
+
+static void Show_View_options(void)
+{
+	static const char *const labels[] = {"Thumbnails", "Wrap list"};
+	u32 selected = 0;
+	for(;;)
+	{
+		int box = (gl_show_Thumbnail ? Thumbnail_width() : shared_thumbnail_width) == BOX_WIDTH;
+		const char *values[] = {box ? "Box" : "Title", air_wrap_names[air_wrap]};
+		VBlankIntrWait();
+		Draw_Settings_options("View options", labels, values, 2, selected,
+			"A / arrows: Change  B: Back");
+		u16 keys;
+		do {
+			VBlankIntrWait();
+			scanKeys();
+			keys = keysDown();
+		} while(!(keys & (KEY_B | KEY_A | KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT)));
+		if(keys & KEY_B)
+			return;
+		if(keys & (KEY_UP | KEY_DOWN))
+		{
+			selected ^= 1;
+			continue;
+		}
+		if(selected == 1)
+		{
+			u16 next = Wrap_setting(air_wrap, 3, keys & KEY_LEFT ? -1 : 1);
+			if(Save_Standalone_view_option(AIR_SETTING_WRAP, air_wrap_names[next]))
+				air_wrap = next;
+		}
+		else if(Save_Standalone_view_option(AIR_SETTING_THUMBNAILS, box ? "Title" : "Box"))
+		{
+			shared_thumbnail_width = box ? TITLE_WIDTH : BOX_WIDTH;
+			if(gl_show_Thumbnail)
+				gl_show_Thumbnail = Thumbnail_is_carousel() ?
+					(box ? ThumbnailCarouselTitle : ThumbnailCarouselBox) :
+					(box ? ThumbnailTitle : ThumbnailBox);
+		}
+	}
+}
+
 static void Show_Interface_settings(void)
 {
-	static const char *const labels[] = {"Theme", "Colour", "Thumbnails", "View mode", "Boot to"};
-	static const char *const thumbnails[] = {"Off", "Title", "Box"};
-	const u16 previous_theme = air_theme;
-	const u16 previous_accent = air_accent;
-	const u16 previous_thumbnail = gl_show_Thumbnail;
-	const u16 previous_boot = air_boot;
-	const int previous_carousel = Thumbnail_is_carousel();
-	const u16 previous_style = gl_show_Thumbnail == ThumbnailOff ? 0 :
-		Thumbnail_width() == BOX_WIDTH ? 2 : 1;
-	u16 style = previous_style;
-	int carousel = previous_carousel;
+	static const char *const labels[] = {
+		"Date & time", "Language", "Theme", "Color", "View mode", "View options", "Boot to"
+	};
 	u32 selected = 0;
 	for(;;)
 	{
 		const char *values[] = {
+			NULL, NULL,
 			air_theme ? air_theme_names[air_theme - 1] : "DSSMM",
 			air_accent ? air_accent_names[air_accent - 1] : "Pale Blue",
-			thumbnails[style], carousel ? "Carousel" : style ? "List + art" : "List",
-			air_boot_names[air_boot]
+			Thumbnail_is_carousel() ? "Carousel" : gl_show_Thumbnail ? "List + art" : "List",
+			NULL, air_boot == 4 ? "Favorites" : air_boot_names[air_boot]
 		};
 		VBlankIntrWait();
-		Draw_Settings_options("Interface", labels, values, 5, selected,
-			"Left/Right  A: Save  B: Cancel");
+		Draw_Settings_options("Interface", labels, values, 7, selected,
+			"A / arrows: Change  B: Back");
 
 		u16 keys;
 		do {
@@ -2653,64 +2797,60 @@ static void Show_Interface_settings(void)
 			scanKeys();
 			keys = keysDown();
 		} while(!(keys & (KEY_B | KEY_A | KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT)));
-
 		if(keys & KEY_B)
-		{
-			air_theme = previous_theme;
-			air_accent = previous_accent;
-			air_boot = previous_boot;
-			Apply_theme_mode();
 			return;
-		}
-		if(keys & KEY_A)
-		{
-			if(style != previous_style || carousel != previous_carousel)
-				gl_show_Thumbnail = !style ? ThumbnailOff :
-					carousel ? (style == 2 ? ThumbnailCarouselBox : ThumbnailCarouselTitle) :
-					(style == 2 ? ThumbnailBox : ThumbnailTitle);
-			Save_AIR_interface(previous_theme, previous_accent, previous_thumbnail, previous_boot);
-			return;
-		}
 		if(keys & (KEY_UP | KEY_DOWN))
 		{
-			selected = Wrap_setting(selected, 5, keys & KEY_UP ? -1 : 1);
+			selected = Wrap_setting(selected, 7, keys & KEY_UP ? -1 : 1);
 			continue;
 		}
 		int direction = keys & KEY_LEFT ? -1 : 1;
+		u16 previous_theme = air_theme, previous_accent = air_accent;
+		u16 previous_thumbnail = gl_show_Thumbnail, previous_boot = air_boot;
 		switch(selected)
 		{
 		case 0:
-			air_theme = Wrap_setting(air_theme ? air_theme - 1 : 0, AIR_THEME_COUNT, direction) + 1;
+		case 1:
+			DrawPic(gImage_SET, 0, 0, 240, 160, 0, 0, 1);
+			Setting_window(selected == 0 ? AIR_SETTINGS_CLOCK : AIR_SETTINGS_LANGUAGE);
+			continue;
+		case 2:
+			air_theme = air_theme ? Wrap_setting(air_theme - 1, AIR_THEME_COUNT, direction) + 1 :
+				(direction > 0 ? 1 : AIR_THEME_COUNT);
 			Apply_theme_mode();
 			break;
-		case 1:
-			air_accent = Wrap_setting(air_accent ? air_accent - 1 : 0, AIR_ACCENT_COUNT, direction) + 1;
-			break;
-		case 2:
-			style = Wrap_setting(style, 3, direction);
-			if(!style)
-				carousel = 0;
-			break;
 		case 3:
-			carousel = !carousel;
-			if(carousel && !style)
-				style = 1;
+			air_accent = air_accent ? Wrap_setting(air_accent - 1, AIR_ACCENT_COUNT, direction) + 1 :
+				(direction > 0 ? 1 : AIR_ACCENT_COUNT);
 			break;
 		case 4:
+		{
+			int box = (gl_show_Thumbnail ? Thumbnail_width() : shared_thumbnail_width) == BOX_WIDTH;
+			u16 next = Wrap_setting(Artwork_view(gl_show_Thumbnail), 3, direction);
+			gl_show_Thumbnail = next == 0 ? ThumbnailOff : next == 1 ?
+				(box ? ThumbnailBox : ThumbnailTitle) :
+				(box ? ThumbnailCarouselBox : ThumbnailCarouselTitle);
+			break;
+		}
+		case 5:
+			Show_View_options();
+			continue;
+		case 6:
 			air_boot = Wrap_setting(air_boot, AIR_BOOT_COUNT, direction);
 			break;
 		}
+		Save_AIR_interface(previous_theme, previous_accent, previous_thumbnail, previous_boot);
 	}
 }
 
 static int Show_Settings_menu(void)
 {
-	static const char *const labels[] = {"Interface", "Games & hardware", "Help"};
+	static const char *const labels[] = {"Interface", "Games", "Hardware", "System", "Help"};
 	u32 selected = 0;
 	for(;;)
 	{
 		VBlankIntrWait();
-		Draw_Settings_options("Settings", labels, NULL, 3, selected, "A: Open  B: Back");
+		Draw_Settings_options("Settings", labels, NULL, 5, selected, "A: Open  B: Back");
 
 		u16 keys;
 		do {
@@ -2718,25 +2858,28 @@ static int Show_Settings_menu(void)
 			scanKeys();
 			// Page tabs act on release so Help does not receive the same R press.
 			keys = (keysDown() & ~(KEY_L | KEY_R)) | (keysUp() & (KEY_L | KEY_R));
-		} while(!(keys & (KEY_A | KEY_B | KEY_L | KEY_R | KEY_UP | KEY_DOWN)));
+		} while(!(keys & (KEY_A | KEY_B | KEY_L | KEY_R | KEY_UP | KEY_DOWN | KEY_RIGHT)));
 
 		if(keys & (KEY_B | KEY_L))
 			return 0;
-		if((keys & KEY_R) || (keys & KEY_A && selected == 2))
+		if((keys & KEY_R) || (keys & (KEY_A | KEY_RIGHT) && selected == 4))
 			return 1;
-		if(keys & KEY_A)
+		if(keys & (KEY_A | KEY_RIGHT))
 		{
 			if(selected == 0)
 				Show_Interface_settings();
+			else if(selected == 3)
+				Show_System_settings();
 			else
 			{
 				DrawPic(gImage_SET, 0, 0, 240, 160, 0, 0, 1);
-				if(Setting_window())
+				if(Setting_window(selected == 1 ? AIR_SETTINGS_ADDONS | AIR_SETTINGS_AUTOSAVE :
+					AIR_SETTINGS_MODE_B))
 					return 1;
 			}
 		}
 		else
-			selected = Wrap_setting(selected, 3, keys & KEY_UP ? -1 : 1);
+			selected = Wrap_setting(selected, 5, keys & KEY_UP ? -1 : 1);
 	}
 }
 
@@ -2787,11 +2930,6 @@ int main(void) {
 		DrawHZText12(gl_init_error,0,2,20, gl_color_cheat_black,1);
 		DrawHZText12(gl_power_off,0,2,33, gl_color_cheat_black,1);
 		while(1);
-	}
-	else
-	{
-		DrawHZText12(gl_init_ok,0,2,20, gl_color_cheat_black,1);
-		DrawHZText12(gl_Loading,0,2,33, gl_color_cheat_black,1);
 	}
 	VBlankIntrWait();	
 
@@ -3011,10 +3149,10 @@ re_showfile:
 							int result = AIR_FAVOURITE_INVALID;
 							if(length >= 0 && (size_t)length < sizeof(path))
 								result = Toggle_favourite(path);
-							start_notice = result == AIR_FAVOURITE_ADDED ? "Added favourite" :
-								result == AIR_FAVOURITE_REMOVED ? "Removed favourite" :
-								result == AIR_FAVOURITE_FULL ? "Favourites list full" :
-								"Unable to update favourites";
+							start_notice = result == AIR_FAVOURITE_ADDED ? "Added favorite" :
+								result == AIR_FAVOURITE_REMOVED ? "Removed favorite" :
+								result == AIR_FAVOURITE_FULL ? "Favorites list full" :
+								"Unable to update favorites";
 						}
 					}
 				}
@@ -3076,7 +3214,7 @@ re_showfile:
 					if(!init_favourites())
 					{
 						DrawPic((u16*)gImage_RECENTLY, 0, 0, 240, 160, 0, 0, 1);
-						DrawHZText12("Unable to read favourites",0,16,74,
+						DrawHZText12("Unable to read favorites",0,16,74,
 							gl_color_text,1);
 						wait_btn();
 						page_num = return_to_start ? START_PAGE : HELP;
@@ -3085,7 +3223,7 @@ re_showfile:
 					}
 					paths = air_favourites;
 					total = &air_favourite_total;
-					selected = show_path_list("Favourites", paths, total, 1);
+					selected = show_path_list("Favorites", paths, total, 1);
 				}
 				else
 				{
@@ -3211,8 +3349,10 @@ re_showfile:
 			{
 				int direction = (keysrepeat & KEY_DOWN) ? 1 : -1;
 				unsigned int current = show_offset + file_select;
+				int in_system = page_num == SD_list && !strncasecmp(currentpath, "/SYSTEM", 7) &&
+					(currentpath[7] == '/' || currentpath[7] == '\0');
 				unsigned int next = LauncherNavigationStepIndex(current, list_game_total,
-					direction, 1);
+					direction, air_wrap == 1 || (air_wrap == 2 && !in_system));
 				if(next != current)
 				{
 					unsigned int previous_offset = show_offset;

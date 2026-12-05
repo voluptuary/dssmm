@@ -50,8 +50,8 @@ selected entry, and NOR shows adjacent catalog names. Legacy enabled settings
 read the shared SD Title/Box key. The browser supports mirrored artwork and
 DSSMM transparency. GBA files retain DSSMM and stock AIR game-code fallbacks.
 START opens the Start screen from either browser; B returns. SELECT on
-Start toggles the originating SD entry in Favourites. Help > SELECT also
-opens Favourites, where START removes an entry and A opens it. AIR stores
+Start toggles the originating SD entry in Favorites. Help > SELECT also
+opens Favorites, where START removes an entry and A opens it. AIR stores
 up to ten paths in `/SYSTEM/FAVOURITE.TXT` using
 staged replacement and backup recovery. Adjacent valid artwork now slides
 through the selected slot in SD and NOR Title/Box carousels; full carousel

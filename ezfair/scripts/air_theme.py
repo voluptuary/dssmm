@@ -1,5 +1,6 @@
 """Generate the DSSMM AIR skin for the stock AIR bitmap renderer."""
 import struct
+from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -26,6 +27,7 @@ def page(label, rows=False):
         for top in range(34, 160, 28):
             draw.rectangle((0, top, 239, top + 13), fill=STRIPE)
     draw.text((5, 2), label, fill=WHITE, font=FONT)
+    draw.rectangle((0, 0, 239, 159), outline=EDGE, width=1)
     return image
 
 
@@ -40,16 +42,8 @@ def apply_theme(base):
         "HELP": page("HELP"),
     }
 
-    splash = Image.new("RGB", (240, 160), (214, 239, 255))
-    draw = ImageDraw.Draw(splash)
-    draw.rounded_rectangle((30, 56, 209, 143), radius=12, fill=INK, outline=EDGE, width=2)
-    draw.rounded_rectangle((46, 66, 193, 98), radius=4, fill=BODY)
-    draw.rounded_rectangle((46, 102, 193, 134), radius=4, fill=BODY)
-    for y, label, color in ((82, "DS STYLE MERKIN'S MIX", WHITE), (118, "EZ-FLASH AIR", ACCENT)):
-        left, top, right, bottom = draw.textbbox((0, 0), label, font=FONT)
-        draw.text((120 - (left + right) // 2, y - (top + bottom) // 2),
-                  label, fill=color, font=FONT)
-    images["splash"] = splash
+    with Image.open(Path(__file__).resolve().parents[1] / "images" / "SPLASH.png") as splash:
+        images["splash"] = splash.convert("RGB")
 
     menu = Image.new("RGB", (128, 110), INK)
     draw = ImageDraw.Draw(menu)

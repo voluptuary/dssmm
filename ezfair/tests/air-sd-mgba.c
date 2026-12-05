@@ -269,9 +269,10 @@ FRESULT __wrap_f_rename(const TCHAR *old_path, const TCHAR *new_path)
 					if(TRACE[56] == 3 && strstr(data, "Colour = Pale Blue\n"))
 						TRACE[43] = 0x21;
 				}
-				else if(TRACE[56] == 1 && strstr(data, "Theme = Light\n") &&
+				else if(TRACE[56] == 6 && strstr(data, "Theme = Light\n") &&
 					strstr(data, "Colour = Pale Blue\n") && strstr(data, "Thumbnails = Box\n") &&
 					strstr(data, "View mode = Vertical\n") && strstr(data, "Boot to = SD\n") &&
+					strstr(data, "Wrap list = Off\n") &&
 					strstr(data, "# keep this comment\r\nClock format = 24h\r\n") &&
 					!strstr(data, "Theme = Dark") && !strstr(data, "Boot to = Start"))
 					TRACE[54] = 0x93;
@@ -357,8 +358,8 @@ static u16 previous_key;
    pressed across the L+START chord without an intervening release. */
 #define SCENE_WALK_HOLD ((u16)0xffff)
 static const u16 scene_walk_keys[] = {
-	/* Start tile traversal: NOR, Favourites, Recent, Settings, Theme,
-	   Colour, Help, then back to SD Card. */
+	/* Start tile traversal: NOR, Favorites, Recent, Settings, Theme,
+	   Color, Help, then back to SD Card. */
 	KEY_RIGHT, KEY_DOWN, KEY_LEFT, KEY_DOWN, KEY_DOWN, KEY_RIGHT, KEY_UP,
 	KEY_LEFT, KEY_UP, KEY_UP,
 	/* Theme tile: Light, enter SD; Dark then Auto, enter SD. */
@@ -381,24 +382,26 @@ static const u16 scene_walk_keys[] = {
 	KEY_START | KEY_SELECT, KEY_L, KEY_DOWN, KEY_DOWN, KEY_A,
 	KEY_DOWN, KEY_DOWN, KEY_B, KEY_UP, KEY_UP, KEY_A,
 	KEY_DOWN, KEY_DOWN, KEY_B, KEY_R, KEY_START | KEY_SELECT,
-	/* Start to Recent Games and Favourites. */
+	/* Start to Recent Games and Favorites. */
 	KEY_START, KEY_DOWN, KEY_A, KEY_DOWN, KEY_B,
 	KEY_RIGHT, KEY_A, KEY_DOWN, KEY_DOWN, KEY_B,
-	/* Settings, then Interface. */
+	/* Settings, then Interface: Date & time, Language, Theme, Color,
+	   View mode, View options, Boot to. Edits apply immediately. */
 	KEY_DOWN, KEY_LEFT, KEY_A, KEY_A,
+	KEY_DOWN, KEY_DOWN,
 	KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_DOWN,
 	KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT,
 	KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT,
 	KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT,
-	KEY_DOWN, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT,
 	KEY_DOWN, KEY_RIGHT, KEY_RIGHT,
+	KEY_DOWN, KEY_A, KEY_RIGHT, KEY_DOWN, KEY_RIGHT, KEY_LEFT, KEY_B,
 	KEY_DOWN, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT,
 	KEY_B,
-	/* Legacy Games & hardware: the opening A release enters TIME edit;
-	   step across the date fields to OK, confirm, then back out. */
-	KEY_DOWN, KEY_A,
-	KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT,
-	KEY_RIGHT, KEY_A, KEY_B,
+	/* Games: the opening A release enters Addons edit; step to the OK
+	   position, confirm, then back out. */
+	KEY_DOWN, KEY_A, KEY_RIGHT, KEY_RIGHT, KEY_A, KEY_B,
+	/* System is read-only information, then Help and back to Start. */
+	KEY_DOWN, KEY_DOWN, KEY_A, KEY_B,
 	KEY_DOWN, KEY_A, KEY_B
 };
 #define SCENE_WALK_KEY_COUNT (sizeof(scene_walk_keys) / sizeof(scene_walk_keys[0]))
@@ -497,9 +500,10 @@ static void Replay_browser_input(void)
 		KEY_START, KEY_DOWN, KEY_A, KEY_B
 	};
 	static const u16 interface_sequence[] = {
-		KEY_DOWN, KEY_DOWN, KEY_A, KEY_A, KEY_LEFT, KEY_B,
-		KEY_A, KEY_LEFT, KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_RIGHT,
-		KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_RIGHT, KEY_A, KEY_B
+		KEY_DOWN, KEY_DOWN, KEY_A, KEY_A, KEY_UP, KEY_RIGHT,
+		KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_LEFT, KEY_DOWN, KEY_RIGHT,
+		KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_A, KEY_RIGHT, KEY_DOWN, KEY_LEFT,
+		KEY_B, KEY_B, KEY_B
 	};
 	static unsigned int poll;
 	previous_key = scripted_key;
@@ -621,10 +625,10 @@ void __wrap_scanKeys(void)
 	if(CARD_META[3] == 16)
 	{
 		u16 body = pixels[125 * 240 + 230];
-		if(body == RGB(31, 31, 31) && pixels[19 * 240 + 230] == RGB(17, 0, 26) && !TRACE[56])
-			TRACE[52] = 0x91; /* Theme preview without writing cartridge settings. */
-		if(TRACE[52] == 0x91 && !TRACE[56] && body == RGB(4, 4, 4))
-			TRACE[53] = 0x92; /* Cancel restores the dark palette. */
+		if(body == RGB(31, 31, 31) && pixels[19 * 240 + 230] == RGB(17, 0, 26) && TRACE[56] == 2)
+			TRACE[52] = 0x91; /* Left applies and saves the Light theme immediately. */
+		if(TRACE[52] == 0x91 && TRACE[56] == 6 && body == RGB(31, 31, 31))
+			TRACE[53] = 0x92; /* View options applied thumbnail and wrapping edits. */
 		if(TRACE[54] == 0x93 && pixels[22 * 240 + 230] == RGB(29, 29, 29) &&
 		   pixels[19 * 240 + 230] == RGB(10, 14, 17))
 			TRACE[55] = 0x94; /* Settings B returns to Start with saved appearance. */

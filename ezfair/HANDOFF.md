@@ -20,23 +20,25 @@
   through AIR's settings writer. Legacy enabled preferences still follow
   the shared SD setting until changed on AIR.
 - Start opens on boot and with START from the SD or NOR browser. Use the
-  D-pad and A to open SD, NOR, Recents, Favourites, Settings or Help.
+  D-pad and A to open SD, NOR, Recents, Favorites, Settings or Help.
   B returns to the browser or returns to Start from a page opened there.
   SELECT on Start toggles the SD entry that was selected when Start opened.
-  Help > SELECT also opens Favourites, where START removes an entry.
+  Help > SELECT also opens Favorites, where START removes an entry.
   Up to ten paths persist in `/SYSTEM/FAVOURITE.TXT`.
 - Start offers Light, Dark and Auto, plus the sixteen named DE accents.
   The DSSMM package defaults to Light and Pale Blue. See the
   [appearance settings](docs/image-bin-framework.md#start-and-appearance).
-- Settings opens a category screen from Start or the browser. Interface
-  previews Theme and Colour and edits Thumbnails, View mode and Boot to.
-  A stages a shared `/SYSTEM/SETTINGS.TXT` replacement. B restores the
-  previous appearance without writing settings. Start theme shortcuts
-  use the same SD writer.
-  Games & hardware opens the original AIR controls for clock, add-ons,
-  language, autosave and Mode B.
+- Settings opens Interface, Games, Hardware, System and Help from Start
+  or the browser. A and Right apply an edit immediately; Left cycles the
+  other way and B goes back. Interface opens nested View options for
+  Thumbnails and Wrap list. Theme, Color, View mode and Boot to remain in
+  Interface. The original AIR controls supply clock, language, add-ons,
+  autosave and Mode B in their corresponding categories. System currently
+  shows read-only model and configuration information.
 - The production package preserves the pinned LX16 byte range and may be
   published only through the root release gate after an owner request.
+- The packaged boot splash uses DE's exact 240×160 BGR555 pixels. Its
+  editable PNG and provenance live inside the AIR lane.
 - The static NOR carousel now shows Title/Box artwork from valid GBA game codes
   retained in non-emulator NOR catalog records, plus scaled neighboring art.
   The mGBA fixture supplies a synthetic three-entry catalog; it validates
@@ -49,6 +51,11 @@
   `pReadCache` workspace avoids new static EWRAM buffers; nonadjacent, missing,
   or mismatched-size art uses the static redraw. mGBA checks distinct
   intermediate frames in SD and stubbed NOR Title/Box scenes.
+- Carousel captions are centered under the artwork on a dark backing bar
+  (the NOR caption previously sat on the artwork), side labels are centered
+  and truncated under their previews, and center/side artwork carries a
+  1px DE-style border. Start tiles have corner brackets inside a grid
+  border, and themed pages have a 1px frame.
 
 ## Build and verify
 
@@ -85,14 +92,14 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
   shared plugin execution path/ABI fixtures. The current linked image leaves
   7,156 static EWRAM bytes free; recover headroom before adding substantial UI
   caches. Keep AIR's cartridge protocols local.
-- The next Settings slice starts in `Show_Settings_menu` and
-  `Show_Interface_settings` in `source/ezkernelnew.c`. Separate Games from
-  Hardware as AIR-specific controls come across. Continue with distinct
-  Horizontal/Vertical layouts and the DE last-played Start tile. Preserve
-  cartridge settings unrelated to appearance and unrelated SD keys.
-  The `--interface-settings` scenario in `scripts/build-air-mgba.py` replays
-  preview, cancel, Save and Back. Run `make verify-ezfair` to include it with
-  the packaged assets when available.
+- The next Settings slice starts in `Show_Settings_menu`,
+  `Show_Interface_settings` and `Show_View_options` in `source/ezkernelnew.c`.
+  Continue with distinct Horizontal/Vertical layouts, additional View
+  options, AIR-supported System actions, and the DE last-played Start tile.
+  Preserve unrelated cartridge settings and SD keys. The
+  `--interface-settings` scenario in `scripts/build-air-mgba.py` replays
+  immediate edits, the nested View options and Back. Run `make verify-ezfair`
+  to include it with the packaged assets when available.
 - gbaSD is a reference for register-level test design and RAM-residency
   checks. Its supported-cart list omits AIR and its OMEGA driver uses
   OMEGA-specific mapping. AIR keeps its own SD driver and has a host
@@ -113,8 +120,8 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
 ## Scene-walk showcase capture (2026-12-05)
 
 `media/dssmm-ezfair-menus.gif` at the repository root is one continuous
-deterministic walk of the committed ezfair UI (223 unique frames, 111.5 s,
-798 KB; hashes in the GIF sidecar JSON). Scenario 20 in
+deterministic walk of the committed ezfair UI (228 unique frames, 117.3 s,
+874 KB; hashes in the GIF sidecar JSON). Scenario 20 in
 `tests/air-sd-mgba.c` injects `scene_walk_keys` from `__wrap_scanKeys`: after
 360 boot scans, one key is held for the first 2 scans of each 24-scan step.
 The step clock therefore only advances when the firmware itself polls keys,
@@ -138,11 +145,12 @@ The walk covers every Start tile, both Start theme cycles with SD entry in
 Light and Auto (Start Dark is shown on the Start panel), SD folders with
 Box previews, the Off/Title/Box and Title/Box carousel views, the SD file
 menu and L+START delete confirmation, the synthetic NOR catalog in Title
-list and carousel with both NOR file menus, Recent Games, Favourites,
-Settings, the Interface rows (Dark/Light/Auto preview, all 16 accents,
-thumbnail/view/boot values), the legacy Games & hardware TIME edit, and
-Help, ending back on Start. `make verify-ezfair` passes with these fixture
-changes (2026-12-05, packaged themed assets replayed).
+list and carousel with both NOR file menus, Recent Games, Favorites,
+Settings, the Interface rows (Dark/Light/Auto, all 16 accents, View mode,
+nested View options with Thumbnails and Wrap list, Boot to), the Games
+Addons edit, the read-only System page, and Help, ending back on Start.
+`make verify-ezfair` passes with these fixture changes (2026-12-05,
+packaged themed assets replayed).
 
 Hard-won capture lessons — check these before extending the walk:
 
@@ -156,10 +164,11 @@ Hard-won capture lessons — check these before extending the walk:
    changes page before any chord can use it. `SCENE_WALK_HOLD` repeats the
    previous key for a full step, and the preceding step also holds when the
    next step is a hold — that is how L+START reaches the delete dialog.
-3. Opening legacy Games & hardware auto-enters TIME edit, because
-   `Setting_window` acts on the *release* of the same A press that opened
-   it. B does nothing in edit state. Step RIGHT across all seven date
-   fields to OK, confirm with A, then B exits.
+3. Opening a legacy `Setting_window` category auto-enters edit mode,
+   because it acts on the *release* of the same A press that opened it.
+   B does nothing in edit state. Step RIGHT to the OK position, confirm
+   with A, then B exits. (The clock row behaves the same way: step across
+   all seven date fields to OK.)
 4. Start navigation arithmetic desynchronises quietly: DOWN is +2 tiles
    and LEFT/RIGHT is ^1, so two DOWNs from SD Card land on Settings, not
    Recent Games. An off-by-one there made the whole tail look like missed
@@ -168,7 +177,7 @@ Hard-won capture lessons — check these before extending the walk:
 5. Theme/accent cycles are asymmetric. Interface RIGHT cycles
    DSSMM -> Dark -> Light -> Auto and never returns to DSSMM; Start A
    cycles Light -> Dark -> Auto -> Light. Accent RIGHT from Default visits
-   all 16 named accents but never the Default base colour again. Capture
+   all 16 named accents but never the Default base color again. Capture
    the initial DSSMM/Default frames first if they must appear.
 6. X11 grabs tear against the SDL presentation, worst in the SD/NOR lists
    where `ShowTime` redraws the clock every other frame (half-erased

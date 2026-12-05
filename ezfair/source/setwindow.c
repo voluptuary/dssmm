@@ -1,4 +1,4 @@
-/* Origin: EZ-FLASH AIR (Apache-2.0). DSSMM Settings back navigation, 2026-12-05. */
+/* Origin: EZ-FLASH AIR (Apache-2.0). DSSMM Settings category filtering and back navigation, 2026-12-05. */
 #include <gba_systemcalls.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -60,7 +60,7 @@ void Draw_select_icon(u32 X,u32 Y,u32 mode)
 		Clear(X+4, Y+4, 4, 4, gl_color_selected, 1);
 }
 //---------------------------------------------------------------------------------
-u32 Setting_window(void)
+u32 Setting_window(u32 rows)
 {
 	u16 keys;
 	u32 line;
@@ -91,12 +91,19 @@ u32 Setting_window(void)
 	u8 ModeB_pos = 2;
 		
 	
+	u32 total_rows = 0;
+	u32 row_y[5];
+	for(u32 row = 0; row < 5; row++)
+		if(rows & (1u << row))
+			row_y[row] = 34 + 17 * total_rows++;
 	select = 0;
+	while(select < 5 && !(rows & (1u << select)))
+		select++;
 	u32 y_offset = 34;
 	u32 set_offset = 1;
 	u32 x_offset = set_offset+9*6+3;
 	
-	u32 line_x = 17;
+	
 	u32 line_MAX = 5;
 			
 	if(gl_select_lang == 0xE1E1)
@@ -131,55 +138,69 @@ u32 Setting_window(void)
 		if(re_show)
 		{	
 			//
-			sprintf(msg,"%s",gl_time);
+			if(rows & (1u << 0))
+			{
+				sprintf(msg,"%s",gl_time);
 			DrawHZText12(msg,0,set_offset,y_offset,gl_color_selected,1);	
 
 			//
-			sprintf(msg,"%s",gl_addon);
-			DrawHZText12(msg,0,set_offset,y_offset+line_x,gl_color_selected,1);	
+			}
+			if(rows & (1u << 1))
+			{
+				sprintf(msg,"%s",gl_addon);
+			DrawHZText12(msg,0,set_offset,row_y[1],gl_color_selected,1);	
 			
-				Draw_select_icon(x_offset,y_offset+line_x,v_reset);
+				Draw_select_icon(x_offset,row_y[1],v_reset);
 				sprintf(msg,"%s",gl_reset);
-				DrawHZText12(msg,0,x_offset+15,y_offset+line_x,(addon_sel==0)?gl_color_selected:gl_color_text,1);	
+				DrawHZText12(msg,0,x_offset+15,row_y[1],(addon_sel==0)?gl_color_selected:gl_color_text,1);	
 			
-				Draw_select_icon(x_offset+12*6,y_offset+line_x,v_cheat);
+				Draw_select_icon(x_offset+12*6,row_y[1],v_cheat);
 				sprintf(msg,"%s",gl_cheat);
-				DrawHZText12(msg,0,x_offset+12*6+15,y_offset+line_x,(addon_sel==1)?gl_color_selected:gl_color_text,1);
-			
-			//					
-			sprintf(msg,"%s",gl_language);
-			DrawHZText12(msg,0,set_offset,y_offset+line_x*2,gl_color_selected,1);			
-				Draw_select_icon(x_offset,y_offset+line_x*2,(language_sel == 0x0));
-				Draw_select_icon(x_offset+12*6,y_offset+line_x*2,(language_sel == 0x1));	
-				sprintf(msg,"%s",gl_en_lang);
-				DrawHZText12(msg,0,x_offset+15,y_offset+line_x*2,((language_sel==0)&&currstate&& (2== select))?gl_color_selected:gl_color_text,1);
-				sprintf(msg,"%s",gl_zh_lang);
-				DrawHZText12(msg,0,x_offset+12*6+15,y_offset+line_x*2,((language_sel==1)&&currstate&& (2== select))?gl_color_selected:gl_color_text,1);			
+				DrawHZText12(msg,0,x_offset+12*6+15,row_y[1],(addon_sel==1)?gl_color_selected:gl_color_text,1);
 			
 			//
-			VBlankIntrWait();			
-			sprintf(msg,"%s",gl_save);
-			DrawHZText12(msg,0,set_offset,y_offset+line_x*3,gl_color_selected,1);
-				Draw_select_icon(x_offset,y_offset+line_x*3,(auto_save_sel == 0x1));
+			}
+			if(rows & (1u << 2))
+			{
+				sprintf(msg,"%s",gl_language);
+			DrawHZText12(msg,0,set_offset,row_y[2],gl_color_selected,1);			
+				Draw_select_icon(x_offset,row_y[2],(language_sel == 0x0));
+				Draw_select_icon(x_offset+12*6,row_y[2],(language_sel == 0x1));	
+				sprintf(msg,"%s",gl_en_lang);
+				DrawHZText12(msg,0,x_offset+15,row_y[2],((language_sel==0)&&currstate&& (2== select))?gl_color_selected:gl_color_text,1);
+				sprintf(msg,"%s",gl_zh_lang);
+				DrawHZText12(msg,0,x_offset+12*6+15,row_y[2],((language_sel==1)&&currstate&& (2== select))?gl_color_selected:gl_color_text,1);			
+			
+			//
+			VBlankIntrWait();
+			}
+			if(rows & (1u << 3))
+			{
+				sprintf(msg,"%s",gl_save);
+			DrawHZText12(msg,0,set_offset,row_y[3],gl_color_selected,1);
+				Draw_select_icon(x_offset,row_y[3],(auto_save_sel == 0x1));
 				sprintf(msg,"%s",gl_auto_save);
-				DrawHZText12(msg,0,x_offset+15,y_offset+line_x*3,(auto_save_pos==0)?gl_color_selected:gl_color_text,1);	
+				DrawHZText12(msg,0,x_offset+15,row_y[3],(auto_save_pos==0)?gl_color_selected:gl_color_text,1);	
 
 			//
-			sprintf(msg,"%s",gl_modeB_INITstr);
-			DrawHZText12(msg,0,set_offset,y_offset+line_x*4,gl_color_selected,1);
+			}
+			if(rows & (1u << 4))
+			{
+				sprintf(msg,"%s",gl_modeB_INITstr);
+			DrawHZText12(msg,0,set_offset,row_y[4],gl_color_selected,1);
 			
-				Draw_select_icon(x_offset,y_offset+line_x*4,(ModeB_INIT == 0x0));
+				Draw_select_icon(x_offset,row_y[4],(ModeB_INIT == 0x0));
 				sprintf(msg,"%s",gl_modeB_RUMBLE);
-				DrawHZText12(msg,0,x_offset+15,y_offset+line_x*4,(ModeB_pos==0)?gl_color_selected:gl_color_text,1);									
-				Draw_select_icon(x_offset+12*6,y_offset+line_x*4,(ModeB_INIT == 0x1));
+				DrawHZText12(msg,0,x_offset+15,row_y[4],(ModeB_pos==0)?gl_color_selected:gl_color_text,1);									
+				Draw_select_icon(x_offset+12*6,row_y[4],(ModeB_INIT == 0x1));
 				sprintf(msg,"%s",gl_modeB_LINK);
-				DrawHZText12(msg,0,x_offset+12*6+15,y_offset+line_x*4,(ModeB_pos==1)?gl_color_selected:gl_color_text,1);	
-					
-					
-					
+				DrawHZText12(msg,0,x_offset+12*6+15,row_y[4],(ModeB_pos==1)?gl_color_selected:gl_color_text,1);
+			}
 			u32 offsety;
 			for(line=0;line<line_MAX;line++)
 			{
+				if(!(rows & (1u << line)))
+					continue;
 				if(Set_OK==1)
 				{
 					if((line== select) && (0== select)&& (edit_pos==7))
@@ -203,7 +224,7 @@ u32 Setting_window(void)
 					else 
 						clean_color = gl_color_MENU_btn;
 				}	
-				offsety = y_offset + line*line_x;
+				offsety = row_y[line];
 				//if(line>1) offsety += line_x; 
 					
 				Clear(202,offsety-2 ,30,14,clean_color,1);	
@@ -251,8 +272,8 @@ u32 Setting_window(void)
 				if(day ==0)day=1;
 					
 				sprintf(msg,"%u/%02u/%02u %02d:%02d:%02d %s",UNBCD(datetime[0])+2000,month,day,HH,MM,SS, wkday);
-				ClearWithBG((u16*)gImage_SET,x_offset, y_offset, 22*6, 13, 1);	
-				DrawHZText12(msg,0,x_offset,y_offset,gl_color_text,1);	
+				if(rows & AIR_SETTINGS_CLOCK) ClearWithBG((u16*)gImage_SET,x_offset, y_offset, 22*6, 13, 1);	
+				if(rows & AIR_SETTINGS_CLOCK) DrawHZText12(msg,0,x_offset,y_offset,gl_color_text,1);	
 				VBlankIntrWait();
 
 
@@ -286,18 +307,16 @@ u32 Setting_window(void)
 					}				
 
 				}
-				else if (keys  & KEY_DOWN){  
-					if(select < (line_MAX-1)){
-						select++;		
-						re_show=1;
-					}
+				else if(keys & KEY_DOWN)
+				{
+					for(u32 next = select + 1; next < line_MAX; next++)
+						if(rows & (1u << next)) { select = next; re_show = 1; break; }
 				}
-				else if(keys & KEY_UP){
-					if(select){
-						select--;
-						re_show=1;
-					}
-				}  	
+				else if(keys & KEY_UP)
+				{
+					for(int prior = (int)select - 1; prior >= 0; prior--)
+						if(rows & (1u << prior)) { select = prior; re_show = 1; break; }
+				}
 				else if(keys & (KEY_L | KEY_B)) {
 					return 0;
 				}
