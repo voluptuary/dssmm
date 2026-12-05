@@ -58,7 +58,8 @@ extern u32 gl_norOffset;
 
 static int writable_fixture(void)
 {
-	return CARD_META[3] == 5 || CARD_META[3] == 6 || CARD_META[3] == 14 || CARD_META[3] == 16;
+	return CARD_META[3] == 5 || CARD_META[3] == 6 || CARD_META[3] == 14 ||
+		CARD_META[3] == 16 || CARD_META[3] == 20;
 }
 
 DSTATUS __wrap_disk_initialize(BYTE drive)
@@ -168,7 +169,7 @@ void __real_Check_NOR_flash(void);
 void __wrap_Check_NOR_flash(void)
 {
 	if(CARD_META[3] != 9 && CARD_META[3] != 10 &&
-	   CARD_META[3] != 12 && CARD_META[3] != 13)
+	   CARD_META[3] != 12 && CARD_META[3] != 13 && CARD_META[3] != 20)
 	{
 		__real_Check_NOR_flash();
 		return;
@@ -343,19 +344,115 @@ u16 __real_keysDownRepeat(void);
 static u16 scripted_key;
 static u16 previous_key;
 
+/* Test-only deterministic scene walk for showcase capture. Scenario 20
+   injects one launcher key per step after the boot screen is settled; the
+   external recorder simply samples the framebuffer. The walk visits every
+   Start tile, cycles the Start theme (Light, Dark, Auto), tours the SD
+   browser and its Off/Title/Box/carousel views, opens the SD and NOR file
+   menus, then Recents, Favourites, Settings, Interface (all themes and
+   accents), the legacy Games & hardware screen, and Help. */
+#define SCENE_WALK_START_SCANS 360
+#define SCENE_WALK_STEP_SCANS 24
+/* A hold step repeats the previous key for a full step; used to keep L
+   pressed across the L+START chord without an intervening release. */
+#define SCENE_WALK_HOLD ((u16)0xffff)
+static const u16 scene_walk_keys[] = {
+	/* Start tile traversal: NOR, Favourites, Recent, Settings, Theme,
+	   Colour, Help, then back to SD Card. */
+	KEY_RIGHT, KEY_DOWN, KEY_LEFT, KEY_DOWN, KEY_DOWN, KEY_RIGHT, KEY_UP,
+	KEY_LEFT, KEY_UP, KEY_UP,
+	/* Theme tile: Light, enter SD; Dark then Auto, enter SD. */
+	KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_A, KEY_UP, KEY_UP, KEY_UP, KEY_A,
+	KEY_START,
+	KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_A, KEY_A, KEY_UP, KEY_UP, KEY_UP,
+	KEY_A,
+	/* SD root and folders, with Box previews. */
+	KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_A, KEY_B,
+	KEY_DOWN, KEY_A, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_B,
+	/* SD views: Off, Title, Box, Box carousel, Off, Title carousel. */
+	KEY_SELECT, KEY_SELECT, KEY_DOWN, KEY_DOWN, KEY_SELECT,
+	KEY_START | KEY_SELECT, KEY_DOWN, KEY_DOWN, KEY_START | KEY_SELECT,
+	KEY_SELECT, KEY_SELECT, KEY_START | KEY_SELECT, KEY_DOWN,
+	KEY_START | KEY_SELECT,
+	/* SD file menu and the L+START confirmation dialog. */
+	KEY_DOWN, KEY_A, KEY_DOWN, KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_B,
+	KEY_L, SCENE_WALK_HOLD, KEY_L | KEY_START, KEY_B,
+	/* NOR list and carousels, file menus, back to the SD Title list. */
+	KEY_START | KEY_SELECT, KEY_L, KEY_DOWN, KEY_DOWN, KEY_A,
+	KEY_DOWN, KEY_DOWN, KEY_B, KEY_UP, KEY_UP, KEY_A,
+	KEY_DOWN, KEY_DOWN, KEY_B, KEY_R, KEY_START | KEY_SELECT,
+	/* Start to Recent Games and Favourites. */
+	KEY_START, KEY_DOWN, KEY_A, KEY_DOWN, KEY_B,
+	KEY_RIGHT, KEY_A, KEY_DOWN, KEY_DOWN, KEY_B,
+	/* Settings, then Interface. */
+	KEY_DOWN, KEY_LEFT, KEY_A, KEY_A,
+	KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_DOWN,
+	KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT,
+	KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT,
+	KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT,
+	KEY_DOWN, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT,
+	KEY_DOWN, KEY_RIGHT, KEY_RIGHT,
+	KEY_DOWN, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT,
+	KEY_B,
+	/* Legacy Games & hardware: the opening A release enters TIME edit;
+	   step across the date fields to OK, confirm, then back out. */
+	KEY_DOWN, KEY_A,
+	KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT,
+	KEY_RIGHT, KEY_A, KEY_B,
+	KEY_DOWN, KEY_A, KEY_B
+};
+#define SCENE_WALK_KEY_COUNT (sizeof(scene_walk_keys) / sizeof(scene_walk_keys[0]))
+static u16 scene_key;
+static u16 scene_previous;
+static unsigned int scene_scans;
+
+static void Scene_walk_input(void)
+{
+	scene_previous = scene_key;
+	scene_key = 0;
+	if(scene_scans >= SCENE_WALK_START_SCANS)
+	{
+		unsigned int offset = scene_scans - SCENE_WALK_START_SCANS;
+		unsigned int index = offset / SCENE_WALK_STEP_SCANS;
+		if(index < SCENE_WALK_KEY_COUNT)
+		{
+			u16 step_key = scene_walk_keys[index];
+			int hold = step_key == SCENE_WALK_HOLD ||
+				(index + 1 < SCENE_WALK_KEY_COUNT &&
+				 scene_walk_keys[index + 1] == SCENE_WALK_HOLD);
+			if(step_key == SCENE_WALK_HOLD)
+				step_key = scene_walk_keys[index - 1];
+			if(hold || offset % SCENE_WALK_STEP_SCANS < 2)
+				scene_key = step_key;
+		}
+	}
+	scene_scans++;
+}
+
+static int real_input_fixture(void)
+{
+	return CARD_META[3] == 0;
+}
+
 u16 __wrap_keysDown(void)
 {
-	return CARD_META[3] ? scripted_key & ~previous_key : __real_keysDown();
+	if(CARD_META[3] == 20)
+		return scene_key & ~scene_previous;
+	return real_input_fixture() ? __real_keysDown() : scripted_key & ~previous_key;
 }
 
 u16 __wrap_keysDownRepeat(void)
 {
-	return CARD_META[3] ? scripted_key & ~previous_key : __real_keysDownRepeat();
+	if(CARD_META[3] == 20)
+		return scene_key & ~scene_previous;
+	return real_input_fixture() ? __real_keysDownRepeat() : scripted_key & ~previous_key;
 }
 
 u16 __wrap_keysUp(void)
 {
-	return CARD_META[3] ? previous_key & ~scripted_key : __real_keysUp();
+	if(CARD_META[3] == 20)
+		return scene_previous & ~scene_key;
+	return real_input_fixture() ? __real_keysUp() : previous_key & ~scripted_key;
 }
 
 static void Replay_browser_input(void)
@@ -510,7 +607,12 @@ static int header_matches(const volatile u16 *pixels, const u16 *background)
 void __wrap_scanKeys(void)
 {
 	__real_scanKeys();
-	if(!CARD_META[3])
+	if(CARD_META[3] == 20)
+	{
+		Scene_walk_input();
+		return;
+	}
+	if(real_input_fixture())
 		return;
 	Replay_browser_input();
 

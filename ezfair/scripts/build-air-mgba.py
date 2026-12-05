@@ -172,6 +172,8 @@ def main():
                         help="remove a Favorite through the writable SD fixture")
     parser.add_argument("--favorites-add", action="store_true",
                         help="add a Favorite through the writable SD fixture")
+    parser.add_argument("--scenario", type=int, default=None,
+                        help="override the fixture scenario (test-only showcase capture)")
     args = parser.parse_args()
     payload = build_kernel()
     validate(payload)
@@ -191,14 +193,14 @@ def main():
                           args.start_screen or args.start_screen_saved or args.interface_settings,
                           args.start_screen_saved)
     output = BUILD / "air-sd-fixture.gba"
-    scenario = 0 if args.sd_image else (
+    scenario = args.scenario if args.scenario is not None else (0 if args.sd_image else (
         16 if args.interface_settings else 15 if args.start_screen_saved else 14 if args.start_screen else
         13 if args.nor_list_box else 12 if args.nor_list_title else
         11 if args.carousel_motion else
         10 if args.nor_carousel_box else 9 if args.nor_carousel else
         8 if args.carousel_box else 7 if args.carousel else
         6 if args.favorites_add else 5 if args.favorites_write else
-        4 if args.favorites else 3 if args.saved_title else 2 if args.box else 1)
+        4 if args.favorites else 3 if args.saved_title else 2 if args.box else 1))
     output.write_bytes(embed_card(rom, card, scenario))
     print(output)
 
