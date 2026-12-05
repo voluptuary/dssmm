@@ -272,9 +272,10 @@ if a.scene in (23,24):
 if a.scene in recent_carousel_scenes:
  position=field_offset('sdr_state[0]','carousel_art');image_size=debug_size('sdr_state[0].carousel_art[0]')
  width=80 if a.scene in (30,31) else 120
+ mode=2 if a.scene in (30,31) else 1
  for i in range(3):
-  pixels=bytes([70+i*20])*(width*80)
-  insert_record(position+i*image_size,pixels+bytes(image_size-width*80))
+  pixels=sample_pixels(i,mode) if a.art_dir else bytes([70+i*20])*(width*80)
+  insert_record(position+i*image_size,bytes(pixels)+bytes(image_size-width*80))
 if fixture_art:
  insert_record(field_offset('sdr_state[0]','artwork_pixels'),sample_pixels(0,fixture_art_mode) if a.art_dir else bytes([70])*(80 if fixture_art_mode==2 else 120)*80)
 font=(root/('res/fonts-ext-dssmm.pack' if 'nor_write_progress' in syms else 'res/fonts-dssmm.pack')).read_bytes();rom+=font
