@@ -51,6 +51,11 @@
   `pReadCache` workspace avoids new static EWRAM buffers; nonadjacent, missing,
   or mismatched-size art uses the static redraw. mGBA checks distinct
   intermediate frames in SD and stubbed NOR Title/Box scenes.
+- Carousel captions are centered under the artwork on a dark backing bar
+  (the NOR caption previously sat on the artwork), side labels are centered
+  and truncated under their previews, and center/side artwork carries a
+  1px DE-style border. Start tiles have corner brackets inside a grid
+  border, and themed pages have a 1px frame.
 
 ## Build and verify
 
@@ -115,8 +120,8 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
 ## Scene-walk showcase capture (2026-12-05)
 
 `media/dssmm-ezfair-menus.gif` at the repository root is one continuous
-deterministic walk of the committed ezfair UI (223 unique frames, 111.5 s,
-798 KB; hashes in the GIF sidecar JSON). Scenario 20 in
+deterministic walk of the committed ezfair UI (228 unique frames, 117.3 s,
+874 KB; hashes in the GIF sidecar JSON). Scenario 20 in
 `tests/air-sd-mgba.c` injects `scene_walk_keys` from `__wrap_scanKeys`: after
 360 boot scans, one key is held for the first 2 scans of each 24-scan step.
 The step clock therefore only advances when the firmware itself polls keys,
@@ -140,11 +145,12 @@ The walk covers every Start tile, both Start theme cycles with SD entry in
 Light and Auto (Start Dark is shown on the Start panel), SD folders with
 Box previews, the Off/Title/Box and Title/Box carousel views, the SD file
 menu and L+START delete confirmation, the synthetic NOR catalog in Title
-list and carousel with both NOR file menus, Recent Games, Favourites,
-Settings, the Interface rows (Dark/Light/Auto preview, all 16 accents,
-thumbnail/view/boot values), the legacy Games & hardware TIME edit, and
-Help, ending back on Start. `make verify-ezfair` passes with these fixture
-changes (2026-12-05, packaged themed assets replayed).
+list and carousel with both NOR file menus, Recent Games, Favorites,
+Settings, the Interface rows (Dark/Light/Auto, all 16 accents, View mode,
+nested View options with Thumbnails and Wrap list, Boot to), the Games
+Addons edit, the read-only System page, and Help, ending back on Start.
+`make verify-ezfair` passes with these fixture changes (2026-12-05,
+packaged themed assets replayed).
 
 Hard-won capture lessons — check these before extending the walk:
 
@@ -158,10 +164,11 @@ Hard-won capture lessons — check these before extending the walk:
    changes page before any chord can use it. `SCENE_WALK_HOLD` repeats the
    previous key for a full step, and the preceding step also holds when the
    next step is a hold — that is how L+START reaches the delete dialog.
-3. Opening legacy Games & hardware auto-enters TIME edit, because
-   `Setting_window` acts on the *release* of the same A press that opened
-   it. B does nothing in edit state. Step RIGHT across all seven date
-   fields to OK, confirm with A, then B exits.
+3. Opening a legacy `Setting_window` category auto-enters edit mode,
+   because it acts on the *release* of the same A press that opened it.
+   B does nothing in edit state. Step RIGHT to the OK position, confirm
+   with A, then B exits. (The clock row behaves the same way: step across
+   all seven date fields to OK.)
 4. Start navigation arithmetic desynchronises quietly: DOWN is +2 tiles
    and LEFT/RIGHT is ^1, so two DOWNs from SD Card land on Settings, not
    Recent Games. An off-by-one there made the whole tail look like missed
@@ -170,7 +177,7 @@ Hard-won capture lessons — check these before extending the walk:
 5. Theme/accent cycles are asymmetric. Interface RIGHT cycles
    DSSMM -> Dark -> Light -> Auto and never returns to DSSMM; Start A
    cycles Light -> Dark -> Auto -> Light. Accent RIGHT from Default visits
-   all 16 named accents but never the Default base colour again. Capture
+   all 16 named accents but never the Default base color again. Capture
    the initial DSSMM/Default frames first if they must appear.
 6. X11 grabs tear against the SDL presentation, worst in the SD/NOR lists
    where `ShowTime` redraws the clock every other frame (half-erased

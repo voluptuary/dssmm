@@ -358,8 +358,8 @@ static u16 previous_key;
    pressed across the L+START chord without an intervening release. */
 #define SCENE_WALK_HOLD ((u16)0xffff)
 static const u16 scene_walk_keys[] = {
-	/* Start tile traversal: NOR, Favourites, Recent, Settings, Theme,
-	   Colour, Help, then back to SD Card. */
+	/* Start tile traversal: NOR, Favorites, Recent, Settings, Theme,
+	   Color, Help, then back to SD Card. */
 	KEY_RIGHT, KEY_DOWN, KEY_LEFT, KEY_DOWN, KEY_DOWN, KEY_RIGHT, KEY_UP,
 	KEY_LEFT, KEY_UP, KEY_UP,
 	/* Theme tile: Light, enter SD; Dark then Auto, enter SD. */
@@ -382,24 +382,26 @@ static const u16 scene_walk_keys[] = {
 	KEY_START | KEY_SELECT, KEY_L, KEY_DOWN, KEY_DOWN, KEY_A,
 	KEY_DOWN, KEY_DOWN, KEY_B, KEY_UP, KEY_UP, KEY_A,
 	KEY_DOWN, KEY_DOWN, KEY_B, KEY_R, KEY_START | KEY_SELECT,
-	/* Start to Recent Games and Favourites. */
+	/* Start to Recent Games and Favorites. */
 	KEY_START, KEY_DOWN, KEY_A, KEY_DOWN, KEY_B,
 	KEY_RIGHT, KEY_A, KEY_DOWN, KEY_DOWN, KEY_B,
-	/* Settings, then Interface. */
+	/* Settings, then Interface: Date & time, Language, Theme, Color,
+	   View mode, View options, Boot to. Edits apply immediately. */
 	KEY_DOWN, KEY_LEFT, KEY_A, KEY_A,
+	KEY_DOWN, KEY_DOWN,
 	KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_DOWN,
 	KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT,
 	KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT,
 	KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT,
-	KEY_DOWN, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT,
 	KEY_DOWN, KEY_RIGHT, KEY_RIGHT,
+	KEY_DOWN, KEY_A, KEY_RIGHT, KEY_DOWN, KEY_RIGHT, KEY_LEFT, KEY_B,
 	KEY_DOWN, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT,
 	KEY_B,
-	/* Legacy Games & hardware: the opening A release enters TIME edit;
-	   step across the date fields to OK, confirm, then back out. */
-	KEY_DOWN, KEY_A,
-	KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT,
-	KEY_RIGHT, KEY_A, KEY_B,
+	/* Games: the opening A release enters Addons edit; step to the OK
+	   position, confirm, then back out. */
+	KEY_DOWN, KEY_A, KEY_RIGHT, KEY_RIGHT, KEY_A, KEY_B,
+	/* System is read-only information, then Help and back to Start. */
+	KEY_DOWN, KEY_DOWN, KEY_A, KEY_B,
 	KEY_DOWN, KEY_A, KEY_B
 };
 #define SCENE_WALK_KEY_COUNT (sizeof(scene_walk_keys) / sizeof(scene_walk_keys[0]))

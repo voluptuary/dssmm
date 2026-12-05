@@ -57,7 +57,7 @@ int Show_help_window(void)
 	DrawHZText12("L+START       :",0,3,20+linex*4, gl_color_selected,1);
 		DrawHZText12(gl_LSTART_help,0,92,20+linex*4, gl_color_text,1);	
 	
-	DrawHZText12("START: Toggle favourite",0,3,121, gl_color_selected,1);
+	DrawHZText12("START: Toggle favorite",0,3,121, gl_color_selected,1);
 	DrawHZText12("R: Recent games",0,3,133, gl_color_selected,1);
 	DrawHZText12("SELECT: Favorites",0,3,145, gl_color_selected,1);
 				
