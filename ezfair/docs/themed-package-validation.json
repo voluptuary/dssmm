@@ -289,6 +289,7 @@
       "verify_air_payload.py on the production payload and ELF",
       "focused mGBA Start navigation replay using packaged DSSMM assets"
     ],
-    "coverage": "Boot to Start, Start to SD and Recents, B navigation, Light/Dark/Auto and the Pale Blue/Purple selections, and the exact settings words handed to the cartridge writer. The fixture uses mocked physical cartridge operations."
+    "coverage": "Boot to Start, Start to SD and Recents, B navigation, Light/Dark/Auto and the Pale Blue/Purple selections, and the exact settings words handed to the cartridge writer. The fixture uses mocked physical cartridge operations. A separate boot verified the saved Light/Pale Blue values override Dark/Purple on the shared SD card.",
+    "package_assets": "The production update and verifier mGBA fixture use identical DSSMM image.bin bytes, including the pinned LX16 region."
   }
 }
