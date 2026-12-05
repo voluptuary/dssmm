@@ -1,27 +1,59 @@
 {
   "sources": [
     {
-      "name": "folder-art.gif",
-      "sha256": "f29f650c0c1589cbeeb845c32664c94f95c6c4bf98c69486705d9b8aa12b4007"
+      "name": "c-recent-title-h.gif",
+      "sha256": "f16a088a3895269ec34020e8f10bdc4b05b4b1a2dbfab8b1fdabdbaeca38d58f"
     },
     {
-      "name": "carousel-24.gif",
-      "sha256": "40160a11dfe49656186778d4ec8fc250742b1ca0e1edd60ba3628e549713489b"
+      "name": "c-recent-title-v.gif",
+      "sha256": "48992714b26f3e6f0031a3ce3976346e4726d321f6c993b1c3b707cfd5c02192"
     },
     {
-      "name": "carousel-18.gif",
-      "sha256": "8d09f7379d7e33cb939b5dc9d850f0f8f47b8ceac1a6b47bb3502429a9388564"
+      "name": "c-recent-box-h.gif",
+      "sha256": "a3d3fbe6b9f4ea63400d83757043d1a007da5ddc539de97d9e5ad26d62be15de"
     },
     {
-      "name": "carousel-19.gif",
-      "sha256": "835e9203563206d10432c2d2574a840b69b9e56aab1ceb2d49f6aab05aba273b"
+      "name": "c-recent-box-v.gif",
+      "sha256": "2891184be7af894e948b1837c488eeeb595a4a95a619b911980276c7e0a51ae4"
+    },
+    {
+      "name": "c-recent-motion.gif",
+      "sha256": "4ee1c899e511e8698f6bea507b95ca9357b37f853c8731fb9ce65298217ee1f9"
+    },
+    {
+      "name": "c-sd-box-h.gif",
+      "sha256": "484dc097a49404281cf88fc4b60c99cdd870d1ca6921ba66fab03f2f3805fec0"
+    },
+    {
+      "name": "c-sd-box-v.gif",
+      "sha256": "41d06286ff5b374f75a8f7266e18b44f7e1edee5ba034b6afc8437c62b7ac285"
+    },
+    {
+      "name": "c-folder-box-h.gif",
+      "sha256": "6f8fb142285ac187543cede7255bd68b1a60ce2b0a279a7d3e37464738c3ee09"
+    },
+    {
+      "name": "c-folder-box-v.gif",
+      "sha256": "6c3b2b343b55061a877cfeb83072ee48b082693f2bc519accf69dbe6ff38c6c2"
+    },
+    {
+      "name": "c-letter-folder.gif",
+      "sha256": "1720951d12bf82157b85144541765339f2a247215c589ecd4c3741e97d8a95b1"
+    },
+    {
+      "name": "c-nor-title.gif",
+      "sha256": "973914032e32744ddf018860d3220b105fcb5d81da35e2ba13c77928d88e3c9e"
+    },
+    {
+      "name": "c-nor-box.gif",
+      "sha256": "4c721b47e31465ada4d724ded5efdb2c795c577b0aaf26b99256507052ededac"
     }
   ],
   "size": [
     480,
     320
   ],
-  "duration_ms": 14400,
-  "sha256": "7c838bcd49eb90dffc195002bc9d2f461ab3a82ad3ba5316dbd36be4e05e458b",
+  "duration_ms": 43540,
+  "sha256": "8f49c4c59c96b5f3de9365dd1737aca038978dd50624e05f3a3fb43e83de1618",
   "presentation": "Native menu captures; nearest-neighbor2x, no generated in-between frames"
 }
