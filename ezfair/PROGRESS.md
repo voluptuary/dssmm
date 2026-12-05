@@ -8,6 +8,7 @@
   a 19,200-byte lease below the existing `pReadCache` thumbnail scratch area;
   no additional static image buffer or cartridge protocol was introduced.
   Missing, nonadjacent or fallback-size art uses the static view.
+- Feature source commit: `837da24`.
 - The mGBA fixture observes intermediate rendered pixels for SD Title and
   stubbed NOR Title/Box transitions. `make verify-ezfair` passed (101s),
   including the host suite, linked EWRAM guard and all AIR emulator scenarios.

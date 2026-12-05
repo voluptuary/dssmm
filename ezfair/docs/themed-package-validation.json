@@ -227,6 +227,7 @@
   },
   "carousel_motion_checkpoint": {
     "source_base": "94d9d8c",
+    "source_commit": "837da24",
     "source_tree": "AIR animated selected-art transitions and mGBA frame-observer fixture introduced in this checkpoint",
     "commands": [
       "bash ezfair/scripts/test-air-sd-mgba.sh",
