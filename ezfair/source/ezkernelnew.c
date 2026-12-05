@@ -1,6 +1,7 @@
 /* EZ-FLASH AIR upstream (Apache-2.0); DSSMM browser navigation,
    bounds fixes, NOR catalog safety and artwork, long-name aliases, Recents,
    Favorites and NOR carousel art, 2026-12-05. */
+/* DSSMM (2026-12-05): add the Settings categories and Interface editor. */
 /* DSSMM (2026-12-05): add Start navigation and runtime appearance controls. */
 /* DSSMM (2026-12-05): render selected Title/Box artwork in the AIR NOR list. */
 /* DSSMM (2026-12-04): persist artwork styles and stage SD list writes safely. */
@@ -2524,6 +2525,145 @@ static u32 Show_Start_window(u32 *selection)
 }
 
 //---------------------------------------------------------------------------------
+static void Draw_Settings_options(const char *heading, const char *const labels[],
+	const char *const values[], u32 count, u32 selected, const char *footer)
+{
+	DrawPic(gImage_SET, 0, 0, 240, 160, 0, 0, 1);
+	Clear(0, 0, 240, 20, gl_color_selectBG_sd, 1);
+	DrawHZText12((char *)heading, 0, 7, 4, 0x7fff, 1);
+	for(u32 row = 0; row < count; row++)
+	{
+		u32 y = 31 + row * 22;
+		u16 color = row == selected ? 0x7fff : gl_color_text;
+		if(row == selected)
+			Clear(6, y - 2, 228, 16, gl_color_selectBG_sd, 1);
+		DrawHZText12((char *)labels[row], 0, 12, y, color, 1);
+		if(values)
+			DrawHZText12((char *)values[row], 0, 133, y, color, 1);
+	}
+	DrawHZText12((char *)footer, 0, 7, 143, gl_color_text, 1);
+}
+
+static u16 Wrap_setting(u16 value, u16 count, int direction)
+{
+	return (value + count + direction) % count;
+}
+
+static void Show_Interface_settings(void)
+{
+	static const char *const labels[] = {"Theme", "Colour", "Thumbnails", "Browser layout"};
+	static const char *const thumbnails[] = {"Off", "Title", "Box"};
+	const u16 previous_theme = air_theme;
+	const u16 previous_accent = air_accent;
+	const u16 previous_thumbnail = gl_show_Thumbnail;
+	const int previous_carousel = Thumbnail_is_carousel();
+	const u16 previous_style = gl_show_Thumbnail == ThumbnailOff ? 0 :
+		Thumbnail_width() == BOX_WIDTH ? 2 : 1;
+	u16 style = previous_style;
+	int carousel = previous_carousel;
+	u32 selected = 0;
+	for(;;)
+	{
+		const char *values[] = {
+			air_theme ? air_theme_names[air_theme - 1] : "DSSMM",
+			air_accent ? air_accent_names[air_accent - 1] : "Pale Blue",
+			thumbnails[style], carousel ? "Carousel" : "List"
+		};
+		VBlankIntrWait();
+		Draw_Settings_options("Interface", labels, values, 4, selected,
+			"Left/Right  A: Save  B: Cancel");
+
+		u16 keys;
+		do {
+			VBlankIntrWait();
+			scanKeys();
+			keys = keysDown();
+		} while(!(keys & (KEY_B | KEY_A | KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT)));
+
+		if(keys & KEY_B)
+		{
+			air_theme = previous_theme;
+			air_accent = previous_accent;
+			Apply_theme_mode();
+			return;
+		}
+		if(keys & KEY_A)
+		{
+			int appearance_changed = air_theme != previous_theme || air_accent != previous_accent;
+			if(style != previous_style || carousel != previous_carousel)
+				gl_show_Thumbnail = !style ? ThumbnailOff :
+					carousel ? (style == 2 ? ThumbnailCarouselBox : ThumbnailCarouselTitle) :
+					(style == 2 ? ThumbnailBox : ThumbnailTitle);
+			if(appearance_changed || gl_show_Thumbnail != previous_thumbnail)
+				save_set_info_SELECT(appearance_changed);
+			return;
+		}
+		if(keys & (KEY_UP | KEY_DOWN))
+		{
+			selected = Wrap_setting(selected, 4, keys & KEY_UP ? -1 : 1);
+			continue;
+		}
+		int direction = keys & KEY_LEFT ? -1 : 1;
+		switch(selected)
+		{
+		case 0:
+			air_theme = Wrap_setting(air_theme ? air_theme - 1 : 0, AIR_THEME_COUNT, direction) + 1;
+			Apply_theme_mode();
+			break;
+		case 1:
+			air_accent = Wrap_setting(air_accent ? air_accent - 1 : 0, AIR_ACCENT_COUNT, direction) + 1;
+			break;
+		case 2:
+			style = Wrap_setting(style, 3, direction);
+			if(!style)
+				carousel = 0;
+			break;
+		case 3:
+			carousel = !carousel;
+			if(carousel && !style)
+				style = 1;
+			break;
+		}
+	}
+}
+
+static int Show_Settings_menu(void)
+{
+	static const char *const labels[] = {"Interface", "Games & hardware", "Help"};
+	u32 selected = 0;
+	for(;;)
+	{
+		VBlankIntrWait();
+		Draw_Settings_options("Settings", labels, NULL, 3, selected, "A: Open  B: Back");
+
+		u16 keys;
+		do {
+			VBlankIntrWait();
+			scanKeys();
+			// Page tabs act on release so Help does not receive the same R press.
+			keys = (keysDown() & ~(KEY_L | KEY_R)) | (keysUp() & (KEY_L | KEY_R));
+		} while(!(keys & (KEY_A | KEY_B | KEY_L | KEY_R | KEY_UP | KEY_DOWN)));
+
+		if(keys & (KEY_B | KEY_L))
+			return 0;
+		if((keys & KEY_R) || (keys & KEY_A && selected == 2))
+			return 1;
+		if(keys & KEY_A)
+		{
+			if(selected == 0)
+				Show_Interface_settings();
+			else
+			{
+				DrawPic(gImage_SET, 0, 0, 240, 160, 0, 0, 1);
+				if(Setting_window())
+					return 1;
+			}
+		}
+		else
+			selected = Wrap_setting(selected, 3, keys & KEY_UP ? -1 : 1);
+	}
+}
+
 //---------------------------------------------------------------------------------
 // Program entry point
 //---------------------------------------------------------------------------------
@@ -2820,9 +2960,8 @@ re_showfile:
 	    	}
 	    	else if(page_num==SET_win)//set windows
 	    	{
-					DrawPic((u16*)gImage_SET, 0, 0, 240, 160, 0, 0, 1);
-					res =Setting_window();
-					if(return_to_start)
+					res = Show_Settings_menu();
+					if(return_to_start && !res)
 					{
 						return_to_start = 0;
 						page_num = START_PAGE;

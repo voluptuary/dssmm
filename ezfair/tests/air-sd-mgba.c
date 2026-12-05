@@ -153,6 +153,9 @@ void __wrap_Save_SET_info(u16 *settings, u32 size)
 	TRACE[16 + TRACE[15]++] = 0x50 + settings[address_show_Thumbnail];
 	if(CARD_META[3] == 14 && (settings[address_air_appearance] & 0xff80) == 0xa600)
 		TRACE[40 + TRACE[15]] = settings[address_air_appearance] & 0x7f;
+	if(CARD_META[3] == 16 && TRACE[15] == 1 &&
+	   settings[address_air_appearance] == 0xa621 && settings[address_show_Thumbnail] == 5)
+		TRACE[54] = 0x93;
 	if(settings[address_show_Thumbnail] == 4)
 		TRACE[29] = 0x54;
 	else if(settings[address_show_Thumbnail] == 5)
@@ -363,10 +366,15 @@ static void Replay_browser_input(void)
 		KEY_A, KEY_START, KEY_UP, KEY_A, KEY_A, KEY_RIGHT, KEY_A, KEY_B,
 		KEY_START, KEY_DOWN, KEY_A, KEY_B
 	};
+	static const u16 interface_sequence[] = {
+		KEY_DOWN, KEY_DOWN, KEY_A, KEY_A, KEY_LEFT, KEY_B,
+		KEY_A, KEY_LEFT, KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_RIGHT,
+		KEY_DOWN, KEY_RIGHT, KEY_A, KEY_B
+	};
 	static unsigned int poll;
 	previous_key = scripted_key;
 	scripted_key = 0;
-	if(TRACE[5] != 0xe5 && CARD_META[3] != 14)
+	if(TRACE[5] != 0xe5 && CARD_META[3] != 14 && CARD_META[3] != 16)
 		return;
 
 	// Each edge is visible for one scan, with release and idle scans between keys.
@@ -374,7 +382,12 @@ static void Replay_browser_input(void)
 	const u16 *keys = sequence;
 	unsigned int count = CARD_META[3] == 2 ?
 		sizeof(sequence) / sizeof(sequence[0]) : 9;
-	if(CARD_META[3] == 14)
+	if(CARD_META[3] == 16)
+	{
+		keys = interface_sequence;
+		count = sizeof(interface_sequence) / sizeof(interface_sequence[0]);
+	}
+	else if(CARD_META[3] == 14)
 	{
 		keys = start_sequence;
 		count = sizeof(start_sequence) / sizeof(start_sequence[0]);
@@ -470,6 +483,18 @@ void __wrap_scanKeys(void)
 
 	const volatile u16 *pixels = VideoBuffer;
 	const u16 *background = gImage_SD;
+	if(CARD_META[3] == 16)
+	{
+		u16 body = pixels[125 * 240 + 230];
+		if(body == RGB(31, 31, 31) && pixels[19 * 240 + 230] == RGB(17, 0, 26) && !TRACE[15])
+			TRACE[52] = 0x91; /* Theme preview without writing cartridge settings. */
+		if(TRACE[52] == 0x91 && !TRACE[15] && body == RGB(4, 4, 4))
+			TRACE[53] = 0x92; /* Cancel restores the dark palette. */
+		if(TRACE[54] == 0x93 && pixels[22 * 240 + 230] == RGB(29, 29, 29) &&
+		   pixels[19 * 240 + 230] == RGB(10, 14, 17))
+			TRACE[55] = 0x94; /* Settings B returns to Start with saved appearance. */
+		return;
+	}
 	if(CARD_META[3] == 15)
 	{
 		if(pixels[19 * 240 + 230] == RGB(10, 14, 17) &&

@@ -1,6 +1,20 @@
 # ezfair progress log
 
 
+## 2026-12-05 — Add Settings categories and an Interface editor on AIR
+
+- Settings offers Interface, Games & hardware and Help. The Games &
+  hardware entry uses the original AIR clock, add-on, language, autosave
+  and Mode B controls. Shoulders still switch pages on key release.
+- Interface previews Theme and Colour and edits Thumbnails and Browser
+  layout. A saves all changes through the existing AIR settings writer.
+  B restores the previous appearance without a write.
+- The production build, payload layout and update assembly passed with
+  7,156 bytes of static EWRAM headroom. The new linked fixture covers
+  preview, cancel, a single combined settings write and return to Start.
+  See the [package record](docs/themed-package-validation.json) and
+  [next Settings checkpoint](HANDOFF.md#next-parity-checkpoint).
+
 ## 2026-12-05 — Add AIR Start and runtime appearance
 
 - Start opens on boot and from SD/NOR. It links to SD, NOR, Recents,

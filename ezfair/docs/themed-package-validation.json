@@ -291,5 +291,19 @@
     ],
     "coverage": "Boot to Start, Start to SD and Recents, B navigation, Light/Dark/Auto and the Pale Blue/Purple selections, and the exact settings words handed to the cartridge writer. The fixture uses mocked physical cartridge operations. A separate boot verified the saved Light/Pale Blue values override Dark/Purple on the shared SD card.",
     "package_assets": "The production update and verifier mGBA fixture use identical DSSMM image.bin bytes, including the pinned LX16 region."
+  },
+  "interface_settings_checkpoint": {
+    "source_base": "009285e",
+    "payload_bytes": 697928,
+    "payload_sha256": "0745ecb17651eb1dc01e4a4f9e38f54ce4af2e207c4eccd3a4c3951a7834630f",
+    "static_ewram_free_bytes": 7156,
+    "package_bytes": 2123424,
+    "package_sha256": "3c6617aa8093869bbcfa658c01dff425f190e94f195031f00a8160702ed968ee",
+    "checks": [
+      "make ezfair",
+      "make -C ezfair package",
+      "verify_air_payload.py on the production payload and ELF"
+    ],
+    "fixture": "--interface-settings replays preview, cancel, combined appearance/artwork save and return to Start"
   }
 }

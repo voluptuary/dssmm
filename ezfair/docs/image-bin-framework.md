@@ -124,6 +124,14 @@ AIR reads `Boot to`, `Theme` and `Colour` from `/SYSTEM/SETTINGS.TXT`.
 Use `Boot to = SD` to skip Start on startup. Changes made through Start
 are stored in AIR's cartridge settings and override the shared SD values.
 
+## Settings
+
+Open Settings from Start, or press R from the SD browser. In Interface,
+use Up/Down to choose Theme, Colour, Thumbnails, or Browser layout. Left
+and Right change the value. Theme and Colour preview immediately. Press A
+to save all edits together or B to discard them. The Games & hardware
+category opens AIR's clock, add-on, language, autosave, and Mode B controls.
+
 ## Verification
 
 `make verify-ezfair` checks synthetic exact round-trips, RGB and color edits,
