@@ -36,6 +36,13 @@ Help-to-Favorites navigation, opening a seeded Favorite,
 and, in bounded writable scenarios, adding and removing Favorites through
 production FatFs and checking the persisted path or empty-list reload from its
 SD-sector overlay.
+The deterministic scene-walk capture (scenario 20 in
+`tests/air-sd-mgba.c`, `scripts/prepare-scene-card.py` and
+`scripts/record-scene-walk.py`) records the full menu walk for
+`media/dssmm-ezfair-menus.gif`; see the dated capture section in
+`HANDOFF.md` for the method and the key-edge, settings-save and
+presentation-tear pitfalls before extending the walk or any fixture
+key sequence.
 The SD browser cycles Off, Title and Box with SELECT and persists the choice
 through AIR's existing settings writer. START+SELECT toggles the persisted
 carousel presentation: SD uses neighboring scaled artwork with a centered

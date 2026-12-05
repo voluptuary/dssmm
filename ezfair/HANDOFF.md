@@ -110,6 +110,84 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
   overlay. Qualify interrupted physical writes, cartridge installation, saves,
   reset and NOR only with AIR hardware.
 
+## Scene-walk showcase capture (2026-12-05)
+
+`media/dssmm-ezfair-menus.gif` at the repository root is one continuous
+deterministic walk of the committed ezfair UI (223 unique frames, 111.5 s,
+798 KB; hashes in the GIF sidecar JSON). Scenario 20 in
+`tests/air-sd-mgba.c` injects `scene_walk_keys` from `__wrap_scanKeys`: after
+360 boot scans, one key is held for the first 2 scans of each 24-scan step.
+The step clock therefore only advances when the firmware itself polls keys,
+so blocking FatFs saves freeze the walk clock instead of desynchronising it.
+`scripts/record-scene-walk.py` never sends host keys; it only samples the
+native mGBA window. Reproduce with:
+
+```sh
+make -C ezfair image-theme
+python3 ezfair/scripts/build-air-mgba.py --box --favorites \
+  --assets ezfair/build-image/image-themed.bin --scenario 20
+python3 ezfair/scripts/prepare-scene-card.py --out /tmp/scene-card.img
+python3 ezfair/scripts/build-air-mgba.py \
+  --assets ezfair/build-image/image-themed.bin \
+  --sd-image /tmp/scene-card.img --scenario 20
+python3 ezfair/scripts/record-scene-walk.py \
+  --rom ezfair/build-mgba/air-sd-fixture.gba --out /tmp/scene.gif
+```
+
+The walk covers every Start tile, both Start theme cycles with SD entry in
+Light and Auto (Start Dark is shown on the Start panel), SD folders with
+Box previews, the Off/Title/Box and Title/Box carousel views, the SD file
+menu and L+START delete confirmation, the synthetic NOR catalog in Title
+list and carousel with both NOR file menus, Recent Games, Favourites,
+Settings, the Interface rows (Dark/Light/Auto preview, all 16 accents,
+thumbnail/view/boot values), the legacy Games & hardware TIME edit, and
+Help, ending back on Start. `make verify-ezfair` passes with these fixture
+changes (2026-12-05, packaged themed assets replayed).
+
+Hard-won capture lessons — check these before extending the walk:
+
+1. Scenario 20 must be in `writable_fixture()` or every
+   `Save_AIR_interface` fails with "Unable to save SD settings", reverts the
+   change, and parks in `wait_btn()` (B-release only), silently eating the
+   following keys. The synthetic NOR catalog likewise only appears when the
+   scenario is added to `__wrap_Check_NOR_flash`.
+2. Many AIR actions fire on key *release* (L/R page tabs, legacy settings,
+   Help, file-menu B). A standalone L step releases inside its own step and
+   changes page before any chord can use it. `SCENE_WALK_HOLD` repeats the
+   previous key for a full step, and the preceding step also holds when the
+   next step is a hold — that is how L+START reaches the delete dialog.
+3. Opening legacy Games & hardware auto-enters TIME edit, because
+   `Setting_window` acts on the *release* of the same A press that opened
+   it. B does nothing in edit state. Step RIGHT across all seven date
+   fields to OK, confirm with A, then B exits.
+4. Start navigation arithmetic desynchronises quietly: DOWN is +2 tiles
+   and LEFT/RIGHT is ^1, so two DOWNs from SD Card land on Settings, not
+   Recent Games. An off-by-one there made the whole tail look like missed
+   key edges. Sheet-review the state after every segment before adding the
+   next one.
+5. Theme/accent cycles are asymmetric. Interface RIGHT cycles
+   DSSMM -> Dark -> Light -> Auto and never returns to DSSMM; Start A
+   cycles Light -> Dark -> Auto -> Light. Accent RIGHT from Default visits
+   all 16 named accents but never the Default base colour again. Capture
+   the initial DSSMM/Default frames first if they must appear.
+6. X11 grabs tear against the SDL presentation, worst in the SD/NOR lists
+   where `ShowTime` redraws the clock every other frame (half-erased
+   `00:00:00` / `[ /004]`). The recorder stability-samples (up to 6 grabs
+   20 ms apart), coalesces identical ticks, drops 1-tick groups and short
+   A-B-A transients, and caps only head/tail static holds. Occasional torn
+   transition frames can still survive — always sheet-review the result.
+7. The emulator slows well below realtime under sampling load, and nominal
+   GIF duration (ticks x frame duration) is not emulated time. Use the
+   generous default tick budget and verify the *last* frame is the intended
+   ending (Start after Help), not just a frame count.
+8. The fixture card boots to SD by default and its solid-colour thumbnails
+   are test markers, not showcase art. `prepare-scene-card.py` overwrites
+   SETTINGS.TXT (Boot to Start, explicit View mode) and the artwork BMPs
+   with `docs/media/demo-art` conversions. SD lookup tries mirrored paths
+   first, then game-code fallbacks; NOR uses game-code paths only, so both
+   roots need Title and Box files. A preview appearing one redraw after a
+   selection change is native loader behaviour, not a capture tear.
+
 ## Licensing and provenance
 
 See `CREDITS.md`, upstream `LICENSE`, and `COPYING-GPL-2.0`. Preserve upstream
