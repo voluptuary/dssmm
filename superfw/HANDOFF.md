@@ -183,6 +183,9 @@ the former level. The root harness documents the seven-card timing sweep.
 - `docs/releases/v8.4.2-superfw-publication.json` — publication record; the original Build 911 record is preserved beside it.
 - `docs/BUILD-TRACKING.md`, `docs/UI-PARITY.md`, `docs/PLUGIN-COMPATIBILITY.md`.
 - `docs/topbar-color-2026-11-28.json` — 19px top bar and ordered Dark/Steel choices; full software verifier passed on the dirty precommit tree.
+- Pending-save screen in List artwork mode: the game title sits on the same
+  y as its selection bar (68), matching settings-row alignment, instead of
+  2px low straddling the bar's bottom edge.
 - 2026-12-05 list-row fix: the SD browser and NOR flash browser still placed
   their first row at y=16 from before the 19px top bar, so in List view the
   top entry straddled/clipped under the bar (Recents already started at
