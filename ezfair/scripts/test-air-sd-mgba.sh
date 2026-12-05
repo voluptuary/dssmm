@@ -3,6 +3,10 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 export SDL_AUDIODRIVER=dummy
+if [[ $# -eq 0 && -n "${AIR_TEST_ASSETS:-}" ]]; then
+    set -- --assets "$AIR_TEST_ASSETS"
+    echo "AIR mGBA: replaying verified packaged DSSMM assets"
+fi
 for style in title box saved-title; do
     case "$style" in
         title) python3 scripts/build-air-mgba.py "$@" ;;
@@ -76,7 +80,7 @@ print("AIR mGBA Box carousel: persisted mode, centered artwork and side scaling 
 PY
 cd ..
 
-for mode in nor-carousel nor-carousel-box; do
+for mode in nor-carousel nor-carousel-box nor-list-title nor-list-box; do
     python3 scripts/build-air-mgba.py "--$mode" "$@"
     cd build-mgba
     rm -f air-sd-fixture.sav
@@ -92,6 +96,11 @@ from pathlib import Path
 import sys
 
 trace = Path("air-sd-fixture.sav").read_bytes()
+if sys.argv[1].startswith("nor-list-"):
+    if trace[36:39] != b"qrs":
+        raise SystemExit(f"AIR mGBA {sys.argv[1]} failed: SRAM trace {trace[:40].hex()}")
+    print(f"AIR mGBA {sys.argv[1]}: selected art, row movement and stale artwork clearing passed")
+    sys.exit()
 expected = 0x5a if sys.argv[1] == "nor-carousel-box" else 0x59
 if len(trace) <= 33 or trace[33] != expected:
     raise SystemExit(f"AIR mGBA {sys.argv[1]} failed: SRAM trace {trace[:40].hex()}")

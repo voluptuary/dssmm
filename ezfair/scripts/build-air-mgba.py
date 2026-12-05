@@ -153,6 +153,8 @@ def main():
     mode.add_argument("--carousel-box", action="store_true", help="replay the Box-art AIR carousel")
     mode.add_argument("--nor-carousel", action="store_true", help="replay GBA-code artwork in the AIR NOR carousel")
     mode.add_argument("--nor-carousel-box", action="store_true", help="replay Box artwork in the AIR NOR carousel")
+    mode.add_argument("--nor-list-title", action="store_true", help="verify Title artwork in the AIR NOR list")
+    mode.add_argument("--nor-list-box", action="store_true", help="verify Box artwork in the AIR NOR list")
     mode.add_argument("--carousel-motion", action="store_true", help="verify animated SD artwork transitions")
     parser.add_argument("--favorites", action="store_true", help="seed and replay a Favorites selection")
     parser.add_argument("--favorites-write", action="store_true",
@@ -173,10 +175,11 @@ def main():
         card = BUILD / "fixture-sd.img"
         favorites = args.favorites or args.favorites_write or args.favorites_add
         make_fixture_card(payload, card, args.box or args.saved_title or args.carousel_box or
-                          args.nor_carousel_box, favorites,
-                          args.favorites_add, args.nor_carousel_box)
+                          args.nor_carousel_box or args.nor_list_box, favorites,
+                          args.favorites_add, args.nor_carousel_box or args.nor_list_box)
     output = BUILD / "air-sd-fixture.gba"
     scenario = 0 if args.sd_image else (
+        13 if args.nor_list_box else 12 if args.nor_list_title else
         11 if args.carousel_motion else
         10 if args.nor_carousel_box else 9 if args.nor_carousel else
         8 if args.carousel_box else 7 if args.carousel else

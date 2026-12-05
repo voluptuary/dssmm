@@ -132,9 +132,9 @@ u16 __wrap_Read_SET_info(u32 offset)
 	{
 		if(CARD_META[3] == 7 || CARD_META[3] == 8)
 			return 0;
-		if(CARD_META[3] == 9)
+		if(CARD_META[3] == 9 || CARD_META[3] == 12)
 			return 2;
-		if(CARD_META[3] == 10)
+		if(CARD_META[3] == 10 || CARD_META[3] == 13)
 			return 3;
 		return CARD_META[3] == 3 ? 2 : CARD_META[3] != 0;
 	}
@@ -160,7 +160,8 @@ void __real_Check_NOR_flash(void);
 
 void __wrap_Check_NOR_flash(void)
 {
-	if(CARD_META[3] != 9 && CARD_META[3] != 10)
+	if(CARD_META[3] != 9 && CARD_META[3] != 10 &&
+	   CARD_META[3] != 12 && CARD_META[3] != 13)
 	{
 		__real_Check_NOR_flash();
 		return;
@@ -176,6 +177,8 @@ void __wrap_Check_NOR_flash(void)
 	strcpy(pNorFS[2].filename, "AIRTEST2.GBA");
 	memcpy(&pNorFS[2].gamename[12], "ARFX", 4);
 	pNorFS[2].filesize = 0x20000;
+	if(CARD_META[3] == 12 || CARD_META[3] == 13)
+		pNorFS[2].reserved1 = 1; // An emulator record has no GBA artwork.
 	game_total_NOR = 3;
 	gl_norOffset = First_game_address + 0x60000;
 }
@@ -351,6 +354,7 @@ static void Replay_browser_input(void)
 	static const u16 carousel_motion_sequence[] = {
 		KEY_DOWN, KEY_A, KEY_DOWN, KEY_DOWN, KEY_START | KEY_SELECT, KEY_DOWN
 	};
+	static const u16 nor_list_sequence[] = {KEY_L, KEY_DOWN, KEY_DOWN};
 	static unsigned int poll;
 	previous_key = scripted_key;
 	scripted_key = 0;
@@ -362,7 +366,12 @@ static void Replay_browser_input(void)
 	const u16 *keys = sequence;
 	unsigned int count = CARD_META[3] == 2 ?
 		sizeof(sequence) / sizeof(sequence[0]) : 9;
-	if(CARD_META[3] == 11)
+	if(CARD_META[3] == 12 || CARD_META[3] == 13)
+	{
+		keys = nor_list_sequence;
+		count = sizeof(nor_list_sequence) / sizeof(nor_list_sequence[0]);
+	}
+	else if(CARD_META[3] == 11)
 	{
 		keys = carousel_motion_sequence;
 		count = sizeof(carousel_motion_sequence) / sizeof(carousel_motion_sequence[0]);
@@ -462,6 +471,25 @@ void __wrap_scanKeys(void)
 		{
 			TRACE[31] = (u8)matches;
 			TRACE[32] = (u8)(matches >> 8);
+		}
+	}
+	if(CARD_META[3] == 12 || CARD_META[3] == 13)
+	{
+		const u16 *nor = gImage_NOR;
+		const unsigned sample = 90 * 240;
+		const int box = CARD_META[3] == 13;
+		if(header_matches(pixels, nor))
+		{
+			if(pixels[21 * 240 + 110] == gl_color_selectBG_nor &&
+			   pixels[sample + 145] == (box ? 0x544a : 0x5615) &&
+			   pixels[sample + 121] == (box ? nor[sample + 121] : 0x5615))
+				TRACE[36] = 0x71;
+			if(TRACE[36] == 0x71 && pixels[35 * 240 + 110] == gl_color_selectBG_nor &&
+			   pixels[sample + 145] == (box ? 0x6194 : 0x1703))
+				TRACE[37] = 0x72;
+			if(TRACE[37] == 0x72 && pixels[49 * 240 + 110] == gl_color_selectBG_nor &&
+			   pixels[sample + 145] == nor[sample + 145])
+				TRACE[38] = 0x73;
 		}
 	}
 	if((CARD_META[3] == 9 || CARD_META[3] == 10) &&

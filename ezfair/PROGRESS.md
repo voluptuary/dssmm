@@ -1,6 +1,20 @@
 # ezfair progress log
 
 
+## 2026-12-05 — Render artwork in the regular AIR NOR list
+
+- The list shows the selected Title or Box artwork and gives the preview
+  room beside the lower rows. Selecting a record without eligible artwork
+  restores the full-width list. The existing NOR loader and scratch area
+  are reused. Static EWRAM headroom remains 7,156 bytes.
+- Both linked mGBA cases passed with a stubbed NOR catalog. The stock
+  20-region image rebuilt byte-for-byte. The production update contains the
+  expected payload and themed assets with the pinned LX16 tail. See the
+  [validation record](docs/themed-package-validation.json).
+- With the pinned stock asset available, the lane verifier now takes its
+  mGBA assets directly from the checked package. The synthetic fixture
+  remains available for hosted runs and custom package checks.
+
 ## 2026-12-05 — Animate AIR carousel artwork transitions
 
 - Added a four-step vertical slide when adjacent, same-size artwork is selected

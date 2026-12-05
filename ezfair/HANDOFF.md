@@ -28,6 +28,9 @@
   retained in non-emulator NOR catalog records, plus scaled neighboring art.
   The mGBA fixture supplies a synthetic three-entry catalog; it validates
   artwork lookup and rendering, not AIR NOR hardware access.
+- The regular NOR list also uses the selected Title/Box artwork. Rows
+  beside the preview make room for the art, and selecting an entry without
+  artwork restores the full list width.
 - Adjacent valid artwork now slides through the center viewport for SD and NOR
   Title/Box selections. A single 19,200-byte image lease in the existing
   `pReadCache` workspace avoids new static EWRAM buffers; nonadjacent, missing,
@@ -46,8 +49,10 @@ The package goes to `build-package/ezairkernel.bin` under `ezfair/`. Use
 `AIR_UPSTREAM` for a pinned local base and `AIR_ASSETS` for an edited asset
 image. See [the image layout and editing workflow](docs/image-bin-framework.md).
 The verifier keeps its payload, package and mGBA outputs in ignored build
-directories. It checks package assembly when local assets are available and
-always runs the offline host and linked ARM/mGBA fixtures.
+directories. With the pinned stock base available, it checks package assembly
+and replays the exact packaged DSSMM UI assets in mGBA. Hosted runs without
+that base retain synthetic assets. An explicit custom `AIR_ASSETS` input is
+checked during assembly while renderer assertions use the synthetic DSSMM skin.
 
 ## Next parity checkpoint
 
@@ -61,7 +66,7 @@ always runs the offline host and linked ARM/mGBA fixtures.
   pixels, mirrored NES art, both game-code fallback paths, and carousel
   navigation/scaled artwork. Its NOR fixture checks both artwork sizes and
   side previews against a stubbed catalog without accessing the cartridge NOR.
-- Continue with fuller NOR list/catalog presentation, runtime themes and
+- Continue with NOR catalog controls, runtime themes and
   shared plugin execution path/ABI fixtures. The current linked image leaves
   7,156 static EWRAM bytes free; recover headroom before adding substantial UI
   caches. Keep AIR's cartridge protocols local.

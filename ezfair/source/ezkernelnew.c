@@ -1,6 +1,7 @@
 /* EZ-FLASH AIR upstream (Apache-2.0); DSSMM browser navigation,
    bounds fixes, NOR catalog safety and artwork, long-name aliases, Recents,
    Favorites and NOR carousel art, 2026-12-05. */
+/* DSSMM (2026-12-05): render selected Title/Box artwork in the AIR NOR list. */
 /* DSSMM (2026-12-04): persist artwork styles and stage SD list writes safely. */
 #include <gba_video.h>
 #include <gba_interrupt.h>
@@ -593,43 +594,32 @@ void IWRAM_CODE Refresh_filename(u32 show_offset,u32 file_select,u32 updown,u32 
 	}
 }
 //---------------------------------------------------------------------------------
-void Show_ICON_filename_NOR(u32 show_offset,u32 file_select)
+static void Show_ICON_filename_NOR(u32 show_offset, u32 file_select,
+	int preview_visible)
 {
-	int need_show;
-	int line;
-	char msg[20];
-	u16 name_color = gl_color_text;	
-	u32 y_offset= 20;	
-	u32 char_num=32;
-	u32 filesize;
-	
-	
-	if(game_total_NOR<10)
-		need_show = game_total_NOR;
-	else
-		need_show = 10;
+	char size[20];
+	if(game_total_NOR > MAX_NOR || show_offset >= game_total_NOR)
+		return;
+	u32 rows = game_total_NOR - show_offset;
+	if(rows > 10)
+		rows = 10;
 
-	for(line=0;line<need_show;line++)
+	for(u32 line = 0; line < rows; line++)
 	{
-		if(line== file_select){
-			Clear(17,20 + file_select*14,240-17,13,gl_color_selectBG_nor,1);
-		}		
+		u32 y = 20 + line * 14;
+		int compact = preview_visible && y + 14 > 80;
+		u16 color = line == file_select ? 0x7fff : gl_color_text;
+		if(line == file_select)
+			Clear(0, y, compact ? 120 : 240, 13, gl_color_selectBG_nor, 1);
 
-		DrawPic((u16*)gImage_icon_nor/*(gImage_icons+2*16*14*2)*/,
-			0,
-			y_offset + line*14,
-			16,
-			14,
-			1,
-			gl_color_text,
-			1);
-
-		DrawHZText12(pNorFS[show_offset+line].filename, char_num, 1+16, y_offset + line*14, name_color,1);
-		
-				
-		filesize = Get_file_size_NOR(show_offset, line,msg);		
-		DrawHZText12(msg,0,208,y_offset + line*14, name_color,1);
-
+		DrawPic(gImage_icon_nor, 0, y, 16, 14, 1, gl_color_text, 1);
+		DrawHZText12(pNorFS[show_offset + line].filename, compact ? 17 : 31,
+			17, y, color, 1);
+		if(!compact)
+		{
+			Get_file_size_NOR(show_offset, line, size);
+			DrawHZText12(size, 0, 208, y, color, 1);
+		}
 	}
 }
 //---------------------------------------------------------------------------------
@@ -2628,6 +2618,13 @@ re_showfile:
 				short_filename = preview_visible;
 				preview_was_visible = preview_visible;
 			}
+			if(updata && page_num == NOR_list && gl_show_Thumbnail &&
+				!Thumbnail_is_carousel())
+			{
+				preview_width = Load_NOR_Thumbnail(show_offset + file_select,
+					&preview_transparent);
+				updata = 1;
+			}
 	    if(updata > 1 && Thumbnail_is_carousel())
 	    	updata = 1;
 	    if(updata==1){//reshow all
@@ -2740,7 +2737,14 @@ re_showfile:
 	      	{
 	      		Clear_Carousel_Thumbnail_Cache();
 	      		DrawPic((u16*)gImage_NOR, 0, 0, 240, 160, 0, 0, 1);
-	      		Show_ICON_filename_NOR(show_offset,file_select);
+	      		Show_ICON_filename_NOR(show_offset, file_select, preview_width != 0);
+	      		if(preview_width)
+	      		{
+	      			ClearWithBG(gImage_NOR, 120, 80, TITLE_WIDTH, THUMBNAIL_HEIGHT, 1);
+	      			DrawPic((u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
+	      				120 + (TITLE_WIDTH - preview_width) / 2, 80,
+	      				preview_width, THUMBNAIL_HEIGHT, preview_transparent, 0, 1);
+	      		}
 	      		Show_free_space();
 	      	}
 	    	}
