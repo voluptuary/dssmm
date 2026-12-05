@@ -11,12 +11,9 @@ python3 scripts/verify_air_payload.py build-verify/ezairverify.gba \
     --elf build-verify/ezairverify.elf
 python3 tests/test-air-payload.py
 
-# The host suite holds the same generic checks as the DE lane, adapted to
-# AIR's stock UI, ff16 and one-SD hardware model.
-bash scripts/run-host-test-suite.sh
-
 # Test real package bytes when a local input is present. The host suite
 # covers synthetic inputs; this verifier never downloads assets.
+fixture_assets=""
 if [ -n "${AIR_ASSETS:-}" ]; then
     python3 scripts/package_air.py build-verify/ezairverify.gba \
         build-verify/ezairkernel.bin --assets "$AIR_ASSETS"
@@ -45,9 +42,17 @@ else:
 
     upstream = read_upstream(Path(os.environ.get("AIR_UPSTREAM") or ".upstream/image.bin"))
     assert assets == apply_theme(upstream)
+    Path("build-verify/fixture-image.bin").write_bytes(assets)
 print("AIR package smoke: payload, zero padding, UI and pinned LX16 tail verified")
 PYTHON
+    if [ -z "${AIR_ASSETS:-}" ]; then
+        fixture_assets="$PWD/build-verify/fixture-image.bin"
+    fi
 fi
+
+# Pixel assertions assume the DSSMM theme. Replay its exact packaged bytes
+# when available, or use synthetic assets for offline CI and custom packages.
+AIR_TEST_ASSETS="$fixture_assets" bash scripts/run-host-test-suite.sh
 
 python3 tests/test-cppcheck-input.py
 python3 scripts/check-kernel-cppcheck.py

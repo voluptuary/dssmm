@@ -6,6 +6,7 @@
 #include "ff.h"
 #include "diskio.h"
 #include "../source/ez_define.h"
+#include "../source/ezkernel.h"
 #include "../source/launcher_favourites.h"
 
 #define CARD_BASE ((const BYTE *)0x08400000)
@@ -52,6 +53,8 @@ static void overlay_copy_to(unsigned int index, const BYTE *source)
 
 /* Keep stock mGBA's save autodetection on SRAM without requiring a BIOS. */
 static const volatile char save_type[] = "SRAM_V113";
+extern u32 game_total_NOR;
+extern u32 gl_norOffset;
 
 DSTATUS __wrap_disk_initialize(BYTE drive)
 {
@@ -129,6 +132,10 @@ u16 __wrap_Read_SET_info(u32 offset)
 	{
 		if(CARD_META[3] == 7 || CARD_META[3] == 8)
 			return 0;
+		if(CARD_META[3] == 9 || CARD_META[3] == 12)
+			return 2;
+		if(CARD_META[3] == 10 || CARD_META[3] == 13)
+			return 3;
 		return CARD_META[3] == 3 ? 2 : CARD_META[3] != 0;
 	}
 	return offset == 61 ? 0x6123 : 0;
@@ -148,6 +155,33 @@ void __wrap_Save_SET_info(u16 *settings, u32 size)
 		TRACE[29] = 0x55;
 }
 u16 __wrap_Read_sav_info(u32 offset) { (void)offset; return 0; }
+
+void __real_Check_NOR_flash(void);
+
+void __wrap_Check_NOR_flash(void)
+{
+	if(CARD_META[3] != 9 && CARD_META[3] != 10 &&
+	   CARD_META[3] != 12 && CARD_META[3] != 13)
+	{
+		__real_Check_NOR_flash();
+		return;
+	}
+
+	memset(pNorFS, 0, sizeof(FM_NOR_FS) * MAX_NOR);
+	strcpy(pNorFS[0].filename, "AIRTEST.GBA");
+	memcpy(&pNorFS[0].gamename[12], "ARFX", 4);
+	pNorFS[0].filesize = 0x20000;
+	strcpy(pNorFS[1].filename, "LEGACY.GBA");
+	memcpy(&pNorFS[1].gamename[12], "ZBFX", 4);
+	pNorFS[1].filesize = 0x20000;
+	strcpy(pNorFS[2].filename, "AIRTEST2.GBA");
+	memcpy(&pNorFS[2].gamename[12], "ARFX", 4);
+	pNorFS[2].filesize = 0x20000;
+	if(CARD_META[3] == 12 || CARD_META[3] == 13)
+		pNorFS[2].reserved1 = 1; // An emulator record has no GBA artwork.
+	game_total_NOR = 3;
+	gl_norOffset = First_game_address + 0x60000;
+}
 
 FRESULT __real_f_mount(FATFS *fs, const TCHAR *path, BYTE immediately);
 
@@ -237,6 +271,8 @@ static void __attribute__((constructor)) air_sd_probe(void)
 		TRACE[31] = 0;
 		TRACE[32] = 0;
 	}
+	if(CARD_META[3] == 9 || CARD_META[3] == 10)
+		TRACE[33] = 0;
 	TRACE[1] = __real_f_mount(&filesystem, "", 1) == FR_OK ? 0xa1 : 0;
 	if(TRACE[1] && CARD_META[3])
 	{
@@ -309,6 +345,16 @@ static void Replay_browser_input(void)
 		KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN,
 		KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN
 	};
+	static const u16 nor_carousel_sequence[] = {
+		KEY_DOWN, KEY_A, KEY_START | KEY_SELECT, KEY_L, KEY_DOWN
+	};
+	static const u16 nor_carousel_box_sequence[] = {
+		KEY_DOWN, KEY_A, KEY_START | KEY_SELECT, KEY_L, KEY_DOWN
+	};
+	static const u16 carousel_motion_sequence[] = {
+		KEY_DOWN, KEY_A, KEY_DOWN, KEY_DOWN, KEY_START | KEY_SELECT, KEY_DOWN
+	};
+	static const u16 nor_list_sequence[] = {KEY_L, KEY_DOWN, KEY_DOWN};
 	static unsigned int poll;
 	previous_key = scripted_key;
 	scripted_key = 0;
@@ -317,28 +363,79 @@ static void Replay_browser_input(void)
 
 	// Each edge is visible for one scan, with release and idle scans between keys.
 	unsigned int step = poll / 6;
-	const u16 *keys = CARD_META[3] == 8 ? carousel_box_sequence :
-		(CARD_META[3] == 7 ? carousel_sequence :
-		(CARD_META[3] == 6 ? favorites_add_sequence :
-		(CARD_META[3] == 5 ? favorites_write_sequence :
-		(CARD_META[3] == 4 ? favorites_sequence : sequence))));
-	unsigned int count = CARD_META[3] == 8 ?
-		sizeof(carousel_box_sequence) / sizeof(carousel_box_sequence[0]) :
-		(CARD_META[3] == 7 ?
-		sizeof(carousel_sequence) / sizeof(carousel_sequence[0]) :
-		(CARD_META[3] == 6 ?
-		sizeof(favorites_add_sequence) / sizeof(favorites_add_sequence[0]) :
-		(CARD_META[3] == 5 ?
-		sizeof(favorites_write_sequence) / sizeof(favorites_write_sequence[0]) :
-		(CARD_META[3] == 4 ?
-		sizeof(favorites_sequence) / sizeof(favorites_sequence[0]) :
-		(CARD_META[3] == 2 ? sizeof(sequence) / sizeof(sequence[0]) : 9)))));
+	const u16 *keys = sequence;
+	unsigned int count = CARD_META[3] == 2 ?
+		sizeof(sequence) / sizeof(sequence[0]) : 9;
+	if(CARD_META[3] == 12 || CARD_META[3] == 13)
+	{
+		keys = nor_list_sequence;
+		count = sizeof(nor_list_sequence) / sizeof(nor_list_sequence[0]);
+	}
+	else if(CARD_META[3] == 11)
+	{
+		keys = carousel_motion_sequence;
+		count = sizeof(carousel_motion_sequence) / sizeof(carousel_motion_sequence[0]);
+	}
+	else if(CARD_META[3] == 10)
+	{
+		keys = nor_carousel_box_sequence;
+		count = sizeof(nor_carousel_box_sequence) / sizeof(nor_carousel_box_sequence[0]);
+	}
+	else if(CARD_META[3] == 9)
+	{
+		keys = nor_carousel_sequence;
+		count = sizeof(nor_carousel_sequence) / sizeof(nor_carousel_sequence[0]);
+	}
+	else if(CARD_META[3] == 8)
+	{
+		keys = carousel_box_sequence;
+		count = sizeof(carousel_box_sequence) / sizeof(carousel_box_sequence[0]);
+	}
+	else if(CARD_META[3] == 7)
+	{
+		keys = carousel_sequence;
+		count = sizeof(carousel_sequence) / sizeof(carousel_sequence[0]);
+	}
+	else if(CARD_META[3] == 6)
+	{
+		keys = favorites_add_sequence;
+		count = sizeof(favorites_add_sequence) / sizeof(favorites_add_sequence[0]);
+	}
+	else if(CARD_META[3] == 5)
+	{
+		keys = favorites_write_sequence;
+		count = sizeof(favorites_write_sequence) / sizeof(favorites_write_sequence[0]);
+	}
+	else if(CARD_META[3] == 4)
+	{
+		keys = favorites_sequence;
+		count = sizeof(favorites_sequence) / sizeof(favorites_sequence[0]);
+	}
 	if(step < count)
 	{
 		if(poll % 6 == 0)
 			scripted_key = keys[step];
 		poll++;
 	}
+}
+
+void AirCarouselMotionFixtureObserve(void)
+{
+	const volatile u16 *pixels = VideoBuffer;
+	if(CARD_META[3] == 11)
+	{
+		if(pixels[50 * 240 + 120] == 0x031a &&
+		   pixels[110 * 240 + 120] == 0x5615)
+			TRACE[34] = 0x64;
+	}
+	else if(CARD_META[3] == 9 &&
+		pixels[50 * 240 + 120] == 0x5615 &&
+		pixels[110 * 240 + 120] == 0x1703)
+		TRACE[35] = 0x65;
+	else if(CARD_META[3] == 10 &&
+		pixels[50 * 240 + 120] == 0x544a &&
+		pixels[110 * 240 + 120] == 0x6194)
+		TRACE[35] = 0x65;
 }
 
 static int header_matches(const volatile u16 *pixels, const u16 *background)
@@ -376,6 +473,30 @@ void __wrap_scanKeys(void)
 			TRACE[32] = (u8)(matches >> 8);
 		}
 	}
+	if(CARD_META[3] == 12 || CARD_META[3] == 13)
+	{
+		const u16 *nor = gImage_NOR;
+		const unsigned sample = 90 * 240;
+		const int box = CARD_META[3] == 13;
+		if(header_matches(pixels, nor))
+		{
+			if(pixels[21 * 240 + 110] == gl_color_selectBG_nor &&
+			   pixels[sample + 145] == (box ? 0x544a : 0x5615) &&
+			   pixels[sample + 121] == (box ? nor[sample + 121] : 0x5615))
+				TRACE[36] = 0x71;
+			if(TRACE[36] == 0x71 && pixels[35 * 240 + 110] == gl_color_selectBG_nor &&
+			   pixels[sample + 145] == (box ? 0x6194 : 0x1703))
+				TRACE[37] = 0x72;
+			if(TRACE[37] == 0x72 && pixels[49 * 240 + 110] == gl_color_selectBG_nor &&
+			   pixels[sample + 145] == nor[sample + 145])
+				TRACE[38] = 0x73;
+		}
+	}
+	if((CARD_META[3] == 9 || CARD_META[3] == 10) &&
+	   pixels[82 * 240 + 120] == (CARD_META[3] == 10 ? 0x6194 : 0x1703) &&
+	   pixels[68 * 240 + 30] == (CARD_META[3] == 10 ? 0x544a : 0x5615) &&
+	   pixels[68 * 240 + 210] == (CARD_META[3] == 10 ? 0x544a : 0x5615))
+		TRACE[33] = CARD_META[3] == 10 ? 0x5a : 0x59;
 	const unsigned int row0 = 21 * 240 + 110;
 	const unsigned int row1 = 35 * 240 + 110;
 	const unsigned int divider = 18 * 240 + 110;

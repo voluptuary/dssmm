@@ -1,6 +1,6 @@
 # Origin: EZ-FLASH AIR Kernel by EZ-FLASH team; Apache-2.0.
-# DSSMM modification: build the AIR package and generate editable DSSMM assets.
-# Date: 2026-12-03.
+# DSSMM modification: package AIR assets and enable test-only fixture hooks.
+# Date: 2026-12-05.
 #---------------------------------------------------------------------------------
 .SUFFIXES:
 #---------------------------------------------------------------------------------
@@ -40,6 +40,9 @@ CFLAGS	:=	-g -Wall -Os\
 		$(ARCH)
 
 CFLAGS	+=	$(INCLUDE)
+ifeq ($(AIR_MGBA_FIXTURE),1)
+CFLAGS	+=	-DAIR_CAROUSEL_FIXTURE
+endif
 
 CXXFLAGS	:=	$(CFLAGS) -fno-rtti -fno-exceptions
 

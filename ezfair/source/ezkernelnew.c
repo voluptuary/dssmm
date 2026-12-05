@@ -1,6 +1,7 @@
 /* EZ-FLASH AIR upstream (Apache-2.0); DSSMM browser navigation,
-   bounds fixes, NOR catalog safety, long-name aliases, Recents, Favorites
-   and artwork, 2026-12-04. */
+   bounds fixes, NOR catalog safety and artwork, long-name aliases, Recents,
+   Favorites and NOR carousel art, 2026-12-05. */
+/* DSSMM (2026-12-05): render selected Title/Box artwork in the AIR NOR list. */
 /* DSSMM (2026-12-04): persist artwork styles and stage SD list writes safely. */
 #include <gba_video.h>
 #include <gba_interrupt.h>
@@ -593,43 +594,32 @@ void IWRAM_CODE Refresh_filename(u32 show_offset,u32 file_select,u32 updown,u32 
 	}
 }
 //---------------------------------------------------------------------------------
-void Show_ICON_filename_NOR(u32 show_offset,u32 file_select)
+static void Show_ICON_filename_NOR(u32 show_offset, u32 file_select,
+	int preview_visible)
 {
-	int need_show;
-	int line;
-	char msg[20];
-	u16 name_color = gl_color_text;	
-	u32 y_offset= 20;	
-	u32 char_num=32;
-	u32 filesize;
-	
-	
-	if(game_total_NOR<10)
-		need_show = game_total_NOR;
-	else
-		need_show = 10;
+	char size[20];
+	if(game_total_NOR > MAX_NOR || show_offset >= game_total_NOR)
+		return;
+	u32 rows = game_total_NOR - show_offset;
+	if(rows > 10)
+		rows = 10;
 
-	for(line=0;line<need_show;line++)
+	for(u32 line = 0; line < rows; line++)
 	{
-		if(line== file_select){
-			Clear(17,20 + file_select*14,240-17,13,gl_color_selectBG_nor,1);
-		}		
+		u32 y = 20 + line * 14;
+		int compact = preview_visible && y + 14 > 80;
+		u16 color = line == file_select ? 0x7fff : gl_color_text;
+		if(line == file_select)
+			Clear(0, y, compact ? 120 : 240, 13, gl_color_selectBG_nor, 1);
 
-		DrawPic((u16*)gImage_icon_nor/*(gImage_icons+2*16*14*2)*/,
-			0,
-			y_offset + line*14,
-			16,
-			14,
-			1,
-			gl_color_text,
-			1);
-
-		DrawHZText12(pNorFS[show_offset+line].filename, char_num, 1+16, y_offset + line*14, name_color,1);
-		
-				
-		filesize = Get_file_size_NOR(show_offset, line,msg);		
-		DrawHZText12(msg,0,208,y_offset + line*14, name_color,1);
-
+		DrawPic(gImage_icon_nor, 0, y, 16, 14, 1, gl_color_text, 1);
+		DrawHZText12(pNorFS[show_offset + line].filename, compact ? 17 : 31,
+			17, y, color, 1);
+		if(!compact)
+		{
+			Get_file_size_NOR(show_offset, line, size);
+			DrawHZText12(size, 0, 208, y, color, 1);
+		}
 	}
 }
 //---------------------------------------------------------------------------------
@@ -1461,6 +1451,21 @@ void Sort_file(u32 game_total_SD)
 //---------------------------------------------------------------------------------
 enum { THUMBNAIL_HEADER = 54, TITLE_WIDTH = 120, BOX_WIDTH = 80, THUMBNAIL_HEIGHT = 80 };
 static u16 shared_thumbnail_width = TITLE_WIDTH;
+#define AIR_CAROUSEL_CACHE_OFFSET 0xB000
+#define AIR_CAROUSEL_MOTION_STEPS 4
+static u32 carousel_cache_index = 0xFFFFFFFF;
+static u16 carousel_cache_width;
+static u8 carousel_cache_page;
+static u8 carousel_cache_mode;
+static u8 carousel_cache_transparent;
+static u8 carousel_cache_valid;
+
+#ifdef AIR_CAROUSEL_FIXTURE
+extern void AirCarouselMotionFixtureObserve(void);
+#define AIR_CAROUSEL_MOTION_OBSERVE() AirCarouselMotionFixtureObserve()
+#else
+#define AIR_CAROUSEL_MOTION_OBSERVE() ((void)0)
+#endif
 
 static u16 Thumbnail_width(void)
 {
@@ -1474,6 +1479,90 @@ static int Thumbnail_is_carousel(void)
 {
 	return gl_show_Thumbnail == ThumbnailCarouselTitle ||
 		gl_show_Thumbnail == ThumbnailCarouselBox;
+}
+
+static void Clear_Carousel_Thumbnail_Cache(void)
+{
+	carousel_cache_valid = 0;
+	carousel_cache_index = 0xFFFFFFFF;
+}
+
+static void Cache_Carousel_Thumbnail(u32 page, u32 index, u16 width,
+	int transparent)
+{
+	if(!width || width != Thumbnail_width() ||
+	   (page != SD_list && page != NOR_list))
+	{
+		Clear_Carousel_Thumbnail_Cache();
+		return;
+	}
+
+	memcpy(pReadCache + AIR_CAROUSEL_CACHE_OFFSET,
+		pReadCache + 0x10000 + THUMBNAIL_HEADER,
+		width * THUMBNAIL_HEIGHT * sizeof(u16));
+	carousel_cache_index = index;
+	carousel_cache_page = (u8)page;
+	carousel_cache_mode = (u8)gl_show_Thumbnail;
+	carousel_cache_width = width;
+	carousel_cache_transparent = transparent != 0;
+	carousel_cache_valid = 1;
+}
+
+static void Draw_Carousel_Thumbnail_Clipped(const u16 *source, u16 width,
+	int x, int y, int transparent, int clip_top, int clip_bottom)
+{
+	u16 *destination = VideoBuffer;
+	for(int dy = 0; dy < THUMBNAIL_HEIGHT; dy++)
+	{
+		int screen_y = y + dy;
+		if(screen_y < clip_top || screen_y >= clip_bottom)
+			continue;
+		for(u32 dx = 0; dx < width; dx++)
+		{
+			u16 pixel = source[dy * width + dx];
+			if(!transparent || pixel)
+				destination[screen_y * 240 + x + dx] = pixel;
+		}
+	}
+}
+
+static void Animate_Carousel_Thumbnail(u32 page, u32 index,
+	const u16 *background, u16 width, int transparent)
+{
+	int direction;
+	if(!carousel_cache_valid || !width || width != carousel_cache_width ||
+	   carousel_cache_page != page || carousel_cache_mode != gl_show_Thumbnail)
+		return;
+
+	if(index == carousel_cache_index + 1)
+		direction = 1;
+	else if(carousel_cache_index == index + 1)
+		direction = -1;
+	else
+		return;
+
+	const u16 *old_image = (const u16 *)(pReadCache + AIR_CAROUSEL_CACHE_OFFSET);
+	const u16 *new_image = (const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER);
+	int center_x = (240 - width) / 2;
+	const int viewport_top = 42;
+	const int viewport_bottom = viewport_top + THUMBNAIL_HEIGHT;
+
+	for(int step = 0; step <= AIR_CAROUSEL_MOTION_STEPS; step++)
+	{
+		int progress = step * THUMBNAIL_HEIGHT / AIR_CAROUSEL_MOTION_STEPS;
+		int old_y = direction > 0 ? viewport_top - progress : viewport_top + progress;
+		int new_y = direction > 0 ? viewport_bottom - progress :
+			viewport_top - THUMBNAIL_HEIGHT + progress;
+
+		VBlankIntrWait();
+		ClearWithBG((u16 *)background, center_x, viewport_top,
+			width, THUMBNAIL_HEIGHT, 1);
+		Draw_Carousel_Thumbnail_Clipped(old_image, width, center_x, old_y,
+			carousel_cache_transparent, viewport_top, viewport_bottom);
+		Draw_Carousel_Thumbnail_Clipped(new_image, width, center_x, new_y,
+			transparent, viewport_top, viewport_bottom);
+		AIR_CAROUSEL_MOTION_OBSERVE();
+	}
 }
 
 static char *Trim_artwork_setting(char *text)
@@ -1606,6 +1695,39 @@ static u16 Load_Thumbnail(TCHAR *filename, u32 file_type, int *transparent)
 	return Read_thumbnail_file(picpath, TITLE_WIDTH, NULL);
 }
 
+static u16 Load_NOR_Thumbnail(u32 index, int *transparent)
+{
+	const u8 *gamecode;
+	char picpath[40];
+	int length;
+
+	if(index >= game_total_NOR || index >= MAX_NOR ||
+	   pNorFS[index].reserved1 != 0)
+		return 0;
+
+	gamecode = (const u8 *)&pNorFS[index].gamename[12];
+	for(u32 i = 0; i < 4; i++)
+		if(!((gamecode[i] >= 'A' && gamecode[i] <= 'Z') ||
+		     (gamecode[i] >= '0' && gamecode[i] <= '9')))
+			return 0;
+
+	length = snprintf(picpath, sizeof(picpath), "%s/%c/%c/%c%c%c%c.bmp",
+		Thumbnail_root(), gamecode[0], gamecode[1], gamecode[0],
+		gamecode[1], gamecode[2], gamecode[3]);
+	if(length <= 0 || (size_t)length >= sizeof(picpath))
+		return 0;
+	u16 width = Read_thumbnail_file(picpath, Thumbnail_width(), transparent);
+	if(width || Thumbnail_width() == BOX_WIDTH)
+		return width;
+
+	length = snprintf(picpath, sizeof(picpath), "/IMGS/%c/%c/%c%c%c%c.bmp",
+		gamecode[0], gamecode[1], gamecode[0], gamecode[1],
+		gamecode[2], gamecode[3]);
+	if(length <= 0 || (size_t)length >= sizeof(picpath))
+		return 0;
+	return Read_thumbnail_file(picpath, TITLE_WIDTH, NULL);
+}
+
 static void Draw_Carousel_ScaledThumbnail(int x, int y, u16 width,
 	int transparent)
 {
@@ -1670,6 +1792,9 @@ static void Draw_SD_Carousel(u32 show_offset, u32 file_select,
 	u16 center_width = Thumbnail_width();
 	int center_x = (240 - center_width) / 2;
 
+	if(file_index >= 0 && preview_width == center_width)
+		Animate_Carousel_Thumbnail(SD_list, selected, gImage_SD,
+			preview_width, center_transparent);
 	ClearWithBG((u16 *)gImage_SD, 0, 20, 240, 140, 1);
 	if(file_index >= 0)
 	{
@@ -1680,11 +1805,14 @@ static void Draw_SD_Carousel(u32 show_offset, u32 file_select,
 		else
 			DrawPic((u16 *)gImage_NOTFOUND, center_x, 42,
 				center_width, THUMBNAIL_HEIGHT, 0, 0, 1);
+		Cache_Carousel_Thumbnail(SD_list, selected, preview_width,
+			center_transparent);
 		DrawHZText12(pFilename_buffer[file_index].filename, 32, 12, 132,
 			0x7fff, 1);
 	}
 	else
 	{
+		Clear_Carousel_Thumbnail_Cache();
 		DrawPic((u16 *)gImage_icon_folder, center_x + (center_width - 16) / 2,
 			72, 16, 14, 1, gl_color_text, 1);
 		DrawHZText12(pFolder[selected].filename, 32, 12, 132, 0x7fff, 1);
@@ -1697,27 +1825,58 @@ static void Draw_SD_Carousel(u32 show_offset, u32 file_select,
 static void Draw_NOR_Carousel(u32 show_offset, u32 file_select)
 {
 	u32 selected = show_offset + file_select;
+	u16 width;
+	u16 center_width = Thumbnail_width();
+	int transparent = 0;
+	int center_x = (240 - center_width) / 2;
 	ClearWithBG((u16 *)gImage_NOR, 0, 20, 240, 140, 1);
 	if(!game_total_NOR || game_total_NOR > MAX_NOR || selected >= game_total_NOR)
 	{
+		Clear_Carousel_Thumbnail_Cache();
 		Show_free_space();
 		return;
 	}
 	u32 previous = selected ? selected - 1 : game_total_NOR;
 	u32 next = selected + 1 < game_total_NOR ? selected + 1 : game_total_NOR;
 
+	width = Load_NOR_Thumbnail(selected, &transparent);
+	if(width == center_width)
+		Animate_Carousel_Thumbnail(NOR_list, selected, gImage_NOR,
+			width, transparent);
+	if(width)
+		DrawPic((u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
+			center_x, 42, width, THUMBNAIL_HEIGHT, transparent, 0, 1);
+	else
+		DrawPic((u16 *)gImage_icon_nor,
+			center_x + (center_width - 16) / 2, 72, 16, 14,
+			1, gl_color_text, 1);
+
+	DrawHZText12(pNorFS[selected].filename, 32, 24, 104, 0x7fff, 1);
+	Cache_Carousel_Thumbnail(NOR_list, selected, width, transparent);
 	if(previous < game_total_NOR)
 	{
-		DrawPic((u16 *)gImage_icon_nor, 24, 58, 16, 14, 1, gl_color_text, 1);
-		DrawHZText12(pNorFS[previous].filename, 8, 42, 64, gl_color_text, 1);
+		Clear(10, 48, 40, 40, 0x2108, 1);
+		transparent = 0;
+		width = Load_NOR_Thumbnail(previous, &transparent);
+		if(width)
+			Draw_Carousel_ScaledThumbnail(10, 48, width, transparent);
+		else
+			DrawPic((u16 *)gImage_icon_nor, 22, 61, 16, 14,
+				1, gl_color_text, 1);
+		DrawHZText12(pNorFS[previous].filename, 8, 9, 96, gl_color_text, 1);
 	}
 	if(next < game_total_NOR)
 	{
-		DrawPic((u16 *)gImage_icon_nor, 200, 58, 16, 14, 1, gl_color_text, 1);
-		DrawHZText12(pNorFS[next].filename, 8, 178, 64, gl_color_text, 1);
+		Clear(190, 48, 40, 40, 0x2108, 1);
+		transparent = 0;
+		width = Load_NOR_Thumbnail(next, &transparent);
+		if(width)
+			Draw_Carousel_ScaledThumbnail(190, 48, width, transparent);
+		else
+			DrawPic((u16 *)gImage_icon_nor, 202, 61, 16, 14,
+				1, gl_color_text, 1);
+		DrawHZText12(pNorFS[next].filename, 8, 189, 96, gl_color_text, 1);
 	}
-	DrawPic((u16 *)gImage_icon_nor, 112, 62, 16, 14, 1, gl_color_text, 1);
-	DrawHZText12(pNorFS[selected].filename, 32, 24, 104, 0x7fff, 1);
 	Show_free_space();
 }
 //---------------------------------------------------------------------------------
@@ -2412,6 +2571,7 @@ re_showfile:
 	shift =0;
 	page_mode=0;
   updata=1;
+	Clear_Carousel_Thumbnail_Cache();
   u32 key_L=0;
 	setRepeat(5,1);
 	
@@ -2458,6 +2618,13 @@ re_showfile:
 				short_filename = preview_visible;
 				preview_was_visible = preview_visible;
 			}
+			if(updata && page_num == NOR_list && gl_show_Thumbnail &&
+				!Thumbnail_is_carousel())
+			{
+				preview_width = Load_NOR_Thumbnail(show_offset + file_select,
+					&preview_transparent);
+				updata = 1;
+			}
 	    if(updata > 1 && Thumbnail_is_carousel())
 	    	updata = 1;
 	    if(updata==1){//reshow all
@@ -2472,6 +2639,7 @@ re_showfile:
 	    		}
 	    		else
 	    		{
+	    			Clear_Carousel_Thumbnail_Cache();
 	    			ClearWithBG((u16*)gImage_SD,0, 20, 240, 160-20, 1);
 	    			Show_ICON_filename_SD(show_offset,file_select,preview_visible);
 	    			Show_game_num(file_select+show_offset+1,page_num);
@@ -2567,8 +2735,16 @@ re_showfile:
 	      		Draw_NOR_Carousel(show_offset, file_select);
 	      	else
 	      	{
+	      		Clear_Carousel_Thumbnail_Cache();
 	      		DrawPic((u16*)gImage_NOR, 0, 0, 240, 160, 0, 0, 1);
-	      		Show_ICON_filename_NOR(show_offset,file_select);
+	      		Show_ICON_filename_NOR(show_offset, file_select, preview_width != 0);
+	      		if(preview_width)
+	      		{
+	      			ClearWithBG(gImage_NOR, 120, 80, TITLE_WIDTH, THUMBNAIL_HEIGHT, 1);
+	      			DrawPic((u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
+	      				120 + (TITLE_WIDTH - preview_width) / 2, 80,
+	      				preview_width, THUMBNAIL_HEIGHT, preview_transparent, 0, 1);
+	      		}
 	      		Show_free_space();
 	      	}
 	    	}

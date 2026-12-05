@@ -45,10 +45,11 @@ DSSMM transparency. GBA files retain DSSMM and stock AIR game-code fallbacks.
 START toggles a launchable SD entry in the persisted
 Favorites list; Help > SELECT opens Favorites, where START removes an entry
 and A opens it. AIR stores up to ten paths in `/SYSTEM/FAVOURITE.TXT` using
-staged replacement and backup recovery. Animated carousel parity, runtime
-themes, full NOR catalog presentation parity, third-party plugin execution
-and physical cartridge operation remain open. NOR deletion validates the
-selected catalog entry and allocated NOR/FAT extent before erase; keep this AIR
+staged replacement and backup recovery. Adjacent valid artwork now slides
+through the selected slot in SD and NOR Title/Box carousels; full carousel
+motion/catalog presentation, runtime themes, third-party plugin execution and
+physical cartridge operation remain open. NOR deletion validates the selected
+catalog entry and allocated NOR/FAT extent before erase; keep this AIR
 allocation logic separate from other card kernels. NOR format cancellation
 preserves its catalog and allocation metadata.
 

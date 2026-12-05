@@ -3,6 +3,10 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 export SDL_AUDIODRIVER=dummy
+if [[ $# -eq 0 && -n "${AIR_TEST_ASSETS:-}" ]]; then
+    set -- --assets "$AIR_TEST_ASSETS"
+    echo "AIR mGBA: replaying verified packaged DSSMM assets"
+fi
 for style in title box saved-title; do
     case "$style" in
         title) python3 scripts/build-air-mgba.py "$@" ;;
@@ -73,6 +77,57 @@ art_pixels = trace[31] + (trace[32] << 8) if len(trace) > 32 else 0
 if len(trace) <= 32 or trace[29] != 0x55 or trace[30] != 0x55 or art_pixels < 1600:
     raise SystemExit(f"AIR mGBA Box carousel failed: SRAM trace {trace[:40].hex()}")
 print("AIR mGBA Box carousel: persisted mode, centered artwork and side scaling passed")
+PY
+cd ..
+
+for mode in nor-carousel nor-carousel-box nor-list-title nor-list-box; do
+    python3 scripts/build-air-mgba.py "--$mode" "$@"
+    cd build-mgba
+    rm -f air-sd-fixture.sav
+    xvfb-run -a bash -euc '
+    "${MGBA_BIN:-/usr/games/mgba}" -1 air-sd-fixture.gba >mgba.log 2>&1 &
+    pid=$!
+    trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
+    timeout 10 xdotool search --sync --limit 1 --pid "$pid" --onlyvisible >/dev/null
+    sleep 4
+'
+    python3 - "$mode" <<'PY'
+from pathlib import Path
+import sys
+
+trace = Path("air-sd-fixture.sav").read_bytes()
+if sys.argv[1].startswith("nor-list-"):
+    if trace[36:39] != b"qrs":
+        raise SystemExit(f"AIR mGBA {sys.argv[1]} failed: SRAM trace {trace[:40].hex()}")
+    print(f"AIR mGBA {sys.argv[1]}: selected art, row movement and stale artwork clearing passed")
+    sys.exit()
+expected = 0x5a if sys.argv[1] == "nor-carousel-box" else 0x59
+if len(trace) <= 33 or trace[33] != expected:
+    raise SystemExit(f"AIR mGBA {sys.argv[1]} failed: SRAM trace {trace[:40].hex()}")
+if len(trace) <= 35 or trace[35] != 0x65:
+    raise SystemExit(f"AIR mGBA {sys.argv[1]} motion failed: SRAM trace {trace[:40].hex()}")
+print(f"AIR mGBA {sys.argv[1]}: NOR GBA-code artwork and animated transition passed")
+PY
+    cd ..
+done
+
+python3 scripts/build-air-mgba.py --carousel-motion "$@"
+cd build-mgba
+rm -f air-sd-fixture.sav
+xvfb-run -a bash -euc '
+"${MGBA_BIN:-/usr/games/mgba}" -1 air-sd-fixture.gba >mgba.log 2>&1 &
+pid=$!
+trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
+timeout 10 xdotool search --sync --limit 1 --pid "$pid" --onlyvisible >/dev/null
+sleep 4
+'
+python3 - <<'PY'
+from pathlib import Path
+
+trace = Path("air-sd-fixture.sav").read_bytes()
+if len(trace) <= 34 or trace[34] != 0x64:
+    raise SystemExit(f"AIR mGBA carousel motion failed: SRAM trace {trace[:40].hex()}")
+print("AIR mGBA carousel motion: distinct selected art slides through the center viewport")
 PY
 cd ..
 

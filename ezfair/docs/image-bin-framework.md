@@ -100,7 +100,9 @@ below the selected root. AIR resolves visible FAT names even when the browser
 opens a ROM by its short alias. For GBA, the game-code file beneath the
 selected root is the next candidate, followed by the stock Title image under
 `/IMGS`. For example, code `ARFX` resolves to `A/R/ARFX.bmp` beneath the
-applicable root.
+applicable root. The regular NOR list and NOR carousel use the GBA game
+code stored in each eligible NOR entry. Entries without matching artwork
+keep their text and icon presentation.
 
 DSSMM artwork uses the renderer-ready 16-bit BGR555 bitmap layout. In files
 marked `DST1` at header bytes 6–9, the word `0x0000` reveals the browser
@@ -115,8 +117,11 @@ offline. The mGBA test runs the linked kernel against a synthetic FAT32 disk
 and verifies the themed SD selection, Recents navigation, artwork fallbacks
 and Box transparency in VRAM. It also opens a seeded Favorite and exercises
 Favorite add/remove and persistence through FatFs using a bounded SRAM-backed
-SD write overlay. The verifier also checks the assembled production package
-when a local pinned asset or explicit custom image is available. Physical
+SD write overlay. It checks Title and Box artwork in the NOR list with a
+synthetic catalog, including the full-width redraw when artwork is absent.
+The verifier checks the assembled package when a local pinned asset or
+explicit custom image is available. With the pinned stock base, it replays
+the exact packaged DSSMM assets in mGBA. Physical
 installation and cartridge operation remain unqualified. Image-tool fixtures
 also verify that successful and rejected edits leave the pinned source image
 byte-identical.

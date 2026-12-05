@@ -1,6 +1,63 @@
 # ezfair progress log
 
 
+## 2026-12-05 — Render artwork in the regular AIR NOR list
+
+- The list shows the selected Title or Box artwork and gives the preview
+  room beside the lower rows. Selecting a record without eligible artwork
+  restores the full-width list. The existing NOR loader and scratch area
+  are reused. Static EWRAM headroom remains 7,156 bytes.
+- Both linked mGBA cases passed with a stubbed NOR catalog. The stock
+  20-region image rebuilt byte-for-byte. The production update contains the
+  expected payload and themed assets with the pinned LX16 tail. See the
+  [validation record](docs/themed-package-validation.json).
+- With the pinned stock asset available, the lane verifier now takes its
+  mGBA assets directly from the checked package. The synthetic fixture
+  remains available for hosted runs and custom package checks.
+
+## 2026-12-05 — Animate AIR carousel artwork transitions
+
+- Added a four-step vertical slide when adjacent, same-size artwork is selected
+  in either the SD or NOR Title/Box carousel. The previous image is retained in
+  a 19,200-byte lease below the existing `pReadCache` thumbnail scratch area;
+  no additional static image buffer or cartridge protocol was introduced.
+  Missing, nonadjacent or fallback-size art uses the static view.
+- Feature source commit: `837da24`.
+- The mGBA fixture observes intermediate rendered pixels for SD Title and
+  stubbed NOR Title/Box transitions. `make verify-ezfair` passed (101s),
+  including the host suite, linked EWRAM guard and all AIR emulator scenarios.
+  `make -C ezfair package` and `python3 ezfair/scripts/verify_air_payload.py
+  ezfair/ezairkernel.gba` passed. Payload: 693,952 bytes, SHA-256
+  `bfa1504953a6bfe029be13d9381ed6ec4d36e99e66cff6dba9cbaec1c00076b1`;
+  package: 2,123,424 bytes, SHA-256
+  `79fb18e47b1a3ba9fee120b7a03182eacae8aba749eb916542d95327f408423b`.
+  Static EWRAM headroom remains 7,156 bytes.
+- This is local software evidence only; NOR catalog records are synthetic and
+  AIR hardware remains unqualified. Next: fuller NOR list/catalog presentation,
+  runtime themes and third-party plugin execution/ABI coverage.
+  See `docs/themed-package-validation.json`.
+
+## 2026-12-05 — Render GBA artwork in the AIR NOR carousel
+
+- The static NOR carousel now reads each non-emulator catalog entry's stored
+  four-byte GBA game code and loads matching Title/Box art from the selected
+  DSSMM artwork root, falling back to stock Title art. Neighbor entries render
+  scaled previews; invalid codes, emulator entries and missing images retain
+  the NOR icon. No AIR NOR access or erase protocol changed.
+- The linked mGBA fixture injects a three-entry catalog and verifies selected
+  plus both neighboring pixels for Title and Box artwork. The complete SD mGBA
+  suite, `make verify-ezfair`, `make -C ezfair package` and
+  `python3 ezfair/scripts/verify_air_payload.py ezfair/ezairkernel.gba` passed.
+  Payload: 693,416 bytes, SHA-256
+  `085b46b11f78d6e27315a07a8cf9c0aa543aab0eb58f98fb4ab8e7c157ca4a9c`;
+  package: 2,123,424 bytes, SHA-256
+  `ba4cac40cd536056602cf786fe142817b182e70c9b2485643ec27f84f9a33a44`.
+  Static EWRAM headroom remains 7,156 bytes.
+- Evidence is local software only; the catalog is stubbed and physical AIR NOR
+  behavior remains unqualified. Next: animated carousel motion and fuller NOR
+  list/catalog presentation without expanding the EWRAM footprint.
+  See `docs/themed-package-validation.json`.
+
 ## 2026-12-04 — Propagate AIR SD transfer failures
 
 - Kept AIR's existing cartridge handshake. Each four-sector read burst gets
