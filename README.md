@@ -97,7 +97,7 @@ See the [SuperFW release notes](superfw/docs/releases/v8.4.3-superfw.md) for
 features and fixes, and the [menu GIF](docs/media/superfw-menus.gif) and
 [carousel GIF](docs/media/superfw-carousels.gif) for examples.
 
-**Only SuperChis Prime v1.0 has owner-observed hardware testing (Build 822); Build 928 is software-qualified for all three boards, but SD and Lite remain physically untested.** Full EZ-FLASH menu parity
+**Only SuperChis Prime v1.0 has hardware testing. Build 1096 is software-qualified for all three boards, but SD and Lite remain physically untested.** Full EZ-FLASH menu parity
 and plugin compatibility are still in progress. Read the release’s known issues,
 back up saves/current firmware and
 follow [SuperFW’s installation and recovery guide](https://superfw.davidgf.net/docs/install/flash/).
