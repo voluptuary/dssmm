@@ -1,6 +1,7 @@
 /* EZ-FLASH AIR upstream (Apache-2.0); DSSMM browser navigation,
    bounds fixes, NOR catalog safety and artwork, long-name aliases, Recents,
    Favorites and NOR carousel art, 2026-12-05. */
+/* DSSMM (2026-12-05): add Start navigation and runtime appearance controls. */
 /* DSSMM (2026-12-05): render selected Title/Box artwork in the AIR NOR list. */
 /* DSSMM (2026-12-04): persist artwork styles and stage SD list writes safely. */
 #include <gba_video.h>
@@ -1383,14 +1384,16 @@ u32 IWRAM_CODE LoadEMU2NOR(TCHAR *filename, u32 NORaddress,u32 is_EMU)
 }
 //---------------------------------------------------------------------------------
 extern u16 SET_info_buffer [0x200]EWRAM_BSS;
-void save_set_info_SELECT(void)
+void save_set_info_SELECT(int save_appearance)
 {
 	u32 address;
 	for(address=0;address < address_max;address++)
 	{
 		SET_info_buffer[address] = Read_SET_info(address);
 	}
-	SET_info_buffer[address_show_Thumbnail] = gl_show_Thumbnail;	
+	SET_info_buffer[address_show_Thumbnail] = gl_show_Thumbnail;
+	if(save_appearance)
+		SET_info_buffer[address_air_appearance] = 0xa600 | (air_theme << 5) | air_accent;
 	
 	//save to nor 
 	Save_SET_info(SET_info_buffer,0x200);
@@ -1574,11 +1577,20 @@ static char *Trim_artwork_setting(char *text)
 	return text;
 }
 
-static void Read_thumbnail_style(void)
+static int boot_to_start = 1;
+
+static void Read_launcher_preferences(void)
 {
 	char line[96];
+	int have_thumbnails = 0;
+	const u16 *skin = gImage_SD;
+	if(skin[18 * 240] == RGB(14, 27, 31) && skin[20 * 240] == RGB(3, 6, 9))
+	{
+		air_theme = 1;
+		air_accent = 1;
+	}
 	if(f_open(&gfile, "/SYSTEM/SETTINGS.TXT", FA_READ) != FR_OK)
-		return;
+		goto apply_saved_appearance;
 	while(f_gets(line, sizeof(line), &gfile))
 	{
 		if(!strchr(line, '\n') && !f_eof(&gfile))
@@ -1592,15 +1604,60 @@ static void Read_thumbnail_style(void)
 		if(!value)
 			continue;
 		*value++ = 0;
-		if(!strcasecmp(Trim_artwork_setting(line), "Thumbnails"))
+		char *key = Trim_artwork_setting(line);
+		value = Trim_artwork_setting(value);
+		if(!strcasecmp(key, "Thumbnails") && !have_thumbnails)
 		{
-			value = Trim_artwork_setting(value);
+			have_thumbnails = 1;
 			if(!strcasecmp(value, "Box") || !strcmp(value, "1"))
 				shared_thumbnail_width = BOX_WIDTH;
-			break;
 		}
+		else if(!strcasecmp(key, "Theme"))
+		{
+			if(!strcasecmp(value, "DSSMM")) air_theme = 0;
+			for(u16 i = 0; i < AIR_THEME_COUNT; i++)
+				if(!strcasecmp(value, air_theme_names[i]))
+					air_theme = i + 1;
+			if(!strcasecmp(value, "Lite"))
+				air_theme = 1;
+		}
+		else if(!strcasecmp(key, "Colour"))
+		{
+			if(!strcasecmp(value, "Default")) air_accent = 0;
+			for(u16 i = 0; i < AIR_ACCENT_COUNT; i++)
+				if(!strcasecmp(value, air_accent_names[i]))
+					air_accent = i + 1;
+		}
+		else if(!strcasecmp(key, "Boot to"))
+			boot_to_start = !strcasecmp(value, "Start screen") || !strcasecmp(value, "Start");
 	}
 	f_close(&gfile);
+
+apply_saved_appearance:;
+	u16 stored = Read_SET_info(address_air_appearance);
+	if((stored & 0xff80) == 0xa600 && (stored & 31) <= AIR_ACCENT_COUNT)
+	{
+		air_theme = (stored >> 5) & 3;
+		air_accent = stored & 31;
+	}
+}
+
+static void Apply_theme_mode(void)
+{
+	air_dark = air_theme == 2;
+	if(air_theme == 3)
+	{
+		u8 time[3] = {0xff, 0, 0};
+		rtc_enable();
+		rtc_gettime(time);
+		rtc_disenable();
+		u8 bcd = time[0] & 0x3f;
+		if((bcd & 15) < 10)
+		{
+			u8 hour = UNBCD(bcd);
+			air_dark = hour < 24 && (hour < 8 || hour >= 20);
+		}
+	}
 }
 
 static u16 Read_thumbnail_file(const TCHAR *path, u16 width, int *transparent)
@@ -2415,6 +2472,58 @@ void Set_saveMODE(BYTE saveMODE)
 //---------------------------------------------------------------------------------
 //---------------------------------------------------------------------------------
 //---------------------------------------------------------------------------------
+enum { START_THEME = 6, START_COLOUR, START_FAVOURITE, START_CANCEL };
+
+static u32 Show_Start_window(u32 *selection)
+{
+	static const char *const labels[] = {
+		"SD Card", "NOR Flash", "Recent Games", "Favourites",
+		"Settings", "Help", "Theme", "Colour"
+	};
+	u32 selected = *selection;
+	u16 ink = air_theme && !air_dark ? 0 : 0x7fff;
+	u16 panel = air_theme && !air_dark ? RGB(29, 29, 29) : RGB(4, 4, 4);
+	for(;;)
+	{
+		VBlankIntrWait();
+		Clear(0, 0, 240, 160, panel, 1);
+		Clear(0, 0, 240, 20, gl_color_selectBG_sd, 1);
+		DrawHZText12("DS Style - Start", 0, 7, 4, 0x7fff, 1);
+		for(u32 item = 0; item < sizeof(labels) / sizeof(labels[0]); item++)
+		{
+			u32 x = 6 + 118 * (item & 1);
+			u32 y = 26 + 27 * (item / 2);
+			int highlighted = item == selected;
+			Clear(x, y, 110, 25, highlighted ? gl_color_selectBG_sd : panel, 1);
+			DrawHZText12((char *)labels[item], 0, x + 4, y + 1,
+				highlighted ? 0x7fff : ink, 1);
+			if(item == START_THEME || item == START_COLOUR)
+			{
+				const char *value = item == START_THEME ?
+					(air_theme ? air_theme_names[air_theme - 1] : "DSSMM") :
+					(air_accent ? air_accent_names[air_accent - 1] : "Pale Blue");
+				DrawHZText12((char *)value, 0, x + 4, y + 13,
+					highlighted ? 0x7fff : ink, 1);
+			}
+		}
+		DrawHZText12("A: Select  B: Back  SELECT: Favourite", 0, 4, 145, ink, 1);
+
+		for(;;)
+		{
+			VBlankIntrWait();
+			scanKeys();
+			u16 keys = keysDown();
+			if(keys & (KEY_B | KEY_START)) return START_CANCEL;
+			if(keys & KEY_SELECT) return START_FAVOURITE;
+			if(keys & KEY_A) { *selection = selected; return selected; }
+			if(keys & (KEY_LEFT | KEY_RIGHT)) { selected ^= 1; break; }
+			if(keys & KEY_UP) { selected = (selected + 6) % 8; break; }
+			if(keys & KEY_DOWN) { selected = (selected + 2) % 8; break; }
+		}
+	}
+}
+
+//---------------------------------------------------------------------------------
 //---------------------------------------------------------------------------------
 // Program entry point
 //---------------------------------------------------------------------------------
@@ -2471,10 +2580,18 @@ int main(void) {
 	VBlankIntrWait();	
 
 	Check_save_flag();
-	Read_thumbnail_style();
+	Read_launcher_preferences();
+	Apply_theme_mode();
 
 	strcpy(currentpath, "/");
 	folder_select = 1;
+	u32 start_origin = SD_list;
+	u32 start_selection = 0;
+	int sd_ready = 0;
+	int return_to_start = 0;
+	char *start_notice = NULL;
+	if(boot_to_start)
+		page_num = START_PAGE;
 	memset(p_folder_select_show_offset, 0, sizeof(p_folder_select_show_offset));
 	memset(p_folder_select_file_select, 0, sizeof(p_folder_select_file_select));
 
@@ -2484,6 +2601,7 @@ refind_file:
 
 	if(page_num== SD_list)
 	{
+		sd_ready = 1;
 		folder_total = 0;
 		game_total_SD = 0; 
 
@@ -2645,10 +2763,71 @@ re_showfile:
 	    			Show_game_num(file_select+show_offset+1,page_num);
 	    		}
 	    	}
+	    	else if(page_num == START_PAGE)
+	    	{
+				static const u32 destinations[] = {
+					SD_list, NOR_list, RECENT, FAVOURITES, SET_win, HELP
+				};
+				u32 action = Show_Start_window(&start_selection);
+				if(action == START_THEME || action == START_COLOUR)
+				{
+					if(action == START_THEME)
+						air_theme = air_theme % AIR_THEME_COUNT + 1;
+					else
+						air_accent = air_accent % AIR_ACCENT_COUNT + 1;
+					Apply_theme_mode();
+					save_set_info_SELECT(1);
+					goto re_showfile;
+				}
+				if(action == START_FAVOURITE && start_origin == SD_list && sd_ready)
+				{
+					int index = LauncherNavigationFileIndex(show_offset + file_select,
+						folder_total, game_total_SD);
+					if(index >= 0)
+					{
+						TCHAR *name = File_io_name(&pFilename_buffer[index]);
+						if(Check_file_type(name) <= 3)
+						{
+							char path[AIR_FAVOURITE_PATH_MAX];
+							int length = snprintf(path, sizeof(path), "%s%s%s", currentpath,
+								currentpath[1] ? "/" : "", name);
+							int result = AIR_FAVOURITE_INVALID;
+							if(length >= 0 && (size_t)length < sizeof(path))
+								result = Toggle_favourite(path);
+							start_notice = result == AIR_FAVOURITE_ADDED ? "Added favourite" :
+								result == AIR_FAVOURITE_REMOVED ? "Removed favourite" :
+								result == AIR_FAVOURITE_FULL ? "Favourites list full" :
+								"Unable to update favourites";
+						}
+					}
+				}
+				if(action >= START_FAVOURITE)
+				{
+					page_num = start_origin;
+					if(page_num == SD_list && !sd_ready)
+						goto refind_file;
+					goto re_showfile;
+				}
+				page_num = destinations[action];
+				if(page_num == SD_list || page_num == NOR_list)
+				{
+					if(page_num == start_origin && (page_num == NOR_list || sd_ready))
+						goto re_showfile;
+					goto refind_file;
+				}
+				return_to_start = 1;
+				goto re_showfile;
+	    	}
 	    	else if(page_num==SET_win)//set windows
 	    	{
 					DrawPic((u16*)gImage_SET, 0, 0, 240, 160, 0, 0, 1);
 					res =Setting_window();
+					if(return_to_start)
+					{
+						return_to_start = 0;
+						page_num = START_PAGE;
+						goto re_showfile;
+					}
 					if(res==0){//return keysdown KEY_L
 						//DrawPic((u16*)gImage_NOR, 0, 0, 240, 160, 0, 0, 1);
 						//page_num = NOR_list;//NOR
@@ -2666,7 +2845,9 @@ re_showfile:
 					DrawPic((u16*)gImage_HELP, 0, 0, 240, 160, 0, 0, 1);
 	    				int help_result = Show_help_window();
 	    				page_num = help_result == 2 ? FAVOURITES :
-	    					(help_result ? RECENT : SET_win);
+	    					(help_result ? RECENT : return_to_start ? START_PAGE : SET_win);
+	    				if(page_num == START_PAGE)
+	    					return_to_start = 0;
 					goto re_showfile;
 	    	}
 	    	else if(page_num==RECENT || page_num==FAVOURITES)
@@ -2682,7 +2863,8 @@ re_showfile:
 						DrawHZText12("Unable to read favourites",0,16,74,
 							gl_color_text,1);
 						wait_btn();
-						page_num = HELP;
+						page_num = return_to_start ? START_PAGE : HELP;
+						return_to_start = 0;
 						goto re_showfile;
 					}
 					paths = air_favourites;
@@ -2697,7 +2879,8 @@ re_showfile:
 						DrawHZText12("Unable to read recent games",0,16,74,
 							gl_color_text,1);
 						wait_btn();
-						page_num = HELP;
+						page_num = return_to_start ? START_PAGE : HELP;
+						return_to_start = 0;
 						goto re_showfile;
 					}
 					paths = (char (*)[AIR_FAVOURITE_PATH_MAX])p_recently_play;
@@ -2722,11 +2905,13 @@ re_showfile:
 							memset(p_folder_select_file_select, 0, sizeof(p_folder_select_file_select));
 							recent_filename = slash + 1;
 							page_num = SD_list;
+							return_to_start = 0;
 							goto refind_file;
 						}
 					}
 				}
-				page_num = HELP;
+				page_num = return_to_start ? START_PAGE : HELP;
+				return_to_start = 0;
 				goto re_showfile;
 	    	}
 	    	else
@@ -2777,6 +2962,12 @@ re_showfile:
 				}
 				else
 					DrawPic(gImage_NOTFOUND, 120, 80, TITLE_WIDTH, THUMBNAIL_HEIGHT, 0, 0, 1);
+			}
+			if(start_notice)
+			{
+				Clear(4, 144, 232, 15, gl_color_selectBG_sd, 1);
+				DrawHZText12(start_notice, 0, 8, 145, 0x7fff, 1);
+				start_notice = NULL;
 			}
 			if(continue_MENU) break;
 			if(page_num==SD_list){
@@ -2934,7 +3125,7 @@ re_showfile:
 						gl_show_Thumbnail = ThumbnailBox;
 					else
 						gl_show_Thumbnail = ThumbnailOff;
-					save_set_info_SELECT();
+					save_set_info_SELECT(0);
 					updata=1;
 				}
 
@@ -3011,36 +3202,28 @@ re_showfile:
 					}
 					else
 					{
-						int file_index = LauncherNavigationFileIndex(
-							show_offset + file_select, folder_total, game_total_SD);
-						if(file_index >= 0)
-						{
-							TCHAR *filename = File_io_name(&pFilename_buffer[file_index]);
-							if(Check_file_type(filename) <= 3)
-							{
-								char fullpath[AIR_FAVOURITE_PATH_MAX];
-								int length = snprintf(fullpath, sizeof(fullpath),
-									"%s%s%s", currentpath,
-									currentpath[1] ? "/" : "", filename);
-								int result = length < 0 ||
-									(size_t)length >= sizeof(fullpath) ?
-									AIR_FAVOURITE_INVALID : Toggle_favourite(fullpath);
-								char *status =
-									result == AIR_FAVOURITE_ADDED ? "Added favourite" :
-									result == AIR_FAVOURITE_REMOVED ? "Removed favourite" :
-									result == AIR_FAVOURITE_FULL ? "Favourites list full" :
-									"Unable to update favourites";
-								DrawHZText12(status,0,8,148,gl_color_text,1);
-							}
-						}
+						start_origin = page_num;
+						start_selection = 0;
+						page_num = START_PAGE;
+						goto re_showfile;
 					}
 
 				}
-				else if(page_num==NOR_list){
-					Read_NOR_FAT_info();
-					Show_NOR_fat_use();
+				else if(page_num == NOR_list)
+				{
+					if(key_L)
+					{
+						Read_NOR_FAT_info();
+						Show_NOR_fat_use();
+					}
+					else
+					{
+						start_origin = page_num;
+						start_selection = 0;
+						page_num = START_PAGE;
+					}
 					goto re_showfile;
-				}	
+				}
 			}
 				
 			ShowTime(page_num,page_mode);

@@ -47,7 +47,7 @@ def write_thumbnail(path, pixel, width=120, transparent=False):
 
 
 def make_fixture_card(payload, card, box, favorites, empty_favorites=False,
-                      nor_carousel_box=False):
+                      nor_carousel_box=False, start_screen=False):
     # Copy the standard GBA header and give our synthetic ROM a distinct game
     # code. Its only instruction is a branch to itself.
     game = bytearray(payload[:0xc0])
@@ -100,9 +100,15 @@ def make_fixture_card(payload, card, box, favorites, empty_favorites=False,
         subprocess.run(["mcopy", "-i", str(card), str(favorite),
                         "::/SYSTEM/FAVOURITE.TXT"], check=True)
 
+    settings = BUILD / "SETTINGS.TXT"
+    preferences = "Boot to = Start screen\nTheme = Dark\nColour = Purple\n" if start_screen else (
+        "Boot to = SD\nTheme = DSSMM\nColour = Default\n")
     if box:
-        settings = BUILD / "SETTINGS.TXT"
-        settings.write_bytes(b"# Shared DE settings\r\n Thumbnails = Box ; comment\r\n")
+        preferences += " Thumbnails = Box ; comment\n"
+    settings.write_bytes(preferences.replace("\n", "\r\n").encode("ascii"))
+    subprocess.run(["mcopy", "-i", str(card), str(settings), "::/SYSTEM/"], check=True)
+
+    if box:
         title_probe = BUILD / "title-probe.bmp"
         legacy_box = BUILD / "legacy-box.bmp"
         write_thumbnail(title_probe, 0x6194)
@@ -112,7 +118,7 @@ def make_fixture_card(payload, card, box, favorites, empty_favorites=False,
         probe = BUILD / "probe.bmp"
         write_thumbnail(probe, 0x2710, width=80, transparent=True)
         for local, dest in (
-            (settings, "::/SYSTEM/"), (probe, "::/SYSTEM/IMGS2/ROMS/PROBE.bmp"),
+            (probe, "::/SYSTEM/IMGS2/ROMS/PROBE.bmp"),
             (title_probe, "::/SYSTEM/IMGS/ROMS/PROBE.bmp"),
             (mirrored, f"::/SYSTEM/IMGS2/ROMS/{mirror_title}.bmp"),
             (fallback, "::/SYSTEM/IMGS2/A/R/ARFX.bmp"),
@@ -156,6 +162,8 @@ def main():
     mode.add_argument("--nor-list-title", action="store_true", help="verify Title artwork in the AIR NOR list")
     mode.add_argument("--nor-list-box", action="store_true", help="verify Box artwork in the AIR NOR list")
     mode.add_argument("--carousel-motion", action="store_true", help="verify animated SD artwork transitions")
+    mode.add_argument("--start-screen", action="store_true", help="verify Start navigation and runtime appearance")
+    mode.add_argument("--start-screen-saved", action="store_true", help="restore a saved Light/Pale Blue appearance")
     parser.add_argument("--favorites", action="store_true", help="seed and replay a Favorites selection")
     parser.add_argument("--favorites-write", action="store_true",
                         help="remove a Favorite through the writable SD fixture")
@@ -176,9 +184,11 @@ def main():
         favorites = args.favorites or args.favorites_write or args.favorites_add
         make_fixture_card(payload, card, args.box or args.saved_title or args.carousel_box or
                           args.nor_carousel_box or args.nor_list_box, favorites,
-                          args.favorites_add, args.nor_carousel_box or args.nor_list_box)
+                          args.favorites_add, args.nor_carousel_box or args.nor_list_box,
+                          args.start_screen or args.start_screen_saved)
     output = BUILD / "air-sd-fixture.gba"
     scenario = 0 if args.sd_image else (
+        15 if args.start_screen_saved else 14 if args.start_screen else
         13 if args.nor_list_box else 12 if args.nor_list_title else
         11 if args.carousel_motion else
         10 if args.nor_carousel_box else 9 if args.nor_carousel else

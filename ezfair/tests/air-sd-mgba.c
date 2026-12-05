@@ -128,6 +128,8 @@ void __wrap_rtc_disenable(void) {}
 int __wrap_rtc_gettime(u8 *time) { memset(time, 0, 3); return 0; }
 u16 __wrap_Read_SET_info(u32 offset)
 {
+	if(offset == address_air_appearance && CARD_META[3] == 15)
+		return 0xa621;
 	if(offset == address_show_Thumbnail)
 	{
 		if(CARD_META[3] == 7 || CARD_META[3] == 8)
@@ -149,6 +151,8 @@ void __wrap_Save_SET_info(u16 *settings, u32 size)
 		return;
 	}
 	TRACE[16 + TRACE[15]++] = 0x50 + settings[address_show_Thumbnail];
+	if(CARD_META[3] == 14 && (settings[address_air_appearance] & 0xff80) == 0xa600)
+		TRACE[40 + TRACE[15]] = settings[address_air_appearance] & 0x7f;
 	if(settings[address_show_Thumbnail] == 4)
 		TRACE[29] = 0x54;
 	else if(settings[address_show_Thumbnail] == 5)
@@ -332,7 +336,7 @@ static void Replay_browser_input(void)
 		KEY_SELECT, KEY_A
 	};
 	static const u16 favorites_add_sequence[] = {
-		KEY_DOWN, KEY_UP, KEY_DOWN, KEY_A, KEY_START,
+		KEY_DOWN, KEY_UP, KEY_DOWN, KEY_A, KEY_START, KEY_SELECT,
 		KEY_R, KEY_R, KEY_SELECT, KEY_A
 	};
 	static const u16 carousel_sequence[] = {
@@ -355,10 +359,14 @@ static void Replay_browser_input(void)
 		KEY_DOWN, KEY_A, KEY_DOWN, KEY_DOWN, KEY_START | KEY_SELECT, KEY_DOWN
 	};
 	static const u16 nor_list_sequence[] = {KEY_L, KEY_DOWN, KEY_DOWN};
+	static const u16 start_sequence[] = {
+		KEY_A, KEY_START, KEY_UP, KEY_A, KEY_A, KEY_RIGHT, KEY_A, KEY_B,
+		KEY_START, KEY_DOWN, KEY_A, KEY_B
+	};
 	static unsigned int poll;
 	previous_key = scripted_key;
 	scripted_key = 0;
-	if(TRACE[5] != 0xe5)
+	if(TRACE[5] != 0xe5 && CARD_META[3] != 14)
 		return;
 
 	// Each edge is visible for one scan, with release and idle scans between keys.
@@ -366,7 +374,12 @@ static void Replay_browser_input(void)
 	const u16 *keys = sequence;
 	unsigned int count = CARD_META[3] == 2 ?
 		sizeof(sequence) / sizeof(sequence[0]) : 9;
-	if(CARD_META[3] == 12 || CARD_META[3] == 13)
+	if(CARD_META[3] == 14)
+	{
+		keys = start_sequence;
+		count = sizeof(start_sequence) / sizeof(start_sequence[0]);
+	}
+	else if(CARD_META[3] == 12 || CARD_META[3] == 13)
 	{
 		keys = nor_list_sequence;
 		count = sizeof(nor_list_sequence) / sizeof(nor_list_sequence[0]);
@@ -457,6 +470,35 @@ void __wrap_scanKeys(void)
 
 	const volatile u16 *pixels = VideoBuffer;
 	const u16 *background = gImage_SD;
+	if(CARD_META[3] == 15)
+	{
+		if(pixels[19 * 240 + 230] == RGB(10, 14, 17) &&
+		   pixels[22 * 240 + 230] == RGB(29, 29, 29))
+			TRACE[51] = 0x87;
+		return;
+	}
+	if(CARD_META[3] == 14)
+	{
+		const u16 purple = RGB(17, 0, 26);
+		const u16 pale_blue = RGB(10, 14, 17);
+		if(pixels[19 * 240 + 230] == purple && pixels[22 * 240 + 230] == RGB(4, 4, 4))
+			TRACE[45] = 0x81; /* Start boots with the requested Dark/Purple pair. */
+		if(TRACE[45] == 0x81 && pixels[18 * 240 + 230] == purple &&
+		   pixels[55 * 240 + 230] == RGB(4, 4, 4))
+			TRACE[46] = 0x82; /* Start opens the dark SD browser. */
+		if(TRACE[43] == 0x21 && pixels[18 * 240 + 230] == pale_blue &&
+		   pixels[55 * 240 + 230] == RGB(31, 31, 31))
+			TRACE[47] = 0x83; /* B returns to SD with the live Light/Pale Blue pair. */
+		if(TRACE[47] == 0x83 && pixels[19 * 240 + 230] == pale_blue)
+			TRACE[50] = 0x86; /* START opens the menu again. */
+		if(TRACE[50] == 0x86 && pixels[18 * 240 + 230] == pale_blue &&
+		   pixels[21 * 240 + 110] == pale_blue && pixels[19 * 240 + 230] != pale_blue)
+			TRACE[48] = 0x84;
+		if(TRACE[48] == 0x84 && pixels[19 * 240 + 230] == pale_blue &&
+		   pixels[22 * 240 + 230] == RGB(29, 29, 29))
+			TRACE[49] = 0x85; /* Recents B returns to Start. */
+		return;
+	}
 	if((CARD_META[3] == 7 && TRACE[29] == 0x54) ||
 	   (CARD_META[3] == 8 && TRACE[29] == 0x55))
 	{

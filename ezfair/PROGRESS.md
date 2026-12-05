@@ -1,6 +1,19 @@
 # ezfair progress log
 
 
+## 2026-12-05 — Add AIR Start and runtime appearance
+
+- Start opens on boot and from SD/NOR. It links to SD, NOR, Recents,
+  Favourites, Settings and Help, and offers Theme and Colour controls.
+  The shared boot setting keeps direct SD boot available.
+- Light, Dark and RTC-based Auto use the AIR bitmap palette and the
+  sixteen named DE selection colours. DSSMM defaults to Light/Pale Blue.
+  On-device changes use an AIR settings word and override shared SD keys.
+- The production build and update package passed structural checks.
+  The linked fixture exercised boot, SD and Recents navigation and checked
+  the new settings words with packaged assets. Physical settings writes
+  remain unqualified. See [validation](docs/themed-package-validation.json).
+
 ## 2026-12-05 — Render artwork in the regular AIR NOR list
 
 - The list shows the selected Title or Box artwork and gives the preview

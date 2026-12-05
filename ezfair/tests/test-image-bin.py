@@ -54,7 +54,8 @@ class ImageBin(unittest.TestCase):
         self.assertIn("SD", offsets)
         self.assertIn("RECENTLY", offsets)
         color_offsets = dict(re.findall(
-            r"#define\s+(gl_color_\w+)\s+\(\*\(u16\*\)(0x[0-9a-fA-F]+)\)", header
+            r"#define\s+(gl_color_\w+)\s+(?:AirAppearance_Selection)?"
+            r"\(\*\(u16\*\)(0x[0-9a-fA-F]+)\)", header
         ))
         for name, offset in tool.COLOR_NAMES:
             self.assertEqual(offset, int(color_offsets[name], 16) - 0x08100000, name)
