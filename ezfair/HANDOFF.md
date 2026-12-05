@@ -122,8 +122,8 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
 ## Scene-walk showcase capture (2026-12-05)
 
 `media/dssmm-ezfair-menus.gif` at the repository root is one continuous
-deterministic walk of the committed ezfair UI (226 unique frames, 120.9 s,
-873 KB; hashes in the GIF sidecar JSON). Scenario 20 in
+deterministic walk of the committed ezfair UI (251 unique frames, 128.0 s,
+915 KB; hashes in the GIF sidecar JSON). Scenario 20 in
 `tests/air-sd-mgba.c` injects `scene_walk_keys` from `__wrap_scanKeys`: after
 360 boot scans, one key is held for the first 2 scans of each 24-scan step.
 The step clock therefore only advances when the firmware itself polls keys,
@@ -160,7 +160,10 @@ Hard-won capture lessons — check these before extending the walk:
    `Save_AIR_interface` fails with "Unable to save SD settings", reverts the
    change, and parks in `wait_btn()` (B-release only), silently eating the
    following keys. The synthetic NOR catalog likewise only appears when the
-   scenario is added to `__wrap_Check_NOR_flash`.
+   scenario is added to `__wrap_Check_NOR_flash`. Each settings rewrite also
+   allocates a fresh data cluster in the fixture overlay, so the walk needs
+   `OVERLAY_CAPACITY` headroom (63 sectors, bounded by the 32 KiB SRAM
+   window) or a late save fails the same way mid-walk.
 2. Many AIR actions fire on key *release* (L/R page tabs, legacy settings,
    Help, file-menu B). A standalone L step releases inside its own step and
    changes page before any chord can use it. `SCENE_WALK_HOLD` repeats the

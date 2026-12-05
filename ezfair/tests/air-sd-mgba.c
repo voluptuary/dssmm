@@ -13,7 +13,10 @@
 #define CARD_META ((const volatile u32 *)0x083ffff0)
 #define TRACE ((volatile u8 *)0x0e000000)
 #define OVERLAY_BASE ((volatile struct OverlayEntry *)0x0e000100)
-#define OVERLAY_CAPACITY 48
+/* Bounded by the 32 KiB SRAM window: 0x100 + 63 * 516 < 0x8000. The
+   scene walk's many SETTINGS.TXT rewrites each allocate a fresh data
+   cluster, which needs the headroom. */
+#define OVERLAY_CAPACITY 63
 
 struct OverlayEntry
 {

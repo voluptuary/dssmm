@@ -2783,18 +2783,55 @@ static int Save_AIR_interface(u16 previous_theme, u16 previous_accent,
 	return 0;
 }
 
-static void Show_System_settings(void)
+static int Show_System_settings(void)
 {
-	const char *const labels[] = {"Model", "Internal storage", "SD config"};
-	const char *const values[] = {"EZ-FLASH AIR", "NOR Flash", "SETTINGS.TXT"};
-	VBlankIntrWait();
-	Draw_Settings_options("System", labels, values, 3, 3, "B: Back");
+	static const char *const labels[] = {"Model", "Internal storage", "SD config",
+		"Open SYSTEM folder", "Reset settings file"};
+	const char *const values[] = {"EZ-FLASH AIR", "NOR Flash", "SETTINGS.TXT", NULL, NULL};
+	u32 selected = 0;
 	for(;;)
 	{
 		VBlankIntrWait();
-		scanKeys();
-		if(keysDown() & KEY_B)
-			return;
+		Draw_Settings_options("System", labels, values, 5, selected, "A: Open  B: Back");
+		u16 keys;
+		do {
+			VBlankIntrWait();
+			scanKeys();
+			keys = keysDown();
+		} while(!(keys & (KEY_B | KEY_A | KEY_UP | KEY_DOWN | KEY_RIGHT)));
+		if(keys & KEY_B)
+			return 0;
+		if(keys & (KEY_UP | KEY_DOWN))
+		{
+			selected = Wrap_setting(selected, 5, keys & KEY_UP ? -1 : 1);
+			continue;
+		}
+		if(selected == 3)
+			return 1;
+		if(selected == 4)
+		{
+			DrawPic(gImage_SET, 0, 0, 240, 160, 0, 0, 1);
+			DrawHZText12("Delete SETTINGS.TXT and backup?", 0, 24, 70, gl_color_text, 1);
+			DrawHZText12("A: Delete   B: Cancel", 0, 24, 90, gl_color_text, 1);
+			for(;;)
+			{
+				VBlankIntrWait();
+				scanKeys();
+				u16 confirm = keysDown();
+				if(confirm & KEY_B)
+					break;
+				if(confirm & KEY_A)
+				{
+					f_unlink("/SYSTEM/SETTINGS.TXT");
+					f_unlink("/SYSTEM/SETTINGS.BAK");
+					DrawPic(gImage_SET, 0, 0, 240, 160, 0, 0, 1);
+					DrawHZText12("Settings file deleted", 0, 24, 70, gl_color_text, 1);
+					DrawHZText12("Defaults apply on next boot", 0, 24, 90, gl_color_text, 1);
+					wait_btn();
+					break;
+				}
+			}
+		}
 	}
 }
 
@@ -2959,7 +2996,10 @@ static int Show_Settings_menu(void)
 			if(selected == 0)
 				Show_Interface_settings();
 			else if(selected == 3)
-				Show_System_settings();
+			{
+				if(Show_System_settings())
+					return 2;
+			}
 			else
 			{
 				DrawPic(gImage_SET, 0, 0, 240, 160, 0, 0, 1);
@@ -3271,6 +3311,15 @@ re_showfile:
 						return_to_start = 0;
 						page_num = START_PAGE;
 						goto re_showfile;
+					}
+					if(res==2){
+						strcpy(currentpath, "/SYSTEM");
+						folder_select = 1;
+						memset(p_folder_select_show_offset, 0, sizeof(p_folder_select_show_offset));
+						memset(p_folder_select_file_select, 0, sizeof(p_folder_select_file_select));
+						return_to_start = 0;
+						page_num = SD_list;
+						goto refind_file;
 					}
 					if(res==0){//return keysdown KEY_L
 						//DrawPic((u16*)gImage_NOR, 0, 0, 240, 160, 0, 0, 1);
