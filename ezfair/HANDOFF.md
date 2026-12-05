@@ -28,6 +28,11 @@
   retained in non-emulator NOR catalog records, plus scaled neighboring art.
   The mGBA fixture supplies a synthetic three-entry catalog; it validates
   artwork lookup and rendering, not AIR NOR hardware access.
+- Adjacent valid artwork now slides through the center viewport for SD and NOR
+  Title/Box selections. A single 19,200-byte image lease in the existing
+  `pReadCache` workspace avoids new static EWRAM buffers; nonadjacent, missing,
+  or mismatched-size art uses the static redraw. mGBA checks distinct
+  intermediate frames in SD and stubbed NOR Title/Box scenes.
 
 ## Build and verify
 
@@ -56,10 +61,10 @@ always runs the offline host and linked ARM/mGBA fixtures.
   pixels, mirrored NES art, both game-code fallback paths, and carousel
   navigation/scaled artwork. Its NOR fixture checks both artwork sizes and
   side previews against a stubbed catalog without accessing the cartridge NOR.
-- Continue with animated carousel parity, fuller NOR list/catalog presentation,
-  runtime themes and shared plugin execution path/ABI fixtures. The current
-  linked image leaves 7,156 static EWRAM bytes free; recover headroom before
-  adding substantial UI caches. Keep AIR's cartridge protocols local.
+- Continue with fuller NOR list/catalog presentation, runtime themes and
+  shared plugin execution path/ABI fixtures. The current linked image leaves
+  7,156 static EWRAM bytes free; recover headroom before adding substantial UI
+  caches. Keep AIR's cartridge protocols local.
 - gbaSD is a reference for register-level test design and RAM-residency
   checks. Its supported-cart list omits AIR and its OMEGA driver uses
   OMEGA-specific mapping. AIR keeps its own SD driver and has a host

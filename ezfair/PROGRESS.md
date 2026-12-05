@@ -1,6 +1,27 @@
 # ezfair progress log
 
 
+## 2026-12-05 — Animate AIR carousel artwork transitions
+
+- Added a four-step vertical slide when adjacent, same-size artwork is selected
+  in either the SD or NOR Title/Box carousel. The previous image is retained in
+  a 19,200-byte lease below the existing `pReadCache` thumbnail scratch area;
+  no additional static image buffer or cartridge protocol was introduced.
+  Missing, nonadjacent or fallback-size art uses the static view.
+- The mGBA fixture observes intermediate rendered pixels for SD Title and
+  stubbed NOR Title/Box transitions. `make verify-ezfair` passed (101s),
+  including the host suite, linked EWRAM guard and all AIR emulator scenarios.
+  `make -C ezfair package` and `python3 ezfair/scripts/verify_air_payload.py
+  ezfair/ezairkernel.gba` passed. Payload: 693,952 bytes, SHA-256
+  `bfa1504953a6bfe029be13d9381ed6ec4d36e99e66cff6dba9cbaec1c00076b1`;
+  package: 2,123,424 bytes, SHA-256
+  `79fb18e47b1a3ba9fee120b7a03182eacae8aba749eb916542d95327f408423b`.
+  Static EWRAM headroom remains 7,156 bytes.
+- This is local software evidence only; NOR catalog records are synthetic and
+  AIR hardware remains unqualified. Next: fuller NOR list/catalog presentation,
+  runtime themes and third-party plugin execution/ABI coverage.
+  See `docs/themed-package-validation.json`.
+
 ## 2026-12-05 — Render GBA artwork in the AIR NOR carousel
 
 - The static NOR carousel now reads each non-emulator catalog entry's stored

@@ -27,7 +27,7 @@ def build_kernel():
     sources = sorted(p.name for directory in dirs for p in (ROOT / directory).glob("*.c"))
     output = BUILD / "air-mgba-payload"
     subprocess.run([
-        "make", "BUILD=build-mgba", "TARGET=air-mgba-payload", f"OUTPUT={output}",
+        "make", "AIR_MGBA_FIXTURE=1", "BUILD=build-mgba", "TARGET=air-mgba-payload", f"OUTPUT={output}",
         "SOURCES=source source/ff16 tests",
         "CFILES=" + " ".join(sources + ["air-sd-mgba.c"]),
         "LDFLAGS=-g -mthumb -mthumb-interwork -Wl,-Map,air-mgba.map "
@@ -153,6 +153,7 @@ def main():
     mode.add_argument("--carousel-box", action="store_true", help="replay the Box-art AIR carousel")
     mode.add_argument("--nor-carousel", action="store_true", help="replay GBA-code artwork in the AIR NOR carousel")
     mode.add_argument("--nor-carousel-box", action="store_true", help="replay Box artwork in the AIR NOR carousel")
+    mode.add_argument("--carousel-motion", action="store_true", help="verify animated SD artwork transitions")
     parser.add_argument("--favorites", action="store_true", help="seed and replay a Favorites selection")
     parser.add_argument("--favorites-write", action="store_true",
                         help="remove a Favorite through the writable SD fixture")
@@ -176,6 +177,7 @@ def main():
                           args.favorites_add, args.nor_carousel_box)
     output = BUILD / "air-sd-fixture.gba"
     scenario = 0 if args.sd_image else (
+        11 if args.carousel_motion else
         10 if args.nor_carousel_box else 9 if args.nor_carousel else
         8 if args.carousel_box else 7 if args.carousel else
         6 if args.favorites_add else 5 if args.favorites_write else

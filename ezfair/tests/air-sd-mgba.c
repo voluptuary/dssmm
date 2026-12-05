@@ -348,6 +348,9 @@ static void Replay_browser_input(void)
 	static const u16 nor_carousel_box_sequence[] = {
 		KEY_DOWN, KEY_A, KEY_START | KEY_SELECT, KEY_L, KEY_DOWN
 	};
+	static const u16 carousel_motion_sequence[] = {
+		KEY_DOWN, KEY_A, KEY_DOWN, KEY_DOWN, KEY_START | KEY_SELECT, KEY_DOWN
+	};
 	static unsigned int poll;
 	previous_key = scripted_key;
 	scripted_key = 0;
@@ -359,7 +362,12 @@ static void Replay_browser_input(void)
 	const u16 *keys = sequence;
 	unsigned int count = CARD_META[3] == 2 ?
 		sizeof(sequence) / sizeof(sequence[0]) : 9;
-	if(CARD_META[3] == 10)
+	if(CARD_META[3] == 11)
+	{
+		keys = carousel_motion_sequence;
+		count = sizeof(carousel_motion_sequence) / sizeof(carousel_motion_sequence[0]);
+	}
+	else if(CARD_META[3] == 10)
 	{
 		keys = nor_carousel_box_sequence;
 		count = sizeof(nor_carousel_box_sequence) / sizeof(nor_carousel_box_sequence[0]);
@@ -400,6 +408,25 @@ static void Replay_browser_input(void)
 			scripted_key = keys[step];
 		poll++;
 	}
+}
+
+void AirCarouselMotionFixtureObserve(void)
+{
+	const volatile u16 *pixels = VideoBuffer;
+	if(CARD_META[3] == 11)
+	{
+		if(pixels[50 * 240 + 120] == 0x031a &&
+		   pixels[110 * 240 + 120] == 0x5615)
+			TRACE[34] = 0x64;
+	}
+	else if(CARD_META[3] == 9 &&
+		pixels[50 * 240 + 120] == 0x5615 &&
+		pixels[110 * 240 + 120] == 0x1703)
+		TRACE[35] = 0x65;
+	else if(CARD_META[3] == 10 &&
+		pixels[50 * 240 + 120] == 0x544a &&
+		pixels[110 * 240 + 120] == 0x6194)
+		TRACE[35] = 0x65;
 }
 
 static int header_matches(const volatile u16 *pixels, const u16 *background)
