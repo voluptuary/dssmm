@@ -115,6 +115,13 @@ class ImageBin(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "LX16/FPGA"):
             tool.verify_image(bad)
 
+    def test_themed_splash_matches_de_firmware_pixels(self):
+        splash = next(region for region in tool.REGIONS if region["name"] == "splash")
+        start = splash["offset"]
+        pixels = air_theme.apply_theme(self.original)[start:start + splash["size"]]
+        self.assertEqual(hashlib.sha256(pixels).hexdigest(),
+                         "56df22b9e2be224dee0f385395fe64903436107e523eb50f8b44ea68866f1a0b")
+
 
 if __name__ == "__main__":
     unittest.main()

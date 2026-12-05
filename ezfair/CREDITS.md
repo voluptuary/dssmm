@@ -16,6 +16,11 @@ include-case shim for upstream `draw.c`'s lowercase include of tracked
 The AIR browser uses DSSMM's OMEGA DE list-stepping policy, adapted to the
 AIR ten-row viewport; see `source/launcher_navigation.h`.
 
+The AIR boot image uses Merkin's Mix's OMEGA DE splash by Merkin.
+`images/SPLASH.png` is the local copy of `ezfomegade/images/SPLASH.png` from
+commit `1c6f015`, whose earlier history remains in DSSMM. The package tests
+pin the exact 240×160 BGR555 pixels used by DE firmware.
+
 ## Components and notices
 
 - **ChaN** — FatFs R0.16. Its source files retain their own redistribution

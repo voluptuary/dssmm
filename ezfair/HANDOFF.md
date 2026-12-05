@@ -20,23 +20,25 @@
   through AIR's settings writer. Legacy enabled preferences still follow
   the shared SD setting until changed on AIR.
 - Start opens on boot and with START from the SD or NOR browser. Use the
-  D-pad and A to open SD, NOR, Recents, Favourites, Settings or Help.
+  D-pad and A to open SD, NOR, Recents, Favorites, Settings or Help.
   B returns to the browser or returns to Start from a page opened there.
   SELECT on Start toggles the SD entry that was selected when Start opened.
-  Help > SELECT also opens Favourites, where START removes an entry.
+  Help > SELECT also opens Favorites, where START removes an entry.
   Up to ten paths persist in `/SYSTEM/FAVOURITE.TXT`.
 - Start offers Light, Dark and Auto, plus the sixteen named DE accents.
   The DSSMM package defaults to Light and Pale Blue. See the
   [appearance settings](docs/image-bin-framework.md#start-and-appearance).
-- Settings opens a category screen from Start or the browser. Interface
-  previews Theme and Colour and edits Thumbnails, View mode and Boot to.
-  A stages a shared `/SYSTEM/SETTINGS.TXT` replacement. B restores the
-  previous appearance without writing settings. Start theme shortcuts
-  use the same SD writer.
-  Games & hardware opens the original AIR controls for clock, add-ons,
-  language, autosave and Mode B.
+- Settings opens Interface, Games, Hardware, System and Help from Start
+  or the browser. A and Right apply an edit immediately; Left cycles the
+  other way and B goes back. Interface opens nested View options for
+  Thumbnails and Wrap list. Theme, Color, View mode and Boot to remain in
+  Interface. The original AIR controls supply clock, language, add-ons,
+  autosave and Mode B in their corresponding categories. System currently
+  shows read-only model and configuration information.
 - The production package preserves the pinned LX16 byte range and may be
   published only through the root release gate after an owner request.
+- The packaged boot splash uses DE's exact 240×160 BGR555 pixels. Its
+  editable PNG and provenance live inside the AIR lane.
 - The static NOR carousel now shows Title/Box artwork from valid GBA game codes
   retained in non-emulator NOR catalog records, plus scaled neighboring art.
   The mGBA fixture supplies a synthetic three-entry catalog; it validates
@@ -85,14 +87,14 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
   shared plugin execution path/ABI fixtures. The current linked image leaves
   7,156 static EWRAM bytes free; recover headroom before adding substantial UI
   caches. Keep AIR's cartridge protocols local.
-- The next Settings slice starts in `Show_Settings_menu` and
-  `Show_Interface_settings` in `source/ezkernelnew.c`. Separate Games from
-  Hardware as AIR-specific controls come across. Continue with distinct
-  Horizontal/Vertical layouts and the DE last-played Start tile. Preserve
-  cartridge settings unrelated to appearance and unrelated SD keys.
-  The `--interface-settings` scenario in `scripts/build-air-mgba.py` replays
-  preview, cancel, Save and Back. Run `make verify-ezfair` to include it with
-  the packaged assets when available.
+- The next Settings slice starts in `Show_Settings_menu`,
+  `Show_Interface_settings` and `Show_View_options` in `source/ezkernelnew.c`.
+  Continue with distinct Horizontal/Vertical layouts, additional View
+  options, AIR-supported System actions, and the DE last-played Start tile.
+  Preserve unrelated cartridge settings and SD keys. The
+  `--interface-settings` scenario in `scripts/build-air-mgba.py` replays
+  immediate edits, the nested View options and Back. Run `make verify-ezfair`
+  to include it with the packaged assets when available.
 - gbaSD is a reference for register-level test design and RAM-residency
   checks. Its supported-cart list omits AIR and its OMEGA driver uses
   OMEGA-specific mapping. AIR keeps its own SD driver and has a host

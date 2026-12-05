@@ -114,30 +114,31 @@ opaque rendering.
 
 Press START in SD or NOR to open Start. The D-pad selects a tile and A
 opens it. Use B or START to return to the browser. SELECT on Start toggles
-the originating SD entry in Favourites. START+SELECT in the SD browser
+the originating SD entry in Favorites. START+SELECT in the SD browser
 continues to switch the carousel.
 
 The DSSMM package opens Start by default and uses Light with Pale Blue.
-Theme and Colour tiles cycle Light, Dark and Auto and the sixteen DE accent
+Theme and Color tiles cycle Light, Dark and Auto and the sixteen DE accent
 names. Auto uses the RTC when loading or changing the setting. AIR recolors
 the DSSMM bitmap palette and preserves artwork and cartridge resources.
-Start writes Theme and Colour to `/SYSTEM/SETTINGS.TXT`. The SD keys
+Start writes Theme and Color to `/SYSTEM/SETTINGS.TXT`. The SD keys
 take precedence. Older saved appearance values are used if the matching SD
-keys are absent.
+keys are absent. AIR displays US English and keeps DE's `Colour` key on
+disk for compatibility. It also accepts `Color` on input.
 
 ## Settings
 
-Open Settings from Start, or press R from the SD browser. In Interface,
-use Up/Down to choose Theme, Colour, Thumbnails, View mode, or Boot to.
-Left and Right change the value. Theme and Colour preview immediately.
-Press A to save all edits together or B to discard them. The Games &
-hardware category opens AIR's clock, add-on, language, autosave, and Mode B
-controls.
+Open Settings from Start, or press R from the SD browser. A or Right
+opens a category or applies the next value. Left applies the previous
+value and B goes back. Interface includes the clock, language, Theme,
+Color, View mode, View options, and Boot to. View options contains
+Thumbnails and Wrap list. Games contains add-ons and autosave. Hardware
+contains Mode B. System shows model and setup information.
 
 AIR creates `/SYSTEM` as needed and stages a replacement for
 `SETTINGS.TXT` before moving the previous file aside. It preserves
 comments and keys outside the edited items. `Boot to` supports Start, SD,
-NOR, Recents and Favourites. AIR recognizes the DE values `List`,
+NOR, Recents and Favorites. AIR recognizes the DE values `List`,
 `List + art`, `Horizontal` and `Vertical` for `View mode`. Both
 carousel names currently render AIR's single carousel layout.
 

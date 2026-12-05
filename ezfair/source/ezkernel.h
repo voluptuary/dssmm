@@ -60,7 +60,11 @@ extern u16 gl_cheat_on;
 
 
 
-u32 Setting_window(void);
+enum {
+	AIR_SETTINGS_CLOCK = 1, AIR_SETTINGS_ADDONS = 2, AIR_SETTINGS_LANGUAGE = 4,
+	AIR_SETTINGS_AUTOSAVE = 8, AIR_SETTINGS_MODE_B = 16
+};
+u32 Setting_window(u32 rows);
 
 
 void delay(u32 R0);
