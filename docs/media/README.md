@@ -28,6 +28,21 @@ frames. SuperFW uses multiple accent and top-bar colors; light is used unless
 noted. Final GIFs are 480x320 pixels, twice the native 240x160 frame size
 using nearest-neighbor scaling.
 
+The EZ-FLASH AIR GIF (`media/dssmm-ezfair-menus.gif`, provenance in its JSON
+sidecar) is a single deterministic scene walk recorded with
+`ezfair/scripts/record-scene-walk.py`: the fixture ROM injects the key
+sequence itself (scenario 20 in `ezfair/tests/air-sd-mgba.c`), so there are
+no host-key races or interpolated frames. It visits every Start tile with
+Light/Dark/Auto theme cycles, SD folders and Off/Title/Box/carousel views,
+the SD and NOR file menus and the delete confirmation, the NOR list and
+carousel, Recents, Favourites, Settings with all 16 Interface accents, the
+legacy Games & hardware editor, and Help. It uses the reconstructed DSSMM
+`image.bin` and the demo-art BMP showcase card built by
+`ezfair/scripts/prepare-scene-card.py`. The recorder stability-samples
+settled native frames, coalesces identical ticks, and drops single-tick and
+A-B-A presentation tears. See the dated capture section in
+`ezfair/HANDOFF.md` for the full method and failure log before recapturing.
+
 The universal record-menu-preview.py and assemble-menu-previews.py tools use
 Pillow, a private Xvfb display/config and real keyboard input. Capture metadata
 records native ROM/image fingerprints and timing. GIFs use 2x nearest-neighbor
@@ -56,6 +71,12 @@ python3 superfw/scripts/build-native-settings-preview.py --scene 23 --font 1 --r
 #   --sd-folders --folder-art-mode box --folder-art-archive /path/to/folder-art.zip \
 #   --view 1 --showcase ...
 python3 scripts/assemble-menu-previews.py --out /tmp/carousels.gif /tmp/folder.gif /tmp/sd-box.gif /tmp/nor-title.gif /tmp/nor-box.gif
+# EZ-FLASH AIR scene walk (see ezfair/HANDOFF.md for the full method):
+make -C ezfair image-theme
+python3 ezfair/scripts/build-air-mgba.py --box --favorites --assets ezfair/build-image/image-themed.bin --scenario 20
+python3 ezfair/scripts/prepare-scene-card.py --out /tmp/scene-card.img
+python3 ezfair/scripts/build-air-mgba.py --assets ezfair/build-image/image-themed.bin --sd-image /tmp/scene-card.img --scenario 20
+python3 ezfair/scripts/record-scene-walk.py --rom ezfair/build-mgba/air-sd-fixture.gba --out /tmp/scene.gif
 ```
 
 Static menu montages use short native-capture holds. DE includes Start and

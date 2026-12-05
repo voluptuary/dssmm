@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""Record the deterministic ezfair scenario-20 scene walk as a README GIF.
+
+The fixture ROM injects the key sequence itself (see scene_walk_keys in
+tests/air-sd-mgba.c); this recorder only samples the native mGBA window.
+Frames are stability-sampled so host presentation tears between redraws are
+not captured, consecutive identical ticks are coalesced into one GIF frame,
+and oversized static holds at the head/tail are capped. No frames are
+interpolated or simulated.
+"""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from PIL import Image, ImageGrab
+
+
+def find_window(pid):
+    deadline = time.monotonic() + 20
+    while time.monotonic() < deadline:
+        try:
+            windows = subprocess.check_output(
+                ["xdotool", "search", "--onlyvisible", "--pid", str(pid)],
+                text=True).split()
+        except subprocess.CalledProcessError:
+            windows = []
+        for window in windows:
+            fields = dict(line.split("=", 1) for line in subprocess.check_output(
+                ["xdotool", "getwindowgeometry", "--shell", window],
+                text=True).splitlines())
+            if (int(fields["WIDTH"]), int(fields["HEIGHT"])) == (240, 160):
+                subprocess.run(["xdotool", "windowmove", "--sync", window, "0", "0"],
+                               check=True)
+                return (0, 0, 240, 160)
+        time.sleep(0.1)
+    raise AssertionError("Native1x mGBA window not found")
+
+
+def grab(display):
+    return ImageGrab.grab(bbox=(0, 0, 240, 160), xdisplay=display).convert("RGB")
+
+
+def grab_settled(display):
+    frame = grab(display)
+    for _ in range(6):
+        time.sleep(0.02)
+        candidate = grab(display)
+        if candidate.tobytes() == frame.tobytes():
+            return candidate
+        frame = candidate
+    return frame
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--rom", required=True, type=Path)
+    parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--fps", type=int, default=10)
+    parser.add_argument("--frames", type=int, default=1700,
+                        help="capture ticks to record (the walk ends with a static hold)")
+    args = parser.parse_args()
+    if os.environ.get("EZFAIR_SCENE_WALK_DISPLAY") != "1":
+        env = dict(os.environ, EZFAIR_SCENE_WALK_DISPLAY="1")
+        subprocess.run(["xvfb-run", "-a", "-s", "-screen 0 1024x768x24",
+                        sys.executable, __file__, *sys.argv[1:]], env=env, check=True)
+        return
+    assert args.frames > 0 and 5 <= args.fps <= 20
+    rom = args.rom.resolve()
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    tick_ms = round(1000 / args.fps)
+    with tempfile.TemporaryDirectory(prefix="ezfair-scene-walk-") as work:
+        folder = Path(work)
+        shutil.copy2(rom, folder / "preview.gba")
+        env = dict(os.environ, SDL_AUDIODRIVER="dummy",
+                   XDG_CONFIG_HOME=str(folder / "config"))
+        with (folder / "mgba.log").open("w") as log:
+            emulator = subprocess.Popen(
+                [os.environ.get("MGBA_BIN", "/usr/games/mgba"), "-1", "preview.gba"],
+                cwd=folder, env=env, stdout=log, stderr=subprocess.STDOUT)
+            frames, timings = [], []
+            try:
+                bounds = find_window(emulator.pid)
+                assert bounds == (0, 0, 240, 160)
+                for _ in range(3):
+                    grab_settled(os.environ["DISPLAY"])
+                    time.sleep(0.1)
+                start = time.monotonic()
+                for index in range(args.frames):
+                    assert emulator.poll() is None, "mGBA stopped before capture completed"
+                    frames.append(grab_settled(os.environ["DISPLAY"]))
+                    timings.append(round(time.monotonic() - start, 4))
+                    time.sleep(max(0, (index + 1) / args.fps - (time.monotonic() - start)))
+            finally:
+                emulator.terminate()
+                try:
+                    emulator.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    emulator.kill()
+                    emulator.wait()
+    groups = []
+    for frame in frames:
+        key = frame.tobytes()
+        if groups and groups[-1][0] == key:
+            groups[-1][1] += 1
+        else:
+            groups.append([key, 1, frame])
+    assert len(groups) >= 80, f"scene walk did not progress enough ({len(groups)} unique frames)"
+    # Drop single-tick groups: presentation tears last one tick, while every
+    # walked scene is held for several ticks.
+    groups = [group for index, group in enumerate(groups)
+              if group[1] > 1 or index == 0 or index == len(groups) - 1]
+    # Drop short transients sandwiched between identical settled frames.
+    changed = True
+    while changed:
+        changed = False
+        for index in range(1, len(groups) - 1):
+            if groups[index - 1][0] == groups[index + 1][0] and groups[index][1] <= 3:
+                groups[index - 1][1] += groups[index][1] + groups[index + 1][1]
+                del groups[index:index + 2]
+                changed = True
+                break
+    durations = [count * tick_ms for _, count, _ in groups]
+    # Cap only the static boot/ending holds; every scene change is kept.
+    if durations[0] > 1200:
+        durations[0] = 1200
+    if len(durations) > 1 and durations[1] > 1500:
+        durations[1] = 1500
+    if durations[-1] > 1500:
+        durations[-1] = 1500
+    samples = [groups[i][2] for i in range(0, len(groups), max(1, len(groups) // 24))]
+    sheet = Image.new("RGB", (240, 160 * len(samples)))
+    for index, frame in enumerate(samples):
+        sheet.paste(frame, (0, index * 160))
+    palette = sheet.quantize(colors=256)
+    encoded = [frame.quantize(palette=palette, dither=Image.Dither.NONE)
+               .resize((480, 320), Image.Resampling.NEAREST)
+               for _, _, frame in groups]
+    encoded[0].save(args.out, save_all=True, append_images=encoded[1:],
+                    duration=durations, loop=0, optimize=True, disposal=1)
+    record = {
+        "rom_sha256": hashlib.sha256(rom.read_bytes()).hexdigest(),
+        "gif_sha256": hashlib.sha256(args.out.read_bytes()).hexdigest(),
+        "ticks_captured": len(frames),
+        "capture_seconds": timings[-1] if timings else 0,
+        "unique_frames": len(groups),
+        "duration_ms": sum(durations),
+        "inputs": "deterministic scenario-20 in-fixture key sequence "
+                  "(scene_walk_keys in ezfair/tests/air-sd-mgba.c); no host key injection",
+        "scenes": "Start all tiles and theme cycles; SD folders and "
+                  "Off/Title/Box/carousel views; SD and NOR file menus; "
+                  "NOR list/carousel; Recents; Favourites; Settings; "
+                  "Interface themes/accents/views/boot; legacy Games & "
+                  "hardware; Help",
+        "renderer": "stock SDL mGBA0.10.1, ezfair mGBA fixture ROM with the "
+                    "reconstructed DSSMM image.bin; no BIOS supplied",
+        "capture": "X11 native1x window framebuffer, stability-sampled settled "
+                   "frames; identical consecutive ticks coalesced; head/tail "
+                   "static holds capped",
+        "conversion": "Pillow; shared adaptive palette, nearest-neighbor2x, "
+                      "no interpolation or simulated frames",
+        "limits": "Synthetic games/artwork/storage in an emulator fixture. "
+                  "Showcase only, not cartridge timing or hardware qualification.",
+    }
+    args.out.with_suffix(".json").write_text(json.dumps(record, indent=2) + "\n")
+    print(args.out, f"{len(groups)} unique frames, {sum(durations)} ms")
+
+
+if __name__ == "__main__":
+    main()

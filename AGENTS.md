@@ -45,6 +45,11 @@ only.
 
 ## 2. Operating parameters
 
+- Use US English spelling in repository-authored menus, messages,
+  documentation and comments. Preserve published history, upstream notices
+  and established on-disk keys, paths and interfaces. Continue to accept
+  older spellings where they are part of a compatibility contract.
+
 - Work token-efficiently: reuse recorded evidence, batch independent checks,
   read only the relevant files, and do not rerun expensive suites for
   documentation-only changes.
