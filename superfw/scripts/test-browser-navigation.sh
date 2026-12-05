@@ -15,7 +15,7 @@ Path(sys.argv[2]).write_text('''#include <assert.h>
 #define KEY_BUTTDOWN 2
 #define KEY_BUTTLEFT 4
 #define KEY_BUTTRIGHT 8
-#define BROWSER_ROWS 8
+#define BROWSER_ROWS 7
 static int browser_view;
 static int carousel_wrap;
 static struct {struct {int selector,seloff,dispentries;} browser;} smenu;

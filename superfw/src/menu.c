@@ -103,10 +103,15 @@ enum {
 #endif
 };
 
-#define BROWSER_ROWS                 8
+/* List rows start below the 19px top bar. SD/NOR lists show 7 rows so the
+   last row clears the y=144 bottom bar; Recents has no bottom bar and
+   keeps 8 rows. */
+#define BROWSER_ROWS                 7
+#define BROWSER_ROW_TOP              20
 #define RECENT_ROWS                  8
 #define RECENT_ROW_TOP               20
-#define NORGAMES_ROWS                8
+#define NORGAMES_ROWS                7
+#define NOR_ROW_TOP                  20
 
 // First entries reserved for the logo palette.
 #define FG_COLOR         16
@@ -1587,25 +1592,25 @@ void render_flashbrowser(volatile uint8_t *frame) {
         break;
 
       const t_flash_game_entry *e = &sdr_state->nordata.games[smenu.fbrowser.seloff + i];
-      render_icon(2, (i+1)*16, ICON_GBACART);
+      render_icon(2, NOR_ROW_TOP + i * 16, ICON_GBACART);
 
       // Animate the row entries if they are too long!
       char szstr[16];
       human_size(szstr, sizeof(szstr), e->numblks * NOR_BLOCK_SIZE);
-      draw_rightj_text(szstr, frame, SCREEN_WIDTH - 2, (1 + i) * 16);
+      draw_rightj_text(szstr, frame, SCREEN_WIDTH - 2, NOR_ROW_TOP + i * 16);
 
       // Animate the row entries if they are too long!
       const char *romname = &e->game_name[e->bnoffset];
       char display[MAX_FN_LEN];if(clean_list){clean_display_name(display,sizeof(display),romname);romname=display;}
       if (i == smenu.fbrowser.selector - smenu.fbrowser.seloff)
-        draw_text_ovf_rotate(romname, frame, 20, (1 + i) * 16,
+        draw_text_ovf_rotate(romname, frame, 20, NOR_ROW_TOP + i * 16,
                              SCREEN_WIDTH - 26 - font_width(szstr), &smenu.anim_state);
       else
-        draw_text_ovf(romname, frame, 20, (1 + i) * 16, SCREEN_WIDTH - 26 - font_width(szstr));
+        draw_text_ovf(romname, frame, 20, NOR_ROW_TOP + i * 16, SCREEN_WIDTH - 26 - font_width(szstr));
     }
 
     for (unsigned i = 0; i < 240; i += 16)
-      render_icon_trans(i, (smenu.fbrowser.selector - smenu.fbrowser.seloff + 1)*16, 63);
+      render_icon_trans(i, NOR_ROW_TOP + (smenu.fbrowser.selector - smenu.fbrowser.seloff) * 16, 63);
   }
 
   char tmp[32], tmp1[32], tmp2[32];
@@ -1642,28 +1647,28 @@ static void render_browser_list(volatile uint8_t *frame) {
                          (e->attr & AM_DIR) ? ICON_FOLDER :
                          guessicon(e->fname);
 
-      const unsigned row_y = (i + 1) * 16;
+      const unsigned row_y = BROWSER_ROW_TOP + i * 16;
       if (smenu.browser.selector == smenu.browser.seloff + i)
         dma_memset16(&frame[SCREEN_WIDTH * row_y], dup8(HI_COLOR), list_width / 2);
       render_icon(2, row_y, iconidx);
 
       if (!artwork_mode && !(e->attr & AM_DIR)) {
         human_size(szstr, sizeof(szstr), e->filesize);
-        draw_rightj_text(szstr, frame, SCREEN_WIDTH - 2, (1 + i) * 16);
+        draw_rightj_text(szstr, frame, SCREEN_WIDTH - 2, row_y);
       }
 
       char display[MAX_FN_LEN];const char *shown=e->fname;
       if(clean_list && !(e->attr&AM_DIR)){clean_display_name(display,sizeof(display),shown);shown=display;}
       // Animate the row entries if they are too long!
       if (i == smenu.browser.selector - smenu.browser.seloff)
-        draw_text_ovf_rotate(shown, frame, 20, (1 + i) * 16,
+        draw_text_ovf_rotate(shown, frame, 20, row_y,
                              list_width - 26 - font_width(szstr), &smenu.anim_state);
       else
-        draw_text_ovf(shown, frame, 20, (1 + i) * 16, list_width - 26 - font_width(szstr));
+        draw_text_ovf(shown, frame, 20, row_y, list_width - 26 - font_width(szstr));
     }
 
     for (unsigned i = 0; i < list_width; i += 16)
-      render_icon_trans(i, (smenu.browser.selector - smenu.browser.seloff + 1)*16, 63);
+      render_icon_trans(i, BROWSER_ROW_TOP + (smenu.browser.selector - smenu.browser.seloff) * 16, 63);
   }
 
   if (artwork_mode && smenu.browser.dispentries > 0 && smenu.browser.selector >= 0) {
