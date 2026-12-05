@@ -2,123 +2,123 @@
   "sources": [
     {
       "name": "r-title-h.gif",
-      "sha256": "ab4fddea8e1dbef3ad00b9206e8087c9dada1d14dd83a980c31179ed4f83fd40"
+      "sha256": "56bced787b43e2aab39ef06e28fb6067e38635f78b89b8d10cace4a15a51c1dc"
     },
     {
       "name": "r-title-v.gif",
-      "sha256": "a34111f0918cff06a175f9ba749c237750695b08ac2bde80da573aeee4a191c2"
+      "sha256": "3bb2b58fd7befe7e504c82ddd985ee8dc9dac1719be5430e1428c9d4745685c6"
     },
     {
       "name": "r-box-h.gif",
-      "sha256": "10958fd51d5a98c675ed4f0e5b58947c5193036592f425602e1bb378654ecec3"
+      "sha256": "fc37c5be9f706e8177818b68a3ecfd13c3421bdb6650cde79c379c81b1cc85d7"
     },
     {
       "name": "r-box-v.gif",
-      "sha256": "55921045973e79db676665c27bee9976e1cd5c1fe254fef5025d3d2bd5f7a167"
+      "sha256": "1e0e49e105892acfde5c85908220cd8c3aba276de0ca785a0a06cebeb773ff42"
     },
     {
       "name": "r-list.gif",
-      "sha256": "ad87bd5d6afc1396b29e0960539694bf3ccd6879aa9a09243cbb30743cb0f953"
+      "sha256": "dfc10ab40503ff7a430499776c2a8e7beedf8255982486397b146b9c42761a84"
     },
     {
       "name": "r-empty.gif",
-      "sha256": "5e9bde11c7dc5fcd7aa297768ef44a4df357f0ecab24a416dfe57c1561620b17"
+      "sha256": "3115b22d4a524917a077310bfb837fb0cf792924a8cbe4bcfecefe6fdc820969"
     },
     {
       "name": "sd-mixed-box-v.gif",
-      "sha256": "c8ae087de0423b87111dd782fbac82c2d3262d00a1a3320bfd9e331b8a172a75"
+      "sha256": "2284eddb34ef6458730e01484b815e3789ed9c93f1c29cf1a2a8cd8e0fa0144e"
     },
     {
       "name": "sd-mixed-box-h.gif",
-      "sha256": "c98eb51b092eca3f8a27375f31277794a3107ea37eaea688901e197e90f5c2ed"
+      "sha256": "ea5485d7667f532f9595a848f477d73d9a9b02d3c2860286c14b18a44b514a00"
     },
     {
       "name": "sd-mixed-list.gif",
-      "sha256": "0bcb2eaca0e656dceec1e23b868fa2f5d65f44d08543316b83e405a5de0a8315"
+      "sha256": "7f7696921ed2e3206feca29cc6cd98145ea6b2f91decb96857d2aaf2d8d84bb8"
     },
     {
       "name": "folder-box-v.gif",
-      "sha256": "cc46213469da0d7654aa9a8685780b059987df400ea7cea980dd54d3a5a4b3f4"
+      "sha256": "2fe86a8999afacb230262a0bd2e2fed9a433e93433520b081adc8c9c33e1aab9"
     },
     {
       "name": "folder-title-v.gif",
-      "sha256": "1743e06ffd281a4d94ba26e0da0aba8027ba707bb61beea91c893d29b62a00d8"
+      "sha256": "b4357e731de2903c5c0192e494ca34733e1557d2ab5df6be55860f49232d8839"
     },
     {
       "name": "letter-folder.gif",
-      "sha256": "a57c6af290aad0291c5bff1c625367beb58c67df075866126ef9be9407e6ddbb"
+      "sha256": "fbee2b5311828d519c405fb63ab67bc189e1fd92c95345f6116c09d924d6a22b"
     },
     {
       "name": "nor-title-h.gif",
-      "sha256": "8b47a537419de83f6c34a3b459eef55486250e74f4f7ef45c4d5eba9980b1137"
+      "sha256": "d93fdd35782f9d05be2bc02149c3466632cf6193d7e900e880ea4d9f2e5108d6"
     },
     {
       "name": "nor-title-v.gif",
-      "sha256": "7c7ffc52fbeba652a1dd24460ce9ea8db840dcc0b89810be6417ae64237bbcb0"
+      "sha256": "8073ceb147257cb69b008cc67d16be5a9e82aaaea5f55b1cb60d76e36499dc0f"
     },
     {
       "name": "nor-box-h.gif",
-      "sha256": "cb72875010a5be00bac3de5fb170b3bfe524d49502c466a17a8038d9d64b31ee"
+      "sha256": "18e2ad995932058e7f0680083534cda36cc71da5704cbd10a9c394aeb0c992c8"
     },
     {
       "name": "nor-box-v.gif",
-      "sha256": "47712edf9bf19d74322c7f5bd905989d49d25bfc2fa84397b0a1a341346b433f"
+      "sha256": "c1cf6c1ad025ff661a80daec8afc99c405769fc1775ad0bc49b98c936cbf9ea6"
     },
     {
       "name": "topbar-0.gif",
-      "sha256": "4269dfa64449af78a467b1fafc9f567c188281ea0ec00caab2ebe04e19d5312e"
+      "sha256": "035821a4bf39510eb34303b15c9d31b146a768b4b8ee457207dcd474411f99c1"
     },
     {
       "name": "topbar-1.gif",
-      "sha256": "6e4c0bc57b596324804dc1da9c81214930d79dc4dda501d7903fd3d3ec7abb54"
+      "sha256": "6e96f96831f9d0fe43774a04ba4d874c600207e3ace27df84f1f6f179946c85d"
     },
     {
       "name": "topbar-2.gif",
-      "sha256": "a7d05e49dc1486f009c81cff953437bd59e1b851af26ba8543f94579353ffa11"
+      "sha256": "8b0c3be6cada88906ee0f82d2683b2f4531bc802e9c0c0031c8448e83f66608a"
     },
     {
       "name": "topbar-3.gif",
-      "sha256": "518426059b181177aae1dcb99c9b6b51b1aa3627d1fdb49c0f539c1d718ee54d"
+      "sha256": "337014b34954d6c250fec8416930fd99491187034de24c7aea797d3eb286ad59"
     },
     {
       "name": "topbar-4.gif",
-      "sha256": "2238e68b5cc74b8965b52fbbea45a8e325c243a09c53ff8b3b64c6fe70df2ddc"
+      "sha256": "6d165352cf3f84ad200665ac11cbf6ad5ff14c7ae8f23077f0de2b57df798b59"
     },
     {
       "name": "topbar-5.gif",
-      "sha256": "36b84e3974828b2628a07fdd8696d7922f60108f50192c7ef0a9b0021b09e8e2"
+      "sha256": "176505c1c97d30f37bbb01f9bb8a21329f3e429b0686cf23c35dd27e30387a4a"
     },
     {
       "name": "topbar-6.gif",
-      "sha256": "3a5c7012fb14f3ed18f1f4d7f52e01998daa08011bc5a4e22f5bae29211e8529"
+      "sha256": "6937be55361a146af35e5006daf8e6c040dcd6cb212aa55ef4a9bee856d5fdd7"
     },
     {
       "name": "accent-0.gif",
-      "sha256": "4af8ed5d6d05191d474945904ff1f600c01fc0266060255a460a4d466834bb66"
+      "sha256": "5638a287b89abe192fba2a823c174811aeb85dcc11f533c04b379c72f2850bf9"
     },
     {
       "name": "accent-1.gif",
-      "sha256": "4af8ed5d6d05191d474945904ff1f600c01fc0266060255a460a4d466834bb66"
+      "sha256": "5638a287b89abe192fba2a823c174811aeb85dcc11f533c04b379c72f2850bf9"
     },
     {
       "name": "accent-2.gif",
-      "sha256": "64a8b65c10d8a3db33de913e114b46c8602449ecd2fb18a3a50bec264c005a24"
+      "sha256": "0aa5adea595aa0b48d9788589e381f501885a651ff8ddf99f262c4bb8b7a1aa2"
     },
     {
       "name": "accent-3.gif",
-      "sha256": "580a612ac398e8c0872110a2dea7e3e1d022cc8f94b3cb0382c2ab6f8cd55aa6"
+      "sha256": "50847a2e8c4e0dce648dea8923e860cb2f9c47b3cf2e1f66f8823cdc7b814443"
     },
     {
       "name": "accent-4.gif",
-      "sha256": "84936bad2211fb06254a5716e45d15188d191f0f4ba38c5a7e4c1e7c67a5cc3c"
+      "sha256": "cb06030d2f38058904fba87709c964b0731e78b1b0bfdb9b37119cfa77a2426b"
     },
     {
       "name": "accent-5.gif",
-      "sha256": "3628f956a71f59d7f1b623a9958e11dc66a2366b7171a43e72d461d20c056103"
+      "sha256": "90f030b9d1a344e2f944326b7e01b7100598966ae46b826445b16fa916c57f77"
     },
     {
       "name": "accent-6.gif",
-      "sha256": "b8f0aaf0051f51f53e4c2709cc8378a14e4aec6564bdded627d46d4fff15a4a5"
+      "sha256": "e856302c97d8beb378bf0b309d75f060d444f328c94f130f90a7fc3597efccab"
     }
   ],
   "size": [
@@ -126,6 +126,6 @@
     320
   ],
   "duration_ms": 62800,
-  "sha256": "bbd5895b7ce1bc4bdf3584a29fc2ea66393fce6aa9f707b7016d7ac76d75dfc8",
+  "sha256": "05018723a33bb1b2416aaa91946c9585a03a0113636553d4faf11561bead5171",
   "presentation": "Native menu captures; nearest-neighbor2x, no generated in-between frames"
 }

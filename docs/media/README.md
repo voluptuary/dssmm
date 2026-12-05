@@ -38,12 +38,17 @@ SuperFW capture notes (2026-12-05 recapture, Chis ELF): clips are built with
 `scripts/record-menu-preview.py` (real D-pad input where the fixture
 forwards it: Start/showcase and carousel scenes), then joined with
 `scripts/assemble-menu-previews.py`; the sidecar JSON lists every source
-clip. Static popup scenes do not forward keys and are captured as stills.
-Single-entry and list scenes can produce no visible change under the
+clip. All clips use `--reference --clock-format 12`, giving a visible
+`03:34 PM` top-bar clock and suppressing the fixture's green completion
+marker in the top-right corner (non-reference captures show `--:--:--` and
+the marker). Static popup scenes do not forward keys and are captured as
+stills. Single-entry and list scenes can produce no visible change under the
 recorder's input assertion and must be captured keyless. Help scenes 25/26
 currently fail to build on the Chis ELF (`launcher_help_topic` symbol
 absent) and are not included. Progress callbacks render a static 50% bar at
-the fixture's fixed `(1, 2)` progress point.
+the fixture's fixed `(1, 2)` progress point. SD/NOR list views in these
+captures include the firmware fix that starts list rows at y=20 (7 visible
+rows) below the 19px top bar, matching the Recents geometry.
 
 The EZ-FLASH AIR GIF (`media/dssmm-ezfair-menus.gif`, provenance in its JSON
 sidecar) is a single deterministic scene walk recorded with

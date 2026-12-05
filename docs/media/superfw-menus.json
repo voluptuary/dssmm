@@ -2,83 +2,83 @@
   "sources": [
     {
       "name": "start-title.gif",
-      "sha256": "5feb23eaddb4f648b7b4809526be11f54261ae9c496a79042df5f501274a95be"
+      "sha256": "0a9959f46685a8cea0fa00bac0c1cf07e185b81f17bcf8f91fcde7ca599a1a39"
     },
     {
       "name": "start-box.gif",
-      "sha256": "35c26d6ec1e31f9060de67bb77499f3ab34573b957a2ab54904ccf013e329136"
+      "sha256": "de95838dd38d395b706a84c301825b5be5d89decc6e9bca66d8895ae84af3c8c"
     },
     {
       "name": "info.gif",
-      "sha256": "aeb9484b22a721b86efe98d749ae23a2c382b6e9533aec4ddb008fee3a7803be"
+      "sha256": "649fabc5af81e3e305a848c11e7770d3605e4e9707fa1a1fd50456456c8ccb0a"
     },
     {
       "name": "tools.gif",
-      "sha256": "2b9cf70d99d5e5839f3606e8a7e0015feaa12f16da7f592d3191149426129f67"
+      "sha256": "0545d0a9143be5c71feb17882a87d6ec4d716f1e672bf1ab8c6eb69de8860b1a"
     },
     {
       "name": "sd-browser.gif",
-      "sha256": "9553c3447ec41f0adcbee1f53ba479c903d3e73578ef9f7e299d19cf6a22bbfc"
+      "sha256": "66544f69e35300cf692622f23827cb670786c34c583c40c7cd0e7f8efee6299b"
     },
     {
       "name": "nor-load.gif",
-      "sha256": "5225d58c859fd7e9453ec29418297ca138ef4ab33e90e93eec5c939249f06032"
+      "sha256": "775e62a6d30c618371535007bbf4c35f7d36da1bd9fb475104fd285524a7e2f5"
     },
     {
       "name": "update.gif",
-      "sha256": "d610b663179b347be50749c2d68160729c20c547df333e21939af5471965b193"
+      "sha256": "849b1e2a190b16e3b3c47da3fc0aaae4ac8ffec74d2bbfb1d9e01f2aaebb1ff1"
     },
     {
       "name": "erase-confirm.gif",
-      "sha256": "6b8ffdd7b6663e8aa10d655663f24948da6681222255e45285897fb31e83e2bb"
+      "sha256": "7878b7b637bdfc54346ca0ed4a3a62a82e68b866bf60f750089d7291fb89b5b0"
     },
     {
       "name": "game-options.gif",
-      "sha256": "5d44a722e75a5285e188d62b2a0eb356da502019e535007b276ba418d09f7c78"
+      "sha256": "a67695579a7489a6e9088a1a99eb1f22d901dda07c2562e9022863f49c6abbc1"
     },
     {
       "name": "loading-options.gif",
-      "sha256": "19558dd31006cfa628caf0fbb937654247e7c36dd6f4b8b39b532bb3725e1fa3"
+      "sha256": "de9623a3e3c31a0208cc4d23f8431f9aac64237d1fd2c519ad2e829129d6f25c"
     },
     {
       "name": "progress-load.gif",
-      "sha256": "5fab3295d2145011b9749f94c455070dbbedbf94fbfb6bcbf3b18e23af2e132a"
+      "sha256": "3fa66b02099967b445b27de6e6f4e33ef1c61e13ff9a0aa1bb65c5688057b409"
     },
     {
       "name": "progress-nor.gif",
-      "sha256": "294884771221a3d3ba92af74e7e2fe6865fb749b9f3c0753094b1e4a248365a3"
+      "sha256": "0f639fec3f59f896f27ecde2e1904e17d9b99516886ba19468ec8776e64090c3"
     },
     {
       "name": "pending-save-box.gif",
-      "sha256": "1d754b6e2782fdb1492210480468ea05578ffa63f4c0c6584d4f796e110ba0ef"
+      "sha256": "063d5a6837d480042ef67b84c1c180de3c6ec062e7c5a33c192466fe221d0b3d"
     },
     {
       "name": "pending-save-title.gif",
-      "sha256": "4d429878b3f592819931dc1cb95e6d139023c90ab1ba73aa273c3abc5a71765c"
+      "sha256": "6d3c9080ba50e9d501452bf3e52ccfdead7aa9109b1f8083d2757e6a642b052d"
     },
     {
       "name": "settings-home.gif",
-      "sha256": "5d7b161eb2cd8059a13ac167f786b005355d8fb477cc7836a014cedc3c2df5f8"
+      "sha256": "c99db4ff7840e84af55c09136ad93dea2393ea55d610d773ea9ef88f4c5fd1e3"
     },
     {
       "name": "settings-games.gif",
-      "sha256": "db697b4818fa6aa1667675e615d882cef64f3fb820bd796344f59dbe8676f284"
+      "sha256": "5f8f28a138dbc1e48c26f022fc5ca6f8f29deb8ddf62df35b7d4de7380639566"
     },
     {
       "name": "settings-hardware.gif",
-      "sha256": "f877b8f7069f5bcbc246577dcce0589181db782706fb7647884a0c5df6be755e"
+      "sha256": "141fde3ad3456c5b1a947ad6e63878d45136c398cb58eb7ef2981e358678d7bf"
     },
     {
       "name": "interface.gif",
-      "sha256": "5b62d707780b3fea580467985cae8846a60a7fb8281294826a1fbaeefc9c7e62"
+      "sha256": "c729ae207791a95e3e165aa9ad951cc180690f3686d6fbe2639d604a94493da6"
     },
     {
       "name": "interface-scroll.gif",
-      "sha256": "abfb1a6310b81b3b74a1c65ef2aa989f9d2e7de8f3831338a0166c0e02cda935"
+      "sha256": "f3c4b865fd5ccad40c55aa74f5b85b0cb82d597b834ce0b56088e3d371e73b5e"
     },
     {
       "name": "settings-saved.gif",
-      "sha256": "ea898894c047c42bc9e77f9aaab20e733b65d1b2420892251c47557fc321af78"
+      "sha256": "94e5bd057d570086337752ca5b01f4a4e217d323bde648c6c5ca9883042a126b"
     }
   ],
   "size": [
@@ -86,6 +86,6 @@
     320
   ],
   "duration_ms": 46000,
-  "sha256": "89726bd00a7a7484729fe6a7a7c41236dc283f69d8cbff5970d02c7a1d6265cb",
+  "sha256": "f1e58bdfe8eca93cdfd2c13707e0637f8a5b623dfd2cecb39b3fb07d40607626",
   "presentation": "Native menu captures; nearest-neighbor2x, no generated in-between frames"
 }
