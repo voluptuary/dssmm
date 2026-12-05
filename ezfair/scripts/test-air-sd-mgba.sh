@@ -76,6 +76,30 @@ print("AIR mGBA Box carousel: persisted mode, centered artwork and side scaling 
 PY
 cd ..
 
+for mode in nor-carousel nor-carousel-box; do
+    python3 scripts/build-air-mgba.py "--$mode" "$@"
+    cd build-mgba
+    rm -f air-sd-fixture.sav
+    xvfb-run -a bash -euc '
+    "${MGBA_BIN:-/usr/games/mgba}" -1 air-sd-fixture.gba >mgba.log 2>&1 &
+    pid=$!
+    trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
+    timeout 10 xdotool search --sync --limit 1 --pid "$pid" --onlyvisible >/dev/null
+    sleep 4
+'
+    python3 - "$mode" <<'PY'
+from pathlib import Path
+import sys
+
+trace = Path("air-sd-fixture.sav").read_bytes()
+expected = 0x5a if sys.argv[1] == "nor-carousel-box" else 0x59
+if len(trace) <= 33 or trace[33] != expected:
+    raise SystemExit(f"AIR mGBA {sys.argv[1]} failed: SRAM trace {trace[:40].hex()}")
+print(f"AIR mGBA {sys.argv[1]}: NOR GBA-code artwork rendered at the selected slot")
+PY
+    cd ..
+done
+
 python3 scripts/build-air-mgba.py --favorites "$@"
 cd build-mgba
 rm -f air-sd-fixture.sav

@@ -1,6 +1,6 @@
 /* EZ-FLASH AIR upstream (Apache-2.0); DSSMM browser navigation,
-   bounds fixes, NOR catalog safety, long-name aliases, Recents, Favorites
-   and artwork, 2026-12-04. */
+   bounds fixes, NOR catalog safety and artwork, long-name aliases, Recents,
+   Favorites and NOR carousel art, 2026-12-05. */
 /* DSSMM (2026-12-04): persist artwork styles and stage SD list writes safely. */
 #include <gba_video.h>
 #include <gba_interrupt.h>
@@ -1606,6 +1606,39 @@ static u16 Load_Thumbnail(TCHAR *filename, u32 file_type, int *transparent)
 	return Read_thumbnail_file(picpath, TITLE_WIDTH, NULL);
 }
 
+static u16 Load_NOR_Thumbnail(u32 index, int *transparent)
+{
+	const u8 *gamecode;
+	char picpath[40];
+	int length;
+
+	if(index >= game_total_NOR || index >= MAX_NOR ||
+	   pNorFS[index].reserved1 != 0)
+		return 0;
+
+	gamecode = (const u8 *)&pNorFS[index].gamename[12];
+	for(u32 i = 0; i < 4; i++)
+		if(!((gamecode[i] >= 'A' && gamecode[i] <= 'Z') ||
+		     (gamecode[i] >= '0' && gamecode[i] <= '9')))
+			return 0;
+
+	length = snprintf(picpath, sizeof(picpath), "%s/%c/%c/%c%c%c%c.bmp",
+		Thumbnail_root(), gamecode[0], gamecode[1], gamecode[0],
+		gamecode[1], gamecode[2], gamecode[3]);
+	if(length <= 0 || (size_t)length >= sizeof(picpath))
+		return 0;
+	u16 width = Read_thumbnail_file(picpath, Thumbnail_width(), transparent);
+	if(width || Thumbnail_width() == BOX_WIDTH)
+		return width;
+
+	length = snprintf(picpath, sizeof(picpath), "/IMGS/%c/%c/%c%c%c%c.bmp",
+		gamecode[0], gamecode[1], gamecode[0], gamecode[1],
+		gamecode[2], gamecode[3]);
+	if(length <= 0 || (size_t)length >= sizeof(picpath))
+		return 0;
+	return Read_thumbnail_file(picpath, TITLE_WIDTH, NULL);
+}
+
 static void Draw_Carousel_ScaledThumbnail(int x, int y, u16 width,
 	int transparent)
 {
@@ -1697,6 +1730,10 @@ static void Draw_SD_Carousel(u32 show_offset, u32 file_select,
 static void Draw_NOR_Carousel(u32 show_offset, u32 file_select)
 {
 	u32 selected = show_offset + file_select;
+	u16 width;
+	u16 center_width = Thumbnail_width();
+	int transparent = 0;
+	int center_x = (240 - center_width) / 2;
 	ClearWithBG((u16 *)gImage_NOR, 0, 20, 240, 140, 1);
 	if(!game_total_NOR || game_total_NOR > MAX_NOR || selected >= game_total_NOR)
 	{
@@ -1706,18 +1743,40 @@ static void Draw_NOR_Carousel(u32 show_offset, u32 file_select)
 	u32 previous = selected ? selected - 1 : game_total_NOR;
 	u32 next = selected + 1 < game_total_NOR ? selected + 1 : game_total_NOR;
 
+	width = Load_NOR_Thumbnail(selected, &transparent);
+	if(width)
+		DrawPic((u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
+			center_x, 42, width, THUMBNAIL_HEIGHT, transparent, 0, 1);
+	else
+		DrawPic((u16 *)gImage_icon_nor,
+			center_x + (center_width - 16) / 2, 72, 16, 14,
+			1, gl_color_text, 1);
+
+	DrawHZText12(pNorFS[selected].filename, 32, 24, 104, 0x7fff, 1);
 	if(previous < game_total_NOR)
 	{
-		DrawPic((u16 *)gImage_icon_nor, 24, 58, 16, 14, 1, gl_color_text, 1);
-		DrawHZText12(pNorFS[previous].filename, 8, 42, 64, gl_color_text, 1);
+		Clear(10, 48, 40, 40, 0x2108, 1);
+		transparent = 0;
+		width = Load_NOR_Thumbnail(previous, &transparent);
+		if(width)
+			Draw_Carousel_ScaledThumbnail(10, 48, width, transparent);
+		else
+			DrawPic((u16 *)gImage_icon_nor, 22, 61, 16, 14,
+				1, gl_color_text, 1);
+		DrawHZText12(pNorFS[previous].filename, 8, 9, 96, gl_color_text, 1);
 	}
 	if(next < game_total_NOR)
 	{
-		DrawPic((u16 *)gImage_icon_nor, 200, 58, 16, 14, 1, gl_color_text, 1);
-		DrawHZText12(pNorFS[next].filename, 8, 178, 64, gl_color_text, 1);
+		Clear(190, 48, 40, 40, 0x2108, 1);
+		transparent = 0;
+		width = Load_NOR_Thumbnail(next, &transparent);
+		if(width)
+			Draw_Carousel_ScaledThumbnail(190, 48, width, transparent);
+		else
+			DrawPic((u16 *)gImage_icon_nor, 202, 61, 16, 14,
+				1, gl_color_text, 1);
+		DrawHZText12(pNorFS[next].filename, 8, 189, 96, gl_color_text, 1);
 	}
-	DrawPic((u16 *)gImage_icon_nor, 112, 62, 16, 14, 1, gl_color_text, 1);
-	DrawHZText12(pNorFS[selected].filename, 32, 24, 104, 0x7fff, 1);
 	Show_free_space();
 }
 //---------------------------------------------------------------------------------

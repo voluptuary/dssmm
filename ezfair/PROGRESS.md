@@ -1,6 +1,27 @@
 # ezfair progress log
 
 
+## 2026-12-05 — Render GBA artwork in the AIR NOR carousel
+
+- The static NOR carousel now reads each non-emulator catalog entry's stored
+  four-byte GBA game code and loads matching Title/Box art from the selected
+  DSSMM artwork root, falling back to stock Title art. Neighbor entries render
+  scaled previews; invalid codes, emulator entries and missing images retain
+  the NOR icon. No AIR NOR access or erase protocol changed.
+- The linked mGBA fixture injects a three-entry catalog and verifies selected
+  plus both neighboring pixels for Title and Box artwork. The complete SD mGBA
+  suite, `make verify-ezfair`, `make -C ezfair package` and
+  `python3 ezfair/scripts/verify_air_payload.py ezfair/ezairkernel.gba` passed.
+  Payload: 693,416 bytes, SHA-256
+  `085b46b11f78d6e27315a07a8cf9c0aa543aab0eb58f98fb4ab8e7c157ca4a9c`;
+  package: 2,123,424 bytes, SHA-256
+  `ba4cac40cd536056602cf786fe142817b182e70c9b2485643ec27f84f9a33a44`.
+  Static EWRAM headroom remains 7,156 bytes.
+- Evidence is local software only; the catalog is stubbed and physical AIR NOR
+  behavior remains unqualified. Next: animated carousel motion and fuller NOR
+  list/catalog presentation without expanding the EWRAM footprint.
+  See `docs/themed-package-validation.json`.
+
 ## 2026-12-04 — Propagate AIR SD transfer failures
 
 - Kept AIR's existing cartridge handshake. Each four-sector read burst gets

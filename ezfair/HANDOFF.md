@@ -24,6 +24,10 @@
   `/SYSTEM/FAVOURITE.TXT`, staged through a closed temporary file and backup.
 - The production package preserves the pinned LX16 byte range and may be
   published only through the root release gate after an owner request.
+- The static NOR carousel now shows Title/Box artwork from valid GBA game codes
+  retained in non-emulator NOR catalog records, plus scaled neighboring art.
+  The mGBA fixture supplies a synthetic three-entry catalog; it validates
+  artwork lookup and rendering, not AIR NOR hardware access.
 
 ## Build and verify
 
@@ -45,11 +49,14 @@ always runs the offline host and linked ARM/mGBA fixtures.
 - AIR reads the shared `Thumbnails` setting at boot and renders Title or
   centered Box art in the SD list. START+SELECT toggles the persisted static
   carousel: SD shows the selected artwork and scaled neighboring previews;
-  NOR shows adjacent catalog names. GB, GBC, NES and GBA use mirrored art.
+  NOR now shows selected and neighboring Title/Box artwork for valid GBA
+  catalog entries, with the original NOR icon when no matching image exists.
+  GB, GBC, NES and GBA SD entries use mirrored art.
   The native fixture checks both styles, transparent and opaque black
   pixels, mirrored NES art, both game-code fallback paths, and carousel
-  navigation/scaled artwork.
-- Continue with animated carousel parity, fuller NOR catalog presentation,
+  navigation/scaled artwork. Its NOR fixture checks both artwork sizes and
+  side previews against a stubbed catalog without accessing the cartridge NOR.
+- Continue with animated carousel parity, fuller NOR list/catalog presentation,
   runtime themes and shared plugin execution path/ABI fixtures. The current
   linked image leaves 7,156 static EWRAM bytes free; recover headroom before
   adding substantial UI caches. Keep AIR's cartridge protocols local.

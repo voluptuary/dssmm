@@ -198,5 +198,31 @@
       "coverage": "START+SELECT persists carousel mode 4 and navigates to a selected mirrored Title image; SELECT cycles to Box before the chord persists carousel mode 5 and renders centered scaled Box artwork. Both modes also scale neighboring SD artwork. Existing list, Title/Box/Recents, Favorites write, and reload fixtures also pass."
     },
     "qualification": "local software only"
+  },
+  "nor_carousel_artwork_checkpoint": {
+    "source_base": "334b37f5e2490e7ea8010dc320e24b2c9e8c5a0d",
+    "source_tree": "AIR NOR carousel artwork and renderer-fixture changes introduced in this checkpoint",
+    "commands": [
+      "bash ezfair/scripts/test-air-sd-mgba.sh",
+      "make verify-ezfair",
+      "make -C ezfair package",
+      "python3 ezfair/scripts/verify_air_payload.py ezfair/ezairkernel.gba"
+    ],
+    "result": "pass",
+    "payload_bytes": 693416,
+    "payload_sha256": "085b46b11f78d6e27315a07a8cf9c0aa543aab0eb58f98fb4ab8e7c157ca4a9c",
+    "static_ewram_free_bytes": 7156,
+    "package_bytes": 2123424,
+    "package_sha256": "ba4cac40cd536056602cf786fe142817b182e70c9b2485643ec27f84f9a33a44",
+    "image_sha256": "965bf95f8945ebd88f601ecc0fc78fb90f635384715883d9d01d93148754d8f1",
+    "pinned_upstream_image_sha256": "a97a46124faf5a73dda597c1d047ac1b1e020fee22b6431d1d8ce326a778c101",
+    "lx16_sha256": "f2416cacb492792bb2c56a7df864b88c7b2f0069c83cda7eea6c74cd00037f67",
+    "mgba": {
+      "result": "pass",
+      "coverage": "The linked fixture injects a three-entry NOR catalog without touching NOR hardware; it verifies the selected GBA-code image and both adjacent scaled images in Title and Box modes, including the stock Title-art fallback.",
+      "nor_title_trace": "0x59",
+      "nor_box_trace": "0x5a"
+    },
+    "qualification": "local software only; NOR catalog data is stubbed"
   }
 }
