@@ -1,5 +1,8 @@
 /* EZ-FLASH AIR upstream (Apache-2.0); DSSMM matches the DE folder
    limit and adds long-name records, 2026-12-03. */
+/* DSSMM (2026-12-05): use runtime accent colours and reserve an AIR appearance word. */
+#include "air_appearance.h"
+
 #define MAX_pReadCache_size 0x20000
 #define MAX_files     0x200
 #define MAX_folder    0x60
@@ -84,12 +87,12 @@
 
 
 #define gl_color_text 				(*(u16*)0x08194410)  //= RGB(31,31,31);
-#define gl_color_selectBG_sd 	(*(u16*)0x08194412)  //= RGB(00,00,31);
-#define gl_color_selectBG_nor (*(u16*)0x08194414)  //= RGB(10,10,10);
+#define gl_color_selectBG_sd 	AirAppearance_Selection(*(u16*)0x08194412)  //= RGB(00,00,31);
+#define gl_color_selectBG_nor AirAppearance_Selection(*(u16*)0x08194414)  //= RGB(10,10,10);
 #define gl_color_cheat_black  (*(u16*)0x08194416)  //= RGB(00,00,00);
 
 #define gl_color_MENU_btn			(*(u16*)0x0819441C)  //= RGB(20,20,20);
-#define gl_color_selected 		(*(u16*)0x0819441E)  //= RGB(00,20,26);
+#define gl_color_selected 		AirAppearance_Selection(*(u16*)0x0819441E)  //= RGB(00,20,26);
 #define gl_color_cheat_count  (*(u16*)0x08194420)  //= RGB(00,31,00);
 #define gl_color_NORFULL      (*(u16*)0x08194422)  //= RGB(31,00,00);
 #define gl_color_btn_clean    (*(u16*)0x08194424)  //= RGB(00,00,31);
@@ -123,6 +126,7 @@
 //#define address_SD_G 21
 //#define address_SD_B 22
 
+#define address_air_appearance 62
 #define address_saveMODE 64
 #define address_max 65
 

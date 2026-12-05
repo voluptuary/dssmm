@@ -194,3 +194,43 @@ if trace[25] == 0 or trace[26] != 0:
 print("AIR mGBA Favorites: browser add, persisted path reload and launch navigation passed")
 PY
 cd ..
+
+for appearance in start-screen start-screen-saved; do
+    python3 scripts/build-air-mgba.py "--$appearance" "$@"
+    cd build-mgba
+    rm -f air-sd-fixture.sav
+    xvfb-run -a bash -euc '
+"${MGBA_BIN:-/usr/games/mgba}" -1 air-sd-fixture.gba >mgba.log 2>&1 &
+pid=$!
+trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
+timeout 10 xdotool search --sync --limit 1 --pid "$pid" --onlyvisible >/dev/null
+python3 - "$1" <<PYREADY
+from pathlib import Path
+import sys
+import time
+
+offset, expected = (51, 0x87) if sys.argv[1] == "start-screen-saved" else (49, 0x85)
+save = Path("air-sd-fixture.sav")
+deadline = time.monotonic() + 12
+while time.monotonic() < deadline:
+    if save.exists() and save.read_bytes()[offset:offset + 1] == bytes([expected]):
+        break
+    time.sleep(0.1)
+PYREADY
+' _ "$appearance"
+    python3 - "$appearance" <<'PY'
+from pathlib import Path
+import sys
+
+trace = Path("air-sd-fixture.sav").read_bytes()
+if sys.argv[1] == "start-screen-saved":
+    if trace[51:52] != b"\x87":
+        raise SystemExit(f"AIR mGBA saved appearance did not override SD settings: {trace[:52].hex()}")
+    print("AIR mGBA Start: saved Light/Pale Blue overrides shared Dark/Purple")
+    sys.exit()
+if trace[41:44] != bytes([0x70, 0x30, 0x21]) or trace[45:51] != bytes(range(0x81, 0x87)):
+    raise SystemExit(f"AIR mGBA Start and appearance failed: SRAM trace {trace[:52].hex()}")
+print("AIR mGBA Start: boot, SD and Recents navigation, runtime themes and saved accent passed")
+PY
+    cd ..
+done

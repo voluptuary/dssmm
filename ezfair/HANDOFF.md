@@ -19,9 +19,15 @@
 - SELECT in the SD browser cycles Off, Title and Box. The choice persists
   through AIR's settings writer. Legacy enabled preferences still follow
   the shared SD setting until changed on AIR.
-- START toggles a launchable SD entry in Favorites. Help > SELECT opens the
-  list; A opens a saved path and START removes it. Up to ten paths persist in
-  `/SYSTEM/FAVOURITE.TXT`, staged through a closed temporary file and backup.
+- Start opens on boot and with START from the SD or NOR browser. Use the
+  D-pad and A to open SD, NOR, Recents, Favourites, Settings or Help.
+  B returns to the browser or returns to Start from a page opened there.
+  SELECT on Start toggles the SD entry that was selected when Start opened.
+  Help > SELECT also opens Favourites, where START removes an entry.
+  Up to ten paths persist in `/SYSTEM/FAVOURITE.TXT`.
+- Start offers Light, Dark and Auto, plus the sixteen named DE accents.
+  The DSSMM package defaults to Light and Pale Blue. See the
+  [appearance settings](docs/image-bin-framework.md#start-and-appearance).
 - The production package preserves the pinned LX16 byte range and may be
   published only through the root release gate after an owner request.
 - The static NOR carousel now shows Title/Box artwork from valid GBA game codes
@@ -66,7 +72,8 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
   pixels, mirrored NES art, both game-code fallback paths, and carousel
   navigation/scaled artwork. Its NOR fixture checks both artwork sizes and
   side previews against a stubbed catalog without accessing the cartridge NOR.
-- Continue with NOR catalog controls, runtime themes and
+- Continue with the DE Start artwork and last-played tile, full runtime
+  theme asset parity, NOR catalog controls and
   shared plugin execution path/ABI fixtures. The current linked image leaves
   7,156 static EWRAM bytes free; recover headroom before adding substantial UI
   caches. Keep AIR's cartridge protocols local.

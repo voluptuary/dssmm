@@ -1,5 +1,6 @@
 /* EZ-FLASH AIR upstream (Apache-2.0); DSSMM adds Help navigation for Recents
    and Favorites, 2026-12-04. */
+/* DSSMM (2026-12-05): support B as Back from Help. */
 #include <gba_systemcalls.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -66,7 +67,7 @@ int Show_help_window(void)
 		VBlankIntrWait(); 	
 		scanKeys();
 		u16 keys = keysUp();
-		if (keys & KEY_L)
+		if (keys & (KEY_L | KEY_B))
 			return 0;
 		if (keys & KEY_R)
 			return 1;

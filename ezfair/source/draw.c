@@ -1,3 +1,4 @@
+/* Origin: EZ-FLASH AIR (Apache-2.0). DSSMM runtime bitmap palettes, 2026-12-05. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdarg.h>
@@ -34,9 +35,22 @@ void IWRAM_CODE Clear(u16 x, u16 y, u16 w, u16 h, u16 c, u8 isDrawDirect)
 	for(yi=y; yi < hh; yi++)
 		dmaCopy(pReadCache,p+yi*240+x,ww*2);         
 }
+static void Copy_theme_rows(const u16 *source, u16 *target, u16 width, u16 rows,
+	u16 source_stride, int page_y)
+{
+	for(u16 row = 0; row < rows; row++)
+	{
+		for(u16 column = 0; column < width; column++)
+			target[column] = AirAppearance_Pixel(source[column], page_y >= 0 && page_y + row < 18);
+		source += source_stride;
+		target += 240;
+	}
+}
 //******************************************************************************
 void IWRAM_CODE ClearWithBG(u16* pbg,u16 x, u16 y, u16 w, u16 h, u8 isDrawDirect)
 {
+	if(x >= 240 || y >= 160 || !w || !h)
+		return;
 	u16 *p;
 	u16 yi,ww,hh;
     
@@ -48,12 +62,20 @@ void IWRAM_CODE ClearWithBG(u16* pbg,u16 x, u16 y, u16 w, u16 h, u8 isDrawDirect
     hh = (y+h>160)?160:(y+h);
     ww  = (x+w>240)?(240-x):w;
 
+	if(AirAppearance_Bitmap(pbg))
+	{
+		Copy_theme_rows(pbg + y * 240 + x, p + y * 240 + x, ww, hh - y, 240,
+			pbg == gImage_MENU ? -1 : y);
+		return;
+	}
 	for(yi=y; yi < hh; yi++)
 		dmaCopy(pbg+yi*240+x,p+yi*240+x,ww*2);       
 }
 //******************************************************************************
 void IWRAM_CODE DrawPic(u16 *GFX, u16 x, u16 y, u16 w, u16 h, u8 isTrans, u16 tcolor, u8 isDrawDirect)
 {
+	if(x >= 240 || y >= 160 || !w || !h)
+		return;
 	u16 *p,c;
 	u16 xi,yi,ww,hh;
 
@@ -65,6 +87,11 @@ void IWRAM_CODE DrawPic(u16 *GFX, u16 x, u16 y, u16 w, u16 h, u8 isTrans, u16 tc
   hh = (y+h>160)?160:(y+h);
   ww  = (x+w>240)?(240-x):w;	
 	
+	if(!isTrans && AirAppearance_Bitmap(GFX))
+	{
+		Copy_theme_rows(GFX, p + y * 240 + x, ww, hh - y, w, GFX == gImage_MENU ? -1 : 0);
+		return;
+	}
 	if(isTrans)
 	{
 		for(yi=y; yi < hh; yi++)
@@ -98,6 +125,13 @@ void DrawHZText12(char *str, u16 len, u16 x, u16 y, u16 c, u8 isDrawDirect)
 	else
 		v = p1;
 
+	if(air_theme && c == gl_color_text && x < 240 && y >= 20 && y < 160)
+	{
+		u16 background = v[y * 240 + x];
+		if(background == RGB(31, 31, 31) || background == RGB(28, 28, 28) ||
+		   background == RGB(29, 29, 29))
+			c = AirAppearance_Text(c);
+	}
 	if(len==0)
 		l=strlen(str);
 	else

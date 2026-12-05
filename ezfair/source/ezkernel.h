@@ -1,5 +1,6 @@
 /* EZ-FLASH AIR upstream (Apache-2.0); DSSMM removed unreachable Recents
    launch plumbing, added long-name aliases and a Favorites page, 2026-12-04. */
+/* DSSMM (2026-12-05): add the Start screen page. */
 //#ifndef	EZKERNEL_HEADER
 //#define EZKERNEL_HEADER
 
@@ -40,6 +41,7 @@ typedef enum {
 	HELP=3,
 	RECENT=4,
 	FAVOURITES=5,
+	START_PAGE=6,
 }PAGE_NUM ;
 
 //----------------------------

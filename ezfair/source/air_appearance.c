@@ -1,0 +1,83 @@
+#include <gba_base.h>
+#include "ez_define.h"
+#include "air_appearance.h"
+
+u16 air_theme, air_accent, air_dark;
+const char *const air_theme_names[AIR_THEME_COUNT] = {"Light", "Dark", "Auto"};
+
+/* Names and selection RGB values from DSSMM's OMEGA DE theme table. */
+const char *const air_accent_names[AIR_ACCENT_COUNT] = {
+	"Pale Blue",
+	"Light Blue",
+	"Blue",
+	"Dark Blue",
+	"Green",
+	"Pale Green",
+	"Bright Green",
+	"Lime",
+	"Yellow",
+	"Red",
+	"Orange",
+	"Brown",
+	"Pink",
+	"Pale Pink",
+	"Magenta",
+	"Purple",
+};
+static const u16 accent_colors[AIR_ACCENT_COUNT] = {
+	RGB(10, 14, 17), /* Pale Blue */
+	RGB(5, 19, 25), /* Light Blue */
+	RGB(0, 11, 30), /* Blue */
+	RGB(0, 0, 18), /* Dark Blue */
+	RGB(0, 20, 7), /* Green */
+	RGB(9, 24, 15), /* Pale Green */
+	RGB(0, 24, 0), /* Bright Green */
+	RGB(18, 26, 0), /* Lime */
+	RGB(26, 24, 0), /* Yellow */
+	RGB(31, 0, 2), /* Red */
+	RGB(31, 18, 0), /* Orange */
+	RGB(23, 9, 0), /* Brown */
+	RGB(31, 3, 20), /* Pink */
+	RGB(26, 14, 26), /* Pale Pink */
+	RGB(26, 0, 29), /* Magenta */
+	RGB(17, 0, 26), /* Purple */
+};
+
+u16 AirAppearance_Selection(u16 base)
+{
+	return air_accent ? accent_colors[air_accent - 1] : base;
+}
+
+u16 AirAppearance_Text(u16 base)
+{
+	return air_theme == 1 || (air_theme == 3 && !air_dark) ? 0 : base;
+}
+
+int AirAppearance_Bitmap(const void *source)
+{
+	if(!air_theme && !air_accent)
+		return 0;
+	/* Only recolor the known DSSMM flat bitmap palette. */
+	return source == gImage_SD || source == gImage_NOR || source == gImage_SET ||
+		source == gImage_HELP || source == gImage_RECENTLY || source == gImage_MENU;
+}
+
+u16 AirAppearance_Pixel(u16 color, int header)
+{
+	switch(color)
+	{
+	case RGB(14, 27, 31):
+		return AirAppearance_Selection(color);
+	case RGB(2, 4, 6):
+		return header ? AirAppearance_Selection(color) :
+			!air_theme ? color : air_dark ? RGB(2, 2, 2) : RGB(29, 29, 29);
+	case RGB(3, 6, 9):
+		return !air_theme ? color : air_dark ? RGB(4, 4, 4) : RGB(31, 31, 31);
+	case RGB(4, 7, 10):
+		return !air_theme ? color : air_dark ? RGB(2, 2, 2) : RGB(28, 28, 28);
+	case RGB(7, 11, 14):
+		return !air_theme ? color : air_dark ? RGB(8, 8, 8) : RGB(22, 22, 22);
+	default:
+		return color;
+	}
+}

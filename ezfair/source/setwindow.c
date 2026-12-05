@@ -1,3 +1,4 @@
+/* Origin: EZ-FLASH AIR (Apache-2.0). DSSMM Settings back navigation, 2026-12-05. */
 #include <gba_systemcalls.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -297,7 +298,7 @@ u32 Setting_window(void)
 						re_show=1;
 					}
 				}  	
-				else if(keys & KEY_L) {
+				else if(keys & (KEY_L | KEY_B)) {
 					return 0;
 				}
 				else if(keys & KEY_R) {

@@ -109,6 +109,21 @@ marked `DST1` at header bytes 6–9, the word `0x0000` reveals the browser
 background and `0x8000` draws opaque black. Unmarked artwork retains its
 opaque rendering.
 
+## Start and appearance
+
+Press START in SD or NOR to open Start. The D-pad selects a tile and A
+opens it. Use B or START to return to the browser. SELECT on Start toggles
+the originating SD entry in Favourites. START+SELECT in the SD browser
+continues to switch the carousel.
+
+The DSSMM package opens Start by default and uses Light with Pale Blue.
+Theme and Colour tiles cycle Light, Dark and Auto and the sixteen DE accent
+names. Auto uses the RTC when loading or changing the setting. AIR recolors
+the DSSMM bitmap palette and preserves artwork and cartridge resources.
+AIR reads `Boot to`, `Theme` and `Colour` from `/SYSTEM/SETTINGS.TXT`.
+Use `Boot to = SD` to skip Start on startup. Changes made through Start
+are stored in AIR's cartridge settings and override the shared SD values.
+
 ## Verification
 
 `make verify-ezfair` checks synthetic exact round-trips, RGB and color edits,
