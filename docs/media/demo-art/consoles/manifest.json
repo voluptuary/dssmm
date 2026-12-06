@@ -1,0 +1,731 @@
+[
+  {
+    "console": "atari2600",
+    "slug": "desert_tank",
+    "title": "DESERT TANK",
+    "theme": "mecha",
+    "palette": [
+      [
+        190,
+        130,
+        60
+      ],
+      [
+        120,
+        70,
+        30
+      ],
+      [
+        240,
+        220,
+        170
+      ]
+    ],
+    "box_png": "atari2600/desert_tank-box.png",
+    "box_bmp": "atari2600/desert_tank-box.bmp",
+    "title_png": "atari2600/desert_tank-title.png",
+    "title_bmp": "atari2600/desert_tank-title.bmp"
+  },
+  {
+    "console": "atari2600",
+    "slug": "jungle_patrol",
+    "title": "JUNGLE PATROL",
+    "theme": "island",
+    "palette": [
+      [
+        30,
+        80,
+        45
+      ],
+      [
+        240,
+        170,
+        40
+      ],
+      [
+        240,
+        240,
+        200
+      ]
+    ],
+    "box_png": "atari2600/jungle_patrol-box.png",
+    "box_bmp": "atari2600/jungle_patrol-box.bmp",
+    "title_png": "atari2600/jungle_patrol-title.png",
+    "title_bmp": "atari2600/jungle_patrol-title.bmp"
+  },
+  {
+    "console": "atari2600",
+    "slug": "star_shield",
+    "title": "STAR SHIELD",
+    "theme": "space",
+    "palette": [
+      [
+        35,
+        25,
+        60
+      ],
+      [
+        240,
+        140,
+        30
+      ],
+      [
+        90,
+        200,
+        240
+      ]
+    ],
+    "box_png": "atari2600/star_shield-box.png",
+    "box_bmp": "atari2600/star_shield-box.bmp",
+    "title_png": "atari2600/star_shield-title.png",
+    "title_bmp": "atari2600/star_shield-title.bmp"
+  },
+  {
+    "console": "gb",
+    "slug": "pocket_quest",
+    "title": "POCKET QUEST",
+    "theme": "castle",
+    "palette": [
+      [
+        155,
+        188,
+        15
+      ],
+      [
+        48,
+        98,
+        48
+      ],
+      [
+        15,
+        56,
+        15
+      ]
+    ],
+    "box_png": "gb/pocket_quest-box.png",
+    "box_bmp": "gb/pocket_quest-box.bmp",
+    "title_png": "gb/pocket_quest-title.png",
+    "title_bmp": "gb/pocket_quest-title.bmp"
+  },
+  {
+    "console": "gb",
+    "slug": "solar_block",
+    "title": "SOLAR BLOCK",
+    "theme": "racer",
+    "palette": [
+      [
+        139,
+        172,
+        15
+      ],
+      [
+        48,
+        98,
+        48
+      ],
+      [
+        15,
+        56,
+        15
+      ]
+    ],
+    "box_png": "gb/solar_block-box.png",
+    "box_bmp": "gb/solar_block-box.bmp",
+    "title_png": "gb/solar_block-title.png",
+    "title_bmp": "gb/solar_block-title.bmp"
+  },
+  {
+    "console": "gb",
+    "slug": "tiny_drifter",
+    "title": "TINY DRIFTER",
+    "theme": "island",
+    "palette": [
+      [
+        155,
+        188,
+        15
+      ],
+      [
+        48,
+        98,
+        48
+      ],
+      [
+        15,
+        56,
+        15
+      ]
+    ],
+    "box_png": "gb/tiny_drifter-box.png",
+    "box_bmp": "gb/tiny_drifter-box.bmp",
+    "title_png": "gb/tiny_drifter-title.png",
+    "title_bmp": "gb/tiny_drifter-title.bmp"
+  },
+  {
+    "console": "gba",
+    "slug": "apex_circuit",
+    "title": "APEX CIRCUIT",
+    "theme": "racer",
+    "palette": [
+      [
+        25,
+        30,
+        45
+      ],
+      [
+        50,
+        185,
+        240
+      ],
+      [
+        245,
+        95,
+        50
+      ]
+    ],
+    "box_png": "gba/apex_circuit-box.png",
+    "box_bmp": "gba/apex_circuit-box.bmp",
+    "title_png": "gba/apex_circuit-title.png",
+    "title_bmp": "gba/apex_circuit-title.bmp"
+  },
+  {
+    "console": "gba",
+    "slug": "golden_crest",
+    "title": "GOLDEN CREST",
+    "theme": "castle",
+    "palette": [
+      [
+        40,
+        35,
+        95
+      ],
+      [
+        235,
+        175,
+        45
+      ],
+      [
+        85,
+        195,
+        235
+      ]
+    ],
+    "box_png": "gba/golden_crest-box.png",
+    "box_bmp": "gba/golden_crest-box.bmp",
+    "title_png": "gba/golden_crest-title.png",
+    "title_bmp": "gba/golden_crest-title.bmp"
+  },
+  {
+    "console": "gba",
+    "slug": "mech_tactics",
+    "title": "MECH TACTICS",
+    "theme": "mecha",
+    "palette": [
+      [
+        30,
+        45,
+        75
+      ],
+      [
+        225,
+        70,
+        55
+      ],
+      [
+        225,
+        235,
+        245
+      ]
+    ],
+    "box_png": "gba/mech_tactics-box.png",
+    "box_bmp": "gba/mech_tactics-box.bmp",
+    "title_png": "gba/mech_tactics-title.png",
+    "title_bmp": "gba/mech_tactics-title.bmp"
+  },
+  {
+    "console": "gbc",
+    "slug": "chroma_blade",
+    "title": "CHROMA BLADE",
+    "theme": "castle",
+    "palette": [
+      [
+        65,
+        45,
+        140
+      ],
+      [
+        50,
+        205,
+        175
+      ],
+      [
+        250,
+        185,
+        55
+      ]
+    ],
+    "box_png": "gbc/chroma_blade-box.png",
+    "box_bmp": "gbc/chroma_blade-box.bmp",
+    "title_png": "gbc/chroma_blade-title.png",
+    "title_bmp": "gbc/chroma_blade-title.bmp"
+  },
+  {
+    "console": "gbc",
+    "slug": "neon_kart",
+    "title": "NEON KART",
+    "theme": "racer",
+    "palette": [
+      [
+        25,
+        30,
+        60
+      ],
+      [
+        255,
+        75,
+        155
+      ],
+      [
+        60,
+        225,
+        255
+      ]
+    ],
+    "box_png": "gbc/neon_kart-box.png",
+    "box_bmp": "gbc/neon_kart-box.bmp",
+    "title_png": "gbc/neon_kart-title.png",
+    "title_bmp": "gbc/neon_kart-title.bmp"
+  },
+  {
+    "console": "gbc",
+    "slug": "prism_beasts",
+    "title": "PRISM BEASTS",
+    "theme": "island",
+    "palette": [
+      [
+        255,
+        210,
+        45
+      ],
+      [
+        225,
+        50,
+        75
+      ],
+      [
+        45,
+        145,
+        235
+      ]
+    ],
+    "box_png": "gbc/prism_beasts-box.png",
+    "box_bmp": "gbc/prism_beasts-box.bmp",
+    "title_png": "gbc/prism_beasts-title.png",
+    "title_bmp": "gbc/prism_beasts-title.bmp"
+  },
+  {
+    "console": "gg",
+    "slug": "crystal_maze",
+    "title": "CRYSTAL MAZE",
+    "theme": "castle",
+    "palette": [
+      [
+        35,
+        20,
+        70
+      ],
+      [
+        165,
+        65,
+        220
+      ],
+      [
+        245,
+        215,
+        80
+      ]
+    ],
+    "box_png": "gg/crystal_maze-box.png",
+    "box_bmp": "gg/crystal_maze-box.bmp",
+    "title_png": "gg/crystal_maze-title.png",
+    "title_bmp": "gg/crystal_maze-title.bmp"
+  },
+  {
+    "console": "gg",
+    "slug": "iron_fleet",
+    "title": "IRON FLEET",
+    "theme": "space",
+    "palette": [
+      [
+        30,
+        35,
+        75
+      ],
+      [
+        230,
+        85,
+        65
+      ],
+      [
+        120,
+        230,
+        180
+      ]
+    ],
+    "box_png": "gg/iron_fleet-box.png",
+    "box_bmp": "gg/iron_fleet-box.bmp",
+    "title_png": "gg/iron_fleet-title.png",
+    "title_bmp": "gg/iron_fleet-title.bmp"
+  },
+  {
+    "console": "gg",
+    "slug": "volt_runner",
+    "title": "VOLT RUNNER",
+    "theme": "racer",
+    "palette": [
+      [
+        45,
+        25,
+        85
+      ],
+      [
+        220,
+        45,
+        135
+      ],
+      [
+        65,
+        205,
+        245
+      ]
+    ],
+    "box_png": "gg/volt_runner-box.png",
+    "box_bmp": "gg/volt_runner-box.bmp",
+    "title_png": "gg/volt_runner-title.png",
+    "title_bmp": "gg/volt_runner-title.bmp"
+  },
+  {
+    "console": "nes",
+    "slug": "astro_knight",
+    "title": "ASTRO KNIGHT",
+    "theme": "space",
+    "palette": [
+      [
+        18,
+        22,
+        54
+      ],
+      [
+        235,
+        80,
+        50
+      ],
+      [
+        245,
+        210,
+        70
+      ]
+    ],
+    "box_png": "nes/astro_knight-box.png",
+    "box_bmp": "nes/astro_knight-box.bmp",
+    "title_png": "nes/astro_knight-title.png",
+    "title_bmp": "nes/astro_knight-title.bmp"
+  },
+  {
+    "console": "nes",
+    "slug": "dungeon_crest",
+    "title": "DUNGEON CREST",
+    "theme": "castle",
+    "palette": [
+      [
+        42,
+        24,
+        58
+      ],
+      [
+        190,
+        60,
+        90
+      ],
+      [
+        110,
+        220,
+        170
+      ]
+    ],
+    "box_png": "nes/dungeon_crest-box.png",
+    "box_bmp": "nes/dungeon_crest-box.bmp",
+    "title_png": "nes/dungeon_crest-title.png",
+    "title_bmp": "nes/dungeon_crest-title.bmp"
+  },
+  {
+    "console": "nes",
+    "slug": "turbo_rally",
+    "title": "TURBO RALLY",
+    "theme": "racer",
+    "palette": [
+      [
+        20,
+        45,
+        70
+      ],
+      [
+        240,
+        140,
+        30
+      ],
+      [
+        240,
+        240,
+        245
+      ]
+    ],
+    "box_png": "nes/turbo_rally-box.png",
+    "box_bmp": "nes/turbo_rally-box.bmp",
+    "title_png": "nes/turbo_rally-title.png",
+    "title_bmp": "nes/turbo_rally-title.bmp"
+  },
+  {
+    "console": "ngpc",
+    "slug": "card_legends",
+    "title": "CARD LEGENDS",
+    "theme": "castle",
+    "palette": [
+      [
+        35,
+        75,
+        130
+      ],
+      [
+        240,
+        150,
+        40
+      ],
+      [
+        235,
+        240,
+        250
+      ]
+    ],
+    "box_png": "ngpc/card_legends-box.png",
+    "box_bmp": "ngpc/card_legends-box.bmp",
+    "title_png": "ngpc/card_legends-title.png",
+    "title_bmp": "ngpc/card_legends-title.bmp"
+  },
+  {
+    "console": "ngpc",
+    "slug": "king_of_fists",
+    "title": "KING OF FISTS",
+    "theme": "mecha",
+    "palette": [
+      [
+        28,
+        55,
+        115
+      ],
+      [
+        230,
+        55,
+        55
+      ],
+      [
+        245,
+        205,
+        65
+      ]
+    ],
+    "box_png": "ngpc/king_of_fists-box.png",
+    "box_bmp": "ngpc/king_of_fists-box.bmp",
+    "title_png": "ngpc/king_of_fists-title.png",
+    "title_bmp": "ngpc/king_of_fists-title.bmp"
+  },
+  {
+    "console": "ngpc",
+    "slug": "pocket_squad",
+    "title": "POCKET SQUAD",
+    "theme": "racer",
+    "palette": [
+      [
+        45,
+        65,
+        85
+      ],
+      [
+        110,
+        175,
+        75
+      ],
+      [
+        235,
+        200,
+        75
+      ]
+    ],
+    "box_png": "ngpc/pocket_squad-box.png",
+    "box_bmp": "ngpc/pocket_squad-box.bmp",
+    "title_png": "ngpc/pocket_squad-title.png",
+    "title_bmp": "ngpc/pocket_squad-title.bmp"
+  },
+  {
+    "console": "sms",
+    "slug": "cyber_falcon",
+    "title": "CYBER FALCON",
+    "theme": "mecha",
+    "palette": [
+      [
+        26,
+        48,
+        92
+      ],
+      [
+        45,
+        130,
+        225
+      ],
+      [
+        235,
+        195,
+        55
+      ]
+    ],
+    "box_png": "sms/cyber_falcon-box.png",
+    "box_bmp": "sms/cyber_falcon-box.bmp",
+    "title_png": "sms/cyber_falcon-title.png",
+    "title_bmp": "sms/cyber_falcon-title.bmp"
+  },
+  {
+    "console": "sms",
+    "slug": "island_quest",
+    "title": "ISLAND QUEST",
+    "theme": "island",
+    "palette": [
+      [
+        24,
+        68,
+        96
+      ],
+      [
+        45,
+        175,
+        105
+      ],
+      [
+        245,
+        200,
+        55
+      ]
+    ],
+    "box_png": "sms/island_quest-box.png",
+    "box_bmp": "sms/island_quest-box.bmp",
+    "title_png": "sms/island_quest-title.png",
+    "title_bmp": "sms/island_quest-title.bmp"
+  },
+  {
+    "console": "sms",
+    "slug": "star_lance",
+    "title": "STAR LANCE",
+    "theme": "space",
+    "palette": [
+      [
+        22,
+        28,
+        68
+      ],
+      [
+        235,
+        95,
+        45
+      ],
+      [
+        110,
+        215,
+        245
+      ]
+    ],
+    "box_png": "sms/star_lance-box.png",
+    "box_bmp": "sms/star_lance-box.bmp",
+    "title_png": "sms/star_lance-title.png",
+    "title_bmp": "sms/star_lance-title.bmp"
+  },
+  {
+    "console": "tg16",
+    "slug": "blazing_core",
+    "title": "BLAZING CORE",
+    "theme": "space",
+    "palette": [
+      [
+        20,
+        20,
+        28
+      ],
+      [
+        245,
+        110,
+        30
+      ],
+      [
+        80,
+        195,
+        245
+      ]
+    ],
+    "box_png": "tg16/blazing_core-box.png",
+    "box_bmp": "tg16/blazing_core-box.bmp",
+    "title_png": "tg16/blazing_core-title.png",
+    "title_bmp": "tg16/blazing_core-title.bmp"
+  },
+  {
+    "console": "tg16",
+    "slug": "shadow_clan",
+    "title": "SHADOW CLAN",
+    "theme": "mecha",
+    "palette": [
+      [
+        30,
+        25,
+        35
+      ],
+      [
+        225,
+        55,
+        45
+      ],
+      [
+        245,
+        185,
+        55
+      ]
+    ],
+    "box_png": "tg16/shadow_clan-box.png",
+    "box_bmp": "tg16/shadow_clan-box.bmp",
+    "title_png": "tg16/shadow_clan-title.png",
+    "title_bmp": "tg16/shadow_clan-title.bmp"
+  },
+  {
+    "console": "tg16",
+    "slug": "stone_hopper",
+    "title": "STONE HOPPER",
+    "theme": "island",
+    "palette": [
+      [
+        240,
+        105,
+        25
+      ],
+      [
+        30,
+        30,
+        35
+      ],
+      [
+        250,
+        220,
+        70
+      ]
+    ],
+    "box_png": "tg16/stone_hopper-box.png",
+    "box_bmp": "tg16/stone_hopper-box.bmp",
+    "title_png": "tg16/stone_hopper-title.png",
+    "title_bmp": "tg16/stone_hopper-title.bmp"
+  }
+]
