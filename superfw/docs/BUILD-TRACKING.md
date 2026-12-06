@@ -11,6 +11,18 @@ records with validation evidence before cleaning output. A successful build does
 not qualify runtime or hardware behavior. Record hardware reports by board,
 build number, displayed hash and image hash when available.
 
+## Build 1259 published in place on v8.4.3-superfw
+
+Source `db2fff9f1827e6c987eaeb85cfbca0e6d8a4e739`; clean all-board builds
+at the same commit (displayed number 1259) and the full
+`make verify-superfw` pass. Published by replacing the release binaries
+in place on `v8.4.3-superfw` (title updated to Build 1259; folder-art and
+license assets preserved; DE remains `releases/latest`). Adds the
+framebuffer list selection-bar fix on top of Build 1255. Images,
+manifests, checksums, the verification log and test steps are staged
+locally under `hardware-test/superfw/build1259/`; no ROM is included.
+Hardware retest pending.
+
 ## Build 1254 NOR tab-hints hardware-test candidate
 
 Source `b58c9ba34e96a5334ecee6c9eacfbdd17e414e5d`; clean all-board builds

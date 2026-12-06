@@ -44,8 +44,11 @@ first; this file replaces the pre-compaction chronological handoff.
   passed at `9e2a1b938fd718ce8b0da34429ea511ca2abe888`; Build 1054 images,
   manifests, hashes and verification log are under
   `hardware-test/superfw/build1054/`. The package includes no ROM.
-- Current published firmware: Build 1096 from
-  `53351371bf9f1cd843cf00788d23e3ad9dc0a2eb`. It snapshots a GBA path before
+- Current published firmware: Build 1259 from
+  `db2fff9f1827e6c987eaeb85cfbca0e6d8a4e739` (release binaries updated in
+  place on `v8.4.3-superfw`: 1096 → 1255 → 1259; downloaded hashes match
+  the staged `hardware-test/superfw/build1259/` set). Build 1096 from
+  `53351371bf9f1cd843cf00788d23e3ad9dc0a2eb` snapshots a GBA path before
   Recents can reorder its backing table, preventing save/cheat paths from
   resolving through a stale row pointer. The focused Recents regression and
   full standard verifier passed; images, manifests, checksums, logs and test
@@ -85,8 +88,8 @@ first; this file replaces the pre-compaction chronological handoff.
   `build/mgba/load-popup-theme-{6,7}-screen-{4,5,6}.png`. Six more verify
   pending-save List/Title/Box artwork and panel bounds in both themes; see
   `build/native-settings/visual-pending-save-theme{6,7}-{list,title,box}.png`.
-- Release: **8.4.3 Build 1096, normal release** (`v8.4.3-superfw`); firmware source `5335137`, tag still points to `dcc53bc`. All-board local verification passed; hosted SuperFW, integration and final synchronized branch checks passed.
-- All three downloaded firmware assets match Build 1096; folder art and license assets were preserved. The release notes now record the Recents save-path fix and remove the resolved Known BUG notice. See `docs/releases/v8.4.3-superfw-publication.json`; Build 928 (`v8.4.2-superfw`, source `4093e38`) remains historical.
+- Release: **8.4.3 Build 1259, normal release** (`v8.4.3-superfw`); firmware source `db2fff9`, tag still points to `dcc53bc`. Binaries were updated in place (1096 → 1255 → 1259) with list selection-bar, pending-save alignment, NOR tab-hint and top-bar list fixes; all-board local verification passed and hosted checks are green.
+- All three downloaded firmware assets match Build 1259; folder art and license assets were preserved. The release notes record the Recents save-path fix (1096) and the later list/pending-save/tab-hint fixes. See `docs/releases/v8.4.3-superfw-publication.json`; Build 928 (`v8.4.2-superfw`, source `4093e38`) remains historical.
 - Hardware: Only earlier Build 822 has board-identified owner Chis functional
   observations. The owner reports Build 1096 fixes the Build 1079 Recents-only
   failure, but the reported board, save mode and test sequence are not

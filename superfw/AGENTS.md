@@ -12,7 +12,8 @@ Preserve upstream copyright headers, `COPYING`, component notices and attributio
 
 ## Current published checkpoint
 
-`v8.4.3-superfw` is Build 1096 from firmware source `5335137`; its release tag
+`v8.4.3-superfw` is Build 1259 from firmware source `db2fff9` (binaries
+updated in place: 1096 → 1255 → 1259); its release tag
 still points to `dcc53bc`. See `docs/releases/v8.4.3-superfw.md` and the
 publication record `docs/releases/v8.4.3-superfw-publication.json`. The owner
 reports Build 1096 fixes the Recents 128 KiB flash-save issue, but the test
