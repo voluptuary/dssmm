@@ -16,6 +16,7 @@ SHARED_TOOLS = {'scripts/project.py', 'scripts/project_policy.py',
                 'scripts/build-site.py', 'scripts/check-snapshots.py',
                 'scripts/prepare-folder-art.py', 'scripts/compare-menu-captures.py',
                 'scripts/record-menu-preview.py', 'scripts/assemble-menu-previews.py',
+                'scripts/game-art-gen.py',
                 'scripts/audit-context-cost.py', 'scripts/verify-shared-sd-image.sh',
                 'harnesses/run.py'}
 
