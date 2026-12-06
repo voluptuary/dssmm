@@ -64,10 +64,11 @@
   published only through the root release gate after an owner request.
 - The packaged boot splash uses DE's exact 240×160 BGR555 pixels. Its
   editable PNG and provenance live inside the AIR lane.
-- Multi-console showcase art lives in `docs/media/demo-art/consoles/`
-  (27 fictional games with retail-style 80×80 Box and matching 120×80
-  Title PNG/BMP pairs; copy BMPs into IMGS/IMGS2 fixture paths for
-  future scene cards).
+- Showcase Box/Title pairs cut from `media/art-sheet.png` and
+  `media/more-art.png` live in `docs/media/demo-art/` (17 fictional
+  games, 80×80 Boxes with transparent margins and matching 120×80
+  Titles, brand lettering scrubbed; Pocket Brawler was dropped at the
+  owner's request; the scene card installs these BMPs).
 - The static NOR carousel now shows Title/Box artwork from valid GBA game codes
   retained in non-emulator NOR catalog records, plus scaled neighboring art.
   The mGBA fixture supplies a synthetic three-entry catalog; it validates
@@ -181,10 +182,10 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
 ## Scene-walk showcase capture (2026-12-05)
 
 `media/dssmm-ezfair-menus.gif` at the repository root is one continuous
-deterministic walk of the committed ezfair UI (131 unique frames, 110.5 s,
-1.2 MB; hashes in the GIF sidecar JSON; DE Light backgrounds, Pale Blue
+deterministic walk of the committed ezfair UI (122 unique frames, 103.3 s,
+1.3 MB; hashes in the GIF sidecar JSON; DE Light backgrounds, Pale Blue
 strip, generated accent top bars, DE SET panes, DE vertical panes,
-console showcase art, atomic settled captures).
+sheet-cut showcase art, atomic settled captures).
 Scenario 20 in
 `tests/air-sd-mgba.c` injects `scene_walk_keys` from `__wrap_scanKeys`: after
 360 boot scans, one key is held for the first 2 scans of each 24-scan step.
@@ -263,7 +264,7 @@ Hard-won capture lessons — check these before extending the walk:
 8. The fixture card boots to SD by default and its solid-colour thumbnails
    are test markers, not showcase art. `prepare-scene-card.py` overwrites
    SETTINGS.TXT (Boot to Start, explicit View mode) and the artwork BMPs
-   with the console showcase BMPs from `docs/media/demo-art/consoles/`
+   with the sheet showcase BMPs from `docs/media/demo-art/`
    (DST1 transparency included). SD lookup tries mirrored paths
    first, then game-code fallbacks; NOR uses game-code paths only, so both
    roots need Title and Box files. A preview appearing one redraw after a

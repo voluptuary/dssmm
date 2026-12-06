@@ -2,11 +2,10 @@
 """Prepare the customized SD card for the scenario-20 scene-walk capture.
 
 Copies the `--box --favorites` fixture card built by build-air-mgba.py and:
-- installs retail-style console showcase art from
-  docs/media/demo-art/consoles/ (prebuilt DSSMM BMP pairs; Box art has
-  transparent margins via the DST1/0x8000-sentinel method) into the
-  mirrored TITLE/BOX artwork paths the SD browser and the synthetic NOR
-  catalog look up,
+- installs retail-style showcase art cut from media/art-sheet.png
+  (docs/media/demo-art/sheet/ BMP pairs; Box art has transparent
+  margins via the DST1 method) into the mirrored TITLE/BOX artwork
+  paths the SD browser and the synthetic NOR catalog look up,
 - writes a Boot to Start settings file with an explicit View mode, and
 - seeds three favourites (Recents come from the fixture RECENT.TXT).
 """
@@ -17,25 +16,25 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PROJECT = Path(__file__).resolve().parents[1]
-CONSOLES = ROOT / "docs" / "media" / "demo-art" / "consoles"
+CONSOLES = ROOT / "docs" / "media" / "demo-art"
 MIRROR_TITLE = "Z Mirrored Game " + "Artwork " * 14 + "Title"
 
 # (console-art BMP relative to consoles/, fixture destination)
 COPIES = [
-    ("gba/golden_crest-title.bmp", "::/SYSTEM/IMGS/A/R/ARFX.bmp"),
-    ("gba/golden_crest-box.bmp", "::/SYSTEM/IMGS2/A/R/ARFX.bmp"),
-    ("gba/golden_crest-title.bmp", "::/SYSTEM/IMGS/AIRTEST.bmp"),
-    ("gba/apex_circuit-title.bmp", "::/IMGS/Z/B/ZBFX.bmp"),
-    ("gba/apex_circuit-title.bmp", "::/SYSTEM/IMGS/ROMS/ZZLEGACY.bmp"),
-    ("gba/apex_circuit-title.bmp", "::/SYSTEM/IMGS/ZZLEGACY.bmp"),
-    ("gba/apex_circuit-box.bmp", "::/SYSTEM/IMGS2/Z/B/ZBFX.bmp"),
-    ("gba/apex_circuit-box.bmp", "::/SYSTEM/IMGS2/ROMS/ZZLEGACY.bmp"),
-    ("nes/astro_knight-title.bmp", "::/SYSTEM/IMGS/ROMS/PROBE.bmp"),
-    ("nes/astro_knight-box.bmp", "::/SYSTEM/IMGS2/ROMS/PROBE.bmp"),
-    ("nes/dungeon_crest-title.bmp", "::/SYSTEM/IMGS/ROMS/AARDVARK.bmp"),
-    ("nes/dungeon_crest-box.bmp", "::/SYSTEM/IMGS2/ROMS/AARDVARK.bmp"),
-    ("gba/mech_tactics-title.bmp", f"::/SYSTEM/IMGS/ROMS/{MIRROR_TITLE}.bmp"),
-    ("gba/mech_tactics-box.bmp", f"::/SYSTEM/IMGS2/ROMS/{MIRROR_TITLE}.bmp"),
+    ("golden-crest-title.bmp", "::/SYSTEM/IMGS/A/R/ARFX.bmp"),
+    ("golden-crest-box.bmp", "::/SYSTEM/IMGS2/A/R/ARFX.bmp"),
+    ("golden-crest-title.bmp", "::/SYSTEM/IMGS/AIRTEST.bmp"),
+    ("sonic-bolt-title.bmp", "::/IMGS/Z/B/ZBFX.bmp"),
+    ("sonic-bolt-title.bmp", "::/SYSTEM/IMGS/ROMS/ZZLEGACY.bmp"),
+    ("sonic-bolt-title.bmp", "::/SYSTEM/IMGS/ZZLEGACY.bmp"),
+    ("sonic-bolt-box.bmp", "::/SYSTEM/IMGS2/Z/B/ZBFX.bmp"),
+    ("sonic-bolt-box.bmp", "::/SYSTEM/IMGS2/ROMS/ZZLEGACY.bmp"),
+    ("astro-knight-title.bmp", "::/SYSTEM/IMGS/ROMS/PROBE.bmp"),
+    ("astro-knight-box.bmp", "::/SYSTEM/IMGS2/ROMS/PROBE.bmp"),
+    ("prism-monsters-title.bmp", "::/SYSTEM/IMGS/ROMS/AARDVARK.bmp"),
+    ("prism-monsters-box.bmp", "::/SYSTEM/IMGS2/ROMS/AARDVARK.bmp"),
+    ("mech-tactics-title.bmp", f"::/SYSTEM/IMGS/ROMS/{MIRROR_TITLE}.bmp"),
+    ("mech-tactics-box.bmp", f"::/SYSTEM/IMGS2/ROMS/{MIRROR_TITLE}.bmp"),
 ]
 
 
