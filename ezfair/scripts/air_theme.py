@@ -48,6 +48,9 @@ def apply_theme(base):
         "RECENTLY": de_page("SD_LIST.png", "RECENT GAMES"),
         "SET": de_page("SD_LIST.png", "SETTINGS"),
         "HELP": de_page("SD_LIST.png", "HELP"),
+        # The stock header leaves this slot undefined; DE's horizontal
+        # carousel background (grid plus caption box) lives there.
+        "help_reserved": de_page("SD_HORIZONTAL.png", "SD CARD"),
     }
 
     with Image.open(Path(__file__).resolve().parents[1] / "images" / "SPLASH.png") as splash:
@@ -63,7 +66,7 @@ def apply_theme(base):
         image = images.get(region["name"])
         if image is not None:
             offset, size = region["offset"], region["size"]
-            if image.size != (region["w"], region["h"]):
+            if "w" in region and image.size != (region["w"], region["h"]):
                 raise ValueError(f'{region["name"]}: theme dimensions do not match AIR layout')
             assets[offset:offset + size] = encode_image(image)
 

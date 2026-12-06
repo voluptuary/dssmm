@@ -72,7 +72,7 @@
 #define gImage_SET 							(void*)0x0813D090//3
 #define gImage_HELP 						(void*)0x0814FC90//4
 
-//#define  						(void*)0x08162890
+#define gImage_SD_HORZ (void*)0x08162890
 
 #define gImage_RECENTLY 				(void*)0x08175490
 #define gImage_NOTFOUND 				(void*)0x08188090 

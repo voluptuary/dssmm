@@ -595,16 +595,16 @@ void AirCarouselMotionFixtureObserve(void)
 	if(CARD_META[3] == 11)
 	{
 		if(pixels[50 * 240 + 120] == 0x031a &&
-		   pixels[110 * 240 + 120] == 0x5615)
+		   pixels[100 * 240 + 120] == 0x5615)
 			TRACE[34] = 0x64;
 	}
 	else if(CARD_META[3] == 9 &&
 		pixels[50 * 240 + 120] == 0x5615 &&
-		pixels[110 * 240 + 120] == 0x1703)
+		pixels[100 * 240 + 120] == 0x1703)
 		TRACE[35] = 0x65;
 	else if(CARD_META[3] == 10 &&
 		pixels[50 * 240 + 120] == 0x544a &&
-		pixels[110 * 240 + 120] == 0x6194)
+		pixels[100 * 240 + 120] == 0x6194)
 		TRACE[35] = 0x65;
 }
 

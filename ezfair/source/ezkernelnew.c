@@ -1689,7 +1689,7 @@ static void Animate_Carousel_Thumbnail(u32 page, u32 index,
 	const u16 *old_image = (const u16 *)(pReadCache + AIR_CAROUSEL_CACHE_OFFSET);
 	const u16 *new_image = (const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER);
 	int center_x = (240 - width) / 2;
-	const int viewport_top = 42;
+	const int viewport_top = 27;
 	const int viewport_bottom = viewport_top + THUMBNAIL_HEIGHT;
 
 	for(int step = 0; step <= AIR_CAROUSEL_MOTION_STEPS; step++)
@@ -2029,9 +2029,9 @@ static void Draw_Carousel_ScaledThumbnail(int x, int y, u16 width,
 	for(u32 dy = 0; dy < 40; dy++)
 	{
 		u32 source_y = dy * THUMBNAIL_HEIGHT / 40;
-		for(u32 dx = 0; dx < 40; dx++)
+		for(u32 dx = 0; dx < 60; dx++)
 		{
-			u16 pixel = source[source_y * width + dx * width / 40];
+			u16 pixel = source[source_y * width + dx * width / 60];
 			if(!transparent || pixel)
 				destination[(y + dy) * 240 + x + dx] = pixel;
 		}
@@ -2056,24 +2056,6 @@ static unsigned Draw_CarouselCenteredText(const char *text, int center_x,
 	return width;
 }
 
-static void Draw_CarouselCaption(const char *text, int center_x, int y)
-{
-	unsigned width = 0, chars = 0;
-	while(text[chars])
-	{
-		unsigned step = (unsigned char)text[chars] < 0x80 ? 6 : 12;
-		if(width + step > 216)
-			break;
-		width += step;
-		chars++;
-	}
-	if(!chars)
-		return;
-	Clear(center_x - (int)width / 2 - 6, y - 2, width + 12, 16,
-		RGB(2, 4, 6), 1);
-	DrawHZText12((char *)text, chars, center_x - (int)width / 2, y, 0x7fff, 1);
-}
-
 static void Draw_CarouselBorder(int x, int y, int w, int h)
 {
 	u16 color = RGB(7, 11, 14);
@@ -2085,17 +2067,13 @@ static void Draw_CarouselBorder(int x, int y, int w, int h)
 
 static void Draw_CarouselSide(u32 index, u32 total, int x)
 {
-	char cleanbuf[128];
-	Clear(x, 48, 40, 40, 0x2108, 1);
+	ClearWithBG((u16 *)gImage_SD_HORZ, x, 47, 60, 40, 1);
 	if(index >= total)
 		return;
 
 	if(index < folder_total)
 	{
-		DrawPic((u16 *)gImage_icon_folder, x + 12, 60, 16, 14, 1, 0, 1);
-		Draw_CarouselBorder(x - 1, 47, 42, 42);
-		Draw_CarouselCenteredText(pFolder[index].filename, x + 20, 96,
-			gl_color_text, 40);
+		DrawPic((u16 *)gImage_icon_folder, x + 22, 60, 16, 14, 1, 0, 1);
 		return;
 	}
 
@@ -2104,7 +2082,7 @@ static void Draw_CarouselSide(u32 index, u32 total, int x)
 	int transparent = 0;
 	u16 width = Load_Thumbnail(filename, Check_file_type(filename), &transparent);
 	if(width)
-		Draw_Carousel_ScaledThumbnail(x, 48, width, transparent);
+		Draw_Carousel_ScaledThumbnail(x, 47, width, transparent);
 	else
 	{
 		u16 *icon = (u16 *)gImage_icon_other;
@@ -2115,11 +2093,8 @@ static void Draw_CarouselSide(u32 index, u32 total, int x)
 			case 2: icon = (u16 *)gImage_icon_GB; break;
 			case 3: icon = (u16 *)gImage_icon_FC; break;
 		}
-		DrawPic(icon, x + 12, 60, 16, 14, 1, gl_color_text, 1);
+		DrawPic(icon, x + 22, 60, 16, 14, 1, gl_color_text, 1);
 	}
-	Draw_CarouselBorder(x - 1, 47, 42, 42);
-	Draw_CarouselCenteredText(Air_DisplayName(pFilename_buffer[file_index].filename, cleanbuf, sizeof(cleanbuf), 0), x + 20, 96,
-		gl_color_text, 40);
 }
 
 static void Draw_CarouselVerticalSideSD(u32 index, u32 total, int x, int y)
@@ -2259,34 +2234,31 @@ static void Draw_SD_Carousel(u32 show_offset, u32 file_select,
 	int center_x = (240 - center_width) / 2;
 
 	if(file_index >= 0 && air_animations && preview_width == center_width)
-		Animate_Carousel_Thumbnail(SD_list, selected, gImage_SD,
+		Animate_Carousel_Thumbnail(SD_list, selected, gImage_SD_HORZ,
 			preview_width, center_transparent);
-	ClearWithBG((u16 *)gImage_SD, 0, 20, 240, 140, 1);
+	ClearWithBG((u16 *)gImage_SD_HORZ, 0, 20, 240, 140, 1);
 	if(file_index >= 0)
 	{
 		if(preview_width)
-		{
 			DrawPic((u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
-				center_x, 42, preview_width, THUMBNAIL_HEIGHT,
+				center_x, 27, preview_width, THUMBNAIL_HEIGHT,
 				center_transparent, 0, 1);
-			Draw_CarouselBorder(center_x - 1, 41, center_width + 2, 82);
-		}
 		else
-			DrawPic((u16 *)gImage_NOTFOUND, center_x, 42,
+			DrawPic((u16 *)gImage_NOTFOUND, center_x, 27,
 				center_width, THUMBNAIL_HEIGHT, 0, 0, 1);
 		Cache_Carousel_Thumbnail(SD_list, selected, preview_width,
 			center_transparent);
-		Draw_CarouselCaption(Air_DisplayName(pFilename_buffer[file_index].filename, cleanbuf, sizeof(cleanbuf), 0), 120, 132);
+		Draw_CarouselCenteredText(Air_DisplayName(pFilename_buffer[file_index].filename, cleanbuf, sizeof(cleanbuf), 0), 120, 128, gl_color_text, 150);
 	}
 	else
 	{
 		Clear_Carousel_Thumbnail_Cache();
 		DrawPic((u16 *)gImage_icon_folder, center_x + (center_width - 16) / 2,
-			72, 16, 14, 1, gl_color_text, 1);
-		Draw_CarouselCaption(pFolder[selected].filename, 120, 132);
+			60, 16, 14, 1, gl_color_text, 1);
+		Draw_CarouselCenteredText(pFolder[selected].filename, 120, 128, gl_color_text, 150);
 	}
-	Draw_CarouselSide(previous, total, 10);
-	Draw_CarouselSide(next, total, 190);
+	Draw_CarouselSide(previous, total, 0);
+	Draw_CarouselSide(next, total, 180);
 	Show_game_num(selected + 1, SD_list);
 }
 
@@ -2298,7 +2270,7 @@ static void Draw_NOR_Carousel(u32 show_offset, u32 file_select)
 	u16 center_width = Thumbnail_width();
 	int transparent = 0;
 	int center_x = (240 - center_width) / 2;
-	ClearWithBG((u16 *)gImage_NOR, 0, 20, 240, 140, 1);
+	ClearWithBG((u16 *)gImage_SD_HORZ, 0, 20, 240, 140, 1);
 	if(!game_total_NOR || game_total_NOR > MAX_NOR || selected >= game_total_NOR)
 	{
 		Clear_Carousel_Thumbnail_Cache();
@@ -2310,48 +2282,39 @@ static void Draw_NOR_Carousel(u32 show_offset, u32 file_select)
 
 	width = Load_NOR_Thumbnail(selected, &transparent);
 	if(width == center_width && air_animations)
-		Animate_Carousel_Thumbnail(NOR_list, selected, gImage_NOR,
+		Animate_Carousel_Thumbnail(NOR_list, selected, gImage_SD_HORZ,
 			width, transparent);
 	if(width)
-	{
 		DrawPic((u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
-			center_x, 42, width, THUMBNAIL_HEIGHT, transparent, 0, 1);
-		Draw_CarouselBorder(center_x - 1, 41, center_width + 2, 82);
-	}
+			center_x, 27, width, THUMBNAIL_HEIGHT, transparent, 0, 1);
 	else
 		DrawPic((u16 *)gImage_icon_nor,
-			center_x + (center_width - 16) / 2, 72, 16, 14,
+			center_x + (center_width - 16) / 2, 60, 16, 14,
 			1, gl_color_text, 1);
 
-	Draw_CarouselCaption(Air_DisplayName(pNorFS[selected].filename, cleanbuf, sizeof(cleanbuf), 0), 120, 132);
+	Draw_CarouselCenteredText(Air_DisplayName(pNorFS[selected].filename, cleanbuf, sizeof(cleanbuf), 0), 120, 128, gl_color_text, 150);
 	Cache_Carousel_Thumbnail(NOR_list, selected, width, transparent);
 	if(previous < game_total_NOR)
 	{
-		Clear(10, 48, 40, 40, 0x2108, 1);
+		ClearWithBG((u16 *)gImage_SD_HORZ, 0, 47, 60, 40, 1);
 		transparent = 0;
 		width = Load_NOR_Thumbnail(previous, &transparent);
 		if(width)
-			Draw_Carousel_ScaledThumbnail(10, 48, width, transparent);
+			Draw_Carousel_ScaledThumbnail(0, 47, width, transparent);
 		else
-			DrawPic((u16 *)gImage_icon_nor, 22, 61, 16, 14,
+			DrawPic((u16 *)gImage_icon_nor, 22, 60, 16, 14,
 				1, gl_color_text, 1);
-		Draw_CarouselBorder(9, 47, 42, 42);
-		Draw_CarouselCenteredText(Air_DisplayName(pNorFS[previous].filename, cleanbuf, sizeof(cleanbuf), 0), 30, 96,
-			gl_color_text, 40);
 	}
 	if(next < game_total_NOR)
 	{
-		Clear(190, 48, 40, 40, 0x2108, 1);
+		ClearWithBG((u16 *)gImage_SD_HORZ, 180, 47, 60, 40, 1);
 		transparent = 0;
 		width = Load_NOR_Thumbnail(next, &transparent);
 		if(width)
-			Draw_Carousel_ScaledThumbnail(190, 48, width, transparent);
+			Draw_Carousel_ScaledThumbnail(180, 47, width, transparent);
 		else
-			DrawPic((u16 *)gImage_icon_nor, 202, 61, 16, 14,
+			DrawPic((u16 *)gImage_icon_nor, 202, 60, 16, 14,
 				1, gl_color_text, 1);
-		Draw_CarouselBorder(189, 47, 42, 42);
-		Draw_CarouselCenteredText(Air_DisplayName(pNorFS[next].filename, cleanbuf, sizeof(cleanbuf), 0), 210, 96,
-			gl_color_text, 40);
 	}
 	Show_free_space();
 }

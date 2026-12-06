@@ -84,8 +84,11 @@
   in `images/bg/`, composited by `scripts/air_theme.py`). Global text is
   dark ink for the light artwork; runtime accents still tint code-drawn
   elements, and the DE art contains none of the flat-skin colors the
-  bitmap palette remapper rewrites. DE's baked SET/HELP/start panels and
-  horizontal/vertical carousel frames are not yet ported (one SD slot).
+  bitmap palette remapper rewrites. The horizontal carousel uses DE's
+  SD_HORIZONTAL background in the stock-reserved asset slot with DE
+  geometry (center art at y=27, 60x40 side previews, caption inside the
+  baked title box). DE's baked SET/HELP/start panels and vertical
+  carousel frames are not yet ported.
   The text renderer also gained DE's extended Latin glyphs: UTF-8 and
   CP936 accented letters (for example `Café.GBA`) draw as single glyphs
   instead of GBK double-byte fallbacks.

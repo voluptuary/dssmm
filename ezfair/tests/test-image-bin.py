@@ -49,6 +49,9 @@ class ImageBin(unittest.TestCase):
         header = (ROOT / "source/ez_define.h").read_text(encoding="latin1")
         offsets = dict(re.findall(r"#define\s+gImage_(\w+)\s+\(void\*\)(0x[0-9a-fA-F]+)", header))
         regions = {region["name"]: region["offset"] for region in tool.REGIONS}
+        # The stock header leaves the help_reserved slot undefined; the
+        # DSSMM kernel names it gImage_SD_HORZ for the horizontal carousel.
+        regions["SD_HORZ"] = regions["help_reserved"]
         for name, offset in offsets.items():
             self.assertEqual(regions[name], int(offset, 16) - 0x08100000, name)
         self.assertIn("SD", offsets)
@@ -102,7 +105,7 @@ class ImageBin(unittest.TestCase):
         themed = air_theme.apply_theme(self.original)
         tool.verify_image(themed)
         self.assertEqual(themed, air_theme.apply_theme(self.original))
-        theme_regions = {"splash", "NOR", "SD", "SET", "HELP", "RECENTLY", "MENU", "colors"}
+        theme_regions = {"splash", "NOR", "SD", "SET", "HELP", "RECENTLY", "MENU", "colors", "help_reserved"}
         for region in tool.REGIONS:
             start = region["offset"]
             end = start + region["size"]
