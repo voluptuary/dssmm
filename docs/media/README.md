@@ -48,7 +48,9 @@ category was replaced by Info in `f56880b`, leaving the scenes referencing
 the deleted `launcher_help_topic` symbol. Progress callbacks render a static 50% bar at
 the fixture's fixed `(1, 2)` progress point. SD/NOR list views in these
 captures include the firmware fix that starts list rows at y=20 (7 visible
-rows) below the 19px top bar, matching the Recents geometry.
+rows) below the 19px top bar, matching the Recents geometry, and framebuffer
+selection bars in SD/NOR/Recents lists (the earlier OAM icon strip was
+invisible in DSSMM Light).
 
 The EZ-FLASH AIR GIF (`media/dssmm-ezfair-menus.gif`, provenance in its JSON
 sidecar) is a single deterministic scene walk recorded with

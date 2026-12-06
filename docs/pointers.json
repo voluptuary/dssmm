@@ -134,8 +134,8 @@
    "file": "AGENTS.md",
    "phrases": [
     "v8.4.3-superfw",
-    "Build 1096",
-    "5335137",
+    "Build 1259",
+    "db2fff9",
     "dcc53bc",
     "path-scoped",
     "shared build inputs"
@@ -177,8 +177,8 @@
   {
    "file": "docs/current-builds.md",
    "phrases": [
-    "Build 1096",
-    "5335137",
+    "Build 1259",
+    "db2fff9",
     "Build 928",
     "4093e38"
    ]
@@ -211,7 +211,7 @@
   {
    "file": "README.md",
    "phrases": [
-    "Build 1096"
+    "Build 1259"
    ]
   },
   {

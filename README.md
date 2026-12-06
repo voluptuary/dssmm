@@ -78,7 +78,7 @@ compatible with OMEGA-family cards.
 
 ## SuperCard and SuperChis
 
-**[Download SuperFW 8.4.3 (Build 1096)](https://github.com/voluptuary/dssmm/releases/tag/v8.4.3-superfw)**
+**[Download SuperFW 8.4.3 (Build 1259)](https://github.com/voluptuary/dssmm/releases/tag/v8.4.3-superfw)**
 for **SuperChis/SuperChis Prime**, **SuperCard SD** or **SuperCard Lite**. Choose
 the file for your exact card. The optional folder-art pack is included.
 
@@ -97,7 +97,7 @@ See the [SuperFW release notes](superfw/docs/releases/v8.4.3-superfw.md) for
 features and fixes, and the [menu GIF](docs/media/superfw-menus.gif) and
 [carousel GIF](docs/media/superfw-carousels.gif) for examples.
 
-**Only SuperChis Prime v1.0 has hardware testing. Build 1096 is software-qualified for all three boards, but SD and Lite remain physically untested.** Full EZ-FLASH menu parity
+**Only SuperChis Prime v1.0 has hardware testing. Build 1259 is software-qualified for all three boards, but SD and Lite remain physically untested.** Full EZ-FLASH menu parity
 and plugin compatibility are still in progress. Read the release’s known issues,
 back up saves/current firmware and
 follow [SuperFW’s installation and recovery guide](https://superfw.davidgf.net/docs/install/flash/).

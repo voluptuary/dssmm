@@ -18,7 +18,7 @@
     },
     {
       "name": "r-list.gif",
-      "sha256": "d9b3fa5592043364cc2d9592d85e42420ffe97e2011d733f3a3e927b8b94aaac"
+      "sha256": "d124f0b26566a9aec4c516ab18fff494c854c9884d992f6ba50845ff8dec8c69"
     },
     {
       "name": "r-empty.gif",
@@ -34,7 +34,7 @@
     },
     {
       "name": "sd-mixed-list.gif",
-      "sha256": "5262897ffed8adff6a52a38c29d90d0cd7786c106a993a7602b71c63cf38c67a"
+      "sha256": "32990f021baae7e9db6536aa5e250a58bfb8390dd8b4bd53c83901955150fbe5"
     },
     {
       "name": "folder-box-v.gif",
@@ -126,6 +126,6 @@
     320
   ],
   "duration_ms": 62800,
-  "sha256": "f2b270f7d033945a781b309cafa8f50389b5694f16b81f39296dc351b7b36b9f",
+  "sha256": "daf5d16ae35996af6b922fbc5851888abff16d6976ef4309bcd922560c96da47",
   "presentation": "Native menu captures; nearest-neighbor2x, no generated in-between frames"
 }
