@@ -1665,7 +1665,7 @@ static void Draw_Carousel_Thumbnail_Clipped(const u16 *source, u16 width,
 		for(u32 dx = 0; dx < width; dx++)
 		{
 			u16 pixel = source[dy * width + dx];
-			if(!transparent || pixel)
+			if(!transparent || (pixel && pixel != 0x8000))
 				destination[screen_y * 240 + x + dx] = pixel;
 		}
 	}
@@ -1906,6 +1906,16 @@ static u16 Read_thumbnail_file(const TCHAR *path, u16 width, int *transparent)
 	   memcmp(bitmap + 26, pixel_format, sizeof(pixel_format)))
 		return 0;
 	*transparent = !memcmp(bitmap + 6, "DST1", 4);
+	if(*transparent)
+	{
+		/* DE method: disk transparent pixels are black (0x0000); tag them
+		   with the 0x8000 sentinel in RAM so draws can skip them. */
+		u16 *pixels = (u16 *)(bitmap + THUMBNAIL_HEADER);
+		u32 count = (u32)width * THUMBNAIL_HEIGHT;
+		for(u32 i = 0; i < count; i++)
+			if(!pixels[i])
+				pixels[i] = 0x8000;
+	}
 	return width;
 }
 
@@ -2015,7 +2025,7 @@ static void Draw_ScaledThumb(int x, int y, int w, int h, const u16 *source,
 		for(int dx = 0; dx < w; dx++)
 		{
 			u16 pixel = source[source_y * src_w + dx * src_w / w];
-			if(!transparent || pixel)
+			if(!transparent || (pixel && pixel != 0x8000))
 				destination[(y + dy) * 240 + x + dx] = pixel;
 		}
 	}
@@ -2032,7 +2042,7 @@ static void Draw_Carousel_ScaledThumbnail(int x, int y, u16 width,
 		for(u32 dx = 0; dx < 60; dx++)
 		{
 			u16 pixel = source[source_y * width + dx * width / 60];
-			if(!transparent || pixel)
+			if(!transparent || (pixel && pixel != 0x8000))
 				destination[(y + dy) * 240 + x + dx] = pixel;
 		}
 	}

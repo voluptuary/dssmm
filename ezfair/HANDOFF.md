@@ -109,6 +109,12 @@
   The text renderer also gained DE's extended Latin glyphs: UTF-8 and
   CP936 accented letters (for example `Café.GBA`) draw as single glyphs
   instead of GBK double-byte fallbacks.
+- Transparency follows DE's method: marked BMPs store transparent pixels
+  as black on disk with `DST1` in the reserved header bytes; the loader
+  tags zero pixels to the `0x8000` sentinel in RAM and every draw path
+  (static, scaled, clipped slide) skips the sentinel, so transparent
+  Box margins show the background through. The scene card installs the
+  console showcase BMPs directly (see `prepare-scene-card.py`).
 
 ## Build and verify
 
@@ -173,9 +179,10 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
 ## Scene-walk showcase capture (2026-12-05)
 
 `media/dssmm-ezfair-menus.gif` at the repository root is one continuous
-deterministic walk of the committed ezfair UI (125 unique frames, 98.5 s,
-1.5 MB; hashes in the GIF sidecar JSON; DE Light backgrounds, Pale Blue
-strip, generated accent top bars, DE SET panes, atomic settled captures).
+deterministic walk of the committed ezfair UI (132 unique frames, 110.1 s,
+1.2 MB; hashes in the GIF sidecar JSON; DE Light backgrounds, Pale Blue
+strip, generated accent top bars, DE SET panes, console showcase art,
+atomic settled captures).
 Scenario 20 in
 `tests/air-sd-mgba.c` injects `scene_walk_keys` from `__wrap_scanKeys`: after
 360 boot scans, one key is held for the first 2 scans of each 24-scan step.
@@ -240,10 +247,13 @@ Hard-won capture lessons — check these before extending the walk:
    the initial DSSMM/Default frames first if they must appear.
 6. X11 grabs tear against the SDL presentation, worst in the SD/NOR lists
    where `ShowTime` redraws the clock every other frame (half-erased
-   `00:00:00` / `[ /004]`). The recorder stability-samples (up to 6 grabs
-   20 ms apart), coalesces identical ticks, drops 1-tick groups and short
-   A-B-A transients, and caps only head/tail static holds. Occasional torn
-   transition frames can still survive — always sheet-review the result.
+   `00:00:00` / `[ /004]`). The recorder stability-samples (up to 30 grabs
+   20 ms apart, requiring 4 identical), coalesces identical ticks, drops
+   groups of 2 ticks or fewer and short A-B-A transients, and caps only
+   head/tail static holds. Settings panes also redraw atomically
+   (off-screen then one DMA flip), and the GIF stores full frames, so
+   extracted frames are never delta/torn artifacts — still sheet-review
+   the result.
 7. The emulator slows well below realtime under sampling load, and nominal
    GIF duration (ticks x frame duration) is not emulated time. Use the
    generous default tick budget and verify the *last* frame is the intended
@@ -251,7 +261,8 @@ Hard-won capture lessons — check these before extending the walk:
 8. The fixture card boots to SD by default and its solid-colour thumbnails
    are test markers, not showcase art. `prepare-scene-card.py` overwrites
    SETTINGS.TXT (Boot to Start, explicit View mode) and the artwork BMPs
-   with `docs/media/demo-art` conversions. SD lookup tries mirrored paths
+   with the console showcase BMPs from `docs/media/demo-art/consoles/`
+   (DST1 transparency included). SD lookup tries mirrored paths
    first, then game-code fallbacks; NOR uses game-code paths only, so both
    roots need Title and Box files. A preview appearing one redraw after a
    selection change is native loader behaviour, not a capture tear.

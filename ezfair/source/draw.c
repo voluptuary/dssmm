@@ -99,7 +99,7 @@ void IWRAM_CODE DrawPic(u16 *GFX, u16 x, u16 y, u16 w, u16 h, u8 isTrans, u16 tc
 			for(xi=x;xi<x+ww;xi++)
 			{
 				c = GFX[(yi-y)*w+(xi-x)];
-				if(c!=tcolor)
+				if(c!=tcolor && c!=0x8000)
 					p[yi*240+xi] = c;
 			}
 	}
