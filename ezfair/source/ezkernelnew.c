@@ -2965,7 +2965,7 @@ static void Draw_StartLastPlayed(void)
 				default: break;
 			}
 		}
-		DrawPic(icon, 50, 59, 16, 14, 1, gl_color_text, 1);
+		Draw_ScaledThumb(38, 52, 40, 30, (const u16 *)icon, 16, 14, 1);
 	}
 	Clear(30, 48, 56, 1, 0, 1);
 	Clear(30, 84, 56, 1, 0, 1);
@@ -3025,7 +3025,7 @@ static void Draw_StartLastPlayed(void)
 	}
 }
 
-static void Draw_TopBarGradient(void)
+static void Draw_TopBarGradient(int direct)
 {
 	u16 base = air_accent ? gl_color_selectBG_sd : RGB(10, 14, 17);
 	int r = base & 31;
@@ -3037,17 +3037,24 @@ static void Draw_TopBarGradient(void)
 		int rr = r + 2 + t * 7 / 17;
 		int gg = g + 2 + t * 5 / 17;
 		int bb = b + 2 + t * 4 / 17;
-		Clear(0, y, 240, 1, RGB(rr > 31 ? 31 : rr, gg > 31 ? 31 : gg, bb > 31 ? 31 : bb), 1);
+		Clear(0, y, 240, 1, RGB(rr > 31 ? 31 : rr, gg > 31 ? 31 : gg, bb > 31 ? 31 : bb), direct);
+		for(int x = y & 1; x < 240; x += 2)
+			Clear(x, y, 1, 1, RGB(rr > 31 ? 30 : rr > 0 ? rr - 1 : 0, gg > 31 ? 30 : gg > 0 ? gg - 1 : 0, bb > 31 ? 30 : bb > 0 ? bb - 1 : 0), direct);
 	}
-	Clear(0, 18, 240, 1, 0, 1);
+	Clear(0, 18, 240, 1, 0, direct);
 }
 
 static void Draw_StartTileFill(int x, int y, int w, int h)
 {
+	int prev_shade = 31;
 	for(int row = 1; row < h - 1; row++)
 	{
 		u8 shade = (u8)(31 - row * 7 / h);
 		Clear(x + 1, y + row, w - 2, 1, RGB(shade, shade, shade), 1);
+		if(shade < prev_shade)
+			for(int col = 1 + (row & 1); col < w - 1; col += 2)
+				Clear(x + col, y + row, 1, 1, RGB(prev_shade, prev_shade, prev_shade), 1);
+		prev_shade = shade;
 	}
 	for(int row = h - 9; row < h - 1; row++)
 		for(int col = 1 + ((row - (h - 9)) & 1); col < w - 1; col += 2)
@@ -3090,7 +3097,7 @@ static u32 Show_Start_window(u32 *selection)
 	for(;;)
 	{
 		VBlankIntrWait();
-		Draw_TopBarGradient();
+		Draw_TopBarGradient(1);
 		ClearWithBG((u16 *)gImage_SD, 0, 19, 240, 141, 1);
 		for(int x = 24; x < 240; x += 48)
 		{
@@ -3124,12 +3131,20 @@ static u32 Show_Start_window(u32 *selection)
 		Draw_StartBox(111, 145, 18, 11, "", selected == 3);
 		{
 			static const char *const gear[] = {
-				".XXX.", "XX.XX", "X...X", "XX.XX", ".XXX."
+				"...XXX...",
+				".XX...XX.",
+				"XX..X..XX",
+				"XX.....XX",
+				".XX.X.XX.",
+				"XX.....XX",
+				"XX..X..XX",
+				".XX...XX.",
+				"...XXX..."
 			};
-			for(unsigned row = 0; row < 5; row++)
-				for(unsigned col = 0; col < 5; col++)
+			for(unsigned row = 0; row < 9; row++)
+				for(unsigned col = 0; col < 9; col++)
 					if(gear[row][col] == 'X')
-						Clear(117 + col, 148 + row, 1, 1, 0, 1);
+						Clear(116 + col, 146 + row, 1, 1, 0, 1);
 		}
 		if(selected == 0)
 		{
@@ -3215,10 +3230,10 @@ static void Draw_Settings_Panes(int category, int page, int focus_options,
 	const char *const *labels, const char *const *values, u32 count, u32 selected)
 {
 	const char *title = page == 1 ? "View options" : settings_categories[category];
-	DrawPic(gImage_SET, 0, 0, 240, 160, 0, 0, 1);
-	Draw_TopBarGradient();
-	DrawHZText12("DS Style", 0, 7, 4, 0x7fff, 1);
-	DrawHZText12((char *)title, 0, (240 - (int)strlen(title) * 6) / 2, 4, 0x7fff, 1);
+	DrawPic(gImage_SET, 0, 0, 240, 160, 0, 0, 0);
+	Draw_TopBarGradient(0);
+	DrawHZText12("DS Style", 0, 7, 4, 0x7fff, 0);
+	DrawHZText12((char *)title, 0, (240 - (int)strlen(title) * 6) / 2, 4, 0x7fff, 0);
 	{
 		u8 time[3] = {0};
 		char clockmsg[16];
@@ -3227,7 +3242,7 @@ static void Draw_Settings_Panes(int category, int page, int focus_options,
 		rtc_disenable();
 		Format_air_clock(clockmsg, sizeof(clockmsg),
 			UNBCD(time[0] & 0x3f), UNBCD(time[1] & 0x7f), UNBCD(time[2] & 0x7f));
-		DrawHZText12(clockmsg, 0, 232 - (int)strlen(clockmsg) * 6, 4, 0x7fff, 1);
+		DrawHZText12(clockmsg, 0, 232 - (int)strlen(clockmsg) * 6, 4, 0x7fff, 0);
 	}
 	if(!focus_options)
 	{
@@ -3236,14 +3251,14 @@ static void Draw_Settings_Panes(int category, int page, int focus_options,
 			u32 y = 32 + i * 16;
 			if(i == category)
 			{
-				Clear(16, y - 2, 96, 15, gl_color_selectBG_sd, 1);
-				DrawHZText12((char *)settings_categories[i], 0, 22, y, 0x7fff, 1);
+				Clear(16, y - 2, 96, 15, gl_color_selectBG_sd, 0);
+				DrawHZText12((char *)settings_categories[i], 0, 22, y, 0x7fff, 0);
 			}
 			else
-				DrawHZText12((char *)settings_categories[i], 0, 22, y, gl_color_text, 1);
+				DrawHZText12((char *)settings_categories[i], 0, 22, y, gl_color_text, 0);
 		}
 		for(u32 row = 0; row < count; row++)
-			DrawHZText12((char *)labels[row], 0, 122, 30 + row * 15, gl_color_text, 1);
+			DrawHZText12((char *)labels[row], 0, 122, 30 + row * 15, gl_color_text, 0);
 	}
 	else
 	{
@@ -3251,15 +3266,16 @@ static void Draw_Settings_Panes(int category, int page, int focus_options,
 		{
 			u32 y = 30 + row * 15;
 			int sel = row == selected;
-			DrawHZText12((char *)labels[row], 0, 18, y, gl_color_text, 1);
+			DrawHZText12((char *)labels[row], 0, 18, y, gl_color_text, 0);
 			if(values && values[row])
 			{
 				if(sel)
-					Clear(116, y - 2, 109, 14, gl_color_selectBG_sd, 1);
-				DrawHZText12((char *)values[row], 0, 122, y, sel ? 0x7fff : gl_color_text, 1);
+					Clear(116, y - 2, 109, 14, gl_color_selectBG_sd, 0);
+				DrawHZText12((char *)values[row], 0, 122, y, sel ? 0x7fff : gl_color_text, 0);
 			}
 		}
-	}
+	}	dmaCopy((void *)Vcache, (void *)VideoBuffer, 240 * 160 * 2);
+
 }
 
 static u16 Wrap_setting(u16 value, u16 count, int direction)
@@ -3333,11 +3349,11 @@ static int Show_Settings_menu(void)
 	static const char *const view_labels[] = {"Thumbnails", "Wrap list", "Clean list", "List folders", "Hide system", "Art position", "Animations"};
 	static const char *const games_labels[] = {"Addons", "Auto save"};
 	static const char *const hardware_labels[] = {"Mode B"};
-	static const char *const system_labels[] = {"Model", "Internal storage", "SD config", "Open SYSTEM folder", "Reset settings file"};
-	static const char *const system_values[] = {"EZ-FLASH AIR", "NOR Flash", "SETTINGS.TXT", NULL, NULL};
+	static const char *const system_labels[] = {"Open SYSTEM", "Reset settings"};
+	static const char *const system_values[] = {">", ">"};
 	static const char *const help_labels[] = {"Controls"};
 	static const char *const opener_values[] = {">", ">"};
-	static const u32 category_counts[] = {8, 2, 1, 5, 1};
+	static const u32 category_counts[] = {8, 2, 1, 2, 1};
 	int page = 0;
 	int focus_options = 0;
 	for(;;)
@@ -3398,7 +3414,7 @@ static int Show_Settings_menu(void)
 		{
 			labels = system_labels;
 			values = system_values;
-			count = 5;
+			count = 2;
 			sel_ptr = &settings_option_sel[3];
 		}
 		else
@@ -3572,9 +3588,9 @@ static int Show_Settings_menu(void)
 			}
 			else if(settings_category_sel == 3)
 			{
-				if(row == 3 && activate)
+				if(row == 0 && activate)
 					return 2;
-				if(row == 4 && activate)
+				if(row == 1 && activate)
 				{
 					DrawPic(gImage_SET, 0, 0, 240, 160, 0, 0, 1);
 					DrawHZText12("Delete SETTINGS.TXT and backup?", 0, 24, 70, gl_color_text, 1);

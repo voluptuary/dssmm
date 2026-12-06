@@ -212,7 +212,7 @@ import time
 offset, expected = {"start-screen-saved": (51, 0x87), "interface-settings": (55, 0x94)}.get(
     sys.argv[1], (49, 0x85))
 save = Path("air-sd-fixture.sav")
-deadline = time.monotonic() + 60
+deadline = time.monotonic() + 120
 while time.monotonic() < deadline:
     if save.exists() and save.read_bytes()[offset:offset + 1] == bytes([expected]):
         break

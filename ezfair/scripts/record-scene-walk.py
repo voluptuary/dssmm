@@ -47,13 +47,21 @@ def grab(display):
 
 
 def grab_settled(display):
+    # Require several consecutive identical grabs (up to ~600ms of retries)
+    # so frames captured mid-redraw (partial panes, torn text) are never
+    # accepted as settled scenes.
     frame = grab(display)
-    for _ in range(6):
+    stable = 1
+    for _ in range(30):
         time.sleep(0.02)
         candidate = grab(display)
         if candidate.tobytes() == frame.tobytes():
-            return candidate
-        frame = candidate
+            stable += 1
+            if stable >= 4:
+                return candidate
+        else:
+            frame = candidate
+            stable = 1
     return frame
 
 
@@ -111,10 +119,10 @@ def main():
         else:
             groups.append([key, 1, frame])
     assert len(groups) >= 80, f"scene walk did not progress enough ({len(groups)} unique frames)"
-    # Drop single-tick groups: presentation tears last one tick, while every
-    # walked scene is held for several ticks.
+    # Drop one/two-tick groups: presentation tears and mid-redraw partials
+    # are brief, while every walked scene is held for several ticks.
     groups = [group for index, group in enumerate(groups)
-              if group[1] > 1 or index == 0 or index == len(groups) - 1]
+              if group[1] > 2 or index == 0 or index == len(groups) - 1]
     # Drop short transients sandwiched between identical settled frames.
     changed = True
     while changed:
@@ -141,8 +149,10 @@ def main():
     encoded = [frame.quantize(palette=palette, dither=Image.Dither.NONE)
                .resize((480, 320), Image.Resampling.NEAREST)
                for _, _, frame in groups]
+    # Full frames only (no delta encoding): disposal=1 optimized GIFs store
+    # partial updates that misrender when frames are extracted directly.
     encoded[0].save(args.out, save_all=True, append_images=encoded[1:],
-                    duration=durations, loop=0, optimize=True, disposal=1)
+                    duration=durations, loop=0, optimize=False, disposal=2)
     record = {
         "rom_sha256": hashlib.sha256(rom.read_bytes()).hexdigest(),
         "gif_sha256": hashlib.sha256(args.out.read_bytes()).hexdigest(),
@@ -152,18 +162,20 @@ def main():
         "duration_ms": sum(durations),
         "inputs": "deterministic scenario-20 in-fixture key sequence "
                   "(scene_walk_keys in ezfair/tests/air-sd-mgba.c); no host key injection",
-        "scenes": "Start all tiles and theme cycles; SD folders and "
-                  "Off/Title/Box/carousel views; SD and NOR file menus; "
-                  "NOR list/carousel; Recents; Favourites; Settings; "
-                  "Interface themes/accents/views/boot; legacy Games & "
-                  "hardware; Help",
+        "scenes": "DE Start panel (Last Played/Favourites cycling) and "
+                  "tiles; SD folders and Off/Title/Box/carousel views; "
+                  "SD and NOR file menus; NOR list/carousel; Recents and "
+                  "Favourites via SD tabs; DE two-pane Settings "
+                  "(Interface themes/accents/views/boot, legacy Games & "
+                  "hardware, System, Help)",
         "renderer": "stock SDL mGBA0.10.1, ezfair mGBA fixture ROM with the "
                     "reconstructed DSSMM image.bin; no BIOS supplied",
         "capture": "X11 native1x window framebuffer, stability-sampled settled "
                    "frames; identical consecutive ticks coalesced; head/tail "
                    "static holds capped",
         "conversion": "Pillow; shared adaptive palette, nearest-neighbor2x, "
-                      "no interpolation or simulated frames",
+                      "full frames (no delta encoding), no interpolation "
+                      "or simulated frames",
         "limits": "Synthetic games/artwork/storage in an emulator fixture. "
                   "Showcase only, not cartridge timing or hardware qualification.",
     }

@@ -348,6 +348,11 @@ u16 __real_keysDownRepeat(void);
 
 static u16 scripted_key;
 static u16 previous_key;
+static unsigned int replay_step;
+static unsigned int replay_idle;
+static unsigned int replay_held;
+static u16 replay_presented;
+static int replay_consumed;
 
 /* Test-only deterministic scene walk for showcase capture. Scenario 20
    injects one launcher key per step after the boot screen is settled; the
@@ -444,21 +449,42 @@ u16 __wrap_keysDown(void)
 {
 	if(CARD_META[3] == 20)
 		return scene_key & ~scene_previous;
-	return real_input_fixture() ? __real_keysDown() : scripted_key & ~previous_key;
+	if(real_input_fixture())
+		return __real_keysDown();
+	{
+		u16 edge = scripted_key & ~previous_key;
+		if(edge & replay_presented)
+			replay_consumed = 1;
+		return edge;
+	}
 }
 
 u16 __wrap_keysDownRepeat(void)
 {
 	if(CARD_META[3] == 20)
 		return scene_key & ~scene_previous;
-	return real_input_fixture() ? __real_keysDownRepeat() : scripted_key & ~previous_key;
+	if(real_input_fixture())
+		return __real_keysDownRepeat();
+	{
+		u16 edge = scripted_key & ~previous_key;
+		if(edge & replay_presented)
+			replay_consumed = 1;
+		return edge;
+	}
 }
 
 u16 __wrap_keysUp(void)
 {
 	if(CARD_META[3] == 20)
 		return scene_previous & ~scene_key;
-	return real_input_fixture() ? __real_keysUp() : previous_key & ~scripted_key;
+	if(real_input_fixture())
+		return __real_keysUp();
+	{
+		u16 up = previous_key & ~scripted_key;
+		if(up & replay_presented)
+			replay_consumed = 1;
+		return up;
+	}
 }
 
 static void Replay_browser_input(void)
@@ -510,14 +536,13 @@ static void Replay_browser_input(void)
 		KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_RIGHT,
 		KEY_DOWN, KEY_RIGHT, KEY_B, KEY_B, KEY_B
 	};
-	static unsigned int poll;
 	previous_key = scripted_key;
 	scripted_key = 0;
 	if(TRACE[5] != 0xe5 && CARD_META[3] != 14 && CARD_META[3] != 16)
 		return;
 
 	// Each edge is visible for one scan, with release and idle scans between keys.
-	unsigned int step = poll / 6;
+	unsigned int step = replay_step;
 	const u16 *keys = sequence;
 	unsigned int count = CARD_META[3] == 2 ?
 		sizeof(sequence) / sizeof(sequence[0]) : 9;
@@ -576,11 +601,27 @@ static void Replay_browser_input(void)
 		keys = favorites_sequence;
 		count = sizeof(favorites_sequence) / sizeof(favorites_sequence[0]);
 	}
-	if(step < count)
+	if(replay_consumed && step < count)
 	{
-		if(poll % 6 == 0)
-			scripted_key = keys[step];
-		poll++;
+		replay_step++;
+		replay_consumed = 0;
+		replay_idle = 2;
+		replay_presented = 0;
+		replay_held = 0;
+	}
+	if(replay_step < count)
+	{
+		if(replay_idle)
+			replay_idle--;
+		else
+		{
+			scripted_key = keys[replay_step];
+			replay_presented = scripted_key;
+			/* Release-triggered loops never read the down edge; force the
+			   release after a bounded hold so they can advance too. */
+			if(++replay_held > 30)
+				replay_consumed = 1;
+		}
 	}
 }
 
