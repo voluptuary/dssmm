@@ -682,7 +682,7 @@ void __wrap_scanKeys(void)
 	}
 	if(CARD_META[3] == 15)
 	{
-		if(pixels[42 * 240 + 25] == RGB(10, 14, 17) &&
+		if(pixels[43 * 240 + 25] == RGB(10, 14, 17) &&
 		   pixels[22 * 240 + 230] == RGB(28, 28, 28))
 			TRACE[51] = 0x87;
 		return;

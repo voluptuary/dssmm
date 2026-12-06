@@ -88,8 +88,12 @@
   no solid-white fill behind it.
 - The Start panel shows the last played game (or a cycled favorite):
   scaled thumbnail in the DE thumb box plus the cleaned name centered
-  across up to three lines, or the placeholder icon and "No recent
-  game" / "No favorites" when the source list is empty. Confirming the
+  across up to three lines, or the NOTFOUND image in the thumb box and
+  "No recent game" / "No favorites" when the source list is empty.
+  Panels use DE's banded gradient and striped text area drawn
+  procedurally (no stored START image), selection uses DE corner
+  brackets with the pale highlight halo, and the settings button is
+  drawn procedurally to match DE's baked button. Confirming the
   panel opens its directory in the SD browser with the entry selected.
 - View mode distinguishes Horizontal and Vertical carousels, matching DE:
   Vertical places previous/next previews above and below a scaled center
@@ -187,7 +191,7 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
 ## Scene-walk showcase capture (2026-12-05)
 
 `media/dssmm-ezfair-menus.gif` at the repository root is one continuous
-deterministic walk of the committed ezfair UI (132 unique frames, 107.9 s,
+deterministic walk of the committed ezfair UI (131 unique frames, 112.5 s,
 1.4 MB; hashes in the GIF sidecar JSON; DE Light backgrounds, Pale Blue
 strip, generated accent top bars, DE SET panes, DE vertical panes,
 sheet-cut showcase art, atomic settled captures).
