@@ -1546,6 +1546,8 @@ static void draw_central_text_wrapped(const char *t, volatile uint8_t *frame, un
 #pragma GCC optimize ("O2")
 
 static void render_browser_carousel(volatile uint8_t *frame,bool vertical);
+static void draw_menu_selection(volatile uint8_t *frame, unsigned y,
+                                unsigned left, unsigned right);
 
 void render_recent(volatile uint8_t *frame) {
   if(browser_view) {
@@ -1554,6 +1556,9 @@ void render_recent(volatile uint8_t *frame) {
   }
 
   // Render the list from memory.
+  if (smenu.recent.maxentries)
+    draw_menu_selection(frame, RECENT_ROW_TOP +
+        (smenu.recent.selector - smenu.recent.seloff) * 16, 0, SCREEN_WIDTH);
   for (unsigned i = 0; i < RECENT_ROWS; i++) {
     if (smenu.recent.seloff + i >= smenu.recent.maxentries)
       break;
@@ -1587,6 +1592,8 @@ void render_flashbrowser(volatile uint8_t *frame) {
   if (!smenu.fbrowser.maxentries)
     draw_central_text(msgs[lang_id][MSG_NOR_EMPTY], frame, SCREEN_WIDTH/2, SCREEN_HEIGHT/2-8);
   else {
+    draw_menu_selection(frame, NOR_ROW_TOP +
+        (smenu.fbrowser.selector - smenu.fbrowser.seloff) * 16, 0, SCREEN_WIDTH);
     for (unsigned i = 0; i < NORGAMES_ROWS; i++) {
       if (smenu.fbrowser.seloff + i >= smenu.fbrowser.maxentries)
         break;
@@ -1649,7 +1656,7 @@ static void render_browser_list(volatile uint8_t *frame) {
 
       const unsigned row_y = BROWSER_ROW_TOP + i * 16;
       if (smenu.browser.selector == smenu.browser.seloff + i)
-        dma_memset16(&frame[SCREEN_WIDTH * row_y], dup8(HI_COLOR), list_width / 2);
+        draw_menu_selection(frame, row_y, 0, list_width);
       render_icon(2, row_y, iconidx);
 
       if (!artwork_mode && !(e->attr & AM_DIR)) {

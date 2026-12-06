@@ -186,6 +186,10 @@ the former level. The root harness documents the seven-card timing sweep.
 - Pending-save screen in List artwork mode: the game title text sits at
   y=68 with its selection bar at y=70, matching the glyph ink instead of
   straddling the bar's bottom edge.
+- Browser/Recents/NOR list selection bars are framebuffer-filled via
+  `draw_menu_selection` like settings rows; the old OAM icon-tile strip
+  (plus a single-scanline fill in the SD list) rendered as a faint underline
+  or nothing in DSSMM light themes.
 - NOR load/write popups now use the same L/R tab hints as the SD load
   popup (`render_gba_tab_hints`) instead of the old unicode arrow text
   glyphs, which rendered as plain black triangles.
