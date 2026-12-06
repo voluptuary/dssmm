@@ -186,6 +186,13 @@ the former level. The root harness documents the seven-card timing sweep.
 - Pending-save screen in List artwork mode: the game title text sits at
   y=68 with its selection bar at y=70, matching the glyph ink instead of
   straddling the bar's bottom edge.
+- NOR load/write popups now use the same L/R tab hints as the SD load
+  popup (`render_gba_tab_hints`) instead of the old unicode arrow text
+  glyphs, which rendered as plain black triangles.
+- Preview scenes 25/26 removed: the firmware Help category was replaced
+  by Info in `f56880b`, leaving harness scenes referencing the deleted
+  `launcher_help_topic` symbol (builder KeyError). The builder now
+  rejects 25/26 up front; this was harness staleness, not a firmware bug.
 - 2026-12-06 rollback: ordered Bayer dithering for Mode-4 artwork
   quantization (`e061b2a`) reverted at owner request to the original
   fixed-lookup quantization. Palette, transparency handling and all later

@@ -2254,9 +2254,7 @@ void render_filemgr(volatile uint8_t *frame) {
 #ifdef SUPPORT_NORGAMES
 void render_gba_norwrite(volatile uint8_t *frame) {
   if(menu_theme<THEME_DSSMM_LIGHT)draw_box_outline(frame, 2, 240-2, 18, 158, FG_COLOR);
-
-  draw_text_ovf("⯇", frame, 10, 23, 64);
-  draw_rightj_text("⯈", frame, SCREEN_WIDTH - 10, 23);
+  render_gba_tab_hints(frame);
 
   if (spop.submenu == GbaLoadPopInfo) {
     const t_load_gba_info *info = &spop.p.norwr.i;
@@ -2278,9 +2276,7 @@ void render_gba_norwrite(volatile uint8_t *frame) {
 
 void render_gba_norload(volatile uint8_t *frame) {
   if(menu_theme<THEME_DSSMM_LIGHT)draw_box_outline(frame, 2, 240-2, 18, 158, FG_COLOR);
-
-  draw_text_ovf("⯇", frame, 10, 23, 64);
-  draw_rightj_text("⯈", frame, SCREEN_WIDTH - 10, 23);
+  render_gba_tab_hints(frame);
 
   const t_flash_game_entry *e = spop.p.norld.e;
   if (spop.submenu == GbaLoadPopInfo) {
