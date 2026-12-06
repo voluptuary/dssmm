@@ -31,13 +31,17 @@ def load_generator():
 
 
 def write_bmp(image, path):
-    """DSSMM demo-art BMP: 54-byte header, top-down BGR555, DST1 if transparent."""
+    """DSSMM demo-art BMP: 54-byte header, top-down BGR555, DST1 if transparent.
+
+    Disk transparent pixels are black (0x0000), the DE convention: marked
+    loaders tag them to the 0x8000 sentinel in RAM at load time.
+    """
     width, height = image.size
     pixels = image.convert("RGBA")
     transparent = any(p[3] < 128 for p in pixels.getdata())
     body = bytearray()
     for r, g, b, a in pixels.getdata():
-        body += struct.pack("<H", 0x8000 if a < 128 else ((b >> 3) << 10) | ((g >> 3) << 5) | (r >> 3))
+        body += struct.pack("<H", 0x0000 if a < 128 else ((b >> 3) << 10) | ((g >> 3) << 5) | (r >> 3))
     marker = b"DST1" if transparent else bytes(4)
     header = struct.pack("<2sI4sI", b"BM", 54 + len(body), marker, 54)
     header += struct.pack("<IiiHHIIiiII", 40, width, -height, 1, 16, 0, len(body), 0, 0, 0, 0)
