@@ -1,14 +1,14 @@
 {
-  "rom_sha256": "5ab56772acfefa16b40092242052b811348e999e54346ac8ddfde3b418a844c8",
-  "gif_sha256": "0133ae352a7c190f9987fc05a5b0dfa51306bd8580a8ba1a56e9bfb62b4432b1",
+  "rom_sha256": "e60e2a4221411097ecd806f55b9addb952c183eb9160b8e2f0ff13f901b92144",
+  "gif_sha256": "9eea2519b9ae56d48c4a92865cab46db6780dfe3b160fe0d2ef28fa21612b30d",
   "ticks_captured": 1700,
-  "capture_seconds": 169.9479,
-  "unique_frames": 151,
-  "duration_ms": 103800,
+  "capture_seconds": 305.4061,
+  "unique_frames": 125,
+  "duration_ms": 98500,
   "inputs": "deterministic scenario-20 in-fixture key sequence (scene_walk_keys in ezfair/tests/air-sd-mgba.c); no host key injection",
-  "scenes": "Start all tiles and theme cycles; SD folders and Off/Title/Box/carousel views; SD and NOR file menus; NOR list/carousel; Recents; Favourites; Settings; Interface themes/accents/views/boot; legacy Games & hardware; Help",
+  "scenes": "DE Start panel (Last Played/Favourites cycling) and tiles; SD folders and Off/Title/Box/carousel views; SD and NOR file menus; NOR list/carousel; Recents and Favourites via SD tabs; DE two-pane Settings (Interface themes/accents/views/boot, legacy Games & hardware, System, Help)",
   "renderer": "stock SDL mGBA0.10.1, ezfair mGBA fixture ROM with the reconstructed DSSMM image.bin; no BIOS supplied",
   "capture": "X11 native1x window framebuffer, stability-sampled settled frames; identical consecutive ticks coalesced; head/tail static holds capped",
-  "conversion": "Pillow; shared adaptive palette, nearest-neighbor2x, no interpolation or simulated frames",
+  "conversion": "Pillow; shared adaptive palette, nearest-neighbor2x, full frames (no delta encoding), no interpolation or simulated frames",
   "limits": "Synthetic games/artwork/storage in an emulator fixture. Showcase only, not cartridge timing or hardware qualification."
 }
