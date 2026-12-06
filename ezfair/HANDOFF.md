@@ -105,7 +105,9 @@
   across up to three lines, or the NOTFOUND image in the thumb box and
   "No recent game" / "No favorites" when the source list is empty.
   Panels use DE's banded gradient and striped text area drawn
-  procedurally (no stored START image), selection uses DE corner
+  procedurally (no stored START image) over DE's 48px square grid, so
+  the three main buttons sit between the grid lines as on DE;
+  selection uses DE corner
   brackets with the pale highlight halo, and the settings button is
   drawn procedurally to match DE's baked button. Confirming the
   panel opens its directory in the SD browser with the entry selected.
@@ -214,10 +216,11 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
 ## Scene-walk showcase capture (2026-12-05)
 
 `media/dssmm-ezfair-menus.gif` at the repository root is one continuous
-deterministic walk of the committed ezfair UI (154 unique frames, 97.0 s,
+deterministic walk of the committed ezfair UI (154 unique frames, 119.4 s,
 1.6 MB; hashes in the GIF sidecar JSON; DE Light backgrounds, Pale Blue
 strip, generated accent top bars, DE SET panes, DE vertical panes,
-sheet-cut showcase art, atomic settled captures).
+sheet-cut showcase art, atomic settled captures, 700 ms minimum hold
+per scene for natural pacing).
 Scenario 20 in
 `tests/air-sd-mgba.c` injects `scene_walk_keys` from `__wrap_scanKeys`: after
 360 boot scans, one key is held for the first 2 scans of each 24-scan step.

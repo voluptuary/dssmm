@@ -141,6 +141,9 @@ def main():
         durations[1] = 1500
     if durations[-1] > 1500:
         durations[-1] = 1500
+    # Natural pacing: linger on every settled scene for at least 700 ms
+    # so key-step transitions read like real use instead of a rushed tour.
+    durations = [max(duration, 700) for duration in durations]
     # Build the shared palette from every settled frame, not a sparse
     # sample, so accent-cycling gradients keep their exact row colours.
     samples = [frame for _, _, frame in groups]
