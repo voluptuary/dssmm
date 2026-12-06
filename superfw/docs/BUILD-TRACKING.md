@@ -11,6 +11,20 @@ records with validation evidence before cleaning output. A successful build does
 not qualify runtime or hardware behavior. Record hardware reports by board,
 build number, displayed hash and image hash when available.
 
+## Build 1254 NOR tab-hints hardware-test candidate
+
+Source `b58c9ba34e96a5334ecee6c9eacfbdd17e414e5d`; clean all-board builds
+at the same commit (displayed number 1254) and the full
+`make verify-superfw` pass. NOR load/write popups now use
+`render_gba_tab_hints` (L/R arrow badges) like the SD load popup instead
+of the old unicode arrow glyphs that rendered as plain black triangles;
+a firmware-wide audit found no other missed tab-hint sites (remaining
+arrow glyphs are intentional direction triangles). Preview scenes 25/26
+were removed as stale (Help category replaced by Info in `f56880b`).
+Images, manifests, checksums, the verification log and test steps are
+staged locally under `hardware-test/superfw/build1254/`; no ROM is
+included. Hardware retest pending.
+
 ## Build 1248 dither rollback hardware-test candidate
 
 Source `42c37bb9041020a2537ece07de2856f6ed970ff0`; clean all-board builds
