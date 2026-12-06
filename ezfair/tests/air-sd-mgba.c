@@ -767,7 +767,7 @@ void __wrap_scanKeys(void)
 	const int box = CARD_META[3] == 2;
 	if(box && TRACE[9] == 0xc9 && pixels[sample + 140] == 0x2710 &&
 	   pixels[sample + 141] == background[sample + 141] &&
-	   (pixels[sample + 142] & 0x7fff) == 0 &&
+	   pixels[sample + 142] == background[sample + 142] &&
 	   pixels[sample + 130] == background[sample + 130] &&
 	   pixels[sample + 219] == 0x2710 &&
 	   pixels[sample + 220] == background[sample + 220])

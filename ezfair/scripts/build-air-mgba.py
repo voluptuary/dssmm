@@ -39,7 +39,7 @@ def build_kernel():
 def write_thumbnail(path, pixel, width=120, transparent=False):
     pixels = bytearray(struct.pack("<H", pixel) * (width * 80))
     if transparent:
-        struct.pack_into("<HH", pixels, 2 * (10 * width + 1), 0, 0x8000)
+        struct.pack_into("<HH", pixels, 2 * (10 * width + 1), 0, 0)
     marker = b"DST1" if transparent else bytes(4)
     header = struct.pack("<2sI4sI", b"BM", 54 + len(pixels), marker, 54)
     header += struct.pack("<IiiHHIIiiII", 40, width, -80, 1, 16, 0, len(pixels), 0, 0, 0, 0)
