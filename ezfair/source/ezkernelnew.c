@@ -96,6 +96,7 @@ static u16 air_clean_list;
 static u16 air_animations = 1;
 static u16 air_clock_24_hour = 1;
 static u16 air_list_folders;
+static u16 air_hide_system_files = 1;
 static u32 air_sd_launchable_file_count;
 u16 gl_ingame_RTC_open_status;
 
@@ -243,6 +244,39 @@ static u32 Check_file_type(const TCHAR *pfilename)
 	}	
 }
 //---------------------------------------------------------------------------------
+static int Air_Should_hide_system_entry(const TCHAR *name, u8 attrib)
+{
+	static const char *const hidden_dirs[] = {
+		"SYSTEM", "SAVER", "RTS", "CHEAT", "PATCH", "BACKUP", "IMGS",
+		"IMGS2", "THEMES", "KERNELS", "System Volume Information",
+		"$RECYCLE.BIN", ".Trashes", ".Spotlight-V100"
+	};
+	static const char *const hidden_files[] = {
+		"ezkernel.bin", "ezkernelnew.bin", "ezkernel.tmp",
+		"ezkernelnew.tmp", ".DS_Store", "desktop.ini", "Thumbs.db",
+		"IndexerVolumeGuid", "WPSettings.dat"
+	};
+	u32 is_dir = (attrib == AM_DIR) || (attrib == 0x30);
+	unsigned i;
+	if(!name)
+		return 0;
+	if(name[0] == '.')
+		return 1;
+	if(is_dir)
+	{
+		for(i = 0; i < sizeof(hidden_dirs) / sizeof(hidden_dirs[0]); i++)
+			if(!strcasecmp(name, hidden_dirs[i]))
+				return 1;
+		return !strncasecmp(name, ".Trash", 6);
+	}
+	if(!strncasecmp(name, "._", 2))
+		return 1;
+	for(i = 0; i < sizeof(hidden_files) / sizeof(hidden_files[0]); i++)
+		if(!strcasecmp(name, hidden_files[i]))
+			return 1;
+	return 0;
+}
+
 static void AirCleanDisplayName(const char *src, char *dst, unsigned dst_size)
 {
 	unsigned i, j = 0;
@@ -1764,6 +1798,11 @@ static void Read_launcher_preferences(void)
 			if(!strcasecmp(value, "On")) air_list_folders = 1;
 			else if(!strcasecmp(value, "Off")) air_list_folders = 0;
 		}
+		else if(!strcasecmp(key, "Hide system files"))
+		{
+			if(!strcasecmp(value, "On")) air_hide_system_files = 1;
+			else if(!strcasecmp(value, "Off")) air_hide_system_files = 0;
+		}
 		else if(!strcasecmp(key, "Clean list"))
 		{
 			if(!strcasecmp(value, "On")) air_clean_list = 1;
@@ -3137,16 +3176,16 @@ static int Save_Standalone_view_option(AirSetting key, const char *value)
 
 static void Show_View_options(void)
 {
-	static const char *const labels[] = {"Thumbnails", "Wrap list", "Clean list", "List folders", "Animations"};
+	static const char *const labels[] = {"Thumbnails", "Wrap list", "Clean list", "List folders", "Hide system files", "Animations"};
 	u32 selected = 0;
 	for(;;)
 	{
 		int box = (gl_show_Thumbnail ? Thumbnail_width() : shared_thumbnail_width) == BOX_WIDTH;
 		const char *values[] = {box ? "Box" : "Title", air_wrap_names[air_wrap],
 			air_clean_list ? "On" : "Off", air_list_folders ? "On" : "Off",
-			air_animations ? "On" : "Off"};
+			air_hide_system_files ? "On" : "Off", air_animations ? "On" : "Off"};
 		VBlankIntrWait();
-		Draw_Settings_options("View options", labels, values, 5, selected,
+		Draw_Settings_options("View options", labels, values, 6, selected,
 			"A / arrows: Change  B: Back");
 		u16 keys;
 		do {
@@ -3158,7 +3197,7 @@ static void Show_View_options(void)
 			return;
 		if(keys & (KEY_UP | KEY_DOWN))
 		{
-			selected = Wrap_setting(selected, 5, keys & KEY_UP ? -1 : 1);
+			selected = Wrap_setting(selected, 6, keys & KEY_UP ? -1 : 1);
 			continue;
 		}
 		if(selected == 0)
@@ -3190,7 +3229,12 @@ static void Show_View_options(void)
 			if(Save_Standalone_view_option(AIR_SETTING_LISTFOLDERS, air_list_folders ? "Off" : "On"))
 				air_list_folders ^= 1;
 		}
-		else if(selected == 4 && Save_Standalone_view_option(AIR_SETTING_ANIMATIONS, air_animations ? "Off" : "On"))
+		else if(selected == 4)
+		{
+			if(Save_Standalone_view_option(AIR_SETTING_HIDESYSTEM, air_hide_system_files ? "Off" : "On"))
+				air_hide_system_files ^= 1;
+		}
+		else if(selected == 5 && Save_Standalone_view_option(AIR_SETTING_ANIMATIONS, air_animations ? "Off" : "On"))
 			air_animations ^= 1;
 	}
 }
@@ -3408,6 +3452,9 @@ refind_file:
 				//DEBUG_printf("=%x %s %x %x",res, fileinfo.fname,fileinfo.fname[0],fileinfo.fattrib);
 				//wait_btn();								
 				if (res != FR_OK || fileinfo.fname[0] == 0) break;
+				if(air_hide_system_files && !strcmp(currentpath, "/") &&
+				   Air_Should_hide_system_entry(fileinfo.fname, fileinfo.fattrib))
+					continue;
 
 				if(	(fileinfo.fattrib == AM_DIR) || (fileinfo.fattrib == 0x30))//DIR and exFAT dir
 				{
@@ -3515,8 +3562,11 @@ re_showfile:
 			u16 preview_width = 0;
 			int preview_transparent = 0;
 			int preview_visible = 0;
-			int sd_list_only = page_num == SD_list && air_list_folders &&
-				!air_sd_launchable_file_count && Thumbnail_is_carousel();
+			int in_system = page_num == SD_list && !strncasecmp(currentpath, "/SYSTEM", 7) &&
+				(currentpath[7] == '/' || currentpath[7] == '\0');
+			int sd_list_only = page_num == SD_list && gl_show_Thumbnail &&
+				(in_system || (air_list_folders && !air_sd_launchable_file_count &&
+					Thumbnail_is_carousel()));
 			
 			if(updata && gl_show_Thumbnail && page_num == SD_list && !sd_list_only)
 			{

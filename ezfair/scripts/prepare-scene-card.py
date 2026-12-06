@@ -87,7 +87,7 @@ def main():
     settings = work / "SETTINGS.TXT"
     settings.write_bytes(b"Boot to = Start\r\nTheme = DSSMM\r\nColour = Default\r\n"
                          b"Thumbnails = Box\r\nView mode = List + art\r\n"
-                         b"Clock format = 24h\r\n")
+                         b"Clock format = 24h\r\nHide system files = Off\r\n")
     subprocess.run(["mcopy", "-o", "-i", str(card), str(settings),
                     "::/SYSTEM/SETTINGS.TXT"], check=True)
     favourite = work / "FAVOURITE.TXT"

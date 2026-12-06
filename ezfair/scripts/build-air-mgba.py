@@ -104,7 +104,7 @@ def make_fixture_card(payload, card, box, favorites, empty_favorites=False,
     preferences = "Boot to = Start\n" if start_screen else "Boot to = SD\n"
     if not saved_appearance:
         preferences += "Theme = Dark\nColour = Purple\n" if start_screen else "Theme = DSSMM\nColour = Default\n"
-    preferences += "# keep this comment\nClock format = 24h\n"
+    preferences += "# keep this comment\nClock format = 24h\nHide system files = Off\n"
     if box:
         preferences += " Thumbnails = Box ; comment\n"
     settings.write_bytes(preferences.replace("\n", "\r\n").encode("ascii"))
