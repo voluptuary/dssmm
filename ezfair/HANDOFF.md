@@ -28,6 +28,9 @@
 - Start offers Light, Dark and Auto, plus the sixteen named DE accents.
   The DSSMM package defaults to Light and Pale Blue. See the
   [appearance settings](docs/image-bin-framework.md#start-and-appearance).
+  The Start screen mirrors DE: a Last Played panel (label, bordered
+  thumbnail, cleaned name, favorite heart when listed) above compact
+  tiles, with a bottom clock/hint bar.
 - Settings opens Interface, Games, Hardware, System and Help from Start
   or the browser. A and Right apply an edit immediately; Left cycles the
   other way and B goes back. Interface opens nested View options for
@@ -131,8 +134,8 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
 ## Scene-walk showcase capture (2026-12-05)
 
 `media/dssmm-ezfair-menus.gif` at the repository root is one continuous
-deterministic walk of the committed ezfair UI (232 unique frames, 128.1 s,
-833 KB; hashes in the GIF sidecar JSON). Scenario 20 in
+deterministic walk of the committed ezfair UI (223 unique frames, 126.1 s,
+834 KB; hashes in the GIF sidecar JSON). Scenario 20 in
 `tests/air-sd-mgba.c` injects `scene_walk_keys` from `__wrap_scanKeys`: after
 360 boot scans, one key is held for the first 2 scans of each 24-scan step.
 The step clock therefore only advances when the firmware itself polls keys,

@@ -2864,6 +2864,20 @@ static void Draw_StartLastPlayed(void)
 		Draw_ScaledThumb(12, 29, 56, 37, (const u16 *)gImage_NOTFOUND,
 			TITLE_WIDTH, THUMBNAIL_HEIGHT, 0);
 	Draw_CarouselBorder(11, 28, 58, 39);
+	DrawHZText12("Last Played", 0, 76, 27, 0x7fff, 1);
+	if(name && init_favourites())
+	{
+		for(unsigned i = 0; i < air_favourite_total; i++)
+			if(!strcmp(air_favourites[i], path))
+			{
+				static const char *const heart[] = {".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."};
+				for(unsigned row = 0; row < 6; row++)
+					for(unsigned col = 0; col < 7; col++)
+						if(heart[row][col] == 'X')
+							Clear(222 + col, 28 + row, 1, 1, RGB(31, 5, 10), 1);
+				break;
+			}
+	}
 	if(name)
 		DrawHZText12(Air_DisplayName(name, cleanbuf, sizeof(cleanbuf), 0), 26,
 			76, 41, 0x7fff, 1);
@@ -2887,22 +2901,23 @@ static u32 Show_Start_window(u32 *selection)
 		Clear(0, 0, 240, 20, gl_color_selectBG_sd, 1);
 		DrawHZText12("DS Style - Start", 0, 7, 4, 0x7fff, 1);
 		Clear(4, 74, 232, 1, ink, 1);
-		Clear(4, 152, 232, 1, ink, 1);
-		Clear(4, 74, 1, 79, ink, 1);
-		Clear(235, 74, 1, 79, ink, 1);
+		Clear(4, 145, 232, 1, ink, 1);
+		Clear(4, 74, 1, 72, ink, 1);
+		Clear(235, 74, 1, 72, ink, 1);
 		Clear(6, 24, 228, 48, RGB(2, 6, 10), 1);
 		Clear(6, 24, 228, 1, RGB(7, 11, 14), 1);
 		Clear(6, 71, 228, 1, RGB(7, 11, 14), 1);
 		Clear(6, 24, 1, 48, RGB(7, 11, 14), 1);
 		Clear(233, 24, 1, 48, RGB(7, 11, 14), 1);
-		DrawHZText12("A: Select  B: Back", 0, 122, 4, 0x7fff, 1);
 		Draw_StartLastPlayed();
 		for(u32 item = 0; item < sizeof(labels) / sizeof(labels[0]); item++)
 		{
 			u32 x = 6 + 118 * (item & 1);
-			u32 y = 76 + 21 * (item / 2);
+			u32 y = 76 + 17 * (item / 2);
 			int highlighted = item == selected;
-			Clear(x, y, 110, 19, highlighted ? gl_color_selectBG_sd : panel, 1);
+			Clear(x, y, 110, 15, highlighted ? gl_color_selectBG_sd : panel, 1);
+			if(highlighted)
+				Clear(x + 1, y + 1, 3, 13, 0x7fff, 1);
 			DrawHZText12((char *)labels[item], 0, x + 4, y + 1,
 				highlighted ? 0x7fff : ink, 1);
 			if(item == START_THEME || item == START_COLOUR)
@@ -2917,14 +2932,26 @@ static u32 Show_Start_window(u32 *selection)
 				u16 corner = highlighted ? 0x7fff : ink;
 				Clear(x - 1, y - 1, 7, 2, corner, 1);
 				Clear(x + 104, y - 1, 7, 2, corner, 1);
-				Clear(x - 1, y + 17, 7, 2, corner, 1);
-				Clear(x + 104, y + 17, 7, 2, corner, 1);
+				Clear(x - 1, y + 13, 7, 2, corner, 1);
+				Clear(x + 104, y + 13, 7, 2, corner, 1);
 				Clear(x - 1, y - 1, 2, 7, corner, 1);
 				Clear(x + 109, y - 1, 2, 7, corner, 1);
-				Clear(x - 1, y + 12, 2, 7, corner, 1);
-				Clear(x + 109, y + 12, 2, 7, corner, 1);
+				Clear(x - 1, y + 8, 2, 7, corner, 1);
+				Clear(x + 109, y + 8, 2, 7, corner, 1);
 			}
 		}
+		Clear(0, 146, 240, 14, gl_color_selectBG_sd, 1);
+		{
+			u8 time[3] = {0};
+			char clockmsg[16];
+			rtc_enable();
+			rtc_gettime(time);
+			rtc_disenable();
+			snprintf(clockmsg, sizeof(clockmsg), "%02u:%02u:%02u",
+				UNBCD(time[0] & 0x3f), UNBCD(time[1] & 0x7f), UNBCD(time[2] & 0x7f));
+			DrawHZText12(clockmsg, 0, 6, 147, 0x7fff, 1);
+		}
+		DrawHZText12("A: Select  B: Back", 0, 120, 147, 0x7fff, 1);
 
 		for(;;)
 		{
