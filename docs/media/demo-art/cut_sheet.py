@@ -80,6 +80,13 @@ PROTECT_BANNER_LEFT = {
 }
 
 
+# Boxes whose bottom-right diagonal corner is a white banner: protect the
+# corner triangle (x/w + y/h past the threshold) from keying as well.
+PROTECT_CORNER_BR = {
+    "chroma-blade": 1.60,
+}
+
+
 def scrub_rects(image, slug):
     rects = TITLE_SCRUBS.get(slug)
     if not rects:
@@ -165,13 +172,15 @@ def segment(image, expected):
     return bg, pairs
 
 
-def key_background(image, bg, protect_left=0):
+def key_background(image, bg, protect_left=0, protect_corner_br=None):
     """Key sheet background and pale frame bars to transparency.
 
     Near-exact sheet-gray pixels connected to the borders are keyed at any
     depth; light frame bars (all channels >= 200) are keyed only within
     14px of the border so intentional white backgrounds deeper inside the
-    artwork survive. A perimeter pass then keys light pixels (all channels
+    artwork survive. Boxes with a white diagonal corner banner pass
+    protect_corner_br (an x/w + y/h threshold) so that corner is likewise
+    never keyed. A perimeter pass then keys light pixels (all channels
     >= 185) within the outer 5px directly, because a 1-2px pale frame just
     inside the edge is often cut off from the flood by the box's dark
     outline. Columns left of protect_left (a solid white console banner,
@@ -195,6 +204,8 @@ def key_background(image, bg, protect_left=0):
         seen[y][x] = True
         if x < protect_left:
             continue
+        if protect_corner_br is not None and x / w + y / h >= protect_corner_br:
+            continue
         r, g, b, a = px[x, y]
         sheet_bg = max(abs(r - bg[0]), abs(g - bg[1]), abs(b - bg[2])) <= 12
         light_bar = (depth <= 5 and min(r, g, b) >= 185) or (depth <= 14 and min(r, g, b) >= 200)
@@ -206,6 +217,8 @@ def key_background(image, bg, protect_left=0):
                 queue.append((nx, ny, depth + 1))
     for y in range(h):
         for x in range(protect_left, w):
+            if protect_corner_br is not None and x / w + y / h >= protect_corner_br:
+                continue
             if min(x, y, w - 1 - x, h - 1 - y) > 5:
                 continue
             r, g, b, a = px[x, y]
@@ -302,7 +315,8 @@ def main():
                 continue  # owner removed this pair from the set
             box_crop = image.crop((box_bbox[0], box_bbox[1], box_bbox[2] + 1, box_bbox[3] + 1))
             protect_left = int(PROTECT_BANNER_LEFT.get(slug, 0.0) * box_crop.width)
-            box_keyed = key_background(box_crop, bg, protect_left)
+            box_keyed = key_background(
+                box_crop, bg, protect_left, PROTECT_CORNER_BR.get(slug))
             alpha_bbox = box_keyed.getchannel("A").getbbox()
             if alpha_bbox:
                 box_keyed = box_keyed.crop(alpha_bbox)
