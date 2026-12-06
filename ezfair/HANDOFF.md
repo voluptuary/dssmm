@@ -81,6 +81,11 @@
   `pReadCache` workspace avoids new static EWRAM buffers; nonadjacent, missing,
   or mismatched-size art uses the static redraw. mGBA checks distinct
   intermediate frames in SD and stubbed NOR Title/Box scenes.
+- Scaled thumbnails (Start preview, carousel center/sides) keep their
+  native aspect ratio, fitted and centered in their box like DE's
+  `Launcher_ScaleThumbToBox`, instead of being squished to fill it.
+  Carousel title text draws directly on the DE background panels with
+  no solid-white fill behind it.
 - The Start panel shows the last played game (or a cycled favorite):
   scaled thumbnail in the DE thumb box plus the cleaned name centered
   across up to three lines, or the placeholder icon and "No recent
@@ -182,8 +187,8 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
 ## Scene-walk showcase capture (2026-12-05)
 
 `media/dssmm-ezfair-menus.gif` at the repository root is one continuous
-deterministic walk of the committed ezfair UI (131 unique frames, 108.0 s,
-1.5 MB; hashes in the GIF sidecar JSON; DE Light backgrounds, Pale Blue
+deterministic walk of the committed ezfair UI (132 unique frames, 107.9 s,
+1.4 MB; hashes in the GIF sidecar JSON; DE Light backgrounds, Pale Blue
 strip, generated accent top bars, DE SET panes, DE vertical panes,
 sheet-cut showcase art, atomic settled captures).
 Scenario 20 in

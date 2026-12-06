@@ -2031,21 +2031,33 @@ static void Draw_ScaledThumb(int x, int y, int w, int h, const u16 *source,
 	}
 }
 
+/* Draw a scaled thumbnail inside the box at its native aspect ratio, */
+/* centred, instead of squishing it to fill the box (DE ScaleThumbToBox). */
+static void Draw_ScaledThumbFit(int x, int y, int w, int h, const u16 *source,
+	int src_w, int src_h, int transparent)
+{
+	int fit_w = w;
+	int fit_h = h;
+	if(src_w <= 0 || src_h <= 0 || w <= 0 || h <= 0)
+		return;
+	if(src_w * h > w * src_h)
+		fit_h = src_h * w / src_w;
+	else
+		fit_w = src_w * h / src_h;
+	if(fit_w < 1)
+		fit_w = 1;
+	if(fit_h < 1)
+		fit_h = 1;
+	Draw_ScaledThumb(x + (w - fit_w) / 2, y + (h - fit_h) / 2,
+		fit_w, fit_h, source, src_w, src_h, transparent);
+}
+
 static void Draw_Carousel_ScaledThumbnail(int x, int y, u16 width,
 	int transparent)
 {
-	const u16 *source = (const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER);
-	u16 *destination = VideoBuffer;
-	for(u32 dy = 0; dy < 40; dy++)
-	{
-		u32 source_y = dy * THUMBNAIL_HEIGHT / 40;
-		for(u32 dx = 0; dx < 60; dx++)
-		{
-			u16 pixel = source[source_y * width + dx * width / 60];
-			if(!transparent || (pixel && pixel != 0x8000))
-				destination[(y + dy) * 240 + x + dx] = pixel;
-		}
-	}
+	Draw_ScaledThumbFit(x, y, 60, 40,
+		(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
+		width, THUMBNAIL_HEIGHT, transparent);
 }
 
 static unsigned Draw_CarouselCenteredText(const char *text, int center_x,
@@ -2122,7 +2134,7 @@ static void Draw_CarouselVerticalSideSD(u32 index, u32 total, int x, int y)
 			int transparent = 0;
 			u16 width = Load_Thumbnail(filename, Check_file_type(filename), &transparent);
 			if(width)
-				Draw_ScaledThumb(x, y, 48, 32,
+				Draw_ScaledThumbFit(x, y, 48, 32,
 					(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
 					width, THUMBNAIL_HEIGHT, transparent);
 			else
@@ -2155,19 +2167,17 @@ static void Draw_SD_CarouselVertical(u32 show_offset, u32 file_select,
 	if(file_index >= 0)
 	{
 		if(preview_width)
-			Draw_ScaledThumb(7, 62, 84, 56,
+			Draw_ScaledThumbFit(7, 62, 84, 56,
 				(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
 				preview_width, THUMBNAIL_HEIGHT, center_transparent);
 		else
-			Draw_ScaledThumb(7, 62, 84, 56, (const u16 *)gImage_NOTFOUND,
+			Draw_ScaledThumbFit(7, 62, 84, 56, (const u16 *)gImage_NOTFOUND,
 				TITLE_WIDTH, THUMBNAIL_HEIGHT, 0);
-		Clear(94, 63, 139, 54, RGB(31, 31, 31), 1);
 		Draw_CarouselCenteredText(Air_DisplayName(pFilename_buffer[file_index].filename, cleanbuf, sizeof(cleanbuf), 0), 164, 84, gl_color_text, 134);
 	}
 	else
 	{
 		DrawPic((u16 *)gImage_icon_folder, 41, 83, 16, 14, 1, gl_color_text, 1);
-		Clear(94, 63, 139, 54, RGB(31, 31, 31), 1);
 		Draw_CarouselCenteredText(pFolder[selected].filename, 164, 84, gl_color_text, 134);
 	}
 	Draw_CarouselVerticalSideSD(previous, total, 25, 24);
@@ -2192,7 +2202,7 @@ static void Draw_NOR_CarouselVertical(u32 show_offset, u32 file_select)
 	u32 next = selected + 1 < game_total_NOR ? selected + 1 : game_total_NOR;
 	width = Load_NOR_Thumbnail(selected, &transparent);
 	if(width)
-		Draw_ScaledThumb(7, 62, 84, 56,
+		Draw_ScaledThumbFit(7, 62, 84, 56,
 			(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
 			width, THUMBNAIL_HEIGHT, transparent);
 	else
@@ -2202,7 +2212,7 @@ static void Draw_NOR_CarouselVertical(u32 show_offset, u32 file_select)
 		transparent = 0;
 		width = Load_NOR_Thumbnail(previous, &transparent);
 		if(width)
-			Draw_ScaledThumb(25, 24, 48, 32,
+			Draw_ScaledThumbFit(25, 24, 48, 32,
 				(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
 				width, THUMBNAIL_HEIGHT, transparent);
 		else
@@ -2213,13 +2223,12 @@ static void Draw_NOR_CarouselVertical(u32 show_offset, u32 file_select)
 		transparent = 0;
 		width = Load_NOR_Thumbnail(next, &transparent);
 		if(width)
-			Draw_ScaledThumb(25, 124, 48, 32,
+			Draw_ScaledThumbFit(25, 124, 48, 32,
 				(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
 				width, THUMBNAIL_HEIGHT, transparent);
 		else
 			DrawPic((u16 *)gImage_icon_nor, 41, 133, 16, 14, 1, gl_color_text, 1);
 	}
-	Clear(94, 63, 139, 54, RGB(31, 31, 31), 1);
 	Draw_CarouselCenteredText(Air_DisplayName(pNorFS[selected].filename, cleanbuf, sizeof(cleanbuf), 0), 164, 84, gl_color_text, 134);
 	Show_free_space();
 }
@@ -2252,7 +2261,6 @@ static void Draw_SD_Carousel(u32 show_offset, u32 file_select,
 				center_width, THUMBNAIL_HEIGHT, 0, 0, 1);
 		Cache_Carousel_Thumbnail(SD_list, selected, preview_width,
 			center_transparent);
-		Clear(40, 116, 160, 37, RGB(31, 31, 31), 1);
 		Draw_CarouselCenteredText(Air_DisplayName(pFilename_buffer[file_index].filename, cleanbuf, sizeof(cleanbuf), 0), 120, 128, gl_color_text, 150);
 	}
 	else
@@ -2260,7 +2268,6 @@ static void Draw_SD_Carousel(u32 show_offset, u32 file_select,
 		Clear_Carousel_Thumbnail_Cache();
 		DrawPic((u16 *)gImage_icon_folder, center_x + (center_width - 16) / 2,
 			60, 16, 14, 1, gl_color_text, 1);
-		Clear(40, 116, 160, 37, RGB(31, 31, 31), 1);
 		Draw_CarouselCenteredText(pFolder[selected].filename, 120, 128, gl_color_text, 150);
 	}
 	Draw_CarouselSide(previous, total, 0);
@@ -2298,7 +2305,6 @@ static void Draw_NOR_Carousel(u32 show_offset, u32 file_select)
 			center_x + (center_width - 16) / 2, 60, 16, 14,
 			1, gl_color_text, 1);
 
-	Clear(40, 116, 160, 37, RGB(31, 31, 31), 1);
 	Draw_CarouselCenteredText(Air_DisplayName(pNorFS[selected].filename, cleanbuf, sizeof(cleanbuf), 0), 120, 128, gl_color_text, 150);
 	Cache_Carousel_Thumbnail(NOR_list, selected, width, transparent);
 	if(previous < game_total_NOR)
@@ -2945,7 +2951,7 @@ static void Draw_StartLastPlayed(void)
 		cache_mode = mode;
 	}
 	if(width)
-		Draw_ScaledThumb(30, 48, 56, 37,
+		Draw_ScaledThumbFit(30, 48, 56, 37,
 			(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
 			width, THUMBNAIL_HEIGHT, transparent);
 	else
@@ -2966,7 +2972,7 @@ static void Draw_StartLastPlayed(void)
 				default: break;
 			}
 		}
-		Draw_ScaledThumb(38, 52, 40, 30, (const u16 *)icon, 16, 14, 1);
+		Draw_ScaledThumbFit(38, 52, 40, 30, (const u16 *)icon, 16, 14, 1);
 	}
 	Clear(30, 48, 56, 1, 0, 1);
 	Clear(30, 84, 56, 1, 0, 1);
