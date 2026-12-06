@@ -22,7 +22,7 @@
     },
     {
       "name": "nor-load.gif",
-      "sha256": "775e62a6d30c618371535007bbf4c35f7d36da1bd9fb475104fd285524a7e2f5"
+      "sha256": "7ba6a1d52147c9f3ce1e2b3e4a06e08838da8701ec81fe8f92afc1132a5f6367"
     },
     {
       "name": "update.gif",
@@ -86,6 +86,6 @@
     320
   ],
   "duration_ms": 46000,
-  "sha256": "e92f29ed895d8299395c2c75f3ea086cf2aa7b7d373f3d79bd09c7dddb513cdc",
+  "sha256": "a9c36d0d92bd2c99c74ec59cf2b0fb46fd1e6e2e102f8ff3896937ead00951a4",
   "presentation": "Native menu captures; nearest-neighbor2x, no generated in-between frames"
 }
