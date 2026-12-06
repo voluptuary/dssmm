@@ -359,8 +359,7 @@ static int replay_consumed;
    external recorder simply samples the framebuffer. The walk tours the
    Start panel and tiles, the SD browser and its Off/Title/Box/carousel
    views, opens the SD and NOR file menus, then Recents, Favourites,
-   Settings, Interface (all themes and accents), the legacy Games &
-   hardware screen, and Help. */
+   Settings, Interface (all themes and accents), the Games Addons pane, System, and Help. */
 #define SCENE_WALK_START_SCANS 360
 #define SCENE_WALK_STEP_SCANS 24
 /* A hold step repeats the previous key for a full step; used to keep L
@@ -375,9 +374,9 @@ static const u16 scene_walk_keys[] = {
 	KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_A, KEY_B,
 	KEY_DOWN, KEY_A, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_B,
 	/* SD views: Off, Title, Box, Box carousel, Off, Title carousel. */
-	KEY_SELECT, KEY_SELECT, KEY_DOWN, KEY_DOWN, KEY_SELECT,
-	KEY_START | KEY_SELECT, KEY_DOWN, KEY_DOWN, KEY_START | KEY_SELECT,
-	KEY_SELECT, KEY_SELECT, KEY_START | KEY_SELECT, KEY_DOWN,
+	KEY_SELECT, KEY_SELECT, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_SELECT,
+	KEY_START | KEY_SELECT, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_START | KEY_SELECT,
+	KEY_SELECT, KEY_SELECT, KEY_START | KEY_SELECT, KEY_DOWN, KEY_DOWN, KEY_DOWN,
 	KEY_START | KEY_SELECT,
 	/* SD file menu and the L+START confirmation dialog. */
 	KEY_DOWN, KEY_A, KEY_DOWN, KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_B,
@@ -405,11 +404,10 @@ static const u16 scene_walk_keys[] = {
 	KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_RIGHT, KEY_B,
 	KEY_DOWN, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT,
 	KEY_B,
-	/* Games: the opening A release enters Addons edit; step to the OK
-	   position, confirm, then back out. */
-	KEY_DOWN, KEY_A, KEY_A, KEY_RIGHT, KEY_RIGHT, KEY_A, KEY_B,
-	/* System panel, then Help category and back to Start. */
-	KEY_L, KEY_DOWN, KEY_DOWN, KEY_A, KEY_B,
+	/* Games: open the Addons pane, toggle Reset and Cheat, back out
+	   through the Games pane to the categories, then System. */
+	KEY_DOWN, KEY_A, KEY_A, KEY_RIGHT, KEY_DOWN, KEY_RIGHT, KEY_B, KEY_B,
+	KEY_DOWN, KEY_DOWN, KEY_A, KEY_B,
 	KEY_DOWN, KEY_A, KEY_A, KEY_B
 };
 #define SCENE_WALK_KEY_COUNT (sizeof(scene_walk_keys) / sizeof(scene_walk_keys[0]))

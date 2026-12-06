@@ -2,10 +2,12 @@
 """Prepare the customized SD card for the scenario-20 scene-walk capture.
 
 Copies the `--box --favorites` fixture card built by build-air-mgba.py and:
-- installs retail-style showcase art cut from media/art-sheet.png
-  (docs/media/demo-art/sheet/ BMP pairs; Box art has transparent
+- installs retail-style showcase art cut from the owner sheets
+  (flat docs/media/demo-art/ BMP pairs; Box art has transparent
   margins via the DST1 method) into the mirrored TITLE/BOX artwork
   paths the SD browser and the synthetic NOR catalog look up,
+- adds extra showcase ROMs so the browser and carousel tours have
+  more distinct titles to centre and preview,
 - writes a Boot to Start settings file with an explicit View mode, and
 - seeds three favourites (Recents come from the fixture RECENT.TXT).
 """
@@ -35,6 +37,29 @@ COPIES = [
     ("prism-monsters-box.bmp", "::/SYSTEM/IMGS2/ROMS/AARDVARK.bmp"),
     ("mech-tactics-title.bmp", f"::/SYSTEM/IMGS/ROMS/{MIRROR_TITLE}.bmp"),
     ("mech-tactics-box.bmp", f"::/SYSTEM/IMGS2/ROMS/{MIRROR_TITLE}.bmp"),
+    ("bonk-world-title.bmp", "::/SYSTEM/IMGS/ROMS/BONK.bmp"),
+    ("bonk-world-box.bmp", "::/SYSTEM/IMGS2/ROMS/BONK.bmp"),
+    ("cyber-falcon-title.bmp", "::/SYSTEM/IMGS/ROMS/CYBER.bmp"),
+    ("cyber-falcon-box.bmp", "::/SYSTEM/IMGS2/ROMS/CYBER.bmp"),
+    ("dungeon-crest-title.bmp", "::/SYSTEM/IMGS/ROMS/DUNGEON.bmp"),
+    ("dungeon-crest-box.bmp", "::/SYSTEM/IMGS2/ROMS/DUNGEON.bmp"),
+    ("iron-fleet-title.bmp", "::/SYSTEM/IMGS/ROMS/IRON.bmp"),
+    ("iron-fleet-box.bmp", "::/SYSTEM/IMGS2/ROMS/IRON.bmp"),
+    ("neon-kart-title.bmp", "::/SYSTEM/IMGS/ROMS/KART.bmp"),
+    ("neon-kart-box.bmp", "::/SYSTEM/IMGS2/ROMS/KART.bmp"),
+    ("star-lance-title.bmp", "::/SYSTEM/IMGS/ROMS/STARLANCE.bmp"),
+    ("star-lance-box.bmp", "::/SYSTEM/IMGS2/ROMS/STARLANCE.bmp"),
+    ("tiny-drifter-title.bmp", "::/SYSTEM/IMGS/ROMS/TINY.bmp"),
+    ("tiny-drifter-box.bmp", "::/SYSTEM/IMGS2/ROMS/TINY.bmp"),
+    ("turbo-rally-title.bmp", "::/SYSTEM/IMGS/ROMS/TURBO.bmp"),
+    ("turbo-rally-box.bmp", "::/SYSTEM/IMGS2/ROMS/TURBO.bmp"),
+]
+
+# Extra /ROMS entries (name, demo-art slug already mapped above) so the
+# carousel side/centre previews show a wider variety of artwork.
+EXTRA_ROMS = [
+    "BONK.NES", "CYBER.GBA", "DUNGEON.NES", "IRON.NES",
+    "KART.NES", "STARLANCE.GBA", "TINY.NES", "TURBO.GBA",
 ]
 
 
@@ -55,6 +80,16 @@ def main():
         staged = work / f"art{index}.bmp"
         shutil.copy2(CONSOLES / rel, staged)
         subprocess.run(["mcopy", "-o", "-i", str(card), str(staged), dest],
+                       check=True)
+    probe_src = work / "PROBE.NES"
+    subprocess.run(["mcopy", "-i", str(card), "::/ROMS/PROBE.NES", str(probe_src)],
+                   check=True)
+    airtest_src = work / "AIRTEST.GBA"
+    subprocess.run(["mcopy", "-i", str(card), "::/AIRTEST.GBA", str(airtest_src)],
+                   check=True)
+    for name in EXTRA_ROMS:
+        src = airtest_src if name.endswith(".GBA") else probe_src
+        subprocess.run(["mcopy", "-o", "-i", str(card), str(src), f"::/ROMS/{name}"],
                        check=True)
     settings = work / "SETTINGS.TXT"
     settings.write_bytes(b"Boot to = Start\r\nTheme = DSSMM\r\nColour = Default\r\n"
