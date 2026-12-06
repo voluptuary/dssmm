@@ -56,7 +56,9 @@ The EZ-FLASH AIR GIF (`media/dssmm-ezfair-menus.gif`, provenance in its JSON
 sidecar) is a single deterministic scene walk recorded with
 `ezfair/scripts/record-scene-walk.py`: the fixture ROM injects the key
 sequence itself (scenario 20 in `ezfair/tests/air-sd-mgba.c`), so there are
-no host-key races or interpolated frames. It visits every Start tile with
+no host-key races or interpolated frames. The Start screen shows a
+DE-style last-played panel (scaled artwork + cleaned name) above compact
+tiles. It visits every Start tile with
 Light/Dark/Auto theme cycles, SD folders and Off/Title/Box/carousel views,
 the SD and NOR file menus and the delete confirmation, the NOR list and
 carousel, Recents, Favorites, Settings with all 16 Interface accents, the
