@@ -903,6 +903,7 @@ static void Draw_MenuPanel(void)
 	for(int row = 1; row < 109; row++)
 	{
 		u8 shade = (row % 4 == 0) ? 29 : 30;
+		if(air_dark) shade = AirAppearance_DarkShade(shade);
 		Clear(37, 25 + row, 166, 1, RGB(shade, shade, shade), 1);
 	}
 	Clear(36, 25, 168, 1, 0, 1);
@@ -3273,6 +3274,7 @@ static void Draw_StartTileFill(int x, int y, int w, int h)
 		int frac = interior > 1 ? (row - 1) * 100 / (interior - 1) : 0;
 		int band = frac < 11 ? 0 : frac < 25 ? 1 : frac < 43 ? 2 : frac < 64 ? 3 : 4;
 		u8 shade = row >= interior ? 31 : bands[band];
+		if(air_dark) shade = AirAppearance_DarkShade(shade);
 		Clear(x + 1, y + row, w - 2, 1, RGB(shade, shade, shade), 1);
 		if(row < interior && band < 4)
 		{
@@ -3280,7 +3282,7 @@ static void Draw_StartTileFill(int x, int y, int w, int h)
 			if(frac >= next_start - 6)
 				for(int col = 1 + ((x + y + row) & 1); col < w - 1; col += 2)
 				{
-					u8 dot = bands[band + 1];
+					u8 dot = bands[band + 1]; if(air_dark) dot = AirAppearance_DarkShade(dot);
 					Clear(x + col, y + row, 1, 1, RGB(dot, dot, dot), 1);
 				}
 		}
@@ -3389,26 +3391,26 @@ static void Draw_StartCornersBetween(u32 from, u32 to, int step)
 /* borders, plus motif, centre window, and bottom shading. */
 static void Draw_StartSettingsButton(void)
 {
-	Clear(111, 145, 18, 11, RGB(24, 24, 24), 1);
-	Clear(111, 155, 18, 1, RGB(20, 20, 20), 1);
-	Clear(111, 145, 1, 9, RGB(26, 26, 26), 1);
-	Clear(128, 145, 1, 9, RGB(26, 26, 26), 1);
-	Clear(112, 145, 1, 9, RGB(31, 31, 31), 1);
-	Clear(114, 146, 14, 7, RGB(31, 31, 31), 1);
-	Clear(113, 145, 15, 1, RGB(9, 9, 9), 1);
-	Clear(113, 145, 1, 9, RGB(9, 9, 9), 1);
-	Clear(127, 145, 1, 9, RGB(0, 0, 0), 1);
-	Clear(114, 153, 14, 1, RGB(0, 0, 0), 1);
-	Clear(114, 152, 13, 1, RGB(28, 28, 28), 1);
-	Clear(115, 147, 3, 5, RGB(28, 28, 28), 1);
-	Clear(115, 148, 1, 3, RGB(15, 15, 15), 1);
-	Clear(116, 149, 2, 1, RGB(15, 15, 15), 1);
-	Clear(118, 147, 5, 1, RGB(9, 9, 9), 1);
-	Clear(118, 147, 1, 4, RGB(9, 9, 9), 1);
-	Clear(119, 148, 4, 3, RGB(15, 15, 15), 1);
-	Clear(124, 147, 3, 5, RGB(28, 28, 28), 1);
-	Clear(126, 148, 1, 1, RGB(15, 15, 15), 1);
-	Clear(124, 149, 1, 1, RGB(15, 15, 15), 1);
+	Clear(111, 145, 18, 11, RGB(air_dark ? AirAppearance_DarkShade(24) : 24, air_dark ? AirAppearance_DarkShade(24) : 24, air_dark ? AirAppearance_DarkShade(24) : 24), 1);
+	Clear(111, 155, 18, 1, RGB(air_dark ? AirAppearance_DarkShade(20) : 20, air_dark ? AirAppearance_DarkShade(20) : 20, air_dark ? AirAppearance_DarkShade(20) : 20), 1);
+	Clear(111, 145, 1, 9, RGB(air_dark ? AirAppearance_DarkShade(26) : 26, air_dark ? AirAppearance_DarkShade(26) : 26, air_dark ? AirAppearance_DarkShade(26) : 26), 1);
+	Clear(128, 145, 1, 9, RGB(air_dark ? AirAppearance_DarkShade(26) : 26, air_dark ? AirAppearance_DarkShade(26) : 26, air_dark ? AirAppearance_DarkShade(26) : 26), 1);
+	Clear(112, 145, 1, 9, RGB(air_dark ? AirAppearance_DarkShade(31) : 31, air_dark ? AirAppearance_DarkShade(31) : 31, air_dark ? AirAppearance_DarkShade(31) : 31), 1);
+	Clear(114, 146, 14, 7, RGB(air_dark ? AirAppearance_DarkShade(31) : 31, air_dark ? AirAppearance_DarkShade(31) : 31, air_dark ? AirAppearance_DarkShade(31) : 31), 1);
+	Clear(113, 145, 15, 1, RGB(air_dark ? AirAppearance_DarkShade(9) : 9, air_dark ? AirAppearance_DarkShade(9) : 9, air_dark ? AirAppearance_DarkShade(9) : 9), 1);
+	Clear(113, 145, 1, 9, RGB(air_dark ? AirAppearance_DarkShade(9) : 9, air_dark ? AirAppearance_DarkShade(9) : 9, air_dark ? AirAppearance_DarkShade(9) : 9), 1);
+	Clear(127, 145, 1, 9, RGB(air_dark ? AirAppearance_DarkShade(0) : 0, air_dark ? AirAppearance_DarkShade(0) : 0, air_dark ? AirAppearance_DarkShade(0) : 0), 1);
+	Clear(114, 153, 14, 1, RGB(air_dark ? AirAppearance_DarkShade(0) : 0, air_dark ? AirAppearance_DarkShade(0) : 0, air_dark ? AirAppearance_DarkShade(0) : 0), 1);
+	Clear(114, 152, 13, 1, RGB(air_dark ? AirAppearance_DarkShade(28) : 28, air_dark ? AirAppearance_DarkShade(28) : 28, air_dark ? AirAppearance_DarkShade(28) : 28), 1);
+	Clear(115, 147, 3, 5, RGB(air_dark ? AirAppearance_DarkShade(28) : 28, air_dark ? AirAppearance_DarkShade(28) : 28, air_dark ? AirAppearance_DarkShade(28) : 28), 1);
+	Clear(115, 148, 1, 3, RGB(air_dark ? AirAppearance_DarkShade(15) : 15, air_dark ? AirAppearance_DarkShade(15) : 15, air_dark ? AirAppearance_DarkShade(15) : 15), 1);
+	Clear(116, 149, 2, 1, RGB(air_dark ? AirAppearance_DarkShade(15) : 15, air_dark ? AirAppearance_DarkShade(15) : 15, air_dark ? AirAppearance_DarkShade(15) : 15), 1);
+	Clear(118, 147, 5, 1, RGB(air_dark ? AirAppearance_DarkShade(9) : 9, air_dark ? AirAppearance_DarkShade(9) : 9, air_dark ? AirAppearance_DarkShade(9) : 9), 1);
+	Clear(118, 147, 1, 4, RGB(air_dark ? AirAppearance_DarkShade(9) : 9, air_dark ? AirAppearance_DarkShade(9) : 9, air_dark ? AirAppearance_DarkShade(9) : 9), 1);
+	Clear(119, 148, 4, 3, RGB(air_dark ? AirAppearance_DarkShade(15) : 15, air_dark ? AirAppearance_DarkShade(15) : 15, air_dark ? AirAppearance_DarkShade(15) : 15), 1);
+	Clear(124, 147, 3, 5, RGB(air_dark ? AirAppearance_DarkShade(28) : 28, air_dark ? AirAppearance_DarkShade(28) : 28, air_dark ? AirAppearance_DarkShade(28) : 28), 1);
+	Clear(126, 148, 1, 1, RGB(air_dark ? AirAppearance_DarkShade(15) : 15, air_dark ? AirAppearance_DarkShade(15) : 15, air_dark ? AirAppearance_DarkShade(15) : 15), 1);
+	Clear(124, 149, 1, 1, RGB(air_dark ? AirAppearance_DarkShade(15) : 15, air_dark ? AirAppearance_DarkShade(15) : 15, air_dark ? AirAppearance_DarkShade(15) : 15), 1);
 }
 
 
@@ -3459,9 +3461,10 @@ static u32 Show_Start_window(u32 *selection)
 		for(int row = 0; row < 43; row++)
 		{
 			u8 shade = (row & 1) ? 28 : 31;
+			if(air_dark) shade = AirAppearance_DarkShade(shade);
 			Clear(90, 45 + row, 124, 1, RGB(shade, shade, shade), 1);
 		}
-		Clear(89, 45, 1, 43, RGB(15, 15, 15), 1);
+		Clear(89, 45, 1, 43, RGB(air_dark ? AirAppearance_DarkShade(15) : 15, air_dark ? AirAppearance_DarkShade(15) : 15, air_dark ? AirAppearance_DarkShade(15) : 15), 1);
 		Draw_StartLastPlayed();
 		Draw_StartBox(25, 92, 95, 45, "SD Card", selected == 1);
 		Draw_StartBox(120, 92, 95, 45, "NOR Flash", selected == 2);

@@ -62,8 +62,34 @@ int AirAppearance_Bitmap(const void *source)
 		source == gImage_HELP || source == gImage_RECENTLY || source == gImage_MENU;
 }
 
+/* DE dark-set grey remap (majority light->dark shade pairs sampled from
+   the blank/dark image pairs), applied to themed bitmap greys and to
+   procedural panel greys when the Dark theme is active. -1 = identity. */
+static const signed char air_dark_shades[32] = {
+	0, -1, -1, -1, -1, -1, -1, -1,
+	-1, 12, -1, -1, -1, -1, -1, 16,
+	-1, -1, -1, -1, 11, 10, -1, -1,
+	3, -1, 4, -1, 3, 5, 4, 0
+};
+
+unsigned short AirAppearance_DarkShade(unsigned short shade)
+{
+	signed char mapped = shade < 32 ? air_dark_shades[shade] : -1;
+	return mapped >= 0 ? (unsigned short)mapped : shade;
+}
+
 u16 AirAppearance_Pixel(u16 color, int header)
 {
+	if(air_dark && !header)
+	{
+		unsigned r = color & 31, g = (color >> 5) & 31, b = (color >> 10) & 31;
+		if(r == g && g == b)
+		{
+			unsigned mapped = AirAppearance_DarkShade(r);
+			if(mapped != r)
+				return RGB(mapped, mapped, mapped);
+		}
+	}
 	switch(color)
 	{
 	case RGB(14, 27, 31):

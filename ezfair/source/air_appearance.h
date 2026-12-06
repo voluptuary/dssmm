@@ -12,5 +12,6 @@ unsigned short AirAppearance_Selection(unsigned short base);
 unsigned short AirAppearance_Text(unsigned short base);
 int AirAppearance_Bitmap(const void *source);
 unsigned short AirAppearance_Pixel(unsigned short color, int header);
+unsigned short AirAppearance_DarkShade(unsigned short shade);
 
 #endif

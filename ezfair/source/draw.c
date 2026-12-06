@@ -283,6 +283,13 @@ void DrawHZText12(char *str, u16 len, u16 x, u16 y, u16 c, u8 isDrawDirect)
 	else
 		v = p1;
 
+	if(air_dark && c == gl_color_text && x < 240 && y >= 20 && y < 160)
+	{
+		u16 background = v[y * 240 + x];
+		int br = background & 31, bg = (background >> 5) & 31, bb = (background >> 10) & 31;
+		if(br == bg && bg == bb && br <= 16)
+			c = RGB(27, 27, 27);
+	}
 	if(air_theme && c == gl_color_text && x < 240 && y >= 20 && y < 160)
 	{
 		u16 background = v[y * 240 + x];
