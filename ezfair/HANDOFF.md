@@ -66,8 +66,9 @@
   published only through the root release gate after an owner request.
 - The packaged boot splash uses DE's exact 240×160 BGR555 pixels. Its
   editable PNG and provenance live inside the AIR lane.
-- Showcase Box/Title pairs cut from `media/art-sheet.png` and
-  `media/more-art.png` live in `docs/media/demo-art/` (17 fictional
+- Showcase Box/Title pairs cut from the owner-supplied sheets
+  (harvested before the source sheets were removed from the repo)
+  live in `docs/media/demo-art/` (17 fictional
   games, 80×80 Boxes with transparent margins and matching 120×80
   Titles, brand lettering scrubbed; Pocket Brawler was dropped at the
   owner's request; the scene card installs these BMPs).
