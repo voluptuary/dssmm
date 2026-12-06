@@ -3241,6 +3241,24 @@ static void Draw_SD_Background(const char *title)
 		DrawHZText12((char *)title, 0, 7, 4, 0x7fff, 1);
 }
 
+static void Draw_Help_Topbar(void)
+{
+	Draw_TopBarGradient(1);
+	ClearWithBG((u16 *)gImage_SD, 0, 19, 240, 141, 1);
+	{
+		u8 time[3];
+		char clockmsg[16];
+		rtc_enable();
+		rtc_gettime(time);
+		rtc_disenable();
+		Format_air_clock(clockmsg, sizeof(clockmsg),
+			UNBCD(time[0] & 0x3f), UNBCD(time[1] & 0x7f), UNBCD(time[2] & 0x7f));
+		DrawHZText12("DS Style", 0, 7, 4, 0x7fff, 1);
+		DrawHZText12("Help", 0, 108, 4, 0x7fff, 1);
+		DrawHZText12(clockmsg, 0, 232 - (int)strlen(clockmsg) * 6, 4, 0x7fff, 1);
+	}
+}
+
 static void Draw_StartTileFill(int x, int y, int w, int h)
 {
 	/* Banded grey gradient with transition-row dither matching DE blank */
@@ -4452,14 +4470,14 @@ re_showfile:
 						goto refind_file;
 					}
 					else{//return keysdown KEY_R
-						Draw_SD_Background("HELP");
+						Draw_Help_Topbar();
 						page_num = HELP;//HELP
 					}
 					goto re_showfile;
 	    	}
 	    	else if(page_num==HELP)//HELP windows
 	    	{
-					Draw_SD_Background("HELP");
+					Draw_Help_Topbar();
 	    				int help_result = Show_help_window();
 	    				page_num = help_result == 2 ? FAVOURITES :
 	    					(help_result ? RECENT : return_to_start ? START_PAGE : SET_win);

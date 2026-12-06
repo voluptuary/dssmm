@@ -34,34 +34,25 @@ int Show_help_window(void)
 {
 	u32 linex= 15;
 	
-	Show_ver();
-	if(gl_select_lang == 0xE1E1)//english
-	{
-		DrawPic((u16*)gImage_English_manual, 240-70, 160-70, 70, 70, 0, 0, 1);//
-	}
-	else{
-		DrawPic((u16*)gImage_Chinese_manual, 240-70, 160-70, 70, 70, 0, 0, 1);//
-	}
-	DrawHZText12("L + R + START :",0,3,20+linex*0, gl_color_selected,1);
-		DrawHZText12(gl_LRSTART_help,0,92,20+linex*0, gl_color_text,1);
+	DrawHZText12("L + R + START :",0,14,20+linex*0, gl_color_selected,1);
+		DrawHZText12(gl_LRSTART_help,0,98,20+linex*0, gl_color_text,1);
 		
-	DrawHZText12("L + R + SELECT:",0,3,20+linex*1, gl_color_selected,1);
-		DrawHZText12(gl_LRSELECT_help,0,92,20+linex*1, gl_color_text,1);		
+	DrawHZText12("L + R + SELECT:",0,14,20+linex*1, gl_color_selected,1);
+		DrawHZText12(gl_LRSELECT_help,0,98,20+linex*1, gl_color_text,1);		
 		
-	DrawHZText12("SELECT        :",0,3,20+linex*2, gl_color_selected,1);
-		DrawHZText12(gl_SELECT_help,0,92,20+linex*2, gl_color_text,1);
+	DrawHZText12("SELECT        :",0,14,20+linex*2, gl_color_selected,1);
+		DrawHZText12(gl_SELECT_help,0,98,20+linex*2, gl_color_text,1);
 		
-	DrawHZText12("L + A         :",0,3,20+linex*3, gl_color_selected,1);
-		DrawHZText12(gl_L_A_help,0,92,20+linex*3, gl_color_text,1);
+	DrawHZText12("L + A         :",0,14,20+linex*3, gl_color_selected,1);
+		DrawHZText12(gl_L_A_help,0,98,20+linex*3, gl_color_text,1);
 		
-	DrawHZText12("L+START       :",0,3,20+linex*4, gl_color_selected,1);
-		DrawHZText12(gl_LSTART_help,0,92,20+linex*4, gl_color_text,1);	
+	DrawHZText12("L+START       :",0,14,20+linex*4, gl_color_selected,1);
+		DrawHZText12(gl_LSTART_help,0,98,20+linex*4, gl_color_text,1);	
 	
-	DrawHZText12("START: Toggle favorite",0,3,121, gl_color_selected,1);
-	DrawHZText12("R: Recent games",0,3,133, gl_color_selected,1);
-	DrawHZText12("SELECT: Favorites",0,3,145, gl_color_selected,1);
+	DrawHZText12("START: Toggle favorite",0,14,121, gl_color_selected,1);
+	DrawHZText12("R: Recent games",0,14,133, gl_color_selected,1);
+	DrawHZText12("SELECT: Favorites",0,14,145, gl_color_selected,1);
 				
-	DrawHZText12(gl_online_manual,0,240-70-7,77, gl_color_text,1);
 	while(1)
 	{
 		VBlankIntrWait(); 	
