@@ -47,8 +47,10 @@
   L/B returns focus or exits. Only options AIR or the theme can act on
   are included (no DE-only rows): Interface carries Date & time and
   Language (legacy AIR windows), Clock format, Theme, Color, View mode,
-  nested View options and Boot to; Games and Hardware open the legacy
-  add-on/auto-save and Mode B windows; System shows model/storage info
+  nested View options and Boot to; Games carries Auto save as an
+  in-pane On/Off toggle and an Addons sub-pane (Reset and Cheat On/Off,
+  saved immediately), and Hardware opens the legacy Mode B window;
+  System shows model/storage info
   plus Open SYSTEM folder and Reset settings file; Help opens the Help
   page. Clean list shortens browser names (extension and
   bracketed groups removed); Animations toggles carousel sliding.
@@ -191,8 +193,8 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
 ## Scene-walk showcase capture (2026-12-05)
 
 `media/dssmm-ezfair-menus.gif` at the repository root is one continuous
-deterministic walk of the committed ezfair UI (131 unique frames, 112.5 s,
-1.4 MB; hashes in the GIF sidecar JSON; DE Light backgrounds, Pale Blue
+deterministic walk of the committed ezfair UI (140 unique frames, 115.8 s,
+1.5 MB; hashes in the GIF sidecar JSON; DE Light backgrounds, Pale Blue
 strip, generated accent top bars, DE SET panes, DE vertical panes,
 sheet-cut showcase art, atomic settled captures).
 Scenario 20 in
@@ -223,7 +225,9 @@ SD browser tabs,
 Settings, the Interface rows (Clock format, Dark/Light/Auto, all 16 accents,
 View mode, nested View options with Thumbnails, Wrap list, List folders and
 Hide system files and Art position, Boot to), the Games
-Addons edit, the read-only System page, and Help, ending back on Start.
+Addons pane toggles, the read-only System page, and Help, ending back
+on Start. The scene card tours an expanded /ROMS set (13 titles) so
+carousel centre and side previews show varied sheet artwork.
 `make verify-ezfair` passes with these fixture changes (2026-12-05,
 packaged themed assets replayed).
 

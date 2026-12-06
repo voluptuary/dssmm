@@ -3297,7 +3297,7 @@ static u32 settings_option_sel[6];
 static void Draw_Settings_Panes(int category, int page, int focus_options,
 	const char *const *labels, const char *const *values, u32 count, u32 selected)
 {
-	const char *title = page == 1 ? "View options" : settings_categories[category];
+	const char *title = page == 1 ? "View options" : page == 2 ? "Addons" : settings_categories[category];
 	DrawPic(gImage_SET, 0, 0, 240, 160, 0, 0, 0);
 	Draw_TopBarGradient(0);
 	DrawHZText12("DS Style", 0, 7, 4, 0x7fff, 0);
@@ -3409,6 +3409,26 @@ static int Save_Standalone_view_option(AirSetting key, const char *value)
 	return 0;
 }
 
+extern u16 v_reset;
+extern u16 v_cheat;
+extern u16 language_sel;
+extern u16 auto_save_sel;
+extern u16 ModeB_INIT;
+extern void save_setw_info(void);
+
+/* Persist the SET-info block with the setwindow.c globals synced from the */
+/* kernel runtime values, as Setting_window does for its legacy editors. */
+static void Save_Synced_SetInfo(void)
+{
+	language_sel = (gl_select_lang == 0xE1E1) ? 0 : 1;
+	auto_save_sel = gl_auto_save_sel;
+	ModeB_INIT = gl_ModeB_init;
+	v_reset = gl_reset_on;
+	v_cheat = gl_cheat_on;
+	save_setw_info();
+	CheckSwitch();
+}
+
 static int Show_Settings_menu(void)
 {
 	static const char *const interface_labels[] = {
@@ -3422,11 +3442,15 @@ static int Show_Settings_menu(void)
 	static const char *const help_labels[] = {"Controls"};
 	static const char *const opener_values[] = {">", ">"};
 	static const u32 category_counts[] = {8, 2, 1, 2, 1};
+	static u32 addon_option_sel;
 	int page = 0;
 	int focus_options = 0;
 	for(;;)
 	{
 		const char *interface_values[8];
+		const char *addon_labels[2];
+		const char *addon_values[2];
+		const char *games_values[2];
 		const char *view_values[7];
 		const char *const *labels;
 		const char *const *values;
@@ -3440,6 +3464,12 @@ static int Show_Settings_menu(void)
 		interface_values[5] = Thumbnail_is_vertical() ? "Vertical" : Thumbnail_is_carousel() ? "Horizontal" : gl_show_Thumbnail ? "List + art" : "List";
 		interface_values[6] = ">";
 		interface_values[7] = air_boot == 4 ? "Favorites" : air_boot_names[air_boot];
+		addon_labels[0] = gl_reset;
+		addon_labels[1] = gl_cheat;
+		addon_values[0] = gl_reset_on ? "On" : "Off";
+		addon_values[1] = gl_cheat_on ? "On" : "Off";
+		games_values[0] = ">";
+		games_values[1] = gl_auto_save_sel ? "On" : "Off";
 		{
 			int box = (gl_show_Thumbnail ? Thumbnail_width() : shared_thumbnail_width) == BOX_WIDTH;
 			view_values[0] = box ? "Box" : "Title";
@@ -3450,7 +3480,14 @@ static int Show_Settings_menu(void)
 		view_values[4] = air_hide_system_files ? "On" : "Off";
 		view_values[5] = air_list_art_names[air_list_art_position];
 		view_values[6] = air_animations ? "On" : "Off";
-		if(page == 1)
+		if(page == 2)
+		{
+			labels = addon_labels;
+			values = addon_values;
+			count = 2;
+			sel_ptr = &addon_option_sel;
+		}
+		else if(page == 1)
 		{
 			labels = view_labels;
 			values = view_values;
@@ -3467,7 +3504,7 @@ static int Show_Settings_menu(void)
 		else if(settings_category_sel == 1)
 		{
 			labels = games_labels;
-			values = opener_values;
+			values = games_values;
 			count = 2;
 			sel_ptr = &settings_option_sel[1];
 		}
@@ -3513,13 +3550,13 @@ static int Show_Settings_menu(void)
 		}
 		if(keys & KEY_B)
 		{
-			if(page == 1) { page = 0; continue; }
+			if(page != 0) { page = 0; continue; }
 			if(focus_options) { focus_options = 0; continue; }
 			return 0;
 		}
 		if(keys & KEY_L)
 		{
-			if(page == 1) { page = 0; continue; }
+			if(page != 0) { page = 0; continue; }
 			if(focus_options) { focus_options = 0; continue; }
 			return 0;
 		}
@@ -3549,6 +3586,15 @@ static int Show_Settings_menu(void)
 			if(!activate && !(keys & KEY_LEFT))
 				continue;
 			u32 row = *sel_ptr;
+			if(page == 2)
+			{
+				if(row == 0)
+					gl_reset_on ^= 1;
+				else
+					gl_cheat_on ^= 1;
+				Save_Synced_SetInfo();
+				continue;
+			}
 			if(page == 1)
 			{
 				int box = (gl_show_Thumbnail ? Thumbnail_width() : shared_thumbnail_width) == BOX_WIDTH;
@@ -3640,10 +3686,15 @@ static int Show_Settings_menu(void)
 			}
 			else if(settings_category_sel == 1)
 			{
-				if(activate)
+				if(row == 0)
 				{
-					DrawPic(gImage_SET, 0, 0, 240, 160, 0, 0, 1);
-					if(Setting_window(AIR_SETTINGS_ADDONS | AIR_SETTINGS_AUTOSAVE)) return 1;
+					if(activate)
+						page = 2;
+				}
+				else
+				{
+					gl_auto_save_sel ^= 1;
+					Save_Synced_SetInfo();
 				}
 			}
 			else if(settings_category_sel == 2)
