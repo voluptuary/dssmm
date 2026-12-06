@@ -657,16 +657,16 @@ void __wrap_scanKeys(void)
 		const u16 pale_blue = RGB(10, 14, 17);
 		if(pixels[19 * 240 + 230] == purple && pixels[22 * 240 + 230] == RGB(4, 4, 4))
 			TRACE[45] = 0x81; /* Start boots with the requested Dark/Purple pair. */
-		if(TRACE[45] == 0x81 && pixels[18 * 240 + 230] == purple &&
-		   pixels[55 * 240 + 230] == RGB(4, 4, 4))
-			TRACE[46] = 0x82; /* Start opens the dark SD browser. */
-		if(TRACE[43] == 0x21 && pixels[18 * 240 + 230] == pale_blue &&
+		if(TRACE[45] == 0x81 && pixels[18 * 240 + 230] == RGB(0, 0, 0) &&
+		   pixels[55 * 240 + 230] == RGB(31, 31, 31))
+			TRACE[46] = 0x82; /* Start opens the SD browser (DE strip/body). */
+		if(TRACE[43] == 0x21 && pixels[18 * 240 + 230] == RGB(0, 0, 0) &&
 		   pixels[55 * 240 + 230] == RGB(31, 31, 31))
 			TRACE[47] = 0x83; /* B returns to SD with the live Light/Pale Blue pair. */
 		if(TRACE[47] == 0x83 && pixels[19 * 240 + 230] == pale_blue)
 			TRACE[50] = 0x86; /* START opens the menu again. */
-		if(TRACE[50] == 0x86 && pixels[18 * 240 + 230] == pale_blue &&
-		   pixels[21 * 240 + 110] == pale_blue && pixels[19 * 240 + 230] != pale_blue)
+		if(TRACE[50] == 0x86 && pixels[18 * 240 + 230] == RGB(0, 0, 0) &&
+		   pixels[21 * 240 + 110] == pale_blue && pixels[19 * 240 + 230] == RGB(31, 31, 31))
 			TRACE[48] = 0x84;
 		if(TRACE[48] == 0x84 && pixels[19 * 240 + 230] == pale_blue &&
 		   pixels[22 * 240 + 230] == RGB(29, 29, 29))
@@ -715,7 +715,7 @@ void __wrap_scanKeys(void)
 		TRACE[33] = CARD_META[3] == 10 ? 0x5a : 0x59;
 	const unsigned int row0 = 21 * 240 + 110;
 	const unsigned int row1 = 35 * 240 + 110;
-	const unsigned int divider = 18 * 240 + 110;
+	const unsigned int divider = 19 * 240 + 110;
 	if(pixels[divider] != background[divider] || !background[divider])
 		return;
 

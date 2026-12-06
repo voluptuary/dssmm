@@ -1,4 +1,4 @@
-/* Origin: EZ-FLASH AIR (Apache-2.0). DSSMM runtime bitmap palettes, 2026-12-05. */
+/* Origin: EZ-FLASH AIR (Apache-2.0). DSSMM runtime bitmap palettes, 2026-12-05., extended Latin glyphs, 2026-12-06. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdarg.h>
@@ -11,6 +11,7 @@
 #include "asc126.h"
 #include "ezkernel.h"
 #include "draw.h"
+#include "launcher_font_extended.h"
 
 int current_y = 1;
 extern u8 pReadCache [MAX_pReadCache_size]EWRAM_BSS;
@@ -109,6 +110,163 @@ void IWRAM_CODE DrawPic(u16 *GFX, u16 x, u16 y, u16 w, u16 h, u8 isTrans, u16 tc
 	}
 }
 //---------------------------------------------------------------------------------
+/* Extended Latin glyphs ported from OMEGA DE draw.c (2026-12-06):
+   UTF-8 and CP936 Latin-1 accented letters draw with the DE glyph
+   table instead of falling into the GBK double-byte path. */
+static void Air_DrawCustomGlyph12(u16 *v, u16 x, u16 y, u16 c, const u8 *rows)
+{
+	u32 i;
+	u8 cc;
+	u16 yy = 240 * y;
+
+	for(i = 0; i < 12; i++)
+	{
+		cc = rows[i];
+		if(cc & 0x80)
+			v[x + yy] = c;
+		if(cc & 0x40)
+			v[x + 1 + yy] = c;
+		if(cc & 0x20)
+			v[x + 2 + yy] = c;
+		if(cc & 0x10)
+			v[x + 3 + yy] = c;
+		if(cc & 0x08)
+			v[x + 4 + yy] = c;
+		if(cc & 0x04)
+			v[x + 5 + yy] = c;
+		yy += 240;
+	}
+}
+
+static u32 Air_DecodeUtf8Text12(char *str, u32 l, u32 *hi, u8 c1, u32 *codepoint)
+{
+	u8 c2;
+	u8 c3;
+
+	if((c1 >= 0xC2) && (c1 <= 0xDF) && (*hi < l))
+	{
+		c2 = str[*hi];
+		if((c2 & 0xC0) == 0x80)
+		{
+			(*hi)++;
+			*codepoint = ((u32)(c1 & 0x1F) << 6) | (u32)(c2 & 0x3F);
+			return 1;
+		}
+	}
+	else if((c1 >= 0xE0) && (c1 <= 0xEF) && ((*hi + 1) < l))
+	{
+		c2 = str[*hi];
+		c3 = str[*hi + 1];
+		if(((c2 & 0xC0) == 0x80) && ((c3 & 0xC0) == 0x80))
+		{
+			*hi += 2;
+			*codepoint = ((u32)(c1 & 0x0F) << 12) | ((u32)(c2 & 0x3F) << 6) | (u32)(c3 & 0x3F);
+			return 1;
+		}
+	}
+
+	return 0;
+}
+
+static u32 Air_DecodeCp936LatinText12(char *str, u32 l, u32 *hi, u8 c1, u32 *codepoint)
+{
+	u8 c2;
+
+	if((c1 != 0xA8) || (*hi >= l))
+		return 0;
+
+	c2 = str[*hi];
+	switch(c2)
+	{
+		case 0xA2: *codepoint = 0x00E1; break; /* a acute */
+		case 0xA4: *codepoint = 0x00E0; break; /* a grave */
+		case 0xA6: *codepoint = 0x00E9; break; /* e acute */
+		case 0xA8: *codepoint = 0x00E8; break; /* e grave */
+		case 0xAA: *codepoint = 0x00ED; break; /* i acute */
+		case 0xAC: *codepoint = 0x00EC; break; /* i grave */
+		case 0xAE: *codepoint = 0x00F3; break; /* o acute */
+		case 0xB0: *codepoint = 0x00F2; break; /* o grave */
+		case 0xB2: *codepoint = 0x00FA; break; /* u acute */
+		case 0xB4: *codepoint = 0x00F9; break; /* u grave */
+		case 0xB9: *codepoint = 0x00FC; break; /* u diaeresis */
+		case 0xBA: *codepoint = 0x00EA; break; /* e circumflex */
+		default: return 0;
+	}
+
+	(*hi)++;
+	return 1;
+}
+
+static int Air_MapLatinGlyph12(u32 cp)
+{
+	switch(cp)
+	{
+		case 0x00C0: return 0;
+		case 0x00C1: return 1;
+		case 0x00C2: return 2;
+		case 0x00C3: return 3;
+		case 0x00C4: return 4;
+		case 0x00C5: return 5;
+		case 0x00C7: return 6;
+		case 0x00C8: return 7;
+		case 0x00C9: return 8;
+		case 0x00CA: return 9;
+		case 0x00CB: return 10;
+		case 0x00CC: return 11;
+		case 0x00CD: return 12;
+		case 0x00CE: return 13;
+		case 0x00CF: return 14;
+		case 0x00D1: return 15;
+		case 0x00D2: return 16;
+		case 0x00D3: return 17;
+		case 0x00D4: return 18;
+		case 0x00D5: return 19;
+		case 0x00D6: return 20;
+		case 0x00D9: return 21;
+		case 0x00DA: return 22;
+		case 0x00DB: return 23;
+		case 0x00DC: return 24;
+		case 0x00DD: return 25;
+		case 0x00DF: return 26;
+		case 0x00E0: return 27;
+		case 0x00E1: return 28;
+		case 0x00E2: return 29;
+		case 0x00E3: return 30;
+		case 0x00E4: return 31;
+		case 0x00E5: return 32;
+		case 0x00E7: return 33;
+		case 0x00E8: return 34;
+		case 0x00E9: return 35;
+		case 0x00EA: return 36;
+		case 0x00EB: return 37;
+		case 0x00EC: return 38;
+		case 0x00ED: return 39;
+		case 0x00EE: return 40;
+		case 0x00EF: return 41;
+		case 0x00F1: return 42;
+		case 0x00F2: return 43;
+		case 0x00F3: return 44;
+		case 0x00F4: return 45;
+		case 0x00F5: return 46;
+		case 0x00F6: return 47;
+		case 0x00F9: return 48;
+		case 0x00FA: return 49;
+		case 0x00FB: return 50;
+		case 0x00FC: return 51;
+		case 0x00FD: return 52;
+		case 0x00FF: return 53;
+		case 0x011E: return 54;
+		case 0x011F: return 55;
+		case 0x0130: return 56;
+		case 0x0131: return 57;
+		case 0x015E: return 58;
+		case 0x015F: return 59;
+		default: break;
+	}
+
+	return -1;
+}
+
 void DrawHZText12(char *str, u16 len, u16 x, u16 y, u16 c, u8 isDrawDirect)
 {
   u32 i,l,hi=0;
@@ -176,6 +334,21 @@ void DrawHZText12(char *str, u16 len, u16 x, u16 y, u16 c, u8 isDrawDirect)
     	}
 		else	//Double-byte
 		{	
+			{
+				u32 hi_save = hi;
+				u32 codepoint = 0;
+				int latin_index = -1;
+				if(Air_DecodeUtf8Text12(str, l, &hi, c1, &codepoint) ||
+				   Air_DecodeCp936LatinText12(str, l, &hi, c1, &codepoint))
+					latin_index = Air_MapLatinGlyph12(codepoint);
+				if(latin_index >= 0)
+				{
+					Air_DrawCustomGlyph12(v, x, y, c, LAUNCHER_EXTENDED_LATIN[latin_index]);
+					x += 6;
+					continue;
+				}
+				hi = hi_save;
+			}
     		c2 = str[hi];
     		hi++;
     		if(c1<0xb0){   		

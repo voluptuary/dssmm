@@ -1733,7 +1733,7 @@ static void Read_launcher_preferences(void)
 	int have_thumbnails = 0, have_theme = 0, have_colour = 0;
 	int view = -1;
 	const u16 *skin = gImage_SD;
-	if(skin[18 * 240] == RGB(14, 27, 31) && skin[20 * 240] == RGB(3, 6, 9))
+	if(skin[18 * 240] == RGB(0, 0, 0) && skin[20 * 240] == RGB(28, 28, 28))
 	{
 		air_theme = 1;
 		air_accent = 1;
@@ -2181,14 +2181,14 @@ static void Draw_SD_CarouselVertical(u32 show_offset, u32 file_select,
 				TITLE_WIDTH, THUMBNAIL_HEIGHT, 0);
 		Draw_CarouselBorder(6, 61, 86, 58);
 		Draw_CarouselBorder(93, 61, 142, 58);
-		Draw_CarouselCenteredText(Air_DisplayName(pFilename_buffer[file_index].filename, cleanbuf, sizeof(cleanbuf), 0), 164, 84, 0x7fff, 134);
+		Draw_CarouselCenteredText(Air_DisplayName(pFilename_buffer[file_index].filename, cleanbuf, sizeof(cleanbuf), 0), 164, 84, gl_color_text, 134);
 	}
 	else
 	{
 		DrawPic((u16 *)gImage_icon_folder, 41, 83, 16, 14, 1, gl_color_text, 1);
 		Draw_CarouselBorder(6, 61, 86, 58);
 		Draw_CarouselBorder(93, 61, 142, 58);
-		Draw_CarouselCenteredText(pFolder[selected].filename, 164, 84, 0x7fff, 134);
+		Draw_CarouselCenteredText(pFolder[selected].filename, 164, 84, gl_color_text, 134);
 	}
 	Show_game_num(selected + 1, SD_list);
 }
@@ -2241,7 +2241,7 @@ static void Draw_NOR_CarouselVertical(u32 show_offset, u32 file_select)
 	}
 	Draw_CarouselBorder(24, 123, 50, 34);
 	Draw_CarouselBorder(93, 61, 142, 58);
-	Draw_CarouselCenteredText(Air_DisplayName(pNorFS[selected].filename, cleanbuf, sizeof(cleanbuf), 0), 164, 84, 0x7fff, 134);
+	Draw_CarouselCenteredText(Air_DisplayName(pNorFS[selected].filename, cleanbuf, sizeof(cleanbuf), 0), 164, 84, gl_color_text, 134);
 	Show_free_space();
 }
 

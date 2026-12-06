@@ -78,6 +78,17 @@
   and truncated under their previews, and center/side artwork carries a
   1px DE-style border. Start tiles have corner brackets inside a grid
   border, and themed pages have a 1px frame.
+- Page backgrounds are ported from DE's Light (blank) set: the SD, NOR,
+  Recent, Settings and Help slots use DE's SD_LIST/NOR artwork with the
+  Pale Blue accent strip and baked page titles (lossless PNG conversions
+  in `images/bg/`, composited by `scripts/air_theme.py`). Global text is
+  dark ink for the light artwork; runtime accents still tint code-drawn
+  elements, and the DE art contains none of the flat-skin colors the
+  bitmap palette remapper rewrites. DE's baked SET/HELP/start panels and
+  horizontal/vertical carousel frames are not yet ported (one SD slot).
+  The text renderer also gained DE's extended Latin glyphs: UTF-8 and
+  CP936 accented letters (for example `Café.GBA`) draw as single glyphs
+  instead of GBK double-byte fallbacks.
 
 ## Build and verify
 
@@ -142,8 +153,9 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
 ## Scene-walk showcase capture (2026-12-05)
 
 `media/dssmm-ezfair-menus.gif` at the repository root is one continuous
-deterministic walk of the committed ezfair UI (226 unique frames, 130.9 s,
-828 KB; hashes in the GIF sidecar JSON). Scenario 20 in
+deterministic walk of the committed ezfair UI (215 unique frames, 121.2 s,
+835 KB; hashes in the GIF sidecar JSON; DE Light backgrounds and Pale Blue
+strip). Scenario 20 in
 `tests/air-sd-mgba.c` injects `scene_walk_keys` from `__wrap_scanKeys`: after
 360 boot scans, one key is held for the first 2 scans of each 24-scan step.
 The step clock therefore only advances when the firmware itself polls keys,

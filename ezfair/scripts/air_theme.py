@@ -1,4 +1,17 @@
-"""Generate the DSSMM AIR skin for the stock AIR bitmap renderer."""
+"""Generate the DSSMM AIR skin for the stock AIR bitmap renderer.
+
+Page backgrounds are ported from the OMEGA DE lane's tracked artwork
+(ezfomegade/images/blank/SD_LIST.bmp and NOR.bmp, plus the Pale Blue
+accent strip in ezfomegade/images/pale_blue/pale_blue.bmp), converted
+losslessly to PNG under images/bg/. DE's blank set is its Light theme
+background set; the Pale Blue strip is the default accent. Page titles
+are baked with the same small bitmap font the previous flat skin used;
+the SET and HELP pages reuse the SD_LIST body because DE's baked SET
+and HELP panels target DE's own page layouts, while ezfair draws those
+pages itself. Runtime theme/accent colors still tint code-drawn
+elements; DE artwork pixels are not palette-remapped (the ported art
+contains none of the flat-skin colors AirAppearance_Pixel remaps).
+"""
 import struct
 from pathlib import Path
 
@@ -8,26 +21,21 @@ from image_bin_tool import COLOR_NAMES, REGIONS, encode_image, rgb_to_bgr555
 
 INK = (16, 32, 49)
 BODY = (24, 49, 74)
-STRIPE = (32, 57, 82)
-EDGE = (57, 90, 115)
 ACCENT = (115, 222, 255)
 WHITE = (255, 255, 255)
 SELECTION = (16, 82, 140)
 # Use Pillow's bundled bitmap font on both old and new versions.
 FONT = getattr(ImageFont, "load_default_imagefont", ImageFont.load_default)()
 
+BG_DIR = Path(__file__).resolve().parents[1] / "images" / "bg"
 
-def page(label, rows=False):
-    image = Image.new("RGB", (240, 160), BODY)
-    draw = ImageDraw.Draw(image)
-    draw.rectangle((0, 0, 239, 17), fill=INK)
-    draw.line((0, 18, 239, 18), fill=ACCENT)
-    draw.line((0, 19, 239, 19), fill=EDGE)
-    if rows:
-        for top in range(34, 160, 28):
-            draw.rectangle((0, top, 239, top + 13), fill=STRIPE)
-    draw.text((5, 2), label, fill=WHITE, font=FONT)
-    draw.rectangle((0, 0, 239, 159), outline=EDGE, width=1)
+
+def de_page(image_name, title):
+    """DE background plus the Pale Blue strip, with the page title baked in."""
+    image = Image.open(BG_DIR / image_name).convert("RGB")
+    strip = Image.open(BG_DIR / "pale_blue.png").convert("RGB")
+    image.paste(strip, (0, 0))
+    ImageDraw.Draw(image).text((5, 2), title, fill=WHITE, font=FONT)
     return image
 
 
@@ -35,20 +43,20 @@ def apply_theme(base):
     """Replace only known AIR UI slots. The manuals, icons and FPGA remain in place."""
     assets = bytearray(base)
     images = {
-        "SD": page("SD CARD", rows=True),
-        "NOR": page("NOR FLASH", rows=True),
-        "RECENTLY": page("RECENT GAMES", rows=True),
-        "SET": page("SETTINGS"),
-        "HELP": page("HELP"),
+        "SD": de_page("SD_LIST.png", "SD CARD"),
+        "NOR": de_page("NOR.png", "NOR FLASH"),
+        "RECENTLY": de_page("SD_LIST.png", "RECENT GAMES"),
+        "SET": de_page("SD_LIST.png", "SETTINGS"),
+        "HELP": de_page("SD_LIST.png", "HELP"),
     }
 
     with Image.open(Path(__file__).resolve().parents[1] / "images" / "SPLASH.png") as splash:
         images["splash"] = splash.convert("RGB")
 
-    menu = Image.new("RGB", (128, 110), INK)
+    menu = Image.new("RGB", (128, 110), (232, 237, 242))
     draw = ImageDraw.Draw(menu)
-    draw.rectangle((0, 0, 127, 109), outline=ACCENT)
-    draw.rectangle((2, 2, 125, 107), outline=EDGE)
+    draw.rectangle((0, 0, 127, 109), outline=INK, width=2)
+    draw.rectangle((3, 3, 124, 106), outline=ACCENT)
     images["MENU"] = menu
 
     for region in REGIONS:
@@ -60,6 +68,7 @@ def apply_theme(base):
             assets[offset:offset + size] = encode_image(image)
 
     colors = {
+        "gl_color_text": INK,
         "gl_color_selectBG_sd": SELECTION,
         "gl_color_selectBG_nor": SELECTION,
         "gl_color_MENU_btn": BODY,
