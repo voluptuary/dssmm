@@ -48,11 +48,13 @@
   centered in the generated-gradient header. UP/DOWN moves within the
   focused pane; A/RIGHT focuses options or edits, LEFT cycles back,
   L/B returns focus or exits. Only options AIR or the theme can act on
-  are included (no DE-only rows): Interface carries Date & time and
-  Language (legacy AIR windows), Clock format, Theme, Color, View mode,
+  are included (no DE-only rows): Interface carries Date & time (pane
+  field editor, applied to the RTC on exit), Language (in-pane
+  English/Chinese cycle), Clock format, Theme, Color, View mode,
   nested View options and Boot to; Games carries Auto save as an
   in-pane On/Off toggle and an Addons sub-pane (Reset and Cheat On/Off,
-  saved immediately), and Hardware opens the legacy Mode B window;
+  saved immediately), and Hardware carries Mode B as an in-pane
+  Rumble/Link cycle;
   System shows model/storage info
   plus Open SYSTEM folder and Reset settings file; Help opens the Help
   page. Clean list shortens browser names (extension and
@@ -113,9 +115,7 @@
   quiet solid panel; vertical titles use the solid right-hand box panel;
   side previews have no labels or borders, as on DE. Start selection
   uses accent corner brackets that glide between boxes over ten
-  refreshes like DE (Animations setting), and legacy settings edit
-  boxes/buttons
-  keep light text on their dark fills for legibility.
+  refreshes like DE (Animations setting).
 - Page backgrounds are ported from DE's Light (blank) set: the SD, NOR,
   Recent, Settings and Help slots use DE's SD_LIST/NOR artwork with the
   Pale Blue accent strip and baked page titles (lossless PNG conversions
@@ -202,8 +202,8 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
 ## Scene-walk showcase capture (2026-12-05)
 
 `media/dssmm-ezfair-menus.gif` at the repository root is one continuous
-deterministic walk of the committed ezfair UI (137 unique frames, 93.9 s,
-1.4 MB; hashes in the GIF sidecar JSON; DE Light backgrounds, Pale Blue
+deterministic walk of the committed ezfair UI (125 unique frames, 77.2 s,
+1.3 MB; hashes in the GIF sidecar JSON; DE Light backgrounds, Pale Blue
 strip, generated accent top bars, DE SET panes, DE vertical panes,
 sheet-cut showcase art, atomic settled captures).
 Scenario 20 in

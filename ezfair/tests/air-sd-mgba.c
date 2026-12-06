@@ -392,7 +392,9 @@ static const u16 scene_walk_keys[] = {
 	   Theme, Color, View mode, View options, Boot to. Edits apply
 	   immediately. */
 	KEY_DOWN, KEY_A, KEY_RIGHT,
-	KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_DOWN,
+	KEY_A, KEY_RIGHT, KEY_DOWN, KEY_LEFT, KEY_B,
+	KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_RIGHT, KEY_RIGHT,
+	KEY_DOWN,
 	KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_DOWN,
 	KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT,
 	KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT,
@@ -407,7 +409,8 @@ static const u16 scene_walk_keys[] = {
 	/* Games: open the Addons pane, toggle Reset and Cheat, back out
 	   through the Games pane to the categories, then System. */
 	KEY_DOWN, KEY_A, KEY_A, KEY_RIGHT, KEY_DOWN, KEY_RIGHT, KEY_B, KEY_B,
-	KEY_DOWN, KEY_DOWN, KEY_A, KEY_B,
+	KEY_DOWN, KEY_A, KEY_RIGHT, KEY_B,
+	KEY_DOWN, KEY_A, KEY_B,
 	KEY_DOWN, KEY_A, KEY_A, KEY_B
 };
 #define SCENE_WALK_KEY_COUNT (sizeof(scene_walk_keys) / sizeof(scene_walk_keys[0]))
