@@ -1546,8 +1546,16 @@ static void draw_central_text_wrapped(const char *t, volatile uint8_t *frame, un
 #pragma GCC optimize ("O2")
 
 static void render_browser_carousel(volatile uint8_t *frame,bool vertical);
+
+/* Framebuffer selection leaves text crisp and avoids the native tiled OAM bar. */
 static void draw_menu_selection(volatile uint8_t *frame, unsigned y,
-                                unsigned left, unsigned right);
+                                unsigned left, unsigned right) {
+  /* DE uses a 13px highlight within each 14px settings row. */
+  unsigned height=menu_font==FONT_STYLE_DSSMM?13:16;
+  unsigned bottom=menu_theme>=THEME_DSSMM_LIGHT?149:160;
+  for(unsigned row=0;row<height && y+row<bottom;++row)
+    dma_memset16(frame+(y+row)*SCREEN_WIDTH+left,dup8(HI_COLOR),(right-left)/2);
+}
 
 void render_recent(volatile uint8_t *frame) {
   if(browser_view) {
@@ -2009,16 +2017,6 @@ void render_sav_menu_popup(volatile uint8_t *frame) {
   }
   draw_button_box(frame, 20, 220, 124, 144, spop.selector == SavQuit);
   draw_central_text(msgs[lang_id][MSG_CANCEL], frame, 120, 126);
-}
-
-/* Framebuffer selection leaves text crisp and avoids the native tiled OAM bar. */
-static void draw_menu_selection(volatile uint8_t *frame, unsigned y,
-                                unsigned left, unsigned right) {
-  /* DE uses a 13px highlight within each 14px settings row. */
-  unsigned height=menu_font==FONT_STYLE_DSSMM?13:16;
-  unsigned bottom=menu_theme>=THEME_DSSMM_LIGHT?149:160;
-  for(unsigned row=0;row<height && y+row<bottom;++row)
-    dma_memset16(frame+(y+row)*SCREEN_WIDTH+left,dup8(HI_COLOR),(right-left)/2);
 }
 
 static void render_gbarom_info(volatile uint8_t *frame, const char *dispname,
