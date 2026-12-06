@@ -43,9 +43,9 @@ clip. All clips use `--reference --clock-format 12`, giving a visible
 marker in the top-right corner (non-reference captures show `--:--:--` and
 the marker). Static popup scenes do not forward keys and are captured as
 stills. Single-entry and list scenes can produce no visible change under the
-recorder's input assertion and must be captured keyless. Help scenes 25/26
-currently fail to build on the Chis ELF (`launcher_help_topic` symbol
-absent) and are not included. Progress callbacks render a static 50% bar at
+recorder's input assertion and must be captured keyless. Help scenes 25/26 were removed from the harness: the firmware Help
+category was replaced by Info in `f56880b`, leaving the scenes referencing
+the deleted `launcher_help_topic` symbol. Progress callbacks render a static 50% bar at
 the fixture's fixed `(1, 2)` progress point. SD/NOR list views in these
 captures include the firmware fix that starts list rows at y=20 (7 visible
 rows) below the 19px top bar, matching the Recents geometry.
