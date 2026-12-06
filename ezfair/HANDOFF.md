@@ -39,6 +39,9 @@
   Start and Settings headers generate their top-bar gradient from the
   runtime accent color (the SuperFW method), so one background panel
   serves every accent; browser pages keep the baked Pale Blue strip.
+  The generated gradient is smooth hue-preserving row bands with no
+  per-pixel dither (the GIF recorder also builds its shared palette
+  from every settled frame so accent cycles keep exact colours).
 - Settings is DE's two-pane window on the DE SET artwork: categories
   (Interface, Games, Hardware, System, Help) on the left, the focused
   category's labels and values on the right, with the category name
@@ -98,6 +101,9 @@
   brackets with the pale highlight halo, and the settings button is
   drawn procedurally to match DE's baked button. Confirming the
   panel opens its directory in the SD browser with the entry selected.
+  SD carousel folder entries use DE CUSTOM folder art
+  (`<art root>/CUSTOM/<folder name>.bmp`) when installed, falling back
+  to the stock folder glyph.
 - View mode distinguishes Horizontal and Vertical carousels, matching DE:
   Vertical places previous/next previews above and below a scaled center
   thumbnail with the title in a right-hand box (no slide animation).
@@ -106,7 +112,9 @@
 - Horizontal carousel captions sit inside DE's baked title box on a
   quiet solid panel; vertical titles use the solid right-hand box panel;
   side previews have no labels or borders, as on DE. Start selection
-  uses accent corner brackets, and legacy settings edit boxes/buttons
+  uses accent corner brackets that glide between boxes over ten
+  refreshes like DE (Animations setting), and legacy settings edit
+  boxes/buttons
   keep light text on their dark fills for legibility.
 - Page backgrounds are ported from DE's Light (blank) set: the SD, NOR,
   Recent, Settings and Help slots use DE's SD_LIST/NOR artwork with the
@@ -194,8 +202,8 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
 ## Scene-walk showcase capture (2026-12-05)
 
 `media/dssmm-ezfair-menus.gif` at the repository root is one continuous
-deterministic walk of the committed ezfair UI (140 unique frames, 115.8 s,
-1.5 MB; hashes in the GIF sidecar JSON; DE Light backgrounds, Pale Blue
+deterministic walk of the committed ezfair UI (137 unique frames, 93.9 s,
+1.4 MB; hashes in the GIF sidecar JSON; DE Light backgrounds, Pale Blue
 strip, generated accent top bars, DE SET panes, DE vertical panes,
 sheet-cut showcase art, atomic settled captures).
 Scenario 20 in

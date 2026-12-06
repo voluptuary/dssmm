@@ -14,6 +14,7 @@ Copies the `--box --favorites` fixture card built by build-air-mgba.py and:
 import argparse
 import shutil
 import subprocess
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -81,6 +82,23 @@ def main():
         shutil.copy2(CONSOLES / rel, staged)
         subprocess.run(["mcopy", "-o", "-i", str(card), str(staged), dest],
                        check=True)
+    # Custom folder art from the release folder-art pack, installed under
+    # the complete folder names the runtime looks up in CUSTOM/ (the ROMS
+    # folder uses the pack's R art, SYSTEM the S art, IMGS the I art).
+    pack = ROOT / ".release-assets" / "folder-art.zip"
+    if pack.exists():
+        subprocess.run(["mmd", "-i", str(card), "::/SYSTEM/IMGS/CUSTOM",
+                        "::/SYSTEM/IMGS2/CUSTOM"], check=False)
+        with zipfile.ZipFile(pack) as bundle:
+            for letter, folder in (("R", "ROMS"), ("S", "SYSTEM"), ("I", "IMGS")):
+                for root_name in ("IMGS", "IMGS2"):
+                    staged = work / f"{folder}-{root_name}.bmp"
+                    staged.write_bytes(
+                        bundle.read(f"SYSTEM/{root_name}/CUSTOM/{letter}.bmp"))
+                    subprocess.run(
+                        ["mcopy", "-o", "-i", str(card), str(staged),
+                         f"::/SYSTEM/{root_name}/CUSTOM/{folder}.bmp"],
+                        check=True)
     probe_src = work / "PROBE.NES"
     subprocess.run(["mcopy", "-i", str(card), "::/ROMS/PROBE.NES", str(probe_src)],
                    check=True)

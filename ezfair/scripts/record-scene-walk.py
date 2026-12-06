@@ -141,7 +141,9 @@ def main():
         durations[1] = 1500
     if durations[-1] > 1500:
         durations[-1] = 1500
-    samples = [groups[i][2] for i in range(0, len(groups), max(1, len(groups) // 24))]
+    # Build the shared palette from every settled frame, not a sparse
+    # sample, so accent-cycling gradients keep their exact row colours.
+    samples = [frame for _, _, frame in groups]
     sheet = Image.new("RGB", (240, 160 * len(samples)))
     for index, frame in enumerate(samples):
         sheet.paste(frame, (0, index * 160))

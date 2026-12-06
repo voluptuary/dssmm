@@ -2052,6 +2052,17 @@ static void Draw_ScaledThumbFit(int x, int y, int w, int h, const u16 *source,
 		fit_w, fit_h, source, src_w, src_h, transparent);
 }
 
+static u16 Load_FolderThumbnail(const char *name, int *transparent)
+{
+	/* DE CUSTOM folder art: <Thumbnail_root>/CUSTOM/<folder name>.bmp, */
+	/* matched by complete folder name; opened directly, no manifest. */
+	char picpath[64];
+	if(!name || !name[0])
+		return 0;
+	snprintf(picpath, sizeof(picpath), "%s/CUSTOM/%s.bmp", Thumbnail_root(), name);
+	return Read_thumbnail_file(picpath, Thumbnail_width(), transparent);
+}
+
 static void Draw_Carousel_ScaledThumbnail(int x, int y, u16 width,
 	int transparent)
 {
@@ -2095,7 +2106,12 @@ static void Draw_CarouselSide(u32 index, u32 total, int x)
 
 	if(index < folder_total)
 	{
-		DrawPic((u16 *)gImage_icon_folder, x + 22, 60, 16, 14, 1, 0, 1);
+		int transparent = 0;
+		u16 width = Load_FolderThumbnail(pFolder[index].filename, &transparent);
+		if(width)
+			Draw_Carousel_ScaledThumbnail(x, 47, width, transparent);
+		else
+			DrawPic((u16 *)gImage_icon_folder, x + 22, 60, 16, 14, 1, 0, 1);
 		return;
 	}
 
@@ -2125,7 +2141,14 @@ static void Draw_CarouselVerticalSideSD(u32 index, u32 total, int x, int y)
 	{
 		if(index < folder_total)
 		{
-			DrawPic((u16 *)gImage_icon_folder, x + 16, y + 9, 16, 14, 1, 0, 1);
+			int transparent = 0;
+			u16 width = Load_FolderThumbnail(pFolder[index].filename, &transparent);
+			if(width)
+				Draw_ScaledThumbFit(x, y, 48, 32,
+					(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
+					width, THUMBNAIL_HEIGHT, transparent);
+			else
+				DrawPic((u16 *)gImage_icon_folder, x + 16, y + 9, 16, 14, 1, 0, 1);
 		}
 		else
 		{
@@ -2177,7 +2200,14 @@ static void Draw_SD_CarouselVertical(u32 show_offset, u32 file_select,
 	}
 	else
 	{
-		DrawPic((u16 *)gImage_icon_folder, 41, 83, 16, 14, 1, gl_color_text, 1);
+		int transparent = 0;
+		u16 width = Load_FolderThumbnail(pFolder[selected].filename, &transparent);
+		if(width)
+			Draw_ScaledThumbFit(7, 62, 84, 56,
+				(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
+				width, THUMBNAIL_HEIGHT, transparent);
+		else
+			DrawPic((u16 *)gImage_icon_folder, 41, 83, 16, 14, 1, gl_color_text, 1);
 		Draw_CarouselCenteredText(pFolder[selected].filename, 164, 84, gl_color_text, 134);
 	}
 	Draw_CarouselVerticalSideSD(previous, total, 25, 24);
@@ -2265,9 +2295,15 @@ static void Draw_SD_Carousel(u32 show_offset, u32 file_select,
 	}
 	else
 	{
+		int transparent = 0;
+		u16 width = Load_FolderThumbnail(pFolder[selected].filename, &transparent);
 		Clear_Carousel_Thumbnail_Cache();
-		DrawPic((u16 *)gImage_icon_folder, center_x + (center_width - 16) / 2,
-			60, 16, 14, 1, gl_color_text, 1);
+		if(width)
+			DrawPic((u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
+				center_x, 27, width, THUMBNAIL_HEIGHT, transparent, 0, 1);
+		else
+			DrawPic((u16 *)gImage_icon_folder, center_x + (center_width - 16) / 2,
+				60, 16, 14, 1, gl_color_text, 1);
 		Draw_CarouselCenteredText(pFolder[selected].filename, 120, 128, gl_color_text, 150);
 	}
 	Draw_CarouselSide(previous, total, 0);
@@ -3035,15 +3071,15 @@ static void Draw_TopBarGradient(int direct)
 	int r = base & 31;
 	int g = (base >> 5) & 31;
 	int b = (base >> 10) & 31;
+	/* Smooth row bands lightened toward white at the top (the DE strip */
+	/* shape), with no per-pixel dither dots. */
 	for(int y = 0; y < 18; y++)
 	{
-		int t = 17 - y;
-		int rr = r + 2 + t * 7 / 17;
-		int gg = g + 2 + t * 5 / 17;
-		int bb = b + 2 + t * 4 / 17;
+		int lift = 17 - y;
+		int rr = r + 2 + (31 - r) * lift / 68;
+		int gg = g + 2 + (31 - g) * lift / 68;
+		int bb = b + 2 + (31 - b) * lift / 68;
 		Clear(0, y, 240, 1, RGB(rr > 31 ? 31 : rr, gg > 31 ? 31 : gg, bb > 31 ? 31 : bb), direct);
-		for(int x = y & 1; x < 240; x += 2)
-			Clear(x, y, 1, 1, RGB(rr > 31 ? 30 : rr > 0 ? rr - 1 : 0, gg > 31 ? 30 : gg > 0 ? gg - 1 : 0, bb > 31 ? 30 : bb > 0 ? bb - 1 : 0), direct);
 	}
 	Clear(0, 18, 240, 1, 0, direct);
 }
@@ -3114,18 +3150,16 @@ static void Draw_StartCornerAt(int cx, int cy, int sx, int sy, int arm, int thic
 	Clear(vx, vy, thickness, arm, colour, 1);
 }
 
-static void Draw_StartCorners(u32 item)
+static void Start_CornerPositions(u32 item, int cx[4], int cy[4], int *arm, int *thickness)
 {
 	/* DE start boxes; item 3 uses the adjusted settings-icon marker box. */
 	static const int boxes[4][4] = {
 		{25, 43, 190, 47}, {25, 92, 95, 45}, {120, 92, 95, 45}, {109, 142, 23, 16}};
-	int arm = item == 3 ? 6 : 9;
-	int thickness = item == 3 ? 2 : 3;
 	int x = boxes[item][0], y = boxes[item][1], w = boxes[item][2], h = boxes[item][3];
-	int cx[4] = {x, x + w - 1, x, x + w - 1};
-	int cy[4] = {y, y, y + h - 1, y + h - 1};
-	int sx[4] = {1, -1, 1, -1};
-	int sy[4] = {1, 1, -1, -1};
+	*arm = item == 3 ? 6 : 9;
+	*thickness = item == 3 ? 2 : 3;
+	cx[0] = x; cx[1] = x + w - 1; cx[2] = x; cx[3] = x + w - 1;
+	cy[0] = y; cy[1] = y; cy[2] = y + h - 1; cy[3] = y + h - 1;
 	if(item != 3)
 	{
 		/* Per-item corner nudges matching DE Launcher_GetStartCornerPos. */
@@ -3147,8 +3181,39 @@ static void Draw_StartCorners(u32 item)
 				cy[c]++;
 		}
 	}
+}
+
+static void Draw_StartCornersAt(const int cx[4], const int cy[4], int arm, int thickness)
+{
+	static const int sx[4] = {1, -1, 1, -1};
+	static const int sy[4] = {1, 1, -1, -1};
 	for(int c = 0; c < 4; c++)
 		Draw_StartCornerAt(cx[c], cy[c], sx[c], sy[c], arm, thickness, gl_color_selectBG_sd);
+}
+
+static void Draw_StartCorners(u32 item)
+{
+	int cx[4], cy[4], arm, thickness;
+	Start_CornerPositions(item, cx, cy, &arm, &thickness);
+	Draw_StartCornersAt(cx, cy, arm, thickness);
+}
+
+/* DE start-selection motion: corners glide between boxes over ten */
+/* refreshes with the same progress table and rounding. */
+static void Draw_StartCornersBetween(u32 from, u32 to, int step)
+{
+	int fx[4], fy[4], tx[4], ty[4], cx[4], cy[4];
+	int from_arm, to_arm, from_thickness, to_thickness;
+	Start_CornerPositions(from, fx, fy, &from_arm, &from_thickness);
+	Start_CornerPositions(to, tx, ty, &to_arm, &to_thickness);
+	for(int c = 0; c < 4; c++)
+	{
+		cx[c] = fx[c] + (((tx[c] - fx[c]) * step + 128) >> 8);
+		cy[c] = fy[c] + (((ty[c] - fy[c]) * step + 128) >> 8);
+	}
+	Draw_StartCornersAt(cx, cy,
+		from_arm + (((to_arm - from_arm) * step + 128) >> 8),
+		from_thickness + (((to_thickness - from_thickness) * step + 128) >> 8));
 }
 
 /* DE blank START settings button, drawn procedurally instead of stored: */
@@ -3184,6 +3249,9 @@ static u32 Show_Start_window(u32 *selection)
 	u32 selected = *selection;
 	if(selected > 3)
 		selected = 1;
+	int anim_from = -1;
+	u32 anim_step = 0;
+	static const u16 anim_progress[] = {69, 125, 169, 203, 226, 241, 250, 254, 255, 256};
 	for(;;)
 	{
 		VBlankIntrWait();
@@ -3225,8 +3293,20 @@ static u32 Show_Start_window(u32 *selection)
 		Draw_StartBox(25, 92, 95, 45, "SD Card", selected == 1);
 		Draw_StartBox(120, 92, 95, 45, "NOR Flash", selected == 2);
 		Draw_StartSettingsButton();
-		Draw_StartCorners(selected);
+		if(anim_from >= 0)
+		{
+			Draw_StartCornersBetween((u32)anim_from, selected, anim_progress[anim_step]);
+			if(++anim_step >= 10)
+			{
+				anim_from = -1;
+				Draw_StartCorners(selected);
+			}
+		}
+		else
+			Draw_StartCorners(selected);
 
+		if(anim_from >= 0)
+			continue;
 		for(;;)
 		{
 			VBlankIntrWait();
@@ -3246,14 +3326,14 @@ static u32 Show_Start_window(u32 *selection)
 			if(keys & (KEY_A | KEY_START)) { *selection = selected; return selected; }
 			if(keys & KEY_DOWN)
 			{
-				if(selected == 0) selected = 1;
-				else if(selected == 1 || selected == 2) selected = 3;
+				if(selected == 0) { if(air_animations) { anim_from = 0; anim_step = 0; } selected = 1; }
+				else if(selected == 1 || selected == 2) { if(air_animations) { anim_from = (int)selected; anim_step = 0; } selected = 3; }
 				break;
 			}
 			if(keys & KEY_UP)
 			{
-				if(selected == 3) selected = 1;
-				else if(selected == 1 || selected == 2) selected = 0;
+				if(selected == 3) { if(air_animations) { anim_from = 3; anim_step = 0; } selected = 1; }
+				else if(selected == 1 || selected == 2) { if(air_animations) { anim_from = (int)selected; anim_step = 0; } selected = 0; }
 				break;
 			}
 			if(keys & (KEY_RIGHT | KEY_R))
@@ -3267,7 +3347,7 @@ static u32 Show_Start_window(u32 *selection)
 							start_panel_favourite_index = 0;
 					}
 				}
-				else if(selected == 1) selected = 2;
+				else if(selected == 1) { if(air_animations) { anim_from = 1; anim_step = 0; } selected = 2; }
 				break;
 			}
 			if(keys & (KEY_LEFT | KEY_L))
@@ -3282,7 +3362,7 @@ static u32 Show_Start_window(u32 *selection)
 							start_panel_favourite_index--;
 					}
 				}
-				else if(selected == 2) selected = 1;
+				else if(selected == 2) { if(air_animations) { anim_from = 2; anim_step = 0; } selected = 1; }
 				break;
 			}
 		}
