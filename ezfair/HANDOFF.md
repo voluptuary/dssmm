@@ -114,7 +114,9 @@
   `View mode = Horizontal|Vertical` in the shared settings.
 - Horizontal carousel captions sit inside DE's baked title box on a
   quiet solid panel; vertical titles use the solid right-hand box panel;
-  side previews have no labels or borders, as on DE. Start selection
+  side previews have no labels or borders, as on DE. Favourite entries
+  show DE's heart in the SD carousel title box (45,118 horizontal,
+  97,64 vertical); Start carries no heart, as on DE. Start selection
   uses accent corner brackets that glide between boxes over ten
   refreshes like DE (Animations setting).
 - File and NOR menus use DE's 168x110 striped panel drawn procedurally
@@ -207,7 +209,7 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
 ## Scene-walk showcase capture (2026-12-05)
 
 `media/dssmm-ezfair-menus.gif` at the repository root is one continuous
-deterministic walk of the committed ezfair UI (148 unique frames, 95.3 s,
+deterministic walk of the committed ezfair UI (150 unique frames, 101.3 s,
 1.5 MB; hashes in the GIF sidecar JSON; DE Light backgrounds, Pale Blue
 strip, generated accent top bars, DE SET panes, DE vertical panes,
 sheet-cut showcase art, atomic settled captures).

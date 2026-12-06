@@ -94,6 +94,7 @@ enum ThumbnailMode
 u16 gl_show_Thumbnail;
 static u16 air_clean_list;
 static u16 air_animations = 1;
+static unsigned thumb_load_generation;
 static u16 air_clock_24_hour = 1;
 static u16 air_list_folders;
 static u16 air_hide_system_files = 1;
@@ -1919,6 +1920,7 @@ static u16 Read_thumbnail_file(const TCHAR *path, u16 width, int *transparent)
 	f_close(&gfile);
 	if(result != FR_OK || bytes_read != size)
 		return 0;
+	thumb_load_generation++;
 	if(!transparent)
 		return width; // Match the original AIR game-code pack reader.
 
@@ -2127,6 +2129,33 @@ static void Draw_CarouselBorder(int x, int y, int w, int h)
 	Clear(x + w - 1, y, 1, h, color, 1);
 }
 
+static int init_favourites(void);
+
+static int Air_IsFavouriteFile(const char *filename)
+{
+	static char path[256];
+	if(!filename || !init_favourites())
+		return 0;
+	snprintf(path, sizeof(path), "%s%s%s", currentpath, currentpath[1] ? "/" : "", filename);
+	for(unsigned i = 0; i < air_favourite_total; i++)
+		if(!strcmp(air_favourites[i], path))
+			return 1;
+	return 0;
+}
+
+static void Draw_FavouriteHeart(int x, int y)
+{
+	/* DE 7x6 favourite heart in the carousel title boxes. */
+	u16 colour = RGB(31, 5, 10);
+	Clear(x + 1, y + 0, 2, 1, colour, 1);
+	Clear(x + 4, y + 0, 2, 1, colour, 1);
+	Clear(x + 0, y + 1, 7, 1, colour, 1);
+	Clear(x + 0, y + 2, 7, 1, colour, 1);
+	Clear(x + 1, y + 3, 5, 1, colour, 1);
+	Clear(x + 2, y + 4, 3, 1, colour, 1);
+	Clear(x + 3, y + 5, 1, 1, colour, 1);
+}
+
 static void Draw_CarouselSide(u32 index, u32 total, int x)
 {
 	ClearWithBG((u16 *)gImage_SD_HORZ, x, 47, 60, 40, 1);
@@ -2226,6 +2255,8 @@ static void Draw_SD_CarouselVertical(u32 show_offset, u32 file_select,
 			Draw_ScaledThumbFit(7, 62, 84, 56, (const u16 *)gImage_NOTFOUND,
 				TITLE_WIDTH, THUMBNAIL_HEIGHT, 0);
 		Draw_CarouselCenteredText(Air_DisplayName(pFilename_buffer[file_index].filename, cleanbuf, sizeof(cleanbuf), 0), 164, 84, gl_color_text, 134);
+		if(Air_IsFavouriteFile(pFilename_buffer[file_index].filename))
+			Draw_FavouriteHeart(97, 64);
 	}
 	else
 	{
@@ -2321,6 +2352,8 @@ static void Draw_SD_Carousel(u32 show_offset, u32 file_select,
 		Cache_Carousel_Thumbnail(SD_list, selected, preview_width,
 			center_transparent);
 		Draw_CarouselCenteredText(Air_DisplayName(pFilename_buffer[file_index].filename, cleanbuf, sizeof(cleanbuf), 0), 120, 128, gl_color_text, 150);
+		if(Air_IsFavouriteFile(pFilename_buffer[file_index].filename))
+			Draw_FavouriteHeart(45, 118);
 	}
 	else
 	{
@@ -2969,6 +3002,7 @@ static void Draw_StartLastPlayed(void)
 	static u16 cache_width;
 	static int cache_transparent;
 	static u16 cache_mode = 0xFFFF;
+	static unsigned cache_generation;
 	const char *path = 0;
 	const char *name = 0;
 	char cleanbuf[128];
@@ -2981,7 +3015,7 @@ static void Draw_StartLastPlayed(void)
 		name = strrchr(path, '/');
 		name = name ? name + 1 : path;
 	}
-	if(path && !strcmp(cache_path, path) && cache_mode == mode)
+	if(path && !strcmp(cache_path, path) && cache_mode == mode && cache_generation == thumb_load_generation)
 	{
 		width = cache_width;
 		transparent = cache_transparent;
@@ -3013,6 +3047,7 @@ static void Draw_StartLastPlayed(void)
 		cache_width = width;
 		cache_transparent = transparent;
 		cache_mode = mode;
+		cache_generation = thumb_load_generation;
 	}
 	if(width)
 		Draw_ScaledThumbFit(30, 48, 56, 37,
@@ -3021,19 +3056,6 @@ static void Draw_StartLastPlayed(void)
 	else
 		Draw_ScaledThumbFit(30, 48, 56, 37,
 			(const u16 *)gImage_NOTFOUND, TITLE_WIDTH, THUMBNAIL_HEIGHT, 0);
-	if(name && init_favourites())
-	{
-		for(unsigned i = 0; i < air_favourite_total; i++)
-			if(!strcmp(air_favourites[i], path))
-			{
-				static const char *const heart[] = {".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."};
-				for(unsigned row = 0; row < 6; row++)
-					for(unsigned col = 0; col < 7; col++)
-						if(heart[row][col] == 'X')
-							Clear(205 + col, 46 + row, 1, 1, RGB(31, 5, 10), 1);
-				break;
-			}
-	}
 	{
 		const char *text = name ? Air_DisplayName(name, cleanbuf, sizeof(cleanbuf), 0) : (start_panel_favourites ? "No favorites" : "No recent game");
 		char lines[3][48];
