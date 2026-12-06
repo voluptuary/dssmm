@@ -699,16 +699,16 @@ void __wrap_scanKeys(void)
 		if(pixels[92 * 240 + 25] == purple && pixels[18 * 240 + 230] == RGB(0, 0, 0))
 			TRACE[45] = 0x81; /* Start boots with the requested Dark/Purple pair. */
 		if(TRACE[45] == 0x81 && pixels[21 * 240 + 110] == purple &&
-		   pixels[55 * 240 + 230] == RGB(31, 31, 31))
+		   pixels[55 * 240 + 230] == RGB(0, 0, 0))
 			TRACE[46] = 0x82; /* SD tile opens the SD browser (DE strip/body). */
 		if(TRACE[46] == 0x82 && pixels[92 * 240 + 25] == purple &&
 		   pixels[18 * 240 + 230] == RGB(0, 0, 0))
 			TRACE[47] = 0x83; /* START reopens Start with the SD tile selected. */
 		if(TRACE[47] == 0x83 && pixels[18 * 240 + 230] == RGB(0, 0, 0) &&
-		   pixels[21 * 240 + 110] == purple && pixels[19 * 240 + 230] == RGB(31, 31, 31))
+		   pixels[21 * 240 + 110] == purple && pixels[19 * 240 + 230] == RGB(0, 0, 0))
 			TRACE[48] = 0x84;
 		if(TRACE[48] == 0x84 && pixels[144 * 240 + 110] == purple &&
-		   pixels[22 * 240 + 230] == RGB(28, 28, 28))
+		   pixels[22 * 240 + 230] == RGB(3, 3, 3))
 			TRACE[49] = 0x85; /* Recents B returns to Start. */
 		return;
 	}

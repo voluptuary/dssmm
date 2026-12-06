@@ -34,7 +34,10 @@
   in Settings > Interface, as on DE.
 - Start offers Light, Dark and Auto, plus the sixteen named DE accents
   in Settings > Interface. The DSSMM package defaults to Light and
-  Pale Blue. See the
+  Pale Blue. Dark (and Auto at night) remaps DE light greys through
+  DE's dark shade table in themed bitmaps and procedural panels, with
+  light text on dark panels; browser headers keep the Pale Blue strip
+  (one-panel constraint). See the
   [appearance settings](docs/image-bin-framework.md#start-and-appearance).
   Start and Settings headers generate their top-bar gradient from the
   runtime accent color (the SuperFW method), so one background panel
@@ -216,7 +219,7 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
 ## Scene-walk showcase capture (2026-12-05)
 
 `media/dssmm-ezfair-menus.gif` at the repository root is one continuous
-deterministic walk of the committed ezfair UI (154 unique frames, 119.4 s,
+deterministic walk of the committed ezfair UI (147 unique frames, 117.7 s,
 1.6 MB; hashes in the GIF sidecar JSON; DE Light backgrounds, Pale Blue
 strip, generated accent top bars, DE SET panes, DE vertical panes,
 sheet-cut showcase art, atomic settled captures, 700 ms minimum hold
