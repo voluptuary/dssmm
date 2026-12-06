@@ -64,6 +64,10 @@
   published only through the root release gate after an owner request.
 - The packaged boot splash uses DE's exact 240×160 BGR555 pixels. Its
   editable PNG and provenance live inside the AIR lane.
+- Multi-console showcase art lives in `docs/media/demo-art/consoles/`
+  (27 fictional games with retail-style 80×80 Box and matching 120×80
+  Title PNG/BMP pairs; copy BMPs into IMGS/IMGS2 fixture paths for
+  future scene cards).
 - The static NOR carousel now shows Title/Box artwork from valid GBA game codes
   retained in non-emulator NOR catalog records, plus scaled neighboring art.
   The mGBA fixture supplies a synthetic three-entry catalog; it validates
