@@ -240,7 +240,8 @@ def render_box_art(console: str, slug: str, l1: str, l2: str, theme: str, pal: t
 
     # Crisp 1px box outline and bottom title strip
     d.rectangle([0, 0, bw - 1, bh - 1], outline=(10, 10, 12))
-    d.rectangle([2, bh - 23, bw - 3, bh - 3], fill=(15, 15, 18))
+    strip_color = tuple(int(c * 0.55) for c in pal[1])
+    d.rectangle([2, bh - 23, bw - 3, bh - 3], fill=strip_color)
     title_font = font
     for size in (10, 9, 8, 7, 6):
         try:
@@ -287,14 +288,14 @@ def render_title_screen(console: str, slug: str, l1: str, l2: str, theme: str, p
     for line, color in ((l1, c_sec), (l2, (255, 255, 255))):
         tw = font.getlength(line)
         tx = (120 - tw) / 2
-        d.text((tx + 1, y + 1), line, fill=(0, 0, 0), font=font)
+        d.text((tx + 1, y + 1), line, fill=c_pri, font=font)
         d.text((tx, y), line, fill=color, font=font)
         y += line_h
 
     # Sharp-cornered "PRESS START" prompt along the bottom edge.
     prompt = "PRESS START"
     prompt_font = ImageFont.load_default()
-    d.rectangle([0, 64, 119, 79], fill=(10, 12, 18, 220))
+    d.rectangle([0, 64, 119, 79], fill=tuple(int(c * 0.65) for c in c_pri) + (235,))
     pw = prompt_font.getlength(prompt)
     d.text(((120 - pw) / 2, 68), prompt, fill=(245, 245, 250), font=prompt_font)
 

@@ -20,7 +20,10 @@ Layout per game (`manifest.json` indexes every entry):
 
 BMPs are DSSMM demo-art format: 54-byte header, top-down BGR555 rows,
 `DST1` transparency marker whenever any pixel is transparent (Box art),
-opaque marker otherwise (Title art). PNGs keep alpha for editing.
+opaque marker otherwise (Title art). PNGs keep alpha for editing. Title
+strips, title-screen shadows and PRESS START bands use each game's own
+darkened palette primary color behind the text instead of black, so the
+text stays high-contrast without a one-size-fits-all backdrop.
 
 ## Regenerating
 
