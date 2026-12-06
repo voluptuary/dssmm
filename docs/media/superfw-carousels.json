@@ -2,23 +2,23 @@
   "sources": [
     {
       "name": "r-title-h.gif",
-      "sha256": "56bced787b43e2aab39ef06e28fb6067e38635f78b89b8d10cace4a15a51c1dc"
+      "sha256": "9e46ec796464068dd505f285df34bc0ef7c2df30d8986cd3e76f14a0f663f686"
     },
     {
       "name": "r-title-v.gif",
-      "sha256": "3bb2b58fd7befe7e504c82ddd985ee8dc9dac1719be5430e1428c9d4745685c6"
+      "sha256": "2b956d88caa0038b1d181a8882814ba9b349b059aa0115c0fb4f9bdccbe67b6f"
     },
     {
       "name": "r-box-h.gif",
-      "sha256": "fc37c5be9f706e8177818b68a3ecfd13c3421bdb6650cde79c379c81b1cc85d7"
+      "sha256": "6d875235602874a4ae8d8d015c7291321130af38a95a3bb32757ef31a5f1ebdd"
     },
     {
       "name": "r-box-v.gif",
-      "sha256": "1e0e49e105892acfde5c85908220cd8c3aba276de0ca785a0a06cebeb773ff42"
+      "sha256": "fd614843dc0147762223f85b7a515d89540c5514ebb322afab311681e440c7b6"
     },
     {
       "name": "r-list.gif",
-      "sha256": "dfc10ab40503ff7a430499776c2a8e7beedf8255982486397b146b9c42761a84"
+      "sha256": "d9b3fa5592043364cc2d9592d85e42420ffe97e2011d733f3a3e927b8b94aaac"
     },
     {
       "name": "r-empty.gif",
@@ -26,23 +26,23 @@
     },
     {
       "name": "sd-mixed-box-v.gif",
-      "sha256": "2284eddb34ef6458730e01484b815e3789ed9c93f1c29cf1a2a8cd8e0fa0144e"
+      "sha256": "d071c450323f36404db5ae0d72975cc3e2fc9f4a3e00a7ad4b9813c780bf9c25"
     },
     {
       "name": "sd-mixed-box-h.gif",
-      "sha256": "ea5485d7667f532f9595a848f477d73d9a9b02d3c2860286c14b18a44b514a00"
+      "sha256": "7d493dd9387acef240bc5f7445ec8d283a6499c1181f4684ad98ddedacc61694"
     },
     {
       "name": "sd-mixed-list.gif",
-      "sha256": "7f7696921ed2e3206feca29cc6cd98145ea6b2f91decb96857d2aaf2d8d84bb8"
+      "sha256": "5262897ffed8adff6a52a38c29d90d0cd7786c106a993a7602b71c63cf38c67a"
     },
     {
       "name": "folder-box-v.gif",
-      "sha256": "2fe86a8999afacb230262a0bd2e2fed9a433e93433520b081adc8c9c33e1aab9"
+      "sha256": "fa33db2156859e04d9803991a9a32f4c35d5b58488150135b61e3b99cfdb72d4"
     },
     {
       "name": "folder-title-v.gif",
-      "sha256": "b4357e731de2903c5c0192e494ca34733e1557d2ab5df6be55860f49232d8839"
+      "sha256": "25139cfada2589951cb5ef4a18aeec472a30245428a5a038d76beae1c1685c64"
     },
     {
       "name": "letter-folder.gif",
@@ -50,7 +50,7 @@
     },
     {
       "name": "nor-title-h.gif",
-      "sha256": "d93fdd35782f9d05be2bc02149c3466632cf6193d7e900e880ea4d9f2e5108d6"
+      "sha256": "7c7dfdb86425006bddd87b2dc7bc176b1d3ae66d82d8008367c6569e6e74947c"
     },
     {
       "name": "nor-title-v.gif",
@@ -126,6 +126,6 @@
     320
   ],
   "duration_ms": 62800,
-  "sha256": "05018723a33bb1b2416aaa91946c9585a03a0113636553d4faf11561bead5171",
+  "sha256": "f2b270f7d033945a781b309cafa8f50389b5694f16b81f39296dc351b7b36b9f",
   "presentation": "Native menu captures; nearest-neighbor2x, no generated in-between frames"
 }
