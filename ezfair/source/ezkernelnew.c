@@ -1682,7 +1682,7 @@ static void Cache_Carousel_Thumbnail(u32 page, u32 index, u16 width,
 }
 
 static void Draw_Carousel_Thumbnail_Clipped(const u16 *source, u16 width,
-	int x, int y, int transparent, int clip_top, int clip_bottom)
+	int x, int y, int transparent, int clip_left, int clip_top, int clip_right, int clip_bottom)
 {
 	u16 *destination = VideoBuffer;
 	for(int dy = 0; dy < THUMBNAIL_HEIGHT; dy++)
@@ -1692,9 +1692,12 @@ static void Draw_Carousel_Thumbnail_Clipped(const u16 *source, u16 width,
 			continue;
 		for(u32 dx = 0; dx < width; dx++)
 		{
+			int screen_x = x + (int)dx;
+			if(screen_x < clip_left || screen_x >= clip_right)
+				continue;
 			u16 pixel = source[dy * width + dx];
 			if(!transparent || (pixel && pixel != 0x8000))
-				destination[screen_y * 240 + x + dx] = pixel;
+				destination[screen_y * 240 + screen_x] = pixel;
 		}
 	}
 }
@@ -1720,20 +1723,20 @@ static void Animate_Carousel_Thumbnail(u32 page, u32 index,
 	const int viewport_top = 27;
 	const int viewport_bottom = viewport_top + THUMBNAIL_HEIGHT;
 
+	/* DE-style horizontal slide of the centre artwork through its viewport. */
 	for(int step = 0; step <= AIR_CAROUSEL_MOTION_STEPS; step++)
 	{
-		int progress = step * THUMBNAIL_HEIGHT / AIR_CAROUSEL_MOTION_STEPS;
-		int old_y = direction > 0 ? viewport_top - progress : viewport_top + progress;
-		int new_y = direction > 0 ? viewport_bottom - progress :
-			viewport_top - THUMBNAIL_HEIGHT + progress;
+		int progress = step * width / AIR_CAROUSEL_MOTION_STEPS;
+		int old_x = direction > 0 ? center_x - progress : center_x + progress;
+		int new_x = direction > 0 ? center_x + (int)width - progress : center_x - (int)width + progress;
 
 		VBlankIntrWait();
 		ClearWithBG((u16 *)background, center_x, viewport_top,
 			width, THUMBNAIL_HEIGHT, 1);
-		Draw_Carousel_Thumbnail_Clipped(old_image, width, center_x, old_y,
-			carousel_cache_transparent, viewport_top, viewport_bottom);
-		Draw_Carousel_Thumbnail_Clipped(new_image, width, center_x, new_y,
-			transparent, viewport_top, viewport_bottom);
+		Draw_Carousel_Thumbnail_Clipped(old_image, width, old_x, viewport_top,
+			carousel_cache_transparent, center_x, viewport_top, center_x + width, viewport_bottom);
+		Draw_Carousel_Thumbnail_Clipped(new_image, width, new_x, viewport_top,
+			transparent, center_x, viewport_top, center_x + width, viewport_bottom);
 		AIR_CAROUSEL_MOTION_OBSERVE();
 	}
 }
@@ -3422,11 +3425,16 @@ static u32 Show_Start_window(u32 *selection)
 		VBlankIntrWait();
 		Draw_TopBarGradient(1);
 		ClearWithBG((u16 *)gImage_SD, 0, 19, 240, 141, 1);
+		/* DE START 48px square grid: verticals at 24+48k, horizontals at */
+		/* 42+48k, 3x3 blobs at intersections, all shade 21. Panels below */
+		/* are drawn over it and sit between the grid lines, as on DE. */
 		for(int x = 24; x < 240; x += 48)
+			Clear(x, 19, 1, 141, RGB(21, 21, 21), 1);
+		for(int y = 42; y < 160; y += 48)
 		{
-			Clear(x, 19, 1, 141, RGB(24, 24, 24), 1);
-			for(int y = 47; y < 160; y += 27)
-				Clear(x - 1, y, 3, 3, RGB(18, 18, 18), 1);
+			Clear(0, y, 240, 1, RGB(21, 21, 21), 1);
+			for(int x = 24; x < 240; x += 48)
+				Clear(x - 1, y - 1, 3, 3, RGB(21, 21, 21), 1);
 		}
 		{
 			u8 time[3] = {0};
@@ -4574,7 +4582,13 @@ re_showfile:
 	      		{
 	      			int art_y = Air_ListArtY();
 	      			ClearWithBG(gImage_NOR, 120, art_y, TITLE_WIDTH, THUMBNAIL_HEIGHT, 1);
-	      			DrawPic((u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
+	      			if(air_art_border || air_rounded_corners)
+	      				Draw_ScaledThumbFit(120, art_y, TITLE_WIDTH, THUMBNAIL_HEIGHT,
+	      					(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
+	      					preview_width, THUMBNAIL_HEIGHT, preview_transparent,
+	      					air_rounded_corners != 0, 1);
+	      			else
+	      				DrawPic((u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
 	      				120 + (TITLE_WIDTH - preview_width) / 2, art_y,
 	      				preview_width, THUMBNAIL_HEIGHT, preview_transparent, 0, 1);
 	      		}
@@ -4605,7 +4619,13 @@ re_showfile:
 				if(preview_width)
 				{
 					ClearWithBG(gImage_SD, 120, art_y, TITLE_WIDTH, THUMBNAIL_HEIGHT, 1);
-					DrawPic((u16*)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
+					if(air_art_border || air_rounded_corners)
+						Draw_ScaledThumbFit(120, art_y, TITLE_WIDTH, THUMBNAIL_HEIGHT,
+							(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
+							preview_width, THUMBNAIL_HEIGHT, preview_transparent,
+							air_rounded_corners != 0, 1);
+					else
+						DrawPic((u16*)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
 						120 + (TITLE_WIDTH - preview_width) / 2, art_y,
 						preview_width, THUMBNAIL_HEIGHT, preview_transparent, 0, 1);
 				}
