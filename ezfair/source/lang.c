@@ -117,7 +117,7 @@ const char zh_cheat[]="金手指";
 const char zh_hot_key[]=" 睡眠热键";
 const char zh_hot_key2[]=" 菜单热键";
 
-const char zh_language[]=" LANGUAGE";
+const char zh_language[]=" Language";
 const char zh_lang[]="中文";
 
 const char zh_set_btn[]="设置";
@@ -192,37 +192,37 @@ const char en_init_ok[]="Micro SD card initial OK";
 const char en_Loading[]="Loading...";
 const char en_file_overflow[]="File overflow,load to NOR";
 
-const char en_menu_btn[]="[B]CANCEL    [A]OK";
-const char en_writing[]="WRITING...";
-const char en_lastest_game[]="SELECT THE LASTEST";
+const char en_menu_btn[]="[B] Cancel    [A] OK";
+const char en_writing[]="Writing...";
+const char en_lastest_game[]="Select the latest";
 
-const char en_time[]="     TIME";
-const char en_Mon[]="MON";
-const char en_Tues[]="TUE";
-const char en_Wed[]="WED";
-const char en_Thur[]="THU";
-const char en_Fri[]="FRI";
-const char en_Sat[]="SAT";
-const char en_Sun[]="SUN";
+const char en_time[]="     Time";
+const char en_Mon[]="Mon";
+const char en_Tues[]="Tue";
+const char en_Wed[]="Wed";
+const char en_Thur[]="Thu";
+const char en_Fri[]="Fri";
+const char en_Sat[]="Sat";
+const char en_Sun[]="Sun";
 
-const char en_addon[]="    ADDON";
-const char en_reset[]="RESET";
+const char en_addon[]="    Addon";
+const char en_reset[]="Reset";
 
-const char en_cheat[]="CHEAT";
+const char en_cheat[]="Cheat";
 
 
-const char en_language[]=" LANGUAGE";
-const char en_lang[]="ENGLISH";
+const char en_language[]=" Language";
+const char en_lang[]="English";
 const char en_set_btn[]="SET";
 const char en_ok_btn[]=" OK";
 
 const char en_formatnor_info[]="SURE?about 4 mins";
 
-const char en_check_sav[]="CHECKING SAV FILE";
-const char en_make_sav[] ="CREATING SAV FILE";
+const char en_check_sav[]="Checking SAV file";
+const char en_make_sav[] ="Creating SAV file";
 
 
-const char en_loading_game[]="LOADING GAME";
+const char en_loading_game[]="Loading game";
 
 const char en_LRSTART_help[]="Reset hotkey";
 const char en_LRSELECT_help[]="Cheat toggle";
@@ -244,13 +244,13 @@ const char en_error_5[]="Make save error";
 
 const char en_save_sav[]="Save sav?";
 const char en_save_ing[]="Sav...";
-const char en_save[]="     SAVE";
-const char en_auto_save[]="AUTO SAVE";
+const char en_save[]="     Save";
+const char en_auto_save[]="Auto save";
 
-const char en_modeB_INITstr[]="   MODE B";
-const char en_modeB_RUMBLE[]="RUMBLE";
+const char en_modeB_INITstr[]="   Mode B";
+const char en_modeB_RUMBLE[]="Rumble";
 
-const char en_modeB_LINK[]="LINK";
+const char en_modeB_LINK[]="Link";
 
 
 
@@ -266,17 +266,17 @@ const char en_NOR_FAT_use2[]="PRESS[START] to check space use";
 const char en_free[]="FREE:";
 
 const char *en_rom_menu[] = {
-	"WRITE TO NOR CLEAN",
-	"WRITE TO NOR ADDON",
-	"SAVE TYPE",
-	"CHEAT",
+	"Write to NOR clean",
+	"Write to NOR addon",
+	"Save type",
+	"Cheats",
 };
 const char *en_nor_op[5]={
-	"DIRECT BOOT",
-	"DELETE",
-	"FORMAT ALL",
-	"LOAD SAV FILE",
-	"SAVE SAV FILE",
+	"Direct boot",
+	"Delete",
+	"Format all",
+	"Load save data",
+	"Save save data",
 };	
 
 //---------------------------------------------------------------------------------

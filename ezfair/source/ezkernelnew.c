@@ -1751,11 +1751,12 @@ static char *Trim_artwork_setting(char *text)
 	return text;
 }
 
-static const char *const air_boot_names[] = {"Start", "SD", "NOR", "Recents", "Favourites"};
+static const char *const air_boot_names[] = {"Start", "SD", "NOR", "Recents", "Favorites"};
 static const PAGE_NUM air_boot_pages[] = {START_PAGE, SD_list, NOR_list, RECENT, FAVOURITES};
 #define AIR_BOOT_COUNT (sizeof(air_boot_pages) / sizeof(air_boot_pages[0]))
 static u16 air_boot;
 static int start_panel_favourites;
+static int air_start_enabled = 1;
 static int shared_view_explicit;
 static u16 air_wrap = 1;
 static const char *const air_wrap_names[] = {"Off", "On", "On, Not SYSTEM"};
@@ -1862,6 +1863,11 @@ static void Read_launcher_preferences(void)
 		{
 			if(!strcasecmp(value, "On")) air_animations = 1;
 			else if(!strcasecmp(value, "Off")) air_animations = 0;
+		}
+		else if(!strcasecmp(key, "Start screen"))
+		{
+			if(!strcasecmp(value, "On")) air_start_enabled = 1;
+			else if(!strcasecmp(value, "Off")) air_start_enabled = 0;
 		}
 		else if(!strcasecmp(key, "Start source"))
 		{
@@ -3471,8 +3477,8 @@ static u32 Show_Start_window(u32 *selection)
 		}
 		Clear(89, 45, 1, 43, RGB(air_dark ? AirAppearance_DarkShade(15) : 15, air_dark ? AirAppearance_DarkShade(15) : 15, air_dark ? AirAppearance_DarkShade(15) : 15), 1);
 		Draw_StartLastPlayed();
-		Draw_StartBox(25, 92, 95, 45, "SD Card", selected == 1);
-		Draw_StartBox(120, 92, 95, 45, "NOR Flash", selected == 2);
+		Draw_StartBox(25, 92, 94, 45, "SD Card", selected == 1);
+		Draw_StartBox(122, 92, 93, 45, "NOR Flash", selected == 2);
 		Draw_StartSettingsButton();
 		if(anim_from >= 0)
 		{
@@ -3775,7 +3781,7 @@ static void Air_TimeAdjust(u32 item, int dir)
 static int Show_Settings_menu(void)
 {
 	static const char *const interface_labels[] = {
-		"Date & time", "Clock format", "Language", "Theme", "Color", "View mode", "View options", "Boot to", "Start source"
+		"Date & time", "Clock format", "Language", "Theme", "Color", "View mode", "View options", "Start screen", "Boot to", "Start source"
 	};
 	static const char *const view_labels[] = {"Thumbnails", "Wrap list", "Clean list", "List folders", "Hide system", "Art position", "Animations", "Art border", "Rounded corners"};
 	static const char *const games_labels[] = {"Addons", "Auto save"};
@@ -3792,7 +3798,7 @@ static int Show_Settings_menu(void)
 	int focus_options = 0;
 	for(;;)
 	{
-		const char *interface_values[9];
+		const char *interface_values[10];
 		const char *addon_labels[2];
 		const char *addon_values[2];
 		const char *games_values[2];
@@ -3810,8 +3816,9 @@ static int Show_Settings_menu(void)
 		interface_values[4] = air_accent ? air_accent_names[air_accent - 1] : "Pale Blue";
 		interface_values[5] = Thumbnail_is_vertical() ? "Vertical" : Thumbnail_is_carousel() ? "Horizontal" : gl_show_Thumbnail ? "List + art" : "List";
 		interface_values[6] = ">";
-		interface_values[7] = air_boot == 4 ? "Favorites" : air_boot_names[air_boot];
-		interface_values[8] = start_panel_favourites ? "Favourites" : "Recents";
+		interface_values[7] = air_start_enabled ? "On" : "Off";
+		interface_values[8] = air_boot == 4 ? "Favorites" : air_boot_names[air_boot];
+		interface_values[9] = start_panel_favourites ? "Favorites" : "Recents";
 		addon_labels[0] = gl_reset;
 		addon_labels[1] = gl_cheat;
 		addon_values[0] = gl_reset_on ? "On" : "Off";
@@ -3868,7 +3875,7 @@ static int Show_Settings_menu(void)
 		{
 			labels = interface_labels;
 			values = interface_values;
-			count = 9;
+			count = 10;
 			sel_ptr = &settings_option_sel[0];
 		}
 		else if(settings_category_sel == 1)
@@ -4072,11 +4079,16 @@ static int Show_Settings_menu(void)
 						gl_show_Thumbnail = next == 0 ? ThumbnailOff : next == 1 ? (box ? ThumbnailBox : ThumbnailTitle) : next == 2 ? (box ? ThumbnailCarouselBox : ThumbnailCarouselTitle) : (box ? ThumbnailVerticalBox : ThumbnailVerticalTitle);
 					}
 					else
-						if(row == 8)
+						if(row == 7)
+					{
+						air_start_enabled ^= 1;
+						Save_Standalone_view_option(AIR_SETTING_STARTSCREEN, air_start_enabled ? "On" : "Off");
+					}
+					else if(row == 9)
 					{
 						start_panel_favourites ^= 1;
 						start_panel_favourite_index = 0;
-						Save_Standalone_view_option(AIR_SETTING_START_SOURCE, start_panel_favourites ? "Favourites" : "Recents");
+						Save_Standalone_view_option(AIR_SETTING_START_SOURCE, start_panel_favourites ? "Favorites" : "Recents");
 					}
 					else air_boot = Wrap_setting(air_boot, AIR_BOOT_COUNT, direction);
 					Save_AIR_interface(previous_theme, previous_accent, previous_thumbnail, previous_boot);
@@ -4203,7 +4215,8 @@ int main(void) {
 	u32 start_selection = 0;
 	int sd_ready = 0;
 	page_num = air_boot_pages[air_boot];
-	int return_to_start = page_num == RECENT || page_num == FAVOURITES;
+	if(!air_start_enabled && air_boot == 0) { air_boot = 1; page_num = air_boot_pages[air_boot]; }
+	int return_to_start = air_start_enabled && (page_num == RECENT || page_num == FAVOURITES);
 	char *start_notice = NULL;
 	memset(p_folder_select_show_offset, 0, sizeof(p_folder_select_show_offset));
 	memset(p_folder_select_file_select, 0, sizeof(p_folder_select_file_select));
@@ -4932,7 +4945,7 @@ re_showfile:
 					{
 						start_origin = page_num;
 						start_selection = 1;
-						page_num = START_PAGE;
+						if(air_start_enabled) page_num = START_PAGE;
 						goto re_showfile;
 					}
 
@@ -4948,7 +4961,7 @@ re_showfile:
 					{
 						start_origin = page_num;
 						start_selection = 2;
-						page_num = START_PAGE;
+						if(air_start_enabled) page_num = START_PAGE;
 					}
 					goto re_showfile;
 				}

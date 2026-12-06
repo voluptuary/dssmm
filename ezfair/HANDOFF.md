@@ -109,7 +109,8 @@
   "No recent game" / "No favorites" when the source list is empty.
   Panels use DE's banded gradient and striped text area drawn
   procedurally (no stored START image) over DE's 48px square grid, so
-  the three main buttons sit between the grid lines as on DE;
+  the three main buttons sit between the grid lines as on DE (SD/NOR
+  keep DE's small grid gap between their borders);
   selection uses DE corner
   brackets with the pale highlight halo, and the settings button is
   drawn procedurally to match DE's baked button. Confirming the
@@ -219,8 +220,8 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
 ## Scene-walk showcase capture (2026-12-05)
 
 `media/dssmm-ezfair-menus.gif` at the repository root is one continuous
-deterministic walk of the committed ezfair UI (151 unique frames, 122.3 s,
-1.6 MB; hashes in the GIF sidecar JSON; DE Light backgrounds, Pale Blue
+deterministic walk of the committed ezfair UI (147 unique frames, 112.7 s,
+1.4 MB; hashes in the GIF sidecar JSON; DE Light backgrounds, Pale Blue
 strip, generated accent top bars, DE SET panes, DE vertical panes,
 sheet-cut showcase art, atomic settled captures, 700 ms minimum hold
 per scene for natural pacing).
