@@ -6,6 +6,7 @@ root=Path(__file__).resolve().parents[1]
 recent_carousel_scenes={28,29,30,31,32,33,34}
 SYSTEM_FOLDERS=('NES','Game Boy','Game Boy Color','Game Gear','PC Engine')
 SD_GAMES=('Moonlit Trail (USA).gba','Sunset Circuit (USA).gba','Skybound Courier (USA).gba','Starlight Cartographer (USA).nes','Mossy Clockwork (USA).gbc')
+RECENT_GAMES=('Moonlit Trail (USA).gba','Sunset Circuit (USA).gba','Skybound Courier (USA).gba')
 p=argparse.ArgumentParser()
 p.add_argument('--elf',type=Path,default=root/'firmware.ewram.elf')
 p.add_argument('--out',type=Path,default=root/'build/native-settings')
@@ -179,7 +180,7 @@ if 16<=a.scene<20 or a.scene in (23,24) or a.scene in recent_carousel_scenes:
   elif 16<=a.scene<20:
    name=nor_name(i);art=''
   else:
-   name=f'/Recent/Recent {i+1}.gba';art=''
+   name=f'/Games/{RECENT_GAMES[i]}';art=''
   transparent=int(a.scene==23 or (a.scene==24 and not a.sd_folders and i==3) or (a.scene==24 and a.sd_folders and folder_transparent(art,mode)))
   for field,value,fmt in [('cached',1,'B'),('valid',1,'B'),('index',i,'H'),('mode',mode,'I'),('info.width',width,'H'),('info.height',80,'H'),('info.transparent',transparent,'B')]:
    struct.pack_into('<'+fmt,cache,base+field_offset('carousel_meta[0]',field),value)
@@ -220,10 +221,10 @@ if a.scene in recent_carousel_scenes:
  path_offset=field_offset('sdr_state[0].rentries[0]','fpath')
  for i in range(3):
   record=bytearray(entry_size)
-  name=f'/Recent/Recent {i+1}.gba'
+  name=f'/Games/{RECENT_GAMES[i]}'
   encoded=name.encode()+b'\0'
   struct.pack_into('<H',record,flags_offset,0)
-  struct.pack_into('<H',record,name_offset,len('/Recent/'))
+  struct.pack_into('<H',record,name_offset,len('/Games/'))
   record[path_offset:path_offset+len(encoded)]=encoded
   insert_record(position+i*entry_size,record)
 if a.scene in (23,24):
