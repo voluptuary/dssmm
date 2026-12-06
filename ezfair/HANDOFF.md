@@ -60,6 +60,9 @@
   plus Open SYSTEM folder and Reset settings file; Help opens the Help
   page. Clean list shortens browser names (extension and
   bracketed groups removed); Animations toggles carousel sliding.
+  Art border (Off/Accent/Black/Grey/White) outlines carousel
+  thumbnails and Rounded corners (Off/Full/No Start) masks their
+  corners like DE (no border on Start; rounded there only in Full).
   Clock format (12 hour / 24 hour, default 24 hour) applies to the SD/NOR
   top-bar clock and the Start clock bar. List folders forces SD directories
   with no launchable files (.gba/.gbc/.gb/.nes) into list view while a
@@ -209,7 +212,7 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
 ## Scene-walk showcase capture (2026-12-05)
 
 `media/dssmm-ezfair-menus.gif` at the repository root is one continuous
-deterministic walk of the committed ezfair UI (150 unique frames, 101.3 s,
+deterministic walk of the committed ezfair UI (152 unique frames, 105.0 s,
 1.5 MB; hashes in the GIF sidecar JSON; DE Light backgrounds, Pale Blue
 strip, generated accent top bars, DE SET panes, DE vertical panes,
 sheet-cut showcase art, atomic settled captures).
