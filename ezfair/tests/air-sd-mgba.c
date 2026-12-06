@@ -412,7 +412,7 @@ static const u16 scene_walk_keys[] = {
 	/* Games: open the Addons pane, toggle Reset and Cheat, back out
 	   through the Games pane to the categories, then System. */
 	KEY_DOWN, KEY_A, KEY_A, KEY_RIGHT, KEY_DOWN, KEY_RIGHT, KEY_B, KEY_B,
-	KEY_DOWN, KEY_A, KEY_RIGHT, KEY_B,
+	KEY_DOWN, KEY_A, KEY_RIGHT, KEY_DOWN, KEY_RIGHT, KEY_B,
 	KEY_DOWN, KEY_A, KEY_B,
 	KEY_DOWN, KEY_A, KEY_A, KEY_B
 };

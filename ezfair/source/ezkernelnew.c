@@ -1868,6 +1868,11 @@ static void Read_launcher_preferences(void)
 			if(!strcasecmp(value, "Favourites") || !strcasecmp(value, "Favorites")) start_panel_favourites = 1;
 			else if(!strcasecmp(value, "Recents") || !strcasecmp(value, "Last Played")) start_panel_favourites = 0;
 		}
+		else if(!strcasecmp(key, "In-game RTC"))
+		{
+			if(!strcasecmp(value, "On")) gl_ingame_RTC_open_status = 1;
+			else if(!strcasecmp(value, "Off")) gl_ingame_RTC_open_status = 0;
+		}
 		else if(!strcasecmp(key, "Art border"))
 		{
 			for(u16 i = 0; i < 5; i++)
@@ -3774,7 +3779,7 @@ static int Show_Settings_menu(void)
 	};
 	static const char *const view_labels[] = {"Thumbnails", "Wrap list", "Clean list", "List folders", "Hide system", "Art position", "Animations", "Art border", "Rounded corners"};
 	static const char *const games_labels[] = {"Addons", "Auto save"};
-	static const char *const hardware_labels[] = {"Mode B"};
+	static const char *const hardware_labels[] = {"Mode B", "In-game RTC"};
 	static const char *const system_labels[] = {"Open SYSTEM", "Reset settings"};
 	static const char *const system_values[] = {">", ">"};
 	static const char *const help_labels[] = {"Controls"};
@@ -3791,7 +3796,7 @@ static int Show_Settings_menu(void)
 		const char *addon_labels[2];
 		const char *addon_values[2];
 		const char *games_values[2];
-		const char *hardware_values[1];
+		const char *hardware_values[2];
 		const char *time_values[7];
 		const char *view_values[9];
 		const char *const *labels;
@@ -3814,6 +3819,7 @@ static int Show_Settings_menu(void)
 		games_values[0] = ">";
 		games_values[1] = gl_auto_save_sel ? "On" : "Off";
 		hardware_values[0] = gl_ModeB_init ? gl_modeB_LINK : gl_modeB_RUMBLE;
+		hardware_values[1] = gl_ingame_RTC_open_status ? "On" : "Off";
 		{
 			const char *weekday_names[7] = {gl_Sun, gl_Mon, gl_Tues, gl_Wed, gl_Thur, gl_Fri, gl_Sat};
 			snprintf(air_time_text[0], sizeof(air_time_text[0]), "20%02u", air_time_edit[0]);
@@ -3876,7 +3882,7 @@ static int Show_Settings_menu(void)
 		{
 			labels = hardware_labels;
 			values = hardware_values;
-			count = 1;
+			count = 2;
 			sel_ptr = &settings_option_sel[2];
 		}
 		else if(settings_category_sel == 3)
@@ -4091,8 +4097,16 @@ static int Show_Settings_menu(void)
 			}
 			else if(settings_category_sel == 2)
 			{
-				gl_ModeB_init ^= 1;
-				Save_Synced_SetInfo();
+				if(row == 0)
+				{
+					gl_ModeB_init ^= 1;
+					Save_Synced_SetInfo();
+				}
+				else
+				{
+					gl_ingame_RTC_open_status ^= 1;
+					Save_Standalone_view_option(AIR_SETTING_INGAMERTC, gl_ingame_RTC_open_status ? "On" : "Off");
+				}
 			}
 			else if(settings_category_sel == 3)
 			{

@@ -57,8 +57,8 @@
   nested View options, Boot to and Start source (Recents/Favourites,
   persisted in SETTINGS.TXT); Games carries Auto save as an
   in-pane On/Off toggle and an Addons sub-pane (Reset and Cheat On/Off,
-  saved immediately), and Hardware carries Mode B as an in-pane
-  Rumble/Link cycle;
+  saved immediately), and Hardware carries Mode B (Rumble/Link) and
+  In-game RTC On/Off cycles, both saved immediately;
   System shows model/storage info
   plus Open SYSTEM folder and Reset settings file; Help opens the help
   page with DE chrome (generated topbar with clock, aligned controls
@@ -219,7 +219,7 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
 ## Scene-walk showcase capture (2026-12-05)
 
 `media/dssmm-ezfair-menus.gif` at the repository root is one continuous
-deterministic walk of the committed ezfair UI (147 unique frames, 117.7 s,
+deterministic walk of the committed ezfair UI (151 unique frames, 122.3 s,
 1.6 MB; hashes in the GIF sidecar JSON; DE Light backgrounds, Pale Blue
 strip, generated accent top bars, DE SET panes, DE vertical panes,
 sheet-cut showcase art, atomic settled captures, 700 ms minimum hold
