@@ -891,19 +891,34 @@ void Filename_loop(u32 shift,u32 show_offset,u32 file_select,u32 haveThumbnail)
 	}		
 }
 //---------------------------------------------------------------------------------
+static void Draw_MenuPanel(void)
+{
+	/* DE MENU panel (168x110 at 36,25) drawn procedurally: black border, */
+	/* shade-30 rows with a shade-29 stripe every fourth row. */
+	for(int row = 1; row < 109; row++)
+	{
+		u8 shade = (row % 4 == 0) ? 29 : 30;
+		Clear(37, 25 + row, 166, 1, RGB(shade, shade, shade), 1);
+	}
+	Clear(36, 25, 168, 1, 0, 1);
+	Clear(36, 134, 168, 1, 0, 1);
+	Clear(36, 25, 1, 110, 0, 1);
+	Clear(203, 25, 1, 110, 0, 1);
+}
+
 void Show_MENU_btn()
 {
 	char msg[30];
-	Clear(60,118-1,55,14,gl_color_MENU_btn,1);
-	Clear(125,118-1,55,14,gl_color_MENU_btn,1);
+	Clear(60,118-1,55,14,gl_color_selectBG_sd,1);
+	Clear(125,118-1,55,14,gl_color_selectBG_sd,1);
 	sprintf(msg,"%s",gl_menu_btn);
-	DrawHZText12(msg,0,60,118, 0x7fff,1);
+	DrawHZText12(msg,0,60,118, gl_color_selected,1);
 }
 //---------------------------------------------------------------------------------
 void Show_MENU(u32 menu_select,PAGE_NUM page,u32 havecht,u32 Save_num,u32 is_menu,u32 firstgame)
 {
 	int line;
-	u32 y_offset= 30;
+	u32 y_offset;
 	u16 name_color;
 	char msg[30];
 	u8 MAXline=3;
@@ -926,11 +941,12 @@ void Show_MENU(u32 menu_select,PAGE_NUM page,u32 havecht,u32 Save_num,u32 is_men
 	if(is_menu){
 		linemax = 1;
 	}
+	y_offset = 25 + (110 - (linemax * 14 - 1)) / 2;
 		
 	for(line=0;line<linemax;line++)
 	{		
 		if(line== menu_select){
-			name_color = gl_color_selectBG_sd;
+			name_color = gl_color_selected;
 		}
 		else if(line == 1){
 			name_color = gl_color_text;	
@@ -953,17 +969,24 @@ void Show_MENU(u32 menu_select,PAGE_NUM page,u32 havecht,u32 Save_num,u32 is_men
 			name_color = gl_color_text;
 		}
 
+		for(int r = 0; r < 13; r++)
+		{
+			u8 shade = (((y_offset + line*14 - 25) + r) % 4 == 0) ? 29 : 30;
+			Clear(42, y_offset + line*14 + r, 156, 1, RGB(shade, shade, shade), 1);
+		}
+		if(line== menu_select)
+			Clear(42, y_offset + line*14, 156, 13, gl_color_selectBG_sd, 1);
 		if(page==NOR_list)
-			DrawHZText12(gl_nor_op[line], 32, 60, y_offset + line*14, name_color,1);
+			DrawHZText12(gl_nor_op[line], 32, 47, y_offset + line*14, name_color,1);
 		else
 		{
 			if(line == MAXline)//cheat
 			{
 				sprintf(msg,"%s(%ld)",gl_rom_menu[line],gl_cheat_count);
-				DrawHZText12(msg, 32, 60, y_offset + line*14, name_color,1);
+				DrawHZText12(msg, 32, 47, y_offset + line*14, name_color,1);
 			}
 			else{
-				DrawHZText12(gl_rom_menu[line], 32, 60, y_offset + line*14, name_color,1);
+				DrawHZText12(gl_rom_menu[line], 32, 47, y_offset + line*14, name_color,1);
 							
 				if(line == (MAXline-1))//save tpye
 				{				
@@ -1723,6 +1746,7 @@ static const char *const air_boot_names[] = {"Start", "SD", "NOR", "Recents", "F
 static const PAGE_NUM air_boot_pages[] = {START_PAGE, SD_list, NOR_list, RECENT, FAVOURITES};
 #define AIR_BOOT_COUNT (sizeof(air_boot_pages) / sizeof(air_boot_pages[0]))
 static u16 air_boot;
+static int start_panel_favourites;
 static int shared_view_explicit;
 static u16 air_wrap = 1;
 static const char *const air_wrap_names[] = {"Off", "On", "On, Not SYSTEM"};
@@ -1829,6 +1853,11 @@ static void Read_launcher_preferences(void)
 		{
 			if(!strcasecmp(value, "On")) air_animations = 1;
 			else if(!strcasecmp(value, "Off")) air_animations = 0;
+		}
+		else if(!strcasecmp(key, "Start source"))
+		{
+			if(!strcasecmp(value, "Favourites") || !strcasecmp(value, "Favorites")) start_panel_favourites = 1;
+			else if(!strcasecmp(value, "Recents") || !strcasecmp(value, "Last Played")) start_panel_favourites = 0;
 		}
 		else if(!strcasecmp(key, "Boot to"))
 		{
@@ -2670,7 +2699,7 @@ static u32 show_path_list(char *title,
 void SD_list_L_START(u32 show_offset,u32 file_select,u32 folder_total)
 {
 	//u32 res;	
-	DrawPic((u16*)gImage_MENU, 56, 25, 128, 110, 0, 0, 1);//show menu pic		
+	Draw_MenuPanel();//show menu pic		
 	Show_MENU_btn();
 
 	DrawHZText12(gl_LSTART_help,0,60,60,gl_color_text,1);//use sure?gl_LSTART_help
@@ -2855,7 +2884,7 @@ void Check_save_flag(void)
 			{
 				((u16*)SAV_info_buffer)[loopwrite] = Read_sav_info(loopwrite+2);
 			}				
-			DrawPic((u16*)gImage_MENU, 56, 25, 128, 110, 0, 0, 1);//show menu pic		
+			Draw_MenuPanel();//show menu pic		
 			
 
 			DrawHZText12(gl_save_sav,0,60,28,gl_color_text,1);//use sure?gl_LSTART_help
@@ -2915,7 +2944,6 @@ void Set_saveMODE(BYTE saveMODE)
 //---------------------------------------------------------------------------------
 enum { START_THEME = 6, START_COLOUR, START_FAVOURITE, START_CANCEL };
 
-static int start_panel_favourites;
 static unsigned start_panel_favourite_index;
 
 static const char *Start_Panel_Path(void)
@@ -3405,14 +3433,22 @@ static void Draw_Settings_Panes(int category, int page, int focus_options,
 			else
 				DrawHZText12((char *)settings_categories[i], 0, 22, y, gl_color_text, 0);
 		}
-		for(u32 row = 0; row < count; row++)
-			DrawHZText12((char *)labels[row], 0, 122, 30 + row * 15, gl_color_text, 0);
+		{
+			u32 top = count > 8 ? (selected > 3 ? selected - 3 : 0) : 0;
+			if(count > 8 && top > count - 8)
+				top = count - 8;
+			for(u32 row = top; row < count && row < top + 8; row++)
+				DrawHZText12((char *)labels[row], 0, 122, 30 + (row - top) * 15, gl_color_text, 0);
+		}
 	}
 	else
 	{
-		for(u32 row = 0; row < count; row++)
+		u32 top = count > 8 ? (selected > 3 ? selected - 3 : 0) : 0;
+		if(count > 8 && top > count - 8)
+			top = count - 8;
+		for(u32 row = top; row < count && row < top + 8; row++)
 		{
-			u32 y = 30 + row * 15;
+			u32 y = 30 + (row - top) * 15;
 			int sel = row == selected;
 			DrawHZText12((char *)labels[row], 0, 18, y, gl_color_text, 0);
 			if(values && values[row])
@@ -3586,7 +3622,7 @@ static void Air_TimeAdjust(u32 item, int dir)
 static int Show_Settings_menu(void)
 {
 	static const char *const interface_labels[] = {
-		"Date & time", "Clock format", "Language", "Theme", "Color", "View mode", "View options", "Boot to"
+		"Date & time", "Clock format", "Language", "Theme", "Color", "View mode", "View options", "Boot to", "Start source"
 	};
 	static const char *const view_labels[] = {"Thumbnails", "Wrap list", "Clean list", "List folders", "Hide system", "Art position", "Animations"};
 	static const char *const games_labels[] = {"Addons", "Auto save"};
@@ -3603,7 +3639,7 @@ static int Show_Settings_menu(void)
 	int focus_options = 0;
 	for(;;)
 	{
-		const char *interface_values[8];
+		const char *interface_values[9];
 		const char *addon_labels[2];
 		const char *addon_values[2];
 		const char *games_values[2];
@@ -3622,6 +3658,7 @@ static int Show_Settings_menu(void)
 		interface_values[5] = Thumbnail_is_vertical() ? "Vertical" : Thumbnail_is_carousel() ? "Horizontal" : gl_show_Thumbnail ? "List + art" : "List";
 		interface_values[6] = ">";
 		interface_values[7] = air_boot == 4 ? "Favorites" : air_boot_names[air_boot];
+		interface_values[8] = start_panel_favourites ? "Favourites" : "Recents";
 		addon_labels[0] = gl_reset;
 		addon_labels[1] = gl_cheat;
 		addon_values[0] = gl_reset_on ? "On" : "Off";
@@ -3675,7 +3712,7 @@ static int Show_Settings_menu(void)
 		{
 			labels = interface_labels;
 			values = interface_values;
-			count = 8;
+			count = 9;
 			sel_ptr = &settings_option_sel[0];
 		}
 		else if(settings_category_sel == 1)
@@ -3864,7 +3901,13 @@ static int Show_Settings_menu(void)
 						gl_show_Thumbnail = next == 0 ? ThumbnailOff : next == 1 ? (box ? ThumbnailBox : ThumbnailTitle) : next == 2 ? (box ? ThumbnailCarouselBox : ThumbnailCarouselTitle) : (box ? ThumbnailVerticalBox : ThumbnailVerticalTitle);
 					}
 					else
-						air_boot = Wrap_setting(air_boot, AIR_BOOT_COUNT, direction);
+						if(row == 8)
+					{
+						start_panel_favourites ^= 1;
+						start_panel_favourite_index = 0;
+						Save_Standalone_view_option(AIR_SETTING_START_SOURCE, start_panel_favourites ? "Favourites" : "Recents");
+					}
+					else air_boot = Wrap_setting(air_boot, AIR_BOOT_COUNT, direction);
 					Save_AIR_interface(previous_theme, previous_accent, previous_thumbnail, previous_boot);
 				}
 			}
@@ -4821,7 +4864,7 @@ u8 FRAM_save_op(u8 OP)
 				scanKeys();
 				u16 keysdown  = keysDown();
 				if (keysdown & KEY_A) {
-					DrawPic((u16*)gImage_MENU, 56, 25, 128, 110, 0, 0, 1);//show menu pic
+					Draw_MenuPanel();//show menu pic
 					Show_MENU_btn();															
 					break;
 				}
@@ -4932,7 +4975,7 @@ u8 NOR_list_MENU(u32 show_offset,	u32 file_select)
 	else{
 		MENU_max = 2;		
 	}
-	DrawPic((u16*)gImage_MENU, 56, 25, 128, 110, 0, 0, 1);//show menu pic		
+	Draw_MenuPanel();//show menu pic		
 	Show_MENU_btn();			
 	while(1)//3
 	{
@@ -5104,7 +5147,7 @@ u8 SD_list_MENU(u32 show_offset, u32 file_select)
 	}
 		
 re_show_menu:
-	DrawPic((u16*)gImage_MENU, 56, 25, 128, 110, 0, 0, 1);//show menu pic		
+	Draw_MenuPanel();//show menu pic		
 	Show_MENU_btn();			
 	while(1)//3
 	{
@@ -5152,7 +5195,7 @@ re_show_menu:
 				if(Save_num){
 					Save_num--;
 					re_menu=1;
-					DrawPic((u16*)gImage_MENU, 56, 25, 128, 110, 0, 0, 1);//show menu pic
+					Draw_MenuPanel();//show menu pic
 					Show_MENU_btn();
 				}
 			}
@@ -5163,7 +5206,7 @@ re_show_menu:
 				if(Save_num<5){
 					Save_num++;	
 					re_menu=1;
-					DrawPic((u16*)gImage_MENU, 56, 25, 128, 110, 0, 0, 1);//show menu pic
+					Draw_MenuPanel();//show menu pic
 					Show_MENU_btn();
 				}
 			}

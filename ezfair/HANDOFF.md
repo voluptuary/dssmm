@@ -51,7 +51,8 @@
   are included (no DE-only rows): Interface carries Date & time (pane
   field editor, applied to the RTC on exit), Language (in-pane
   English/Chinese cycle), Clock format, Theme, Color, View mode,
-  nested View options and Boot to; Games carries Auto save as an
+  nested View options, Boot to and Start source (Recents/Favourites,
+  persisted in SETTINGS.TXT); Games carries Auto save as an
   in-pane On/Off toggle and an Addons sub-pane (Reset and Cheat On/Off,
   saved immediately), and Hardware carries Mode B as an in-pane
   Rumble/Link cycle;
@@ -116,6 +117,10 @@
   side previews have no labels or borders, as on DE. Start selection
   uses accent corner brackets that glide between boxes over ten
   refreshes like DE (Animations setting).
+- File and NOR menus use DE's 168x110 striped panel drawn procedurally
+  at (36,25) with vertically centred rows and an accent-filled
+  selection bar (rows restored from the panel pattern, as on DE);
+  settings panes scroll in an eight-row window like DE lists.
 - Page backgrounds are ported from DE's Light (blank) set: the SD, NOR,
   Recent, Settings and Help slots use DE's SD_LIST/NOR artwork with the
   Pale Blue accent strip and baked page titles (lossless PNG conversions
@@ -202,8 +207,8 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
 ## Scene-walk showcase capture (2026-12-05)
 
 `media/dssmm-ezfair-menus.gif` at the repository root is one continuous
-deterministic walk of the committed ezfair UI (125 unique frames, 77.2 s,
-1.3 MB; hashes in the GIF sidecar JSON; DE Light backgrounds, Pale Blue
+deterministic walk of the committed ezfair UI (148 unique frames, 95.3 s,
+1.5 MB; hashes in the GIF sidecar JSON; DE Light backgrounds, Pale Blue
 strip, generated accent top bars, DE SET panes, DE vertical panes,
 sheet-cut showcase art, atomic settled captures).
 Scenario 20 in
