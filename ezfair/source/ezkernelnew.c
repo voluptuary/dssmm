@@ -3377,7 +3377,7 @@ static u32 settings_option_sel[6];
 static void Draw_Settings_Panes(int category, int page, int focus_options,
 	const char *const *labels, const char *const *values, u32 count, u32 selected)
 {
-	const char *title = page == 1 ? "View options" : page == 2 ? "Addons" : settings_categories[category];
+	const char *title = page == 1 ? "View options" : page == 2 ? "Addons" : page == 3 ? "Date & time" : settings_categories[category];
 	DrawPic(gImage_SET, 0, 0, 240, 160, 0, 0, 0);
 	Draw_TopBarGradient(0);
 	DrawHZText12("DS Style", 0, 7, 4, 0x7fff, 0);
@@ -3509,6 +3509,80 @@ static void Save_Synced_SetInfo(void)
 	CheckSwitch();
 }
 
+static u8 air_time_edit[7];
+static char air_time_text[7][16];
+
+static u8 Air_DaysInMonth(u8 year, u8 month)
+{
+	static const u8 days[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+	if(month < 1 || month > 12)
+		return 31;
+	if(month == 2 && (year % 4) == 0)
+		return 29;
+	return days[month - 1];
+}
+
+static void Air_TimeNormalise(void)
+{
+	u8 max_day;
+	if(air_time_edit[1] < 1)
+		air_time_edit[1] = 1;
+	if(air_time_edit[1] > 12)
+		air_time_edit[1] = 12;
+	max_day = Air_DaysInMonth(air_time_edit[0], air_time_edit[1]);
+	if(air_time_edit[2] < 1)
+		air_time_edit[2] = 1;
+	if(air_time_edit[2] > max_day)
+		air_time_edit[2] = max_day;
+	air_time_edit[3] &= 7;
+	if(air_time_edit[4] > 23)
+		air_time_edit[4] = 0;
+	if(air_time_edit[5] > 59)
+		air_time_edit[5] = 0;
+	if(air_time_edit[6] > 59)
+		air_time_edit[6] = 0;
+}
+
+static void Load_air_time_edits(void)
+{
+	u8 datetime[7];
+	rtc_enable();
+	rtc_get(datetime);
+	rtc_disenable();
+	air_time_edit[0] = UNBCD(datetime[0]);
+	air_time_edit[1] = UNBCD(datetime[1] & 0x1F);
+	air_time_edit[2] = UNBCD(datetime[2] & 0x3F);
+	air_time_edit[3] = UNBCD(datetime[3] & 0x07);
+	air_time_edit[4] = UNBCD(datetime[4] & 0x3F);
+	air_time_edit[5] = UNBCD(datetime[5] & 0x7F);
+	air_time_edit[6] = UNBCD(datetime[6] & 0x7F);
+	Air_TimeNormalise();
+}
+
+static void Apply_air_time_edits(void)
+{
+	rtc_enable();
+	rtc_set(air_time_edit);
+	rtc_disenable();
+}
+
+static void Air_TimeAdjust(u32 item, int dir)
+{
+	u8 *value = &air_time_edit[item];
+	switch(item)
+	{
+		case 0: *value = dir < 0 ? (*value == 0 ? 99 : *value - 1) : (*value == 99 ? 0 : *value + 1); break;
+		case 1: *value = dir < 0 ? (*value <= 1 ? 12 : *value - 1) : (*value >= 12 ? 1 : *value + 1); break;
+		case 2: { u8 max_day = Air_DaysInMonth(air_time_edit[0], air_time_edit[1]);
+			*value = dir < 0 ? (*value <= 1 ? max_day : *value - 1) : (*value >= max_day ? 1 : *value + 1); } break;
+		case 3: *value = dir < 0 ? (*value == 0 ? 6 : *value - 1) : (*value == 6 ? 0 : *value + 1); break;
+		case 4: *value = dir < 0 ? (*value == 0 ? 23 : *value - 1) : (*value == 23 ? 0 : *value + 1); break;
+		case 5: *value = dir < 0 ? (*value == 0 ? 59 : *value - 1) : (*value == 59 ? 0 : *value + 1); break;
+		case 6: *value = dir < 0 ? (*value == 0 ? 59 : *value - 1) : (*value == 59 ? 0 : *value + 1); break;
+	}
+	Air_TimeNormalise();
+}
+
 static int Show_Settings_menu(void)
 {
 	static const char *const interface_labels[] = {
@@ -3520,9 +3594,11 @@ static int Show_Settings_menu(void)
 	static const char *const system_labels[] = {"Open SYSTEM", "Reset settings"};
 	static const char *const system_values[] = {">", ">"};
 	static const char *const help_labels[] = {"Controls"};
+	static const char *const time_labels[] = {"Year", "Month", "Day", "Weekday", "Hour", "Minute", "Second"};
 	static const char *const opener_values[] = {">", ">"};
 	static const u32 category_counts[] = {8, 2, 1, 2, 1};
 	static u32 addon_option_sel;
+	static u32 time_option_sel;
 	int page = 0;
 	int focus_options = 0;
 	for(;;)
@@ -3531,6 +3607,8 @@ static int Show_Settings_menu(void)
 		const char *addon_labels[2];
 		const char *addon_values[2];
 		const char *games_values[2];
+		const char *hardware_values[1];
+		const char *time_values[7];
 		const char *view_values[7];
 		const char *const *labels;
 		const char *const *values;
@@ -3538,7 +3616,7 @@ static int Show_Settings_menu(void)
 		u32 *sel_ptr;
 		interface_values[0] = ">";
 		interface_values[1] = air_clock_24_hour ? "24 hour" : "12 hour";
-		interface_values[2] = ">";
+		interface_values[2] = (gl_select_lang == 0xE1E1) ? gl_en_lang : gl_zh_lang;
 		interface_values[3] = air_theme ? air_theme_names[air_theme - 1] : "DSSMM";
 		interface_values[4] = air_accent ? air_accent_names[air_accent - 1] : "Pale Blue";
 		interface_values[5] = Thumbnail_is_vertical() ? "Vertical" : Thumbnail_is_carousel() ? "Horizontal" : gl_show_Thumbnail ? "List + art" : "List";
@@ -3550,6 +3628,18 @@ static int Show_Settings_menu(void)
 		addon_values[1] = gl_cheat_on ? "On" : "Off";
 		games_values[0] = ">";
 		games_values[1] = gl_auto_save_sel ? "On" : "Off";
+		hardware_values[0] = gl_ModeB_init ? gl_modeB_LINK : gl_modeB_RUMBLE;
+		{
+			const char *weekday_names[7] = {gl_Sun, gl_Mon, gl_Tues, gl_Wed, gl_Thur, gl_Fri, gl_Sat};
+			snprintf(air_time_text[0], sizeof(air_time_text[0]), "20%02u", air_time_edit[0]);
+			snprintf(air_time_text[1], sizeof(air_time_text[1]), "%02u", air_time_edit[1]);
+			snprintf(air_time_text[2], sizeof(air_time_text[2]), "%02u", air_time_edit[2]);
+			snprintf(air_time_text[4], sizeof(air_time_text[4]), "%02u", air_time_edit[4]);
+			snprintf(air_time_text[5], sizeof(air_time_text[5]), "%02u", air_time_edit[5]);
+			snprintf(air_time_text[6], sizeof(air_time_text[6]), "%02u", air_time_edit[6]);
+			for(int i = 0; i < 7; i++)
+				time_values[i] = i == 3 ? weekday_names[air_time_edit[3] & 7] : air_time_text[i];
+		}
 		{
 			int box = (gl_show_Thumbnail ? Thumbnail_width() : shared_thumbnail_width) == BOX_WIDTH;
 			view_values[0] = box ? "Box" : "Title";
@@ -3560,7 +3650,14 @@ static int Show_Settings_menu(void)
 		view_values[4] = air_hide_system_files ? "On" : "Off";
 		view_values[5] = air_list_art_names[air_list_art_position];
 		view_values[6] = air_animations ? "On" : "Off";
-		if(page == 2)
+		if(page == 3)
+		{
+			labels = time_labels;
+			values = time_values;
+			count = 7;
+			sel_ptr = &time_option_sel;
+		}
+		else if(page == 2)
 		{
 			labels = addon_labels;
 			values = addon_values;
@@ -3591,7 +3688,7 @@ static int Show_Settings_menu(void)
 		else if(settings_category_sel == 2)
 		{
 			labels = hardware_labels;
-			values = opener_values;
+			values = hardware_values;
 			count = 1;
 			sel_ptr = &settings_option_sel[2];
 		}
@@ -3630,13 +3727,13 @@ static int Show_Settings_menu(void)
 		}
 		if(keys & KEY_B)
 		{
-			if(page != 0) { page = 0; continue; }
+			if(page != 0) { if(page == 3) Apply_air_time_edits(); page = 0; continue; }
 			if(focus_options) { focus_options = 0; continue; }
 			return 0;
 		}
 		if(keys & KEY_L)
 		{
-			if(page != 0) { page = 0; continue; }
+			if(page != 0) { if(page == 3) Apply_air_time_edits(); page = 0; continue; }
 			if(focus_options) { focus_options = 0; continue; }
 			return 0;
 		}
@@ -3666,6 +3763,11 @@ static int Show_Settings_menu(void)
 			if(!activate && !(keys & KEY_LEFT))
 				continue;
 			u32 row = *sel_ptr;
+			if(page == 3)
+			{
+				Air_TimeAdjust(row, (keys & KEY_LEFT) ? -1 : 1);
+				continue;
+			}
 			if(page == 2)
 			{
 				if(row == 0)
@@ -3726,7 +3828,7 @@ static int Show_Settings_menu(void)
 			{
 				if(row == 0)
 				{
-					if(activate) { DrawPic(gImage_SET, 0, 0, 240, 160, 0, 0, 1); Setting_window(AIR_SETTINGS_CLOCK); }
+					if(activate) { Load_air_time_edits(); page = 3; }
 				}
 				else if(row == 1)
 				{
@@ -3736,7 +3838,9 @@ static int Show_Settings_menu(void)
 				}
 				else if(row == 2)
 				{
-					if(activate) { DrawPic(gImage_SET, 0, 0, 240, 160, 0, 0, 1); Setting_window(AIR_SETTINGS_LANGUAGE); }
+					gl_select_lang = (gl_select_lang == 0xE1E1) ? 0xE2E2 : 0xE1E1;
+					CheckLanguage();
+					Save_Synced_SetInfo();
 				}
 				else if(row == 6)
 				{
@@ -3779,11 +3883,8 @@ static int Show_Settings_menu(void)
 			}
 			else if(settings_category_sel == 2)
 			{
-				if(activate)
-				{
-					DrawPic(gImage_SET, 0, 0, 240, 160, 0, 0, 1);
-					if(Setting_window(AIR_SETTINGS_MODE_B)) return 1;
-				}
+				gl_ModeB_init ^= 1;
+				Save_Synced_SetInfo();
 			}
 			else if(settings_category_sel == 3)
 			{
