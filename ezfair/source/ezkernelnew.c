@@ -2955,29 +2955,8 @@ static void Draw_StartLastPlayed(void)
 			(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
 			width, THUMBNAIL_HEIGHT, transparent);
 	else
-	{
-		for(int row = 0; row < 37; row++)
-		{
-			u8 shade = (u8)(28 - row * 5 / 37);
-			Clear(31, 49 + row, 54, 1, RGB(shade, shade, shade), 1);
-		}
-		u16 *icon = (u16 *)gImage_icon_gba;
-		if(name)
-		{
-			switch(Check_file_type(name))
-			{
-				case 1:
-				case 2: icon = (u16 *)gImage_icon_GB; break;
-				case 3: icon = (u16 *)gImage_icon_FC; break;
-				default: break;
-			}
-		}
-		Draw_ScaledThumbFit(38, 52, 40, 30, (const u16 *)icon, 16, 14, 1);
-	}
-	Clear(30, 48, 56, 1, 0, 1);
-	Clear(30, 84, 56, 1, 0, 1);
-	Clear(30, 48, 1, 37, 0, 1);
-	Clear(85, 48, 1, 37, 0, 1);
+		Draw_ScaledThumbFit(30, 48, 56, 37,
+			(const u16 *)gImage_NOTFOUND, TITLE_WIDTH, THUMBNAIL_HEIGHT, 0);
 	if(name && init_favourites())
 	{
 		for(unsigned i = 0; i < air_favourite_total; i++)
@@ -3021,13 +3000,31 @@ static void Draw_StartLastPlayed(void)
 			lines[line_count][len] = '\0';
 			line_count++;
 		}
-		for(int i = 0; i < line_count; i++)
+		if(text[pos] && line_count == 3)
 		{
-			int width_px = 0;
-			for(const unsigned char *p = (const unsigned char *)lines[i]; *p; p++)
-				width_px += *p < 0x80 ? 6 : 12;
-			DrawHZText12(lines[i], 0, 150 - width_px / 2,
-				66 - line_count * 6 + i * 13, 0, 1);
+			char *line = lines[2];
+			int len = (int)strlen(line);
+			while(len > 0)
+			{
+				int width_px = 0;
+				for(const unsigned char *p = (const unsigned char *)line; *p; p++)
+					width_px += *p < 0x80 ? 6 : 12;
+				if(width_px + 18 <= 114)
+					break;
+				line[--len] = '\0';
+			}
+			strcat(line, "...");
+		}
+		{
+			int first_y = line_count == 3 ? 49 : line_count == 2 ? 55 : 60;
+			for(int i = 0; i < line_count; i++)
+			{
+				int width_px = 0;
+				for(const unsigned char *p = (const unsigned char *)lines[i]; *p; p++)
+					width_px += *p < 0x80 ? 6 : 12;
+				DrawHZText12(lines[i], 0, 150 - width_px / 2,
+					first_y + i * 11, gl_color_text, 1);
+			}
 		}
 	}
 }
@@ -3063,23 +3060,32 @@ static void Draw_SD_Background(const char *title)
 
 static void Draw_StartTileFill(int x, int y, int w, int h)
 {
-	int prev_shade = 31;
+	/* Banded grey gradient with transition-row dither matching DE blank */
+	/* START.bmp panels: bands 31/30/28/26/24, white last interior row. */
+	static const u8 bands[] = {31, 30, 28, 26, 24};
+	int interior = h - 2;
 	for(int row = 1; row < h - 1; row++)
 	{
-		u8 shade = (u8)(31 - row * 7 / h);
+		int frac = interior > 1 ? (row - 1) * 100 / (interior - 1) : 0;
+		int band = frac < 11 ? 0 : frac < 25 ? 1 : frac < 43 ? 2 : frac < 64 ? 3 : 4;
+		u8 shade = row >= interior ? 31 : bands[band];
 		Clear(x + 1, y + row, w - 2, 1, RGB(shade, shade, shade), 1);
-		if(shade < prev_shade)
-			for(int col = 1 + (row & 1); col < w - 1; col += 2)
-				Clear(x + col, y + row, 1, 1, RGB(prev_shade, prev_shade, prev_shade), 1);
-		prev_shade = shade;
+		if(row < interior && band < 4)
+		{
+			int next_start = band == 0 ? 11 : band == 1 ? 25 : band == 2 ? 43 : 64;
+			if(frac >= next_start - 6)
+				for(int col = 1 + ((x + y + row) & 1); col < w - 1; col += 2)
+				{
+					u8 dot = bands[band + 1];
+					Clear(x + col, y + row, 1, 1, RGB(dot, dot, dot), 1);
+				}
+		}
 	}
-	for(int row = h - 9; row < h - 1; row++)
-		for(int col = 1 + ((row - (h - 9)) & 1); col < w - 1; col += 2)
-			Clear(x + col, y + row, 1, 1, RGB(19, 19, 19), 1);
 }
 
 static void Draw_StartBox(int x, int y, int w, int h, const char *label, int selected)
 {
+	(void)selected; /* selection corners are drawn by Draw_StartCorners */
 	Draw_StartTileFill(x, y, w, h);
 	Clear(x, y, w, 1, 0, 1);
 	Clear(x, y + h - 1, w, 1, 0, 1);
@@ -3088,23 +3094,90 @@ static void Draw_StartBox(int x, int y, int w, int h, const char *label, int sel
 	if(label && label[0])
 	{
 		int tw = (int)strlen(label) * 6;
-		DrawHZText12((char *)label, 0, x + (w - tw) / 2, y + (h - 12) / 2, 0, 1);
-	}
-	if(selected)
-	{
-		u16 c = gl_color_selectBG_sd;
-		int arm_h = w < 24 ? 6 : 12;
-		int arm_v = h > 20 ? 12 : 8;
-		Clear(x - 1, y - 1, arm_h, 2, c, 1);
-		Clear(x + w - arm_h + 1, y - 1, arm_h, 2, c, 1);
-		Clear(x - 1, y + h - 1, arm_h, 2, c, 1);
-		Clear(x + w - arm_h + 1, y + h - 1, arm_h, 2, c, 1);
-		Clear(x - 1, y - 1, 2, arm_v, c, 1);
-		Clear(x + w - 1, y - 1, 2, arm_v, c, 1);
-		Clear(x - 1, y + h - arm_v + 1, 2, arm_v, c, 1);
-		Clear(x + w - 1, y + h - arm_v + 1, 2, arm_v, c, 1);
+		DrawHZText12((char *)label, 0, x + (w - tw) / 2, y + (h - 12) / 2, gl_color_text, 1);
 	}
 }
+
+static void Draw_StartCornerAt(int cx, int cy, int sx, int sy, int arm, int thickness, u16 colour)
+{
+	int hx = (sx < 0) ? (cx - arm + 1) : cx;
+	int hy = (sy < 0) ? (cy - thickness + 1) : cy;
+	int vx = (sx < 0) ? (cx - thickness + 1) : cx;
+	int vy = (sy < 0) ? (cy - arm + 1) : cy;
+	/* Pale tint of the selected accent, as in DE Launcher_DrawStartCornerAt. */
+	u16 highlight = (u16)((31 - ((31 - (colour & 31)) >> 2)) |
+		((31 - ((31 - ((colour >> 5) & 31)) >> 2)) << 5) |
+		((31 - ((31 - ((colour >> 10) & 31)) >> 2)) << 10));
+	Clear(hx - 1, hy - 1, arm + 2, thickness + 2, highlight, 1);
+	Clear(vx - 1, vy - 1, thickness + 2, arm + 2, highlight, 1);
+	Clear(hx, hy, arm, thickness, colour, 1);
+	Clear(vx, vy, thickness, arm, colour, 1);
+}
+
+static void Draw_StartCorners(u32 item)
+{
+	/* DE start boxes; item 3 uses the adjusted settings-icon marker box. */
+	static const int boxes[4][4] = {
+		{25, 43, 190, 47}, {25, 92, 95, 45}, {120, 92, 95, 45}, {109, 142, 23, 16}};
+	int arm = item == 3 ? 6 : 9;
+	int thickness = item == 3 ? 2 : 3;
+	int x = boxes[item][0], y = boxes[item][1], w = boxes[item][2], h = boxes[item][3];
+	int cx[4] = {x, x + w - 1, x, x + w - 1};
+	int cy[4] = {y, y, y + h - 1, y + h - 1};
+	int sx[4] = {1, -1, 1, -1};
+	int sy[4] = {1, 1, -1, -1};
+	if(item != 3)
+	{
+		/* Per-item corner nudges matching DE Launcher_GetStartCornerPos. */
+		for(int c = 0; c < 4; c++)
+		{
+			if(item == 0 && c >= 2)
+				cy[c]--;
+			if(item == 1 && c < 2)
+				cy[c]--;
+			if(item == 1 && (c == 1 || c == 3))
+				cx[c]--;
+			if(item == 2 && c < 2)
+				cy[c]--;
+			if(item == 2 && (c == 0 || c == 2))
+				cx[c]++;
+			if(c == 1 || c == 3)
+				cx[c]++;
+			if(c == 2 || c == 3)
+				cy[c]++;
+		}
+	}
+	for(int c = 0; c < 4; c++)
+		Draw_StartCornerAt(cx[c], cy[c], sx[c], sy[c], arm, thickness, gl_color_selectBG_sd);
+}
+
+/* DE blank START settings button, drawn procedurally instead of stored: */
+/* grey side edges, white face, dark top/left and black right/bottom */
+/* borders, plus motif, centre window, and bottom shading. */
+static void Draw_StartSettingsButton(void)
+{
+	Clear(111, 145, 18, 11, RGB(24, 24, 24), 1);
+	Clear(111, 155, 18, 1, RGB(20, 20, 20), 1);
+	Clear(111, 145, 1, 9, RGB(26, 26, 26), 1);
+	Clear(128, 145, 1, 9, RGB(26, 26, 26), 1);
+	Clear(112, 145, 1, 9, RGB(31, 31, 31), 1);
+	Clear(114, 146, 14, 7, RGB(31, 31, 31), 1);
+	Clear(113, 145, 15, 1, RGB(9, 9, 9), 1);
+	Clear(113, 145, 1, 9, RGB(9, 9, 9), 1);
+	Clear(127, 145, 1, 9, RGB(0, 0, 0), 1);
+	Clear(114, 153, 14, 1, RGB(0, 0, 0), 1);
+	Clear(114, 152, 13, 1, RGB(28, 28, 28), 1);
+	Clear(115, 147, 3, 5, RGB(28, 28, 28), 1);
+	Clear(115, 148, 1, 3, RGB(15, 15, 15), 1);
+	Clear(116, 149, 2, 1, RGB(15, 15, 15), 1);
+	Clear(118, 147, 5, 1, RGB(9, 9, 9), 1);
+	Clear(118, 147, 1, 4, RGB(9, 9, 9), 1);
+	Clear(119, 148, 4, 3, RGB(15, 15, 15), 1);
+	Clear(124, 147, 3, 5, RGB(28, 28, 28), 1);
+	Clear(126, 148, 1, 1, RGB(15, 15, 15), 1);
+	Clear(124, 149, 1, 1, RGB(15, 15, 15), 1);
+}
+
 
 static u32 Show_Start_window(u32 *selection)
 {
@@ -3142,39 +3215,17 @@ static u32 Show_Start_window(u32 *selection)
 		Clear(26, 88, 188, 1, RGB(31, 31, 31), 1);
 		Clear(26, 44, 1, 45, RGB(31, 31, 31), 1);
 		Clear(213, 44, 1, 45, RGB(31, 31, 31), 1);
+		for(int row = 0; row < 43; row++)
+		{
+			u8 shade = (row & 1) ? 28 : 31;
+			Clear(90, 45 + row, 124, 1, RGB(shade, shade, shade), 1);
+		}
+		Clear(89, 45, 1, 43, RGB(15, 15, 15), 1);
 		Draw_StartLastPlayed();
 		Draw_StartBox(25, 92, 95, 45, "SD Card", selected == 1);
 		Draw_StartBox(120, 92, 95, 45, "NOR Flash", selected == 2);
-		Draw_StartBox(111, 145, 18, 11, "", selected == 3);
-		{
-			static const char *const gear[] = {
-				"...XXX...",
-				".XX...XX.",
-				"XX..X..XX",
-				"XX.....XX",
-				".XX.X.XX.",
-				"XX.....XX",
-				"XX..X..XX",
-				".XX...XX.",
-				"...XXX..."
-			};
-			for(unsigned row = 0; row < 9; row++)
-				for(unsigned col = 0; col < 9; col++)
-					if(gear[row][col] == 'X')
-						Clear(116 + col, 146 + row, 1, 1, 0, 1);
-		}
-		if(selected == 0)
-		{
-			u16 c = gl_color_selectBG_sd;
-			Clear(24, 42, 12, 2, c, 1);
-			Clear(204, 42, 12, 2, c, 1);
-			Clear(24, 90, 12, 2, c, 1);
-			Clear(204, 90, 12, 2, c, 1);
-			Clear(24, 42, 2, 12, c, 1);
-			Clear(214, 42, 2, 12, c, 1);
-			Clear(24, 79, 2, 12, c, 1);
-			Clear(214, 79, 2, 12, c, 1);
-		}
+		Draw_StartSettingsButton();
+		Draw_StartCorners(selected);
 
 		for(;;)
 		{
@@ -3205,7 +3256,7 @@ static u32 Show_Start_window(u32 *selection)
 				else if(selected == 1 || selected == 2) selected = 0;
 				break;
 			}
-			if(keys & KEY_RIGHT)
+			if(keys & (KEY_RIGHT | KEY_R))
 			{
 				if(selected == 0)
 				{
@@ -3219,7 +3270,7 @@ static u32 Show_Start_window(u32 *selection)
 				else if(selected == 1) selected = 2;
 				break;
 			}
-			if(keys & KEY_LEFT)
+			if(keys & (KEY_LEFT | KEY_L))
 			{
 				if(selected == 0)
 				{
