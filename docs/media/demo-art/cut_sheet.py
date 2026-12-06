@@ -71,6 +71,15 @@ TITLE_CROP_BOTTOM = {
 }
 
 
+# Boxes whose left console banner is solid white artwork: never key the
+# left band, or the banner turns into transparent (black on disk) holes.
+PROTECT_BANNER_LEFT = {
+    "chroma-blade": 0.24,
+    "mech-tactics": 0.24,
+    "card-legends": 0.24,
+}
+
+
 def scrub_rects(image, slug):
     rects = TITLE_SCRUBS.get(slug)
     if not rects:
@@ -156,13 +165,17 @@ def segment(image, expected):
     return bg, pairs
 
 
-def key_background(image, bg):
-    """Key sheet background to transparency.
+def key_background(image, bg, protect_left=0):
+    """Key sheet background and pale frame bars to transparency.
 
     Near-exact sheet-gray pixels connected to the borders are keyed at any
     depth; light frame bars (all channels >= 200) are keyed only within
-    14px of the border so intentional white backgrounds deeper inside
-    the artwork survive.
+    14px of the border so intentional white backgrounds deeper inside the
+    artwork survive. A perimeter pass then keys light pixels (all channels
+    >= 185) within the outer 5px directly, because a 1-2px pale frame just
+    inside the edge is often cut off from the flood by the box's dark
+    outline. Columns left of protect_left (a solid white console banner,
+    e.g. GAME BOY ADVANCE) are never keyed.
     """
     rgba = image.convert("RGBA")
     w, h = rgba.size
@@ -180,16 +193,47 @@ def key_background(image, bg):
         if seen[y][x]:
             continue
         seen[y][x] = True
+        if x < protect_left:
+            continue
         r, g, b, a = px[x, y]
         sheet_bg = max(abs(r - bg[0]), abs(g - bg[1]), abs(b - bg[2])) <= 12
-        light_bar = depth <= 14 and min(r, g, b) >= 200
+        light_bar = (depth <= 5 and min(r, g, b) >= 185) or (depth <= 14 and min(r, g, b) >= 200)
         if not (sheet_bg or light_bar):
             continue
-        px[x, y] = (255, 255, 255, 0)
+        px[x, y] = (0, 0, 0, 0)
         for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
             if 0 <= nx < w and 0 <= ny < h and not seen[ny][nx]:
                 queue.append((nx, ny, depth + 1))
+    for y in range(h):
+        for x in range(protect_left, w):
+            if min(x, y, w - 1 - x, h - 1 - y) > 5:
+                continue
+            r, g, b, a = px[x, y]
+            if a > 128 and min(r, g, b) >= 185:
+                px[x, y] = (0, 0, 0, 0)
     return rgba
+
+
+def resize_premultiplied(image, size):
+    """Resize an RGBA image without transparent-pixel colour bleed.
+
+    PIL resizes channels independently, so the RGB stored under keyed
+    (transparent) pixels bleeds into the fitted edge as a pale halo.
+    Resizing premultiplied colours avoids that frame entirely.
+    """
+    rgba = image.convert("RGBA")
+    premultiplied = bytearray()
+    for r, g, b, a in rgba.getdata():
+        premultiplied += bytes((r * a // 255, g * a // 255, b * a // 255, a))
+    pm_image = Image.frombytes("RGBA", rgba.size, bytes(premultiplied))
+    resized = pm_image.resize(size, Image.Resampling.LANCZOS)
+    straight = bytearray()
+    for r, g, b, a in resized.getdata():
+        if a == 0:
+            straight += bytes((0, 0, 0, 0))
+        else:
+            straight += bytes((min(255, r * 255 // a), min(255, g * 255 // a), min(255, b * 255 // a), a))
+    return Image.frombytes("RGBA", size, bytes(straight))
 
 def crop_fill(image, width, height):
     src_w, src_h = image.size
@@ -257,14 +301,15 @@ def main():
             if slug == "pocket-brawler":
                 continue  # owner removed this pair from the set
             box_crop = image.crop((box_bbox[0], box_bbox[1], box_bbox[2] + 1, box_bbox[3] + 1))
-            box_keyed = key_background(box_crop, bg)
+            protect_left = int(PROTECT_BANNER_LEFT.get(slug, 0.0) * box_crop.width)
+            box_keyed = key_background(box_crop, bg, protect_left)
             alpha_bbox = box_keyed.getchannel("A").getbbox()
             if alpha_bbox:
                 box_keyed = box_keyed.crop(alpha_bbox)
             scale = min(80 / box_keyed.width, 80 / box_keyed.height)
-            fitted = box_keyed.resize(
-                (max(1, round(box_keyed.width * scale)), max(1, round(box_keyed.height * scale))),
-                Image.Resampling.LANCZOS)
+            fitted = resize_premultiplied(
+                box_keyed,
+                (max(1, round(box_keyed.width * scale)), max(1, round(box_keyed.height * scale))))
             box_canvas = Image.new("RGBA", (80, 80), (0, 0, 0, 0))
             box_canvas.alpha_composite(fitted, ((80 - fitted.width) // 2, (80 - fitted.height) // 2))
 
