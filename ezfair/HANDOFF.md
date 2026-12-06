@@ -104,8 +104,10 @@
   bitmap palette remapper rewrites. The horizontal carousel uses DE's
   SD_HORIZONTAL background in the stock-reserved asset slot with DE
   geometry (center art at y=27, 60x40 side previews, caption inside the
-  baked title box). DE's baked SET/HELP/start panels and vertical
-  carousel frames are not yet ported.
+  baked title box). The vertical carousel uses DE's SD_VERTICAL
+  background in the stock HELP slot (the Help page draws on the SD
+  texture); Start panes are code-drawn to DE geometry with generated
+  top bars.
   The text renderer also gained DE's extended Latin glyphs: UTF-8 and
   CP936 accented letters (for example `Café.GBA`) draw as single glyphs
   instead of GBK double-byte fallbacks.
@@ -179,10 +181,10 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
 ## Scene-walk showcase capture (2026-12-05)
 
 `media/dssmm-ezfair-menus.gif` at the repository root is one continuous
-deterministic walk of the committed ezfair UI (132 unique frames, 110.1 s,
+deterministic walk of the committed ezfair UI (131 unique frames, 110.5 s,
 1.2 MB; hashes in the GIF sidecar JSON; DE Light backgrounds, Pale Blue
-strip, generated accent top bars, DE SET panes, console showcase art,
-atomic settled captures).
+strip, generated accent top bars, DE SET panes, DE vertical panes,
+console showcase art, atomic settled captures).
 Scenario 20 in
 `tests/air-sd-mgba.c` injects `scene_walk_keys` from `__wrap_scanKeys`: after
 360 boot scans, one key is held for the first 2 scans of each 24-scan step.

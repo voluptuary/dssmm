@@ -52,6 +52,8 @@ class ImageBin(unittest.TestCase):
         # The stock header leaves the help_reserved slot undefined; the
         # DSSMM kernel names it gImage_SD_HORZ for the horizontal carousel.
         regions["SD_HORZ"] = regions["help_reserved"]
+        # The vertical carousel background likewise lives in the HELP slot.
+        regions["SD_VERT"] = regions["HELP"]
         for name, offset in offsets.items():
             self.assertEqual(regions[name], int(offset, 16) - 0x08100000, name)
         self.assertIn("SD", offsets)

@@ -2139,7 +2139,6 @@ static void Draw_CarouselVerticalSideSD(u32 index, u32 total, int x, int y)
 			}
 		}
 	}
-	Draw_CarouselBorder(x - 1, y - 1, 50, 34);
 }
 
 static void Draw_SD_CarouselVertical(u32 show_offset, u32 file_select,
@@ -2152,9 +2151,7 @@ static void Draw_SD_CarouselVertical(u32 show_offset, u32 file_select,
 	u32 next = selected + 1 < total ? selected + 1 : total;
 	int file_index = LauncherNavigationFileIndex(selected, folder_total,
 		game_total_SD);
-	ClearWithBG((u16 *)gImage_SD, 0, 20, 240, 140, 1);
-	Draw_CarouselVerticalSideSD(previous, total, 25, 24);
-	Draw_CarouselVerticalSideSD(next, total, 25, 124);
+	ClearWithBG((u16 *)gImage_SD_VERT, 0, 20, 240, 140, 1);
 	if(file_index >= 0)
 	{
 		if(preview_width)
@@ -2164,19 +2161,17 @@ static void Draw_SD_CarouselVertical(u32 show_offset, u32 file_select,
 		else
 			Draw_ScaledThumb(7, 62, 84, 56, (const u16 *)gImage_NOTFOUND,
 				TITLE_WIDTH, THUMBNAIL_HEIGHT, 0);
-		Draw_CarouselBorder(6, 61, 86, 58);
-		Draw_CarouselBorder(93, 61, 142, 58);
-		Clear(94, 62, 140, 56, RGB(31, 31, 31), 1);
+		Clear(94, 63, 139, 54, RGB(31, 31, 31), 1);
 		Draw_CarouselCenteredText(Air_DisplayName(pFilename_buffer[file_index].filename, cleanbuf, sizeof(cleanbuf), 0), 164, 84, gl_color_text, 134);
 	}
 	else
 	{
 		DrawPic((u16 *)gImage_icon_folder, 41, 83, 16, 14, 1, gl_color_text, 1);
-		Draw_CarouselBorder(6, 61, 86, 58);
-		Draw_CarouselBorder(93, 61, 142, 58);
-		Clear(94, 62, 140, 56, RGB(31, 31, 31), 1);
+		Clear(94, 63, 139, 54, RGB(31, 31, 31), 1);
 		Draw_CarouselCenteredText(pFolder[selected].filename, 164, 84, gl_color_text, 134);
 	}
+	Draw_CarouselVerticalSideSD(previous, total, 25, 24);
+	Draw_CarouselVerticalSideSD(next, total, 25, 124);
 	Show_game_num(selected + 1, SD_list);
 }
 
@@ -2186,7 +2181,7 @@ static void Draw_NOR_CarouselVertical(u32 show_offset, u32 file_select)
 	u32 selected = show_offset + file_select;
 	int transparent = 0;
 	u16 width;
-	ClearWithBG((u16 *)gImage_NOR, 0, 20, 240, 140, 1);
+	ClearWithBG((u16 *)gImage_SD_VERT, 0, 20, 240, 140, 1);
 	if(!game_total_NOR || game_total_NOR > MAX_NOR || selected >= game_total_NOR)
 	{
 		Clear_Carousel_Thumbnail_Cache();
@@ -2202,7 +2197,6 @@ static void Draw_NOR_CarouselVertical(u32 show_offset, u32 file_select)
 			width, THUMBNAIL_HEIGHT, transparent);
 	else
 		DrawPic((u16 *)gImage_icon_nor, 41, 83, 16, 14, 1, gl_color_text, 1);
-	Draw_CarouselBorder(6, 61, 86, 58);
 	if(previous < game_total_NOR)
 	{
 		transparent = 0;
@@ -2214,7 +2208,6 @@ static void Draw_NOR_CarouselVertical(u32 show_offset, u32 file_select)
 		else
 			DrawPic((u16 *)gImage_icon_nor, 41, 33, 16, 14, 1, gl_color_text, 1);
 	}
-	Draw_CarouselBorder(24, 23, 50, 34);
 	if(next < game_total_NOR)
 	{
 		transparent = 0;
@@ -2226,9 +2219,7 @@ static void Draw_NOR_CarouselVertical(u32 show_offset, u32 file_select)
 		else
 			DrawPic((u16 *)gImage_icon_nor, 41, 133, 16, 14, 1, gl_color_text, 1);
 	}
-	Draw_CarouselBorder(24, 123, 50, 34);
-	Draw_CarouselBorder(93, 61, 142, 58);
-	Clear(94, 62, 140, 56, RGB(31, 31, 31), 1);
+	Clear(94, 63, 139, 54, RGB(31, 31, 31), 1);
 	Draw_CarouselCenteredText(Air_DisplayName(pNorFS[selected].filename, cleanbuf, sizeof(cleanbuf), 0), 164, 84, gl_color_text, 134);
 	Show_free_space();
 }
@@ -3052,6 +3043,16 @@ static void Draw_TopBarGradient(int direct)
 			Clear(x, y, 1, 1, RGB(rr > 31 ? 30 : rr > 0 ? rr - 1 : 0, gg > 31 ? 30 : gg > 0 ? gg - 1 : 0, bb > 31 ? 30 : bb > 0 ? bb - 1 : 0), direct);
 	}
 	Clear(0, 18, 240, 1, 0, direct);
+}
+
+static void Draw_SD_Background(const char *title)
+{
+	const u16 *sd_bg = (const u16 *)gImage_SD;
+	for(int y = 0; y < 19; y++)
+		Clear(0, y, 240, 1, sd_bg[y * 240], 1);
+	ClearWithBG((u16 *)gImage_SD, 0, 19, 240, 141, 1);
+	if(title)
+		DrawHZText12((char *)title, 0, 7, 4, 0x7fff, 1);
 }
 
 static void Draw_StartTileFill(int x, int y, int w, int h)
@@ -3983,14 +3984,14 @@ re_showfile:
 						goto refind_file;
 					}
 					else{//return keysdown KEY_R
-						DrawPic((u16*)gImage_HELP, 0, 0, 240, 160, 0, 0, 1);
+						Draw_SD_Background("HELP");
 						page_num = HELP;//HELP
 					}
 					goto re_showfile;
 	    	}
 	    	else if(page_num==HELP)//HELP windows
 	    	{
-					DrawPic((u16*)gImage_HELP, 0, 0, 240, 160, 0, 0, 1);
+					Draw_SD_Background("HELP");
 	    				int help_result = Show_help_window();
 	    				page_num = help_result == 2 ? FAVOURITES :
 	    					(help_result ? RECENT : return_to_start ? START_PAGE : SET_win);

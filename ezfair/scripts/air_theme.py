@@ -6,9 +6,9 @@ accent strip in ezfomegade/images/pale_blue/pale_blue.bmp), converted
 losslessly to PNG under images/bg/. DE's blank set is its Light theme
 background set; the Pale Blue strip is the default accent. Page titles
 are baked with the same small bitmap font the previous flat skin used;
-the HELP page reuses the SD_LIST body; the SET slot carries DE's SET
-panes for the two-pane Settings layout. One background panel serves
-every accent: the Start and
+the HELP slot carries DE's SD_VERTICAL background for the vertical
+carousel, and the SET slot carries DE's SET panes for the two-pane
+Settings layout. One background panel serves every accent: the Start and
 Settings headers generate their top-bar gradient from the runtime
 accent color at draw time (the SuperFW method), so no per-accent
 background variants are stored. Runtime theme/accent colors still tint code-drawn
@@ -50,7 +50,9 @@ def apply_theme(base):
         "NOR": de_page("NOR.png", "NOR FLASH"),
         "RECENTLY": de_page("SD_LIST.png", "RECENT GAMES"),
         "SET": de_page("SET.png", "SETTINGS"),
-        "HELP": de_page("SD_LIST.png", "HELP"),
+        # HELP slot carries DE's vertical-carousel background; the firmware
+        # Help page draws on the SD-list texture instead.
+        "HELP": de_page("SD_VERTICAL.png", "SD CARD"),
         # The stock header leaves this slot undefined; DE's horizontal
         # carousel background (grid plus caption box) lives there.
         "help_reserved": de_page("SD_HORIZONTAL.png", "SD CARD"),

@@ -71,6 +71,7 @@
 #define gImage_SD 							(void*)0x0812A490//2
 #define gImage_SET 							(void*)0x0813D090//3
 #define gImage_HELP 						(void*)0x0814FC90//4
+#define gImage_SD_VERT					(void*)0x0814FC90 // DSSMM: DE vertical carousel bg in stock HELP slot
 
 #define gImage_SD_HORZ (void*)0x08162890
 
