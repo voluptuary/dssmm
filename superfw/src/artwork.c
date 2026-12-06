@@ -17,28 +17,12 @@ uint16_t artwork_palette_color(unsigned index) {
   return ((r * 31 + 2) / 5) | (((g * 31 + 2) / 5) << 5) |
          (((b * 31 + 2) / 5) << 10);
 }
-/* Ordered (Bayer 4x4) dithering to the fixed 6x6x6 RGB555 palette.
- * Per-channel outputs are palette_levels[]; an exact palette value is never
- * spread across neighbours. Deterministic, no per-pixel state, no divide.
- * Only mid-tones between adjacent output levels are dithered. */
-static const uint8_t palette_levels[6] = {0, 6, 12, 19, 25, 31};
-static const uint8_t bayer4[16] = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5};
-static unsigned dither_level(unsigned c, unsigned threshold) {
-  if (c <= palette_levels[0]) return 0;
-  if (c >= palette_levels[5]) return 5;
-  unsigned k = 0;
-  while (k < 4 && c >= palette_levels[k + 1]) k++; /* palette_levels[k] <= c < palette_levels[k+1] */
-  unsigned lo = palette_levels[k], hi = palette_levels[k + 1];
-  unsigned num = c - lo, range = hi - lo;
-  /* Choose k+1 when num/range > (threshold + 0.5)/16; integer-only. */
-  if (num * 32 > range * (threshold * 2 + 1)) k++;
-  return k;
-}
-static uint8_t pixel_index(uint16_t pixel, unsigned x, unsigned y) {
-  unsigned threshold = bayer4[(y & 3) * 4 + (x & 3)];
-  unsigned r = dither_level(pixel & 31, threshold);
-  unsigned g = dither_level((pixel >> 5) & 31, threshold);
-  unsigned b = dither_level((pixel >> 10) & 31, threshold);
+static uint8_t pixel_index(uint16_t pixel) {
+  /* ARM7TDMI has no divide; this exact lookup avoids three divisions per pixel. */
+  static const uint8_t quantize[32] = {0,0,0,0,1,1,1,1,1,1,2,2,2,2,2,2,3,3,3,3,3,3,4,4,4,4,4,4,5,5,5,5};
+  unsigned r = quantize[pixel & 31];
+  unsigned g = quantize[(pixel >> 5) & 31];
+  unsigned b = quantize[(pixel >> 10) & 31];
   return ARTWORK_PALETTE_BASE + r + 6 * g + 36 * b;
 }
 bool artwork_decode(artwork_read_fn read, void *context, uint32_t file_size,
@@ -71,10 +55,8 @@ bool artwork_decode(artwork_read_fn read, void *context, uint32_t file_size,
         /* BI_RGB 16-bit BMP uses RGB555; bit 15 is unused. */
         a &= 0x7fff;
         b &= 0x7fff;
-        /* Transparency is decided on the raw masked pixel (pure black in DST1
-           images), independently of dithering; opaque pixels never emit index 0. */
-        unsigned lo = transparent && !a ? 0 : pixel_index(a, x, target_y);
-        unsigned hi = transparent && !b ? 0 : pixel_index(b, x + 1, target_y);
+        unsigned lo = transparent && !a ? 0 : pixel_index(a);
+        unsigned hi = transparent && !b ? 0 : pixel_index(b);
         /* Cartridge SDRAM and GBA VRAM require halfword writes. */
         ((volatile uint16_t *)pixels)[(target_y * width + x) / 2] = lo | (hi << 8);
       }

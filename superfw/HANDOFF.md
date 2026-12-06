@@ -186,6 +186,10 @@ the former level. The root harness documents the seven-card timing sweep.
 - Pending-save screen in List artwork mode: the game title sits on the same
   y as its selection bar (68), matching settings-row alignment, instead of
   2px low straddling the bar's bottom edge.
+- 2026-12-06 rollback: ordered Bayer dithering for Mode-4 artwork
+  quantization (`e061b2a`) reverted at owner request to the original
+  fixed-lookup quantization. Palette, transparency handling and all later
+  fixes (list-row geometry, pending-save alignment, top bar) unchanged.
 - 2026-12-05 list-row fix: the SD browser and NOR flash browser still placed
   their first row at y=16 from before the 19px top bar, so in List view the
   top entry straddled/clipped under the bar (Recents already started at

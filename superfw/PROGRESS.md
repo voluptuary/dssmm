@@ -1,22 +1,6 @@
 # superfw progress (compact)
 
 Purpose: current working record, newest first. The full pre-compaction journal is
-
-## 2026-12-05 - Ordered dithering for artwork quantization
-
-Added ordered Bayer 4x4 dithering to `src/artwork.c` `pixel_index()`, keeping the
-fixed 216-entry (6x6x6 RGB555) palette20-235 and palette values {0,6,12,19,25,31}.
-Only mid-tones between adjacent output levels are dithered; exact palette values
-stay exact. Per-channel integer-only, no divide, no per-pixel state. Transparency
-unchanged: DST1 pure-black (0x0000, and 0x8000 which masks to black) -> transparent
-index 0; dithered opaque pixels never emit index 0; no transparent speckles.
-`artwork_decode` still rejects non-16-bit/RGB555/DSSCC input. Verified
-`scripts/test-artwork.sh`, `make superfw BOARD=chis`, `test-native-*-mgba.sh`
-(menu/recent/NOR/Start), `test-start-artwork-mgba.sh`, `make verify-superfw`
-(on the change in `superfw`; earlier on ezfair checkout). Focused regression added
-in `tests/artwork-test.c`. No hardware validation. Mode-4 palette capacity is
-unchanged; dithering approximates more perceived colors, does not raise 216-color
-limit. Handoff: continue on `superfw`; integrate via `dssmm`.
 preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.md`.
 
 Keep new entries short: what changed, how it was verified, the exact source

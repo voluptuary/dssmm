@@ -146,28 +146,6 @@ int main(void) {
       assert(frame[0]==0x1111 && frame[240*160/2+1]==0x1111);
     }
   }
-  /* Ordered Bayer dithering: exact palette values stay exact, mid-tones dither
-     only between adjacent opaque levels, and transparency is never invented. */
-  for (unsigned marked=0; marked<2; ++marked) {
-    fixture(80,marked); unsigned gray=15|(15<<5)|(15<<10); /* mid-tone, not a palette level */
-    for (unsigned i=0;i<80*80;++i){ unsigned off=54+i*2; file[off]=gray&0xff; file[off+1]=gray>>8; }
-    assert(decode(80,80*80,&info));
-    unsigned k2=0,k3=0;
-    for (unsigned i=0;i<80*80;++i){
-      unsigned v=output[2+i]; assert(v!=0); /* opaque pixels never emit transparent index */
-      assert(v==ARTWORK_PALETTE_BASE+86 || v==ARTWORK_PALETTE_BASE+129); /* gray dithers k=2/k=3 */
-      if (v==ARTWORK_PALETTE_BASE+86) k2++; else k3++;
-    }
-    if (!marked){ assert(k2 && k3); } /* ordered pattern mixes adjacent levels */
-  }
-  /* Pure black in a DST1-transparent image stays transparent; no dithered speckles. */
-  fixture(80,true); unsigned gray=15|(15<<5)|(15<<10);
-  for (unsigned i=0;i<80*80;++i){ unsigned off=54+i*2; file[off]=gray&0xff; file[off+1]=gray>>8; }
-  { unsigned off=54+(2*80+2)*2; file[off]=0; file[off+1]=0; } /* pure-black transparent pixel */
-  assert(decode(80,80*80,&info));
-  unsigned transparent_count=0;
-  for (unsigned i=0;i<80*80;++i){ if(output[2+i]==0) transparent_count++; else assert(output[2+i]!=0); }
-  assert(transparent_count==1);
   assert(artwork_palette_color(0)==0 && artwork_palette_color(215)==0x7fff);
   assert(artwork_palette_color(5)==31 && artwork_palette_color(30)==(31<<5));
   assert(artwork_palette_color(180)==(31<<10));
