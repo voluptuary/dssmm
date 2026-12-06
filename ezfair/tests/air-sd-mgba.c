@@ -272,11 +272,12 @@ FRESULT __wrap_f_rename(const TCHAR *old_path, const TCHAR *new_path)
 					if(TRACE[56] == 3 && strstr(data, "Colour = Pale Blue\n"))
 						TRACE[43] = 0x21;
 				}
-				else if(TRACE[56] == 7 && strstr(data, "Theme = Light\n") &&
+				else if(TRACE[56] == 8 && strstr(data, "Theme = Light\n") &&
 					strstr(data, "Colour = Pale Blue\n") && strstr(data, "Thumbnails = Box\n") &&
 					strstr(data, "View mode = Vertical\n") && strstr(data, "Boot to = SD\n") &&
 					strstr(data, "Wrap list = Off\n") &&
-					strstr(data, "# keep this comment\r\nClock format = 24h\r\n") &&
+					strstr(data, "Clock format = 12 hour\n") &&
+					strstr(data, "# keep this comment\r\n") &&
 					!strstr(data, "Theme = Dark") && !strstr(data, "Boot to = Start"))
 					TRACE[54] = 0x93;
 			}
@@ -388,10 +389,11 @@ static const u16 scene_walk_keys[] = {
 	/* Start to Recent Games and Favorites. */
 	KEY_START, KEY_DOWN, KEY_A, KEY_DOWN, KEY_B,
 	KEY_RIGHT, KEY_A, KEY_DOWN, KEY_DOWN, KEY_B,
-	/* Settings, then Interface: Date & time, Language, Theme, Color,
-	   View mode, View options, Boot to. Edits apply immediately. */
+	/* Settings, then Interface: Date & time, Clock format, Language,
+	   Theme, Color, View mode, View options, Boot to. Edits apply
+	   immediately. */
 	KEY_DOWN, KEY_LEFT, KEY_A, KEY_A,
-	KEY_DOWN, KEY_DOWN,
+	KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_DOWN,
 	KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_DOWN,
 	KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT,
 	KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT,
@@ -399,7 +401,7 @@ static const u16 scene_walk_keys[] = {
 	KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT,
 	KEY_DOWN, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT,
 	KEY_DOWN, KEY_A, KEY_RIGHT, KEY_DOWN, KEY_RIGHT, KEY_LEFT,
-	KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_RIGHT, KEY_B,
+	KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_RIGHT, KEY_B,
 	KEY_DOWN, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT,
 	KEY_B,
 	/* Games: the opening A release enters Addons edit; step to the OK
@@ -506,9 +508,10 @@ static void Replay_browser_input(void)
 	};
 	static const u16 interface_sequence[] = {
 		KEY_DOWN, KEY_DOWN, KEY_A, KEY_A, KEY_UP, KEY_RIGHT,
-		KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_LEFT, KEY_DOWN, KEY_RIGHT,
-		KEY_DOWN, KEY_RIGHT, KEY_RIGHT, KEY_DOWN, KEY_A, KEY_RIGHT, KEY_DOWN, KEY_LEFT,
-		KEY_B, KEY_B, KEY_B
+		KEY_DOWN, KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_DOWN, KEY_LEFT,
+		KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_RIGHT, KEY_RIGHT, KEY_DOWN,
+		KEY_A, KEY_RIGHT, KEY_DOWN, KEY_LEFT, KEY_DOWN, KEY_RIGHT,
+		KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_RIGHT, KEY_B, KEY_B, KEY_B
 	};
 	static unsigned int poll;
 	previous_key = scripted_key;
@@ -630,9 +633,9 @@ void __wrap_scanKeys(void)
 	if(CARD_META[3] == 16)
 	{
 		u16 body = pixels[125 * 240 + 230];
-		if(body == RGB(31, 31, 31) && pixels[19 * 240 + 230] == RGB(17, 0, 26) && TRACE[56] == 2)
+		if(body == RGB(31, 31, 31) && pixels[19 * 240 + 230] == RGB(17, 0, 26) && TRACE[56] == 3)
 			TRACE[52] = 0x91; /* Left applies and saves the Light theme immediately. */
-		if(TRACE[52] == 0x91 && TRACE[56] == 7 && body == RGB(31, 31, 31))
+		if(TRACE[52] == 0x91 && TRACE[56] == 8 && body == RGB(31, 31, 31))
 			TRACE[53] = 0x92; /* View options applied thumbnail and wrapping edits. */
 		if(TRACE[54] == 0x93 && pixels[22 * 240 + 230] == RGB(29, 29, 29) &&
 		   pixels[19 * 240 + 230] == RGB(10, 14, 17))

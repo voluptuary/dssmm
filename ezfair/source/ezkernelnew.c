@@ -94,6 +94,9 @@ enum ThumbnailMode
 u16 gl_show_Thumbnail;
 static u16 air_clean_list;
 static u16 air_animations = 1;
+static u16 air_clock_24_hour = 1;
+static u16 air_list_folders;
+static u32 air_sd_launchable_file_count;
 u16 gl_ingame_RTC_open_status;
 
 
@@ -1315,6 +1318,21 @@ void CheckSwitch(void)
 		
 }
 //---------------------------------------------------------------------------------
+static void Format_air_clock(char *out, u32 out_size, u8 HH, u8 MM, u8 SS)
+{
+	if(!out || !out_size)
+		return;
+	if(air_clock_24_hour)
+		snprintf(out, out_size, "%02u:%02u:%02u", HH, MM, SS);
+	else
+	{
+		u8 hour = HH % 12;
+		if(!hour)
+			hour = 12;
+		snprintf(out, out_size, "%2u:%02u %s", hour, MM, HH >= 12 ? "PM" : "AM");
+	}
+}
+
 void ShowTime(u32 page_num ,u32 page_mode)
 {
 	u8 datetime[3];
@@ -1337,7 +1355,7 @@ void ShowTime(u32 page_num ,u32 page_mode)
 	if(MM >59)MM=0;
 	if(SS >59)SS=0;
 	
-	sprintf(msgtime,"%02u:%02u:%02u",HH,MM,SS);
+	Format_air_clock(msgtime, sizeof(msgtime), HH, MM, SS);
 	DrawHZText12(msgtime,0,120,3,gl_color_text,1);
 }
 
@@ -1731,6 +1749,20 @@ static void Read_launcher_preferences(void)
 			for(u16 i = 0; i < 3; i++)
 				if(!strcasecmp(value, air_wrap_names[i]))
 					air_wrap = i;
+		}
+		else if(!strcasecmp(key, "Clock format"))
+		{
+			if(!strcasecmp(value, "12 hour") || !strcasecmp(value, "12-hour") ||
+			   !strcasecmp(value, "12H") || !strcmp(value, "12") || !strcmp(value, "1"))
+				air_clock_24_hour = 0;
+			else if(!strcasecmp(value, "24 hour") || !strcasecmp(value, "24-hour") ||
+			   !strcasecmp(value, "24H") || !strcmp(value, "24"))
+				air_clock_24_hour = 1;
+		}
+		else if(!strcasecmp(key, "List folders"))
+		{
+			if(!strcasecmp(value, "On")) air_list_folders = 1;
+			else if(!strcasecmp(value, "Off")) air_list_folders = 0;
 		}
 		else if(!strcasecmp(key, "Clean list"))
 		{
@@ -2947,7 +2979,7 @@ static u32 Show_Start_window(u32 *selection)
 			rtc_enable();
 			rtc_gettime(time);
 			rtc_disenable();
-			snprintf(clockmsg, sizeof(clockmsg), "%02u:%02u:%02u",
+			Format_air_clock(clockmsg, sizeof(clockmsg),
 				UNBCD(time[0] & 0x3f), UNBCD(time[1] & 0x7f), UNBCD(time[2] & 0x7f));
 			DrawHZText12(clockmsg, 0, 6, 147, 0x7fff, 1);
 		}
@@ -3105,15 +3137,16 @@ static int Save_Standalone_view_option(AirSetting key, const char *value)
 
 static void Show_View_options(void)
 {
-	static const char *const labels[] = {"Thumbnails", "Wrap list", "Clean list", "Animations"};
+	static const char *const labels[] = {"Thumbnails", "Wrap list", "Clean list", "List folders", "Animations"};
 	u32 selected = 0;
 	for(;;)
 	{
 		int box = (gl_show_Thumbnail ? Thumbnail_width() : shared_thumbnail_width) == BOX_WIDTH;
 		const char *values[] = {box ? "Box" : "Title", air_wrap_names[air_wrap],
-			air_clean_list ? "On" : "Off", air_animations ? "On" : "Off"};
+			air_clean_list ? "On" : "Off", air_list_folders ? "On" : "Off",
+			air_animations ? "On" : "Off"};
 		VBlankIntrWait();
-		Draw_Settings_options("View options", labels, values, 4, selected,
+		Draw_Settings_options("View options", labels, values, 5, selected,
 			"A / arrows: Change  B: Back");
 		u16 keys;
 		do {
@@ -3125,7 +3158,7 @@ static void Show_View_options(void)
 			return;
 		if(keys & (KEY_UP | KEY_DOWN))
 		{
-			selected = Wrap_setting(selected, 4, keys & KEY_UP ? -1 : 1);
+			selected = Wrap_setting(selected, 5, keys & KEY_UP ? -1 : 1);
 			continue;
 		}
 		if(selected == 0)
@@ -3152,7 +3185,12 @@ static void Show_View_options(void)
 			if(Save_Standalone_view_option(AIR_SETTING_CLEANLIST, air_clean_list ? "Off" : "On"))
 				air_clean_list ^= 1;
 		}
-		else if(Save_Standalone_view_option(AIR_SETTING_ANIMATIONS, air_animations ? "Off" : "On"))
+		else if(selected == 3)
+		{
+			if(Save_Standalone_view_option(AIR_SETTING_LISTFOLDERS, air_list_folders ? "Off" : "On"))
+				air_list_folders ^= 1;
+		}
+		else if(selected == 4 && Save_Standalone_view_option(AIR_SETTING_ANIMATIONS, air_animations ? "Off" : "On"))
 			air_animations ^= 1;
 	}
 }
@@ -3160,20 +3198,20 @@ static void Show_View_options(void)
 static void Show_Interface_settings(void)
 {
 	static const char *const labels[] = {
-		"Date & time", "Language", "Theme", "Color", "View mode", "View options", "Boot to"
+		"Date & time", "Clock format", "Language", "Theme", "Color", "View mode", "View options", "Boot to"
 	};
 	u32 selected = 0;
 	for(;;)
 	{
 		const char *values[] = {
-			NULL, NULL,
+			NULL, air_clock_24_hour ? "24 hour" : "12 hour", NULL,
 			air_theme ? air_theme_names[air_theme - 1] : "DSSMM",
 			air_accent ? air_accent_names[air_accent - 1] : "Pale Blue",
 			Thumbnail_is_vertical() ? "Vertical" : Thumbnail_is_carousel() ? "Horizontal" : gl_show_Thumbnail ? "List + art" : "List",
 			NULL, air_boot == 4 ? "Favorites" : air_boot_names[air_boot]
 		};
 		VBlankIntrWait();
-		Draw_Settings_options("Interface", labels, values, 7, selected,
+		Draw_Settings_options("Interface", labels, values, 8, selected,
 			"A / arrows: Change  B: Back");
 
 		u16 keys;
@@ -3186,7 +3224,7 @@ static void Show_Interface_settings(void)
 			return;
 		if(keys & (KEY_UP | KEY_DOWN))
 		{
-			selected = Wrap_setting(selected, 7, keys & KEY_UP ? -1 : 1);
+			selected = Wrap_setting(selected, 8, keys & KEY_UP ? -1 : 1);
 			continue;
 		}
 		int direction = keys & KEY_LEFT ? -1 : 1;
@@ -3195,20 +3233,31 @@ static void Show_Interface_settings(void)
 		switch(selected)
 		{
 		case 0:
-		case 1:
 			DrawPic(gImage_SET, 0, 0, 240, 160, 0, 0, 1);
-			Setting_window(selected == 0 ? AIR_SETTINGS_CLOCK : AIR_SETTINGS_LANGUAGE);
+			Setting_window(AIR_SETTINGS_CLOCK);
 			continue;
+		case 1:
+		{
+			int next_24_hour = !air_clock_24_hour;
+			if(Save_Standalone_view_option(AIR_SETTING_CLOCK_FORMAT,
+				next_24_hour ? "24 hour" : "12 hour"))
+				air_clock_24_hour = next_24_hour;
+			continue;
+		}
 		case 2:
+			DrawPic(gImage_SET, 0, 0, 240, 160, 0, 0, 1);
+			Setting_window(AIR_SETTINGS_LANGUAGE);
+			continue;
+		case 3:
 			air_theme = air_theme ? Wrap_setting(air_theme - 1, AIR_THEME_COUNT, direction) + 1 :
 				(direction > 0 ? 1 : AIR_THEME_COUNT);
 			Apply_theme_mode();
 			break;
-		case 3:
+		case 4:
 			air_accent = air_accent ? Wrap_setting(air_accent - 1, AIR_ACCENT_COUNT, direction) + 1 :
 				(direction > 0 ? 1 : AIR_ACCENT_COUNT);
 			break;
-		case 4:
+		case 5:
 		{
 			int box = (gl_show_Thumbnail ? Thumbnail_width() : shared_thumbnail_width) == BOX_WIDTH;
 			u16 next = Wrap_setting(Artwork_view(gl_show_Thumbnail), 4, direction);
@@ -3218,10 +3267,10 @@ static void Show_Interface_settings(void)
 				(box ? ThumbnailVerticalBox : ThumbnailVerticalTitle);
 			break;
 		}
-		case 5:
+		case 6:
 			Show_View_options();
 			continue;
-		case 6:
+		case 7:
 			air_boot = Wrap_setting(air_boot, AIR_BOOT_COUNT, direction);
 			break;
 		}
@@ -3345,7 +3394,8 @@ refind_file:
 	{
 		sd_ready = 1;
 		folder_total = 0;
-		game_total_SD = 0; 
+		game_total_SD = 0;
+		air_sd_launchable_file_count = 0; 
 
 		res = f_chdir(currentpath);
 		if(res == FR_OK)
@@ -3373,7 +3423,11 @@ refind_file:
 						continue;
 					if(Store_file_record(&pFilename_buffer[game_total_SD], fileinfo.fname,
 						fileinfo.altname, fileinfo.fsize))
+					{
+						if(Check_file_type(File_io_name(&pFilename_buffer[game_total_SD])) <= 3)
+							air_sd_launchable_file_count++;
 						game_total_SD++;
+					}
 				}
 				if(folder_total == MAX_folder && game_total_SD == MAX_files)
 					break;
@@ -3461,8 +3515,10 @@ re_showfile:
 			u16 preview_width = 0;
 			int preview_transparent = 0;
 			int preview_visible = 0;
+			int sd_list_only = page_num == SD_list && air_list_folders &&
+				!air_sd_launchable_file_count && Thumbnail_is_carousel();
 			
-			if(updata && gl_show_Thumbnail && page_num == SD_list)
+			if(updata && gl_show_Thumbnail && page_num == SD_list && !sd_list_only)
 			{
 				int file_index = LauncherNavigationFileIndex(show_offset + file_select,
 					folder_total, game_total_SD);
@@ -3485,19 +3541,19 @@ re_showfile:
 					&preview_transparent);
 				updata = 1;
 			}
-	    if(updata > 1 && Thumbnail_is_carousel())
+	    if(updata > 1 && Thumbnail_is_carousel() && !sd_list_only)
 	    	updata = 1;
 	    if(updata==1){//reshow all
 	    	if(page_num==SD_list)
 	    	{
 	    		ClearWithBG((u16*)gImage_SD,0, 0, 90, 20, 1);
 	    		ClearWithBG((u16*)gImage_SD,185+6, 3, 6*3, 16, 1);
-	    		if(Thumbnail_is_vertical())
+	    		if(Thumbnail_is_vertical() && !sd_list_only)
 	    		{
 	    			Draw_SD_CarouselVertical(show_offset, file_select, preview_width,
 	    				preview_transparent);
 	    		}
-	    		else if(Thumbnail_is_carousel())
+	    		else if(Thumbnail_is_carousel() && !sd_list_only)
 	    		{
 	    			Draw_SD_Carousel(show_offset, file_select, preview_width,
 	    				preview_transparent);
@@ -3708,7 +3764,7 @@ re_showfile:
 	  	}
 	  	
 			if(updata && preview_visible && page_num == SD_list &&
-				!Thumbnail_is_carousel())
+				!Thumbnail_is_carousel() && !sd_list_only)
 			{
 				if(preview_width)
 				{
@@ -3728,7 +3784,7 @@ re_showfile:
 			}
 			if(continue_MENU) break;
 			if(page_num==SD_list){
-				if(game_folder_total && !Thumbnail_is_carousel())
+				if(game_folder_total && (!Thumbnail_is_carousel() || sd_list_only))
 					Filename_loop(shift,show_offset,file_select,short_filename);
 			}
 				
