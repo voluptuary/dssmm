@@ -79,8 +79,10 @@ def main():
     palette = sheet.quantize(colors=256)
     encoded = [frame.quantize(palette=palette, dither=Image.Dither.NONE)
                .resize((480, 320), Image.Resampling.NEAREST) for frame in frames]
+    # Full frames only (no delta encoding): disposal=1 optimized GIFs store
+    # partial updates that misrender when frames are extracted directly.
     encoded[0].save(args.out, save_all=True, append_images=encoded[1:],
-                    duration=round(1000 / args.fps), loop=0, optimize=True, disposal=1)
+                    duration=round(1000 / args.fps), loop=0, optimize=False, disposal=2)
     record = {"rom_sha256": hashlib.sha256(rom.read_bytes()).hexdigest(),
               "gif_sha256": hashlib.sha256(args.out.read_bytes()).hexdigest(),
               "frames_captured": len(frames), "capture_times_seconds": timings,
