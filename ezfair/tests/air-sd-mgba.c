@@ -351,26 +351,21 @@ static u16 previous_key;
 
 /* Test-only deterministic scene walk for showcase capture. Scenario 20
    injects one launcher key per step after the boot screen is settled; the
-   external recorder simply samples the framebuffer. The walk visits every
-   Start tile, cycles the Start theme (Light, Dark, Auto), tours the SD
-   browser and its Off/Title/Box/carousel views, opens the SD and NOR file
-   menus, then Recents, Favourites, Settings, Interface (all themes and
-   accents), the legacy Games & hardware screen, and Help. */
+   external recorder simply samples the framebuffer. The walk tours the
+   Start panel and tiles, the SD browser and its Off/Title/Box/carousel
+   views, opens the SD and NOR file menus, then Recents, Favourites,
+   Settings, Interface (all themes and accents), the legacy Games &
+   hardware screen, and Help. */
 #define SCENE_WALK_START_SCANS 360
 #define SCENE_WALK_STEP_SCANS 24
 /* A hold step repeats the previous key for a full step; used to keep L
    pressed across the L+START chord without an intervening release. */
 #define SCENE_WALK_HOLD ((u16)0xffff)
 static const u16 scene_walk_keys[] = {
-	/* Start tile traversal: NOR, Favorites, Recent, Settings, Theme,
-	   Color, Help, then back to SD Card. */
-	KEY_RIGHT, KEY_DOWN, KEY_LEFT, KEY_DOWN, KEY_DOWN, KEY_RIGHT, KEY_UP,
-	KEY_LEFT, KEY_UP, KEY_UP,
-	/* Theme tile: Light, enter SD; Dark then Auto, enter SD. */
-	KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_A, KEY_UP, KEY_UP, KEY_UP, KEY_A,
-	KEY_START,
-	KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_A, KEY_A, KEY_UP, KEY_UP, KEY_UP,
-	KEY_A,
+	/* Start panel: cycle source to Favourites and through its entries,
+	   back to Last Played, tour SD/NOR/Settings tiles, enter SD. */
+	KEY_SELECT, KEY_RIGHT, KEY_RIGHT, KEY_LEFT, KEY_SELECT,
+	KEY_DOWN, KEY_RIGHT, KEY_LEFT, KEY_DOWN, KEY_UP, KEY_A,
 	/* SD root and folders, with Box previews. */
 	KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_A, KEY_B,
 	KEY_DOWN, KEY_A, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_B,
@@ -383,16 +378,16 @@ static const u16 scene_walk_keys[] = {
 	KEY_DOWN, KEY_A, KEY_DOWN, KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_B,
 	KEY_L, SCENE_WALK_HOLD, KEY_L | KEY_START, KEY_B,
 	/* NOR list and carousels, file menus, back to the SD Title list. */
-	KEY_START | KEY_SELECT, KEY_L, KEY_DOWN, KEY_DOWN, KEY_A,
+	KEY_START | KEY_SELECT, KEY_R, KEY_R, KEY_DOWN, KEY_DOWN, KEY_A,
 	KEY_DOWN, KEY_DOWN, KEY_B, KEY_UP, KEY_UP, KEY_A,
-	KEY_DOWN, KEY_DOWN, KEY_B, KEY_R, KEY_START | KEY_SELECT,
-	/* Start to Recent Games and Favorites. */
-	KEY_START, KEY_DOWN, KEY_A, KEY_DOWN, KEY_B,
-	KEY_RIGHT, KEY_A, KEY_DOWN, KEY_DOWN, KEY_B,
+	KEY_DOWN, KEY_DOWN, KEY_B, KEY_L, KEY_L, KEY_START | KEY_SELECT,
+	/* Recents and Favorites through the SD browser tabs; B to Start. */
+	KEY_L, KEY_DOWN, KEY_B, KEY_B,
+	KEY_R, KEY_DOWN, KEY_DOWN, KEY_B,
 	/* Settings, then Interface: Date & time, Clock format, Language,
 	   Theme, Color, View mode, View options, Boot to. Edits apply
 	   immediately. */
-	KEY_DOWN, KEY_LEFT, KEY_A, KEY_A,
+	KEY_DOWN, KEY_A, KEY_A,
 	KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_DOWN,
 	KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_DOWN,
 	KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT,
@@ -469,19 +464,19 @@ u16 __wrap_keysUp(void)
 static void Replay_browser_input(void)
 {
 	static const u16 sequence[] = {
-		KEY_DOWN, KEY_UP, KEY_R, KEY_R, KEY_R, KEY_A, KEY_DOWN, KEY_DOWN, KEY_DOWN,
+		KEY_DOWN, KEY_UP, KEY_L, KEY_A, KEY_DOWN, KEY_DOWN, KEY_DOWN,
 		KEY_UP, KEY_UP, KEY_UP, KEY_SELECT, KEY_SELECT, KEY_SELECT
 	};
 	static const u16 favorites_sequence[] = {
-		KEY_DOWN, KEY_UP, KEY_R, KEY_R, KEY_SELECT, KEY_A
+		KEY_DOWN, KEY_UP, KEY_R, KEY_A
 	};
 	static const u16 favorites_write_sequence[] = {
-		KEY_DOWN, KEY_UP, KEY_R, KEY_R, KEY_SELECT, KEY_START,
+		KEY_DOWN, KEY_UP, KEY_R, KEY_START,
 		KEY_SELECT, KEY_A
 	};
 	static const u16 favorites_add_sequence[] = {
 		KEY_DOWN, KEY_UP, KEY_DOWN, KEY_A, KEY_START, KEY_SELECT,
-		KEY_R, KEY_R, KEY_SELECT, KEY_A
+		KEY_R, KEY_A
 	};
 	static const u16 carousel_sequence[] = {
 		KEY_DOWN, KEY_A, KEY_START | KEY_SELECT,
@@ -494,18 +489,17 @@ static void Replay_browser_input(void)
 		KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN
 	};
 	static const u16 nor_carousel_sequence[] = {
-		KEY_DOWN, KEY_A, KEY_START | KEY_SELECT, KEY_L, KEY_DOWN
+		KEY_DOWN, KEY_A, KEY_START | KEY_SELECT, KEY_R, KEY_R, KEY_DOWN
 	};
 	static const u16 nor_carousel_box_sequence[] = {
-		KEY_DOWN, KEY_A, KEY_START | KEY_SELECT, KEY_L, KEY_DOWN
+		KEY_DOWN, KEY_A, KEY_START | KEY_SELECT, KEY_R, KEY_R, KEY_DOWN
 	};
 	static const u16 carousel_motion_sequence[] = {
 		KEY_DOWN, KEY_A, KEY_DOWN, KEY_DOWN, KEY_START | KEY_SELECT, KEY_DOWN
 	};
-	static const u16 nor_list_sequence[] = {KEY_L, KEY_DOWN, KEY_DOWN};
+	static const u16 nor_list_sequence[] = {KEY_R, KEY_R, KEY_DOWN, KEY_DOWN};
 	static const u16 start_sequence[] = {
-		KEY_A, KEY_START, KEY_UP, KEY_A, KEY_A, KEY_RIGHT, KEY_A, KEY_B,
-		KEY_START, KEY_DOWN, KEY_A, KEY_B
+		KEY_DOWN, KEY_A, KEY_START, KEY_DOWN, KEY_A, KEY_R, KEY_R, KEY_B
 	};
 	static const u16 interface_sequence[] = {
 		KEY_DOWN, KEY_DOWN, KEY_A, KEY_A, KEY_UP, KEY_RIGHT,
@@ -635,19 +629,19 @@ void __wrap_scanKeys(void)
 	if(CARD_META[3] == 16)
 	{
 		u16 body = pixels[125 * 240 + 230];
-		if(body == RGB(31, 31, 31) && pixels[19 * 240 + 230] == RGB(17, 0, 26) && TRACE[56] == 3)
+		if(body == RGB(31, 31, 31) && pixels[17 * 240 + 230] == RGB(19, 2, 28) && TRACE[56] == 3)
 			TRACE[52] = 0x91; /* Left applies and saves the Light theme immediately. */
 		if(TRACE[52] == 0x91 && TRACE[56] == 8 && body == RGB(31, 31, 31))
 			TRACE[53] = 0x92; /* View options applied thumbnail and wrapping edits. */
-		if(TRACE[54] == 0x93 && pixels[22 * 240 + 230] == RGB(29, 29, 29) &&
-		   pixels[19 * 240 + 230] == RGB(10, 14, 17))
+		if(TRACE[54] == 0x93 && pixels[22 * 240 + 230] == RGB(28, 28, 28) &&
+		   pixels[144 * 240 + 110] == RGB(10, 14, 17))
 			TRACE[55] = 0x94; /* Settings B returns to Start with saved appearance. */
 		return;
 	}
 	if(CARD_META[3] == 15)
 	{
-		if(pixels[19 * 240 + 230] == RGB(10, 14, 17) &&
-		   pixels[22 * 240 + 230] == RGB(29, 29, 29))
+		if(pixels[42 * 240 + 25] == RGB(10, 14, 17) &&
+		   pixels[22 * 240 + 230] == RGB(28, 28, 28))
 			TRACE[51] = 0x87;
 		return;
 	}
@@ -655,21 +649,19 @@ void __wrap_scanKeys(void)
 	{
 		const u16 purple = RGB(17, 0, 26);
 		const u16 pale_blue = RGB(10, 14, 17);
-		if(pixels[19 * 240 + 230] == purple && pixels[22 * 240 + 230] == RGB(4, 4, 4))
+		if(pixels[92 * 240 + 25] == purple && pixels[18 * 240 + 230] == RGB(0, 0, 0))
 			TRACE[45] = 0x81; /* Start boots with the requested Dark/Purple pair. */
-		if(TRACE[45] == 0x81 && pixels[18 * 240 + 230] == RGB(0, 0, 0) &&
+		if(TRACE[45] == 0x81 && pixels[21 * 240 + 110] == purple &&
 		   pixels[55 * 240 + 230] == RGB(31, 31, 31))
-			TRACE[46] = 0x82; /* Start opens the SD browser (DE strip/body). */
-		if(TRACE[43] == 0x21 && pixels[18 * 240 + 230] == RGB(0, 0, 0) &&
-		   pixels[55 * 240 + 230] == RGB(31, 31, 31))
-			TRACE[47] = 0x83; /* B returns to SD with the live Light/Pale Blue pair. */
-		if(TRACE[47] == 0x83 && pixels[19 * 240 + 230] == pale_blue)
-			TRACE[50] = 0x86; /* START opens the menu again. */
-		if(TRACE[50] == 0x86 && pixels[18 * 240 + 230] == RGB(0, 0, 0) &&
-		   pixels[21 * 240 + 110] == pale_blue && pixels[19 * 240 + 230] == RGB(31, 31, 31))
+			TRACE[46] = 0x82; /* SD tile opens the SD browser (DE strip/body). */
+		if(TRACE[46] == 0x82 && pixels[92 * 240 + 25] == purple &&
+		   pixels[18 * 240 + 230] == RGB(0, 0, 0))
+			TRACE[47] = 0x83; /* START reopens Start with the SD tile selected. */
+		if(TRACE[47] == 0x83 && pixels[18 * 240 + 230] == RGB(0, 0, 0) &&
+		   pixels[21 * 240 + 110] == purple && pixels[19 * 240 + 230] == RGB(31, 31, 31))
 			TRACE[48] = 0x84;
-		if(TRACE[48] == 0x84 && pixels[19 * 240 + 230] == pale_blue &&
-		   pixels[22 * 240 + 230] == RGB(29, 29, 29))
+		if(TRACE[48] == 0x84 && pixels[144 * 240 + 110] == purple &&
+		   pixels[22 * 240 + 230] == RGB(28, 28, 28))
 			TRACE[49] = 0x85; /* Recents B returns to Start. */
 		return;
 	}

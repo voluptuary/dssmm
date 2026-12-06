@@ -141,35 +141,35 @@ u32 Setting_window(u32 rows)
 			if(rows & (1u << 0))
 			{
 				sprintf(msg,"%s",gl_time);
-			DrawHZText12(msg,0,set_offset,y_offset,gl_color_selected,1);	
+			DrawHZText12(msg,0,set_offset,y_offset,gl_color_selectBG_sd,1);	
 
 			//
 			}
 			if(rows & (1u << 1))
 			{
 				sprintf(msg,"%s",gl_addon);
-			DrawHZText12(msg,0,set_offset,row_y[1],gl_color_selected,1);	
+			DrawHZText12(msg,0,set_offset,row_y[1],gl_color_selectBG_sd,1);	
 			
 				Draw_select_icon(x_offset,row_y[1],v_reset);
 				sprintf(msg,"%s",gl_reset);
-				DrawHZText12(msg,0,x_offset+15,row_y[1],(addon_sel==0)?gl_color_selected:gl_color_text,1);	
+				DrawHZText12(msg,0,x_offset+15,row_y[1],(addon_sel==0)?gl_color_selectBG_sd:gl_color_text,1);	
 			
 				Draw_select_icon(x_offset+12*6,row_y[1],v_cheat);
 				sprintf(msg,"%s",gl_cheat);
-				DrawHZText12(msg,0,x_offset+12*6+15,row_y[1],(addon_sel==1)?gl_color_selected:gl_color_text,1);
+				DrawHZText12(msg,0,x_offset+12*6+15,row_y[1],(addon_sel==1)?gl_color_selectBG_sd:gl_color_text,1);
 			
 			//
 			}
 			if(rows & (1u << 2))
 			{
 				sprintf(msg,"%s",gl_language);
-			DrawHZText12(msg,0,set_offset,row_y[2],gl_color_selected,1);			
+			DrawHZText12(msg,0,set_offset,row_y[2],gl_color_selectBG_sd,1);			
 				Draw_select_icon(x_offset,row_y[2],(language_sel == 0x0));
 				Draw_select_icon(x_offset+12*6,row_y[2],(language_sel == 0x1));	
 				sprintf(msg,"%s",gl_en_lang);
-				DrawHZText12(msg,0,x_offset+15,row_y[2],((language_sel==0)&&currstate&& (2== select))?gl_color_selected:gl_color_text,1);
+				DrawHZText12(msg,0,x_offset+15,row_y[2],((language_sel==0)&&currstate&& (2== select))?gl_color_selectBG_sd:gl_color_text,1);
 				sprintf(msg,"%s",gl_zh_lang);
-				DrawHZText12(msg,0,x_offset+12*6+15,row_y[2],((language_sel==1)&&currstate&& (2== select))?gl_color_selected:gl_color_text,1);			
+				DrawHZText12(msg,0,x_offset+12*6+15,row_y[2],((language_sel==1)&&currstate&& (2== select))?gl_color_selectBG_sd:gl_color_text,1);			
 			
 			//
 			VBlankIntrWait();
@@ -177,24 +177,24 @@ u32 Setting_window(u32 rows)
 			if(rows & (1u << 3))
 			{
 				sprintf(msg,"%s",gl_save);
-			DrawHZText12(msg,0,set_offset,row_y[3],gl_color_selected,1);
+			DrawHZText12(msg,0,set_offset,row_y[3],gl_color_selectBG_sd,1);
 				Draw_select_icon(x_offset,row_y[3],(auto_save_sel == 0x1));
 				sprintf(msg,"%s",gl_auto_save);
-				DrawHZText12(msg,0,x_offset+15,row_y[3],(auto_save_pos==0)?gl_color_selected:gl_color_text,1);	
+				DrawHZText12(msg,0,x_offset+15,row_y[3],(auto_save_pos==0)?gl_color_selectBG_sd:gl_color_text,1);	
 
 			//
 			}
 			if(rows & (1u << 4))
 			{
 				sprintf(msg,"%s",gl_modeB_INITstr);
-			DrawHZText12(msg,0,set_offset,row_y[4],gl_color_selected,1);
+			DrawHZText12(msg,0,set_offset,row_y[4],gl_color_selectBG_sd,1);
 			
 				Draw_select_icon(x_offset,row_y[4],(ModeB_INIT == 0x0));
 				sprintf(msg,"%s",gl_modeB_RUMBLE);
-				DrawHZText12(msg,0,x_offset+15,row_y[4],(ModeB_pos==0)?gl_color_selected:gl_color_text,1);									
+				DrawHZText12(msg,0,x_offset+15,row_y[4],(ModeB_pos==0)?gl_color_selectBG_sd:gl_color_text,1);									
 				Draw_select_icon(x_offset+12*6,row_y[4],(ModeB_INIT == 0x1));
 				sprintf(msg,"%s",gl_modeB_LINK);
-				DrawHZText12(msg,0,x_offset+12*6+15,row_y[4],(ModeB_pos==1)?gl_color_selected:gl_color_text,1);
+				DrawHZText12(msg,0,x_offset+12*6+15,row_y[4],(ModeB_pos==1)?gl_color_selectBG_sd:gl_color_text,1);
 			}
 			u32 offsety;
 			for(line=0;line<line_MAX;line++)
@@ -235,7 +235,7 @@ u32 Setting_window(u32 rows)
 				else {
 					sprintf(msg,"%s",gl_set_btn);
 				}
-				DrawHZText12(msg,0,200+5,offsety,gl_color_text,1);	
+				DrawHZText12(msg,0,200+5,offsety,0x7fff,1);	
 				VBlankIntrWait();		
 			}						
 		}		
@@ -372,6 +372,21 @@ u32 Setting_window(u32 rows)
 							}						
 							sprintf(msg,"20%02d/%02d/%02d %02d:%02d:%02d %s",edit_datetime[_YEAR],edit_datetime[_MONTH],edit_datetime[_DAY],edit_datetime[_HOUR],edit_datetime[_MIN],edit_datetime[_SEC] ,wkday);
 							DrawHZText12(msg,0,x_offset,y_offset,gl_color_text,1);	
+							if(edit_pos < 7)
+							{
+							char field[8];
+							switch(edit_pos)
+							{
+							case 0: sprintf(field,"20%02d",edit_datetime[_YEAR]); break;
+							case 1: sprintf(field,"%02d",edit_datetime[_MONTH]); break;
+							case 2: sprintf(field,"%02d",edit_datetime[_DAY]); break;
+							case 3: sprintf(field,"%02d",edit_datetime[_HOUR]); break;
+							case 4: sprintf(field,"%02d",edit_datetime[_MIN]); break;
+							case 5: sprintf(field,"%02d",edit_datetime[_SEC]); break;
+							default: sprintf(field,"%s",wkday); break;
+							}
+							DrawHZText12(field,0,clean_pos,y_offset,0x7fff,1);
+							}
 						}
 						
 						

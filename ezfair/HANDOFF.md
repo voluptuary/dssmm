@@ -19,18 +19,26 @@
 - SELECT in the SD browser cycles Off, Title and Box. The choice persists
   through AIR's settings writer. Legacy enabled preferences still follow
   the shared SD setting until changed on AIR.
-- Start opens on boot and with START from the SD or NOR browser. Use the
-  D-pad and A to open SD, NOR, Recents, Favorites, Settings or Help.
-  B returns to the browser or returns to Start from a page opened there.
-  SELECT on Start toggles the SD entry that was selected when Start opened.
-  Help > SELECT also opens Favorites, where START removes an entry.
-  Up to ten paths persist in `/SYSTEM/FAVOURITE.TXT`.
-- Start offers Light, Dark and Auto, plus the sixteen named DE accents.
-  The DSSMM package defaults to Light and Pale Blue. See the
+- Start matches DE's layout: a Last Played/Favorites panel (bordered
+  thumbnail, centered wrapped name, favorite heart when listed; SELECT
+  on the panel cycles the source, LEFT/RIGHT cycles favorite entries),
+  big SD Card and NOR Flash gradient tiles, and a small Settings icon
+  tile. DE navigation applies (DOWN/UP/RIGHT/LEFT between the four
+  boxes; A or START confirms). SELECT away from the panel still toggles
+  the originating SD entry in Favorites; up to ten paths persist in
+  `/SYSTEM/FAVOURITE.TXT`, and START on the Favorites page removes one.
+  Recents and Favorites are SD-browser tabs: L from SD opens Recents,
+  R from SD opens Favorites (further L/R steps cycle through NOR and
+  back), and B from Recents/Favorites returns to Start. Help stays in
+  the Settings flow (R from the Settings menu). Theme and Color live
+  in Settings > Interface, as on DE.
+- Start offers Light, Dark and Auto, plus the sixteen named DE accents
+  in Settings > Interface. The DSSMM package defaults to Light and
+  Pale Blue. See the
   [appearance settings](docs/image-bin-framework.md#start-and-appearance).
-  The Start screen mirrors DE: a Last Played panel (label, bordered
-  thumbnail, cleaned name, favorite heart when listed) above compact
-  tiles, with a bottom clock/hint bar.
+  Start and Settings headers generate their top-bar gradient from the
+  runtime accent color (the SuperFW method), so one background panel
+  serves every accent; browser pages keep the baked Pale Blue strip.
 - Settings opens Interface, Games, Hardware, System and Help from Start
   or the browser. A and Right apply an edit immediately; Left cycles the
   other way and B goes back. Interface opens nested View options for
@@ -64,20 +72,21 @@
   `pReadCache` workspace avoids new static EWRAM buffers; nonadjacent, missing,
   or mismatched-size art uses the static redraw. mGBA checks distinct
   intermediate frames in SD and stubbed NOR Title/Box scenes.
-- Start has a DE-style last-played panel above the tiles: scaled
-  thumbnail (bordered) plus the cleaned recent game name, or the
-  not-found image and "No recent games" when history is empty. Tiles are
-  compact single-line rows below it; navigation geometry is unchanged.
+- The Start panel shows the last played game (or a cycled favorite):
+  scaled thumbnail in the DE thumb box plus the cleaned name centered
+  across up to three lines, or the placeholder icon and "No recent
+  game" / "No favorites" when the source list is empty. Confirming the
+  panel opens its directory in the SD browser with the entry selected.
 - View mode distinguishes Horizontal and Vertical carousels, matching DE:
   Vertical places previous/next previews above and below a scaled center
   thumbnail with the title in a right-hand box (no slide animation).
   Horizontal remains the default carousel orientation; modes persist as
   `View mode = Horizontal|Vertical` in the shared settings.
-- Carousel captions are centered under the artwork on a dark backing bar
-  (the NOR caption previously sat on the artwork), side labels are centered
-  and truncated under their previews, and center/side artwork carries a
-  1px DE-style border. Start tiles have corner brackets inside a grid
-  border, and themed pages have a 1px frame.
+- Horizontal carousel captions sit inside DE's baked title box on a
+  quiet solid panel; vertical titles use the solid right-hand box panel;
+  side previews have no labels or borders, as on DE. Start selection
+  uses accent corner brackets, and legacy settings edit boxes/buttons
+  keep light text on their dark fills for legibility.
 - Page backgrounds are ported from DE's Light (blank) set: the SD, NOR,
   Recent, Settings and Help slots use DE's SD_LIST/NOR artwork with the
   Pale Blue accent strip and baked page titles (lossless PNG conversions
@@ -156,9 +165,9 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
 ## Scene-walk showcase capture (2026-12-05)
 
 `media/dssmm-ezfair-menus.gif` at the repository root is one continuous
-deterministic walk of the committed ezfair UI (215 unique frames, 121.2 s,
-835 KB; hashes in the GIF sidecar JSON; DE Light backgrounds and Pale Blue
-strip). Scenario 20 in
+deterministic walk of the committed ezfair UI (141 unique frames, 103.2 s,
+712 KB; hashes in the GIF sidecar JSON; DE Light backgrounds, Pale Blue
+strip, generated accent top bars). Scenario 20 in
 `tests/air-sd-mgba.c` injects `scene_walk_keys` from `__wrap_scanKeys`: after
 360 boot scans, one key is held for the first 2 scans of each 24-scan step.
 The step clock therefore only advances when the firmware itself polls keys,
@@ -167,7 +176,7 @@ so blocking FatFs saves freeze the walk clock instead of desynchronising it.
 native mGBA window. Reproduce with:
 
 ```sh
-make -C ezfair image-theme
+make -C ezfair image-theme AIR_IMAGE_OUT=build-image/image-themed.bin
 python3 ezfair/scripts/build-air-mgba.py --box --favorites \
   --assets ezfair/build-image/image-themed.bin --scenario 20
 python3 ezfair/scripts/prepare-scene-card.py --out /tmp/scene-card.img
@@ -178,11 +187,11 @@ python3 ezfair/scripts/record-scene-walk.py \
   --rom ezfair/build-mgba/air-sd-fixture.gba --out /tmp/scene.gif
 ```
 
-The walk covers every Start tile, both Start theme cycles with SD entry in
-Light and Auto (Start Dark is shown on the Start panel), SD folders with
+The walk covers the Start panel source cycling and tiles, SD folders with
 Box previews, the Off/Title/Box and Title/Box carousel views, the SD file
 menu and L+START delete confirmation, the synthetic NOR catalog in Title
-list and carousel with both NOR file menus, Recent Games, Favorites,
+list and carousel with both NOR file menus, Recents and Favorites via the
+SD browser tabs,
 Settings, the Interface rows (Clock format, Dark/Light/Auto, all 16 accents,
 View mode, nested View options with Thumbnails, Wrap list, List folders and
 Hide system files and Art position, Boot to), the Games

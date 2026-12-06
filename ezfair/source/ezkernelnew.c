@@ -885,7 +885,7 @@ void Filename_loop(u32 shift,u32 show_offset,u32 file_select,u32 haveThumbnail)
 					dwName = 0;
 					
 				Clear(17,20 + file_select*14,(char_num)*6,13,gl_color_selectBG_sd,1);	
-				DrawHZText12(msg, char_num-1, 1+16, y_offset + file_select*14, gl_color_text,1);
+				DrawHZText12(msg, char_num-1, 1+16, y_offset + file_select*14, 0x7fff,1);
 			}	
 		}
 	}		
@@ -897,7 +897,7 @@ void Show_MENU_btn()
 	Clear(60,118-1,55,14,gl_color_MENU_btn,1);
 	Clear(125,118-1,55,14,gl_color_MENU_btn,1);
 	sprintf(msg,"%s",gl_menu_btn);
-	DrawHZText12(msg,0,60,118, gl_color_text,1);
+	DrawHZText12(msg,0,60,118, 0x7fff,1);
 }
 //---------------------------------------------------------------------------------
 void Show_MENU(u32 menu_select,PAGE_NUM page,u32 havecht,u32 Save_num,u32 is_menu,u32 firstgame)
@@ -930,7 +930,7 @@ void Show_MENU(u32 menu_select,PAGE_NUM page,u32 havecht,u32 Save_num,u32 is_men
 	for(line=0;line<linemax;line++)
 	{		
 		if(line== menu_select){
-			name_color = gl_color_selected;
+			name_color = gl_color_selectBG_sd;
 		}
 		else if(line == 1){
 			name_color = gl_color_text;	
@@ -996,7 +996,7 @@ void Show_MENU(u32 menu_select,PAGE_NUM page,u32 havecht,u32 Save_num,u32 is_men
 void Draw_use(u32 X,u32 Y,u32 mode)
 {
 	
-	Clear(X+0, Y+0, 3, 8, gl_color_text, 1);
+	Clear(X+0, Y+0, 3, 8, 0x7fff, 1);
 	Clear(X+1, Y+1, 2, 6, RGB(3,31,3), 1);
 	//if(mode)
 		//Clear(X+2, Y+2, 4, 4, gl_color_selected, 1);
@@ -1012,13 +1012,13 @@ void Show_NOR_fat_use(void)
 	//DrawPic((u16*)gImage_RECENTLY, 0, 0, 240, 160, 0, 0, 1);
 	Clear(0, 0, 240, 160, RGB(4,8,12), 1);
 	
-	DrawHZText12(gl_NOR_FAT_use,0,25,6, gl_color_text,1);//TITLE(240-strlen(gl_NOR_FAT_use)*6)/2
+	DrawHZText12(gl_NOR_FAT_use,0,25,6, 0x7fff,1);//TITLE(240-strlen(gl_NOR_FAT_use)*6)/2
 
 	Clear(24, 25, 240-48, 160-32,   gl_color_MENU_btn, 1);	
 	
 	for(xx=0;xx<64;xx++){
 		//Draw_use(4+xx*8,25, 0x1);
-		Clear(24+xx*3+0, 25+0, 3, 8, gl_color_text, 1);
+		Clear(24+xx*3+0, 25+0, 3, 8, 0x7fff, 1);
 		Clear(24+xx*3+1, 25+1, 2, 6, RGB(0,0,0), 1);
 	}
 			
@@ -1033,7 +1033,7 @@ void Show_NOR_fat_use(void)
 		}
 	}	
 	sprintf(msg,"[%dMB/120MB]",use/8);		
-	DrawHZText12(msg,0,140,6, gl_color_text,1);
+	DrawHZText12(msg,0,140,6, 0x7fff,1);
 			
 	while(1)
 	{
@@ -2156,6 +2156,7 @@ static void Draw_SD_CarouselVertical(u32 show_offset, u32 file_select,
 				TITLE_WIDTH, THUMBNAIL_HEIGHT, 0);
 		Draw_CarouselBorder(6, 61, 86, 58);
 		Draw_CarouselBorder(93, 61, 142, 58);
+		Clear(94, 62, 140, 56, RGB(31, 31, 31), 1);
 		Draw_CarouselCenteredText(Air_DisplayName(pFilename_buffer[file_index].filename, cleanbuf, sizeof(cleanbuf), 0), 164, 84, gl_color_text, 134);
 	}
 	else
@@ -2163,6 +2164,7 @@ static void Draw_SD_CarouselVertical(u32 show_offset, u32 file_select,
 		DrawPic((u16 *)gImage_icon_folder, 41, 83, 16, 14, 1, gl_color_text, 1);
 		Draw_CarouselBorder(6, 61, 86, 58);
 		Draw_CarouselBorder(93, 61, 142, 58);
+		Clear(94, 62, 140, 56, RGB(31, 31, 31), 1);
 		Draw_CarouselCenteredText(pFolder[selected].filename, 164, 84, gl_color_text, 134);
 	}
 	Show_game_num(selected + 1, SD_list);
@@ -2216,6 +2218,7 @@ static void Draw_NOR_CarouselVertical(u32 show_offset, u32 file_select)
 	}
 	Draw_CarouselBorder(24, 123, 50, 34);
 	Draw_CarouselBorder(93, 61, 142, 58);
+	Clear(94, 62, 140, 56, RGB(31, 31, 31), 1);
 	Draw_CarouselCenteredText(Air_DisplayName(pNorFS[selected].filename, cleanbuf, sizeof(cleanbuf), 0), 164, 84, gl_color_text, 134);
 	Show_free_space();
 }
@@ -2248,6 +2251,7 @@ static void Draw_SD_Carousel(u32 show_offset, u32 file_select,
 				center_width, THUMBNAIL_HEIGHT, 0, 0, 1);
 		Cache_Carousel_Thumbnail(SD_list, selected, preview_width,
 			center_transparent);
+		Clear(40, 116, 160, 37, RGB(31, 31, 31), 1);
 		Draw_CarouselCenteredText(Air_DisplayName(pFilename_buffer[file_index].filename, cleanbuf, sizeof(cleanbuf), 0), 120, 128, gl_color_text, 150);
 	}
 	else
@@ -2255,6 +2259,7 @@ static void Draw_SD_Carousel(u32 show_offset, u32 file_select,
 		Clear_Carousel_Thumbnail_Cache();
 		DrawPic((u16 *)gImage_icon_folder, center_x + (center_width - 16) / 2,
 			60, 16, 14, 1, gl_color_text, 1);
+		Clear(40, 116, 160, 37, RGB(31, 31, 31), 1);
 		Draw_CarouselCenteredText(pFolder[selected].filename, 120, 128, gl_color_text, 150);
 	}
 	Draw_CarouselSide(previous, total, 0);
@@ -2292,6 +2297,7 @@ static void Draw_NOR_Carousel(u32 show_offset, u32 file_select)
 			center_x + (center_width - 16) / 2, 60, 16, 14,
 			1, gl_color_text, 1);
 
+	Clear(40, 116, 160, 37, RGB(31, 31, 31), 1);
 	Draw_CarouselCenteredText(Air_DisplayName(pNorFS[selected].filename, cleanbuf, sizeof(cleanbuf), 0), 120, 128, gl_color_text, 150);
 	Cache_Carousel_Thumbnail(NOR_list, selected, width, transparent);
 	if(previous < game_total_NOR)
@@ -2559,6 +2565,11 @@ static u32 show_path_list(char *title,
 		while(1) {
 			VBlankIntrWait();
 			scanKeys();
+			{
+				u16 keysup = keysUp();
+				if(keysup & KEY_L) return 0xBB01;
+				if(keysup & KEY_R) return 0xBB02;
+			}
 			if(keysDown() & (KEY_B|KEY_A)) return 0xBB;
 		}
 	}
@@ -2582,6 +2593,11 @@ static u32 show_path_list(char *title,
 		scanKeys();
 		u16 keysrepeat = keysDownRepeat();
 		u16 keysdown = keysDown();
+		{
+			u16 keysup = keysUp();
+			if(keysup & KEY_L) return 0xBB01;
+			if(keysup & KEY_R) return 0xBB02;
+		}
 		if(keysrepeat & KEY_DOWN) { if(select+1<*total){select++; re_show=1;} }
 		else if(keysrepeat & KEY_UP) { if(select>0){select--; re_show=1;} }
 		else if(keysdown & KEY_B) return 0xBB;
@@ -2856,6 +2872,26 @@ void Set_saveMODE(BYTE saveMODE)
 //---------------------------------------------------------------------------------
 enum { START_THEME = 6, START_COLOUR, START_FAVOURITE, START_CANCEL };
 
+static int start_panel_favourites;
+static unsigned start_panel_favourite_index;
+
+static const char *Start_Panel_Path(void)
+{
+	if(start_panel_favourites)
+	{
+		if(init_favourites() && air_favourite_total)
+		{
+			if(start_panel_favourite_index >= air_favourite_total)
+				start_panel_favourite_index = air_favourite_total - 1;
+			return air_favourites[start_panel_favourite_index];
+		}
+		return 0;
+	}
+	if(init_recently_play() && recent_total)
+		return p_recently_play[0];
+	return 0;
+}
+
 static void Draw_StartLastPlayed(void)
 {
 	static char cache_path[RECENT_PATH_MAX];
@@ -2868,9 +2904,9 @@ static void Draw_StartLastPlayed(void)
 	u16 mode = Thumbnail_width();
 	u16 width = 0;
 	int transparent = 0;
-	if(init_recently_play() && recent_total)
+	path = Start_Panel_Path();
+	if(path)
 	{
-		path = p_recently_play[0];
 		name = strrchr(path, '/');
 		name = name ? name + 1 : path;
 	}
@@ -2908,14 +2944,33 @@ static void Draw_StartLastPlayed(void)
 		cache_mode = mode;
 	}
 	if(width)
-		Draw_ScaledThumb(12, 29, 56, 37,
+		Draw_ScaledThumb(30, 48, 56, 37,
 			(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
 			width, THUMBNAIL_HEIGHT, transparent);
 	else
-		Draw_ScaledThumb(12, 29, 56, 37, (const u16 *)gImage_NOTFOUND,
-			TITLE_WIDTH, THUMBNAIL_HEIGHT, 0);
-	Draw_CarouselBorder(11, 28, 58, 39);
-	DrawHZText12("Last Played", 0, 76, 27, 0x7fff, 1);
+	{
+		for(int row = 0; row < 37; row++)
+		{
+			u8 shade = (u8)(28 - row * 5 / 37);
+			Clear(31, 49 + row, 54, 1, RGB(shade, shade, shade), 1);
+		}
+		u16 *icon = (u16 *)gImage_icon_gba;
+		if(name)
+		{
+			switch(Check_file_type(name))
+			{
+				case 1:
+				case 2: icon = (u16 *)gImage_icon_GB; break;
+				case 3: icon = (u16 *)gImage_icon_FC; break;
+				default: break;
+			}
+		}
+		DrawPic(icon, 50, 59, 16, 14, 1, gl_color_text, 1);
+	}
+	Clear(30, 48, 56, 1, 0, 1);
+	Clear(30, 84, 56, 1, 0, 1);
+	Clear(30, 48, 1, 37, 0, 1);
+	Clear(85, 48, 1, 37, 0, 1);
 	if(name && init_favourites())
 	{
 		for(unsigned i = 0; i < air_favourite_total; i++)
@@ -2925,73 +2980,120 @@ static void Draw_StartLastPlayed(void)
 				for(unsigned row = 0; row < 6; row++)
 					for(unsigned col = 0; col < 7; col++)
 						if(heart[row][col] == 'X')
-							Clear(222 + col, 28 + row, 1, 1, RGB(31, 5, 10), 1);
+							Clear(205 + col, 46 + row, 1, 1, RGB(31, 5, 10), 1);
 				break;
 			}
 	}
-	if(name)
-		DrawHZText12(Air_DisplayName(name, cleanbuf, sizeof(cleanbuf), 0), 26,
-			76, 41, 0x7fff, 1);
-	else
-		DrawHZText12("No recent games", 0, 76, 41, 0x7fff, 1);
+	{
+		const char *text = name ? Air_DisplayName(name, cleanbuf, sizeof(cleanbuf), 0) : (start_panel_favourites ? "No favorites" : "No recent game");
+		char lines[3][48];
+		int line_count = 0;
+		int pos = 0;
+		while(text[pos] && line_count < 3)
+		{
+			int width_px = 0;
+			int start = pos;
+			int last_space = -1;
+			while(text[pos] && width_px + ((unsigned char)text[pos] < 0x80 ? 6 : 12) <= 114)
+			{
+				if(text[pos] == ' ')
+					last_space = pos;
+				width_px += (unsigned char)text[pos] < 0x80 ? 6 : 12;
+				pos++;
+			}
+			int end = pos;
+			if(text[pos] && last_space > start)
+			{
+				end = last_space;
+				pos = last_space + 1;
+			}
+			int len = end - start;
+			if(len > 47)
+				len = 47;
+			memcpy(lines[line_count], text + start, len);
+			lines[line_count][len] = '\0';
+			line_count++;
+		}
+		for(int i = 0; i < line_count; i++)
+		{
+			int width_px = 0;
+			for(const unsigned char *p = (const unsigned char *)lines[i]; *p; p++)
+				width_px += *p < 0x80 ? 6 : 12;
+			DrawHZText12(lines[i], 0, 150 - width_px / 2,
+				66 - line_count * 6 + i * 13, 0, 1);
+		}
+	}
+}
+
+static void Draw_TopBarGradient(void)
+{
+	u16 base = air_accent ? gl_color_selectBG_sd : RGB(10, 14, 17);
+	int r = base & 31;
+	int g = (base >> 5) & 31;
+	int b = (base >> 10) & 31;
+	for(int y = 0; y < 18; y++)
+	{
+		int t = 17 - y;
+		int rr = r + 2 + t * 7 / 17;
+		int gg = g + 2 + t * 5 / 17;
+		int bb = b + 2 + t * 4 / 17;
+		Clear(0, y, 240, 1, RGB(rr > 31 ? 31 : rr, gg > 31 ? 31 : gg, bb > 31 ? 31 : bb), 1);
+	}
+	Clear(0, 18, 240, 1, 0, 1);
+}
+
+static void Draw_StartBox(int x, int y, int w, int h, const char *label, int selected)
+{
+	int row;
+	for(row = 1; row < h - 1; row++)
+	{
+		u8 shade = (u8)(31 - row * 7 / h);
+		Clear(x + 1, y + row, w - 2, 1, RGB(shade, shade, shade), 1);
+	}
+	for(row = h - 9; row < h - 1; row++)
+		for(int col = 1 + ((row - (h - 9)) & 1); col < w - 1; col += 2)
+			Clear(x + col, y + row, 1, 1, RGB(19, 19, 19), 1);
+	Clear(x, y, w, 1, 0, 1);
+	Clear(x, y + h - 1, w, 1, 0, 1);
+	Clear(x, y, 1, h, 0, 1);
+	Clear(x + w - 1, y, 1, h, 0, 1);
+	if(label)
+	{
+		int tw = (int)strlen(label) * 6;
+		DrawHZText12((char *)label, 0, x + (w - tw) / 2, y + (h - 12) / 2, 0, 1);
+	}
+	if(selected)
+	{
+		u16 c = gl_color_selectBG_sd;
+		int arm_h = w < 24 ? 6 : 12;
+		int arm_v = h > 20 ? 12 : 8;
+		Clear(x - 1, y - 1, arm_h, 2, c, 1);
+		Clear(x + w - arm_h + 1, y - 1, arm_h, 2, c, 1);
+		Clear(x - 1, y + h - 1, arm_h, 2, c, 1);
+		Clear(x + w - arm_h + 1, y + h - 1, arm_h, 2, c, 1);
+		Clear(x - 1, y - 1, 2, arm_v, c, 1);
+		Clear(x + w - 1, y - 1, 2, arm_v, c, 1);
+		Clear(x - 1, y + h - arm_v + 1, 2, arm_v, c, 1);
+		Clear(x + w - 1, y + h - arm_v + 1, 2, arm_v, c, 1);
+	}
 }
 
 static u32 Show_Start_window(u32 *selection)
 {
-	static const char *const labels[] = {
-		"SD Card", "NOR Flash", "Recent Games", "Favorites",
-		"Settings", "Help", "Theme", "Color"
-	};
 	u32 selected = *selection;
-	u16 ink = air_theme && !air_dark ? 0 : 0x7fff;
-	u16 panel = air_theme && !air_dark ? RGB(29, 29, 29) : RGB(4, 4, 4);
+	if(selected > 3)
+		selected = 1;
 	for(;;)
 	{
 		VBlankIntrWait();
-		Clear(0, 0, 240, 160, panel, 1);
-		Clear(0, 0, 240, 20, gl_color_selectBG_sd, 1);
-		DrawHZText12("DS Style - Start", 0, 7, 4, 0x7fff, 1);
-		Clear(4, 74, 232, 1, ink, 1);
-		Clear(4, 145, 232, 1, ink, 1);
-		Clear(4, 74, 1, 72, ink, 1);
-		Clear(235, 74, 1, 72, ink, 1);
-		Clear(6, 24, 228, 48, RGB(2, 6, 10), 1);
-		Clear(6, 24, 228, 1, RGB(7, 11, 14), 1);
-		Clear(6, 71, 228, 1, RGB(7, 11, 14), 1);
-		Clear(6, 24, 1, 48, RGB(7, 11, 14), 1);
-		Clear(233, 24, 1, 48, RGB(7, 11, 14), 1);
-		Draw_StartLastPlayed();
-		for(u32 item = 0; item < sizeof(labels) / sizeof(labels[0]); item++)
+		Draw_TopBarGradient();
+		ClearWithBG((u16 *)gImage_SD, 0, 19, 240, 141, 1);
+		for(int x = 24; x < 240; x += 48)
 		{
-			u32 x = 6 + 118 * (item & 1);
-			u32 y = 76 + 17 * (item / 2);
-			int highlighted = item == selected;
-			Clear(x, y, 110, 15, highlighted ? gl_color_selectBG_sd : panel, 1);
-			if(highlighted)
-				Clear(x + 1, y + 1, 3, 13, 0x7fff, 1);
-			DrawHZText12((char *)labels[item], 0, x + 4, y + 1,
-				highlighted ? 0x7fff : ink, 1);
-			if(item == START_THEME || item == START_COLOUR)
-			{
-				const char *value = item == START_THEME ?
-					(air_theme ? air_theme_names[air_theme - 1] : "DSSMM") :
-					(air_accent ? air_accent_names[air_accent - 1] : "Pale Blue");
-				DrawHZText12((char *)value, 0, x + 106 - (int)strlen(value) * 6, y + 1,
-					highlighted ? 0x7fff : ink, 1);
-			}
-			{
-				u16 corner = highlighted ? 0x7fff : ink;
-				Clear(x - 1, y - 1, 7, 2, corner, 1);
-				Clear(x + 104, y - 1, 7, 2, corner, 1);
-				Clear(x - 1, y + 13, 7, 2, corner, 1);
-				Clear(x + 104, y + 13, 7, 2, corner, 1);
-				Clear(x - 1, y - 1, 2, 7, corner, 1);
-				Clear(x + 109, y - 1, 2, 7, corner, 1);
-				Clear(x - 1, y + 8, 2, 7, corner, 1);
-				Clear(x + 109, y + 8, 2, 7, corner, 1);
-			}
+			Clear(x, 19, 1, 141, RGB(24, 24, 24), 1);
+			for(int y = 47; y < 160; y += 27)
+				Clear(x - 1, y, 3, 3, RGB(18, 18, 18), 1);
 		}
-		Clear(0, 146, 240, 14, gl_color_selectBG_sd, 1);
 		{
 			u8 time[3] = {0};
 			char clockmsg[16];
@@ -3000,21 +3102,101 @@ static u32 Show_Start_window(u32 *selection)
 			rtc_disenable();
 			Format_air_clock(clockmsg, sizeof(clockmsg),
 				UNBCD(time[0] & 0x3f), UNBCD(time[1] & 0x7f), UNBCD(time[2] & 0x7f));
-			DrawHZText12(clockmsg, 0, 6, 147, 0x7fff, 1);
+			DrawHZText12("DS Style", 0, 7, 4, 0x7fff, 1);
+			DrawHZText12(clockmsg, 0, 232 - (int)strlen(clockmsg) * 6, 4, 0x7fff, 1);
 		}
-		DrawHZText12("A: Select  B: Back", 0, 120, 147, 0x7fff, 1);
+		Clear(25, 43, 190, 1, 0, 1);
+		Clear(25, 89, 190, 1, 0, 1);
+		Clear(25, 43, 1, 47, 0, 1);
+		Clear(214, 43, 1, 47, 0, 1);
+		Clear(26, 44, 188, 1, RGB(31, 31, 31), 1);
+		Clear(26, 88, 188, 1, RGB(31, 31, 31), 1);
+		Clear(26, 44, 1, 45, RGB(31, 31, 31), 1);
+		Clear(213, 44, 1, 45, RGB(31, 31, 31), 1);
+		Draw_StartLastPlayed();
+		Draw_StartBox(25, 92, 95, 45, "SD Card", selected == 1);
+		Draw_StartBox(120, 92, 95, 45, "NOR Flash", selected == 2);
+		Draw_StartBox(111, 145, 18, 11, "", selected == 3);
+		{
+			static const char *const gear[] = {
+				".XXX.", "XX.XX", "X...X", "XX.XX", ".XXX."
+			};
+			for(unsigned row = 0; row < 5; row++)
+				for(unsigned col = 0; col < 5; col++)
+					if(gear[row][col] == 'X')
+						Clear(117 + col, 148 + row, 1, 1, 0, 1);
+		}
+		if(selected == 0)
+		{
+			u16 c = gl_color_selectBG_sd;
+			Clear(24, 42, 12, 2, c, 1);
+			Clear(204, 42, 12, 2, c, 1);
+			Clear(24, 90, 12, 2, c, 1);
+			Clear(204, 90, 12, 2, c, 1);
+			Clear(24, 42, 2, 12, c, 1);
+			Clear(214, 42, 2, 12, c, 1);
+			Clear(24, 79, 2, 12, c, 1);
+			Clear(214, 79, 2, 12, c, 1);
+		}
 
 		for(;;)
 		{
 			VBlankIntrWait();
 			scanKeys();
 			u16 keys = keysDown();
-			if(keys & (KEY_B | KEY_START)) return START_CANCEL;
-			if(keys & KEY_SELECT) return START_FAVOURITE;
-			if(keys & KEY_A) { *selection = selected; return selected; }
-			if(keys & (KEY_LEFT | KEY_RIGHT)) { selected ^= 1; break; }
-			if(keys & KEY_UP) { selected = (selected + 6) % 8; break; }
-			if(keys & KEY_DOWN) { selected = (selected + 2) % 8; break; }
+			if(keys & KEY_B) return START_CANCEL;
+			if(keys & KEY_SELECT)
+			{
+				if(selected == 0)
+				{
+					start_panel_favourites = !start_panel_favourites;
+					start_panel_favourite_index = 0;
+					break;
+				}
+				return START_FAVOURITE;
+			}
+			if(keys & (KEY_A | KEY_START)) { *selection = selected; return selected; }
+			if(keys & KEY_DOWN)
+			{
+				if(selected == 0) selected = 1;
+				else if(selected == 1 || selected == 2) selected = 3;
+				break;
+			}
+			if(keys & KEY_UP)
+			{
+				if(selected == 3) selected = 1;
+				else if(selected == 1 || selected == 2) selected = 0;
+				break;
+			}
+			if(keys & KEY_RIGHT)
+			{
+				if(selected == 0)
+				{
+					if(start_panel_favourites && air_favourite_total > 1)
+					{
+						start_panel_favourite_index++;
+						if(start_panel_favourite_index >= air_favourite_total)
+							start_panel_favourite_index = 0;
+					}
+				}
+				else if(selected == 1) selected = 2;
+				break;
+			}
+			if(keys & KEY_LEFT)
+			{
+				if(selected == 0)
+				{
+					if(start_panel_favourites && air_favourite_total > 1)
+					{
+						if(!start_panel_favourite_index)
+							start_panel_favourite_index = air_favourite_total - 1;
+						else
+							start_panel_favourite_index--;
+					}
+				}
+				else if(selected == 2) selected = 1;
+				break;
+			}
 		}
 	}
 }
@@ -3024,7 +3206,8 @@ static void Draw_Settings_options(const char *heading, const char *const labels[
 	const char *const values[], u32 count, u32 selected, const char *footer)
 {
 	DrawPic(gImage_SET, 0, 0, 240, 160, 0, 0, 1);
-	Clear(0, 0, 240, 20, gl_color_selectBG_sd, 1);
+	Draw_TopBarGradient();
+	Clear(0, 19, 240, 1, RGB(31, 31, 31), 1);
 	DrawHZText12((char *)heading, 0, 7, 4, 0x7fff, 1);
 	for(u32 row = 0; row < count; row++)
 	{
@@ -3606,21 +3789,9 @@ re_showfile:
 	    	else if(page_num == START_PAGE)
 	    	{
 				static const u32 destinations[] = {
-					SD_list, NOR_list, RECENT, FAVOURITES, SET_win, HELP
+					SD_list, SD_list, NOR_list, SET_win
 				};
 				u32 action = Show_Start_window(&start_selection);
-				if(action == START_THEME || action == START_COLOUR)
-				{
-					u16 previous_theme = air_theme;
-					u16 previous_accent = air_accent;
-					if(action == START_THEME)
-						air_theme = air_theme % AIR_THEME_COUNT + 1;
-					else
-						air_accent = air_accent % AIR_ACCENT_COUNT + 1;
-					Apply_theme_mode();
-					Save_AIR_interface(previous_theme, previous_accent, gl_show_Thumbnail, air_boot);
-					goto re_showfile;
-				}
 				if(action == START_FAVOURITE && start_origin == SD_list && sd_ready)
 				{
 					int index = LauncherNavigationFileIndex(show_offset + file_select,
@@ -3648,6 +3819,37 @@ re_showfile:
 					page_num = start_origin;
 					if(page_num == SD_list && !sd_ready)
 						goto refind_file;
+					goto re_showfile;
+				}
+				if(action == 0)
+				{
+					const char *panel_path = Start_Panel_Path();
+					if(panel_path)
+					{
+						static char start_path[RECENT_PATH_MAX];
+						char *slash;
+						strncpy(start_path, panel_path, sizeof(start_path) - 1);
+						start_path[sizeof(start_path) - 1] = '\0';
+						slash = strrchr(start_path, '/');
+						if(slash && slash[1] && f_stat(panel_path, &fileinfo) == FR_OK &&
+						   !(fileinfo.fattrib & AM_DIR))
+						{
+							*slash = '\0';
+							if(!start_path[0])
+								strcpy(start_path, "/");
+							if(f_chdir(start_path) == FR_OK)
+							{
+								strcpy(currentpath, start_path);
+								folder_select = 1;
+								memset(p_folder_select_show_offset, 0, sizeof(p_folder_select_show_offset));
+								memset(p_folder_select_file_select, 0, sizeof(p_folder_select_file_select));
+								recent_filename = slash + 1;
+								return_to_start = 0;
+								page_num = SD_list;
+								goto refind_file;
+							}
+						}
+					}
 					goto re_showfile;
 				}
 				page_num = destinations[action];
@@ -3736,6 +3938,18 @@ re_showfile:
 					paths = (char (*)[AIR_FAVOURITE_PATH_MAX])p_recently_play;
 					total = &recent_total;
 					selected = show_path_list("Recent games", paths, total, 0);
+				}
+				if(selected == 0xBB01 || selected == 0xBB02)
+				{
+					int tab_left = selected == 0xBB01;
+					start_origin = page_num;
+					if(page_num == RECENT)
+						page_num = tab_left ? NOR_list : SD_list;
+					else
+						page_num = tab_left ? SD_list : NOR_list;
+					return_to_start = page_num == RECENT || page_num == FAVOURITES;
+					shift = 0;
+					goto refind_file;
 				}
 				if(selected < *total)
 				{
@@ -3905,28 +4119,65 @@ re_showfile:
 			else if(keys_released & KEY_L)
 			{
 				key_L = 0;
-				if(page_num==NOR_list){continue;}
-				page_num --;
-				
+				if(page_num == SD_list || page_num == NOR_list)
+				{
+					start_origin = page_num;
+					if(page_num == SD_list)
+					{
+						p_folder_select_show_offset[folder_select] = show_offset;
+						p_folder_select_file_select[folder_select] = file_select;
+						return_to_start = 1;
+						page_num = RECENT;
+					}
+					else
+					{
+						return_to_start = 1;
+						page_num = FAVOURITES;
+					}
+				}
+				else if(page_num == RECENT)
+				{
+					page_num = NOR_list;
+				}
+				else if(page_num == FAVOURITES)
+				{
+					page_num = SD_list;
+					return_to_start = 0;
+				}
+				else continue;
 				shift = 0;
-				goto refind_file;						
-				
-				
+				goto refind_file;
 			}
 			else if(keys_released/*keysdown*/ & KEY_R)
-			{			
-	      if(page_num==RECENT || page_num==FAVOURITES){continue;}
+			{
 				if(page_num == SD_list)
 				{
 					p_folder_select_show_offset[folder_select] = show_offset;
 					p_folder_select_file_select[folder_select] = file_select;
+					start_origin = page_num;
+					return_to_start = 1;
+					page_num = FAVOURITES;
 				}
-				page_num ++;
-				//if(page_num==NOR_list)DrawPic((u16*)gImage_NOR, 0, 0, 240, 160, 0, 0, 1);
+				else if(page_num == NOR_list)
+				{
+					start_origin = page_num;
+					return_to_start = 1;
+					page_num = RECENT;
+				}
+				else if(page_num == FAVOURITES)
+				{
+					page_num = NOR_list;
+				}
+				else if(page_num == RECENT)
+				{
+					page_num = SD_list;
+					return_to_start = 0;
+				}
+				else continue;
 				updata=1;
 				shift = 0;
 				goto refind_file;
-			}   
+			}
 			else if(keysdown & KEY_B)//return
 			{
 				if(page_num == SD_list)
@@ -4060,7 +4311,7 @@ re_showfile:
 					else
 					{
 						start_origin = page_num;
-						start_selection = 0;
+						start_selection = 1;
 						page_num = START_PAGE;
 						goto re_showfile;
 					}
@@ -4076,7 +4327,7 @@ re_showfile:
 					else
 					{
 						start_origin = page_num;
-						start_selection = 0;
+						start_selection = 2;
 						page_num = START_PAGE;
 					}
 					goto re_showfile;

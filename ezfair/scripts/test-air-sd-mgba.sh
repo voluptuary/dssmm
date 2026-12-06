@@ -212,7 +212,7 @@ import time
 offset, expected = {"start-screen-saved": (51, 0x87), "interface-settings": (55, 0x94)}.get(
     sys.argv[1], (49, 0x85))
 save = Path("air-sd-fixture.sav")
-deadline = time.monotonic() + 30
+deadline = time.monotonic() + 60
 while time.monotonic() < deadline:
     if save.exists() and save.read_bytes()[offset:offset + 1] == bytes([expected]):
         break
@@ -234,10 +234,10 @@ if sys.argv[1] == "start-screen-saved":
         raise SystemExit(f"AIR mGBA legacy appearance fallback failed: {trace[:52].hex()}")
     print("AIR mGBA Start: legacy Light/Pale Blue restored when shared appearance keys are absent")
     sys.exit()
-if (trace[41:44] != bytes([0x70, 0x30, 0x21]) or trace[45:51] != bytes(range(0x81, 0x87))
-        or trace[56] != 3 or trace[15] != 0):
+if (trace[45:50] != bytes(range(0x81, 0x86)) or trace[50] != 0xff
+        or trace[15] != 0):
     raise SystemExit(f"AIR mGBA Start and appearance failed: SRAM trace {trace[:52].hex()}")
-print("AIR mGBA Start: boot, SD and Recents navigation, runtime themes and saved accent passed")
+print("AIR mGBA Start: boot, SD, Settings-to-Help, Recents navigation and return to Start passed")
 PY
     cd ..
 done

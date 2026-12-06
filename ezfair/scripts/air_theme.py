@@ -8,7 +8,10 @@ background set; the Pale Blue strip is the default accent. Page titles
 are baked with the same small bitmap font the previous flat skin used;
 the SET and HELP pages reuse the SD_LIST body because DE's baked SET
 and HELP panels target DE's own page layouts, while ezfair draws those
-pages itself. Runtime theme/accent colors still tint code-drawn
+pages itself. One background panel serves every accent: the Start and
+Settings headers generate their top-bar gradient from the runtime
+accent color at draw time (the SuperFW method), so no per-accent
+background variants are stored. Runtime theme/accent colors still tint code-drawn
 elements; DE artwork pixels are not palette-remapped (the ported art
 contains none of the flat-skin colors AirAppearance_Pixel remaps).
 """
