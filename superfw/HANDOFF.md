@@ -183,9 +183,9 @@ the former level. The root harness documents the seven-card timing sweep.
 - `docs/releases/v8.4.2-superfw-publication.json` — publication record; the original Build 911 record is preserved beside it.
 - `docs/BUILD-TRACKING.md`, `docs/UI-PARITY.md`, `docs/PLUGIN-COMPATIBILITY.md`.
 - `docs/topbar-color-2026-11-28.json` — 19px top bar and ordered Dark/Steel choices; full software verifier passed on the dirty precommit tree.
-- Pending-save screen in List artwork mode: the game title sits on the same
-  y as its selection bar (68), matching settings-row alignment, instead of
-  2px low straddling the bar's bottom edge.
+- Pending-save screen in List artwork mode: the game title text sits at
+  y=68 with its selection bar at y=70, matching the glyph ink instead of
+  straddling the bar's bottom edge.
 - 2026-12-06 rollback: ordered Bayer dithering for Mode-4 artwork
   quantization (`e061b2a`) reverted at owner request to the original
   fixed-lookup quantization. Palette, transparency handling and all later

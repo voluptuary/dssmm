@@ -3030,7 +3030,7 @@ void menu_render_pending_save(const char *rom_path, bool is_nor, const char *err
   progress_text(error_message ? error_message : "Saving previous game",
                 frame, 27, text);
   if (!artwork_mode) {
-    draw_menu_selection(frame, 68, 20, 220);
+    draw_menu_selection(frame, 70, 20, 220);
     draw_text_ovf_color("GBA", frame, 28, 68, 32, SELECTED_TEXT);
     draw_text_ovf_color(game_name, frame, 68, 68, 144, SELECTED_TEXT);
   } else {
