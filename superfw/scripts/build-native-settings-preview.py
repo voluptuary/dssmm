@@ -10,7 +10,7 @@ RECENT_GAMES=('Moonlit Trail (USA).gba','Sunset Circuit (USA).gba','Skybound Cou
 p=argparse.ArgumentParser()
 p.add_argument('--elf',type=Path,default=root/'firmware.ewram.elf')
 p.add_argument('--out',type=Path,default=root/'build/native-settings')
-p.add_argument('--scene',type=int,choices=range(35),default=0)
+p.add_argument('--scene',type=int,choices=tuple(n for n in range(35) if n not in (25,26)),default=0,help='Preview scene (25/26 removed: firmware Help category replaced by Info in f56880b)')
 p.add_argument('--font',type=int,choices=(0,1),default=1)
 p.add_argument("--reference",action="store_true")
 p.add_argument('--clock-format',type=str,choices=('24','12'),default='24',help="Reference-mode clock format; 12 shows AM/PM")
@@ -158,7 +158,6 @@ text+='#define TEST_UI_TAB '+('4' if 'nor_write_progress' in syms else '3')+'\n'
 text+='#define TEST_NOR_CAROUSEL '+str(int(16<=a.scene<20))+'\n'
 text+='#define TEST_SD_CAROUSEL '+str(int(a.scene in (23,24)))+'\n'
 text+='#define TEST_RECENT_CAROUSEL '+str(int(a.scene in recent_carousel_scenes))+'\n'
-if a.scene in (25,26):text+='#define NATIVE_launcher_help_topic '+hex(syms['launcher_help_topic'])+'u\n'
 if a.scene in (23,24):text+='#define TEST_SD_COUNT '+str(1 if a.scene==23 else 5)+'\nstatic const char native_sd_path[]='+json.dumps('/' if a.scene==23 else '/RETRO GAMES/')+';\n'
 def debug_size(expression):
  output=subprocess.check_output(['arm-none-eabi-gdb','-batch','-ex','file '+str(a.elf),'-ex','p sizeof('+expression+')'],text=True)
