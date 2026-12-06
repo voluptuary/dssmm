@@ -53,6 +53,10 @@
   `pReadCache` workspace avoids new static EWRAM buffers; nonadjacent, missing,
   or mismatched-size art uses the static redraw. mGBA checks distinct
   intermediate frames in SD and stubbed NOR Title/Box scenes.
+- Start has a DE-style last-played panel above the tiles: scaled
+  thumbnail (bordered) plus the cleaned recent game name, or the
+  not-found image and "No recent games" when history is empty. Tiles are
+  compact single-line rows below it; navigation geometry is unchanged.
 - Carousel captions are centered under the artwork on a dark backing bar
   (the NOR caption previously sat on the artwork), side labels are centered
   and truncated under their previews, and center/side artwork carries a
@@ -122,8 +126,8 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
 ## Scene-walk showcase capture (2026-12-05)
 
 `media/dssmm-ezfair-menus.gif` at the repository root is one continuous
-deterministic walk of the committed ezfair UI (251 unique frames, 128.0 s,
-915 KB; hashes in the GIF sidecar JSON). Scenario 20 in
+deterministic walk of the committed ezfair UI (239 unique frames, 130.0 s,
+974 KB; hashes in the GIF sidecar JSON). Scenario 20 in
 `tests/air-sd-mgba.c` injects `scene_walk_keys` from `__wrap_scanKeys`: after
 360 boot scans, one key is held for the first 2 scans of each 24-scan step.
 The step clock therefore only advances when the firmware itself polls keys,

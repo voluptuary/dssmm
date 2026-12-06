@@ -1902,6 +1902,23 @@ static u16 Load_NOR_Thumbnail(u32 index, int *transparent)
 	return Read_thumbnail_file(picpath, TITLE_WIDTH, NULL);
 }
 
+/* Nearest-neighbour scale for Start/carousel thumbnails. */
+static void Draw_ScaledThumb(int x, int y, int w, int h, const u16 *source,
+	int src_w, int src_h, int transparent)
+{
+	u16 *destination = VideoBuffer;
+	for(int dy = 0; dy < h; dy++)
+	{
+		int source_y = dy * src_h / h;
+		for(int dx = 0; dx < w; dx++)
+		{
+			u16 pixel = source[source_y * src_w + dx * src_w / w];
+			if(!transparent || pixel)
+				destination[(y + dy) * 240 + x + dx] = pixel;
+		}
+	}
+}
+
 static void Draw_Carousel_ScaledThumbnail(int x, int y, u16 width,
 	int transparent)
 {
@@ -1957,7 +1974,7 @@ static void Draw_CarouselCaption(const char *text, int center_x, int y)
 
 static void Draw_CarouselBorder(int x, int y, int w, int h)
 {
-	u16 color = RGB(57, 90, 115);
+	u16 color = RGB(7, 11, 14);
 	Clear(x, y, w, 1, color, 1);
 	Clear(x, y + h - 1, w, 1, color, 1);
 	Clear(x, y, 1, h, color, 1);
@@ -2651,6 +2668,72 @@ void Set_saveMODE(BYTE saveMODE)
 //---------------------------------------------------------------------------------
 enum { START_THEME = 6, START_COLOUR, START_FAVOURITE, START_CANCEL };
 
+static void Draw_StartLastPlayed(void)
+{
+	static char cache_path[RECENT_PATH_MAX];
+	static u16 cache_width;
+	static int cache_transparent;
+	static u16 cache_mode = 0xFFFF;
+	const char *path = 0;
+	const char *name = 0;
+	char cleanbuf[128];
+	u16 mode = Thumbnail_width();
+	u16 width = 0;
+	int transparent = 0;
+	if(init_recently_play() && recent_total)
+	{
+		path = p_recently_play[0];
+		name = strrchr(path, '/');
+		name = name ? name + 1 : path;
+	}
+	if(path && !strcmp(cache_path, path) && cache_mode == mode)
+	{
+		width = cache_width;
+		transparent = cache_transparent;
+	}
+	else if(path)
+	{
+		char dirbuf[RECENT_PATH_MAX];
+		char saved[MAX_path_len];
+		const char *slash = strrchr(path, '/');
+		unsigned dirlen = slash ? (unsigned)(slash - path) : 0;
+		if(dirlen >= sizeof(dirbuf))
+			dirlen = sizeof(dirbuf) - 1;
+		memcpy(dirbuf, path, dirlen);
+		dirbuf[dirlen] = '\0';
+		if(!dirlen)
+			strcpy(dirbuf, "/");
+		strcpy(saved, currentpath);
+		if(f_chdir(dirbuf) == FR_OK)
+		{
+			width = Load_Thumbnail((TCHAR *)name, Check_file_type(name), &transparent);
+			strcpy(currentpath, dirbuf);
+		}
+		if(f_chdir(saved) == FR_OK)
+			strcpy(currentpath, saved);
+		else
+			strcpy(currentpath, saved);
+		strncpy(cache_path, path, sizeof(cache_path) - 1);
+		cache_path[sizeof(cache_path) - 1] = '\0';
+		cache_width = width;
+		cache_transparent = transparent;
+		cache_mode = mode;
+	}
+	if(width)
+		Draw_ScaledThumb(12, 29, 56, 37,
+			(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
+			width, THUMBNAIL_HEIGHT, transparent);
+	else
+		Draw_ScaledThumb(12, 29, 56, 37, (const u16 *)gImage_NOTFOUND,
+			TITLE_WIDTH, THUMBNAIL_HEIGHT, 0);
+	Draw_CarouselBorder(11, 28, 58, 39);
+	if(name)
+		DrawHZText12(Air_DisplayName(name, cleanbuf, sizeof(cleanbuf), 0), 26,
+			76, 41, 0x7fff, 1);
+	else
+		DrawHZText12("No recent games", 0, 76, 41, 0x7fff, 1);
+}
+
 static u32 Show_Start_window(u32 *selection)
 {
 	static const char *const labels[] = {
@@ -2666,16 +2749,23 @@ static u32 Show_Start_window(u32 *selection)
 		Clear(0, 0, 240, 160, panel, 1);
 		Clear(0, 0, 240, 20, gl_color_selectBG_sd, 1);
 		DrawHZText12("DS Style - Start", 0, 7, 4, 0x7fff, 1);
-		Clear(4, 24, 232, 1, ink, 1);
-		Clear(4, 136, 232, 1, ink, 1);
-		Clear(4, 24, 1, 113, ink, 1);
-		Clear(235, 24, 1, 113, ink, 1);
+		Clear(4, 74, 232, 1, ink, 1);
+		Clear(4, 152, 232, 1, ink, 1);
+		Clear(4, 74, 1, 79, ink, 1);
+		Clear(235, 74, 1, 79, ink, 1);
+		Clear(6, 24, 228, 48, RGB(2, 6, 10), 1);
+		Clear(6, 24, 228, 1, RGB(7, 11, 14), 1);
+		Clear(6, 71, 228, 1, RGB(7, 11, 14), 1);
+		Clear(6, 24, 1, 48, RGB(7, 11, 14), 1);
+		Clear(233, 24, 1, 48, RGB(7, 11, 14), 1);
+		DrawHZText12("A: Select  B: Back", 0, 122, 4, 0x7fff, 1);
+		Draw_StartLastPlayed();
 		for(u32 item = 0; item < sizeof(labels) / sizeof(labels[0]); item++)
 		{
 			u32 x = 6 + 118 * (item & 1);
-			u32 y = 26 + 27 * (item / 2);
+			u32 y = 76 + 21 * (item / 2);
 			int highlighted = item == selected;
-			Clear(x, y, 110, 25, highlighted ? gl_color_selectBG_sd : panel, 1);
+			Clear(x, y, 110, 19, highlighted ? gl_color_selectBG_sd : panel, 1);
 			DrawHZText12((char *)labels[item], 0, x + 4, y + 1,
 				highlighted ? 0x7fff : ink, 1);
 			if(item == START_THEME || item == START_COLOUR)
@@ -2683,22 +2773,21 @@ static u32 Show_Start_window(u32 *selection)
 				const char *value = item == START_THEME ?
 					(air_theme ? air_theme_names[air_theme - 1] : "DSSMM") :
 					(air_accent ? air_accent_names[air_accent - 1] : "Pale Blue");
-				DrawHZText12((char *)value, 0, x + 4, y + 13,
+				DrawHZText12((char *)value, 0, x + 106 - (int)strlen(value) * 6, y + 1,
 					highlighted ? 0x7fff : ink, 1);
 			}
 			{
 				u16 corner = highlighted ? 0x7fff : ink;
 				Clear(x - 1, y - 1, 7, 2, corner, 1);
 				Clear(x + 104, y - 1, 7, 2, corner, 1);
-				Clear(x - 1, y + 24, 7, 2, corner, 1);
-				Clear(x + 104, y + 24, 7, 2, corner, 1);
+				Clear(x - 1, y + 17, 7, 2, corner, 1);
+				Clear(x + 104, y + 17, 7, 2, corner, 1);
 				Clear(x - 1, y - 1, 2, 7, corner, 1);
 				Clear(x + 109, y - 1, 2, 7, corner, 1);
-				Clear(x - 1, y + 19, 2, 7, corner, 1);
-				Clear(x + 109, y + 19, 2, 7, corner, 1);
+				Clear(x - 1, y + 12, 2, 7, corner, 1);
+				Clear(x + 109, y + 12, 2, 7, corner, 1);
 			}
 		}
-		DrawHZText12("A: Select  B: Back  SELECT: Favorite", 0, 4, 145, ink, 1);
 
 		for(;;)
 		{
