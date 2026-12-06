@@ -8,7 +8,7 @@
 
 static const char *const keys[AIR_SETTING_COUNT] = {
 	"Theme", "Colour", "Thumbnails", "View mode", "Boot to", "Wrap list",
-	"Clean list", "Animations", "Clock format", "List folders", "Hide system files"
+	"Clean list", "Animations", "Clock format", "List folders", "Hide system files", "List art"
 };
 
 static int missing(FRESULT result)

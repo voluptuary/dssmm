@@ -97,6 +97,8 @@ static u16 air_animations = 1;
 static u16 air_clock_24_hour = 1;
 static u16 air_list_folders;
 static u16 air_hide_system_files = 1;
+static u16 air_list_art_position = 2;
+static const char *const air_list_art_names[] = {"Center", "Top", "Bottom"};
 static u32 air_sd_launchable_file_count;
 u16 gl_ingame_RTC_open_status;
 
@@ -1352,6 +1354,15 @@ void CheckSwitch(void)
 		
 }
 //---------------------------------------------------------------------------------
+static int Air_ListArtY(void)
+{
+	if(air_list_art_position == 1)
+		return 27;
+	if(air_list_art_position == 0)
+		return 50;
+	return 80;
+}
+
 static void Format_air_clock(char *out, u32 out_size, u8 HH, u8 MM, u8 SS)
 {
 	if(!out || !out_size)
@@ -1802,6 +1813,12 @@ static void Read_launcher_preferences(void)
 		{
 			if(!strcasecmp(value, "On")) air_hide_system_files = 1;
 			else if(!strcasecmp(value, "Off")) air_hide_system_files = 0;
+		}
+		else if(!strcasecmp(key, "List art"))
+		{
+			if(!strcasecmp(value, "Center") || !strcasecmp(value, "Centre")) air_list_art_position = 0;
+			else if(!strcasecmp(value, "Top")) air_list_art_position = 1;
+			else if(!strcasecmp(value, "Bottom")) air_list_art_position = 2;
 		}
 		else if(!strcasecmp(key, "Clean list"))
 		{
@@ -3176,16 +3193,17 @@ static int Save_Standalone_view_option(AirSetting key, const char *value)
 
 static void Show_View_options(void)
 {
-	static const char *const labels[] = {"Thumbnails", "Wrap list", "Clean list", "List folders", "Hide system files", "Animations"};
+	static const char *const labels[] = {"Thumbnails", "Wrap list", "Clean list", "List folders", "Hide system files", "Art position", "Animations"};
 	u32 selected = 0;
 	for(;;)
 	{
 		int box = (gl_show_Thumbnail ? Thumbnail_width() : shared_thumbnail_width) == BOX_WIDTH;
 		const char *values[] = {box ? "Box" : "Title", air_wrap_names[air_wrap],
 			air_clean_list ? "On" : "Off", air_list_folders ? "On" : "Off",
-			air_hide_system_files ? "On" : "Off", air_animations ? "On" : "Off"};
+			air_hide_system_files ? "On" : "Off", air_list_art_names[air_list_art_position],
+			air_animations ? "On" : "Off"};
 		VBlankIntrWait();
-		Draw_Settings_options("View options", labels, values, 6, selected,
+		Draw_Settings_options("View options", labels, values, 7, selected,
 			"A / arrows: Change  B: Back");
 		u16 keys;
 		do {
@@ -3197,7 +3215,7 @@ static void Show_View_options(void)
 			return;
 		if(keys & (KEY_UP | KEY_DOWN))
 		{
-			selected = Wrap_setting(selected, 6, keys & KEY_UP ? -1 : 1);
+			selected = Wrap_setting(selected, 7, keys & KEY_UP ? -1 : 1);
 			continue;
 		}
 		if(selected == 0)
@@ -3234,7 +3252,13 @@ static void Show_View_options(void)
 			if(Save_Standalone_view_option(AIR_SETTING_HIDESYSTEM, air_hide_system_files ? "Off" : "On"))
 				air_hide_system_files ^= 1;
 		}
-		else if(selected == 5 && Save_Standalone_view_option(AIR_SETTING_ANIMATIONS, air_animations ? "Off" : "On"))
+		else if(selected == 5)
+		{
+			u16 next = Wrap_setting(air_list_art_position, 3, keys & KEY_LEFT ? -1 : 1);
+			if(Save_Standalone_view_option(AIR_SETTING_LISTART, air_list_art_names[next]))
+				air_list_art_position = next;
+		}
+		else if(selected == 6 && Save_Standalone_view_option(AIR_SETTING_ANIMATIONS, air_animations ? "Off" : "On"))
 			air_animations ^= 1;
 	}
 }
@@ -3788,9 +3812,10 @@ re_showfile:
 	      		Show_ICON_filename_NOR(show_offset, file_select, preview_width != 0);
 	      		if(preview_width)
 	      		{
-	      			ClearWithBG(gImage_NOR, 120, 80, TITLE_WIDTH, THUMBNAIL_HEIGHT, 1);
+	      			int art_y = Air_ListArtY();
+	      			ClearWithBG(gImage_NOR, 120, art_y, TITLE_WIDTH, THUMBNAIL_HEIGHT, 1);
 	      			DrawPic((u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
-	      				120 + (TITLE_WIDTH - preview_width) / 2, 80,
+	      				120 + (TITLE_WIDTH - preview_width) / 2, art_y,
 	      				preview_width, THUMBNAIL_HEIGHT, preview_transparent, 0, 1);
 	      		}
 	      		Show_free_space();
@@ -3816,15 +3841,16 @@ re_showfile:
 			if(updata && preview_visible && page_num == SD_list &&
 				!Thumbnail_is_carousel() && !sd_list_only)
 			{
+				int art_y = Air_ListArtY();
 				if(preview_width)
 				{
-					ClearWithBG(gImage_SD, 120, 80, TITLE_WIDTH, THUMBNAIL_HEIGHT, 1);
+					ClearWithBG(gImage_SD, 120, art_y, TITLE_WIDTH, THUMBNAIL_HEIGHT, 1);
 					DrawPic((u16*)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
-						120 + (TITLE_WIDTH - preview_width) / 2, 80,
+						120 + (TITLE_WIDTH - preview_width) / 2, art_y,
 						preview_width, THUMBNAIL_HEIGHT, preview_transparent, 0, 1);
 				}
 				else
-					DrawPic(gImage_NOTFOUND, 120, 80, TITLE_WIDTH, THUMBNAIL_HEIGHT, 0, 0, 1);
+					DrawPic(gImage_NOTFOUND, 120, art_y, TITLE_WIDTH, THUMBNAIL_HEIGHT, 0, 0, 1);
 			}
 			if(start_notice)
 			{

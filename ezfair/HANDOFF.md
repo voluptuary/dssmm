@@ -46,6 +46,8 @@
   carousel view is selected, like DE. Hide system files (default On) keeps
   DE system metadata (SYSTEM, IMGS{,2}, dotfiles, kernel files, ...) out
   of the root browser, and `/SYSTEM` always uses list view, like DE.
+  Art position (Top/Center/Bottom, default Bottom) places the List + art
+  preview in the SD and NOR lists, like DE.
 - The production package preserves the pinned LX16 byte range and may be
   published only through the root release gate after an owner request.
 - The packaged boot splash uses DE's exact 240×160 BGR555 pixels. Its
@@ -140,8 +142,8 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
 ## Scene-walk showcase capture (2026-12-05)
 
 `media/dssmm-ezfair-menus.gif` at the repository root is one continuous
-deterministic walk of the committed ezfair UI (237 unique frames, 132.4 s,
-859 KB; hashes in the GIF sidecar JSON). Scenario 20 in
+deterministic walk of the committed ezfair UI (226 unique frames, 130.9 s,
+828 KB; hashes in the GIF sidecar JSON). Scenario 20 in
 `tests/air-sd-mgba.c` injects `scene_walk_keys` from `__wrap_scanKeys`: after
 360 boot scans, one key is held for the first 2 scans of each 24-scan step.
 The step clock therefore only advances when the firmware itself polls keys,
@@ -168,7 +170,7 @@ menu and L+START delete confirmation, the synthetic NOR catalog in Title
 list and carousel with both NOR file menus, Recent Games, Favorites,
 Settings, the Interface rows (Clock format, Dark/Light/Auto, all 16 accents,
 View mode, nested View options with Thumbnails, Wrap list, List folders and
-Hide system files, Boot to), the Games
+Hide system files and Art position, Boot to), the Games
 Addons edit, the read-only System page, and Help, ending back on Start.
 `make verify-ezfair` passes with these fixture changes (2026-12-05,
 packaged themed assets replayed).
