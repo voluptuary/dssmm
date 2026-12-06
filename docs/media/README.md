@@ -6,11 +6,10 @@ decoded artwork. The EZ-FLASH folder transition is a fixture navigation seam;
 the SuperFW folder and SD games are separate native renderer scenes. The GIFs
 contain no simulated web UI, interpolated frames or gradient placeholder art.
 Original fictional cover/title samples are in demo-art/; image-generation
-prompts and image fingerprints are retained there. The consoles/ subset
-adds retail-style Box (80x80) and matching Title (120x80) art for 27
-fictional games across NES, Game Gear, Master System, Game Boy, Game Boy
-Color, Neo Geo Pocket Color, TurboGrafx-16, Atari 2600 and GBA; see
-consoles/README.md. The NES sample uses a tall
+prompts and image fingerprints are retained there. Nine more
+retail-style Box (80x80) and matching Title (120x80) pairs cut from
+media/art-sheet.png live in demo-art/ too; see the sheet-cut section
+of demo-art/README.md. The NES sample uses a tall
 retail-style cover and the Game Boy sample uses a square cover with the silver
 system stripe. Their 120x80 Title images are separate landscape game title
 screens, while the 80x80 Box images preserve transparent margins around the

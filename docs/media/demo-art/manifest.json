@@ -1,0 +1,376 @@
+[
+  {
+    "slug": "astro-knight",
+    "title": "Astro Knight",
+    "box_trade_dress": "nes",
+    "sheet": "art-sheet.png",
+    "source_box_bbox": [
+      53,
+      52,
+      162,
+      200
+    ],
+    "source_title_bbox": [
+      197,
+      26,
+      447,
+      200
+    ],
+    "box_png": "astro-knight-box.png",
+    "box_bmp": "astro-knight-box.bmp",
+    "title_png": "astro-knight-title.png",
+    "title_bmp": "astro-knight-title.bmp"
+  },
+  {
+    "slug": "cyber-falcon",
+    "title": "Cyber Falcon",
+    "box_trade_dress": "gba",
+    "sheet": "art-sheet.png",
+    "source_box_bbox": [
+      500,
+      52,
+      607,
+      200
+    ],
+    "source_title_bbox": [
+      670,
+      46,
+      879,
+      184
+    ],
+    "box_png": "cyber-falcon-box.png",
+    "box_bmp": "cyber-falcon-box.bmp",
+    "title_png": "cyber-falcon-title.png",
+    "title_bmp": "cyber-falcon-title.bmp"
+  },
+  {
+    "slug": "pocket-quest",
+    "title": "Pocket Quest",
+    "box_trade_dress": "gb",
+    "sheet": "art-sheet.png",
+    "source_box_bbox": [
+      946,
+      50,
+      1077,
+      200
+    ],
+    "source_title_bbox": [
+      1135,
+      46,
+      1335,
+      184
+    ],
+    "box_png": "pocket-quest-box.png",
+    "box_bmp": "pocket-quest-box.bmp",
+    "title_png": "pocket-quest-title.png",
+    "title_bmp": "pocket-quest-title.bmp"
+  },
+  {
+    "slug": "prism-monsters",
+    "title": "Prism Monsters",
+    "box_trade_dress": "gb",
+    "sheet": "art-sheet.png",
+    "source_box_bbox": [
+      40,
+      295,
+      174,
+      440
+    ],
+    "source_title_bbox": [
+      222,
+      294,
+      423,
+      438
+    ],
+    "box_png": "prism-monsters-box.png",
+    "box_bmp": "prism-monsters-box.bmp",
+    "title_png": "prism-monsters-title.png",
+    "title_bmp": "prism-monsters-title.bmp"
+  },
+  {
+    "slug": "sonic-bolt",
+    "title": "Sonic Bolt",
+    "box_trade_dress": "gba",
+    "sheet": "art-sheet.png",
+    "source_box_bbox": [
+      496,
+      295,
+      613,
+      440
+    ],
+    "source_title_bbox": [
+      670,
+      294,
+      879,
+      438
+    ],
+    "box_png": "sonic-bolt-box.png",
+    "box_bmp": "sonic-bolt-box.bmp",
+    "title_png": "sonic-bolt-title.png",
+    "title_bmp": "sonic-bolt-title.bmp"
+  },
+  {
+    "slug": "bonk-world",
+    "title": "Bonk World",
+    "box_trade_dress": "tg16",
+    "sheet": "art-sheet.png",
+    "source_box_bbox": [
+      45,
+      541,
+      171,
+      679
+    ],
+    "source_title_bbox": [
+      222,
+      549,
+      423,
+      680
+    ],
+    "box_png": "bonk-world-box.png",
+    "box_bmp": "bonk-world-box.bmp",
+    "title_png": "bonk-world-title.png",
+    "title_bmp": "bonk-world-title.bmp"
+  },
+  {
+    "slug": "golden-crest",
+    "title": "Golden Crest",
+    "box_trade_dress": "gba",
+    "sheet": "art-sheet.png",
+    "source_box_bbox": [
+      490,
+      541,
+      622,
+      679
+    ],
+    "source_title_bbox": [
+      670,
+      549,
+      879,
+      680
+    ],
+    "box_png": "golden-crest-box.png",
+    "box_bmp": "golden-crest-box.bmp",
+    "title_png": "golden-crest-title.png",
+    "title_bmp": "golden-crest-title.bmp"
+  },
+  {
+    "slug": "neon-kart",
+    "title": "Neon Kart",
+    "box_trade_dress": "gb",
+    "sheet": "art-sheet.png",
+    "source_box_bbox": [
+      945,
+      541,
+      1077,
+      679
+    ],
+    "source_title_bbox": [
+      1135,
+      548,
+      1335,
+      680
+    ],
+    "box_png": "neon-kart-box.png",
+    "box_bmp": "neon-kart-box.bmp",
+    "title_png": "neon-kart-title.png",
+    "title_bmp": "neon-kart-title.bmp"
+  },
+  {
+    "slug": "dungeon-crest",
+    "title": "Dungeon Crest",
+    "box_trade_dress": "nes",
+    "sheet": "more-art.png",
+    "source_box_bbox": [
+      43,
+      27,
+      185,
+      225
+    ],
+    "source_title_bbox": [
+      241,
+      60,
+      430,
+      195
+    ],
+    "box_png": "dungeon-crest-box.png",
+    "box_bmp": "dungeon-crest-box.bmp",
+    "title_png": "dungeon-crest-title.png",
+    "title_bmp": "dungeon-crest-title.bmp"
+  },
+  {
+    "slug": "star-lance",
+    "title": "Star Lance",
+    "box_trade_dress": "sms",
+    "sheet": "more-art.png",
+    "source_box_bbox": [
+      501,
+      33,
+      643,
+      225
+    ],
+    "source_title_bbox": [
+      700,
+      60,
+      889,
+      195
+    ],
+    "box_png": "star-lance-box.png",
+    "box_bmp": "star-lance-box.bmp",
+    "title_png": "star-lance-title.png",
+    "title_bmp": "star-lance-title.bmp"
+  },
+  {
+    "slug": "tiny-drifter",
+    "title": "Tiny Drifter",
+    "box_trade_dress": "gb",
+    "sheet": "more-art.png",
+    "source_box_bbox": [
+      945,
+      45,
+      1117,
+      211
+    ],
+    "source_title_bbox": [
+      1156,
+      59,
+      1346,
+      196
+    ],
+    "box_png": "tiny-drifter-box.png",
+    "box_bmp": "tiny-drifter-box.bmp",
+    "title_png": "tiny-drifter-title.png",
+    "title_bmp": "tiny-drifter-title.bmp"
+  },
+  {
+    "slug": "chroma-blade",
+    "title": "Chroma Blade",
+    "box_trade_dress": "gbc",
+    "sheet": "more-art.png",
+    "source_box_bbox": [
+      29,
+      302,
+      199,
+      466
+    ],
+    "source_title_bbox": [
+      241,
+      315,
+      430,
+      448
+    ],
+    "box_png": "chroma-blade-box.png",
+    "box_bmp": "chroma-blade-box.bmp",
+    "title_png": "chroma-blade-title.png",
+    "title_bmp": "chroma-blade-title.bmp"
+  },
+  {
+    "slug": "iron-fleet",
+    "title": "Iron Fleet",
+    "box_trade_dress": "gg",
+    "sheet": "more-art.png",
+    "source_box_bbox": [
+      501,
+      285,
+      644,
+      466
+    ],
+    "source_title_bbox": [
+      700,
+      316,
+      889,
+      448
+    ],
+    "box_png": "iron-fleet-box.png",
+    "box_bmp": "iron-fleet-box.bmp",
+    "title_png": "iron-fleet-title.png",
+    "title_bmp": "iron-fleet-title.bmp"
+  },
+  {
+    "slug": "card-legends",
+    "title": "Card Legends",
+    "box_trade_dress": "gba",
+    "sheet": "more-art.png",
+    "source_box_bbox": [
+      945,
+      302,
+      1117,
+      466
+    ],
+    "source_title_bbox": [
+      1154,
+      315,
+      1346,
+      450
+    ],
+    "box_png": "card-legends-box.png",
+    "box_bmp": "card-legends-box.bmp",
+    "title_png": "card-legends-title.png",
+    "title_bmp": "card-legends-title.bmp"
+  },
+  {
+    "slug": "blazing-core",
+    "title": "Blazing Core",
+    "box_trade_dress": "tg16",
+    "sheet": "more-art.png",
+    "source_box_bbox": [
+      38,
+      537,
+      189,
+      722
+    ],
+    "source_title_bbox": [
+      241,
+      570,
+      430,
+      703
+    ],
+    "box_png": "blazing-core-box.png",
+    "box_bmp": "blazing-core-box.bmp",
+    "title_png": "blazing-core-title.png",
+    "title_bmp": "blazing-core-title.bmp"
+  },
+  {
+    "slug": "mech-tactics",
+    "title": "Mech Tactics",
+    "box_trade_dress": "gba",
+    "sheet": "more-art.png",
+    "source_box_bbox": [
+      487,
+      553,
+      659,
+      722
+    ],
+    "source_title_bbox": [
+      700,
+      570,
+      889,
+      702
+    ],
+    "box_png": "mech-tactics-box.png",
+    "box_bmp": "mech-tactics-box.bmp",
+    "title_png": "mech-tactics-title.png",
+    "title_bmp": "mech-tactics-title.bmp"
+  },
+  {
+    "slug": "turbo-rally",
+    "title": "Turbo Rally",
+    "box_trade_dress": "nes",
+    "sheet": "more-art.png",
+    "source_box_bbox": [
+      960,
+      537,
+      1100,
+      722
+    ],
+    "source_title_bbox": [
+      1156,
+      569,
+      1346,
+      702
+    ],
+    "box_png": "turbo-rally-box.png",
+    "box_bmp": "turbo-rally-box.bmp",
+    "title_png": "turbo-rally-title.png",
+    "title_bmp": "turbo-rally-title.bmp"
+  }
+]
