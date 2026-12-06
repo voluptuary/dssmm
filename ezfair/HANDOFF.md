@@ -169,9 +169,10 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
 ## Scene-walk showcase capture (2026-12-05)
 
 `media/dssmm-ezfair-menus.gif` at the repository root is one continuous
-deterministic walk of the committed ezfair UI (151 unique frames, 103.8 s,
-824 KB; hashes in the GIF sidecar JSON; DE Light backgrounds, Pale Blue
-strip, generated accent top bars, DE SET panes). Scenario 20 in
+deterministic walk of the committed ezfair UI (125 unique frames, 98.5 s,
+1.5 MB; hashes in the GIF sidecar JSON; DE Light backgrounds, Pale Blue
+strip, generated accent top bars, DE SET panes, atomic settled captures).
+Scenario 20 in
 `tests/air-sd-mgba.c` injects `scene_walk_keys` from `__wrap_scanKeys`: after
 360 boot scans, one key is held for the first 2 scans of each 24-scan step.
 The step clock therefore only advances when the firmware itself polls keys,
