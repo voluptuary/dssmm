@@ -157,34 +157,39 @@ def segment(image, expected):
 
 
 def key_background(image, bg):
-    """Make sheet-background pixels connected to the borders transparent."""
+    """Key sheet background to transparency.
+
+    Near-exact sheet-gray pixels connected to the borders are keyed at any
+    depth; light frame bars (all channels >= 200) are keyed only within
+    14px of the border so intentional white backgrounds deeper inside
+    the artwork survive.
+    """
     rgba = image.convert("RGBA")
     w, h = rgba.size
     px = rgba.load()
     seen = [[False] * w for _ in range(h)]
     queue = deque()
     for x in range(w):
-        for y in (0, h - 1):
-            queue.append((x, y))
+        queue.append((x, 0, 0))
+        queue.append((x, h - 1, 0))
     for y in range(h):
-        queue.append((0, y))
-        queue.append((w - 1, y))
+        queue.append((0, y, 0))
+        queue.append((w - 1, y, 0))
     while queue:
-        x, y = queue.popleft()
+        x, y, depth = queue.popleft()
         if seen[y][x]:
             continue
         seen[y][x] = True
         r, g, b, a = px[x, y]
-        # Only near-exact sheet background is keyable; pure-white artwork
-        # sits ~20+ away from the sheet gray and must stay opaque.
-        if max(abs(r - bg[0]), abs(g - bg[1]), abs(b - bg[2])) > 12:
+        sheet_bg = max(abs(r - bg[0]), abs(g - bg[1]), abs(b - bg[2])) <= 12
+        light_bar = depth <= 14 and min(r, g, b) >= 200
+        if not (sheet_bg or light_bar):
             continue
         px[x, y] = (255, 255, 255, 0)
         for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
             if 0 <= nx < w and 0 <= ny < h and not seen[ny][nx]:
-                queue.append((nx, ny))
+                queue.append((nx, ny, depth + 1))
     return rgba
-
 
 def crop_fill(image, width, height):
     src_w, src_h = image.size
@@ -215,6 +220,34 @@ def write_bmp(image, path):
     path.write_bytes(header + body)
 
 
+def trim_uniform_edges(image, max_frac=0.65):
+    """Crop near-uniform edge rows/cols (pale bars), up to max_frac each way."""
+    from collections import Counter
+
+    img = image.convert("RGB")
+    orig_w, orig_h = img.size
+    while True:
+        w, h = img.size
+        if w < 8 or h < 8:
+            return img
+        px = img.load()
+
+        def uniform(colors):
+            return Counter(colors).most_common(1)[0][1] >= 0.80 * len(colors)
+
+        changed = False
+        if w > orig_w * (1 - max_frac) and uniform([px[0, y] for y in range(h)]):
+            img = img.crop((1, 0, w, h)); changed = True; w, h = img.size; px = img.load()
+        if w > orig_w * (1 - max_frac) and uniform([px[w - 1, y] for y in range(h)]):
+            img = img.crop((0, 0, w - 1, h)); changed = True; w, h = img.size; px = img.load()
+        if h > orig_h * (1 - max_frac) and uniform([px[x, 0] for x in range(w)]):
+            img = img.crop((0, 1, w, h)); changed = True; w, h = img.size; px = img.load()
+        if h > orig_h * (1 - max_frac) and uniform([px[x, h - 1] for x in range(w)]):
+            img = img.crop((0, 0, w, h - 1)); changed = True
+        if not changed:
+            return img
+
+
 def main():
     manifest = []
     for sheet_name, pairs_meta in SHEETS:
@@ -238,10 +271,12 @@ def main():
             title_crop = image.crop((title_bbox[0], title_bbox[1], title_bbox[2] + 1, title_bbox[3] + 1))
             if slug in TITLE_CROP_BOTTOM:
                 top = title_crop.crop((0, 0, title_crop.width, int(TITLE_CROP_BOTTOM[slug] * title_crop.height)))
+                top = trim_uniform_edges(top)
                 title_img = top.resize((120, 80), Image.Resampling.LANCZOS).convert("RGBA")
             else:
                 title_crop = scrub_rects(title_crop, slug)
-                title_img = crop_fill(title_crop, 120, 80).convert("RGBA")
+                title_crop = trim_uniform_edges(title_crop)
+                title_img = title_crop.resize((120, 80), Image.Resampling.LANCZOS).convert("RGBA")
 
             box_png = OUT / f"{slug}-box.png"
             title_png = OUT / f"{slug}-title.png"
