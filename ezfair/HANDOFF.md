@@ -57,8 +57,10 @@
   saved immediately), and Hardware carries Mode B as an in-pane
   Rumble/Link cycle;
   System shows model/storage info
-  plus Open SYSTEM folder and Reset settings file; Help opens the Help
-  page. Clean list shortens browser names (extension and
+  plus Open SYSTEM folder and Reset settings file; Help opens the help
+  page with DE chrome (generated topbar with clock, aligned controls
+  text, no version/manual clutter). Clean list shortens browser names
+  (extension and
   bracketed groups removed); Animations toggles carousel sliding.
   Art border (Off/Accent/Black/Grey/White) outlines carousel
   thumbnails and Rounded corners (Off/Full/No Start) masks their
@@ -212,8 +214,8 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
 ## Scene-walk showcase capture (2026-12-05)
 
 `media/dssmm-ezfair-menus.gif` at the repository root is one continuous
-deterministic walk of the committed ezfair UI (152 unique frames, 105.0 s,
-1.5 MB; hashes in the GIF sidecar JSON; DE Light backgrounds, Pale Blue
+deterministic walk of the committed ezfair UI (154 unique frames, 97.0 s,
+1.6 MB; hashes in the GIF sidecar JSON; DE Light backgrounds, Pale Blue
 strip, generated accent top bars, DE SET panes, DE vertical panes,
 sheet-cut showcase art, atomic settled captures).
 Scenario 20 in
