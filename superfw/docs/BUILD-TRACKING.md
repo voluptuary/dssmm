@@ -11,6 +11,18 @@ records with validation evidence before cleaning output. A successful build does
 not qualify runtime or hardware behavior. Record hardware reports by board,
 build number, displayed hash and image hash when available.
 
+## Build 1248 dither rollback hardware-test candidate
+
+Source `42c37bb9041020a2537ece07de2856f6ed970ff0`; clean all-board builds
+at the same commit (displayed number 1248) and the full
+`make verify-superfw` pass. Reverts the ordered Bayer dithering of
+`e061b2a` to the original fixed-lookup RGB555 quantization at owner
+request, keeping all later fixes (19px top bar list geometry, pending-save
+List alignment with the bar dropped 2px onto the title text). Images,
+per-board manifests, checksums, the verification log and test steps are
+staged locally under `hardware-test/superfw/build1248/`; no ROM is
+included. Hardware retest pending.
+
 ## Build 1234 pending-save list alignment hardware-test candidate
 
 Source `c5cbb0853165704a7ad97e2c3f6d60696beed369`; clean all-board builds
