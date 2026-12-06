@@ -95,6 +95,10 @@ u16 gl_show_Thumbnail;
 static u16 air_clean_list;
 static u16 air_animations = 1;
 static unsigned thumb_load_generation;
+static u16 air_art_border;
+static u16 air_rounded_corners;
+static const char *const air_art_border_names[] = {"Off", "Accent", "Black", "Grey", "White"};
+static const char *const air_rounded_names[] = {"Off", "Full", "No Start"};
 static u16 air_clock_24_hour = 1;
 static u16 air_list_folders;
 static u16 air_hide_system_files = 1;
@@ -1860,6 +1864,16 @@ static void Read_launcher_preferences(void)
 			if(!strcasecmp(value, "Favourites") || !strcasecmp(value, "Favorites")) start_panel_favourites = 1;
 			else if(!strcasecmp(value, "Recents") || !strcasecmp(value, "Last Played")) start_panel_favourites = 0;
 		}
+		else if(!strcasecmp(key, "Art border"))
+		{
+			for(u16 i = 0; i < 5; i++)
+				if(!strcasecmp(value, air_art_border_names[i])) air_art_border = i;
+		}
+		else if(!strcasecmp(key, "Rounded corners"))
+		{
+			for(u16 i = 0; i < 3; i++)
+				if(!strcasecmp(value, air_rounded_names[i])) air_rounded_corners = i;
+		}
 		else if(!strcasecmp(key, "Boot to"))
 		{
 			for(u16 i = 0; i < AIR_BOOT_COUNT; i++)
@@ -2046,8 +2060,69 @@ static u16 Load_NOR_Thumbnail(u32 index, int *transparent)
 }
 
 /* Nearest-neighbour scale for Start/carousel thumbnails. */
+static int Air_RoundedVisible(int dx, int dy, int w, int h)
+{
+	/* DE corner cutouts: rows 0..4 / h-5..h-1 lose 5/3/2/1/1 columns. */
+	int by = dy < h / 2 ? dy : h - 1 - dy;
+	int inset = by == 0 ? 5 : by == 1 ? 3 : by == 2 ? 2 : by <= 4 ? 1 : 0;
+	return dx >= inset && dx < w - inset;
+}
+
+static void Draw_BorderClear(int x, int y, int w, int h, u16 colour)
+{
+	if(x < 0) { w += x; x = 0; }
+	if(y < 0) { h += y; y = 0; }
+	if(x >= 240 || y >= 160 || w <= 0 || h <= 0)
+		return;
+	if(x + w > 240) w = 240 - x;
+	if(y + h > 160) h = 160 - y;
+	Clear(x, y, w, h, colour, 1);
+}
+
+static void Draw_ArtBorder(int x, int y, int w, int h, int selected, int rounded)
+{
+	u16 colour;
+	if(!air_art_border)
+		return;
+	switch(air_art_border)
+	{
+		case 1: colour = selected ? gl_color_selectBG_sd : RGB(16, 16, 16); break;
+		case 2: colour = RGB(0, 0, 0); break;
+		case 3: colour = RGB(16, 16, 16); break;
+		default: colour = RGB(31, 31, 31); break;
+	}
+	if(rounded)
+	{
+		Draw_BorderClear(x + 5, y - 1, w - 10, 1, colour);
+		Draw_BorderClear(x + 5, y + h, w - 10, 1, colour);
+		Draw_BorderClear(x - 1, y + 5, 1, h - 10, colour);
+		Draw_BorderClear(x + w, y + 5, 1, h - 10, colour);
+		Draw_BorderClear(x + 3, y, 2, 1, colour);
+		Draw_BorderClear(x + 2, y + 1, 1, 1, colour);
+		Draw_BorderClear(x + 1, y + 2, 1, 1, colour);
+		Draw_BorderClear(x, y + 3, 1, 2, colour);
+		Draw_BorderClear(x + w - 5, y, 2, 1, colour);
+		Draw_BorderClear(x + w - 3, y + 1, 1, 1, colour);
+		Draw_BorderClear(x + w - 2, y + 2, 1, 1, colour);
+		Draw_BorderClear(x + w - 1, y + 3, 1, 2, colour);
+		Draw_BorderClear(x + 3, y + h - 1, 2, 1, colour);
+		Draw_BorderClear(x + 2, y + h - 2, 1, 1, colour);
+		Draw_BorderClear(x + 1, y + h - 3, 1, 1, colour);
+		Draw_BorderClear(x, y + h - 5, 1, 2, colour);
+		Draw_BorderClear(x + w - 5, y + h - 1, 2, 1, colour);
+		Draw_BorderClear(x + w - 3, y + h - 2, 1, 1, colour);
+		Draw_BorderClear(x + w - 2, y + h - 3, 1, 1, colour);
+		Draw_BorderClear(x + w - 1, y + h - 5, 1, 2, colour);
+		return;
+	}
+	Draw_BorderClear(x - 1, y - 1, w + 2, 1, colour);
+	Draw_BorderClear(x - 1, y + h, w + 2, 1, colour);
+	Draw_BorderClear(x - 1, y - 1, 1, h + 2, colour);
+	Draw_BorderClear(x + w, y - 1, 1, h + 2, colour);
+}
+
 static void Draw_ScaledThumb(int x, int y, int w, int h, const u16 *source,
-	int src_w, int src_h, int transparent)
+	int src_w, int src_h, int transparent, int rounded)
 {
 	u16 *destination = VideoBuffer;
 	for(int dy = 0; dy < h; dy++)
@@ -2055,6 +2130,8 @@ static void Draw_ScaledThumb(int x, int y, int w, int h, const u16 *source,
 		int source_y = dy * src_h / h;
 		for(int dx = 0; dx < w; dx++)
 		{
+			if(rounded && !Air_RoundedVisible(dx, dy, w, h))
+				continue;
 			u16 pixel = source[source_y * src_w + dx * src_w / w];
 			if(!transparent || (pixel && pixel != 0x8000))
 				destination[(y + dy) * 240 + x + dx] = pixel;
@@ -2065,10 +2142,11 @@ static void Draw_ScaledThumb(int x, int y, int w, int h, const u16 *source,
 /* Draw a scaled thumbnail inside the box at its native aspect ratio, */
 /* centred, instead of squishing it to fill the box (DE ScaleThumbToBox). */
 static void Draw_ScaledThumbFit(int x, int y, int w, int h, const u16 *source,
-	int src_w, int src_h, int transparent)
+	int src_w, int src_h, int transparent, int rounded, int border_selected)
 {
 	int fit_w = w;
 	int fit_h = h;
+	int fit_x, fit_y;
 	if(src_w <= 0 || src_h <= 0 || w <= 0 || h <= 0)
 		return;
 	if(src_w * h > w * src_h)
@@ -2079,8 +2157,12 @@ static void Draw_ScaledThumbFit(int x, int y, int w, int h, const u16 *source,
 		fit_w = 1;
 	if(fit_h < 1)
 		fit_h = 1;
-	Draw_ScaledThumb(x + (w - fit_w) / 2, y + (h - fit_h) / 2,
-		fit_w, fit_h, source, src_w, src_h, transparent);
+	fit_x = x + (w - fit_w) / 2;
+	fit_y = y + (h - fit_h) / 2;
+	Draw_ScaledThumb(fit_x, fit_y,
+		fit_w, fit_h, source, src_w, src_h, transparent, rounded);
+	if(border_selected >= 0)
+		Draw_ArtBorder(fit_x, fit_y, fit_w, fit_h, border_selected, rounded);
 }
 
 static u16 Load_FolderThumbnail(const char *name, int *transparent)
@@ -2099,7 +2181,7 @@ static void Draw_Carousel_ScaledThumbnail(int x, int y, u16 width,
 {
 	Draw_ScaledThumbFit(x, y, 60, 40,
 		(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
-		width, THUMBNAIL_HEIGHT, transparent);
+		width, THUMBNAIL_HEIGHT, transparent, air_rounded_corners != 0, 0);
 }
 
 static unsigned Draw_CarouselCenteredText(const char *text, int center_x,
@@ -2204,7 +2286,7 @@ static void Draw_CarouselVerticalSideSD(u32 index, u32 total, int x, int y)
 			if(width)
 				Draw_ScaledThumbFit(x, y, 48, 32,
 					(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
-					width, THUMBNAIL_HEIGHT, transparent);
+					width, THUMBNAIL_HEIGHT, transparent, air_rounded_corners != 0, 0);
 			else
 				DrawPic((u16 *)gImage_icon_folder, x + 16, y + 9, 16, 14, 1, 0, 1);
 		}
@@ -2217,7 +2299,7 @@ static void Draw_CarouselVerticalSideSD(u32 index, u32 total, int x, int y)
 			if(width)
 				Draw_ScaledThumbFit(x, y, 48, 32,
 					(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
-					width, THUMBNAIL_HEIGHT, transparent);
+					width, THUMBNAIL_HEIGHT, transparent, air_rounded_corners != 0, 0);
 			else
 			{
 				u16 *icon = (u16 *)gImage_icon_other;
@@ -2250,10 +2332,10 @@ static void Draw_SD_CarouselVertical(u32 show_offset, u32 file_select,
 		if(preview_width)
 			Draw_ScaledThumbFit(7, 62, 84, 56,
 				(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
-				preview_width, THUMBNAIL_HEIGHT, center_transparent);
+				preview_width, THUMBNAIL_HEIGHT, center_transparent, air_rounded_corners != 0, 1);
 		else
 			Draw_ScaledThumbFit(7, 62, 84, 56, (const u16 *)gImage_NOTFOUND,
-				TITLE_WIDTH, THUMBNAIL_HEIGHT, 0);
+				TITLE_WIDTH, THUMBNAIL_HEIGHT, 0, air_rounded_corners != 0, 1);
 		Draw_CarouselCenteredText(Air_DisplayName(pFilename_buffer[file_index].filename, cleanbuf, sizeof(cleanbuf), 0), 164, 84, gl_color_text, 134);
 		if(Air_IsFavouriteFile(pFilename_buffer[file_index].filename))
 			Draw_FavouriteHeart(97, 64);
@@ -2265,7 +2347,7 @@ static void Draw_SD_CarouselVertical(u32 show_offset, u32 file_select,
 		if(width)
 			Draw_ScaledThumbFit(7, 62, 84, 56,
 				(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
-				width, THUMBNAIL_HEIGHT, transparent);
+				width, THUMBNAIL_HEIGHT, transparent, air_rounded_corners != 0, 1);
 		else
 			DrawPic((u16 *)gImage_icon_folder, 41, 83, 16, 14, 1, gl_color_text, 1);
 		Draw_CarouselCenteredText(pFolder[selected].filename, 164, 84, gl_color_text, 134);
@@ -2294,7 +2376,7 @@ static void Draw_NOR_CarouselVertical(u32 show_offset, u32 file_select)
 	if(width)
 		Draw_ScaledThumbFit(7, 62, 84, 56,
 			(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
-			width, THUMBNAIL_HEIGHT, transparent);
+			width, THUMBNAIL_HEIGHT, transparent, air_rounded_corners != 0, 1);
 	else
 		DrawPic((u16 *)gImage_icon_nor, 41, 83, 16, 14, 1, gl_color_text, 1);
 	if(previous < game_total_NOR)
@@ -2304,7 +2386,7 @@ static void Draw_NOR_CarouselVertical(u32 show_offset, u32 file_select)
 		if(width)
 			Draw_ScaledThumbFit(25, 24, 48, 32,
 				(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
-				width, THUMBNAIL_HEIGHT, transparent);
+				width, THUMBNAIL_HEIGHT, transparent, air_rounded_corners != 0, 0);
 		else
 			DrawPic((u16 *)gImage_icon_nor, 41, 33, 16, 14, 1, gl_color_text, 1);
 	}
@@ -2315,7 +2397,7 @@ static void Draw_NOR_CarouselVertical(u32 show_offset, u32 file_select)
 		if(width)
 			Draw_ScaledThumbFit(25, 124, 48, 32,
 				(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
-				width, THUMBNAIL_HEIGHT, transparent);
+				width, THUMBNAIL_HEIGHT, transparent, air_rounded_corners != 0, 0);
 		else
 			DrawPic((u16 *)gImage_icon_nor, 41, 133, 16, 14, 1, gl_color_text, 1);
 	}
@@ -2342,7 +2424,12 @@ static void Draw_SD_Carousel(u32 show_offset, u32 file_select,
 	ClearWithBG((u16 *)gImage_SD_HORZ, 0, 20, 240, 140, 1);
 	if(file_index >= 0)
 	{
-		if(preview_width)
+		if(preview_width && (air_art_border || air_rounded_corners))
+			Draw_ScaledThumbFit(center_x, 27, preview_width, THUMBNAIL_HEIGHT,
+				(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
+				preview_width, THUMBNAIL_HEIGHT, center_transparent,
+				air_rounded_corners != 0, 1);
+		else if(preview_width)
 			DrawPic((u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
 				center_x, 27, preview_width, THUMBNAIL_HEIGHT,
 				center_transparent, 0, 1);
@@ -2360,7 +2447,12 @@ static void Draw_SD_Carousel(u32 show_offset, u32 file_select,
 		int transparent = 0;
 		u16 width = Load_FolderThumbnail(pFolder[selected].filename, &transparent);
 		Clear_Carousel_Thumbnail_Cache();
-		if(width)
+		if(width && (air_art_border || air_rounded_corners))
+			Draw_ScaledThumbFit(center_x, 27, width, THUMBNAIL_HEIGHT,
+				(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
+				width, THUMBNAIL_HEIGHT, transparent,
+				air_rounded_corners != 0, 1);
+		else if(width)
 			DrawPic((u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
 				center_x, 27, width, THUMBNAIL_HEIGHT, transparent, 0, 1);
 		else
@@ -2395,7 +2487,12 @@ static void Draw_NOR_Carousel(u32 show_offset, u32 file_select)
 	if(width == center_width && air_animations)
 		Animate_Carousel_Thumbnail(NOR_list, selected, gImage_SD_HORZ,
 			width, transparent);
-	if(width)
+	if(width && (air_art_border || air_rounded_corners))
+		Draw_ScaledThumbFit(center_x, 27, width, THUMBNAIL_HEIGHT,
+			(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
+			width, THUMBNAIL_HEIGHT, transparent,
+			air_rounded_corners != 0, 1);
+	else if(width)
 		DrawPic((u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
 			center_x, 27, width, THUMBNAIL_HEIGHT, transparent, 0, 1);
 	else
@@ -3052,10 +3149,10 @@ static void Draw_StartLastPlayed(void)
 	if(width)
 		Draw_ScaledThumbFit(30, 48, 56, 37,
 			(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
-			width, THUMBNAIL_HEIGHT, transparent);
+			width, THUMBNAIL_HEIGHT, transparent, air_rounded_corners == 1, -1);
 	else
 		Draw_ScaledThumbFit(30, 48, 56, 37,
-			(const u16 *)gImage_NOTFOUND, TITLE_WIDTH, THUMBNAIL_HEIGHT, 0);
+			(const u16 *)gImage_NOTFOUND, TITLE_WIDTH, THUMBNAIL_HEIGHT, 0, air_rounded_corners == 1, -1);
 	{
 		const char *text = name ? Air_DisplayName(name, cleanbuf, sizeof(cleanbuf), 0) : (start_panel_favourites ? "No favorites" : "No recent game");
 		char lines[3][48];
@@ -3646,7 +3743,7 @@ static int Show_Settings_menu(void)
 	static const char *const interface_labels[] = {
 		"Date & time", "Clock format", "Language", "Theme", "Color", "View mode", "View options", "Boot to", "Start source"
 	};
-	static const char *const view_labels[] = {"Thumbnails", "Wrap list", "Clean list", "List folders", "Hide system", "Art position", "Animations"};
+	static const char *const view_labels[] = {"Thumbnails", "Wrap list", "Clean list", "List folders", "Hide system", "Art position", "Animations", "Art border", "Rounded corners"};
 	static const char *const games_labels[] = {"Addons", "Auto save"};
 	static const char *const hardware_labels[] = {"Mode B"};
 	static const char *const system_labels[] = {"Open SYSTEM", "Reset settings"};
@@ -3667,7 +3764,7 @@ static int Show_Settings_menu(void)
 		const char *games_values[2];
 		const char *hardware_values[1];
 		const char *time_values[7];
-		const char *view_values[7];
+		const char *view_values[9];
 		const char *const *labels;
 		const char *const *values;
 		u32 count;
@@ -3709,6 +3806,8 @@ static int Show_Settings_menu(void)
 		view_values[4] = air_hide_system_files ? "On" : "Off";
 		view_values[5] = air_list_art_names[air_list_art_position];
 		view_values[6] = air_animations ? "On" : "Off";
+		view_values[7] = air_art_border_names[air_art_border];
+		view_values[8] = air_rounded_names[air_rounded_corners];
 		if(page == 3)
 		{
 			labels = time_labels;
@@ -3727,7 +3826,7 @@ static int Show_Settings_menu(void)
 		{
 			labels = view_labels;
 			values = view_values;
-			count = 7;
+			count = 9;
 			sel_ptr = &settings_option_sel[5];
 		}
 		else if(settings_category_sel == 0)
@@ -3879,8 +3978,23 @@ static int Show_Settings_menu(void)
 					if(Save_Standalone_view_option(AIR_SETTING_LISTART, air_list_art_names[next]))
 						air_list_art_position = next;
 				}
-				else if(Save_Standalone_view_option(AIR_SETTING_ANIMATIONS, air_animations ? "Off" : "On"))
-					air_animations ^= 1;
+				else if(row == 6)
+				{
+					if(Save_Standalone_view_option(AIR_SETTING_ANIMATIONS, air_animations ? "Off" : "On"))
+						air_animations ^= 1;
+				}
+				else if(row == 7)
+				{
+					u16 next = Wrap_setting(air_art_border, 5, direction);
+					if(Save_Standalone_view_option(AIR_SETTING_ARTBORDER, air_art_border_names[next]))
+						air_art_border = next;
+				}
+				else
+				{
+					u16 next = Wrap_setting(air_rounded_corners, 3, direction);
+					if(Save_Standalone_view_option(AIR_SETTING_ROUNDEDCORNERS, air_rounded_names[next]))
+						air_rounded_corners = next;
+				}
 				continue;
 			}
 			if(settings_category_sel == 0)
