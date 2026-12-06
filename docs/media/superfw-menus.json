@@ -2,15 +2,15 @@
   "sources": [
     {
       "name": "start-title.gif",
-      "sha256": "0a9959f46685a8cea0fa00bac0c1cf07e185b81f17bcf8f91fcde7ca599a1a39"
+      "sha256": "700a7f55fb89891f18ffe7d9130f6086fbdc069b0b03c3df305a10c966ed6702"
     },
     {
       "name": "start-box.gif",
-      "sha256": "de95838dd38d395b706a84c301825b5be5d89decc6e9bca66d8895ae84af3c8c"
+      "sha256": "835fd562f92a4d88b2f20a0322c2316bf61d82f0ae3bd9c21ee3b189217c227d"
     },
     {
       "name": "info.gif",
-      "sha256": "649fabc5af81e3e305a848c11e7770d3605e4e9707fa1a1fd50456456c8ccb0a"
+      "sha256": "398a140b3d8ac3c18927d851b4539a97b619383b0f19fb48eedfbffff74db936"
     },
     {
       "name": "tools.gif",
@@ -58,15 +58,15 @@
     },
     {
       "name": "settings-home.gif",
-      "sha256": "c99db4ff7840e84af55c09136ad93dea2393ea55d610d773ea9ef88f4c5fd1e3"
+      "sha256": "92f339eba1706093d9f343d9ad63879e68f03d554565210d330ff8b839650e88"
     },
     {
       "name": "settings-games.gif",
-      "sha256": "5f8f28a138dbc1e48c26f022fc5ca6f8f29deb8ddf62df35b7d4de7380639566"
+      "sha256": "1e09e9d2c3f77604464c1535524de49aa1d3e529f63780d86f0f8d6de88b3502"
     },
     {
       "name": "settings-hardware.gif",
-      "sha256": "141fde3ad3456c5b1a947ad6e63878d45136c398cb58eb7ef2981e358678d7bf"
+      "sha256": "de663355e39b345f980daa2378782ac18f35605e7ac846c098b5b5eaf1bfc03c"
     },
     {
       "name": "interface.gif",
@@ -74,11 +74,11 @@
     },
     {
       "name": "interface-scroll.gif",
-      "sha256": "f3c4b865fd5ccad40c55aa74f5b85b0cb82d597b834ce0b56088e3d371e73b5e"
+      "sha256": "891d394896c4c9597f749c5266e95cbf1c90483113d22d815a4f0415354b670b"
     },
     {
       "name": "settings-saved.gif",
-      "sha256": "94e5bd057d570086337752ca5b01f4a4e217d323bde648c6c5ca9883042a126b"
+      "sha256": "fe144365f08f8e52bb0cc93801a1b9899a153cbf5935a57d4c09f9cea3c98475"
     }
   ],
   "size": [
@@ -86,6 +86,6 @@
     320
   ],
   "duration_ms": 46000,
-  "sha256": "f1e58bdfe8eca93cdfd2c13707e0637f8a5b623dfd2cecb39b3fb07d40607626",
+  "sha256": "e92f29ed895d8299395c2c75f3ea086cf2aa7b7d373f3d79bd09c7dddb513cdc",
   "presentation": "Native menu captures; nearest-neighbor2x, no generated in-between frames"
 }
