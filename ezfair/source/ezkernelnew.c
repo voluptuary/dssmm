@@ -3042,22 +3042,26 @@ static void Draw_TopBarGradient(void)
 	Clear(0, 18, 240, 1, 0, 1);
 }
 
-static void Draw_StartBox(int x, int y, int w, int h, const char *label, int selected)
+static void Draw_StartTileFill(int x, int y, int w, int h)
 {
-	int row;
-	for(row = 1; row < h - 1; row++)
+	for(int row = 1; row < h - 1; row++)
 	{
 		u8 shade = (u8)(31 - row * 7 / h);
 		Clear(x + 1, y + row, w - 2, 1, RGB(shade, shade, shade), 1);
 	}
-	for(row = h - 9; row < h - 1; row++)
+	for(int row = h - 9; row < h - 1; row++)
 		for(int col = 1 + ((row - (h - 9)) & 1); col < w - 1; col += 2)
 			Clear(x + col, y + row, 1, 1, RGB(19, 19, 19), 1);
+}
+
+static void Draw_StartBox(int x, int y, int w, int h, const char *label, int selected)
+{
+	Draw_StartTileFill(x, y, w, h);
 	Clear(x, y, w, 1, 0, 1);
 	Clear(x, y + h - 1, w, 1, 0, 1);
 	Clear(x, y, 1, h, 0, 1);
 	Clear(x + w - 1, y, 1, h, 0, 1);
-	if(label)
+	if(label && label[0])
 	{
 		int tw = (int)strlen(label) * 6;
 		DrawHZText12((char *)label, 0, x + (w - tw) / 2, y + (h - 12) / 2, 0, 1);
@@ -3105,6 +3109,7 @@ static u32 Show_Start_window(u32 *selection)
 			DrawHZText12("DS Style", 0, 7, 4, 0x7fff, 1);
 			DrawHZText12(clockmsg, 0, 232 - (int)strlen(clockmsg) * 6, 4, 0x7fff, 1);
 		}
+		Draw_StartTileFill(25, 43, 190, 47);
 		Clear(25, 43, 190, 1, 0, 1);
 		Clear(25, 89, 190, 1, 0, 1);
 		Clear(25, 43, 1, 47, 0, 1);
@@ -3202,24 +3207,59 @@ static u32 Show_Start_window(u32 *selection)
 }
 
 //---------------------------------------------------------------------------------
-static void Draw_Settings_options(const char *heading, const char *const labels[],
-	const char *const values[], u32 count, u32 selected, const char *footer)
+static const char *const settings_categories[] = {"Interface", "Games", "Hardware", "System", "Help"};
+static u32 settings_category_sel;
+static u32 settings_option_sel[6];
+
+static void Draw_Settings_Panes(int category, int page, int focus_options,
+	const char *const *labels, const char *const *values, u32 count, u32 selected)
 {
+	const char *title = page == 1 ? "View options" : settings_categories[category];
 	DrawPic(gImage_SET, 0, 0, 240, 160, 0, 0, 1);
 	Draw_TopBarGradient();
-	Clear(0, 19, 240, 1, RGB(31, 31, 31), 1);
-	DrawHZText12((char *)heading, 0, 7, 4, 0x7fff, 1);
-	for(u32 row = 0; row < count; row++)
+	DrawHZText12("DS Style", 0, 7, 4, 0x7fff, 1);
+	DrawHZText12((char *)title, 0, (240 - (int)strlen(title) * 6) / 2, 4, 0x7fff, 1);
 	{
-		u32 y = 28 + row * 15;
-		u16 color = row == selected ? 0x7fff : gl_color_text;
-		if(row == selected)
-			Clear(6, y - 1, 228, 14, gl_color_selectBG_sd, 1);
-		DrawHZText12((char *)labels[row], 0, 12, y, color, 1);
-		if(values && values[row])
-			DrawHZText12((char *)values[row], 0, 133, y, color, 1);
+		u8 time[3] = {0};
+		char clockmsg[16];
+		rtc_enable();
+		rtc_gettime(time);
+		rtc_disenable();
+		Format_air_clock(clockmsg, sizeof(clockmsg),
+			UNBCD(time[0] & 0x3f), UNBCD(time[1] & 0x7f), UNBCD(time[2] & 0x7f));
+		DrawHZText12(clockmsg, 0, 232 - (int)strlen(clockmsg) * 6, 4, 0x7fff, 1);
 	}
-	DrawHZText12((char *)footer, 0, 7, 143, gl_color_text, 1);
+	if(!focus_options)
+	{
+		for(int i = 0; i < 5; i++)
+		{
+			u32 y = 32 + i * 16;
+			if(i == category)
+			{
+				Clear(16, y - 2, 96, 15, gl_color_selectBG_sd, 1);
+				DrawHZText12((char *)settings_categories[i], 0, 22, y, 0x7fff, 1);
+			}
+			else
+				DrawHZText12((char *)settings_categories[i], 0, 22, y, gl_color_text, 1);
+		}
+		for(u32 row = 0; row < count; row++)
+			DrawHZText12((char *)labels[row], 0, 122, 30 + row * 15, gl_color_text, 1);
+	}
+	else
+	{
+		for(u32 row = 0; row < count; row++)
+		{
+			u32 y = 30 + row * 15;
+			int sel = row == selected;
+			DrawHZText12((char *)labels[row], 0, 18, y, gl_color_text, 1);
+			if(values && values[row])
+			{
+				if(sel)
+					Clear(116, y - 2, 109, 14, gl_color_selectBG_sd, 1);
+				DrawHZText12((char *)values[row], 0, 122, y, sel ? 0x7fff : gl_color_text, 1);
+			}
+		}
+	}
 }
 
 static u16 Wrap_setting(u16 value, u16 count, int direction)
@@ -3273,58 +3313,6 @@ static int Save_AIR_interface(u16 previous_theme, u16 previous_accent,
 	return 0;
 }
 
-static int Show_System_settings(void)
-{
-	static const char *const labels[] = {"Model", "Internal storage", "SD config",
-		"Open SYSTEM folder", "Reset settings file"};
-	const char *const values[] = {"EZ-FLASH AIR", "NOR Flash", "SETTINGS.TXT", NULL, NULL};
-	u32 selected = 0;
-	for(;;)
-	{
-		VBlankIntrWait();
-		Draw_Settings_options("System", labels, values, 5, selected, "A: Open  B: Back");
-		u16 keys;
-		do {
-			VBlankIntrWait();
-			scanKeys();
-			keys = keysDown();
-		} while(!(keys & (KEY_B | KEY_A | KEY_UP | KEY_DOWN | KEY_RIGHT)));
-		if(keys & KEY_B)
-			return 0;
-		if(keys & (KEY_UP | KEY_DOWN))
-		{
-			selected = Wrap_setting(selected, 5, keys & KEY_UP ? -1 : 1);
-			continue;
-		}
-		if(selected == 3)
-			return 1;
-		if(selected == 4)
-		{
-			DrawPic(gImage_SET, 0, 0, 240, 160, 0, 0, 1);
-			DrawHZText12("Delete SETTINGS.TXT and backup?", 0, 24, 70, gl_color_text, 1);
-			DrawHZText12("A: Delete   B: Cancel", 0, 24, 90, gl_color_text, 1);
-			for(;;)
-			{
-				VBlankIntrWait();
-				scanKeys();
-				u16 confirm = keysDown();
-				if(confirm & KEY_B)
-					break;
-				if(confirm & KEY_A)
-				{
-					f_unlink("/SYSTEM/SETTINGS.TXT");
-					f_unlink("/SYSTEM/SETTINGS.BAK");
-					DrawPic(gImage_SET, 0, 0, 240, 160, 0, 0, 1);
-					DrawHZText12("Settings file deleted", 0, 24, 70, gl_color_text, 1);
-					DrawHZText12("Defaults apply on next boot", 0, 24, 90, gl_color_text, 1);
-					wait_btn();
-					break;
-				}
-			}
-		}
-	}
-}
-
 static int Save_Standalone_view_option(AirSetting key, const char *value)
 {
 	const char *values[AIR_SETTING_COUNT] = {0};
@@ -3337,201 +3325,283 @@ static int Save_Standalone_view_option(AirSetting key, const char *value)
 	return 0;
 }
 
-static void Show_View_options(void)
-{
-	static const char *const labels[] = {"Thumbnails", "Wrap list", "Clean list", "List folders", "Hide system files", "Art position", "Animations"};
-	u32 selected = 0;
-	for(;;)
-	{
-		int box = (gl_show_Thumbnail ? Thumbnail_width() : shared_thumbnail_width) == BOX_WIDTH;
-		const char *values[] = {box ? "Box" : "Title", air_wrap_names[air_wrap],
-			air_clean_list ? "On" : "Off", air_list_folders ? "On" : "Off",
-			air_hide_system_files ? "On" : "Off", air_list_art_names[air_list_art_position],
-			air_animations ? "On" : "Off"};
-		VBlankIntrWait();
-		Draw_Settings_options("View options", labels, values, 7, selected,
-			"A / arrows: Change  B: Back");
-		u16 keys;
-		do {
-			VBlankIntrWait();
-			scanKeys();
-			keys = keysDown();
-		} while(!(keys & (KEY_B | KEY_A | KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT)));
-		if(keys & KEY_B)
-			return;
-		if(keys & (KEY_UP | KEY_DOWN))
-		{
-			selected = Wrap_setting(selected, 7, keys & KEY_UP ? -1 : 1);
-			continue;
-		}
-		if(selected == 0)
-		{
-			if(Save_Standalone_view_option(AIR_SETTING_THUMBNAILS, box ? "Title" : "Box"))
-			{
-				shared_thumbnail_width = box ? TITLE_WIDTH : BOX_WIDTH;
-				if(gl_show_Thumbnail)
-					gl_show_Thumbnail = Thumbnail_is_vertical() ?
-						(box ? ThumbnailVerticalTitle : ThumbnailVerticalBox) :
-						Thumbnail_is_carousel() ?
-						(box ? ThumbnailCarouselTitle : ThumbnailCarouselBox) :
-						(box ? ThumbnailTitle : ThumbnailBox);
-			}
-		}
-		else if(selected == 1)
-		{
-			u16 next = Wrap_setting(air_wrap, 3, keys & KEY_LEFT ? -1 : 1);
-			if(Save_Standalone_view_option(AIR_SETTING_WRAP, air_wrap_names[next]))
-				air_wrap = next;
-		}
-		else if(selected == 2)
-		{
-			if(Save_Standalone_view_option(AIR_SETTING_CLEANLIST, air_clean_list ? "Off" : "On"))
-				air_clean_list ^= 1;
-		}
-		else if(selected == 3)
-		{
-			if(Save_Standalone_view_option(AIR_SETTING_LISTFOLDERS, air_list_folders ? "Off" : "On"))
-				air_list_folders ^= 1;
-		}
-		else if(selected == 4)
-		{
-			if(Save_Standalone_view_option(AIR_SETTING_HIDESYSTEM, air_hide_system_files ? "Off" : "On"))
-				air_hide_system_files ^= 1;
-		}
-		else if(selected == 5)
-		{
-			u16 next = Wrap_setting(air_list_art_position, 3, keys & KEY_LEFT ? -1 : 1);
-			if(Save_Standalone_view_option(AIR_SETTING_LISTART, air_list_art_names[next]))
-				air_list_art_position = next;
-		}
-		else if(selected == 6 && Save_Standalone_view_option(AIR_SETTING_ANIMATIONS, air_animations ? "Off" : "On"))
-			air_animations ^= 1;
-	}
-}
-
-static void Show_Interface_settings(void)
-{
-	static const char *const labels[] = {
-		"Date & time", "Clock format", "Language", "Theme", "Color", "View mode", "View options", "Boot to"
-	};
-	u32 selected = 0;
-	for(;;)
-	{
-		const char *values[] = {
-			NULL, air_clock_24_hour ? "24 hour" : "12 hour", NULL,
-			air_theme ? air_theme_names[air_theme - 1] : "DSSMM",
-			air_accent ? air_accent_names[air_accent - 1] : "Pale Blue",
-			Thumbnail_is_vertical() ? "Vertical" : Thumbnail_is_carousel() ? "Horizontal" : gl_show_Thumbnail ? "List + art" : "List",
-			NULL, air_boot == 4 ? "Favorites" : air_boot_names[air_boot]
-		};
-		VBlankIntrWait();
-		Draw_Settings_options("Interface", labels, values, 8, selected,
-			"A / arrows: Change  B: Back");
-
-		u16 keys;
-		do {
-			VBlankIntrWait();
-			scanKeys();
-			keys = keysDown();
-		} while(!(keys & (KEY_B | KEY_A | KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT)));
-		if(keys & KEY_B)
-			return;
-		if(keys & (KEY_UP | KEY_DOWN))
-		{
-			selected = Wrap_setting(selected, 8, keys & KEY_UP ? -1 : 1);
-			continue;
-		}
-		int direction = keys & KEY_LEFT ? -1 : 1;
-		u16 previous_theme = air_theme, previous_accent = air_accent;
-		u16 previous_thumbnail = gl_show_Thumbnail, previous_boot = air_boot;
-		switch(selected)
-		{
-		case 0:
-			DrawPic(gImage_SET, 0, 0, 240, 160, 0, 0, 1);
-			Setting_window(AIR_SETTINGS_CLOCK);
-			continue;
-		case 1:
-		{
-			int next_24_hour = !air_clock_24_hour;
-			if(Save_Standalone_view_option(AIR_SETTING_CLOCK_FORMAT,
-				next_24_hour ? "24 hour" : "12 hour"))
-				air_clock_24_hour = next_24_hour;
-			continue;
-		}
-		case 2:
-			DrawPic(gImage_SET, 0, 0, 240, 160, 0, 0, 1);
-			Setting_window(AIR_SETTINGS_LANGUAGE);
-			continue;
-		case 3:
-			air_theme = air_theme ? Wrap_setting(air_theme - 1, AIR_THEME_COUNT, direction) + 1 :
-				(direction > 0 ? 1 : AIR_THEME_COUNT);
-			Apply_theme_mode();
-			break;
-		case 4:
-			air_accent = air_accent ? Wrap_setting(air_accent - 1, AIR_ACCENT_COUNT, direction) + 1 :
-				(direction > 0 ? 1 : AIR_ACCENT_COUNT);
-			break;
-		case 5:
-		{
-			int box = (gl_show_Thumbnail ? Thumbnail_width() : shared_thumbnail_width) == BOX_WIDTH;
-			u16 next = Wrap_setting(Artwork_view(gl_show_Thumbnail), 4, direction);
-			gl_show_Thumbnail = next == 0 ? ThumbnailOff : next == 1 ?
-				(box ? ThumbnailBox : ThumbnailTitle) : next == 2 ?
-				(box ? ThumbnailCarouselBox : ThumbnailCarouselTitle) :
-				(box ? ThumbnailVerticalBox : ThumbnailVerticalTitle);
-			break;
-		}
-		case 6:
-			Show_View_options();
-			continue;
-		case 7:
-			air_boot = Wrap_setting(air_boot, AIR_BOOT_COUNT, direction);
-			break;
-		}
-		Save_AIR_interface(previous_theme, previous_accent, previous_thumbnail, previous_boot);
-	}
-}
-
 static int Show_Settings_menu(void)
 {
-	static const char *const labels[] = {"Interface", "Games", "Hardware", "System", "Help"};
-	u32 selected = 0;
+	static const char *const interface_labels[] = {
+		"Date & time", "Clock format", "Language", "Theme", "Color", "View mode", "View options", "Boot to"
+	};
+	static const char *const view_labels[] = {"Thumbnails", "Wrap list", "Clean list", "List folders", "Hide system", "Art position", "Animations"};
+	static const char *const games_labels[] = {"Addons", "Auto save"};
+	static const char *const hardware_labels[] = {"Mode B"};
+	static const char *const system_labels[] = {"Model", "Internal storage", "SD config", "Open SYSTEM folder", "Reset settings file"};
+	static const char *const system_values[] = {"EZ-FLASH AIR", "NOR Flash", "SETTINGS.TXT", NULL, NULL};
+	static const char *const help_labels[] = {"Controls"};
+	static const char *const opener_values[] = {">", ">"};
+	static const u32 category_counts[] = {8, 2, 1, 5, 1};
+	int page = 0;
+	int focus_options = 0;
 	for(;;)
 	{
+		const char *interface_values[8];
+		const char *view_values[7];
+		const char *const *labels;
+		const char *const *values;
+		u32 count;
+		u32 *sel_ptr;
+		interface_values[0] = ">";
+		interface_values[1] = air_clock_24_hour ? "24 hour" : "12 hour";
+		interface_values[2] = ">";
+		interface_values[3] = air_theme ? air_theme_names[air_theme - 1] : "DSSMM";
+		interface_values[4] = air_accent ? air_accent_names[air_accent - 1] : "Pale Blue";
+		interface_values[5] = Thumbnail_is_vertical() ? "Vertical" : Thumbnail_is_carousel() ? "Horizontal" : gl_show_Thumbnail ? "List + art" : "List";
+		interface_values[6] = ">";
+		interface_values[7] = air_boot == 4 ? "Favorites" : air_boot_names[air_boot];
+		{
+			int box = (gl_show_Thumbnail ? Thumbnail_width() : shared_thumbnail_width) == BOX_WIDTH;
+			view_values[0] = box ? "Box" : "Title";
+		}
+		view_values[1] = air_wrap_names[air_wrap];
+		view_values[2] = air_clean_list ? "On" : "Off";
+		view_values[3] = air_list_folders ? "On" : "Off";
+		view_values[4] = air_hide_system_files ? "On" : "Off";
+		view_values[5] = air_list_art_names[air_list_art_position];
+		view_values[6] = air_animations ? "On" : "Off";
+		if(page == 1)
+		{
+			labels = view_labels;
+			values = view_values;
+			count = 7;
+			sel_ptr = &settings_option_sel[5];
+		}
+		else if(settings_category_sel == 0)
+		{
+			labels = interface_labels;
+			values = interface_values;
+			count = 8;
+			sel_ptr = &settings_option_sel[0];
+		}
+		else if(settings_category_sel == 1)
+		{
+			labels = games_labels;
+			values = opener_values;
+			count = 2;
+			sel_ptr = &settings_option_sel[1];
+		}
+		else if(settings_category_sel == 2)
+		{
+			labels = hardware_labels;
+			values = opener_values;
+			count = 1;
+			sel_ptr = &settings_option_sel[2];
+		}
+		else if(settings_category_sel == 3)
+		{
+			labels = system_labels;
+			values = system_values;
+			count = 5;
+			sel_ptr = &settings_option_sel[3];
+		}
+		else
+		{
+			labels = help_labels;
+			values = opener_values;
+			count = 1;
+			sel_ptr = &settings_option_sel[4];
+		}
+		if(*sel_ptr >= count)
+			*sel_ptr = 0;
 		VBlankIntrWait();
-		Draw_Settings_options("Settings", labels, NULL, 5, selected, "A: Open  B: Back");
-
+		Draw_Settings_Panes(settings_category_sel, page, focus_options, labels, values, count, *sel_ptr);
 		u16 keys;
 		do {
 			VBlankIntrWait();
 			scanKeys();
-			// Page tabs act on release so Help does not receive the same R press.
 			keys = (keysDown() & ~(KEY_L | KEY_R)) | (keysUp() & (KEY_L | KEY_R));
-		} while(!(keys & (KEY_A | KEY_B | KEY_L | KEY_R | KEY_UP | KEY_DOWN | KEY_RIGHT)));
-
-		if(keys & (KEY_B | KEY_L))
-			return 0;
-		if((keys & KEY_R) || (keys & (KEY_A | KEY_RIGHT) && selected == 4))
-			return 1;
-		if(keys & (KEY_A | KEY_RIGHT))
+		} while(!(keys & (KEY_A | KEY_B | KEY_L | KEY_R | KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT)));
+		if(keys & KEY_R)
 		{
-			if(selected == 0)
-				Show_Interface_settings();
-			else if(selected == 3)
+			if(!focus_options)
 			{
-				if(Show_System_settings())
-					return 2;
+				focus_options = 1;
+				continue;
 			}
-			else
-			{
-				DrawPic(gImage_SET, 0, 0, 240, 160, 0, 0, 1);
-				if(Setting_window(selected == 1 ? AIR_SETTINGS_ADDONS | AIR_SETTINGS_AUTOSAVE :
-					AIR_SETTINGS_MODE_B))
-					return 1;
-			}
+			keys |= KEY_RIGHT;
 		}
-		else
-			selected = Wrap_setting(selected, 5, keys & KEY_UP ? -1 : 1);
+		if(keys & KEY_B)
+		{
+			if(page == 1) { page = 0; continue; }
+			if(focus_options) { focus_options = 0; continue; }
+			return 0;
+		}
+		if(keys & KEY_L)
+		{
+			if(page == 1) { page = 0; continue; }
+			if(focus_options) { focus_options = 0; continue; }
+			return 0;
+		}
+		if(!focus_options)
+		{
+			if(keys & KEY_UP)
+				settings_category_sel = Wrap_setting(settings_category_sel, 5, -1);
+			else if(keys & KEY_DOWN)
+				settings_category_sel = Wrap_setting(settings_category_sel, 5, 1);
+			else if(keys & (KEY_A | KEY_RIGHT))
+				focus_options = 1;
+			continue;
+		}
+		if(keys & KEY_UP)
+		{
+			*sel_ptr = Wrap_setting(*sel_ptr, count, -1);
+			continue;
+		}
+		if(keys & KEY_DOWN)
+		{
+			*sel_ptr = Wrap_setting(*sel_ptr, count, 1);
+			continue;
+		}
+		{
+			int direction = keys & KEY_LEFT ? -1 : 1;
+			int activate = (keys & (KEY_A | KEY_RIGHT)) != 0;
+			if(!activate && !(keys & KEY_LEFT))
+				continue;
+			u32 row = *sel_ptr;
+			if(page == 1)
+			{
+				int box = (gl_show_Thumbnail ? Thumbnail_width() : shared_thumbnail_width) == BOX_WIDTH;
+				if(row == 0)
+				{
+					if(Save_Standalone_view_option(AIR_SETTING_THUMBNAILS, box ? "Title" : "Box"))
+					{
+						shared_thumbnail_width = box ? TITLE_WIDTH : BOX_WIDTH;
+						if(gl_show_Thumbnail)
+							gl_show_Thumbnail = Thumbnail_is_vertical() ?
+								(box ? ThumbnailVerticalTitle : ThumbnailVerticalBox) :
+								Thumbnail_is_carousel() ?
+								(box ? ThumbnailCarouselTitle : ThumbnailCarouselBox) :
+								(box ? ThumbnailTitle : ThumbnailBox);
+					}
+				}
+				else if(row == 1)
+				{
+					u16 next = Wrap_setting(air_wrap, 3, direction);
+					if(Save_Standalone_view_option(AIR_SETTING_WRAP, air_wrap_names[next]))
+						air_wrap = next;
+				}
+				else if(row == 2)
+				{
+					if(Save_Standalone_view_option(AIR_SETTING_CLEANLIST, air_clean_list ? "Off" : "On"))
+						air_clean_list ^= 1;
+				}
+				else if(row == 3)
+				{
+					if(Save_Standalone_view_option(AIR_SETTING_LISTFOLDERS, air_list_folders ? "Off" : "On"))
+						air_list_folders ^= 1;
+				}
+				else if(row == 4)
+				{
+					if(Save_Standalone_view_option(AIR_SETTING_HIDESYSTEM, air_hide_system_files ? "Off" : "On"))
+						air_hide_system_files ^= 1;
+				}
+				else if(row == 5)
+				{
+					u16 next = Wrap_setting(air_list_art_position, 3, direction);
+					if(Save_Standalone_view_option(AIR_SETTING_LISTART, air_list_art_names[next]))
+						air_list_art_position = next;
+				}
+				else if(Save_Standalone_view_option(AIR_SETTING_ANIMATIONS, air_animations ? "Off" : "On"))
+					air_animations ^= 1;
+				continue;
+			}
+			if(settings_category_sel == 0)
+			{
+				if(row == 0)
+				{
+					if(activate) { DrawPic(gImage_SET, 0, 0, 240, 160, 0, 0, 1); Setting_window(AIR_SETTINGS_CLOCK); }
+				}
+				else if(row == 1)
+				{
+					int next_24_hour = !air_clock_24_hour;
+					if(Save_Standalone_view_option(AIR_SETTING_CLOCK_FORMAT, next_24_hour ? "24 hour" : "12 hour"))
+						air_clock_24_hour = next_24_hour;
+				}
+				else if(row == 2)
+				{
+					if(activate) { DrawPic(gImage_SET, 0, 0, 240, 160, 0, 0, 1); Setting_window(AIR_SETTINGS_LANGUAGE); }
+				}
+				else if(row == 6)
+				{
+					if(activate) page = 1;
+				}
+				else
+				{
+					u16 previous_theme = air_theme, previous_accent = air_accent;
+					u16 previous_thumbnail = gl_show_Thumbnail, previous_boot = air_boot;
+					if(row == 3)
+					{
+						air_theme = air_theme ? Wrap_setting(air_theme - 1, AIR_THEME_COUNT, direction) + 1 : (direction > 0 ? 1 : AIR_THEME_COUNT);
+						Apply_theme_mode();
+					}
+					else if(row == 4)
+						air_accent = air_accent ? Wrap_setting(air_accent - 1, AIR_ACCENT_COUNT, direction) + 1 : (direction > 0 ? 1 : AIR_ACCENT_COUNT);
+					else if(row == 5)
+					{
+						int box = (gl_show_Thumbnail ? Thumbnail_width() : shared_thumbnail_width) == BOX_WIDTH;
+						u16 next = Wrap_setting(Artwork_view(gl_show_Thumbnail), 4, direction);
+						gl_show_Thumbnail = next == 0 ? ThumbnailOff : next == 1 ? (box ? ThumbnailBox : ThumbnailTitle) : next == 2 ? (box ? ThumbnailCarouselBox : ThumbnailCarouselTitle) : (box ? ThumbnailVerticalBox : ThumbnailVerticalTitle);
+					}
+					else
+						air_boot = Wrap_setting(air_boot, AIR_BOOT_COUNT, direction);
+					Save_AIR_interface(previous_theme, previous_accent, previous_thumbnail, previous_boot);
+				}
+			}
+			else if(settings_category_sel == 1)
+			{
+				if(activate)
+				{
+					DrawPic(gImage_SET, 0, 0, 240, 160, 0, 0, 1);
+					if(Setting_window(AIR_SETTINGS_ADDONS | AIR_SETTINGS_AUTOSAVE)) return 1;
+				}
+			}
+			else if(settings_category_sel == 2)
+			{
+				if(activate)
+				{
+					DrawPic(gImage_SET, 0, 0, 240, 160, 0, 0, 1);
+					if(Setting_window(AIR_SETTINGS_MODE_B)) return 1;
+				}
+			}
+			else if(settings_category_sel == 3)
+			{
+				if(row == 3 && activate)
+					return 2;
+				if(row == 4 && activate)
+				{
+					DrawPic(gImage_SET, 0, 0, 240, 160, 0, 0, 1);
+					DrawHZText12("Delete SETTINGS.TXT and backup?", 0, 24, 70, gl_color_text, 1);
+					DrawHZText12("A: Delete   B: Cancel", 0, 24, 90, gl_color_text, 1);
+					for(;;)
+					{
+						VBlankIntrWait();
+						scanKeys();
+						u16 confirm = keysDown();
+						if(confirm & KEY_B)
+							break;
+						if(confirm & KEY_A)
+						{
+							f_unlink("/SYSTEM/SETTINGS.TXT");
+							f_unlink("/SYSTEM/SETTINGS.BAK");
+							DrawPic(gImage_SET, 0, 0, 240, 160, 0, 0, 1);
+							DrawHZText12("Settings file deleted", 0, 24, 70, gl_color_text, 1);
+							DrawHZText12("Defaults apply on next boot", 0, 24, 90, gl_color_text, 1);
+							wait_btn();
+							break;
+						}
+					}
+				}
+			}
+			else if(activate)
+				return 1;
+		}
 	}
 }
 

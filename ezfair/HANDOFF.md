@@ -39,14 +39,18 @@
   Start and Settings headers generate their top-bar gradient from the
   runtime accent color (the SuperFW method), so one background panel
   serves every accent; browser pages keep the baked Pale Blue strip.
-- Settings opens Interface, Games, Hardware, System and Help from Start
-  or the browser. A and Right apply an edit immediately; Left cycles the
-  other way and B goes back. Interface opens nested View options for
-  Thumbnails, Wrap list, Clean list and Animations. Theme, Color, View
-  mode and Boot to remain in Interface. The original AIR controls supply
-  clock, language, add-ons, autosave and Mode B in their corresponding
-  categories. System currently shows read-only model and configuration
-  information. Clean list shortens browser names (extension and
+- Settings is DE's two-pane window on the DE SET artwork: categories
+  (Interface, Games, Hardware, System, Help) on the left, the focused
+  category's labels and values on the right, with the category name
+  centered in the generated-gradient header. UP/DOWN moves within the
+  focused pane; A/RIGHT focuses options or edits, LEFT cycles back,
+  L/B returns focus or exits. Only options AIR or the theme can act on
+  are included (no DE-only rows): Interface carries Date & time and
+  Language (legacy AIR windows), Clock format, Theme, Color, View mode,
+  nested View options and Boot to; Games and Hardware open the legacy
+  add-on/auto-save and Mode B windows; System shows model/storage info
+  plus Open SYSTEM folder and Reset settings file; Help opens the Help
+  page. Clean list shortens browser names (extension and
   bracketed groups removed); Animations toggles carousel sliding.
   Clock format (12 hour / 24 hour, default 24 hour) applies to the SD/NOR
   top-bar clock and the Start clock bar. List folders forces SD directories
@@ -165,9 +169,9 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
 ## Scene-walk showcase capture (2026-12-05)
 
 `media/dssmm-ezfair-menus.gif` at the repository root is one continuous
-deterministic walk of the committed ezfair UI (141 unique frames, 103.2 s,
-712 KB; hashes in the GIF sidecar JSON; DE Light backgrounds, Pale Blue
-strip, generated accent top bars). Scenario 20 in
+deterministic walk of the committed ezfair UI (151 unique frames, 103.8 s,
+824 KB; hashes in the GIF sidecar JSON; DE Light backgrounds, Pale Blue
+strip, generated accent top bars, DE SET panes). Scenario 20 in
 `tests/air-sd-mgba.c` injects `scene_walk_keys` from `__wrap_scanKeys`: after
 360 boot scans, one key is held for the first 2 scans of each 24-scan step.
 The step clock therefore only advances when the firmware itself polls keys,

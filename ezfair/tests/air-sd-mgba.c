@@ -387,7 +387,7 @@ static const u16 scene_walk_keys[] = {
 	/* Settings, then Interface: Date & time, Clock format, Language,
 	   Theme, Color, View mode, View options, Boot to. Edits apply
 	   immediately. */
-	KEY_DOWN, KEY_A, KEY_A,
+	KEY_DOWN, KEY_A, KEY_RIGHT,
 	KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_DOWN,
 	KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_DOWN,
 	KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT,
@@ -402,10 +402,10 @@ static const u16 scene_walk_keys[] = {
 	KEY_B,
 	/* Games: the opening A release enters Addons edit; step to the OK
 	   position, confirm, then back out. */
-	KEY_DOWN, KEY_A, KEY_RIGHT, KEY_RIGHT, KEY_A, KEY_B,
-	/* System is read-only information, then Help and back to Start. */
-	KEY_DOWN, KEY_DOWN, KEY_A, KEY_B,
-	KEY_DOWN, KEY_A, KEY_B
+	KEY_DOWN, KEY_A, KEY_A, KEY_RIGHT, KEY_RIGHT, KEY_A, KEY_B,
+	/* System panel, then Help category and back to Start. */
+	KEY_L, KEY_DOWN, KEY_DOWN, KEY_A, KEY_B,
+	KEY_DOWN, KEY_A, KEY_A, KEY_B
 };
 #define SCENE_WALK_KEY_COUNT (sizeof(scene_walk_keys) / sizeof(scene_walk_keys[0]))
 static u16 scene_key;
@@ -499,10 +499,11 @@ static void Replay_browser_input(void)
 	};
 	static const u16 nor_list_sequence[] = {KEY_R, KEY_R, KEY_DOWN, KEY_DOWN};
 	static const u16 start_sequence[] = {
-		KEY_DOWN, KEY_A, KEY_START, KEY_DOWN, KEY_A, KEY_R, KEY_R, KEY_B
+		KEY_DOWN, KEY_A, KEY_START, KEY_DOWN, KEY_A,
+		KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_A, KEY_A, KEY_R, KEY_B
 	};
 	static const u16 interface_sequence[] = {
-		KEY_DOWN, KEY_DOWN, KEY_A, KEY_A, KEY_UP, KEY_RIGHT,
+		KEY_DOWN, KEY_DOWN, KEY_A, KEY_RIGHT, KEY_UP, KEY_RIGHT,
 		KEY_DOWN, KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_DOWN, KEY_LEFT,
 		KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_RIGHT, KEY_RIGHT, KEY_DOWN,
 		KEY_A, KEY_RIGHT, KEY_DOWN, KEY_LEFT, KEY_DOWN, KEY_RIGHT,

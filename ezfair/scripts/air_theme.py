@@ -6,9 +6,9 @@ accent strip in ezfomegade/images/pale_blue/pale_blue.bmp), converted
 losslessly to PNG under images/bg/. DE's blank set is its Light theme
 background set; the Pale Blue strip is the default accent. Page titles
 are baked with the same small bitmap font the previous flat skin used;
-the SET and HELP pages reuse the SD_LIST body because DE's baked SET
-and HELP panels target DE's own page layouts, while ezfair draws those
-pages itself. One background panel serves every accent: the Start and
+the HELP page reuses the SD_LIST body; the SET slot carries DE's SET
+panes for the two-pane Settings layout. One background panel serves
+every accent: the Start and
 Settings headers generate their top-bar gradient from the runtime
 accent color at draw time (the SuperFW method), so no per-accent
 background variants are stored. Runtime theme/accent colors still tint code-drawn
@@ -49,7 +49,7 @@ def apply_theme(base):
         "SD": de_page("SD_LIST.png", "SD CARD"),
         "NOR": de_page("NOR.png", "NOR FLASH"),
         "RECENTLY": de_page("SD_LIST.png", "RECENT GAMES"),
-        "SET": de_page("SD_LIST.png", "SETTINGS"),
+        "SET": de_page("SET.png", "SETTINGS"),
         "HELP": de_page("SD_LIST.png", "HELP"),
         # The stock header leaves this slot undefined; DE's horizontal
         # carousel background (grid plus caption box) lives there.
