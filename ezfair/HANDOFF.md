@@ -57,6 +57,11 @@
   thumbnail (bordered) plus the cleaned recent game name, or the
   not-found image and "No recent games" when history is empty. Tiles are
   compact single-line rows below it; navigation geometry is unchanged.
+- View mode distinguishes Horizontal and Vertical carousels, matching DE:
+  Vertical places previous/next previews above and below a scaled center
+  thumbnail with the title in a right-hand box (no slide animation).
+  Horizontal remains the default carousel orientation; modes persist as
+  `View mode = Horizontal|Vertical` in the shared settings.
 - Carousel captions are centered under the artwork on a dark backing bar
   (the NOR caption previously sat on the artwork), side labels are centered
   and truncated under their previews, and center/side artwork carries a

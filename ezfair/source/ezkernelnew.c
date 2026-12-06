@@ -86,7 +86,9 @@ enum ThumbnailMode
 	ThumbnailTitle = 2,
 	ThumbnailBox = 3,
 	ThumbnailCarouselTitle = 4,
-	ThumbnailCarouselBox = 5
+	ThumbnailCarouselBox = 5,
+	ThumbnailVerticalTitle = 6,
+	ThumbnailVerticalBox = 7
 };
 
 u16 gl_show_Thumbnail;
@@ -1295,7 +1297,7 @@ void CheckSwitch(void)
 	}		
 	
 	gl_show_Thumbnail = Read_SET_info(address_show_Thumbnail);
-	if(gl_show_Thumbnail > ThumbnailCarouselBox)
+	if(gl_show_Thumbnail > ThumbnailVerticalBox)
 		gl_show_Thumbnail = ThumbnailOff;
 	
 	
@@ -1543,13 +1545,22 @@ static u16 Thumbnail_width(void)
 	if(gl_show_Thumbnail == ThumbnailShared)
 		return shared_thumbnail_width;
 	return gl_show_Thumbnail == ThumbnailBox ||
-		gl_show_Thumbnail == ThumbnailCarouselBox ? BOX_WIDTH : TITLE_WIDTH;
+		gl_show_Thumbnail == ThumbnailCarouselBox ||
+		gl_show_Thumbnail == ThumbnailVerticalBox ? BOX_WIDTH : TITLE_WIDTH;
 }
 
 static int Thumbnail_is_carousel(void)
 {
 	return gl_show_Thumbnail == ThumbnailCarouselTitle ||
-		gl_show_Thumbnail == ThumbnailCarouselBox;
+		gl_show_Thumbnail == ThumbnailCarouselBox ||
+		gl_show_Thumbnail == ThumbnailVerticalTitle ||
+		gl_show_Thumbnail == ThumbnailVerticalBox;
+}
+
+static int Thumbnail_is_vertical(void)
+{
+	return gl_show_Thumbnail == ThumbnailVerticalTitle ||
+		gl_show_Thumbnail == ThumbnailVerticalBox;
 }
 
 static void Clear_Carousel_Thumbnail_Cache(void)
@@ -1712,7 +1723,8 @@ static void Read_launcher_preferences(void)
 		{
 			if(!strcasecmp(value, "List")) view = 0;
 			else if(!strcasecmp(value, "List + art")) view = 1;
-			else if(!strcasecmp(value, "Horizontal") || !strcasecmp(value, "Vertical")) view = 2;
+			else if(!strcasecmp(value, "Horizontal")) view = 2;
+			else if(!strcasecmp(value, "Vertical")) view = 3;
 		}
 		else if(!strcasecmp(key, "Wrap list") || !strcasecmp(key, "Wrap around"))
 		{
@@ -1757,6 +1769,8 @@ apply_saved_appearance:;
 		gl_show_Thumbnail = shared_thumbnail_width == BOX_WIDTH ? ThumbnailBox : ThumbnailTitle;
 	else if(view == 2)
 		gl_show_Thumbnail = shared_thumbnail_width == BOX_WIDTH ? ThumbnailCarouselBox : ThumbnailCarouselTitle;
+	else if(view == 3)
+		gl_show_Thumbnail = shared_thumbnail_width == BOX_WIDTH ? ThumbnailVerticalBox : ThumbnailVerticalTitle;
 }
 
 static void Apply_theme_mode(void)
@@ -2018,6 +2032,129 @@ static void Draw_CarouselSide(u32 index, u32 total, int x)
 	Draw_CarouselBorder(x - 1, 47, 42, 42);
 	Draw_CarouselCenteredText(Air_DisplayName(pFilename_buffer[file_index].filename, cleanbuf, sizeof(cleanbuf), 0), x + 20, 96,
 		gl_color_text, 40);
+}
+
+static void Draw_CarouselVerticalSideSD(u32 index, u32 total, int x, int y)
+{
+	if(index < total)
+	{
+		if(index < folder_total)
+		{
+			DrawPic((u16 *)gImage_icon_folder, x + 16, y + 9, 16, 14, 1, 0, 1);
+		}
+		else
+		{
+			u32 file_index = index - folder_total;
+			TCHAR *filename = File_io_name(&pFilename_buffer[file_index]);
+			int transparent = 0;
+			u16 width = Load_Thumbnail(filename, Check_file_type(filename), &transparent);
+			if(width)
+				Draw_ScaledThumb(x, y, 48, 32,
+					(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
+					width, THUMBNAIL_HEIGHT, transparent);
+			else
+			{
+				u16 *icon = (u16 *)gImage_icon_other;
+				switch(Check_file_type(filename))
+				{
+					case 0: icon = (u16 *)gImage_icon_gba; break;
+					case 1:
+					case 2: icon = (u16 *)gImage_icon_GB; break;
+					case 3: icon = (u16 *)gImage_icon_FC; break;
+				}
+				DrawPic(icon, x + 16, y + 9, 16, 14, 1, gl_color_text, 1);
+			}
+		}
+	}
+	Draw_CarouselBorder(x - 1, y - 1, 50, 34);
+}
+
+static void Draw_SD_CarouselVertical(u32 show_offset, u32 file_select,
+	u16 preview_width, int center_transparent)
+{
+	char cleanbuf[128];
+	u32 total = folder_total + game_total_SD;
+	u32 selected = show_offset + file_select;
+	u32 previous = selected ? selected - 1 : total;
+	u32 next = selected + 1 < total ? selected + 1 : total;
+	int file_index = LauncherNavigationFileIndex(selected, folder_total,
+		game_total_SD);
+	ClearWithBG((u16 *)gImage_SD, 0, 20, 240, 140, 1);
+	Draw_CarouselVerticalSideSD(previous, total, 25, 24);
+	Draw_CarouselVerticalSideSD(next, total, 25, 124);
+	if(file_index >= 0)
+	{
+		if(preview_width)
+			Draw_ScaledThumb(7, 62, 84, 56,
+				(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
+				preview_width, THUMBNAIL_HEIGHT, center_transparent);
+		else
+			Draw_ScaledThumb(7, 62, 84, 56, (const u16 *)gImage_NOTFOUND,
+				TITLE_WIDTH, THUMBNAIL_HEIGHT, 0);
+		Draw_CarouselBorder(6, 61, 86, 58);
+		Draw_CarouselBorder(93, 61, 142, 58);
+		Draw_CarouselCenteredText(Air_DisplayName(pFilename_buffer[file_index].filename, cleanbuf, sizeof(cleanbuf), 0), 164, 84, 0x7fff, 134);
+	}
+	else
+	{
+		DrawPic((u16 *)gImage_icon_folder, 41, 83, 16, 14, 1, gl_color_text, 1);
+		Draw_CarouselBorder(6, 61, 86, 58);
+		Draw_CarouselBorder(93, 61, 142, 58);
+		Draw_CarouselCenteredText(pFolder[selected].filename, 164, 84, 0x7fff, 134);
+	}
+	Show_game_num(selected + 1, SD_list);
+}
+
+static void Draw_NOR_CarouselVertical(u32 show_offset, u32 file_select)
+{
+	char cleanbuf[128];
+	u32 selected = show_offset + file_select;
+	int transparent = 0;
+	u16 width;
+	ClearWithBG((u16 *)gImage_NOR, 0, 20, 240, 140, 1);
+	if(!game_total_NOR || game_total_NOR > MAX_NOR || selected >= game_total_NOR)
+	{
+		Clear_Carousel_Thumbnail_Cache();
+		Show_free_space();
+		return;
+	}
+	u32 previous = selected ? selected - 1 : game_total_NOR;
+	u32 next = selected + 1 < game_total_NOR ? selected + 1 : game_total_NOR;
+	width = Load_NOR_Thumbnail(selected, &transparent);
+	if(width)
+		Draw_ScaledThumb(7, 62, 84, 56,
+			(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
+			width, THUMBNAIL_HEIGHT, transparent);
+	else
+		DrawPic((u16 *)gImage_icon_nor, 41, 83, 16, 14, 1, gl_color_text, 1);
+	Draw_CarouselBorder(6, 61, 86, 58);
+	if(previous < game_total_NOR)
+	{
+		transparent = 0;
+		width = Load_NOR_Thumbnail(previous, &transparent);
+		if(width)
+			Draw_ScaledThumb(25, 24, 48, 32,
+				(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
+				width, THUMBNAIL_HEIGHT, transparent);
+		else
+			DrawPic((u16 *)gImage_icon_nor, 41, 33, 16, 14, 1, gl_color_text, 1);
+	}
+	Draw_CarouselBorder(24, 23, 50, 34);
+	if(next < game_total_NOR)
+	{
+		transparent = 0;
+		width = Load_NOR_Thumbnail(next, &transparent);
+		if(width)
+			Draw_ScaledThumb(25, 124, 48, 32,
+				(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
+				width, THUMBNAIL_HEIGHT, transparent);
+		else
+			DrawPic((u16 *)gImage_icon_nor, 41, 133, 16, 14, 1, gl_color_text, 1);
+	}
+	Draw_CarouselBorder(24, 123, 50, 34);
+	Draw_CarouselBorder(93, 61, 142, 58);
+	Draw_CarouselCenteredText(Air_DisplayName(pNorFS[selected].filename, cleanbuf, sizeof(cleanbuf), 0), 164, 84, 0x7fff, 134);
+	Show_free_space();
 }
 
 static void Draw_SD_Carousel(u32 show_offset, u32 file_select,
@@ -2831,6 +2968,8 @@ static u16 Wrap_setting(u16 value, u16 count, int direction)
 
 static int Artwork_view(u16 mode)
 {
+	if(mode == ThumbnailVerticalTitle || mode == ThumbnailVerticalBox)
+		return 3;
 	return mode == ThumbnailOff ? 0 :
 		mode == ThumbnailCarouselTitle || mode == ThumbnailCarouselBox ? 2 : 1;
 }
@@ -2846,7 +2985,8 @@ static int Save_AIR_interface(u16 previous_theme, u16 previous_accent,
 		air_accent != previous_accent ? air_accent_names[air_accent - 1] : NULL,
 		artwork_changed && gl_show_Thumbnail ? (Thumbnail_width() == BOX_WIDTH ? "Box" : "Title") : NULL,
 		changed_view ? (!gl_show_Thumbnail ? "List" :
-			Thumbnail_is_carousel() ? "Vertical" : "List + art") : NULL,
+			Thumbnail_is_vertical() ? "Vertical" :
+			Thumbnail_is_carousel() ? "Horizontal" : "List + art") : NULL,
 		air_boot != previous_boot ? air_boot_names[air_boot] : NULL
 	};
 	if(air_theme == previous_theme && air_accent == previous_accent &&
@@ -2967,7 +3107,9 @@ static void Show_View_options(void)
 			{
 				shared_thumbnail_width = box ? TITLE_WIDTH : BOX_WIDTH;
 				if(gl_show_Thumbnail)
-					gl_show_Thumbnail = Thumbnail_is_carousel() ?
+					gl_show_Thumbnail = Thumbnail_is_vertical() ?
+						(box ? ThumbnailVerticalTitle : ThumbnailVerticalBox) :
+						Thumbnail_is_carousel() ?
 						(box ? ThumbnailCarouselTitle : ThumbnailCarouselBox) :
 						(box ? ThumbnailTitle : ThumbnailBox);
 			}
@@ -3000,7 +3142,7 @@ static void Show_Interface_settings(void)
 			NULL, NULL,
 			air_theme ? air_theme_names[air_theme - 1] : "DSSMM",
 			air_accent ? air_accent_names[air_accent - 1] : "Pale Blue",
-			Thumbnail_is_carousel() ? "Carousel" : gl_show_Thumbnail ? "List + art" : "List",
+			Thumbnail_is_vertical() ? "Vertical" : Thumbnail_is_carousel() ? "Horizontal" : gl_show_Thumbnail ? "List + art" : "List",
 			NULL, air_boot == 4 ? "Favorites" : air_boot_names[air_boot]
 		};
 		VBlankIntrWait();
@@ -3042,10 +3184,11 @@ static void Show_Interface_settings(void)
 		case 4:
 		{
 			int box = (gl_show_Thumbnail ? Thumbnail_width() : shared_thumbnail_width) == BOX_WIDTH;
-			u16 next = Wrap_setting(Artwork_view(gl_show_Thumbnail), 3, direction);
+			u16 next = Wrap_setting(Artwork_view(gl_show_Thumbnail), 4, direction);
 			gl_show_Thumbnail = next == 0 ? ThumbnailOff : next == 1 ?
-				(box ? ThumbnailBox : ThumbnailTitle) :
-				(box ? ThumbnailCarouselBox : ThumbnailCarouselTitle);
+				(box ? ThumbnailBox : ThumbnailTitle) : next == 2 ?
+				(box ? ThumbnailCarouselBox : ThumbnailCarouselTitle) :
+				(box ? ThumbnailVerticalBox : ThumbnailVerticalTitle);
 			break;
 		}
 		case 5:
@@ -3322,7 +3465,12 @@ re_showfile:
 	    	{
 	    		ClearWithBG((u16*)gImage_SD,0, 0, 90, 20, 1);
 	    		ClearWithBG((u16*)gImage_SD,185+6, 3, 6*3, 16, 1);
-	    		if(Thumbnail_is_carousel())
+	    		if(Thumbnail_is_vertical())
+	    		{
+	    			Draw_SD_CarouselVertical(show_offset, file_select, preview_width,
+	    				preview_transparent);
+	    		}
+	    		else if(Thumbnail_is_carousel())
 	    		{
 	    			Draw_SD_Carousel(show_offset, file_select, preview_width,
 	    				preview_transparent);
@@ -3499,7 +3647,7 @@ re_showfile:
 	    	else
 	    	{    		
 	      	if(Thumbnail_is_carousel())
-	      		Draw_NOR_Carousel(show_offset, file_select);
+	      		if(Thumbnail_is_vertical()) Draw_NOR_CarouselVertical(show_offset, file_select); else Draw_NOR_Carousel(show_offset, file_select);
 	      	else
 	      	{
 	      		Clear_Carousel_Thumbnail_Cache();
@@ -3689,21 +3837,20 @@ re_showfile:
 			{
 				if(page_num==SD_list){
 					u16 previous_thumbnail = gl_show_Thumbnail;		
+					int box = Thumbnail_width() == BOX_WIDTH;
 					if(keysdown & KEY_START)
 					{
-						if(gl_show_Thumbnail == ThumbnailCarouselTitle)
-							gl_show_Thumbnail = ThumbnailTitle;
-						else if(gl_show_Thumbnail == ThumbnailCarouselBox)
-							gl_show_Thumbnail = ThumbnailBox;
-						else if(Thumbnail_width() == BOX_WIDTH)
-							gl_show_Thumbnail = ThumbnailCarouselBox;
+						if(Thumbnail_is_vertical())
+							gl_show_Thumbnail = box ? ThumbnailBox : ThumbnailTitle;
+						else if(Thumbnail_is_carousel())
+							gl_show_Thumbnail = box ? ThumbnailVerticalBox : ThumbnailVerticalTitle;
 						else
-							gl_show_Thumbnail = ThumbnailCarouselTitle;
+							gl_show_Thumbnail = box ? ThumbnailCarouselBox : ThumbnailCarouselTitle;
 					}
-					else if(gl_show_Thumbnail == ThumbnailCarouselTitle)
-						gl_show_Thumbnail = ThumbnailCarouselBox;
-					else if(gl_show_Thumbnail == ThumbnailCarouselBox)
-						gl_show_Thumbnail = ThumbnailOff;
+					else if(Thumbnail_is_carousel())
+						gl_show_Thumbnail = Thumbnail_is_vertical() ?
+							(box ? ThumbnailVerticalTitle : ThumbnailVerticalBox) :
+							(box ? ThumbnailCarouselTitle : ThumbnailCarouselBox);
 					else if(gl_show_Thumbnail == ThumbnailOff)
 						gl_show_Thumbnail = ThumbnailTitle;
 					else if(Thumbnail_width() == TITLE_WIDTH)

@@ -225,7 +225,7 @@ import sys
 
 trace = Path("air-sd-fixture.sav").read_bytes()
 if sys.argv[1] == "interface-settings":
-    if trace[52:57] != bytes([0x91, 0x92, 0x93, 0x94, 6]) or trace[15] != 0:
+    if trace[52:57] != bytes([0x91, 0x92, 0x93, 0x94, 7]) or trace[15] != 0:
         raise SystemExit(f"AIR mGBA Interface settings failed: SRAM trace {trace[:57].hex()}")
     print("AIR mGBA Interface: immediate edits, nested View options, shared SD settings and Back passed")
     sys.exit()
