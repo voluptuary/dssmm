@@ -39,7 +39,7 @@
 
 
 extern const u32 satoru_lz[]; /* LZ77-built Satoru core (see satoru_payload.s). */
-#include "pocketnes.h"
+extern const u32 pocketnes_lz[]; /* LZ77 PocketNES plugin (see pocketnes_payload.s). */
 
 
 
@@ -1529,10 +1529,10 @@ static void Air_FlushNorBlock(u32 address, u8 *block);
    The .esv save path (Process_savefile) is unchanged. */
 static u8 air_lz_window[4096];
 
-static void Air_SatoruStreamWrite(u8 *block, u32 *pos_io, u32 *nor_addr_io,
+static void Air_LzStreamWrite(const u32 *lz, u8 *block, u32 *pos_io, u32 *nor_addr_io,
 	u32 total)
 {
-	const u8 *src = (const u8 *)satoru_lz + 4;
+	const u8 *src = (const u8 *)lz + 4;
 	u32 out_total = 0;
 	while(out_total < total)
 	{
@@ -1565,6 +1565,97 @@ static void Air_SatoruStreamWrite(u8 *block, u32 *pos_io, u32 *nor_addr_io,
 			}
 		}
 	}
+}
+
+static u32 Air_AlignUp(u32 value, u32 alignment);
+static void Air_PogoShellArguments(const char *cmdname, const char *filename,
+	u32 cmdsize, u32 filesize, u32 args_offset, u32 *rom_block);
+/* Built-in plugin loader: an embedded LZ77 plugin payload plus the
+   game file and the PogoShell argument header, streamed to NOR
+   (same layout as LoadPlugin2NOR, payload from ROM instead of SD). */
+static u32 Air_LoadBuiltinPlugin2NOR(TCHAR *filename, u32 is_EMU,
+	const u32 *lz, const char *cmdname, const char *gamename)
+{
+	FM_NOR_FS tmpNorFS;
+	u32 args_block[0x58 / 4];
+	u32 filesize, rom_start, args_offset, need, res, nor_addr, pos = 0, remaining;
+	UINT br;
+	u8 *block = pReadCache;
+
+	if((lz[0] & 0xFF) != 0x10)
+		return 1;
+	rom_start = lz[0] >> 8;
+	if(!rom_start || (rom_start & 3))
+		return 1;
+	res = f_open(&gfile, filename, FA_READ);
+	if(res != FR_OK)
+		return 1;
+	filesize = f_size(&gfile);
+	f_close(&gfile);
+	if(!filesize)
+		return 1;
+	args_offset = Air_AlignUp(rom_start + filesize, 0x8000);
+	need = Air_AlignUp(args_offset + 0x58, 0x40000);
+	Check_NOR_flash();
+	u32 Write2Addr = Find_NOR_space(need);
+	if(Write2Addr == 0)
+		return 2;
+	memset(&tmpNorFS, 0, sizeof(tmpNorFS));
+	tmpNorFS.rompage = Write2Addr >> 17;
+	tmpNorFS.filesize = need;
+	tmpNorFS.have_patch = 0;
+	tmpNorFS.have_RTS = (u16)(filesize & 0xFFFF);
+	tmpNorFS.is_64MBrom = 0;
+	tmpNorFS.savemode = 0xee;
+	tmpNorFS.reserved1 = (u8)is_EMU;
+	tmpNorFS.reserved2 = (u16)(filesize >> 16);
+	sprintf(tmpNorFS.filename, "%s", filename);
+	memcpy(tmpNorFS.gamename, gamename, 16);
+	Air_PogoShellArguments(cmdname, filename, rom_start, filesize,
+		args_offset, args_block);
+	dmaCopy(&tmpNorFS, &pNorFS[game_total_NOR], sizeof(FM_NOR_FS));
+	memset(block, 0xFF, 0x20000);
+	nor_addr = Write2Addr;
+	Air_LzStreamWrite(lz, block, &pos, &nor_addr, rom_start);
+	res = f_open(&gfile, filename, FA_READ);
+	if(res != FR_OK)
+		return 1;
+	remaining = filesize;
+	while(remaining)
+	{
+		u32 chunk = remaining < 0x20000 - pos ? remaining : 0x20000 - pos;
+		f_read(&gfile, block + pos, chunk, &br);
+		if(!br)
+			break;
+		pos += br; remaining -= br;
+		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; }
+	}
+	f_close(&gfile);
+	remaining = args_offset - (rom_start + filesize);
+	while(remaining)
+	{
+		u32 chunk = remaining < 0x20000 - pos ? remaining : 0x20000 - pos;
+		pos += chunk; remaining -= chunk;
+		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; }
+	}
+	memcpy(block + pos, args_block, 0x58);
+	pos += 0x58;
+	if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; }
+	remaining = need - (args_offset + 0x58);
+	while(remaining)
+	{
+		u32 chunk = remaining < 0x20000 - pos ? remaining : 0x20000 - pos;
+		pos += chunk; remaining -= chunk;
+		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; }
+	}
+	if(pos)
+		Air_FlushNorBlock(nor_addr, block);
+	Save_NORgame_info((u16*)pNorFS, sizeof(FM_NOR_FS)*0x40);
+	Read_NORgame_info();
+	if(pNorFS[game_total_NOR].rompage != (Write2Addr >> 17) ||
+	   pNorFS[game_total_NOR].filesize != need)
+		return 3;
+	return 0;
 }
 
 static u32 Air_LoadSatoru2NOR(TCHAR *filename, u32 is_EMU)
@@ -1603,7 +1694,7 @@ static u32 Air_LoadSatoru2NOR(TCHAR *filename, u32 is_EMU)
 	dmaCopy(&tmpNorFS, &pNorFS[game_total_NOR], sizeof(FM_NOR_FS));
 	memset(block, 0xFF, 0x20000);
 	nor_addr = Write2Addr;
-	Air_SatoruStreamWrite(block, &pos, &nor_addr, rom_start);
+	Air_LzStreamWrite(satoru_lz, block, &pos, &nor_addr, rom_start);
 	res = f_open(&gfile, filename, FA_READ);
 	if(res != FR_OK)
 		return 1;
@@ -1658,6 +1749,9 @@ u32 IWRAM_CODE LoadEMU2NOR(TCHAR *filename, u32 NORaddress,u32 is_EMU)
 	DrawHZText12(gl_writing,0,78,160-15,gl_color_text,1);
 	if(is_EMU == 1 || is_EMU == 2)
 		return Air_LoadSatoru2NOR(filename, is_EMU);
+	if(is_EMU == 3)
+		return Air_LoadBuiltinPlugin2NOR(filename, is_EMU, pocketnes_lz,
+			"nes.gba", "PocketNES       ");
 	
 	res = f_open(&gfile, filename, FA_READ);
 	if(res == FR_OK)
@@ -1665,9 +1759,9 @@ u32 IWRAM_CODE LoadEMU2NOR(TCHAR *filename, u32 NORaddress,u32 is_EMU)
 		filesize = f_size(&gfile);	
 		
 		if(is_EMU<3) 		
-			fileneedsize = pocketnes_gba_size;
+			fileneedsize = 0;
 		else 	
-			fileneedsize = pocketnes_gba_size;//((((pocketnes_gba_size+filesize+0x7FFFF)/0x80000)*0x80000));
+			fileneedsize = 0;
 	}	
 	else 
 		return 1;
@@ -1681,19 +1775,6 @@ u32 IWRAM_CODE LoadEMU2NOR(TCHAR *filename, u32 NORaddress,u32 is_EMU)
 			
 	switch(is_EMU)
 	{
-		case 3://nes
-			dmaCopy((void*)pocketnes_gba,pReadCache, pocketnes_gba_size);
-			rom_start_address = pocketnes_gba_size+0x30;
-			memcpy(tmpNorFS.gamename,"PocketNES",0x9);
-			*(vu32*)Tempbuff = 0x45564153;
-			*((vu32*)Tempbuff+1) = 0x0;
-			dmaCopy((void*)Tempbuff,pReadCache + rom_start_address -0x30, 0x8);				
-			*(vu32*)Tempbuff = filesize;
-			dmaCopy((void*)Tempbuff,pReadCache + rom_start_address -0x10, 0x4);
-			
-			*(vu32*)Tempbuff = 0x709346c0;//usr rtc
-			dmaCopy((void*)Tempbuff,pReadCache + 0x1EA0, 0x4);						
-			break;
 		default:
 			break;	
 	}
@@ -6195,12 +6276,21 @@ void Boot_NOR_game(u32 show_offset,	u32 file_select,u32 key_L)
 		Show_error_num(error_num);
 		return;
 	}
-	if(is_EMU >= 4)
+	if(is_EMU >= 3)
 	{
 		FILINFO pinfo;
 		u32 target_size = pNorFS[show_offset+file_select].have_RTS |
 			((u32)pNorFS[show_offset+file_select].reserved2 << 16);
-		if(Check_file_type(pfilename) >= 4 && f_stat(air_plugin, &pinfo) == FR_OK)
+		if(is_EMU == 3)
+		{
+			if((pocketnes_lz[0] & 0xFF) == 0x10)
+			{
+				u32 cmdsize = Air_AlignUp(pocketnes_lz[0] >> 8, 4);
+				Air_PogoShellArguments("nes.gba", pfilename, cmdsize, target_size,
+					Air_AlignUp(cmdsize + target_size, 0x8000), NULL);
+			}
+		}
+		else if(Check_file_type(pfilename) >= 4 && f_stat(air_plugin, &pinfo) == FR_OK)
 		{
 			u32 cmdsize = Air_AlignUp(pinfo.fsize, 4);
 			const char *cmdname = strrchr(air_plugin, '/');

@@ -255,6 +255,30 @@ print("AIR mGBA quick-start: held START at boot launched the last played entry")
 PY
 cd ..
 
+for emu_test in gb-test nes-test; do
+    python3 scripts/build-air-mgba.py "--$emu_test" "$@"
+    cd build-mgba
+    rm -f air-sd-fixture.sav
+    xvfb-run -a bash -euc '
+"${MGBA_BIN:-/usr/games/mgba}" -1 air-sd-fixture.gba >mgba.log 2>&1 &
+pid=$!
+trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
+timeout 10 xdotool search --sync --limit 1 --pid "$pid" --onlyvisible >/dev/null
+sleep 12
+'
+    python3 - "$emu_test" <<'PY'
+from pathlib import Path
+import sys
+
+trace = Path("air-sd-fixture.sav").read_bytes()
+offset, expected = (39, 0x69) if sys.argv[1] == "gb-test" else (40, 0x6a)
+if len(trace) <= offset or trace[offset] != expected:
+    raise SystemExit(f"AIR mGBA {sys.argv[1]} launch failed: SRAM trace {trace[:44].hex()}")
+print(f"AIR mGBA {sys.argv[1]}: full SD-menu load path reached the built-in emulator handoff")
+PY
+    cd ..
+done
+
 for appearance in start-screen start-screen-saved interface-settings; do
     python3 scripts/build-air-mgba.py "--$appearance" "$@"
     cd build-mgba

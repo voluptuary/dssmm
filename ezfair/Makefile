@@ -182,13 +182,21 @@ $(OUTPUT).gba	:	$(OUTPUT).elf
 
 $(OUTPUT).elf	:	$(OFILES)
 
-satoru.gba: $(CURDIR)/../scripts/build-satoru.sh $(CURDIR)/../scripts/satoru-dssmm.patch
-	bash "$<" ezode "$@"
+satoru.gba: $(CURDIR)/../scripts/build-satoru.sh
+	bash "$<" ezflash "$@"
 
 satoru.gba.lz: satoru.gba
 	gbalzss --vram e "$<" "$@"
 
 satoru_payload.o: satoru.gba.lz
+
+pocketnes.gba: $(CURDIR)/../scripts/build-pocketnes.sh
+	bash "$<" "$@"
+
+pocketnes.gba.lz: pocketnes.gba
+	gbalzss --vram e "$<" "$@"
+
+pocketnes_payload.o: pocketnes.gba.lz
 
 $(OFILES_SOURCES) : $(HFILES)
 
