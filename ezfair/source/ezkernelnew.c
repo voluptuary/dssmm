@@ -15,6 +15,7 @@
 #include <stdlib.h>
 #include <gba_base.h>
 #include <gba_dma.h>
+#include <gba_sound.h>
 #include <string.h>
 #include <stdarg.h>
 #include <gba_timers.h>
@@ -94,6 +95,8 @@ enum ThumbnailMode
 u16 gl_show_Thumbnail;
 static u16 air_clean_list;
 static u16 air_animations = 1;
+static u16 air_sounds = 1;
+static u16 air_side_equal;
 static unsigned thumb_load_generation;
 static u16 air_art_border;
 static u16 air_rounded_corners;
@@ -1682,66 +1685,6 @@ static void Cache_Carousel_Thumbnail(u32 page, u32 index, u16 width,
 	carousel_cache_valid = 1;
 }
 
-static void Draw_Carousel_Thumbnail_Clipped(const u16 *source, u16 width,
-	int x, int y, int transparent, int clip_left, int clip_top, int clip_right, int clip_bottom)
-{
-	u16 *destination = VideoBuffer;
-	for(int dy = 0; dy < THUMBNAIL_HEIGHT; dy++)
-	{
-		int screen_y = y + dy;
-		if(screen_y < clip_top || screen_y >= clip_bottom)
-			continue;
-		for(u32 dx = 0; dx < width; dx++)
-		{
-			int screen_x = x + (int)dx;
-			if(screen_x < clip_left || screen_x >= clip_right)
-				continue;
-			u16 pixel = source[dy * width + dx];
-			if(!transparent || (pixel && pixel != 0x8000))
-				destination[screen_y * 240 + screen_x] = pixel;
-		}
-	}
-}
-
-static void Animate_Carousel_Thumbnail(u32 page, u32 index,
-	const u16 *background, u16 width, int transparent)
-{
-	int direction;
-	if(!carousel_cache_valid || !width || width != carousel_cache_width ||
-	   carousel_cache_page != page || carousel_cache_mode != gl_show_Thumbnail)
-		return;
-
-	if(index == carousel_cache_index + 1)
-		direction = 1;
-	else if(carousel_cache_index == index + 1)
-		direction = -1;
-	else
-		return;
-
-	const u16 *old_image = (const u16 *)(pReadCache + AIR_CAROUSEL_CACHE_OFFSET);
-	const u16 *new_image = (const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER);
-	int center_x = (240 - width) / 2;
-	const int viewport_top = 27;
-	const int viewport_bottom = viewport_top + THUMBNAIL_HEIGHT;
-
-	/* DE-style horizontal slide of the centre artwork through its viewport. */
-	for(int step = 0; step <= AIR_CAROUSEL_MOTION_STEPS; step++)
-	{
-		int progress = step * width / AIR_CAROUSEL_MOTION_STEPS;
-		int old_x = direction > 0 ? center_x - progress : center_x + progress;
-		int new_x = direction > 0 ? center_x + (int)width - progress : center_x - (int)width + progress;
-
-		VBlankIntrWait();
-		ClearWithBG((u16 *)background, center_x, viewport_top,
-			width, THUMBNAIL_HEIGHT, 1);
-		Draw_Carousel_Thumbnail_Clipped(old_image, width, old_x, viewport_top,
-			carousel_cache_transparent, center_x, viewport_top, center_x + width, viewport_bottom);
-		Draw_Carousel_Thumbnail_Clipped(new_image, width, new_x, viewport_top,
-			transparent, center_x, viewport_top, center_x + width, viewport_bottom);
-		AIR_CAROUSEL_MOTION_OBSERVE();
-	}
-}
-
 static char *Trim_artwork_setting(char *text)
 {
 	text += strspn(text, " \t\r\n");
@@ -1863,6 +1806,16 @@ static void Read_launcher_preferences(void)
 		{
 			if(!strcasecmp(value, "On")) air_animations = 1;
 			else if(!strcasecmp(value, "Off")) air_animations = 0;
+		}
+		else if(!strcasecmp(key, "Sounds"))
+		{
+			if(!strcasecmp(value, "On")) air_sounds = 1;
+			else if(!strcasecmp(value, "Off")) air_sounds = 0;
+		}
+		else if(!strcasecmp(key, "Side size"))
+		{
+			if(!strcasecmp(value, "Equal")) air_side_equal = 1;
+			else if(!strcasecmp(value, "Small")) air_side_equal = 0;
 		}
 		else if(!strcasecmp(key, "Start screen"))
 		{
@@ -2194,6 +2147,12 @@ static u16 Load_FolderThumbnail(const char *name, int *transparent)
 	return Read_thumbnail_file(picpath, Thumbnail_width(), transparent);
 }
 
+static void Draw_ScaledThumbFitClipped(int x, int y, int w, int h,
+	const u16 *source, int src_w, int src_h, int transparent, int rounded,
+	int clip_left, int clip_top, int clip_right, int clip_bottom);
+static void Draw_NORCarouselSide(u32 index, int rx, int ry, int rw, int rh, int equal);
+static void Draw_NORCarouselVerticalSide(u32 index, int rx, int ry, int rw, int rh, int equal);
+
 static void Draw_Carousel_ScaledThumbnail(int x, int y, u16 width,
 	int transparent)
 {
@@ -2258,7 +2217,16 @@ static void Draw_FavouriteHeart(int x, int y)
 
 static void Draw_CarouselSide(u32 index, u32 total, int x)
 {
-	ClearWithBG((u16 *)gImage_SD_HORZ, x, 47, 60, 40, 1);
+	int rx = x, ry = 47, rw = 60, rh = 40, equal = 0;
+	if(air_side_equal && air_animations)
+	{
+		u16 cw = Thumbnail_width();
+		int cx = (240 - cw) / 2;
+		equal = 1; rw = cw; rh = 80; ry = 27;
+		rx = x == 0 ? cx - cw - 5 : cx + cw + 5;
+	}
+	if(!equal)
+		ClearWithBG((u16 *)gImage_SD_HORZ, rx, ry, rw, rh, 1);
 	if(index >= total)
 		return;
 
@@ -2267,9 +2235,20 @@ static void Draw_CarouselSide(u32 index, u32 total, int x)
 		int transparent = 0;
 		u16 width = Load_FolderThumbnail(pFolder[index].filename, &transparent);
 		if(width)
-			Draw_Carousel_ScaledThumbnail(x, 47, width, transparent);
+		{
+			if(equal)
+				Draw_ScaledThumbFitClipped(rx, ry, rw, rh,
+					(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
+					width, THUMBNAIL_HEIGHT, transparent, air_rounded_corners != 0, 0, 20, 240, 127);
+			else
+				Draw_Carousel_ScaledThumbnail(rx, ry, width, transparent);
+		}
 		else
-			DrawPic((u16 *)gImage_icon_folder, x + 22, 60, 16, 14, 1, 0, 1);
+		{
+			int ix = rx + (rw - 16) / 2, iy = ry + (rh - 14) / 2;
+			if(ix >= 0 && ix + 16 <= 240)
+				DrawPic((u16 *)gImage_icon_folder, ix, iy, 16, 14, 1, 0, 1);
+		}
 		return;
 	}
 
@@ -2278,7 +2257,14 @@ static void Draw_CarouselSide(u32 index, u32 total, int x)
 	int transparent = 0;
 	u16 width = Load_Thumbnail(filename, Check_file_type(filename), &transparent);
 	if(width)
-		Draw_Carousel_ScaledThumbnail(x, 47, width, transparent);
+	{
+		if(equal)
+			Draw_ScaledThumbFitClipped(rx, ry, rw, rh,
+				(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
+				width, THUMBNAIL_HEIGHT, transparent, air_rounded_corners != 0, 0, 20, 240, 127);
+		else
+			Draw_Carousel_ScaledThumbnail(rx, ry, width, transparent);
+	}
 	else
 	{
 		u16 *icon = (u16 *)gImage_icon_other;
@@ -2289,12 +2275,19 @@ static void Draw_CarouselSide(u32 index, u32 total, int x)
 			case 2: icon = (u16 *)gImage_icon_GB; break;
 			case 3: icon = (u16 *)gImage_icon_FC; break;
 		}
-		DrawPic(icon, x + 22, 60, 16, 14, 1, gl_color_text, 1);
+		{
+			int ix = rx + (rw - 16) / 2, iy = ry + (rh - 14) / 2;
+			if(ix >= 0 && ix + 16 <= 240)
+				DrawPic(icon, ix, iy, 16, 14, 1, gl_color_text, 1);
+		}
 	}
 }
 
 static void Draw_CarouselVerticalSideSD(u32 index, u32 total, int x, int y)
 {
+	int equal = air_side_equal && air_animations;
+	int rx = equal ? 7 : x, ry = equal ? (y == 24 ? 0 : 124) : y;
+	int rw = equal ? 84 : 48, rh = equal ? 56 : 32;
 	if(index < total)
 	{
 		if(index < folder_total)
@@ -2302,11 +2295,22 @@ static void Draw_CarouselVerticalSideSD(u32 index, u32 total, int x, int y)
 			int transparent = 0;
 			u16 width = Load_FolderThumbnail(pFolder[index].filename, &transparent);
 			if(width)
-				Draw_ScaledThumbFit(x + 3, y + 3, 42, 26,
-					(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
-					width, THUMBNAIL_HEIGHT, transparent, air_rounded_corners != 0, 0);
+			{
+				if(equal)
+					Draw_ScaledThumbFitClipped(rx + 3, ry + 3, rw - 6, rh - 6,
+						(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
+						width, THUMBNAIL_HEIGHT, transparent, air_rounded_corners != 0, 0, 20, 97, 160);
+				else
+					Draw_ScaledThumbFit(x + 3, y + 3, 42, 26,
+						(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
+						width, THUMBNAIL_HEIGHT, transparent, air_rounded_corners != 0, 0);
+			}
 			else
-				DrawPic((u16 *)gImage_icon_folder, x + 16, y + 9, 16, 14, 1, 0, 1);
+			{
+				int ix = rx + (rw - 16) / 2, iy = ry + (rh - 14) / 2;
+				if(iy >= 20)
+					DrawPic((u16 *)gImage_icon_folder, ix, iy, 16, 14, 1, 0, 1);
+			}
 		}
 		else
 		{
@@ -2315,9 +2319,16 @@ static void Draw_CarouselVerticalSideSD(u32 index, u32 total, int x, int y)
 			int transparent = 0;
 			u16 width = Load_Thumbnail(filename, Check_file_type(filename), &transparent);
 			if(width)
-				Draw_ScaledThumbFit(x, y, 48, 32,
-					(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
-					width, THUMBNAIL_HEIGHT, transparent, air_rounded_corners != 0, 0);
+			{
+				if(equal)
+					Draw_ScaledThumbFitClipped(rx, ry, rw, rh,
+						(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
+						width, THUMBNAIL_HEIGHT, transparent, air_rounded_corners != 0, 0, 20, 97, 160);
+				else
+					Draw_ScaledThumbFit(x, y, 48, 32,
+						(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
+						width, THUMBNAIL_HEIGHT, transparent, air_rounded_corners != 0, 0);
+			}
 			else
 			{
 				u16 *icon = (u16 *)gImage_icon_other;
@@ -2328,10 +2339,239 @@ static void Draw_CarouselVerticalSideSD(u32 index, u32 total, int x, int y)
 					case 2: icon = (u16 *)gImage_icon_GB; break;
 					case 3: icon = (u16 *)gImage_icon_FC; break;
 				}
-				DrawPic(icon, x + 16, y + 9, 16, 14, 1, gl_color_text, 1);
+				{
+					int ix = rx + (rw - 16) / 2, iy = ry + (rh - 14) / 2;
+					if(iy >= 20)
+						DrawPic(icon, ix, iy, 16, 14, 1, gl_color_text, 1);
+				}
 			}
 		}
 	}
+}
+
+/* DE carousel motion compositor (adapted): four slots (prev, centre, next,
+   incoming) lerp with DE ease-out progress; Side size picks the slot rects. */
+#define AIR_MOTION_PREV_OFFSET 0x0000
+#define AIR_MOTION_NEWCENTRE_OFFSET 0x4B00
+#define AIR_MOTION_INCOMING_OFFSET 0x15000
+#define AIR_THUMB_PIXELS ((const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER))
+
+static void Draw_ScaledThumbFitClipped(int x, int y, int w, int h,
+	const u16 *source, int src_w, int src_h, int transparent, int rounded,
+	int clip_left, int clip_top, int clip_right, int clip_bottom)
+{
+	int fit_w = w, fit_h = h, fit_x, fit_y;
+	if(src_w <= 0 || src_h <= 0 || w <= 0 || h <= 0)
+		return;
+	if(src_w * h > w * src_h)
+		fit_h = src_h * w / src_w;
+	else
+		fit_w = src_w * h / src_h;
+	if(fit_w < 1) fit_w = 1;
+	if(fit_h < 1) fit_h = 1;
+	fit_x = x + (w - fit_w) / 2;
+	fit_y = y + (h - fit_h) / 2;
+	for(int dy = 0; dy < fit_h; dy++)
+	{
+		int screen_y = fit_y + dy;
+		if(screen_y < clip_top || screen_y >= clip_bottom || screen_y < 0 || screen_y >= 160)
+			continue;
+		int source_y = dy * src_h / fit_h;
+		for(int dx = 0; dx < fit_w; dx++)
+		{
+			int screen_x = fit_x + dx;
+			if(screen_x < clip_left || screen_x >= clip_right || screen_x < 0 || screen_x >= 240)
+				continue;
+			if(rounded && !Air_RoundedVisible(dx, dy, fit_w, fit_h))
+				continue;
+			u16 pixel = source[source_y * src_w + dx * src_w / fit_w];
+			if(!transparent || (pixel && pixel != 0x8000))
+				((u16 *)VideoBuffer)[screen_y * 240 + screen_x] = pixel;
+		}
+	}
+}
+
+static void Carousel_MotionSlotRect(int slot, int vertical, u16 centre_w,
+	int *x, int *y, int *w, int *h)
+{
+	if(vertical)
+	{
+		if(!slot) { *x = 7; *y = 62; *w = 84; *h = 56; }
+		else if(air_side_equal)
+		{
+			*w = 84; *h = 56; *x = 7;
+			*y = slot < 0 ? 0 : 124;
+			if(slot < -1) *y -= 62;
+			if(slot > 1) *y += 62;
+		}
+		else
+		{
+			*w = 48; *h = 32; *x = 25;
+			*y = slot < 0 ? 24 : 124;
+			if(slot < -1) *y -= 38;
+			if(slot > 1) *y += 38;
+		}
+		return;
+	}
+	{
+		int centre_x = (240 - centre_w) / 2;
+		if(!slot) { *x = centre_x; *y = 27; *w = centre_w; *h = 80; }
+		else if(air_side_equal)
+		{
+			*w = centre_w; *h = 80; *y = 27;
+			*x = slot < 0 ? centre_x - centre_w - 5 : centre_x + centre_w + 5;
+			if(slot < -1) *x -= centre_w + 5;
+			if(slot > 1) *x += centre_w + 5;
+		}
+		else
+		{
+			*w = 60; *h = 40; *y = 47;
+			*x = slot < 0 ? 0 : 180;
+			if(slot < -1) *x -= 65;
+			if(slot > 1) *x += 65;
+		}
+	}
+}
+
+static int Capture_SD_MotionThumb(u32 index, u32 total, u16 *dst,
+	u16 *out_width, int *out_transparent)
+{
+	u16 width;
+	if(index >= total)
+		return 0;
+	if(index < folder_total)
+		width = Load_FolderThumbnail(pFolder[index].filename, out_transparent);
+	else
+	{
+		TCHAR *filename = File_io_name(&pFilename_buffer[index - folder_total]);
+		width = Load_Thumbnail(filename, Check_file_type(filename), out_transparent);
+	}
+	if(!width || width != Thumbnail_width())
+		return 0;
+	if(dst != (u16 *)AIR_THUMB_PIXELS)
+		memcpy(dst, AIR_THUMB_PIXELS, width * THUMBNAIL_HEIGHT * sizeof(u16));
+	*out_width = width;
+	return 1;
+}
+
+static int Capture_NOR_MotionThumb(u32 index, u16 *dst,
+	u16 *out_width, int *out_transparent)
+{
+	u16 width = Load_NOR_Thumbnail(index, out_transparent);
+	if(!width || width != Thumbnail_width())
+		return 0;
+	if(dst != (u16 *)AIR_THUMB_PIXELS)
+		memcpy(dst, AIR_THUMB_PIXELS, width * THUMBNAIL_HEIGHT * sizeof(u16));
+	*out_width = width;
+	return 1;
+}
+
+static void Animate_Carousel_Move(u32 page, u32 selected, u32 total,
+	int vertical, u16 new_width, int new_transparent)
+{
+	static const u16 progress[] = {85, 158, 211, 243, 256};
+	const u16 *images[4];
+	u16 widths[4];
+	int transparents[4];
+	int from_slot[4];
+	int move, frame;
+	if(!carousel_cache_valid || !new_width || new_width != carousel_cache_width ||
+	   carousel_cache_page != page || carousel_cache_mode != gl_show_Thumbnail)
+		return;
+	if(selected == carousel_cache_index + 1)
+		move = 1;
+	else if(carousel_cache_index == selected + 1)
+		move = -1;
+	else
+		return;
+	/* Preserve the incoming centre (callers loaded it into the active
+	   buffer) before the capture loads reuse that buffer. */
+	memcpy(pReadCache + AIR_MOTION_NEWCENTRE_OFFSET, AIR_THUMB_PIXELS,
+		new_width * THUMBNAIL_HEIGHT * sizeof(u16));
+	memset(images, 0, sizeof(images));
+	images[1] = (const u16 *)(pReadCache + AIR_CAROUSEL_CACHE_OFFSET);
+	widths[1] = carousel_cache_width;
+	transparents[1] = carousel_cache_transparent;
+	from_slot[1] = 0;
+	if(page == SD_list)
+	{
+		if(carousel_cache_index > 0)
+		{
+			int tr = 0; u16 w = 0;
+			if(Capture_SD_MotionThumb(carousel_cache_index - 1, total,
+				(u16 *)(pReadCache + AIR_MOTION_PREV_OFFSET), &w, &tr))
+			{ images[0] = (const u16 *)(pReadCache + AIR_MOTION_PREV_OFFSET); widths[0] = w; transparents[0] = tr; }
+		}
+		{
+			long incoming = (long)selected + move;
+			int tr = 0; u16 w = 0;
+			if(incoming >= 0 && Capture_SD_MotionThumb((u32)incoming, total,
+				(u16 *)(pReadCache + AIR_MOTION_INCOMING_OFFSET), &w, &tr))
+			{ images[3] = (const u16 *)(pReadCache + AIR_MOTION_INCOMING_OFFSET); widths[3] = w; transparents[3] = tr; }
+		}
+		/* Old next stays in the active buffer; load it last. */
+		if(Capture_SD_MotionThumb(carousel_cache_index + 1, total,
+			(u16 *)AIR_THUMB_PIXELS, &widths[2], &transparents[2]))
+			images[2] = AIR_THUMB_PIXELS;
+	}
+	else
+	{
+		if(carousel_cache_index > 0)
+		{
+			int tr = 0; u16 w = 0;
+			if(Capture_NOR_MotionThumb(carousel_cache_index - 1,
+				(u16 *)(pReadCache + AIR_MOTION_PREV_OFFSET), &w, &tr))
+			{ images[0] = (const u16 *)(pReadCache + AIR_MOTION_PREV_OFFSET); widths[0] = w; transparents[0] = tr; }
+		}
+		{
+			long incoming = (long)selected + move;
+			int tr = 0; u16 w = 0;
+			if(incoming >= 0 && Capture_NOR_MotionThumb((u32)incoming,
+				(u16 *)(pReadCache + AIR_MOTION_INCOMING_OFFSET), &w, &tr))
+			{ images[3] = (const u16 *)(pReadCache + AIR_MOTION_INCOMING_OFFSET); widths[3] = w; transparents[3] = tr; }
+		}
+		/* Old next stays in the active buffer; load it last. */
+		if(Capture_NOR_MotionThumb(carousel_cache_index + 1,
+			(u16 *)AIR_THUMB_PIXELS, &widths[2], &transparents[2]))
+			images[2] = AIR_THUMB_PIXELS;
+	}
+	from_slot[0] = -1; from_slot[2] = 1; from_slot[3] = move * 2;
+	(void)new_transparent;
+	for(frame = 0; frame < (int)(sizeof(progress) / sizeof(progress[0])); frame++)
+	{
+		int p = progress[frame];
+		VBlankIntrWait();
+		if(vertical)
+			ClearWithBG((u16 *)gImage_SD_VERT, 0, 20, 97, 140, 1);
+		else
+			ClearWithBG((u16 *)gImage_SD_HORZ, 0, 20, 240, 107, 1);
+		for(int order = 0; order < 4; order++)
+		{
+			int item = order;
+			int focus = move > 0 ? 2 : 0;
+			if(order == 3) item = focus;
+			else if(item == focus) item = 3;
+			if(!images[item])
+				continue;
+			int fx, fy, fw, fh, tx, ty, tw, th;
+			Carousel_MotionSlotRect(from_slot[item], vertical, widths[1], &fx, &fy, &fw, &fh);
+			Carousel_MotionSlotRect(from_slot[item] - move, vertical, widths[1], &tx, &ty, &tw, &th);
+			int cx = (fx * (256 - p) + tx * p + 128) >> 8;
+			int cy = (fy * (256 - p) + ty * p + 128) >> 8;
+			int cw = (fw * (256 - p) + tw * p + 128) >> 8;
+			int ch = (fh * (256 - p) + th * p + 128) >> 8;
+			if(vertical)
+				Draw_ScaledThumbFitClipped(cx, cy, cw, ch, images[item], widths[item], THUMBNAIL_HEIGHT,
+					transparents[item], air_rounded_corners != 0, 0, 20, 97, 160);
+			else
+				Draw_ScaledThumbFitClipped(cx, cy, cw, ch, images[item], widths[item], THUMBNAIL_HEIGHT,
+					transparents[item], air_rounded_corners != 0, 0, 20, 240, 127);
+		}
+		AIR_CAROUSEL_MOTION_OBSERVE();
+	}
+	/* Restore the incoming centre for the caller's rest draw. */
+	memcpy((u16 *)AIR_THUMB_PIXELS, pReadCache + AIR_MOTION_NEWCENTRE_OFFSET,
+		new_width * THUMBNAIL_HEIGHT * sizeof(u16));
 }
 
 static void Draw_SD_CarouselVertical(u32 show_offset, u32 file_select,
@@ -2344,6 +2584,9 @@ static void Draw_SD_CarouselVertical(u32 show_offset, u32 file_select,
 	u32 next = selected + 1 < total ? selected + 1 : total;
 	int file_index = LauncherNavigationFileIndex(selected, folder_total,
 		game_total_SD);
+	if(file_index >= 0 && air_animations && preview_width == Thumbnail_width())
+		Animate_Carousel_Move(SD_list, selected, total, 1,
+			preview_width, center_transparent);
 	ClearWithBG((u16 *)gImage_SD_VERT, 0, 20, 240, 140, 1);
 	if(file_index >= 0)
 	{
@@ -2354,6 +2597,7 @@ static void Draw_SD_CarouselVertical(u32 show_offset, u32 file_select,
 		else
 			Draw_ScaledThumbFit(7, 62, 84, 56, (const u16 *)gImage_NOTFOUND,
 				TITLE_WIDTH, THUMBNAIL_HEIGHT, 0, air_rounded_corners != 0, 1);
+		Cache_Carousel_Thumbnail(SD_list, selected, preview_width, center_transparent);
 		Draw_CarouselCenteredText(Air_DisplayName(pFilename_buffer[file_index].filename, cleanbuf, sizeof(cleanbuf), 0), 164, 84, gl_color_text, 134);
 		if(Air_IsFavouriteFile(pFilename_buffer[file_index].filename))
 			Draw_FavouriteHeart(97, 64);
@@ -2362,6 +2606,7 @@ static void Draw_SD_CarouselVertical(u32 show_offset, u32 file_select,
 	{
 		int transparent = 0;
 		u16 width = Load_FolderThumbnail(pFolder[selected].filename, &transparent);
+		Clear_Carousel_Thumbnail_Cache();
 		if(width)
 			Draw_ScaledThumbFit(7, 62, 84, 56,
 				(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
@@ -2391,33 +2636,24 @@ static void Draw_NOR_CarouselVertical(u32 show_offset, u32 file_select)
 	u32 previous = selected ? selected - 1 : game_total_NOR;
 	u32 next = selected + 1 < game_total_NOR ? selected + 1 : game_total_NOR;
 	width = Load_NOR_Thumbnail(selected, &transparent);
+	if(width == Thumbnail_width() && air_animations)
+		Animate_Carousel_Move(NOR_list, selected, game_total_NOR, 1,
+			width, transparent);
 	if(width)
 		Draw_ScaledThumbFit(7, 62, 84, 56,
 			(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
 			width, THUMBNAIL_HEIGHT, transparent, air_rounded_corners != 0, 1);
 	else
 		DrawPic((u16 *)gImage_icon_nor, 41, 83, 16, 14, 1, gl_color_text, 1);
-	if(previous < game_total_NOR)
+	Cache_Carousel_Thumbnail(NOR_list, selected, width, transparent);
 	{
-		transparent = 0;
-		width = Load_NOR_Thumbnail(previous, &transparent);
-		if(width)
-			Draw_ScaledThumbFit(25, 24, 48, 32,
-				(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
-				width, THUMBNAIL_HEIGHT, transparent, air_rounded_corners != 0, 0);
-		else
-			DrawPic((u16 *)gImage_icon_nor, 41, 33, 16, 14, 1, gl_color_text, 1);
-	}
-	if(next < game_total_NOR)
-	{
-		transparent = 0;
-		width = Load_NOR_Thumbnail(next, &transparent);
-		if(width)
-			Draw_ScaledThumbFit(25, 124, 48, 32,
-				(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
-				width, THUMBNAIL_HEIGHT, transparent, air_rounded_corners != 0, 0);
-		else
-			DrawPic((u16 *)gImage_icon_nor, 41, 133, 16, 14, 1, gl_color_text, 1);
+		int equal = air_side_equal && air_animations;
+		int srw = equal ? 84 : 48, srh = equal ? 56 : 32;
+		int prev_y = equal ? 0 : 24, next_y = 124;
+		if(previous < game_total_NOR)
+			Draw_NORCarouselVerticalSide(previous, equal ? 7 : 25, prev_y, srw, srh, equal);
+		if(next < game_total_NOR)
+			Draw_NORCarouselVerticalSide(next, equal ? 7 : 25, next_y, srw, srh, equal);
 	}
 	Draw_CarouselCenteredText(Air_DisplayName(pNorFS[selected].filename, cleanbuf, sizeof(cleanbuf), 0), 164, 84, gl_color_text, 134);
 	Show_free_space();
@@ -2437,7 +2673,7 @@ static void Draw_SD_Carousel(u32 show_offset, u32 file_select,
 	int center_x = (240 - center_width) / 2;
 
 	if(file_index >= 0 && air_animations && preview_width == center_width)
-		Animate_Carousel_Thumbnail(SD_list, selected, gImage_SD_HORZ,
+		Animate_Carousel_Move(SD_list, selected, total, 0,
 			preview_width, center_transparent);
 	ClearWithBG((u16 *)gImage_SD_HORZ, 0, 20, 240, 140, 1);
 	if(file_index >= 0)
@@ -2483,6 +2719,53 @@ static void Draw_SD_Carousel(u32 show_offset, u32 file_select,
 	Show_game_num(selected + 1, SD_list);
 }
 
+static void Draw_NORCarouselSide(u32 index, int rx, int ry, int rw, int rh, int equal)
+{
+	int transparent = 0;
+	u16 width;
+	if(!equal)
+		ClearWithBG((u16 *)gImage_SD_HORZ, rx, ry, rw, rh, 1);
+	width = Load_NOR_Thumbnail(index, &transparent);
+	if(width)
+	{
+		if(equal)
+			Draw_ScaledThumbFitClipped(rx, ry, rw, rh,
+				(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
+				width, THUMBNAIL_HEIGHT, transparent, air_rounded_corners != 0, 0, 20, 240, 127);
+		else
+			Draw_Carousel_ScaledThumbnail(rx, ry, width, transparent);
+	}
+	else
+	{
+		int ix = rx + (rw - 16) / 2, iy = ry + (rh - 14) / 2;
+		if(ix >= 0 && ix + 16 <= 240)
+			DrawPic((u16 *)gImage_icon_nor, ix, iy, 16, 14, 1, gl_color_text, 1);
+	}
+}
+
+static void Draw_NORCarouselVerticalSide(u32 index, int rx, int ry, int rw, int rh, int equal)
+{
+	int transparent = 0;
+	u16 width = Load_NOR_Thumbnail(index, &transparent);
+	if(width)
+	{
+		if(equal)
+			Draw_ScaledThumbFitClipped(rx, ry, rw, rh,
+				(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
+				width, THUMBNAIL_HEIGHT, transparent, air_rounded_corners != 0, 0, 20, 97, 160);
+		else
+			Draw_ScaledThumbFit(rx, ry, rw, rh,
+				(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
+				width, THUMBNAIL_HEIGHT, transparent, air_rounded_corners != 0, 0);
+	}
+	else
+	{
+		int ix = rx + (rw - 16) / 2, iy = ry + (rh - 14) / 2;
+		if(iy >= 20)
+			DrawPic((u16 *)gImage_icon_nor, ix, iy, 16, 14, 1, gl_color_text, 1);
+	}
+}
+
 static void Draw_NOR_Carousel(u32 show_offset, u32 file_select)
 {
 	char cleanbuf[128];
@@ -2503,7 +2786,7 @@ static void Draw_NOR_Carousel(u32 show_offset, u32 file_select)
 
 	width = Load_NOR_Thumbnail(selected, &transparent);
 	if(width == center_width && air_animations)
-		Animate_Carousel_Thumbnail(NOR_list, selected, gImage_SD_HORZ,
+		Animate_Carousel_Move(NOR_list, selected, game_total_NOR, 0,
 			width, transparent);
 	if(width && (air_art_border || air_rounded_corners))
 		Draw_ScaledThumbFit(center_x, 27, width, THUMBNAIL_HEIGHT,
@@ -2520,27 +2803,15 @@ static void Draw_NOR_Carousel(u32 show_offset, u32 file_select)
 
 	Draw_CarouselCenteredText(Air_DisplayName(pNorFS[selected].filename, cleanbuf, sizeof(cleanbuf), 0), 120, 128, gl_color_text, 150);
 	Cache_Carousel_Thumbnail(NOR_list, selected, width, transparent);
-	if(previous < game_total_NOR)
 	{
-		ClearWithBG((u16 *)gImage_SD_HORZ, 0, 47, 60, 40, 1);
-		transparent = 0;
-		width = Load_NOR_Thumbnail(previous, &transparent);
-		if(width)
-			Draw_Carousel_ScaledThumbnail(0, 47, width, transparent);
-		else
-			DrawPic((u16 *)gImage_icon_nor, 22, 60, 16, 14,
-				1, gl_color_text, 1);
-	}
-	if(next < game_total_NOR)
-	{
-		ClearWithBG((u16 *)gImage_SD_HORZ, 180, 47, 60, 40, 1);
-		transparent = 0;
-		width = Load_NOR_Thumbnail(next, &transparent);
-		if(width)
-			Draw_Carousel_ScaledThumbnail(180, 47, width, transparent);
-		else
-			DrawPic((u16 *)gImage_icon_nor, 202, 60, 16, 14,
-				1, gl_color_text, 1);
+		int equal = air_side_equal && air_animations;
+		int srw = equal ? center_width : 60, srh = equal ? 80 : 40, sry = equal ? 27 : 47;
+		int prev_x = equal ? center_x - center_width - 5 : 0;
+		int next_x = equal ? center_x + center_width + 5 : 180;
+		if(previous < game_total_NOR)
+			Draw_NORCarouselSide(previous, prev_x, sry, srw, srh, equal);
+		if(next < game_total_NOR)
+			Draw_NORCarouselSide(next, next_x, sry, srw, srh, equal);
 	}
 	Show_free_space();
 }
@@ -3273,6 +3544,19 @@ static void Draw_SD_Background(const char *title)
 		DrawHZText12((char *)title, 0, 7, 4, 0x7fff, 1);
 }
 
+static const char *const help_online_lines[] =
+{
+	"DS Style manual:",
+	"github.com/voluptuary/dssmm",
+	"",
+	"EZ-Flash manual:",
+	"www.ezflash.cn",
+	"",
+	"Project files, artwork packs",
+	"and releases live in the",
+	"repository.",
+};
+
 static const char *const help_controls_lines[] =
 {
 		"A: Accept / Enter",
@@ -3414,6 +3698,33 @@ static void Draw_Settings_Panes(int category, int page, int focus_options,
 	const char *const *labels, const char *const *values, u32 count, u32 selected);
 static u16 Wrap_setting(u16 value, u16 count, int direction);
 
+/* Short square-wave UI beeps (channel 1, hardware envelope decay). */
+static void Air_PlaySfx(u16 freq_hz)
+{
+	u16 period;
+	static int sfx_ready;
+	if(!air_sounds || !freq_hz)
+		return;
+	if(!sfx_ready)
+	{
+		REG_SOUNDCNT_X = 0x80;
+		REG_SOUNDCNT_L = 0x1177;
+		REG_SOUNDCNT_H = 0x1177;
+		sfx_ready = 1;
+	}
+	period = 131072 / freq_hz;
+	if(period > 2048)
+		period = 2048;
+	REG_SOUND1CNT_L = (2 << 8);
+	REG_SOUND1CNT_H = 0x0F00 | (1 << 11);
+	REG_SOUND1CNT_X = (u16)((2048 - period) | (1 << 11) | (1 << 12));
+}
+
+#define AIR_SFX_MOVE() Air_PlaySfx(880)
+#define AIR_SFX_ACCEPT() Air_PlaySfx(1175)
+#define AIR_SFX_BACK() Air_PlaySfx(587)
+#define AIR_SFX_MENU() Air_PlaySfx(990)
+
 static int Help_Line_Should_Center(const char *line)
 {
 	static const char *const headings[] = {
@@ -3498,15 +3809,15 @@ static void Show_Help_Text_Pages(const char *title, const char *const *text_line
 			scanKeys();
 			u16 keys = keysDown();
 			if(keys & KEY_B)
-				return;
+			{ AIR_SFX_BACK(); return; }
 			if((keys & (KEY_A | KEY_RIGHT)) && page + 1 < page_count)
 			{
-				page++;
+				AIR_SFX_MOVE(); page++;
 				break;
 			}
 			if((keys & (KEY_L | KEY_LEFT)) && page > 0)
 			{
-				page--;
+				AIR_SFX_MOVE(); page--;
 				break;
 			}
 		}
@@ -3515,8 +3826,8 @@ static void Show_Help_Text_Pages(const char *title, const char *const *text_line
 
 static int Show_Help_System(void)
 {
-	static const char *const topic_labels[] = {"Controls", "Using DS Style", "Artwork", "About"};
-	static const char *const topic_values[] = {">", ">", ">", ">"};
+	static const char *const topic_labels[] = {"Online guides", "Controls", "Using DS Style", "Artwork", "About"};
+	static const char *const topic_values[] = {">", ">", ">", ">", ">"};
 	u32 selected = 0;
 	int dirty = 1;
 	for(;;)
@@ -3524,7 +3835,7 @@ static int Show_Help_System(void)
 		VBlankIntrWait();
 		if(dirty)
 		{
-			Draw_Settings_Panes(4, 0, 1, topic_labels, topic_values, 4, selected);
+			Draw_Settings_Panes(4, 0, 1, topic_labels, topic_values, 5, selected);
 			dirty = 0;
 		}
 		scanKeys();
@@ -3539,21 +3850,23 @@ static int Show_Help_System(void)
 			return 2;
 		if(keys & KEY_DOWN)
 		{
-			selected = Wrap_setting(selected, 4, 1);
+			AIR_SFX_MOVE(); selected = Wrap_setting(selected, 4, 1);
 			dirty = 1;
 		}
 		else if(keys & KEY_UP)
 		{
-			selected = Wrap_setting(selected, 4, -1);
+			AIR_SFX_MOVE(); selected = Wrap_setting(selected, 4, -1);
 			dirty = 1;
 		}
 		else if(keys & (KEY_A | KEY_RIGHT))
 		{
+			AIR_SFX_ACCEPT();
 			switch(selected)
 			{
-				case 0: Show_Help_Text_Pages("Controls", help_controls_lines, sizeof(help_controls_lines) / sizeof(help_controls_lines[0])); break;
-				case 1: Show_Help_Text_Pages("Using DS Style", help_operation_lines, sizeof(help_operation_lines) / sizeof(help_operation_lines[0])); break;
-				case 2: Show_Help_Text_Pages("Artwork", help_artwork_lines, sizeof(help_artwork_lines) / sizeof(help_artwork_lines[0])); break;
+				case 0: Show_Help_Text_Pages("Online guides", help_online_lines, sizeof(help_online_lines) / sizeof(help_online_lines[0])); break;
+				case 1: Show_Help_Text_Pages("Controls", help_controls_lines, sizeof(help_controls_lines) / sizeof(help_controls_lines[0])); break;
+				case 2: Show_Help_Text_Pages("Using DS Style", help_operation_lines, sizeof(help_operation_lines) / sizeof(help_operation_lines[0])); break;
+				case 3: Show_Help_Text_Pages("Artwork", help_artwork_lines, sizeof(help_artwork_lines) / sizeof(help_artwork_lines[0])); break;
 				default: Show_Help_Text_Pages("About", help_about_lines, sizeof(help_about_lines) / sizeof(help_about_lines[0])); break;
 			}
 			dirty = 1;
@@ -3786,28 +4099,29 @@ static u32 Show_Start_window(u32 *selection)
 			VBlankIntrWait();
 			scanKeys();
 			u16 keys = keysDown();
-			if(keys & KEY_B) return START_CANCEL;
+			if(keys & KEY_B) { AIR_SFX_BACK(); return START_CANCEL; }
 			if(keys & KEY_SELECT)
 			{
 				if(selected == 0)
 				{
+					AIR_SFX_MENU();
 					start_panel_favourites = !start_panel_favourites;
 					start_panel_favourite_index = 0;
 					break;
 				}
 				return START_FAVOURITE;
 			}
-			if(keys & (KEY_A | KEY_START)) { *selection = selected; return selected; }
+			if(keys & (KEY_A | KEY_START)) { AIR_SFX_ACCEPT(); *selection = selected; return selected; }
 			if(keys & KEY_DOWN)
 			{
-				if(selected == 0) { if(air_animations) { anim_from = 0; anim_step = 0; } selected = 1; }
-				else if(selected == 1 || selected == 2) { if(air_animations) { anim_from = (int)selected; anim_step = 0; } selected = 3; }
+				if(selected == 0) { AIR_SFX_MOVE(); if(air_animations) { anim_from = 0; anim_step = 0; } selected = 1; }
+				else if(selected == 1 || selected == 2) { AIR_SFX_MOVE(); if(air_animations) { anim_from = (int)selected; anim_step = 0; } selected = 3; }
 				break;
 			}
 			if(keys & KEY_UP)
 			{
-				if(selected == 3) { if(air_animations) { anim_from = 3; anim_step = 0; } selected = 1; }
-				else if(selected == 1 || selected == 2) { if(air_animations) { anim_from = (int)selected; anim_step = 0; } selected = 0; }
+				if(selected == 3) { AIR_SFX_MOVE(); if(air_animations) { anim_from = 3; anim_step = 0; } selected = 1; }
+				else if(selected == 1 || selected == 2) { AIR_SFX_MOVE(); if(air_animations) { anim_from = (int)selected; anim_step = 0; } selected = 0; }
 				break;
 			}
 			if(keys & (KEY_RIGHT | KEY_R))
@@ -3821,7 +4135,7 @@ static u32 Show_Start_window(u32 *selection)
 							start_panel_favourite_index = 0;
 					}
 				}
-				else if(selected == 1) { if(air_animations) { anim_from = 1; anim_step = 0; } selected = 2; }
+				else if(selected == 1) { AIR_SFX_MOVE(); if(air_animations) { anim_from = 1; anim_step = 0; } selected = 2; }
 				break;
 			}
 			if(keys & (KEY_LEFT | KEY_L))
@@ -3836,7 +4150,7 @@ static u32 Show_Start_window(u32 *selection)
 							start_panel_favourite_index--;
 					}
 				}
-				else if(selected == 2) { if(air_animations) { anim_from = 2; anim_step = 0; } selected = 1; }
+				else if(selected == 2) { AIR_SFX_MOVE(); if(air_animations) { anim_from = 2; anim_step = 0; } selected = 1; }
 				break;
 			}
 		}
@@ -4071,9 +4385,9 @@ static void Air_TimeAdjust(u32 item, int dir)
 static int Show_Settings_menu(void)
 {
 	static const char *const interface_labels[] = {
-		"Date & time", "Clock format", "Language", "Theme", "Color", "View mode", "View options", "Start screen", "Boot to", "Start source"
+		"Date & time", "Clock format", "Language", "Sounds", "Theme", "Color", "View mode", "View options", "Start screen", "Boot to", "Start source"
 	};
-	static const char *const view_labels[] = {"Thumbnails", "Wrap list", "Clean list", "List folders", "Hide system", "Art position", "Animations", "Art border", "Rounded corners"};
+	static const char *const view_labels[] = {"Thumbnails", "Wrap list", "Clean list", "List folders", "Hide system", "Art position", "Animations", "Side size", "Art border", "Rounded corners"};
 	static const char *const games_labels[] = {"Addons", "Auto save"};
 	static const char *const hardware_labels[] = {"Mode B", "In-game RTC"};
 	static const char *const system_labels[] = {"Open SYSTEM", "Reset settings"};
@@ -4088,13 +4402,13 @@ static int Show_Settings_menu(void)
 	int focus_options = 0;
 	for(;;)
 	{
-		const char *interface_values[10];
+		const char *interface_values[11];
 		const char *addon_labels[2];
 		const char *addon_values[2];
 		const char *games_values[2];
 		const char *hardware_values[2];
 		const char *time_values[7];
-		const char *view_values[9];
+		const char *view_values[10];
 		const char *const *labels;
 		const char *const *values;
 		u32 count;
@@ -4102,13 +4416,14 @@ static int Show_Settings_menu(void)
 		interface_values[0] = ">";
 		interface_values[1] = air_clock_24_hour ? "24 hour" : "12 hour";
 		interface_values[2] = (gl_select_lang == 0xE1E1) ? gl_en_lang : gl_zh_lang;
-		interface_values[3] = air_theme_names[air_theme - 1];
-		interface_values[4] = air_accent ? air_accent_names[air_accent - 1] : "Pale Blue";
-		interface_values[5] = Thumbnail_is_vertical() ? "Vertical" : Thumbnail_is_carousel() ? "Horizontal" : gl_show_Thumbnail ? "List + art" : "List";
-		interface_values[6] = ">";
-		interface_values[7] = air_start_enabled ? "On" : "Off";
-		interface_values[8] = air_boot == 4 ? "Favorites" : air_boot_names[air_boot];
-		interface_values[9] = start_panel_favourites ? "Favorites" : "Recents";
+		interface_values[3] = air_sounds ? "On" : "Off";
+		interface_values[4] = air_theme_names[air_theme - 1];
+		interface_values[5] = air_accent ? air_accent_names[air_accent - 1] : "Pale Blue";
+		interface_values[6] = Thumbnail_is_vertical() ? "Vertical" : Thumbnail_is_carousel() ? "Horizontal" : gl_show_Thumbnail ? "List + art" : "List";
+		interface_values[7] = ">";
+		interface_values[8] = air_start_enabled ? "On" : "Off";
+		interface_values[9] = air_boot == 4 ? "Favorites" : air_boot_names[air_boot];
+		interface_values[10] = start_panel_favourites ? "Favorites" : "Recents";
 		addon_labels[0] = gl_reset;
 		addon_labels[1] = gl_cheat;
 		addon_values[0] = gl_reset_on ? "On" : "Off";
@@ -4138,8 +4453,9 @@ static int Show_Settings_menu(void)
 		view_values[4] = air_hide_system_files ? "On" : "Off";
 		view_values[5] = air_list_art_names[air_list_art_position];
 		view_values[6] = air_animations ? "On" : "Off";
-		view_values[7] = air_art_border_names[air_art_border];
-		view_values[8] = air_rounded_names[air_rounded_corners];
+		view_values[7] = air_side_equal ? "Equal" : "Small";
+		view_values[8] = air_art_border_names[air_art_border];
+		view_values[9] = air_rounded_names[air_rounded_corners];
 		if(page == 3)
 		{
 			labels = time_labels;
@@ -4165,7 +4481,7 @@ static int Show_Settings_menu(void)
 		{
 			labels = interface_labels;
 			values = interface_values;
-			count = 10;
+			count = 11;
 			sel_ptr = &settings_option_sel[0];
 		}
 		else if(settings_category_sel == 1)
@@ -4217,6 +4533,7 @@ static int Show_Settings_menu(void)
 		}
 		if(keys & KEY_B)
 		{
+			AIR_SFX_BACK();
 			if(page != 0) { if(page == 3) Apply_air_time_edits(); page = 0; continue; }
 			if(focus_options) { focus_options = 0; continue; }
 			return 0;
@@ -4230,24 +4547,25 @@ static int Show_Settings_menu(void)
 		if(!focus_options)
 		{
 			if(keys & KEY_UP)
-				settings_category_sel = Wrap_setting(settings_category_sel, 5, -1);
+			{ AIR_SFX_MOVE(); settings_category_sel = Wrap_setting(settings_category_sel, 5, -1); }
 			else if(keys & KEY_DOWN)
-				settings_category_sel = Wrap_setting(settings_category_sel, 5, 1);
+			{ AIR_SFX_MOVE(); settings_category_sel = Wrap_setting(settings_category_sel, 5, 1); }
 			else if(keys & (KEY_A | KEY_RIGHT))
 				focus_options = 1;
 			continue;
 		}
 		if(keys & KEY_UP)
 		{
-			*sel_ptr = Wrap_setting(*sel_ptr, count, -1);
+			AIR_SFX_MOVE(); *sel_ptr = Wrap_setting(*sel_ptr, count, -1);
 			continue;
 		}
 		if(keys & KEY_DOWN)
 		{
-			*sel_ptr = Wrap_setting(*sel_ptr, count, 1);
+			AIR_SFX_MOVE(); *sel_ptr = Wrap_setting(*sel_ptr, count, 1);
 			continue;
 		}
 		{
+			AIR_SFX_ACCEPT();
 			int direction = keys & KEY_LEFT ? -1 : 1;
 			int activate = (keys & (KEY_A | KEY_RIGHT)) != 0;
 			if(!activate && !(keys & KEY_LEFT))
@@ -4317,6 +4635,11 @@ static int Show_Settings_menu(void)
 				}
 				else if(row == 7)
 				{
+					if(Save_Standalone_view_option(AIR_SETTING_SIDESIZE, air_side_equal ? "Small" : "Equal"))
+						air_side_equal ^= 1;
+				}
+				else if(row == 8)
+				{
 					u16 next = Wrap_setting(air_art_border, 5, direction);
 					if(Save_Standalone_view_option(AIR_SETTING_ARTBORDER, air_art_border_names[next]))
 						air_art_border = next;
@@ -4347,7 +4670,7 @@ static int Show_Settings_menu(void)
 					CheckLanguage();
 					Save_Synced_SetInfo();
 				}
-				else if(row == 6)
+				else if(row == 7)
 				{
 					if(activate) page = 1;
 				}
@@ -4357,24 +4680,29 @@ static int Show_Settings_menu(void)
 					u16 previous_thumbnail = gl_show_Thumbnail, previous_boot = air_boot;
 					if(row == 3)
 					{
+						air_sounds ^= 1;
+						Save_Standalone_view_option(AIR_SETTING_SOUNDS, air_sounds ? "On" : "Off");
+					}
+					else if(row == 4)
+					{
 						air_theme = air_theme ? Wrap_setting(air_theme - 1, AIR_THEME_COUNT, direction) + 1 : (direction > 0 ? 1 : AIR_THEME_COUNT);
 						Apply_theme_mode();
 					}
-					else if(row == 4)
-						air_accent = air_accent ? Wrap_setting(air_accent - 1, AIR_ACCENT_COUNT, direction) + 1 : (direction > 0 ? 1 : AIR_ACCENT_COUNT);
 					else if(row == 5)
+						air_accent = air_accent ? Wrap_setting(air_accent - 1, AIR_ACCENT_COUNT, direction) + 1 : (direction > 0 ? 1 : AIR_ACCENT_COUNT);
+					else if(row == 6)
 					{
 						int box = (gl_show_Thumbnail ? Thumbnail_width() : shared_thumbnail_width) == BOX_WIDTH;
 						u16 next = Wrap_setting(Artwork_view(gl_show_Thumbnail), 4, direction);
 						gl_show_Thumbnail = next == 0 ? ThumbnailOff : next == 1 ? (box ? ThumbnailBox : ThumbnailTitle) : next == 2 ? (box ? ThumbnailCarouselBox : ThumbnailCarouselTitle) : (box ? ThumbnailVerticalBox : ThumbnailVerticalTitle);
 					}
 					else
-						if(row == 7)
+						if(row == 8)
 					{
 						air_start_enabled ^= 1;
 						Save_Standalone_view_option(AIR_SETTING_STARTSCREEN, air_start_enabled ? "On" : "Off");
 					}
-					else if(row == 9)
+					else if(row == 10)
 					{
 						start_panel_favourites ^= 1;
 						start_panel_favourite_index = 0;

@@ -55,11 +55,11 @@ def grab_settled(display):
     frame = grab(display)
     stable = 1
     for attempt in range(40):
-        time.sleep(0.013 if attempt % 2 else 0.027)
+        time.sleep((0.011, 0.023, 0.017, 0.029)[attempt % 4])
         candidate = grab(display)
         if candidate.tobytes() == frame.tobytes():
             stable += 1
-            if stable >= 5:
+            if stable >= 6:
                 return candidate
         else:
             frame = candidate
