@@ -1,4 +1,5 @@
 #include "includes.h"
+#include "rtcmenu.h"
 
 //Bandai TAMA5 (Game de Hakken!! Tamagotchi 3, header type $FD): the cart is driven through $A000
 //(data, low nibble) and $A001 (register select). tama5.s (tama5init, tama5_W, tama5_R) handles
@@ -475,4 +476,104 @@ u32 tama5_read(u8 *regs, u8 *cartram)
 		value >>= 4;
 	}
 	return ((value | 0xF0) & 0xFF) | c->dirty << 8;
+}
+
+//clock menu (ui.c): page 0 as of now, in 24 hours; set writes it into the save. The menu took the
+//cart RAM's live copy in GBA SRAM away from the game (backup_gb_sram, sram_owner 0) when it opened
+//and puts the packed one back when it closes: then the packed save is changed (repack_this_sram),
+//else (no flash cart save, or still the owner) the changed bytes are written through as the game's
+//are (tama5.s tama5_menu_sync)
+void tama5_menu_sync(u32 dirty);
+static void tama5_menu_store(u32 dirty, int set)
+{
+	if (sram_owner != 0 && sram_owner == checksum_this())
+	{
+		tama5_menu_sync(dirty);
+	}
+	else if (set)
+	{
+		repack_this_sram();
+	}
+}
+static u8 *tama5_cartram(void)
+{
+	return g_memmap_tbl[10] + 0xA000;
+}
+
+void tama5_menu_get(gclock_t *c)
+{
+	T5 t5 = { tama5_cartram(), mapperstate, 0 }, *t = &t5;
+	int hour10;
+	if (!mapperstate[R_STARTED])
+	{
+		tama5_start(t);
+	}
+	tama5_latch(t);
+	tama5_menu_store(t->dirty << 8, 0);
+	c->s = nib(t, 0, SEC1) + nib(t, 0, SEC10) * 10;
+	c->m = nib(t, 0, MIN1) + nib(t, 0, MIN10) * 10;
+	hour10 = nib(t, 0, HOUR10);
+	if (nib(t, 1, H24))
+	{
+		c->h = nib(t, 0, HOUR1) + hour10 * 10;
+	}
+	else
+	{
+		c->h = nib(t, 0, HOUR1) + (hour10 & 1) * 10 + (hour10 & 2) * 6;
+	}
+	c->day = nib(t, 0, DAY1) + nib(t, 0, DAY10) * 10;
+	c->month = nib(t, 0, MON1) + nib(t, 0, MON10) * 10;
+	c->year = nib(t, 0, YEAR1) + nib(t, 0, YEAR10) * 10;
+	c->wday = nib(t, 0, WEEK);
+	c->stopped = mapperstate[R_STOPPED];
+	if (c->s > 59) c->s = 0;
+	if (c->m > 59) c->m = 0;
+	if (c->h > 23) c->h = 0;
+	if (c->day < 1 || c->day > 31) c->day = 1;
+	if (c->month < 1 || c->month > 12) c->month = 1;
+	if (c->year > 99) c->year = 0;
+	if (c->wday > 6) c->wday = 0;
+}
+
+void tama5_menu_set(const gclock_t *c)
+{
+	T5 t5 = { tama5_cartram(), mapperstate, 0 }, *t = &t5;
+	int h = c->h % 24;
+	if (!mapperstate[R_STARTED])
+	{
+		tama5_start(t);
+	}
+	tama5_latch(t);		//(the latch time is now: the clock counts on from the new setting)
+	setnib(t, 0, SEC1, c->s % 10);
+	setnib(t, 0, SEC10, c->s / 10);
+	setnib(t, 0, MIN1, c->m % 10);
+	setnib(t, 0, MIN10, c->m / 10);
+	if (nib(t, 1, H24))
+	{
+		setnib(t, 0, HOUR1, h % 10);
+		setnib(t, 0, HOUR10, h / 10);
+	}
+	else
+	{
+		setnib(t, 0, HOUR1, (h % 12) % 10);
+		setnib(t, 0, HOUR10, (h % 12) / 10 + (h >= 12) * 2);
+	}
+	setnib(t, 0, WEEK, c->wday % 7);
+	setnib(t, 0, DAY1, c->day % 10);
+	setnib(t, 0, DAY10, c->day / 10);
+	setnib(t, 0, MON1, c->month % 10);
+	setnib(t, 0, MON10, c->month / 10);
+	setnib(t, 0, YEAR1, c->year % 10);
+	setnib(t, 0, YEAR10, c->year / 10 % 10);
+	setnib(t, 1, LEAP, c->year & 3);	//(years since a leap year)
+	mapperstate[R_STOPPED] = c->stopped != 0;
+	if (c->stopped)
+	{
+		mode_and(t, 0x7);
+	}
+	else
+	{
+		mode_or(t, 0x8);
+	}
+	tama5_menu_store(t->dirty << 8, 1);
 }

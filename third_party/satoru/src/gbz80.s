@@ -17,9 +17,9 @@
 	.global GLOBAL_PTR_BASE
 
 	.global dontstop
-	
+
 	.global immediate_check_irq
-	
+
 	.global CHR_DECODE
 	.global XGB_RAM
 	.global XGB_HRAM
@@ -29,7 +29,7 @@
 	.global GBC_EXRAM
  .endif
 	global_func update_doublespeed_ui
-	
+
 	global_func emu_reset
 	global_func run
 	.global op_table
@@ -46,10 +46,10 @@
 	global_func checkIRQ
 	global_func _00
 	.global gbc_mode
-	
+
 	.global g_hackflags
 	.global doubletimer
-	
+
 	.global g_readmem_tbl
 	.global g_writemem_tbl
 
@@ -72,6 +72,8 @@
 #if SPEEDHACKS_NEW
 	global_func install_speedhack
 	global_func speedhack_reset
+	global_func speedhack_unhook
+	global_func speedhack_swap
 	.global _speedhack_pc
 	.global _quickhackused
 	.global _quickhackcounter
@@ -100,6 +102,20 @@ debugwait:
 @	encodePC
 @	b _GO
 
+	.pushsection .text
+@----------------------------------------------------------------------------
+_lockup:	@D3 DB DD E3 E4 EB EC ED F4 FC FD are no instructions: real hardware hangs on them
+	@for good and takes no more interrupts. Hai Zhan Qi Bing (its unlicensed mapper is not
+	@emulated) runs into data and meets a $D3, where mGBA stops too; as a NOP it ran on
+	@through HRAM and past $FFFF. PC stays on the opcode, each pass ends the scanline.
+	@op_table lists these opcodes as _xx and _ED (no-ops): game_specific_hacks_reset
+	@points them here at every reset
+@----------------------------------------------------------------------------
+	bic cycles,cycles,#CYC_IE
+	sub gb_pc,gb_pc,#1
+	and cycles,cycles,#CYC_MASK
+	fetch 4
+	.popsection
 @----------------------------------------------------------------------------
 _xx:@	???					;invalid opcode
 @----------------------------------------------------------------------------
@@ -160,8 +176,8 @@ _07:@	RLCA	rotate accu left
 	orrcs gb_a,gb_a,#0x01000000
 	fetch 4
 @----------------------------------------------------------------------------
-_08:@	LD (nnnn),SP	write SP to (nnnn)
-@----------------------------------------------------------------------------
+_08:@	LD (nnnn),SP	write SP to (nnnn)	(IWRAM: the Game Boy Camera runs it about 1,000 times
+@----------------------------------------------------------------------------	a frame, 40 % slower from ROM)
 	ldrb addy,[gb_pc],#1
 	ldrb r0,[gb_pc],#1
 	orr addy,addy,r0,lsl#8
@@ -253,6 +269,8 @@ _18:@	JR *	relative jump
 @----------------------------------------------------------------------------
 	ldrsb r0,[gb_pc],#1
 	add gb_pc,gb_pc,r0
+	cmn r0,#2			@jr $ waits for an interrupt (Deadly Skies' main loop): the rest of
+	andeq cycles,cycles,#CYC_MASK	@the line goes by at once, as in HALT
 	jr_wrapcheck
 	fetch 8
 #if SPEEDHACKS_NEW
@@ -261,6 +279,8 @@ _18x:@	JR *	relative jump
 @----------------------------------------------------------------------------
 	ldrsb r0,[gb_pc],#1
 	add gb_pc,gb_pc,r0
+	cmn r0,#2			@jr $, as in _18
+	andeq cycles,cycles,#CYC_MASK
 	jr_wrapcheck
 _18x_modify:
 	cmp r0,#-4
@@ -340,23 +360,37 @@ _20x_modify:
 	bleq speedhack_check
 fetch12:
 	fetch 12
-speedhack_check:
+speedhack_check:	@a branch back with a hack's offset was taken: if it is of a hack's loop, the rest
+	@of the line goes by at once (the loop only waits). r1,r2 = ?
 	ldr_ r1,speedhack_pc
 	cmp gb_pc,r1
 	beq speedhack_apply
+	ldr_ r1,speedhack_pc2
+	cmp gb_pc,r1
+	beq speedhack_apply2
 speedhack_modify:
 	bx lr
-	@second chance using RAM address (for games that have lots of scattered polling loops)
-	ldrb r2,[r9,#0]
-	cmp r2,#0xFA	@ld a,(nnnn)
-	bxne lr
+	@second chance: a loop that begins with the same 3 bytes as a hack's, for games with
+	@the same short polling loop in many places (Mask of Zorro waits for ($FF91) = 1 so
+	@wherever it wants a delay, Judge Dredd has cp (hl) / jr z,-3 four times in a row)
+	ldrb r2,[r9]
 	ldrb r1,[r9,#1]
-	ldrb r2,[r9,#2]
-	orr r1,r1,r2,lsl#8
-	ldrh_ r12,speedhack_ram_address
-	cmp r1,r12
+	orr r2,r2,r1,lsl#8
+	ldrb r1,[r9,#2]
+	orr r2,r2,r1,lsl#16
+	ldr_ r1,speedhack_ram_address
+	cmp r2,r1
+	beq speedhack_apply
+	ldr_ r1,speedhack_pattern2
+	cmp r2,r1
 	bxne lr
-speedhack_apply:
+speedhack_apply2:	@the second hack: counted on its own, quickhackfinder takes it out if it is
+	and cycles,cycles,#CYC_MASK	@hardly used
+	ldr_ r1,speedhack_uses2
+	add r1,r1,#1
+	str_ r1,speedhack_uses2
+	bx lr
+speedhack_apply:	@the first (and jumps: _C3x)
 	and cycles,cycles,#CYC_MASK
 	mov r1,#1
 	strb_ r1,quickhackused
@@ -1118,32 +1152,51 @@ _87:@	ADD A
 @----------------------------------------------------------------------------
 _88:@	ADC B
 @----------------------------------------------------------------------------
-	opADCH gb_bc
+	mov r0,gb_bc,lsr#24
+	b adc_r0
 @----------------------------------------------------------------------------
 _89:@	ADC C
 @----------------------------------------------------------------------------
-	opADCL gb_bc
+	mov r0,gb_bc,lsr#16
+	and r0,r0,#0xFF
+	b adc_r0
 @----------------------------------------------------------------------------
 _8A:@	ADC D
 @----------------------------------------------------------------------------
-	opADCH gb_de
+	mov r0,gb_de,lsr#24
+	b adc_r0
 @----------------------------------------------------------------------------
 _8B:@	ADC E
 @----------------------------------------------------------------------------
-	opADCL gb_de
+	mov r0,gb_de,lsr#16
+	and r0,r0,#0xFF
+	b adc_r0
 @----------------------------------------------------------------------------
 _8C:@	ADC H
 @----------------------------------------------------------------------------
-	opADCH gb_hl
+	mov r0,gb_hl,lsr#24
+	b adc_r0
 @----------------------------------------------------------------------------
 _8D:@	ADC L
 @----------------------------------------------------------------------------
-	opADCL gb_hl
+	mov r0,gb_hl,lsr#16
+	and r0,r0,#0xFF
+	b adc_r0
+@----------------------------------------------------------------------------
+_CE:@	ADC #nn	(here to fall into adc_r0: "adc a,0" carries into the high byte in many games, about
+@----------------------------------------------------------------------------	700 times a frame in Aladdin)
+	ldrb r0,[gb_pc],#1
+	sub cycles,cycles,#4*CYCLE	@(8 cycles: 4 here, 4 at adc_r0)
+adc_r0:	@ADC r0. One copy for the six registers (they are rare: at most 1 % of a game's
+	@instructions in 120 games profiled): 220 bytes of IWRAM for _D1h (lcd.s), a branch each
+	opADC
+	fetch 4
 @----------------------------------------------------------------------------
 _8E:@	ADC (HL)
 @----------------------------------------------------------------------------
 	readmemHL
-	opADCb
+	sub cycles,cycles,#4*CYCLE	@(8 cycles: 4 here, 4 at adc_r0. As ADC r and SBC r: IWRAM for
+	b adc_r0			@lcd.s _36h)
 @----------------------------------------------------------------------------
 _8F:@	ADC A
 @----------------------------------------------------------------------------
@@ -1184,32 +1237,42 @@ _97:@	SUB A
 @----------------------------------------------------------------------------
 _98:@	SBC B
 @----------------------------------------------------------------------------
-	opSBCH gb_bc
+	and r0,gb_bc,#0xFF000000
+	b sbc_r0
 @----------------------------------------------------------------------------
 _99:@	SBC C
 @----------------------------------------------------------------------------
-	opSBCL gb_bc
+	mov r0,gb_bc,lsl#8
+	b sbc_r0
 @----------------------------------------------------------------------------
 _9A:@	SBC D
 @----------------------------------------------------------------------------
-	opSBCH gb_de
+	and r0,gb_de,#0xFF000000
+	b sbc_r0
 @----------------------------------------------------------------------------
 _9B:@	SBC E
 @----------------------------------------------------------------------------
-	opSBCL gb_de
+	mov r0,gb_de,lsl#8
+	b sbc_r0
 @----------------------------------------------------------------------------
 _9C:@	SBC H
 @----------------------------------------------------------------------------
-	opSBCH gb_hl
+	and r0,gb_hl,#0xFF000000
+	b sbc_r0
 @----------------------------------------------------------------------------
 _9D:@	SBC L
 @----------------------------------------------------------------------------
-	opSBCL gb_hl
+	mov r0,gb_hl,lsl#8
+sbc_r0:	@SBC r0 (the register in bits 24-31), one copy as adc_r0: 250 bytes
+	opSBC r0,0
+	fetch 4
 @----------------------------------------------------------------------------
 _9E:@	SBC (HL)
 @----------------------------------------------------------------------------
 	readmemHL
-	opSBCb
+	mov r0,r0,lsl#24
+	sub cycles,cycles,#4*CYCLE
+	b sbc_r0
 @----------------------------------------------------------------------------
 _9F:@	SBC A
 @----------------------------------------------------------------------------
@@ -1376,7 +1439,9 @@ _C3x:@	JP $nnnn
 @----------------------------------------------------------------------------
 	ldr_ r1,speedhack_pc
 	cmp gb_pc,r1
-	bleq speedhack_3
+	ldrne_ r1,speedhack_pc2
+	cmpne gb_pc,r1
+	bleq speedhack_apply
 #endif
 @----------------------------------------------------------------------------
 _C3:@	JP $nnnn
@@ -1386,13 +1451,6 @@ _C3:@	JP $nnnn
 	orr gb_pc,r0,r1,lsl#8
 	encodePC
 	fetch 16
-#if SPEEDHACKS_NEW
-speedhack_3:
-	and cycles,cycles,#CYC_MASK
-	mov r1,#1
-	strb_ r1,quickhackused
-	bx lr
-#endif
 
 @----------------------------------------------------------------------------
 _C4:@	CALL NZ,$nnnn
@@ -1479,11 +1537,6 @@ _CD:@	CALL $nnnn
 	encodePC_afterpush16
 	fetch 24
 @----------------------------------------------------------------------------
-_CE:@	ADC #nn
-@----------------------------------------------------------------------------
-	ldrb r0,[gb_pc],#1
-	opADCb
-@----------------------------------------------------------------------------
 _D0:@	RET NC
 @----------------------------------------------------------------------------
 	tst gb_flg,#PSR_C
@@ -1563,7 +1616,9 @@ _DC:@	CALL C,$nnnn
 _DE:@	SBC #nn
 @----------------------------------------------------------------------------
 	ldrb r0,[gb_pc],#1
-	opSBCb
+	mov r0,r0,lsl#24
+	sub cycles,cycles,#4*CYCLE
+	b sbc_r0
 
 @----------------------------------------------------------------------------
 @_E0;	LD ($FF00+nn),A
@@ -1780,12 +1835,17 @@ _FB:@	EI, enable interrupt
 	cmp r2,#0xF3
 	beq _GO
 	cmp r2,#0xC9
+	cmpne r2,#0xD9
 	bne irqGBZ80
 	b_long ei_ret		@EI;RET: the RET first (Sachen 4B-008 Captain Knick-Knack)
 	.ltorg
 	.pushsection .text
-ei_ret:	@EI, an interrupt pending, then RET: hardware returns before it takes the interrupt. A game
-	@that returns from another ROM bank (and whose handler switches banks) needs that
+ei_ret:	@EI, an interrupt pending, then RET or RETI: hardware returns before it takes the interrupt.
+	@A game that returns from another ROM bank (and whose handler switches banks) needs that,
+	@and one whose handler ends in EI / RETI and can take longer than a frame: taken in front
+	@of the RETI, each such interrupt left a return address on the stack (Bubble Bobble (J):
+	@17 of them while a level is built ran over the stack of a sleeping task, which then
+	@returned to $B40C)
 	pop16 gb_pc
 	encodePC
 	sub cycles,cycles,#16*CYCLE
@@ -1909,7 +1969,7 @@ _10:@	STOP	stops the processor until an (joypad) interrupt.
 	ldrb_ r0,doublespeed
 	tst r0,#1
 	blne_long speedswitch
-	
+
 @	b _noStop
 @@	b _76 ;halt instead?
 @	ldrb r1,gb_ime
@@ -2246,7 +2306,7 @@ _CB38:@		SRL B
 @----------------------------------------------------------------------------
 	opSRLH gb_bc
 	.popsection
-	
+
 	.pushsection .vram1, "ax", %progbits
 @----------------------------------------------------------------------------
 _CB3A:@		SRL D
@@ -2472,9 +2532,9 @@ updatespeed:
 	ldr r12,=toLineZero_modify2
 	str r0,[r12]
 #endif
-	
+
 	ldr r0,FF41_modifydata
-	
+
 	ldrb_ r0,doublespeed
 	tst r0,#0x80
 	bxeq lr
@@ -2507,7 +2567,7 @@ updatespeed:
 	ldr r12,=FF41_hack_setmode0
 	str r0,[r12]
 #endif
-	
+
 #endif
 #if EARLY_LINE_0
 	ldr r0,FF41_modifydata+28
@@ -2539,13 +2599,13 @@ fetch_profile:
 	ldrplb r0,[gb_pc],#1
 	ldrpl pc,[gb_optbl,r0,lsl#2]
 	ldr_ pc,nexttimeout
-	
+
 profile_it:
 	ldr_ r0,lastbank
 	sub r0,gb_pc,r0
 @	sub r0,r0,#1
 	bic r0,r0,#0x8000
-	
+
 	mov r0,r0,lsl#2
 	ldr r1,=0x02008000
 	ldr r2,[r1,r0]
@@ -2564,7 +2624,7 @@ pr_loop:
  .endif
 
 sram_W2_instruction_save32:
- 	sub r1,r1,#0x4000   @32k sram: A000>>6000
+	sub r1,r1,#0x4000   @32k sram: A000>>6000
 sram_W2_instruction_save64:
 	add r1,r1,#0x4000   @64k sram: A000>>E000
 
@@ -2587,21 +2647,15 @@ cpu_reset:
 	ldr r0,=save_start
 	ldr r0,[r0]
 	cmp r0,#0x6000			@32K GBA SRAM (any other save_start is a 64K layout)
-	
+
 	ldrne r0,sram_W2_instruction_save64
 	ldreq r0,sram_W2_instruction_save32
 	ldr r1,=sram_W2_modify
 	str r0,[r1]
 
-	mov r0,#0
-	str_ r0,FF41_PC
-	str_ r0,FF41_PC_2
-	str_ r0,FF41_PC_3
-	str_ r0,FF41_PC_4
-	str_ r0,FF41_PC_5
-	str_ r0,FF41_PC_6
+	bl_long ff41_cache_clear	@no STAT polling loops known
 
-	
+
 @---cpu reset
 #if SPEEDHACKS_NEW
 	bl speedhack_reset
@@ -2628,6 +2682,15 @@ cpu_reset:
 @	movne gb_de,#0x00200000	;For Satoru detection, e=0x20
 	ldr gb_hl,=0x014d0000
 	mov gb_flg,#PSR_Z+PSR_C+PSR_h
+	ldrb_ r0,gbcmode		@CGB/AGB boot ROM: C=$00 D=$FF E=$56 HL=$000D (ModRetro Asteroids/Centipede test D)
+	cmp r0,#0
+	andne gb_bc,gb_bc,#0xff000000
+	ldrne gb_de,=0xff560000
+	ldrne gb_hl,=0x000d0000
+	movne gb_flg,#PSR_Z		@CGB F=$80; AGB F=$00 (its boot ROM's inc b clears Z)
+	ldrneb_ r0,gbamode
+	movnes r0,r0
+	movne gb_flg,#0
 	mov r0,#0
 	bl_long _FF70W  @set WRAM page #0
 	mov r1,#0
@@ -2678,17 +2741,30 @@ run:	@r0=0 to return after frame
 
 
 #if SPEEDHACKS_NEW
-speedhack_reset:
+speedhack_reset:	@no hacks, and nothing known of the game's loops. r0-r3 = ?
+	ldr r1,=QUICKHACK_STATE
+	mov r0,#0
+	mov r2,#14
+0:	str r0,[r1],#4
+	subs r2,r2,#1
+	bne 0b
+	ldr r1,=_speedhack_uses
+	str r0,[r1,#4]			@speedhack_uses2
+speedhack_unhook:	@the opcode handlers as they are without hacks. r0-r3 = ?
+	mov r3,r10			@(called from C too)
 	ldr r10,=GLOBAL_PTR_BASE
 	mov r0,#0
 	str_ r0,speedhack_pc
+	str_ r0,speedhack_pc2
 	strb_ r0,quickhackused
-	strb_ r0,quickhackcounter
-	
+	mvn r1,#0			@no patterns
+	str_ r1,speedhack_ram_address
+	str_ r1,speedhack_pattern2
+
 	ldr r2,=speedhack_modify
 	ldr r0,speedhack_modify_values+0
 	str r0,[r2]
-	
+
 	ldr r0,=_18
 	str r0,[r10,#0x18 * 4]
 	ldr r0,=_20
@@ -2709,59 +2785,77 @@ speedhack_reset:
 	str r0,[r10,#0xD2 * 4]
 	ldr r0,=_DA
 	str r0,[r10,#0xDA * 4]
+	mov r10,r3
 	bx lr
 speedhack_modify_values:
 	bx lr
 	nop
-	
+speedhack_swap:	@the two hacks change places: the first is the one counted then (from C). r0-r3 = ?
+	ldr r3,=GLOBAL_PTR_BASE
+	ldr r0,[r3,#speedhack_pc]
+	ldr r1,[r3,#speedhack_pc2]
+	str r1,[r3,#speedhack_pc]
+	str r0,[r3,#speedhack_pc2]
+	ldr r0,[r3,#speedhack_ram_address]
+	ldr r1,[r3,#speedhack_pattern2]
+	str r1,[r3,#speedhack_ram_address]
+	str r0,[r3,#speedhack_pattern2]
+	bx lr
+
 install_speedhack:
 	mov r11,r11
-	@r0 = speedhack_pc
-	cmp r1,#0
+	@r0 = PC after the loop's branch (or after a jump's opcode), r1 = bit 0: it is a jump, bit 1:
+	@the loop's pattern counts. Its loop becomes the first of the two hacks (speedhack_pc, its
+	@pattern) and the first the second, unless it is the first's already (another branch of
+	@it). Each kind of branch has one offset to look for (_20x_modify ...): the last one put
+	@counts. r0-r3,r12 = ?
+	stmfd sp!,{r10,lr}
+	ldr r10,=GLOBAL_PTR_BASE
+	mov lr,r1
+	tst r1,#1
 	mov r1,r0
-	stmfd sp!,{lr}
-	bl speedhack_reset
-	adr lr,0f
 	bne speedhack_jumps
-	ldrb r0,[r1,#-2]
+	ldrb r0,[r1,#-2]		@the branch: 18, 20, 28, 30, 38
 	ldrsb r2,[r1,#-1]
-	add r12,r1,r2
-	str_ r12,speedhack_pc
+	add r12,r1,r2			@the loop's first instruction
 	and r2,r2,#0xFF
 	rsb r2,r2,#0x100
-	
-	@new code: speedhacks with RAM values if first instruction is FA, and branch length is 8 or less
-	cmp r2,#0x09
-	bgt 1f
+	sub r3,r0,#0x18
+	tst r3,#0xC7
+	bne 0f
+	cmp r3,#0x20
+	bhi 0f
+	adr r1,speedhack_branches
+	add r3,r1,r3
+	ldr r1,[r3,#4]			@its hack handler
+	ldr r3,[r3]			@where its offset goes
+	strb r2,[r3]
+	str r1,[r10,r0,lsl#2]
+	@the loop's pattern for the second chance of speedhack_check: its first 3 bytes, for a
+	@loop of 6 bytes or less (at most one of them is not in the 3 or the branch), or of 9
+	@if it begins with ld a,(nnnn), as before
 	ldrb r1,[r12]
 	cmp r1,#0xFA
-	bne 1f
-	@ldrb_ r1,speedhack_mode
-	@tst r1,#0x01
-	@beq 1f
-	
-	ldrb r1,[r12,#1]
-	ldrb r12,[r12,#2]
-	orr r1,r1,r12,lsl#8
-	strh_ r1,speedhack_ram_address
-	ldr r1,=speedhack_modify
-	ldr r12,speedhack_modify_values+4
-	str r12,[r1]
-	
-1:	
-	cmp r0,#0x18  @jr
-	beq speedhack_jr  
-	cmp r0,#0x20  @jr nz
-	beq speedhack_jrnz
-	cmp r0,#0x28  @jr z
-	beq speedhack_jrz
-	cmp r0,#0x30  @jr nc
-	beq speedhack_jrnc
-	cmp r0,#0x38  @jr c
-	beq speedhack_jrc
+	moveq r3,#0x09
+	movne r3,#0x06
+	cmp r2,r3
+	mvngt r1,#0
+	ldrleb r3,[r12,#1]
+	orrle r1,r1,r3,lsl#8
+	ldrleb r3,[r12,#2]
+	orrle r1,r1,r3,lsl#16
+	tst lr,#2
+	mvneq r1,#0
+	bl speedhack_slot
+0:
+	ldmfd sp!,{r10,lr}
 	bx lr
 speedhack_jumps:
-	str_ r1,speedhack_pc
+	mov r12,r1
+	mvn r1,#0
+	bl speedhack_slot
+	mov r1,r12
+	adr lr,0b
 	ldrb r0,[r1,#-1]
 	cmp r0,#0xC2
 	beq speedhack_jpnz
@@ -2773,39 +2867,31 @@ speedhack_jumps:
 	beq speedhack_jpnc
 	cmp r0,#0xDA
 	beq speedhack_jpc
-0:
-	ldmfd sp!,{lr}
+	b 0b
+speedhack_slot:	@r12 = the PC kept for the hack, r1 = its loop's pattern or -1. r2,r3 = ?
+	ldr_ r3,speedhack_pc
+	cmp r3,r12
+	beq 1f
+	str_ r3,speedhack_pc2
+	str_ r12,speedhack_pc
+	ldr_ r3,speedhack_ram_address
+	str_ r3,speedhack_pattern2
+	str_ r1,speedhack_ram_address
+	b 2f
+1:	cmn r1,#1			@(the first already: its pattern stays if this branch has none)
+	beq 2f
+	str_ r1,speedhack_ram_address
+2:	ldr_ r3,speedhack_ram_address	@the second chance is on while there is a pattern
+	ldr_ r2,speedhack_pattern2
+	and r3,r3,r2
+	cmn r3,#1
+	ldreq r3,speedhack_modify_values+0
+	ldrne r3,speedhack_modify_values+4
+	ldr r2,=speedhack_modify
+	str r3,[r2]
 	bx lr
-speedhack_jr:
-	ldr r0,=_18x_modify
-	strb r2,[r0]
-	ldr r0,=_18x
-	str r0,[r10,#0x18*4]
-	bx lr
-speedhack_jrnz:
-	ldr r0,=_20x_modify
-	strb r2,[r0]
-	ldr r0,=_20x
-	str r0,[r10,#0x20*4]
-	bx lr
-speedhack_jrz:
-	ldr r0,=_28x_modify
-	strb r2,[r0]
-	ldr r0,=_28x
-	str r0,[r10,#0x28*4]
-	bx lr
-speedhack_jrnc:
-	ldr r0,=_30x_modify
-	strb r2,[r0]
-	ldr r0,=_30x
-	str r0,[r10,#0x30*4]
-	bx lr
-speedhack_jrc:
-	ldr r0,=_38x_modify
-	strb r2,[r0]
-	ldr r0,=_38x
-	str r0,[r10,#0x38*4]
-	bx lr
+speedhack_branches:
+	.word _18x_modify,_18x,_20x_modify,_20x,_28x_modify,_28x,_30x_modify,_30x,_38x_modify,_38x
 
 speedhack_jp:
 	ldr r0,=_C3x
@@ -2920,7 +3006,7 @@ rommap:	.skip 8*4		@$0000-7FFF (rommap only used for savestates)
 cpustate:
 	@group these together for save/loadstate
 	.skip 8*4 @cpuregs (flg,a,bc,de,hl,cycles,pc)
-	.byte 0 @unused, was gb_ime (interrupt master enable)
+	.byte 0 @nr50: NR50 as written (was gb_ime, not used)
 _gb_ie:
 	.byte 0 @gb_ie:	(interrupt enable, adr $FFFF)
 _gb_if:
@@ -3015,4 +3101,3 @@ CANARY2:	.skip 4
 
 
 	@.end
-

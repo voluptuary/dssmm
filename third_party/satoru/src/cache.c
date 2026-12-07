@@ -23,7 +23,7 @@ u8 *make_instant_pages(u8* rom_base)
 	u8 *page0_rom;
 //	u8 cartsizebyte;
 	int i;
-	
+
 #if MOVIEPLAYER
 	if (usingcache)
 	{
@@ -109,9 +109,19 @@ void sachen_boot_logo(const u8 *rom)
 
 //Sachen multicarts (mappers.s): bank 0 copy with another 16KB bank, its $0100-$01FF page
 //unscrambled on scrambled carts (address bits 0<->6 and 1<->4 swapped). VRAM: 16-bit writes.
-void sachen_copy0(const u8 *src, int scrambled)
+//kind: mappers.s sachen_kind. 1: every bank's page is scrambled. 2 (8-in-1, its own logo): the menus'
+//pages are plain ("nop / jp $73D0" at $0100) and the games' scrambled as on their own carts, and its
+//start code jumps to $0100 of the game's bank: scrambled where the entry point's nop / jp only
+//shows unscrambled. (Without that the jump ran "nop / nop / nop / ld hl,$00CE / ... call z,$8800"
+//and where that ended depended on what the memory behind held: the build's layout.)
+void sachen_copy0(const u8 *src, int kind)
 {
 	int i;
+	int scrambled = kind == 1;
+	if (kind == 2 && !(src[0x100] == 0x00 && src[0x101] == 0xC3))
+	{
+		scrambled = src[sachen_unscramble(0x100)] == 0x00 && src[sachen_unscramble(0x101)] == 0xC3;
+	}
 	memcpy32(bank_1, src, 16384+CRAP_AMOUNT);
 	if (scrambled)
 	{
@@ -129,17 +139,17 @@ void init_cache()
 {
 	int i;
 	u8* dest=ewram_start;
-	
+
 #if RESIZABLE
 	u8 *end_of_cache=END_of_exram;
 #else
 	u8 *end_of_cache=(u8*)(&END_OF_EXRAM);
 #endif
 	if (!usingcache) return;
-	
+
 //	g_banks[0]=0;
 //	g_banks[1]=1;
-	
+
 	cachebase=dest;
 	cachepages=(end_of_cache-cachebase)/page_size_2;
 	//set up cache locations, first few are sequential
@@ -150,7 +160,7 @@ void init_cache()
 	//extra page in VRAM to accelerate games
 	cache_location[0]=bank_1;
 	cachepages++;
-	
+
 	clear_instant_prg();
 	flushcache();
 //	usingcompcache=0;
@@ -220,7 +230,7 @@ void getbank(int kilobyte)
 //	u8 *src, *dest;
 	u32 *banks=g_banks;
 	bank=kilobyte/page_size;
-	
+
 	//page is in cache?
 	for (i=0;i<cachepages;i++)
 	{
@@ -229,7 +239,7 @@ void getbank(int kilobyte)
 			return;
 		}
 	}
-	
+
 slot_is_locked:
 	i=cache_queue_cursor;
 	cache_queue_cursor++;

@@ -11,7 +11,7 @@ void RumbleInterrupt(void) {
 	u32 OutData=0;
 	u16 SerIn0, SerIn1;
 	u16 *GBPD2 = (u16*)GBPData;
-	
+
 	SerialIn = REG_SIODATA32;
 	switch(stage) {
 		case 0:

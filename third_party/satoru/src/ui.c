@@ -1,4 +1,6 @@
+/* Modified in this repository; see Git history for details. */
 #include "includes.h"
+#include "rtcmenu.h"
 
 EWRAM_BSS u8 autoA,autoB;				//0=off, 1=on, 2=R
 EWRAM_BSS u8 stime=0;
@@ -115,14 +117,14 @@ const fptr fnlist2[]={vblset,fpsset,sleepset,swapAB,autostateset,
 #if SPEEDHACKS_OLD
 autodetect_speedhack,
 #endif
-gbtype,changeautoborder,gbatype};
-const fptr fnlist3[]={chpalette,brightset,colorset,screenset,fsrateset,fslinepalset,sgbpalnum};
+gbtype,changeautoborder,satoruborderset,gbatype};
+const fptr fnlist3[]={chpalette,brightset,colorset,screenset,fsrateset,fslinepalset,sgbpalnum,designset};
 
 const fptr fnlist4[]={
 #if SPEEDHACKS_OLD
 autodetect_speedhack,
 #endif
-timermode,changelcdhack,ewramset}; //,changedmamode};
+timermode,changelcdhack,ewramset,romspeedset}; //,changedmamode};
 
 const fptr fnlist5[]={autoBset,autoAset,swapAB};	//buttons (a tile of the icon menu)
 
@@ -151,13 +153,13 @@ static const u8 vals2[]={3,2,4,2,2,
 #if SPEEDHACKS_OLD
 0,
 #endif
-4,2,2};
-static const u8 vals3[]={0,5,2,4,5,2,4};
+4,2,2,2};
+static const u8 vals3[]={0,5,2,4,5,2,4,0};
 static const u8 vals4[]={
 #if SPEEDHACKS_OLD
 0,
 #endif
-2,4,2};
+2,4,2,2};
 static const u8 vals5[]={3,3,2};
 static const u8 *const valsX[]={vals1,vals_multi,vals2,vals3,vals4,vals5};
 
@@ -214,31 +216,21 @@ u32 getmenuinput(int menuitems)
 }
 */
 
-//Icon menu: the main menu is pages of 4x2 tiles, each a 48x48 picture with its name below
-//(tools/menuicons/make_icons.py draws them). The pictures are GBA sprites, 4 a tile (32x32,
-//16x32, 32x16, 16x16), with sprite palettes 14 (not selected) and 15 (selected), which no game
-//mode uses. Their cells go where the game's sprite tiles are (0x06014000, cell 512 on; the
-//other half of the sprite cells is the ROM cache, cache.c): those are a copy of the BG tiles
-//at 0x06000000 (lcd.s writes every tile to both), so icons_hide copies them back from there.
-//While the tiles show, ui_icons keeps vbl_display (fullscreen.s) from writing the game's sprites; the
-//tiles are semi-transparent sprites with BLDALPHA 16:0, which the menu's darkening leaves
-//alone (lcd.s _add_ui_border_2). The names are text (L->tile). A tile runs a function of the
-//menus below or opens one of them.
-extern const u8 menuicons_bin[], menuiconspal_bin[];
-extern u32 ui_icons;
+// Main menu actions, shared by the text renderer and input loop.
 enum { T_SAVE, T_LOAD, T_DISPLAY, T_PALETTE, T_BUTTONS, T_OPTIONS, T_SPEED, T_LANG,
-	T_SRAM, T_SLEEP, T_RESTART, T_EXIT, T_CREDITS, T_LINK, T_MBOOT };	//(make_icons.py's order)
+	T_SRAM, T_SLEEP, T_RESTART, T_EXIT, T_CREDITS, T_LINK, T_MBOOT, T_CLOCK };
 typedef struct { u8 id; fptr fn; } tile_t;
-static void tile_palette(void);
+static void rtc_menu(void);
 static const tile_t tiles_cart[] = {
 #if CARTSRAM
 	{T_SAVE,savestatemenu}, {T_LOAD,loadstatemenu},
 #endif
-	{T_DISPLAY,ui3}, {T_PALETTE,tile_palette}, {T_BUTTONS,ui5}, {T_OPTIONS,ui2}, {T_SPEED,ui4},
+	{T_DISPLAY,ui3}, {T_BUTTONS,ui5}, {T_OPTIONS,ui2}, {T_SPEED,ui4},
 	{T_LANG,langset},
 #if CARTSRAM
 	{T_SRAM,managesram},
 #endif
+	{T_CLOCK,rtc_menu},
 	{T_SLEEP,sleep_},
 #if MULTIBOOT
 	{T_LINK,multiboot},
@@ -248,8 +240,8 @@ static const tile_t tiles_cart[] = {
 #endif
 	{T_RESTART,restart}, {T_EXIT,exit_}, {T_CREDITS,credits}};
 static const tile_t tiles_multi[] = {
-	{T_DISPLAY,ui3}, {T_PALETTE,tile_palette}, {T_BUTTONS,ui5}, {T_OPTIONS,ui2}, {T_SPEED,ui4},
-	{T_LANG,langset},
+	{T_DISPLAY,ui3}, {T_BUTTONS,ui5}, {T_OPTIONS,ui2}, {T_SPEED,ui4},
+	{T_LANG,langset}, {T_CLOCK,rtc_menu},
 #if MULTIBOOT
 	{T_LINK,multiboot},
 #endif
@@ -257,21 +249,36 @@ static const tile_t tiles_multi[] = {
 #define UI_MB ((u32)textstart<0x8000000)		//running from RAM (multiboot): no cart SRAM
 #define grid (UI_MB ? tiles_multi : tiles_cart)
 #define grid_n ((int)(UI_MB ? ARRSIZE(tiles_multi) : ARRSIZE(tiles_cart)))
-#define TILES_PAGE 8
+//The text menu hides the clock entry for a game with no clock (rtc.c clock_kind), as the icon menu did.
+static const tile_t *grid_entry(int i)
+{
+	const tile_t *tbl = grid;
+	int k, hide_clock = clock_kind() == CLK_NONE;
+	for (k = 0; k < grid_n; k++)
+	{
+		if (hide_clock && tbl[k].id == T_CLOCK)
+			continue;
+		if (i-- == 0)
+			return &tbl[k];
+	}
+	return tbl;
+}
+static int grid_visible(void)
+{
+	return grid_n - (clock_kind() == CLK_NONE);
+}
+//Sprite cells the clock menu (rtc_menu below) draws its card with, as the icon menu's tiles did:
+//icons_take keeps the game's DISPCNTs and sprite tiles behind them, icons_hide gives them back.
 #define ICON_BYTES 1152		//36 cells
 #define ICON_VRAM ((u8*)0x06014000)
 #define ICON_CELL 512
 #define AGB_OAM16 ((u16*)0x07000000)
-//The game's DISPCNT for each line (lcd.s, both buffers) has sprites off where the game has
-//them off: for some lines (Hugo: its status bar) or all of them (its LCD off). While the tiles
-//show, every line has them on; what the buffers held is kept behind the tiles' cells, which
-//icons_hide restores with them.
 extern u16 DISPCNTBUFF[], DISPCNTBUFF2[];
-#define ICON_KEEP ((u16*)(ICON_VRAM + TILES_PAGE * ICON_BYTES))
+extern u32 ui_icons;
+#define ICON_KEEP ((u16*)(ICON_VRAM + 8 * ICON_BYTES))
 #define ICON_KEEP_BYTES (2 * 144 * 2)
-
 static void icons_blank(void)		//no sprite on screen, the game's stay away (ui_icons: 1, or 2
-{					//with the tiles' pictures loaded)
+{					//with the clock card's sprites loaded)
 	int i;
 	if (!ui_icons)
 	{
@@ -290,11 +297,11 @@ static void icons_hide(void)		//the sprites back to the game (vbl_display writes
 	{
 		memcpy32(DISPCNTBUFF, ICON_KEEP, 288);
 		memcpy32(DISPCNTBUFF2, ICON_KEEP + 144, 288);
-		memcpy32(ICON_VRAM, (u8*)0x06000000, TILES_PAGE * ICON_BYTES + ICON_KEEP_BYTES);	//the game's sprite tiles
+		memcpy32(ICON_VRAM, (u8*)0x06000000, 8 * ICON_BYTES + ICON_KEEP_BYTES);	//the game's sprite tiles
 	}
 	ui_icons = 0;
 }
-static void icons_load(int page)	//the pictures of a page's tiles
+static void icons_take(void)		//the sprites for the clock menu: the game's kept (icons_hide)
 {
 	int k;
 	icons_blank();
@@ -309,39 +316,56 @@ static void icons_load(int page)	//the pictures of a page's tiles
 		}
 	}
 	ui_icons = 2;
-	for (k = 0; k < TILES_PAGE && page * TILES_PAGE + k < grid_n; k++)
-	{
-		memcpy32(ICON_VRAM + k * ICON_BYTES, menuicons_bin + grid[page * TILES_PAGE + k].id * ICON_BYTES, ICON_BYTES);
-	}
-	memcpy32((u16*)0x05000200 + 14 * 16, menuiconspal_bin, 64);
-}
-static void icons_draw(int sel)		//the page of tile sel, that one in the bright palette
-{
-	int page = sel / TILES_PAGE, k;
-	icons_blank();
-	for (k = 0; k < TILES_PAGE && page * TILES_PAGE + k < grid_n; k++)
-	{
-		int x = 6 + 60 * (k & 3), y = 10 + 74 * (k >> 2), c = ICON_CELL + k * 36;
-		int pal = (page * TILES_PAGE + k == sel ? 15 : 14) << 12;
-		u16 *o = AGB_OAM16 + (96 + k * 4) * 4;
-		o[1] = x | 0x8000;            o[2] = c | pal;          o[0] = y | 0x0400;			//32x32
-		o[5] = (x + 32) | 0x8000;     o[6] = (c + 16) | pal;   o[4] = y | 0x8400;			//16x32
-		o[9] = x | 0x8000;            o[10] = (c + 24) | pal;  o[8] = (y + 32) | 0x4400;	//32x16
-		o[13] = (x + 32) | 0x4000;    o[14] = (c + 32) | pal;  o[12] = (y + 32) | 0x0400;	//16x16
-	}
-}
-static void tile_palette(void)		//the palette list of Display, straight from its tile
-{
-	cls(2);
-	scrolll(0);
-	chpalette();
-	setdarkness(16);
-	drawui1();
-	scrollr(0);
 }
 void ui5()
 {
 	subui(5);
+}
+
+//Display > Design: the list of designs, with four menu tiles beside it (the second one selected)
+//in the colours of the one under the cursor, as are the texts and the title's tile: Up/Down show
+//another design at once, A keeps it, B goes back to the one from before.
+static void draw_design_list(void)
+{
+	char head[24];
+	int k;
+	DESIGN_SET(selected);
+	loadfontpal();
+	memcpy32((u16*)0x05000200 + 14 * 16, design_colours(), 64);
+	cls(2);
+	strcpy(head, L->design);
+	for (k = 0; head[k] && head[k] != ':'; k++);
+	head[k] = 0;
+	title2(" # ", head);
+	for (k = 0; k < DESIGN_COUNT; k++)
+	{
+		drawtext(35 + k, design_names[k], selected == k);
+	}
+}
+void designset(void)	//text version (Merkin's Mix): the Design submenu as a list, no icon tiles
+{
+	int key, from = DESIGN_NOW < DESIGN_COUNT ? DESIGN_NOW : 0;
+	selected = from;
+	draw_design_list();
+	oldkey = ~REG_P1;		//reset key input
+	do {
+		key = getmenuinput(0);
+		if (key & (UP + DOWN))
+		{
+			selected = (selected + (key & UP ? DESIGN_COUNT - 1 : 1)) % DESIGN_COUNT;
+			draw_design_list();
+		}
+	} while (!(key & (A_BTN + B_BTN + R_BTN + L_BTN)));
+	if (!(key & A_BTN))
+	{
+		selected = from;
+		draw_design_list();
+	}
+	while (key & (B_BTN + L_BTN + R_BTN))
+	{
+		waitframe();		//(polling REG_P1 too fast seems to cause problems)
+		key = ~REG_P1;
+	}
 }
 
 void ui()
@@ -379,7 +403,7 @@ void ui()
 			drawtext(9,"         Saving...",0);
 			usefade=0;
 			setdarkness(7);
-			save_sram_CF(SramName);	
+			save_sram_CF(SramName);
 		}
 	}
 #endif
@@ -412,50 +436,31 @@ void ui()
 	if (batteryless_save(1, 9))		//asks before writing the flash copy
 		drawui1();
 #endif
-	
+
 
 	oldkey=~REG_P1;			//reset key input
-	icons_load(selected / TILES_PAGE);
-	icons_draw(selected);
 	do {
 		int sel=selected;
 		drawclock();
 		key=getmenuinput(0);
-		if(key&RIGHT) sel=(sel+1)%grid_n;		//on to the next page after a row's last tile
-		if(key&LEFT) sel=(sel+grid_n-1)%grid_n;
-		if(key&(UP+DOWN)) {				//the tile above or below, if there is one
-			int t=sel%TILES_PAGE<4 ? sel+4 : sel-4;
-			if(t<grid_n) sel=t;
-		}
+		if(key&UP) sel=(sel+grid_visible()-1)%grid_visible();
+		if(key&DOWN) sel=(sel+1)%grid_visible();
 		if(sel!=selected) {
-			if(sel/TILES_PAGE!=selected/TILES_PAGE) icons_load(sel/TILES_PAGE);
 			selected=sel;
 			main_ui_selection=sel;
 			drawui1();
-			icons_draw(sel);
 		}
-		if(key&(A_BTN)) {
-			fptr fn=grid[selected].fn;
-			if(fn==langset) {			//(stays on the page: its names change)
-				fn();
-				drawui1();
-			} else {
-				icons_hide();
-				fn();
-				selected=main_ui_selection;
-				if (mb != ((u32)textstart<0x8000000))
-				{
-					mb=1;
-					selected=0;
-					main_ui_selection=selected;
-				}
-				drawui1();
-				icons_load(selected/TILES_PAGE);
-				icons_draw(selected);
+		if(key&A_BTN) {
+			grid_entry(selected)->fn();
+			selected=main_ui_selection;
+			if (mb != UI_MB) {
+				mb=UI_MB;
+				selected=0;
+				main_ui_selection=0;
 			}
+			drawui1();
 		}
-	} while(!(key&(B_BTN+R_BTN+L_BTN)));
-	icons_hide();
+	} while(!(key&B_BTN));
 #if CARTSRAM
 	if (get_sram_owner()==0)
 	{
@@ -492,14 +497,14 @@ void ui()
 //the game fades in for 2 seconds to show the result, then fades back to black. Called once per
 //frame (getmenuinput waits a frame); *show counts the frames left.
 #define PREVIEW_FRAMES 120
+static int display_sub_changed;
 static void display_preview(int *show)
 {
 	int d = darkness & 0x7F;
 	if (*show > 0)
 	{
 		(*show)--;
-		d -= 2;
-		if (d < 0) d = 0;
+		d = 0;
 	}
 	else
 	{
@@ -526,16 +531,29 @@ void subui(int menunr)
 				show=PREVIEW_FRAMES;
 		}
 		if(key&(A_BTN)) {
+			int old_palettebank = palettebank;
+			int old_gammavalue = gammavalue;
+			int old_colorcorrect = colorcorrect;
+			int old_stretchmode = stretchmode;
+			int old_fs_rate = fs_rate;
+			int old_fs_linepal = fs_linepal_off;
+			int old_sgbpal = sgb_palette_number;
 			oldsel=selected;
+			display_sub_changed = 0;
 			fnlistX[menunr][selected]();
 			selected=oldsel;
-			show=PREVIEW_FRAMES;
+			if(menunr!=3 || display_sub_changed || old_palettebank!=palettebank || old_gammavalue!=gammavalue
+			|| old_colorcorrect!=colorcorrect || old_stretchmode!=stretchmode
+			|| old_fs_rate!=fs_rate || old_fs_linepal!=fs_linepal_off
+			|| old_sgbpal!=sgb_palette_number)
+				show=PREVIEW_FRAMES;
 		}
 		if(menunr==3) display_preview(&show);
 		if(key&(A_BTN+UP+DOWN+LEFT+RIGHT+L_BTN+R_BTN)) {
 			drawuiX[menunr]();
 		}
 	} while(!(key&(B_BTN+R_BTN+L_BTN)));
+	setdarkness(16);
 	drawui1();
 	scrollr(0);
 	while(key&(B_BTN+L_BTN+R_BTN)) {
@@ -684,6 +702,15 @@ char *const paltxt[]=
 char *const palnumtxt[]={"0","1","2","3"};
 EWRAM_BSS u8 fs_rate;	//full screen: 0 auto (every 2nd frame, every 4th while behind), else every fs_rate-th frame (fullscreen.s)
 EWRAM_BSS u8 fs_linepal_off;	//full screen: 1 = no per-line palettes (fullscreen.s fs_palrec)
+//The menu's design (Display > Design): the colours of the icon tiles, texts, menu tiles and the 3D
+//logo, 160 bytes each in designs.bin (tools/menuicons/make_designs.py, same order as the names)
+extern const u8 designs_bin[];
+const char *const design_names[DESIGN_COUNT] = {"Satoru", "Berry", "Indigo", "Glacier", "Arctic", "Lime", "Sunset", "Onyx", "Gold", "Classic"};
+const u8 *design_colours(void)	//icon palettes (64 bytes), font palettes (64), 3D logo palette (32)
+{
+	int d = DESIGN_NOW;
+	return designs_bin + (d < DESIGN_COUNT ? d : 0) * 160;
+}
 const char *const fsratetxt[] = {"Auto", "60", "30", "20", "15"};
 EWRAM_BSS u8 stretchmode;	//screen: 0 normal, 1 full screen, 2 full screen 4:3, 3 full screen 10:9 (fullscreen.s)
 EWRAM_BSS u8 colorcorrect;	//GBC colours as the GBC's LCD shows them: 0 off, 1 on (redo all), 2 on
@@ -692,80 +719,52 @@ EWRAM_BSS u8 colorcorrect;	//GBC colours as the GBC's LCD shows them: 0 off, 1 o
 char *const hacknames[]={"jr nz","jr z", "jr nc", "jr c"};
 #endif
 
-//The text columns of the names of the 4 tiles from tile first on: each centred under its
-//picture (60 pixels apart, 7.5 characters), then moved apart so that a space stays between two
-//and the last ends in column 28 (drawtext shows 29).
-static void tile_cols(int first, int *col)
+void draw_menu_header(void)	//the menus' first line (drawui1, the ROM menu's drawmenu in main.c)
 {
-	int k, len[4], end;
-	for (k = 0; k < 4; k++)
-	{
-		len[k] = first + k < grid_n ? strlen(L->tile[grid[first + k].id]) : 0;
-		col[k] = (60 * k + 30 - 4 * len[k]) / 8;
-		if (k && col[k] < col[k - 1] + len[k - 1] + 1)
-		{
-			col[k] = col[k - 1] + len[k - 1] + 1;
-		}
-	}
-	for (k = 3, end = 29; k >= 0; k--)
-	{
-		if (col[k] + len[k] > end)
-		{
-			col[k] = end - len[k];
-		}
-		end = col[k] - 1;
-	}
-	for (k = 0, end = 0; k < 4; k++)	//(names too long for that: without the spaces)
-	{
-		if (col[k] < end)
-		{
-			col[k] = end;
-		}
-		end = col[k] + len[k];
-	}
-}
-
-void drawui1()	//the icon menu's text: the header, the names of the page's tiles, the page
-{
-	int i, page;
-	cls(1);
-	if (main_ui_selection == -1)
-	{
-		return;
-	}
-	page = main_ui_selection / TILES_PAGE;
 	strcpy(str, EMUNAME " " VERSION);
 	strcat(str, L->on);
 	strcat(str, hostname[(u32)gbaversion]);
 	drawtext(0, str, -1);
-	for (i = 0; i < TILES_PAGE; i += 4)		//a row of names as one line of text (it reaches
-	{						//the screen also while the page scrolls in)
-		int k, col[4];
-		tile_cols(page * TILES_PAGE + i, col);
-		memset(str, ' ', 29);
-		str[29] = 0;
-		for (k = 0; k < 4 && page * TILES_PAGE + i + k < grid_n; k++)
-		{
-			const char *s = L->tile[grid[page * TILES_PAGE + i + k].id];
-			memcpy(str + col[k], s, strlen(s));
-		}
-		drawtext(8 + 9 * (i >> 2), str, -1);
-		if (main_ui_selection >= page * TILES_PAGE + i && main_ui_selection < page * TILES_PAGE + i + 4)
-		{					//the selected tile's name in the highlight colour
-			const char *s = L->tile[grid[main_ui_selection].id];
-			for (k = 0; s[k]; k++)
-			{
-				drawtile(8 + 9 * (i >> 2), col[main_ui_selection & 3] + k, s[k], 1);
-			}
-		}
-	}
-	if (grid_n > TILES_PAGE)
+}
+
+void drawui1()
+{
+	cls(1);
+	if (main_ui_selection < 0)
+		return;
+	strcpy(str, EMUNAME " " VERSION);
+	strcat(str, L->on);
+	strcat(str, hostname[(u32)gbaversion]);
 	{
-		drawtile(19, 13, '<', 0);
-		drawtile(19, 14, '1' + page, 1);
-		drawtile(19, 15, '/', 0);
-		drawtile(19, 16, '0' + (grid_n + TILES_PAGE - 1) / TILES_PAGE, 0);
-		drawtile(19, 17, '>', 0);
+		char line[32];
+		int len = strlen(str);
+		int pad = len < 29 ? (29 - len) / 2 : 0;
+		for (int i = 0; i < pad; ++i)
+			line[i] = ' ';
+		strcpy(line + pad, str);
+		drawtext(19, line, -1);
+	}
+	const char *names[] = {
+		L->save, L->load, L->display, L->palette, L->buttons, L->other,
+		L->speed, L->langname, L->sram, L->sleep, L->restart, L->exit,
+		L->credits, L->link, L->multiboot, L->tile[T_CLOCK]
+	};
+	//First-level entries that open another menu end with an arrow.
+	static const unsigned char submenu[T_CLOCK + 1] = {
+		[T_SAVE] = 1, [T_LOAD] = 1, [T_DISPLAY] = 1,
+		[T_BUTTONS] = 1, [T_OPTIONS] = 1, [T_SPEED] = 1, [T_SRAM] = 1, [T_CLOCK] = 1
+	};
+	for (int i = 0; i < grid_visible(); ++i)
+	{
+		const tile_t *entry = grid_entry(i);
+		const char *name = names[entry->id];
+		if (submenu[entry->id])
+		{
+			strcpy(str, name);
+			strcat(str, "->");
+			name = str;
+		}
+		drawtext(i + 3, name, i == main_ui_selection);
 	}
 }
 
@@ -791,6 +790,7 @@ void drawui2()
 	print_2(L->autoload,L->onoff[autostate&1]);
 	print_2(L->gameboy,L->gbv[request_gb_type]);
 	print_2(L->sgbborder,L->onoff[auto_border]);
+	print_2(L->satoruborder,L->onoff[g_satoru_border&1]);
 	print_2(L->identgba,L->onoff[request_gba_mode]);
 }
 
@@ -800,8 +800,12 @@ void drawui3()
 	cls(2);
 	title2(" # ",L->display);
 	{
-		char name[24];
-		print_2(L->palette,palette_name(palettebank,name));
+		char name[24], line[40];
+		strcpy(line, L->palette);
+		strcat(line, palette_name(palettebank,name));
+		strcat(line, "->");
+		drawtext(35+row+2, line, selected==row);
+		row++;
 	}
 	print_2(L->gamma,brightxt[gammavalue]);
 	print_2(L->gbccolors,L->colorv[colorcorrect!=0]);
@@ -809,6 +813,7 @@ void drawui3()
 	print_2(L->fsrate,fsratetxt[fs_rate]);
 	print_2(L->fslinepal,L->onoff[!fs_linepal_off]);
 	print_2(L->sgbpalnum,palnumtxt[sgb_palette_number]);
+	print_2(L->design,design_names[DESIGN_NOW < DESIGN_COUNT ? DESIGN_NOW : 0]);
 }
 
 void drawui4()
@@ -830,38 +835,37 @@ void drawui4()
 	print_2(L->dblspeed,L->clockv[doubletimer==1]);
 	print_2(L->lcdhack,L->lcdv[g_lcdhack]);
 	print_2(L->ewram,L->ewramv[fast_ewram]);
+	print_2(L->romspeed,L->ewramv[rom_fast()]);
     // Maybe we should add an option here for our HDMA experiment
 //	print_2("DMA Mode: ", dmamodetxt[_dmamode]);
 }
 
 
-void drawclock()
+void drawclock()	//the time at the right of the menu's header line, after the header (drawui1)
 {
 #if RTCSUPPORT
-    char *s=str+20;
-    int timer,mod;
+	char t[9];
+	int timer,n,i,len;
 
-	if(rtc)
-    {
-	strcpy(str,"                    00:00:00");
-	timer=gettime();
-	mod=(timer>>4)&3;				//Hours.
-	*(s++)=(mod+'0');
-	mod=(timer&15);
-	*(s++)=(mod+'0');
-	s++;
-	mod=(timer>>12)&15;				//Minutes.
-	*(s++)=(mod+'0');
-	mod=(timer>>8)&15;
-	*(s++)=(mod+'0');
-	s++;
-	mod=(timer>>20)&15;				//Seconds.
-	*(s++)=(mod+'0');
-	mod=(timer>>16)&15;
-	*(s++)=(mod+'0');
-
-	drawtext(0,str,0);
-    }
+	if(rtc & 1)		//bit 1: not used for the games' clocks (rtc_menu), still shown here
+	{
+		timer=gettime();
+		t[0]=((timer>>4)&3)+'0';		//hours
+		t[1]=(timer&15)+'0';
+		t[2]=':';
+		t[3]=((timer>>12)&15)+'0';		//minutes
+		t[4]=((timer>>8)&15)+'0';
+		t[5]=':';
+		t[6]=((timer>>20)&15)+'0';		//seconds
+		t[7]=((timer>>16)&15)+'0';
+		//It used to write the whole line, 20 spaces and the time, over the header "Satoru v.. on
+		//GBA" (always on the EZ-Flash Omega DE build, and on every cart with a clock). Now only
+		//its own columns, ending at column 28: hh:mm:ss where the header leaves room, else hh:mm
+		len=strlen(EMUNAME " " VERSION)+strlen(L->on)+strlen(hostname[(u32)gbaversion]);
+		n=len<=20 ? 8 : len<=23 ? 5 : 0;
+		for(i=0;i<n;i++)
+			drawtile(0,29-n+i,t[i],0);
+	}
 #endif
 }
 
@@ -966,6 +970,8 @@ static const char *const credits_text[] = {
 	"Lior Halphon (LIJI32) -",
 	"   SameBoy",
 	0,
+	"Lesserkuma - batteryless",
+	"   saving",
 	"Sindre Aamas, libretro -",
 	"   Gambatte",
 	"Nintendo Power 62-83 -",
@@ -1142,19 +1148,19 @@ void draw_palette_list()
 	int row,item,num_pals,page,pages,first;
 	char head[40];
 	char *d;
-	
+
 	palettebank=selected;
 	paletteinit();
 	PaletteTxAll();
 	transfer_palette();
-	
+
 	cls(2);
-	
+
 	num_pals=palette_count();
 	pages=(num_pals+PALS_PER_PAGE-1)/PALS_PER_PAGE;
 	page=selected/PALS_PER_PAGE;
 	first=page*PALS_PER_PAGE;
-	
+
 	strcpy(head,L->palette);
 	d=head+strlen(head);
 	*d++='<'; *d++=' ';
@@ -1165,7 +1171,7 @@ void draw_palette_list()
 	*d++='0'+pages%10;
 	*d++=' '; *d++='>'; *d=0;
 	drawtext(32,head,-1);
-	
+
 	for (row=0; row<PALS_PER_PAGE; row++)
 	{
 		item=first+row;
@@ -1311,6 +1317,7 @@ static void edit_custom_palette(int n, int from)
 					paletteinit();
 					PaletteTxAll();
 					transfer_palette();
+					display_sub_changed = 1;
 				}
 			}
 		}
@@ -1393,6 +1400,27 @@ void colorset()
 	color_correct_refresh();
 	transfer_palette();				//make new palette visible
 }
+// Set the display only on release: a shoulder that ever overlapped another
+// key belongs to a chord, even if the other key was released first.
+void shoulder_hotkey(unsigned held, unsigned previous)
+{
+	static unsigned char solo;
+	const unsigned shoulders = L_BTN | R_BTN;
+	if (held & shoulders) {
+		if (!(previous & shoulders))
+			solo = (held == L_BTN || held == R_BTN) && !previous;
+		else if (held != previous)
+			solo = 0;
+		return;
+	}
+	if (solo && !held) {
+		stretchmode = previous == L_BTN;
+		if (!stretchmode)
+			full_leave();
+	}
+	solo = 0;
+}
+
 void display_hotkey()	//L+Left in a game (timeout.s): the next screen mode, at once. Between full
 {				//screen modes only the scaling changes (full_vblank sets it every frame)
 	stretchmode = (stretchmode + 1) % 4;
@@ -1425,6 +1453,19 @@ void changeautoborder()
 {
 	auto_border=!auto_border;
 }
+//Satoru border (satoruborder.c) around the picture of games without an SGB border of their own: on
+//shows it at once (the menu's way out moves it in), off takes it away if it is the one shown
+void satoruborderset()
+{
+	g_satoru_border ^= 1;
+	if ((g_satoru_border & 1) && !(ui_border_visible & 2))
+		satoru_border_load();
+	else if (!(g_satoru_border & 1) && (g_satoru_border & 2))
+	{
+		g_satoru_border &= ~2;
+		ui_border_visible &= ~2;
+	}
+}
 //EWRAM with 1 wait state instead of 2: a few % faster (Satoru keeps its per-line buffers there),
 //but the GBA Micro and the DS crash with it. Not saved, so a power cycle always undoes it.
 u8 fast_ewram=0;
@@ -1432,6 +1473,11 @@ void ewramset()
 {
 	fast_ewram=!fast_ewram;
 	REG_WRWAITCTL=fast_ewram?0x0E000020:0x0D000020;
+}
+//ROM wait states (rom_speed, main.c): fast from the start where the cart can do it, and only there
+void romspeedset()
+{
+	rom_speed(!rom_fast());
 }
 void changelcdhack()
 {
@@ -1461,7 +1507,7 @@ void go_multiboot()
 	u32 emu_size=SATORU_MB_GBA_SIZE;
 	int i;
 	int key;
-	
+
 	rom_addr=(u8*)findrom(selectedrom);
 	romsize = gb_rom_size(rom_addr);
 	if (romsize>max_mb_size)
@@ -1506,7 +1552,7 @@ void go_multiboot()
 	src=(u8*)findrom(selectedrom);
 	dest=ewram_start;
 	romsize = gb_rom_size(src);
-	
+
 	size=max_multiboot_size;
 	if (romsize>size)
 	{
@@ -1534,7 +1580,7 @@ void go_multiboot()
 	}
 
 	memcpy (dest,src,size);
-	textstart=dest;	
+	textstart=dest;
 	selectedrom=0;
 	loadcart(selectedrom,g_emuflags&0x300);
 	roms=1;
@@ -1571,7 +1617,7 @@ void autodetect_speedhack(void)
 		g_hackflags=1;
 		cpuhack_reset();
 		oldvblank=novblankwait;  //preserve vblank
-		
+
 #if CARTSRAM
 		//Ensure that game has SRAM before running
 		if (get_sram_owner()==0)
@@ -1580,9 +1626,9 @@ void autodetect_speedhack(void)
 		}
 		writeconfig();			//save any changes
 #endif
-		
+
 		run(0);
-		
+
 #if CARTSRAM
 		{
 			//If game changed sram, save it now.
@@ -1593,10 +1639,10 @@ void autodetect_speedhack(void)
 				REG_BG2HOFS=0;
 			}
 		}
-#endif		
-		
-		
-		
+#endif
+
+
+
 		novblankwait=oldvblank;
 		dontstop=1;
 		find_best_speedhack();
@@ -1630,7 +1676,7 @@ void find_best_speedhack(void)
 			}
 		}
 	}
-	
+
 	if (hacktype>=0)
 	{
 		branchlength=maxindex+2;
@@ -1650,3 +1696,505 @@ void find_best_speedhack(void)
 	}
 }
 #endif
+
+//Clock menu (the clock tile, for a game with a clock: MBC3, HuC-3 or TAMA5; rtc.c clock_get).
+//Main page: a card with the clock as of now in large digits (GBA sprites, drawn here), and a list
+//with a coloured chip per line: date and time (opens the field page), -/+ 1 hour, 1 day, 7 days
+//(Left back, Right or A on), take the GBA clock, use the GBA clock (on/off), Save. The field page
+//sets the clock field by field (Left/Right, held: repeats, faster after a while) and resets it.
+//Nothing reaches the game before Save, which sets the clock and keeps it in the save; B with
+//changes not saved asks once more.
+//The sprites take the icon tiles' place (icons_take, icons_hide give the game's back); OBJ palette
+//13 and colour 1 of the highlighted font palette (the selected line's background) are put back.
+enum { CF_DAYS, CF_HOUR, CF_MIN, CF_SEC, CF_HALT, CF_CARRY, CF_YEAR, CF_MONTH, CF_DAY, CF_WDAY,
+	CA_RESET, CM_EDIT, CM_HOUR, CM_DAY, CM_WEEK, CM_GBA, CM_USEGBA, CM_SAVE };
+static int clock_items(const gclock_t *c, u8 *it)	//the main page's lines
+{
+	int n = 0;
+	it[n++] = CM_EDIT;
+	it[n++] = CM_HOUR;
+	it[n++] = CM_DAY;
+	it[n++] = CM_WEEK;
+	if (rtc_present())
+	{
+		it[n++] = CM_GBA;
+	}
+#if RTCSUPPORT
+	if (rtc & 1)		//a cart with a clock: whether the games' clocks follow it (a wrong one can be switched off)
+	{
+		it[n++] = CM_USEGBA;
+	}
+#endif
+	it[n++] = CM_SAVE;
+	return n;
+}
+static int clock_fields(const gclock_t *c, u8 *it)	//the field page's lines
+{
+	static const u8 mbc3[] = { CF_DAYS, CF_HOUR, CF_MIN, CF_SEC, CF_HALT, CF_CARRY };
+	static const u8 huc3[] = { CF_DAYS, CF_HOUR, CF_MIN };
+	static const u8 tama5[] = { CF_YEAR, CF_MONTH, CF_DAY, CF_WDAY, CF_HOUR, CF_MIN, CF_SEC, CF_HALT };
+	const u8 *f = c->kind == CLK_MBC3 ? mbc3 : c->kind == CLK_HUC3 ? huc3 : tama5;
+	int n = c->kind == CLK_MBC3 ? sizeof(mbc3) : c->kind == CLK_HUC3 ? sizeof(huc3) : sizeof(tama5), k;
+	for (k = 0; k < n; k++)
+	{
+		it[k] = f[k];
+	}
+	it[n++] = CA_RESET;
+	return n;
+}
+static int clock_month_len(const gclock_t *c)
+{
+	static const u8 len[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+	return len[(c->month + 11) % 12] + (c->month == 2 && (c->year & 3) == 0);
+}
+
+//---- the clock menu's sprites (OAM 96-123, cells from ICON_CELL)
+#define CK_PAL 13
+#define CK_FONTPAL ((u16*)FONT_PAL)
+enum { CK_FILL = 1, CK_LINE = 10, CK_BAR = 11, CK_GREEN = 12, CK_RED = 13, CK_BLUE = 14 };	//palette 13; 2-9: the font's
+#define CK_W 232		//the card: 232x28 at (4,8), as 64x32, 64x32, 64x32, 32x32, 8x32
+#define CK_H 28
+#define CK_X 4
+#define CK_Y 8
+#define CK_ICONS 116		//cells: the line chips (16x16, 4 cells each, 7), then the bar's 32x8 strip
+#define CK_STRIP (CK_ICONS + 28)
+#define CK_OAM 96
+#define CK_ROW0 (n < 7 ? 6 : 5)	//the main page's first line (screen row), one every 2 rows (7 lines: up
+				//to the card, so the bar stays off the help line)
+static const u8 ck_hue[] = { 5, 0, 4, 2, 3, 3, 1 };	//CM_EDIT.. CM_SAVE: colours of the icon tiles
+extern int lookup_character(int character);
+static void ck_px(int x, int y, int c)		//a pixel of the card
+{
+	static const u8 sx[5] = { 0, 64, 128, 192, 224 }, sw[5] = { 8, 8, 8, 4, 1 }, sc[5] = { 0, 32, 64, 96, 112 };
+	int sp = x < 192 ? x >> 6 : x < 224 ? 3 : 4, lx = x - sx[sp], sh = (lx & 3) * 4;
+	u16 *p = (u16*)ICON_VRAM + (sc[sp] + (y >> 3) * sw[sp] + (lx >> 3)) * 16 + (y & 7) * 2 + ((lx & 7) >> 2);
+	*p = (*p & ~(15 << sh)) | c << sh;
+}
+static void ck_text(int x, int y, const char *s, int col, int big)	//font glyphs on the card: in
+{									//their own colours (col 0) or one, 1x or 2x
+	for (; *s; s++, x += 8 << big)
+	{
+		const u32 *g = (const u32*)((u8*)MEM_VRAM + FONT_CHAR_PAGE * 16384) + lookup_character(*s) * 8;
+		int gx, gy;
+		for (gy = 0; gy < 8; gy++)
+		{
+			for (gx = 0; gx < 8; gx++)
+			{
+				int v = g[gy] >> (gx * 4) & 15;
+				if (v < 2)
+				{
+					continue;
+				}
+				v = col ? col : v;
+				if (big)
+				{
+					ck_px(x + 2 * gx, y + 2 * gy, v); ck_px(x + 2 * gx + 1, y + 2 * gy, v);
+					ck_px(x + 2 * gx, y + 2 * gy + 1, v); ck_px(x + 2 * gx + 1, y + 2 * gy + 1, v);
+				}
+				else
+				{
+					ck_px(x + gx, y + gy, v);
+				}
+			}
+		}
+	}
+}
+static char *ck_num(char *d, int v, int w)	//v in w digits, then a 0
+{
+	int i;
+	for (i = w - 1; i >= 0; i--, v /= 10)
+	{
+		d[i] = '0' + v % 10;
+	}
+	d[w] = 0;
+	return d + w;
+}
+static void ck_card(const gclock_t *c)		//the card: the clock in large digits
+{
+	char t[12], *d;
+	int x, y;
+	memset32(ICON_VRAM, 0x11111111u * CK_FILL, 116 * 32);
+	for (y = CK_H; y < 32; y++)		//(below the card: nothing)
+	{
+		for (x = 0; x < CK_W; x++)
+		{
+			ck_px(x, y, 0);
+		}
+	}
+	for (y = 0; y < CK_H; y++)		//rounded corners and the edge
+	{
+		int dy = y < 3 ? y : y > CK_H - 4 ? CK_H - 1 - y : 3;
+		for (x = 0; x < CK_W; x++)
+		{
+			int dx = x < 3 ? x : x > CK_W - 4 ? CK_W - 1 - x : 3;
+			if (dx + dy < 3)
+			{
+				ck_px(x, y, 0);
+			}
+			else if (dx + dy == 3 || y == 0 || y == CK_H - 1 || x == 0 || x == CK_W - 1)
+			{
+				ck_px(x, y, CK_LINE);
+			}
+			if (dy == 3 && x == 3)
+			{
+				x = CK_W - 5;		//(the middle: only its two edge pixels)
+			}
+		}
+	}
+	if (c->kind == CLK_TAMA5)		//the date at the left: 20yy, mm-dd
+	{
+		d = ck_num(t, 2000 + c->year, 4);
+		ck_text(10, 4, t, 0, 0);
+		d = ck_num(t, c->month, 2);
+		*d++ = '-';
+		ck_num(d, c->day, 2);
+		ck_text(10, 16, t, CK_BLUE, 0);
+	}
+	else				//the day counter
+	{
+		ck_text(10, 4, L->clock[CT_CARDDAY], 0, 0);
+		ck_num(t, c->days, c->kind == CLK_MBC3 ? 3 : 4);
+		ck_text(10, 16, t, CK_BLUE, 0);
+	}
+	d = ck_num(t, c->h, 2);
+	*d++ = ':';
+	d = ck_num(d, c->m, 2);
+	if (c->kind != CLK_HUC3)
+	{
+		*d++ = ':';
+		ck_num(d, c->s, 2);
+	}
+	ck_text(c->kind == CLK_HUC3 ? 108 : 88, 6, t, 0, 1);
+	for (y = 0; y < 5; y++)			//running (green) or stopped (red)
+	{
+		for (x = 0; x < 5; x++)
+		{
+			if ((x == 0 || x == 4) && (y == 0 || y == 4))
+			{
+				continue;
+			}
+			ck_px(CK_W - 12 + x, 5 + y, c->stopped ? CK_RED : CK_GREEN);
+		}
+	}
+}
+static void ck_load(void)		//the chips, the bar's strip, the palette
+{
+	u16 *v = (u16*)ICON_VRAM + CK_ICONS * 16;
+	int k, x, y;
+	for (k = 0; k < 7; k++, v += 64)	//16x16: cells (0,0) (1,0) (0,1) (1,1)
+	{
+		int b = 3 + 2 * ck_hue[k];
+		memset32(v, 0, 128);
+		for (y = 1; y < 15; y++)
+		{
+			for (x = 1; x < 15; x++)
+			{
+				int dx = x < 3 ? x - 1 : x > 12 ? 14 - x : 2, dy = y < 3 ? y - 1 : y > 12 ? 14 - y : 2;
+				u16 *p = v + ((y >> 3) * 2 + (x >> 3)) * 16 + (y & 7) * 2 + ((x & 7) >> 2);
+				if (dx + dy >= 2)
+				{
+					*p |= (y > 11 ? b + 1 : b) << ((x & 3) * 4);
+				}
+			}
+		}
+	}
+	memset32(v, 0, 128);			//the strip: its lowest 3 rows (flipped: the highest)
+	memset32(v + 10, 0x11111111u * CK_BAR, 12);
+	memset32(v + 26, 0x11111111u * CK_BAR, 12);
+	memset32(v + 42, 0x11111111u * CK_BAR, 12);
+	memset32(v + 58, 0x11111111u * CK_BAR, 12);
+	v = (u16*)0x05000200 + CK_PAL * 16;	//palette 13: the card, the bar, the font's colours
+	for (k = 2; k < 10; k++)
+	{
+		v[k] = CK_FONTPAL[k];
+	}
+	v[CK_FILL] = 0x1462;			//(22,26,40)
+	v[CK_LINE] = 0x2D07;			//(60,68,92)
+	v[CK_BAR] = 0x20A3;			//(28,44,70)
+	v[CK_GREEN] = 0x3324;			//(34,200,100)
+	v[CK_RED] = 0x2D3C;			//(225,75,95)
+	v[CK_BLUE] = CK_FONTPAL[16 + 8];		//the highlighted font's colour
+	memcpy32((u16*)0x05000200 + 14 * 16, design_colours(), 64);	//the chips: as the icon tiles
+	CK_FONTPAL[16 + 1] = 0x20A3;		//the selected line's background
+}
+static void ck_sprites(int n, int sel, int page)	//card, chips, bar
+{
+	u16 *o = AGB_OAM16 + CK_OAM * 4;
+	static const u8 sx[5] = { 0, 64, 128, 192, 224 };
+	static const u16 a0[5] = { 0x4000, 0x4000, 0x4000, 0x0000, 0x8000 }, a1[5] = { 0xC000, 0xC000, 0xC000, 0x8000, 0x4000 };
+	static const u8 sc[5] = { 0, 32, 64, 96, 112 };
+	int k, y = 8 * (CK_ROW0 + 2 * sel);
+	icons_blank();
+	for (k = 0; k < 5; k++, o += 4)
+	{
+		o[0] = CK_Y | a0[k] | 0x0400;		//(semi-transparent, as the icon tiles: the menu darkens the rest)
+		o[1] = (CK_X + sx[k]) | a1[k];
+		o[2] = (ICON_CELL + sc[k]) | CK_PAL << 12;
+	}
+	for (k = 0; page == 0 && k < n; k++, o += 4)
+	{
+		o[0] = ((8 * (CK_ROW0 + 2 * k) - 4) & 0xFF) | 0x0400;
+		o[1] = 8 | 0x4000;
+		o[2] = (ICON_CELL + CK_ICONS + 4 * k) | (k == sel ? 15 : 14) << 12;
+	}
+	for (k = 0; page == 0 && k < 16; k++, o += 4)	//above and below the selected line
+	{
+		o[0] = (k < 8 ? y - 8 : y + 8) | 0x4400;
+		o[1] = (32 * (k & 7)) | ((k & 7) == 7 ? 0 : 0x4000) | (k < 8 ? 0 : 0x2000);
+		o[2] = (ICON_CELL + CK_STRIP) | CK_PAL << 12;
+	}
+}
+static void draw_clock_menu(const gclock_t *c, const u8 *it, int n, int sel, int dirty, int msg, int page)
+{
+	static const char *const kind[4] = { "", " (MBC3)", " (HuC-3)", " (TAMA5)" };
+	static const u8 text[] = { CT_DAYS, CT_HOUR, CT_MIN, CT_SEC, CT_HALT, CT_CARRY, CT_YEAR, CT_MONTH,
+		CT_DAY, CT_WDAY, CT_RESET, CT_EDIT, CT_ADD_H, CT_ADD_D, CT_ADD_W, CT_GBA, CT_USEGBA, CT_SAVE };
+	int k;
+	cls(2);
+	strcpy(str, " ");
+	strcat(str, L->clock[CT_TITLE]);
+	strcat(str, kind[c->kind]);
+	if (dirty)
+	{
+		strcat(str, " *");
+	}
+	drawtext(32, str, -1);
+	for (k = 0; k < n; k++)
+	{
+		int v = -1, w = 2;
+		strcpy(str, L->clock[text[it[k]]]);
+		if (page)		//the field page: a line each, "name: value"
+		{
+			switch (it[k])
+			{
+			case CF_DAYS: v = c->days; w = c->kind == CLK_MBC3 ? 3 : 4; break;
+			case CF_HOUR: v = c->h; break;
+			case CF_MIN: v = c->m; break;
+			case CF_SEC: v = c->s; break;
+			case CF_YEAR: v = c->year; break;
+			case CF_MONTH: v = c->month; break;
+			case CF_DAY: v = c->day; break;
+			case CF_WDAY: v = c->wday; w = 1; break;
+			case CF_HALT: strcat(str, L->onoff[c->stopped != 0]); break;
+			case CF_CARRY: strcat(str, L->onoff[c->carry != 0]); break;
+			}
+			if (v >= 0)
+			{
+				ck_num(str + strlen(str), v, w);
+			}
+			drawtext(32 + 6 + k, str, k == sel);
+		}
+		else			//the main page: the name from column 4 (after the chip), a value at the right
+		{
+			const char *val = it[k] == CM_HOUR ? "-  1  +" : it[k] == CM_DAY ? "-  1  +" : it[k] == CM_WEEK ? "-  7  +" :
+				it[k] == CM_EDIT ? ">" : it[k] == CM_USEGBA ? L->onoff[rtc_present()] : "";
+			int row = 32 + CK_ROW0 + 2 * k, i, len = strlen(str);
+			while (len && (str[len - 1] == ' ' || str[len - 1] == ':'))
+			{
+				str[--len] = 0;
+			}
+			for (i = 0; i < 30; i++)	//the selected line on the bar's colour (colour 1 of the
+			{				//highlighted font: & is a tile of it)
+				int ch = i >= 4 && i - 4 < len ? str[i - 4] : ' ';
+				int vi = i - (29 - (int)strlen(val));
+				if (vi >= 0 && val[vi])
+				{
+					ch = val[vi];
+				}
+				if (k == sel)
+				{
+					drawtile(row, i, ch == ' ' ? '&' : ch, 1);
+				}
+				else if (i < 29)
+				{
+					drawtile(row, i, ch, 0);
+				}
+			}
+		}
+	}
+	drawtext(51, L->clock[msg], -1);
+}
+//Left/Right on a field: d = -1 or +1, step: 1, or 10 (held for a while) for the long ranges
+static void clock_step(gclock_t *c, int f, int d, int step)
+{
+	int v, lo = 0, hi;
+	switch (f)
+	{
+	case CF_DAYS: v = c->days; hi = c->kind == CLK_MBC3 ? 511 : 4095; break;
+	case CF_HOUR: v = c->h; hi = 23; step = 1; break;
+	case CF_MIN: v = c->m; hi = 59; step = 1; break;
+	case CF_SEC: v = c->s; hi = 59; step = 1; break;
+	case CF_HALT: c->stopped = !c->stopped; return;
+	case CF_CARRY: c->carry = !c->carry; return;
+	case CF_YEAR: v = c->year; hi = 99; break;
+	case CF_MONTH: v = c->month; lo = 1; hi = 12; step = 1; break;
+	case CF_DAY: v = c->day; lo = 1; hi = clock_month_len(c); step = 1; break;
+	case CF_WDAY: v = c->wday; hi = 6; step = 1; break;
+	default: return;
+	}
+	v += d * step;
+	if (v > hi) v = lo + (v - hi - 1) % (hi - lo + 1);	//round
+	if (v < lo) v = hi - (lo - v - 1) % (hi - lo + 1);
+	switch (f)
+	{
+	case CF_DAYS: c->days = v; break;
+	case CF_HOUR: c->h = v; break;
+	case CF_MIN: c->m = v; break;
+	case CF_SEC: c->s = v; break;
+	case CF_YEAR: c->year = v; break;
+	case CF_MONTH: c->month = v; break;
+	case CF_DAY: c->day = v; break;
+	case CF_WDAY: c->wday = v; break;
+	}
+	if (c->kind == CLK_TAMA5 && c->day > clock_month_len(c))
+	{
+		c->day = clock_month_len(c);
+	}
+}
+static void rtc_menu(void)
+{
+	gclock_t c;
+	u8 it[12];
+	u16 keep[17];			//OBJ palette 13, colour 1 of the highlighted font palette
+	int n, sel = 0, key, rep = 0, dirty = 0, msg = CT_HELP, leave = 0, page = 0, back = 0;
+	clock_get(&c);
+	if (c.kind == CLK_NONE)
+	{
+		return;
+	}
+	n = clock_items(&c, it);
+	draw_clock_menu(&c, it, n, sel, dirty, msg, page);
+	scrolll(0);
+	memcpy(keep, (u16*)0x05000200 + CK_PAL * 16, 32);
+	keep[16] = CK_FONTPAL[16 + 1];
+	icons_take();
+	ck_load();
+	ck_card(&c);
+	draw_clock_menu(&c, it, n, sel, dirty, msg, page);	//(drawtile: only on the page on screen)
+	ck_sprites(n, sel, page);
+	oldkey = ~REG_P1;
+	for (;;)
+	{
+		int d = 0, redo = 0;
+		key = getmenuinput(0);
+		if (oldkey & (LEFT + RIGHT))		//held Left/Right repeat after a third of a second
+		{
+			if (++rep > 20 && (rep & 3) == 0)
+			{
+				key |= oldkey & (LEFT + RIGHT);
+			}
+		}
+		else
+		{
+			rep = 0;
+		}
+		if ((oldkey & (L_BTN + R_BTN)) == L_BTN + R_BTN)
+		{
+			break;
+		}
+		if (key & B_BTN)
+		{
+			if (page)			//the field page: back to the main page
+			{
+				page = 0;
+				n = clock_items(&c, it);
+				sel = back;
+				msg = CT_HELP;
+				key &= ~B_BTN;
+				redo = 1;
+			}
+			else if (!dirty || leave)
+			{
+				break;
+			}
+			else
+			{
+				leave = 1;		//changes not saved: B once more leaves without them
+				msg = CT_DISCARD;
+			}
+		}
+		else if (key)
+		{
+			leave = 0;
+			msg = page ? CT_HELP2 : CT_HELP;
+		}
+		if (key & UP) sel = (sel + n - 1) % n;
+		if (key & DOWN) sel = (sel + 1) % n;
+		if (key & LEFT) d = -1;
+		if (key & RIGHT) d = 1;
+		if (page)
+		{
+			if (d && it[sel] < CA_RESET)
+			{
+				clock_step(&c, it[sel], d, rep > 80 ? 10 : 1);
+				dirty = redo = 1;
+			}
+			if ((key & A_BTN) && it[sel] == CA_RESET)
+			{
+				c.h = c.m = c.s = 0;
+				c.days = 0;
+				c.stopped = c.carry = 0;
+				c.year = 0;		//TAMA5: (20)00-01-01, a Saturday
+				c.month = c.day = 1;
+				c.wday = 6;
+				dirty = redo = 1;
+			}
+		}
+		else if ((d || (key & A_BTN)) && it[sel] == CM_USEGBA)
+		{
+			rtc ^= 2;		//kept in the config (sram.c writeconfig); rtc_present() follows it
+			n = clock_items(&c, it);
+			sel = n - 2;
+			redo = 1;
+		}
+		else if ((d || (key & A_BTN)) && it[sel] >= CM_HOUR && it[sel] <= CM_WEEK)
+		{
+			static const s32 secs[3] = { 3600, 86400, 7 * 86400 };	//Left: back, Right or A: on
+			clock_add(&c, (d < 0 ? -1 : 1) * secs[it[sel] - CM_HOUR]);
+			dirty = redo = 1;
+		}
+		else if (key & A_BTN)
+		{
+			switch (it[sel])
+			{
+			case CM_EDIT:
+				page = 1;
+				back = sel;
+				sel = 0;
+				n = clock_fields(&c, it);
+				msg = CT_HELP2;
+				redo = 1;
+				break;
+			case CM_GBA:
+				if (clock_from_gba(&c)) dirty = redo = 1;
+				else msg = CT_NOGBA;
+				break;
+			case CM_SAVE:
+				clock_set(&c);
+				clock_get(&c);		//as the game will read it
+				dirty = 0;
+				msg = CT_SAVED;
+				redo = 1;
+				break;
+			}
+		}
+		if (redo)
+		{
+			ck_card(&c);
+		}
+		if (key || redo)
+		{
+			draw_clock_menu(&c, it, n, sel, dirty, msg, page);
+			ck_sprites(n, sel, page);
+		}
+	}
+	icons_hide();
+	memcpy((u16*)0x05000200 + CK_PAL * 16, keep, 32);
+	CK_FONTPAL[16 + 1] = keep[16];
+	while (~REG_P1 & (B_BTN + L_BTN + R_BTN))
+	{
+		waitframe();
+	}
+	drawui1();
+	scrollr(0);
+}

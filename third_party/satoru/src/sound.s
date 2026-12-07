@@ -60,6 +60,8 @@ Sound_reset:
 
 	ldr r0,=0x0002F377		@stop all channels, output ratio=full range. NR50,NR51 & GBA mixer
 	str r0,[r1,#REG_SGCNT_L]
+	ldr r2,=cpustate+32		@nr50
+	strb r0,[r2]
 	mov r0,#0xF1
 	strh r0,[r1,#REG_SGCNT_X]	@sound master enable. NR52
 
@@ -216,6 +218,7 @@ _FF23W:@		NR44 - Channel 4 Counter/consecutive; Inital
 @----------------------------------------------------------------------------
 _FF24W:@		NR50 - Channel control / ON-OFF / Volume
 @----------------------------------------------------------------------------
+	strb_ r0,nr50
 	mov addy,#REG_BASE
 	strb r0,[addy,#REG_SGCNT_L]
 	mov pc,lr
@@ -364,8 +367,8 @@ _FF23R:@		NR44 - Channel 4 Counter/consecutive; Inital
 @----------------------------------------------------------------------------
 _FF24R:@		NR50 - Channel control / ON-OFF / Volume
 @----------------------------------------------------------------------------
-	mov r1,#REG_BASE
-	ldrb r0,[r1,#REG_SGCNT_L]
+	ldrb_ r0,nr50			@as written: SOUNDCNT_L reads the Vin bits 3 and 7 as 0, and
+					@Animaniacs fades out until NR50 reads $88 (black after the intro)
 	mov pc,lr
 @----------------------------------------------------------------------------
 _FF25R:@		NR51 - Selection of Sound output terminal
@@ -387,4 +390,3 @@ _FF26R:@		NR52 - Sound on/off
 
 @----------------------------------------------------------------------------
 	@.end
-

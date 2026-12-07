@@ -8,7 +8,7 @@
 SaveRegs:
 	stmfd sp!,{r3-r11,lr}
 	mov r12,r0
-	
+
 	@AF, BC, DE, HL, SP, PC, Cycles
 	ldr r10,=GLOBAL_PTR_BASE
 	adr_ r2,cpuregs
@@ -36,7 +36,7 @@ LoadRegs:
 	mov r12,r0
 	ldr r10,=GLOBAL_PTR_BASE
 	@AF, BC, DE, HL, SP, PC, Cycles
-	
+
 	adr_ r2,cpuregs
 	ldmia r2,{gb_flg-gb_pc,gb_sp}
 	ldrb r0,[r12],#1
@@ -54,7 +54,7 @@ LoadRegs:
 	ldrh r0,[r12],#2
 	mov gb_pc,r0
 	ldr cycles,[r12],#4
-	
+
 	stmia r2,{gb_flg-gb_pc,gb_sp}
 	ldmfd sp!,{r3-r11,lr}
 	mov r0,#1
@@ -63,7 +63,7 @@ LoadRegs:
 SaveIo:
 	@r0 = address to write 256 bytes to
 	stmfd sp!,{r3-r11,lr}
-	
+
 	ldr r10,=GLOBAL_PTR_BASE
 	ldr_ cycles,cpuregs+0x14
 	mov r3,r0
@@ -71,7 +71,7 @@ SaveIo:
 	mov r2,#0x80
 	mov r1,#0
 	bl memset32_
-	
+
 	mov r4,#0
 0:
 	mov r0,#0
@@ -81,7 +81,7 @@ SaveIo:
 	add r4,r4,#1
 	cmp r4,#0x100
 	blt 0b
-	
+
 	@write-only sound registers
 	ldrb_ r0,sound_shadow+0
 	strb r0,[r3,#0x11]
@@ -103,13 +103,13 @@ SaveIo:
 	strb r0,[r3,#0x1D]
 	ldrb_ r0,sound_shadow+8
 	strb r0,[r3,#0x1E]
-	
-	
+
+
 	ldmfd sp!,{r3-r11,lr}
 	mov r0,#0x100
 	bx lr
-	
-	
+
+
 LoadIo:
 	@TODO: write this
 	@r0 = address to read 256 bytes from
@@ -125,10 +125,10 @@ LoadIo:
 	@divider, timer, interrupt flags
 	ldrb r0,[r3,#0x04]
 	strb_ r0,dividereg+3
-	
+
 	@timer flags, interrupt flags, sound registers...
 	mov r0,#0x05
-	
+
 	ldrb r0,[r3,#0x05]
 	strb_ r0,timercounter+3
 	ldrb r0,[r3,#0x06]
@@ -137,7 +137,7 @@ LoadIo:
 	strb_ r0,timerctrl
 	ldrb r0,[r3,#0x0F]
 	strb_ r0,gb_if
-	
+
 	@write IO registers 10-3F directly
 	mov r4,#0x10
 0:
@@ -153,7 +153,7 @@ LoadIo:
 	add r4,r4,#1
 	cmp r4,#0x40
 	blt 0b
-	
+
 	@lcd control, lcd status, scrolling
 	ldrb r0,[r3,#0x40]
 	strb_ r0,lcdctrl
@@ -167,15 +167,15 @@ LoadIo:
 	bl_long FF42W_entry
 	ldrb r0,[r3,#0x43]
 	bl_long FF43W_entry
-	
+
 	@ignore FF44 (scanline number)
-	
+
 	@line compare
 	ldrb r0,[r3,#0x45]
 	bl_long FF45_W
-	
+
 	@ignore FF46 (sprite DMA transfer)
-	
+
 	@gb palettes, windows
 	ldrb r0,[r3,#0x47]
 	bl_long FF47_W_
@@ -187,7 +187,7 @@ LoadIo:
 	bl_long FF4A_W_
 	ldrb r0,[r3,#0x4B]
 	bl_long FF4B_W_
-	
+
 	@double speed
 	ldrb r0,[r3,#0x4D]
 	ldrb_ r1,gbcmode		@a DMG game's state holds $FF for the CGB-only registers:
@@ -198,11 +198,11 @@ LoadIo:
 	ldrb_ r0,gbcmode
 	cmp r0,#0
 	beq 1f
-	
+
 	@vram bank
 	ldrb r0,[r3,#0x4F]
 	bl_long FF4F_W
-	
+
 	@HDMA
 	ldrb r0,[r3,#0x51]
 	bl_long FF51_W
@@ -212,18 +212,18 @@ LoadIo:
 	bl_long FF53_W
 	ldrb r0,[r3,#0x54]
 	bl_long FF54_W
-	
+
 	@palette index
 	ldrb r0,[r3,#0x68]
 	bl_long FF68_W
 	ldrb r0,[r3,#0x6A]
 	bl_long FF6A_W
-	
+
 	@ram bank
 	ldrb r0,[r3,#0x70]
 	bl_long _FF70W
 1:
-	
+
 	@HRAM and IE
 	mov r4,#0x80
 0:
@@ -234,7 +234,7 @@ LoadIo:
 	cmp r4,#0x100
 	blt 0b
 
-	
+
 	ldmfd sp!,{r3-r11,lr}
 	mov r0,#1
 	bx lr
@@ -245,10 +245,10 @@ AfterLoadState:
 	@AF, BC, DE, HL, SP, PC, Cycles
 	adr_ r2,cpuregs
 	ldmia r2,{gb_flg-gb_pc,gb_sp}
-	
+
 	mov r0,#0
 	str_ r0,lastbank
-	
+
 	@make VRAM all dirty
 	mov r1,#0xFFFFFFFF
 	ldr r0,=DIRTY_TILE_BITS
@@ -272,12 +272,12 @@ AfterLoadState:
 	ldr r0,=vram_packets_dirty
 	mov r2,#132
 	bl memset32_
-	
+
 	@load banks
 	ldr_ r0,bank0
 	bl_long map0123_
 	ldr_ r0,bank1
-	bl_long map4567_
+	bl_long map4567_any	@(banks over 255 too)
 	@ram enable/ram bank
 	bl_long RamSelect
 	ldrb_ r0,cartflags
@@ -292,16 +292,20 @@ AfterLoadState:
 	ldr r1,=sachen_W0
 	cmp r0,r1
 	bleq_long sachen_restore	@Sachen: bank 0 back into the VRAM copy, unscrambled
-	
+	ldr_ r0,writemem_tbl
+	ldr r1,=nt_W0
+	cmp r0,r1
+	bleq_long nt_restore		@NT "new" carts: their 8KB banks
+
 	adr_ r2,cpuregs
 	stmia r2,{gb_flg-gb_pc,gb_sp}
-	
+
 	bl_long copy_gbc_palette
 	bl_long transfer_palette
 	bl_long display_sprites
 	@these destroy r10
 	bl_long render_dirty_tiles
 	bl_long render_dirty_bg
-	
+
 	ldmfd sp!,{r3-r11,lr}
 	bx lr

@@ -55,4 +55,3 @@ hpux9:
 #
 clean:
 	rm -f testmini testmini.exe *.err *.o *.obj core
-

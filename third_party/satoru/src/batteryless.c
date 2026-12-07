@@ -146,6 +146,26 @@ static void bl_flash_write(u32 type, u32 sa)
 static u32 (*const volatile p_flash_type)(void) = bl_flash_type;
 static void (*const volatile p_flash_write)(u32, u32) = bl_flash_write;
 
+//Flash commands go out with the ROM timing they always had (4 and 2 wait states, no prefetch),
+//whatever rom_speed (main.c) chose
+#define REG_WAITCNT (*(vu16*)0x4000204)
+static u32 flash_type_slow(void)
+{
+	u16 wait = REG_WAITCNT;
+	u32 type;
+	REG_WAITCNT = wait & ~0x401C;
+	type = p_flash_type();
+	REG_WAITCNT = wait;
+	return type;
+}
+static void flash_write_slow(u32 type, u32 sa)
+{
+	u16 wait = REG_WAITCNT;
+	REG_WAITCNT = wait & ~0x401C;
+	p_flash_write(type, sa);
+	REG_WAITCNT = wait;
+}
+
 static int rom_same(u32 a, u32 b)
 {
 	return memcmp(AGB_ROM+a, AGB_ROM+b, 0x40) == 0;
@@ -156,7 +176,7 @@ static int rom_same(u32 a, u32 b)
 int batteryless_init(u32 rom_end)
 {
 	u32 total = rom_end - 0x8000000, size, i;
-	flash_type = p_flash_type();
+	flash_type = flash_type_slow();
 	flash_sram_area = 0;
 	if (*(u32 *)(AGB_ROM+total) == 0x434C5653)	//"SVLC" + address
 		flash_sram_area = *(u32 *)(AGB_ROM+total+4);
@@ -211,7 +231,7 @@ static void bl_write_now(int row)
 		drawtext(row, BL_TXT(0), 0);
 		drawtext(row+1, BL_TXT(1), 0);
 	}
-	p_flash_write(flash_type, flash_sram_area);
+	flash_write_slow(flash_type, flash_sram_area);
 }
 
 //Writes the flash copy if SRAM changed. ask: show the question first (A writes, B skips; not

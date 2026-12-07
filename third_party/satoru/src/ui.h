@@ -20,6 +20,7 @@ int text(int row,char *str);
 int text2(int row,char *str);
 void strmerge(char *dst,char *src1,char *src2);
 void drawui1(void);
+void draw_menu_header(void);
 void drawui2(void);
 void drawui3(void);
 void drawui4(void);
@@ -50,6 +51,12 @@ void colorset(void);
 void screenset(void);
 void fsrateset(void);
 void fslinepalset(void);
+void designset(void);
+#define DESIGN_COUNT 10
+#define DESIGN_NOW ((g_satoru_border >> 3) & 15)	//the menu's design: bits 3-6 of satoru_border (equates.h)
+#define DESIGN_SET(d) (g_satoru_border = (g_satoru_border & 7) | (d) << 3)
+const u8 *design_colours(void);
+extern const char *const design_names[DESIGN_COUNT];
 extern u8 stretchmode;
 extern u8 fs_rate;
 extern u8 fs_linepal_off;
@@ -58,8 +65,12 @@ extern u8 colorcorrect;
 void timermode(void);
 void go_multiboot(void);
 void changeautoborder(void);
+void satoruborderset(void);
 void changelcdhack(void);
 void ewramset(void);
+void romspeedset(void);
+int rom_fast(void);		//main.c
+void rom_speed(int fast);
 extern u8 fast_ewram;
 void changedmamode(void);
 

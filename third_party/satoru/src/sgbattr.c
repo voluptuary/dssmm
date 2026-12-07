@@ -9,7 +9,9 @@
 //   scroll position in cells, the window or the maps in use change.
 // - Sprites: sgb_attr_sprites (lcd.s, GBA vblank) takes each sprite's palette from the cell under
 //   its centre: SGB palette n with OBP0/OBP1 is GBA OBJ palette 2n/2n+1 (update_sgb_obj*_palette).
-//Mid-frame scroll and window changes and per-line sprites (objl) use the end-of-frame view.
+//The BG uses each cell row's own scroll and map, as the lines drew them (lines, from the line buffer:
+//Jurassic Park - Lost World scrolls the field and switches to its status bar at line 120). Mid-frame
+//window changes, per-line sprites (objl) and the full screen (lines 0) use the end-of-frame view.
 
 EWRAM_BSS u32 sgb_attr_key;	//view the maps were last set for; ~0: the attributes changed
 EWRAM_BSS u8 sgb_attr_used;	//some cell uses a palette other than 0 (read by sgb_attr_sprites)
@@ -169,17 +171,43 @@ static void put_row(u8 *maps, int row, int mx, const u8 *attr, int n)
 }
 
 //GB line 144, SGB mode. scroll: SCX | SCY << 8 | LCDC << 16; win: WX | WY << 8
-void sgb_attr_frame(u32 scroll, u32 win, const u8 *attr)
+#define LINE_WORDS 6		//lcd.s tobuffer: BG0/1 CNT, BG2/3 CNT, BG0-3 offsets (VOFS << 16 | HOFS)
+#define LINE_SX 40		//SCREEN_X_START, SCREEN_Y_START (lcd.s): the offsets are scroll - these
+#define LINE_SY 8
+#define LINE_MAP2 13		//TILEMAP2: BG0's screen base for the map at 9C00
+
+void sgb_attr_frame(u32 scroll, u32 win, const u8 *attr, const u32 *lines)
 {
 	int scx = scroll & 0xFF, scy = (scroll >> 8) & 0xFF, lcdc = (scroll >> 16) & 0xFF;
 	int wx = win & 0xFF, wy = (win >> 8) & 0xFF;
 	int window = (lcdc & 0x20) && wy < 144 && wx < 167;
 	u8 *maps = XGB_VRAM + 0x2000 + 0x1800;	//attribute bytes of the two maps
 	int x, y;
+	u8 rmx[18], rmy[18];
+	u16 rmap[18];
 	u32 key = (((scx + 4) >> 3) & 31) | ((((scy + 4) >> 3) & 31) << 5) | ((lcdc & 0x48) << 7);
+	for (y = 0; y < 18; y++)	//each cell row: the map cell under its first cell's centre
+	{
+		int sx = scx, sy = scy, m = (lcdc & 0x08) ? 0x400 : 0;
+		if (lines)
+		{
+			const u32 *e = lines + (y * 8 + 4) * LINE_WORDS;
+			sx = ((e[2] & 0xFFFF) + LINE_SX) & 0xFF;
+			sy = ((e[2] >> 16) + LINE_SY) & 0xFF;
+			m = ((e[0] >> 8) & 31) == LINE_MAP2 ? 0x400 : 0;
+		}
+		rmx[y] = ((sx + 4) >> 3) & 31;
+		rmy[y] = ((sy + 4) >> 3) & 31;
+		rmap[y] = m;
+		if (lines)
+		{
+			key = key * 33 + (rmx[y] | (rmy[y] - y) << 5 | m);	//rows that scroll together: same key
+		}
+	}
+	key &= 0x7FFFFFFF;
 	if (window)
 	{
-		key |= 1 << 14 | wx << 15 | wy << 23;	//bit 31 stays clear: never ~0
+		key = (key ^ (1 << 14 | wx << 15 | wy << 23)) & 0x7FFFFFFF;	//bit 31 stays clear: never ~0
 	}
 	if (key == sgb_attr_key)
 	{
@@ -212,14 +240,10 @@ void sgb_attr_frame(u32 scroll, u32 win, const u8 *attr)
 	}
 	sgb_attr_applied = 1;
 
-	//BG: the map entry under each cell's centre
+	//BG: the map entry under each cell's centre, with the scroll and map of the cell row's lines
+	for (y = 0; y < 18; y++)
 	{
-		int map = (lcdc & 0x08) ? 0x400 : 0;
-		int mx = (scx + 4) >> 3, my = (scy + 4) >> 3;	//map cell under the centre of cell 0,0
-		for (y = 0; y < 18; y++)
-		{
-			put_row(maps, map + ((my + y) & 31) * 32, mx, &CELL(0, y), 20);
-		}
+		put_row(maps, rmap[y] + ((rmy[y] + y) & 31) * 32, rmx[y], &CELL(0, y), 20);
 	}
 	//window, over the BG where it shows
 	if (window)

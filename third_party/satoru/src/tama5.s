@@ -5,6 +5,7 @@
 
 	global_func tama5init
 	global_func tama5_afterload
+	global_func tama5_menu_sync
 
 	.pushsection .text
 @----------------------------------------------------------------------------
@@ -96,6 +97,14 @@ tama5_R:	@$A000-$BFFF read
 	and r0,r0,#0xFF
 	ldmfd sp!,{r3,addy,lr}
 	mov pc,lr
+@----------------------------------------------------------------------------
+tama5_menu_sync:	@from C (tama5.c, the clock menu): r0 as for tama5_sync
+@----------------------------------------------------------------------------
+	stmfd sp!,{r3-r11,lr}
+	ldr globalptr,=GLOBAL_PTR_BASE
+	bl tama5_sync
+	ldmfd sp!,{r3-r11,lr}
+	bx lr
 @----------------------------------------------------------------------------
 tama5_sync:	@r0 bits 8-15 to 16-23 (end): cart RAM bytes tama5.c changed, written through
 @----------------------------------------------------------------------------

@@ -80,44 +80,44 @@ void DelayCycles (u32 cycles)
 		"mov r1, #12\n\t"
 		"cmp r2, #0x02000000\n\t"
 		"beq MultiBootWaitCyclesLoop\n\t"
-    
+
     // ROM 4/2 wait
-    	"mov r1, #14\n\t"
-    	"cmp r2, #0x08000000\n\t"
-    	"beq MultiBootWaitCyclesLoop\n\t"
-    
+	"mov r1, #14\n\t"
+	"cmp r2, #0x08000000\n\t"
+	"beq MultiBootWaitCyclesLoop\n\t"
+
     // IWRAM
-    	"mov r1, #4\n"
-    
-    	"MultiBootWaitCyclesLoop:\n\t"
-    	"subs r0, r0, r1\n\t"
-    	"bgt MultiBootWaitCyclesLoop\n\t"
-    	"adr r1,delaycycles_enter_thumb+1\n\t"
-    	"bx r1\n\t"
-    	".code 16\n"
-    	"delaycycles_enter_thumb:"
-    	: :"r"(cycles) : "r0","r1","r2"
-    	);
+	"mov r1, #4\n"
+
+	"MultiBootWaitCyclesLoop:\n\t"
+	"subs r0, r0, r1\n\t"
+	"bgt MultiBootWaitCyclesLoop\n\t"
+	"adr r1,delaycycles_enter_thumb+1\n\t"
+	"bx r1\n\t"
+	".code 16\n"
+	"delaycycles_enter_thumb:"
+	: :"r"(cycles) : "r0","r1","r2"
+	);
     return;
 }
 #else
 void DelayCycles (u32 cycles)
 {
     __asm{mov r2, pc}
-    
+
     // EWRAM
     __asm{mov r1, #12}
     __asm{cmp r2, #0x02000000}
     __asm{beq MultiBootWaitCyclesLoop}
-    
+
     // ROM 4/2 wait
     __asm{mov r1, #14}
     __asm{cmp r2, #0x08000000}
     __asm{beq MultiBootWaitCyclesLoop}
-    
+
     // IWRAM
     __asm{mov r1, #4}
-    
+
     __asm{MultiBootWaitCyclesLoop:}
     __asm{sub r0, r0, r1}
     __asm{bgt MultiBootWaitCyclesLoop}
@@ -126,9 +126,9 @@ void DelayCycles (u32 cycles)
 
 u16 xfer(u16 send) {
     u32 i;
-	
+
     i=1000;
-	
+
 	REG_SIOMLT_SEND = send;
 	REG_SIOCNT = 0x2083;
 	while((REG_SIOCNT & 0x80) && --i) {DelayCycles(10);}
@@ -153,7 +153,7 @@ int swi25(void *p) {
 	__asm{mov r1,#1}
 	__asm{swi 0x25, {r0-r1}, {}, {r0-r2} }
 }
-#endif
+#endif
 //returns error code:  1=no link, 2=bad send, 3=too big
 #define TIMEOUT 40
 int SendMBImageToClient(void) {
@@ -168,7 +168,7 @@ int SendMBImageToClient(void) {
 	u16 *src_ewram;
 	u16 *src_iwram;
 	u32 bytepos;
-	
+
 #if ROMVERSION
 	src_ewram=(u16*)satoru_mb_gba;
 	src_iwram=NULL;
@@ -185,7 +185,7 @@ int SendMBImageToClient(void) {
 //	else romsize=48+*(u32*)(findrom(romnum)+32);
 	romsize = gb_rom_size(findrom(romnum));
 	if(emusize1+romsize>192*1024) return 3;
-	
+
 	totalsize = emusize1+emusize2+romsize;
 
 #if 0

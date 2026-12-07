@@ -1,3 +1,4 @@
+@ Modified in this repository; see Git history for details.
 @TODO:
 @Workaround for screen garbage on UI
 
@@ -64,7 +65,7 @@
 	SCREEN_Y_START	= 8
 	OAM_BASE	= 0x07000000
 	PALETTE_BASE	= AGB_PALETTE
-	
+
 	TILEMAP1	= 10 @formerly 26
 	TILEMAP2	= 13 @formerly 29
 	UI_TILEMAP	= 9 @formerly 30
@@ -81,34 +82,34 @@
 	@IMPORT RumbleInterrupt
 	@IMPORT StartRumbleComs
  .endif
- 	global_func update_ui_border_masks
- 	global_func bgp_reset
- 	
- 	global_func lcdstat
- 	global_func FF41_modify1
- 	global_func FF41_R_vblank
- 	
- 	.global g_lcdhack
- 	global_func update_lcdhack
- 	.global _dmamode
- 	
+	global_func update_ui_border_masks
+	global_func bgp_reset
+
+	global_func lcdstat
+	global_func FF41_modify1
+	global_func FF41_R_vblank
+
+	.global g_lcdhack
+	global_func update_lcdhack
+	.global _dmamode
+
 	.global ui_border_visible
 	.global ui_y_real
 	.global ui_x
 	.global darkness
 	.global sgb_palette_number
-	
+
 	global_func move_ui_asm
-	
+
 	global_func newframe_vblank
 	@global_func gbc_chr_update
-	
+
 	.global g_scanline
 	.global _gb_oam_buffer_screen
 	.global _gb_oam_buffer_writing
 	.global _gb_oam_buffer_alt
 	.global _gboamdirty
-	
+
 	global_func GFX_init
 	global_func GFX_init_irq
 	global_func GFX_reset
@@ -176,27 +177,27 @@
 	.global gbc_palette
 	global_func vcountinterrupt
 	.global WINDOWBUFF
-	
+
 	.global _dma_src
 	.global _dma_dest
 	.global _dirty_tile_bits
 @	.global _dirty_tiles
 @	.global _dirty_rows
-	
+
 	.global _vrambank
-	
+
 @	global_func _set_bg_cache_full
 
 	.global _vram_packet_dest
 	.global _vram_packet_source
 @	.global vram_packets
 	.global dirty_map_words
-	
+
 	.global vram_packets_incoming
 	.global vram_packets_registered_bank0
 	.global vram_packets_registered_bank1
 	.global vram_packets_dirty
-	
+
 	.global TEXTMEM
 	.global DIRTY_TILE_BITS
 	.global RECENT_TILENUM
@@ -325,11 +326,11 @@ ppi0:	mov r0,#0
 	str r0,[r2],#4
 	adds r1,r1,#1
 	bne ppi0
-	
+
 	@set canary at end of chr_decode table
 	ldr r0,=0xDEADBEEF
 	str r0,[r2],#4
-	
+
 	bx lr
 
 
@@ -339,10 +340,16 @@ GFX_reset:	@called with CPU reset
 	stmfd sp!,{r3,addy,lr}
 	bl bgp_reset
 
+	ldrb_ r0,gbcmode		@GBC game: all 64 colours white, as the CGB boot ROM leaves the BG
+	cmp r0,#0			@palettes (mGBA sets all of them). A game that hangs before it sets
+	ldrne r0,=gbc_palette		@any (Hai Zhan Qi Bing, Digimon Yellow Jade) showed black, mGBA white
+	ldrne r1,=0x7FFF7FFF
+	movne r2,#128
+	blne memset32_
 	ldrb_ r0,gbcmode
 	movs r0,r0
 	bne 1f
-	
+
 	@get GBC palette
 	ldr_ r0,memmap_tbl
 	blx_long GetGamePaletteNumber	@chosen by hand for this game (sram.c), else GBC or SGB built-in
@@ -351,7 +358,7 @@ GFX_reset:	@called with CPU reset
 	strb r0,[r1]
 	bl paletteinit
 1:
-	
+
 	mov r1,#0
 
 @	ldr r0,=AGB_BG		;clear most of the GB VRAM
@@ -384,26 +391,26 @@ GFX_reset:	@called with CPU reset
 	ldr r0,=vram_packets_dirty
 	mov r2,#132
 	bl memset32_
-	
 
-	
-	
+
+
+
 @	ldr r0,=DIRTY_TILES
 @	mov r2,#(768+48+4)
 @	bl memset32_
-	
+
 @	@clear RECENT_TILENUM
 @	mvn r1,#0
 @	ldr r0,=RECENT_TILENUM
 @	mov r2,#(MAX_RECENT_TILES*2)+4
 @	bl memset32_
-	
+
 @	@clear RECENT_TILES for no reason
 @	mov r1,#0
 @	ldr r0,=RECENT_TILES
 @	mov r2,#MAX_RECENT_TILES*16
 @	bl memset32_
-	
+
 	.if RESIZABLE
 	ldr_ r0,xgb_vram
 	ldr_ r2,xgb_vramsize
@@ -414,7 +421,7 @@ GFX_reset:	@called with CPU reset
 	mov r2,#0x4000   @maybe this needs to change for 'resizable'
 	bl memset32_
 	.endif
-	
+
 	@clear GBA vram corresponding to XGB_VRAM
 	ldr r0,=VRAM_BASE
 	mov r2,#0x4000
@@ -429,7 +436,7 @@ GFX_reset:	@called with CPU reset
 	ldr r0,=VRAM_BASE+TILEMAP1*2048
 	mov r2,#0x3000
 	bl memset32_
-	
+
 	@clear GB OAM
 	mov r1,#200
 	ldr r0,=GBOAMBUFF1
@@ -447,15 +454,15 @@ GFX_reset:	@called with CPU reset
 
 	mov r0,#0
 	bl_long FF4F_W
-	
+
 	@reset emu buffers FIXME
 @	mov r0,#0
 @	strb r0,frame_windowy
 @	strb r0,active_windowy
 @	strb r0,gboamdirty
-	
 
-	
+
+
 	mov r2,#0x80		@STAT: flags off, unused bit 7 reads as 1
 	ldr r1,=lcdstat
 	strb r2,[r1]@lcdstat
@@ -469,6 +476,10 @@ GFX_reset:	@called with CPU reset
 	strb_ r0,vrambank
 	strb_ r0,BCPS_index
 	strb_ r0,OCPS_index
+	ldrb_ r1,gbcmode		@GBC games: $80, as the CGB boot ROM leaves it (as in mGBA). Jurassic
+	cmp r1,#0			@Boy 2 writes its BG palettes to FF69 without setting FF68 (black
+	strneb_ r2,BCPS_index		@background). Not for DMG games: their FF69 writes would then
+					@reach all 32 colours of the automatic palette (age m3-bg-*-nocgb)
 	strb_ r0,doublespeed
 	str_ r0,dma_src @and dma_dest
 
@@ -498,10 +509,10 @@ GFX_reset:	@called with CPU reset
 	bl_long newframeinit
 
 	bl_long update_ui_border_masks
-	
+
 	bl selfmodify_reset
-	
-	
+
+
 	ldmfd sp!,{r3,addy,lr}
 
 
@@ -589,7 +600,7 @@ resetlcdregs:
 @	ldrb r0,windowX
 @	bl_long FF4B_W
 	bl PaletteTxAll
-	
+
 	ldr pc,[sp],#4
 @----------------------------------------------------------------------------
 PaletteTxAll:@		also called from UI.c
@@ -767,7 +778,7 @@ ret_:
 	ldr r0,[r0]
 	cmp r0,#0
 	bxeq lr
-	
+
 	ldr_ r0,fpsvalue
 	cmp r0,#0
 	bxeq lr					@End if fps==0, to keep it from appearing in the menu
@@ -785,7 +796,7 @@ ret_:
 	strb r0,[r2,#-2]@fpstext+6
 	add r1,r1,#0x30
 	strb r1,[r2,#-1]@fpstext+7
-	
+
 
 	ldr r0,=fpstext
 	ldr r2,=DEBUGSCREEN
@@ -795,12 +806,12 @@ db1:
 	subs r1,r1,#32 + 10 * REDUCED_FONT
 	movlt r1,#0
 	orr r1,r1,#0x5000
-	
+
 	strh r1,[r2],#2
 	tst r2,#15
 	bne db1
 
-	bx lr
+	ldr pc,=fps_sprites	@full screen: no BG for the text there (fullscreen.s)
 @----------------------------------------------------------------------------
 debug_:		@debug output, r0=val, r1=line, r2=used.
 @----------------------------------------------------------------------------
@@ -1010,7 +1021,7 @@ render_recent_tiles:
 	ldrh tileNumber,[bits],#2
 	movs byteCount,byteCount
 	beq render_recent_tiles_done
-	
+
 	adr lr,0b
 	subs tileNumberMasked,tileNumber,#384
 	movmi tileNumberMasked,tileNumber
@@ -1021,14 +1032,14 @@ render_recent_tiles_done:
 	ldr r1,=RECENT_TILENUM
 	str r0,[r1]
 	ldmfd sp!,{r10,pc}
-	
+
 ClearDirtyTiles:
 	ldr r0,=DIRTY_TILE_BITS
 	mov r1,#0
 	mov r2,#48
 	b memset32
-	
-	
+
+
 @GetNextTileAndLength_dirty:
 @	Inputs: bits, tileNumber
 @	Returns the next tile number as tileNumber, and the next length as byteCount
@@ -1057,7 +1068,7 @@ update_dirty_tiles_loop:
 update_dirty_tiles_done:
 	movs byteCount,byteCount
 	bx lr
-	
+
 row_contains_dirty_tiles:
 	@mov zero,#0
 	@strne zero,[bits_ptr,#-4]
@@ -1088,7 +1099,7 @@ found_dirty_tile:
 	tst r1,#1
 	beq update_dirty_tiles_done
 	b 1b
-	
+
 dirty_tiles_row_finished:
 	ands tileNumberMasked,tileNumber,#0x3F
 	rsbne tileNumberMasked,tileNumberMasked,#0x40
@@ -1103,13 +1114,13 @@ render_tiles_vram:
 	@pl if bank 1, mi if bank 0
 	movmi tileNumberMasked,tileNumber
 	add tileNumber,tileNumber,byteCount,lsr#4
-	
+
 	ldr sourceAddress,=XGB_VRAM
 	add sourceAddress,tileNumberMasked,lsl#4
 	addpl sourceAddress,sourceAddress,#0x2000
 render_tiles_entry:
 	@r0 = tileNumberMasked, r8 = 0xFF, r9 = CHR_DECODE
-	
+
 	@select destination address:
 	@8000-87FF: (tiles 00-7F) sprite tiles (06000000, 06014000)
 	@8800-8FFF: (tiles 80-FF) shared tiles (06001000, 06009000, 06015000)
@@ -1224,7 +1235,7 @@ store_dirty_packets:
 	ldrb_ r0,consume_buffer
 	movs r0,r0
 	blne flush_recent_tiles
-	
+
 	@are sprite tiles dirty from writes separate from the packets system?
 	ldr r0,=DIRTY_TILE_BITS
 	ldr r1,[r0]
@@ -1238,7 +1249,7 @@ store_dirty_packets:
 	ldr r1,=vram_packets_registered_bank1
 	str r0,[r1]
 0:
-	
+
 	ldr r0,=RECENT_TILES
 	ldr r3,=vram_packets_dirty
 	ldr r4,=RECENT_TILENUM
@@ -1346,7 +1357,7 @@ flush_recent_tiles:
 @	ldr r_tiles,=RECENT_TILES
 @	ldr r_tnum,=RECENT_TILENUM
 @	mov tilesleft,#MAX_RECENT_TILES
-@	
+@
 @	@seek through recent tiles for first empty slot
 @storetiles_init_seek_empty_loop:
 @	ldrh r0,[r_tnum]
@@ -1357,7 +1368,7 @@ flush_recent_tiles:
 @	add r_tnum,r_tnum,#2
 @	add r_tiles,r_tiles,#16
 @	b storetiles_init_seek_empty_loop
-@	
+@
 @storetiles_init_firstempty:
 @	bx lr
 @
@@ -1395,7 +1406,7 @@ flush_recent_tiles:
 @	orreqs r0,r0,r1
 @	orreqs r0,r0,r2
 @	bxeq lr @quit if tiles are clean
-@	
+@
 @	stmfd sp!,{r0-r12,lr}
 @	bl process_dirty_tiles
 @	ldmfd sp!,{r0-r12,pc}
@@ -1488,11 +1499,11 @@ flush_recent_tiles:
 @render_dirty_tile_loop:
 @	ldrb r0,[gbcptr],#1  @first plane
 @	ldrb r1,[gbcptr],#1  @second plane
-@	
+@
 @	ldr r0,[decodeptr,r0,lsl#2]
 @	ldr r1,[decodeptr,r1,lsl#2]
 @	orr r0,r0,r1,lsl#1
-@	
+@
 @	str r0,[agbptr_1],#4
 @	str r0,[agbptr_2],#4
 @	str r0,[agbptr_3],#4
@@ -1547,14 +1558,14 @@ flush_recent_tiles:
 @	mov r0,#0x8000
 @	strh r0,[r_tnum]
 @	ldmfd sp!,{pc}
-@	
+@
 @updatetiles_done:
 @	mov r0,#0x8000
 @	movs r_tnum,r_tnum
 @	strneh r0,[r_tnum]
 @	mov r1,#12
 @	mov r0,#0
-@0:	
+@0:
 @	str r0,[d_rows],#4
 @	subs r1,r1,#1
 @	bne 0b
@@ -1577,13 +1588,13 @@ flush_recent_tiles:
 @	bxeq lr
 @	mov r0,#0
 @	strb_ r0,consume_buffer
-@	
+@
 @	stmfd sp!,{lr}
-@	
+@
 @@	ldrb r0,recenttilesfull
 @@	movs r0,r0
 @@	beq consume_recent_tiles_entry
-@@	
+@@
 @@	stmfd sp!,{r0-addy,lr}
 @@	bl consume_recent_tiles_entry
 @@	mov r0,#0
@@ -1601,14 +1612,14 @@ flush_recent_tiles:
 @	ldrh tilenum,[r_tnum]
 @	strh r0,[r_tnum],#2
 @@	b render_next_tile
-@@	
+@@
 @@render_recent_tiles
 @@	ldr decodeptr,=CHR_DECODE
 @@	ldrh tilenum,[r_tnum],#2
 @consume_next_tile:
 @	tst tilenum,#0x8000
 @	ldmnefd sp!,{pc}
-@	
+@
 @	bl get_agb_vram_address
 @consume_tile_loop:
 @	ldrb r0,[r_tiles],#1  @first plane
@@ -1617,7 +1628,7 @@ flush_recent_tiles:
 @	ldr r0,[decodeptr,r0,lsl#2]
 @	ldr r1,[decodeptr,r1,lsl#2]
 @	orr r0,r0,r1,lsl#1
-@	
+@
 @	str r0,[agbptr_1],#4
 @	str r0,[agbptr_2],#4
 @	str r0,[agbptr_3],#4
@@ -1692,7 +1703,7 @@ irqhandler:	@r0-r3,r12 are safe to use
 		ands r0,r1,#0x04
 		ldrne r12,vcountfptr
 		bne jmpintr
-		
+
 		@----
 		moveq r0,r1				@if unknown interrupt occured clear it.
 jmpintr:
@@ -1736,7 +1747,7 @@ vblankinterrupt:@
 @----------------------------------------------------------------------------
 	stmfd sp!,{r4-addy,lr}
 	ldr globalptr,=GLOBAL_PTR_BASE
-	
+
 	@check canary: the stack ran into CHR_DECODE (canary_value_doesnt_match, ROM). Not while
 	@the stack is below the canary: then it is live stack data
 	ldr r0,=CANARY2
@@ -1747,9 +1758,11 @@ vblankinterrupt:@
 	cmp r0,r1
 	blne_long canary_value_doesnt_match
 0:
-	mov r0,#1
+	ldrb_ r0,vblank_happened	@the vblanks since the game's last frame ended (up to 3: full
+	cmp r0,#3			@screen takes one a frame, so that the frames after a long one
+	addlo r0,r0,#1			@do not each wait for the next; the normal picture clears it)
 	strb_ r0,vblank_happened
-	
+
 	bl_long vbl_display		@display_frame, sprites, tiles (fullscreen.s: or the full screen)
 	ldr r1,=vcountfptr		@from vbl_display: do_gba_hdma, or bgp_vcount (full screen)
 	str r0,[r1]
@@ -1783,12 +1796,12 @@ force_ui_at_top:
 	ldr_ r1,_ui_border_screen
 	orr r1,r1,#1
 	bl_long update_ui_border_masks_2
-	
+
 	mov r2,#REG_BASE
 	@write buffer values for scanline 0
 	ldr_ r1,bigbufferbase2
 	ldmia r1,{r3-r8}
-	
+
 	@force UI visible in first 8 scanlines
 	@part 2: Apply changes
 	ldr_ r1,ui_border_cnt_bic
@@ -1802,30 +1815,30 @@ force_ui_at_top:
 	orr r8,r8,r0,lsl#16
 	movne r7,r8
 	ldrne_ r8,ui_border_scroll3
-	
+
 	orr r1,r1,#1
 	@update WININ register
 	cmp r1,#2
 	ldrle r0,=0xFFE8FFFA @one layer
 	cmp r1,#3
 	ldreq r0,=0xFFECFFFE @two layers
-	ldr r1,=ui_icons	@(the icon menu's sprites show outside the game's window too)
+	ldr r1,=ui_icons	@(the clock menu's sprites show outside the game's window too)
 	ldr r1,[r1]
 	cmp r1,#0
 	orrne r0,r0,#0x00100000
 	str r0,[r2,#REG_WININ]
-	
+
 	add r1,r2,#REG_BG0CNT
 	stmia r1,{r3-r8}
-	
+
 	mov r0,#0
 	strh r0,[r2,#REG_WIN0H]
-	
+
 	ldr_ r1,dispcntbase2
 	ldrh r0,[r1]
 	bic r0,r0,#0x2000 @remove window 0 if present
 	strh r0,[r2,#REG_DISPCNT]
-	
+
 	@finish up the job at scanline 7, writing new values as scanline 8 starts
 	@ldr r0,=do_gba_hdma
 	@ldr r1,=vcountfptr
@@ -1844,7 +1857,7 @@ force_ui_at_top:
 	.pushsection .vram1, "ax", %progbits
 newframeinit:
 	mov r0,#0
-	strb_ r0,buffer_lastscanline
+	str_ r0,buffer_lastscanline	@and wy_met
 
 	ldr_ r0,bigbufferbase@2
 	str_ r0,bigbuffer
@@ -1857,8 +1870,8 @@ newframeinit:
 	b_long newmode
 	.popsection
 
-	
-	
+
+
 	@fall thru to newmode  (calls newmode then returns)
 
 newmode:
@@ -1874,24 +1887,35 @@ newmode:
 	ldrb_ r1,windowY
 	cmp r0,r1
 	blt entermode0
-	
+
 	ldrb_ r1,windowX
 	cmp r1,#166
 	bgt entermode0
 	cmp r1,#7
-	ldrle pc,=entermode1_
-	b_long entermode2_
+	ldrle pc,=entermode1_n
+	b_long entermode2_n
 
 	@r1=bigbuffer
 	@r2=bg01cnt
 	@r3=bg23cnt
 	@r4=xyscroll
 	@r5=xyscroll2
-	
+
 	@dispcntdata
 	@windata
 	@dispcntaddr
 	.pushsection .text	@a window from the middle of the line: rare (no game measured uses it)
+entermode2_n:	@from newmode, r0 = line (>= WY). Past WY the window shows only if a line of this frame
+	ldrb_ r1,windowY	@met WY with the window on, as on the hardware (4 in 1 4B-007 turns it on
+	cmp r0,r1		@at line 112 with WY 0, over its status bar: it must stay hidden)
+	ldrneb_ r0,scanline	@(in HBlank r0 is the next line: the line itself counts too)
+	cmpne r0,r1
+	ldrneb_ r1,wy_met
+	cmpne r1,#1
+	ldrne pc,=entermode0_
+entermode2_t:	@from tobuffer: the line reached WY with the window on
+	mov r1,#1
+	strb_ r1,wy_met
 entermode2_:
 	mov r0,#2
 	strb_ r0,rendermode
@@ -1906,7 +1930,7 @@ entermode2_:
 	biceq r1,r1,#0x3000  @disable win 0, sprites, let the white palette mask the screen
 	orr r1,r1,r1,lsl#16
 	str_ r1,dispcntdata
-	
+
 	@default bgXcnt: 000mmmmm0000ccpp
 	ldr r1,= TILEMAP1*0x100 + 0x02	@formerly 1A02
 	tst r0,#0x10 @Tile Select
@@ -1947,29 +1971,29 @@ entermode2_:
 	@mode only; at most 0.07% of a game's cycles in 249 games while it was in IWRAM)
 mode2_update_scroll:
 	ldr_ r1,windowyscroll
-	
+
 	@get wx
 	ldrb_ r0,windowX
-	
+
 	@wx to screen scroll
 	rsb r0,r0,#0
 	sub r0,r0,#(SCREEN_X_START-7)
 	mov r0,r0,lsl#16
 	orr r1,r1,r0,lsr#16
 	str_ r1,xyscroll2
-	
+
 	@wx to GBA window position
 	rsb r0,r0,#0
 	mov r0,r0,lsr#8
 	orr r0,r0,#(SCREEN_X_START+160)
 	orr r0,r0,r0,lsl#16
 	str_ r0,windata
-	
+
 	@get y pos
 	ldrb_ r0,scrollY
 	sub r0,r0,#SCREEN_Y_START
 	mov r1,r0,lsl#16
-	
+
 	@get x pos
 	ldrb_ r0,scrollX
 	sub r0,r0,#SCREEN_X_START
@@ -1979,7 +2003,7 @@ mode2_update_scroll:
 	bx lr
 	.ltorg
 	.popsection
-	
+
 @nowindow
 entermode0:
 entermode0_:
@@ -1987,14 +2011,14 @@ entermode0_:
 	strb_ r0,rendermode
 	@get LCDC
 	ldrb_ r0,lcdctrl
-	
+
 	@default dispcnt, win 1, all 4 bg layers
 	ldr r1,=0x5F60			@bit 5: OAM access in HBlank (per-line sprites)
 	tst r0,#0x02 @sprite enable
 	biceq r1,r1,#0x1000
 	orr r1,r1,r1,lsl#16
 	str_ r1,dispcntdata
-	
+
 	@default bgXcnt: 000mmmmm000cccpp
 	ldr r1,= TILEMAP1*0x100 + 0x02	@formerly 1A02
 	tst r0,#0x10 @Tile Select
@@ -2022,7 +2046,7 @@ entermode0_:
 	.endif
 	orr r1,r1,#0x0001
 	movs r0,#0
-0:	
+0:
 	str_ r1,bg01cnt
 	addne r1,r1,#0x0200
 	subne r1,r1,#1
@@ -2032,7 +2056,7 @@ mode0_update_scroll:
 	ldrb_ r0,scrollY
 	sub r0,r0,#SCREEN_Y_START
 	mov r1,r0,lsl#16
-	
+
 	@get x pos
 	ldrb_ r0,scrollX
 	sub r0,r0,#SCREEN_X_START
@@ -2043,19 +2067,34 @@ mode0_update_scroll:
 
 @nobg
 	.pushsection .text	@a window from the line start (Pokémon's text boxes): a few times a frame
+tob_wy_hidden:	@tobuffer: the line reaches WY with the window on, but off screen (WX > 166). r0,r2 kept
+	mov r1,#1
+	strb_ r1,wy_met
+	ldr pc,=tob_lines
+entermode1_n:	@from newmode, r0 = line (>= WY). Past WY the window shows only if a line of this frame
+	ldrb_ r1,windowY	@met WY with the window on, as on the hardware (4 in 1 4B-007 turns it on
+	cmp r0,r1		@at line 112 with WY 0, over its status bar: it must stay hidden)
+	ldrneb_ r0,scanline	@(in HBlank r0 is the next line: the line itself counts too)
+	cmpne r0,r1
+	ldrneb_ r1,wy_met
+	cmpne r1,#1
+	ldrne pc,=entermode0_
+entermode1_t:	@from tobuffer: the line reached WY with the window on
+	mov r1,#1
+	strb_ r1,wy_met
 entermode1_:
 	mov r0,#1
 	strb_ r0,rendermode
 	@get LCDC
 	ldrb_ r0,lcdctrl
-	
+
 	@default dispcnt, win 1, all 4 bg layers
 	ldr r1,=0x5F60			@bit 5: OAM access in HBlank (per-line sprites)
 	tst r0,#0x02 @sprite enable
 	biceq r1,r1,#0x1000
 	orr r1,r1,r1,lsl#16
 	str_ r1,dispcntdata
-	
+
 	@default bgXcnt: 000mmmmm000cccpp
 	ldr r1,= TILEMAP1*0x100 + 0x02	@formerly 1A02
 	tst r0,#0x10 @Tile Select
@@ -2075,7 +2114,7 @@ entermode1_:
 	ldrb_ r0,gbcmode
 	cmp r0,#1
 	orreq r1,r1,#0x0001
-0:	
+0:
 	str_ r1,bg01cnt
 	addne r1,r1,#0x0200
 	subne r1,r1,#1
@@ -2083,12 +2122,12 @@ entermode1_:
 	b_long mode1_update_scroll
 	.ltorg
 	.popsection
-	
+
 mode1_update_scroll:
 	ldr_ r1,windowyscroll
 	@get wx
 	ldrb_ r0,windowX
-	
+
 	@wx to screen scroll
 	rsb r0,r0,#0
 	sub r0,r0,#(SCREEN_X_START-7)
@@ -2103,13 +2142,13 @@ bufferfinish:
 	b 0f
 tobuffer:
 	ldrb_ r2,scanline
-	
+
 	@if in vblank time, always treat scanline as zero
 	ldrb r0,lcdstat
 	tst r0,#0x01
 	movne r2,#0
 	bne 0f
-	
+
 	@fixme: make it not add 1 for the pre-scanline
 	ldr_ r0,scanline_oam_position  @if cycles >=scanline_oam_position, inside hblank
 	cmp cycles,r0
@@ -2119,17 +2158,17 @@ tobuffer:
 3:
 	cmp r2,#145
 	b 2f
-1:	
+1:
 	cmp r2,#144
 2:
 	movge r2,#0
 0:
 	ldrb_ r1,buffer_lastscanline
 	subs r0,r2,r1
-	
+
 	bxeq lr
 	ble bufferfinish
-	
+
 	@check if will reach wy
 	ldrb_ addy,windowY
 	@it will reach if:
@@ -2144,8 +2183,8 @@ tobuffer:
 	beq 0f
 	ldrb_ r1,windowX
 	cmp r1,#166
-	bgt 0f
-	
+	ldrgt pc,=tob_wy_hidden	@(WY is met all the same: wy_met, in ROM)
+
 	ldrb_ r1,buffer_lastscanline
 	@Will enter a window mode, so call rest of routine, then come back to finish
 	sub r0,addy,r1
@@ -2154,16 +2193,17 @@ tobuffer:
 	ldrb_ r1,windowX
 	cmp r1,#7
 	bgt 1f
-	bl_long entermode1_
+	bl_long entermode1_t
 	cmp r0,r0
 1:
 	movgt lr,pc
-	ldrgt pc,=entermode2_
+	ldrgt pc,=entermode2_t
 	ldmfd sp!,{r2,addy,lr}
 
 	subs r0,r2,addy
 	bxeq lr
-0:	
+0:
+tob_lines:
 	strb_ r2,buffer_lastscanline
 	ldrb_ r1,rendermode
 	cmp r1,#1
@@ -2171,21 +2211,21 @@ tobuffer:
 	ldrlt_ addy,windowyscroll
 	sublt addy,addy,r0,lsl#16
 	strlt_ addy,windowyscroll
-	
+
 	@r0 = scanlines remaining
-	
+
 	@r1=bigbuffer
 	@r2=bg01cnt
 	@r3=bg23cnt
 	@r4=xyscroll
 	@r5=xyscroll2
-	
+
 	@dispcntdata
 	@windata
 	@dispcntaddr
-	
+
 	@windowyscroll
-	
+
 	stmfd sp!,{r3-r8,lr}
 	@now we need intervention of UI and Border here
 	adr_ addy,bigbuffer
@@ -2193,7 +2233,7 @@ tobuffer:
 	mov r5,r4
 	mov r6,r4
 	mov r7,r4
-	
+
 	ldr_ r8,ui_border_cnt_bic
 	tst r8,#0xFF000000
 	beq 0f
@@ -2203,7 +2243,7 @@ tobuffer:
 	tst r8,#0x0000FF00
 	ldrne_ r6,ui_border_scroll2
 	ldr_ r7,ui_border_scroll3
-0:	
+0:
 	mov r8,r0
 	ldr_ addy,scanlinehook		@full screen (fullscreen.s) shows none of this: its lines
 	ldr lr,=full_line_hook		@are not written (144 lines of 6 words to EWRAM a frame,
@@ -2235,7 +2275,7 @@ tb_fill:
 tb_skip:
 2:
 	str_ r1,bigbuffer
-	
+
 	adrl_ addy,dispcntdata
 	ldr_ r2,dispcntaddr
 @	add r4,r2,#144*2
@@ -2315,7 +2355,7 @@ tobuffer_split:
 	tst r8,#0x0000FF00
 	ldrne_ r6,ui_border_scroll2
 	ldr_ r7,ui_border_scroll3
-0:	
+0:
 	mov r8,r0
 
 1:
@@ -2349,16 +2389,16 @@ apply16:
 	@r8 = count (in halfwords)
 	@r2 = dest, does not have to be word aligned
 	@addy = pointer to halfword repeated - 4
-	
+
 	@out: r2 = next halfword to write to
 	mov r0,r8,lsl#1
-	
+
 	@make aligned
 	tst r2,#2
 	ldrne r1,[addy]!
 	strneh r1,[r2],#2
 	subne r0,r0,#2
-	
+
 apply16_sel:
 	mov r0,r0			@b apply16_cpu (APPLY16_CPU) while DMA3 copies per-line
 					@sprites (objl_show)
@@ -2384,7 +2424,7 @@ apply16_cpu:
  APPLY16_DMA	= 0xE1A00000					@mov r0,r0
 
 	.ltorg
-	
+
 @
 @@
 @@@
@@ -2432,12 +2472,13 @@ _move_ui_2_core:
 	bne 0b
 	bx lr
 
+	.pushsection .text	@once a frame: in ROM
 add_ui_border:
 	@Check if state of UI and border is correct
 	ldr_ r1,_ui_border_screen
 	ldr_ r0,_ui_border_request
 	str_ r0,_ui_border_screen
-	
+
 	and r12,r0,#3
 	@update WININ and WINOUT registers
 	cmp r12,#2
@@ -2457,10 +2498,11 @@ add_ui_border:
 	bne_long _add_ui_border_2
 _add_ui_border_3:
 	str r2,[r3,#REG_BLDMOD]
-	
+
 	@now check if UI or border has moved
 	cmp r1,r0
 	bxeq lr
+	b _add_ui_border_4		@(all of this is in .text now: around _add_ui_border_2)
 
 	.pushsection .text
 _add_ui_border_2:
@@ -2480,7 +2522,7 @@ _add_ui_border_2:
 	cmp r12,#1	@only UI visible?
 	biceq r2,r2,#0x0008 @no dark for BG3
 0:
-	ldr r12,=ui_icons	@the icon menu's sprites show outside the game's window too
+	ldr r12,=ui_icons	@the clock menu's sprites show outside the game's window too
 	ldr r12,[r12]
 	cmp r12,#0
 	ldrneh r12,[r3,#REG_WININ+2]	@(WINOUT)
@@ -2488,9 +2530,8 @@ _add_ui_border_2:
 	strneh r12,[r3,#REG_WININ+2]
 	b_long _add_ui_border_3
 	.popsection
-
-	
-	b_long _add_ui_border_4
+	.ltorg
+	.popsection
 	.pushsection .text
 _add_ui_border_4:
 	@now apply the settings to the active (to be displayed) scanline buffers
@@ -2510,7 +2551,7 @@ _add_ui_border_4:
 update_ui_border_masks:
 	ldr_ r1,_ui_border_request
 	str_ r1,_ui_border_buffer
-update_ui_border_masks_2:	
+update_ui_border_masks_2:
 	and r0,r1,#3
 	cmp r0,#1
 	beq 1f
@@ -2534,7 +2575,7 @@ update_ui_border_masks_2:
 	bic r0,r0,#0x00FF0000
 	mov r1,r1,lsr#24   @ui_y
 	orr r0,r0,r1,lsl#16
-	
+
 	str_ r0,ui_border_scroll3
 	bx lr
 2: @Border visible
@@ -2588,7 +2629,7 @@ display_frame:	@called at vblank
 	blne_long transfer_palette_
 
 	bl_long display_bg
-	
+
 	ldmfd sp!,{globalptr,pc}
 	.ltorg
 	.popsection
@@ -2605,7 +2646,7 @@ render_dirty_bg:
 	ldr r7,=0x00010001
 	ldr r8,=0x72007200
 	ldr r9,=0xFDFF
-	
+
 	stmfd sp!,{lr}
 	.if RESIZABLE
 	ldr addy,=XGB_vram_1800
@@ -2613,7 +2654,7 @@ render_dirty_bg:
 	.else
 	ldr addy,=XGB_VRAM+0x1800
 	.endif
-	
+
 	ldr r1,=dirty_map_words
 	str r1,dirty_map_base
 
@@ -2625,10 +2666,10 @@ render_dirty_bg:
 	.else
 	ldr addy,=XGB_VRAM+0x1800+0x400
 	.endif
-	
+
 	ldr r1,=dirty_map_words + 32
 	str r1,dirty_map_base
-	
+
 	ldr r11,=VRAM_BASE+TILEMAP2*2048 @0x06006800
 	bl update_whole_map_2
 	ldmfd sp!,{pc}
@@ -2641,11 +2682,11 @@ update_whole_map_2:
 0:
 	and r2,r11,#0x700  @tile number (aligned to multiple of 128)
 	ldr r10,[r1,r2,lsr#6]
-	
+
 	@clear the word
 	mov r0,#0
 	str r0,[r1,r2,lsr#6]
-	
+
 	movs r10,r10
 	bne row_contains_dirty
 	@increment destination address and source address by a row
@@ -2671,7 +2712,7 @@ this_word_dirty:
 	and r2,r4,#0xFF00
 	and r1,r4,#0xFF
 	orr r1,r1,r2,lsl#8
-	
+
 	@destroys: r0,r1,r2
 	@increments: r11 += 4
 	@uses masks: r5,r6,r7,r8,r9
@@ -2681,12 +2722,12 @@ this_word_dirty:
 	and r2,r1,r6 @#0x00070007 ;palette
 	add r2,r2,r7,lsl#3 @#0x00080008 ;+8
 	orr r0,r0,r2,lsl#12
-	
+
 	add r2,r2,r8 @#0x72007200 ;color 0 tile
-	
+
 	str r0,[r11],#4
 	str r2,[r11,#0x800-4]
-	
+
 	tst r1,#0x80	@high priority tile
 	biceq r0,r0,r9	@0xFDFF ;set to tile 512
 	orreq r0,r0,#0x200
@@ -2694,7 +2735,7 @@ this_word_dirty:
 	biceq r0,r0,r9,lsl#16
 	orreq r0,r0,#0x2000000
 	str r0,[r11,#0x1000-4]
-	
+
 	tst r11,#4
 	movne r3,r3,lsr#16
 	movne r4,r4,lsr#16
@@ -2702,7 +2743,7 @@ this_word_dirty:
 	b row_contains_dirty
 
 no_dirty_remaining:
-	ands r0,r11,#0xFE @tile number 
+	ands r0,r11,#0xFE @tile number
 	movne r1,#0x80
 	subne r1,r1,r0,lsr#1
 	addne r11,r11,r1,lsl#1
@@ -2710,17 +2751,17 @@ no_dirty_remaining:
 	tst r11,#0x7C0
 	bne update_whole_map_2
 	bx lr
-	
+
 @----------------------------------------------------------------------------
 transfer_palette_:
 @----------------------------------------------------------------------------
 	stmfd sp!,{r0-r9,globalptr,lr}
 	ldr globalptr,=GLOBAL_PTR_BASE
-	
+
 	ldrb_ r0,update_border_palette
 	movs r0,r0
 	blne_long _update_the_border_palette
-	
+
 	ldr r4,=PALETTE_BASE+256
 
 	ldrb_ r2,sgb_mask
@@ -2730,20 +2771,20 @@ transfer_palette_:
 	ldrb_ r2,lcdctrl0frame
 	tst r2,#0x80 @screen off?
 	beq_long white_palette
-	
+
 	ldr r5,=gbc_palette2
-	
+
 	mov r8,#16 @16 palettes
 
 	ldrb_ r1,_gammavalue
-	movs r1,r1   
+	movs r1,r1
 	beq nogamma1
-	
+
 pal_loop1:
 	mov r9,#4
 pal_loop11:
 	bl gamma_convert_one
-	
+
 	subs r9,r9,#1
 	bne pal_loop11
 	add r4,r4,#24
@@ -2757,8 +2798,8 @@ pal_loop2:
 	add r4,r4,#32
 	subs r8,r8,#1
 	bne pal_loop2
-aftergamma:	
-	
+aftergamma:
+
 	@Copy SGB palette to first entry based on UI selection, this will be removed when proper colorizing is supported
 	ldrb_ r0,sgbmode
 	movs r0,r0
@@ -2768,20 +2809,20 @@ aftergamma:
 @	beq 9f
 	bne_long _transfer_palette_sgb
 _transfer_palette_sgb_2:
-9:	
+9:
 	@for the hell of it, copy first transparent color to color zero
 	@DELETEME?
 	@only do it if SGB border is visible
 	ldrb_ r0,_ui_border_screen
 	tst r0,#2
-	
+
 	@otherwise pick black border?
 	ldr r0,=PALETTE_BASE
 	ldr r1,=PALETTE_BASE+0x100
 	ldrneh r3,[r1]
 	moveq r3,#0
 	strh r3,[r0]
-	
+
 	@now copy first 8 transparent colors to solid blocks
 	ldr r0,=PALETTE_BASE+0xF0
 	ldr r1,=PALETTE_BASE+0x100
@@ -2789,15 +2830,15 @@ _transfer_palette_sgb_2:
 pal_loop3:
 	ldrh r3,[r1],#32
 	strh r3,[r0],#2
-	
+
 	subs r2,r2,#1
 	bne pal_loop3
-	
+
 	ldmfd sp!,{r0-r9,globalptr,lr}
 	bx lr
 
 	.pushsection .text
-_transfer_palette_sgb:	
+_transfer_palette_sgb:
 	ldr r2,=PALETTE_BASE+0x100
 	ldr r1,[r2,r0,lsl#5]
 	str r1,[r2]
@@ -2853,22 +2894,22 @@ _update_the_border_palette:
 
 update_the_border_palette:
 	stmfd sp!,{lr}
-	
+
 	ldr r4,=PALETTE_BASE+32
 	ldr r5,=BORDER_PALETTE
-	
+
 	mov r9,#64 @64 colors
 
 	ldrb_ r1,_gammavalue
 	movs r1,r1
 	beq 1f
-	
+
 0:
 	bl_long gamma_convert_one
 	subs r9,r9,#1
 	bne 0b
 	ldmfd sp!,{pc}
-	
+
 1:
 	ldr r0,[r5],#4
 	str r0,[r4],#4
@@ -2901,7 +2942,7 @@ gamma_convert_one:
 	bl gammaconvert
 	orr r7,r7,r0,lsl#10 @all combined
 	strh r7,[r4],#2
-	
+
 	ldmfd sp!,{pc}
 @----------------------------------------------------------------------------
 gammaconvert:@	takes value in r0(0-0xFF), gamma in r1(0-4),returns new value in r0=0x1F
@@ -2916,10 +2957,22 @@ gammaconvert:@	takes value in r0(0-0xFF), gamma in r1(0-4),returns new value in 
 	mov r0,r0,lsr#13
 	bx lr
 
+.pushsection .text
+FF46_dma_wait:	@from FF46_W: ld a,n / dec a / jr nz,-3 / ret after the DMA write runs at once.
+	@It takes 2 + 4*n - 1 M-cycles (n=$28: 161, not the 163 charged before: Daedalean Opus
+	@and Puzzle Road's VBlank handlers ended 8 dots late and their wait for LY=145 missed it,
+	@every frame)
+	ldrb r0,[gb_pc,#1]
+	mov r0,r0,lsl#2
+	add r0,r0,#1
+	sub cycles,cycles,r0,lsl#(CYC_SHIFT+2)
+	ldr lr,[r10,#0xC9*4]		@return to the RET instruction, _C9
+	ldr pc,=FF46_W_wait_done
+	.ltorg
+.popsection
+
 @----------------------------------------------------------------------------
- .if EZFLASH_DE_BUILD
-	.pushsection .text	@once a frame: out of IWRAM, room for the Omega DE rumble code
- .endif
+	.pushsection .text	@once a frame (a few times in some games): out of IWRAM
 FF46_W:@		sprite DMA transfer
 @----------------------------------------------------------------------------
 	strb_ r0,oamdma_reg		@reads of $FF46 return the last value written
@@ -2930,7 +2983,7 @@ FF46_W:@		sprite DMA transfer
 	adr_ r2,memmap_tbl
 	ldr r1,[r2,r1,lsr#2]	@in: addy,r1=addy&0xE000 (for rom_R)
 	add r1,r1,r0,lsl#8	@r1=DMA source
-	
+
 	@new code: check for 3E 28 3D 20 FD C9
 	ldrb r0,[gb_pc,#0]
 	cmp r0,#0x3E
@@ -2938,12 +2991,8 @@ FF46_W:@		sprite DMA transfer
 	cmpeq r0,#0xC9
 	ldreqb r0,[gb_pc,#2]
 	cmpeq r0,#0x3D
-	bne 1f
-	@first burn 3*4 cycles, then burn 160*4 cycles
-	sub cycles,cycles,#CYCLE*163*4
-	@return to RET instruction _C9
-	ldr lr,[r10,#0xC9*4]
-1:
+	ldreq pc,=FF46_dma_wait		@(ROM) the wait loop runs at once, back to FF46_W_wait_done
+FF46_W_wait_done:
 	@are we on scanline 100 or higher (but not in vblank time)
 	ldrb_ r0,scanline
 	tst cycles,#CYC_LCD_ENABLED
@@ -2952,20 +3001,24 @@ FF46_W:@		sprite DMA transfer
 	movge r0,#0
 	cmp r0,#0
 	bne_long ob_dma			@during the lines: sprite bands, or uploaded early
+	ldr r2,=oband_state		@in VBlank (or with the LCD off): the OAM the next frame's
+	mov r12,#1			@lines show until its first DMA during the lines (ob_dma)
+	strb r12,[r2,#OB_VBL]
 2:
 	mov r0,#1
 	strb_ r0,gboamdirty
 	ldr_ r0,gb_oam_buffer_writing
- .if EZFLASH_DE_BUILD
 	b_long after_upload_sprites_early
 	.ltorg
 	.popsection
- .endif
 after_upload_sprites_early:
 	mov r2,#160		@number of sprites on the GB
 	stmfd sp!,{r0,r3,r4,lr}
 	bl memcpy32
 	ldr r1,[sp]
+	ldrb r0,mode3_band_on		@Pocket Love 2 (gamespecific.s): per 8-line band
+	cmp r0,#0
+	bne mode3_bands_go
 	@most sprites starting in one 8-line band (Y 1-159), for mode3_sprites
 	mov r0,#0
 	sub sp,sp,#20			@20 band counts
@@ -2994,7 +3047,22 @@ after_upload_sprites_early:
 	bxeq lr
 	str r0,mode3_count
 	b_long mode3_sprites
-mode3_count:	.word 0		@most sprites in a band at the last OAM DMA (0 after updatespeed)
+mode3_count:	.word 0		@sprites of the band mode3_sprites is set for (0 after updatespeed)
+mode3_bands:	.skip 20	@sprites on each 8-line band (lines 0-143: 18), at the last OAM DMA
+mode3_banded:	.byte 0		@1: the bands differ, mode3_band_hook follows them line by line
+mode3_band_on:	.byte 0		@1: count the bands at each OAM DMA (set per game in gamespecific.s)
+	.align 2
+mode3_band_hook:	@from the line handlers (timeout.s mode3_hook_a/b, Pocket Love 2), r1 = the line (kept):
+	cmp r1,#1		@at line 1 (band 0) and lines 8, 16, ... 136 the band changes
+	tstne r1,#7
+	bxne lr
+	ldrb r0,mode3_banded
+	cmp r0,#0
+	bxeq lr
+	ldr pc,=mode3_band_next
+mode3_bands_go:
+	ldmfd sp!,{r1,r3,r4,lr}		@r1 = the OAM copied
+	ldr pc,=mode3_count_bands
 
 .pushsection .text
 ob_dma:	@a sprite DMA during the lines (FF46_W). in: r0 = line (1-143), r1 = source
@@ -3007,10 +3075,28 @@ ob_dma:	@a sprite DMA during the lines (FF46_W). in: r0 = line (1-143), r1 = sou
 	bne 1f
 	cmp r0,#100			@the first one in this frame, at line 100 or later: the next
 	bge upload_sprites_early	@frame's sprites, uploaded early (Donkey Kong Land)
-	strb r0,[r2,#OB_FIRST]		@lines before it show the frame's last OAM (and so did they
-	strb r0,[r2,#OB_START]		@in the frame before)
+	ldrb r12,[r2,#OB_VBL]		@with a DMA in VBlank (Chiki Chiki Machine Mou Race: its status
+	cmp r12,#0			@bar's sprites at lines 0-45, the race's from line 46) the
+	movne r12,#1			@lines before show that OAM: a band from line 0 (the 40 are
+	strneb r12,[r2,#OB_FIRST]	@hidden from line 1 on)
+	movne r12,#0
+	strneb r12,[r2,#OB_START]
+	bne 1f
+	strb r0,[r2,#OB_FIRST]		@else they show the frame's last OAM (and so did they in the
+	strb r0,[r2,#OB_START]		@frame before)
 	b 9f
-1:	stmfd sp!,{r1,r3-r7}
+1:	str lr,[sp,#-4]!
+	bl ob_collect
+	ldr lr,[sp],#4
+9:	mov r0,#1
+	strb_ r0,gboamdirty
+	ldr_ r0,gb_oam_buffer_writing
+	b_long after_upload_sprites_early
+
+ob_collect:	@ob_dma, objl_band: the sprites of the OAM the game sees that are on the lines from
+	@OB_START to r0-1 go to the band list; OB_START = r0. in: r0 = line, r2 = oband_state.
+	@r12=?
+	stmfd sp!,{r1,r3-r7}
 	ldr_ r12,scanlinehook		@full screen (fullscreen.s) draws from its own copies of
 	ldr r3,=full_line_hook		@the OAM (fs_oamsnap) and only needs OB_START: no list
 	cmp r12,r3
@@ -3047,10 +3133,7 @@ ob_dma:	@a sprite DMA during the lines (FF46_W). in: r0 = line (1-143), r1 = sou
 	bne 2b
 4:	strb r6,[r2,#OB_N]
 5:	ldmfd sp!,{r1,r3-r7}
-9:	mov r0,#1
-	strb_ r0,gboamdirty
-	ldr_ r0,gb_oam_buffer_writing
-	b_long after_upload_sprites_early
+	bx lr
 
 upload_sprites_early:
 	@donkey kong land, beavis and butthead, etc upload sprites early (before vblank time)
@@ -3062,7 +3145,7 @@ upload_sprites_early:
 	ldr_ r2,gb_oam_buffer_writing
 	str_ r2,gb_oam_buffer_alt
 	str_ r0,gb_oam_buffer_writing
-	
+
 	stmfd sp!,{r0,r1,r12,lr}
 	bl flush_recent_tiles   @preserves registers
 	bl_long store_recent_tiles
@@ -3070,6 +3153,79 @@ upload_sprites_early:
 	strb_ r0,consume_buffer
 	ldmfd sp!,{r0,r1,r12,lr}
 	b_long after_upload_sprites_early
+.popsection
+
+.pushsection .text
+mode3_count_bands:	@from after_upload_sprites_early (Pocket Love 2: every OAM DMA): r1 = the OAM.
+	@Sprites on each 8-line band, so mode3_sprites makes mode 3 longer only on the bands with
+	@sprites: with one value for all lines (the busiest band's), Pocket Love 2's VRAM copy, which
+	@checks STAT after each byte and retries in mode 2/3, failed on every line; on hardware (and
+	@mGBA) it fails on its portrait lines and gets done on the others. r0-r2 = ?
+	stmfd sp!,{r3-r6,lr}
+	ldr r6,=mode3_bands
+	mov r0,#0
+	mov r2,#20
+1:	subs r2,r2,#1
+	strb r0,[r6,r2]
+	bne 1b
+	ldrb_ r2,lcdctrl
+	tst r2,#4
+	moveq r5,#7
+	movne r5,#15		@height - 1
+	mov r2,#40
+0:	ldrb r3,[r1],#4
+	subs r3,r3,#16			@top line
+	add r4,r3,r5			@bottom line
+	movmi r3,#0
+	cmp r4,#0
+	blt 1f
+	cmp r3,#143
+	bgt 1f
+	cmp r4,#143
+	movgt r4,#143
+	mov r3,r3,lsr#3
+	mov r4,r4,lsr#3
+2:	ldrb r0,[r6,r3]			@(mode3_sprites caps at 10)
+	add r0,r0,#1
+	strb r0,[r6,r3]
+	add r3,r3,#1
+	cmp r3,r4
+	ble 2b
+1:	subs r2,r2,#1
+	bne 0b
+	ldmfd sp!,{r3-r6,lr}
+mode3_bands_done:	@from mode3_count_bands: do the 18 bands differ? Then the current line's band
+	stmfd sp!,{r3,lr}
+	ldr r2,=mode3_bands
+	ldrb r0,[r2]
+	mov r1,#17
+1:	ldrb r3,[r2,r1]
+	cmp r3,r0
+	bne 2f
+	subs r1,r1,#1
+	bne 1b
+2:	movs r1,r1
+	movne r1,#1
+	strb r1,[r2,#20]		@mode3_banded
+	ldrb_ r1,scanline		@(band 0 outside the lines)
+	tst cycles,#CYC_LCD_ENABLED
+	moveq r1,#0
+	cmp r1,#144
+	movhs r1,#0
+	bl mode3_band_next
+	ldmfd sp!,{r3,pc}
+mode3_band_next:	@r1 = a line (kept): mode3_sprites for its band if that differs
+	stmfd sp!,{r1,lr}
+	ldr r2,=mode3_bands
+	ldrb r0,[r2,r1,lsr#3]
+	ldr r2,=mode3_count
+	ldr r1,[r2]
+	cmp r0,r1
+	ldmeqfd sp!,{r1,pc}
+	str r0,[r2]
+	bl mode3_sprites
+	ldmfd sp!,{r1,pc}
+	.ltorg
 .popsection
 
 	.pushsection .text
@@ -3108,7 +3264,7 @@ OAMfinish:@		transfer OAM from GB to GBA
 	ldr_ addy,gb_oam_buffer_screen
 	add r9,addy,#0xA0
 	mov r2,#AGB_OAM
- 	
+
 	ldrb_ r5,gbcmode
 
 	ldrb_ r0,lcdctrl0frame
@@ -3169,7 +3325,7 @@ dm11:
 	and r0,r3,#0x00FF0000
 	orr r1,r1,r0,lsr#16
 	and r1,r1,r7
-	.if OBJ_BASE == 0x14000	
+	.if OBJ_BASE == 0x14000
 	add r1,r1,#512
 	.endif
 	strh r1,[r2],#4		@store OBJ Atr 2
@@ -3245,7 +3401,7 @@ do_gba_hdma:
 	ldreq r1,=0xFFECFFFE @two layers
 	cmp r0,#0
 	ldreq r1,=0xFFE0FFFA @no extra layers
-	ldr r0,=ui_icons	@(the icon menu's sprites show outside the game's window too)
+	ldr r0,=ui_icons	@(the clock menu's sprites show outside the game's window too)
 	ldr r0,[r0]
 	cmp r0,#0
 	orrne r1,r1,#0x00100000
@@ -3255,7 +3411,7 @@ do_gba_hdma:
 
 	mov globalptr,r12
 	bx lr
-	
+
 	.ltorg
 	.popsection
 
@@ -3281,8 +3437,8 @@ end_gba_hdma:
 	bx lr
 	.ltorg
 	.popsection
-	
-	
+
+
 
 
 @@----------------------------------------------------------------------------
@@ -3295,7 +3451,7 @@ end_gba_hdma:
 @	ldr r6,[r0,#4]
 @	cmp r1,r6
 @	beq vci_return
-@	
+@
 @	ldr r2,=palbuff
 @	ldr r12,[r1,r2]
 @vci_loop1
@@ -3325,11 +3481,11 @@ end_gba_hdma:
 @	ldrh r0,[r7]
 @	bic r0,r0,#0xFF00
 @	orr r0,r0,r12,lsl#8
-@	strh r0,[r7]	
-@vci_return	
+@	strh r0,[r7]
+@vci_return
 @	ldmfd sp!,{r4-r7}
 @	bx lr
-	
+
 
 
 
@@ -3340,13 +3496,13 @@ end_gba_hdma:
 @	bxne lr
 @
 @	;This shouldn't happen when VSYNC is on, but it does anyway!  Find out why!
-@	
+@
 @	;Only used when vsync is off, fixes garbage when there are two tile updates before a GBA vblank.
-@	
+@
 @	;psuedocode:
 @	;if len1*2+len2*2>max_len*2, then just give up and flush buffer1
 @	;copy tile numbers and tile data from buffer2 to buffer1, then swap again
-@	
+@
 @	;find length of buffer2
 @	ldr r1,dmarecent_tilenum  ;buffer2
 @	sub r1,r1,#2
@@ -3358,9 +3514,9 @@ end_gba_hdma:
 @	subs r0,r1,r0
 @	;if buffer2 is empty, just swap.
 @	beq just_unswap
-@	
+@
 @	;now r0=length of buffer2*2, r1=buffer2+r0
-@	
+@
 @	;find length of buffer1
 @	stmfd sp!,{r2-addy,lr}
 @	ldr r3,recent_tilenum
@@ -3376,7 +3532,7 @@ end_gba_hdma:
 @
 @	;r0 = length of buffer2*2
 @	;r5 = length of buffer1*2
-@	
+@
 @	ldr r0,recent_tilenum
 @	ldr r1,recent_tiles
 @	add r0,r0,r5
@@ -3387,13 +3543,13 @@ end_gba_hdma:
 @	;r1 = dest position inside buffer2
 @	;r2 = src inside buffer1
 @	;r3 = src position inside buffer1
-@	
-@	
-@	
+@
+@
+@
 @	ldr r2,dmarecent_tiles
 @	add r0,r2,r0,lsl#3
 @	ldr r2,recent_tiles
-@	
+@
 @	;copy!
 @	ldrh r6,[r2]
 @	mov r7,#0x8000 ;mark as empty
@@ -3419,9 +3575,10 @@ sgb_attr_bufferfinish:	@newframe_vblank: SGB colour attributes of the BG and win
 	@the sprite bands (ob_frame)
 	stmfd sp!,{lr}
 	bl ob_frame
+	bl_long bufferfinish		@first: the lines of the frame (sgb_attr_frame reads their scroll)
 	ldrb_ r0,sgbmode
 	movs r0,r0
-	beq 0f
+	ldmeqfd sp!,{pc}
 	ldrb_ r0,scrollX
 	ldrb_ r1,scrollY
 	orr r0,r0,r1,lsl#8
@@ -3435,10 +3592,16 @@ sgb_attr_bufferfinish:	@newframe_vblank: SGB colour attributes of the BG and win
 	.else
 	ldr r2,=SGB_ATTRIBUTES
 	.endif
-	ldr r3,=sgb_attr_frame		@sgbattr.c
+	ldr_ r3,bigbufferbase		@the frame's lines (6 words each), none in full screen
+	ldr_ r12,scanlinehook
+	ldr lr,=full_line_hook
+	cmp r12,lr
+	ldrne lr,=fs_idle_hook
+	cmpne r12,lr
+	moveq r3,#0
+	ldr r12,=sgb_attr_frame		@sgbattr.c
 	mov lr,pc
-	bx r3
-0:	bl_long bufferfinish
+	bx r12
 	ldmfd sp!,{pc}
 @----------------------------------------------------------------------------
 sgb_attr_sprites:	@after display_sprites: SGB palette of each sprite from the cell under its centre
@@ -3528,14 +3691,14 @@ newframe_vblank:	@called at line 144	(??? safe to use)
 @	ldrb r0,lcdctrlline
 @	mov r2,#144
 @	bl fill_byte_buff
-@	
+@
 @	;finish yscroll buffer
 @	ldr addy,yscrollbuff
 @	ldrb r1,scrollY
 @	ldrb r0,yscrollline
 @	mov r2,#144
 @	bl fill_byte_buff
-@	
+@
 @	;finish xscroll buffer
 @	ldr addy,xscrollbuff
 @	ldrb r1,scrollX
@@ -3549,7 +3712,7 @@ newframe_vblank:	@called at line 144	(??? safe to use)
 @	ldrb r0,wxline
 @	mov r2,#144
 @	bl fill_byte_buff
-@	
+@
 @
 @	mov r0,#0
 @	str r0,lcdctrlline ;also writes yscrollline, xscrollline
@@ -3560,12 +3723,12 @@ newframe_vblank:	@called at line 144	(??? safe to use)
 	ldrb r1,[r0,#REG_IE]
 	bic r1,r1,#1
 	strb r1,[r0,#REG_IE]
-	
+
 	@reset the bios's vblank happened flag
 	ldrb r1,[r0,#-8]
 	bic r1,r1,#1
 	strb r1,[r0,#-8]
-	
+
 	@---
 	@check for SGB MASKING
 	@---
@@ -3583,9 +3746,13 @@ newframe_vblank:	@called at line 144	(??? safe to use)
 	@screen on?
 	tst r0,#0x80
 	streqb_ r0,lcdctrl0midframe
-	ldrneb_ r0,lcdctrl0midframe	
+	ldrneb_ r0,lcdctrl0midframe
+	ldr_ r1,lcd_fresh		@(the frame the LCD was turned on in: as off)
+	bic r0,r0,r1
 	strb_ r0,lcdctrl0frame
-	
+	mov r1,#0
+	str_ r1,lcd_fresh
+
 	@swap "big" buffer
 	ldr_ r0,bigbufferbase
 	ldr_ r1,bigbufferbase2
@@ -3617,13 +3784,13 @@ newframe_vblank:	@called at line 144	(??? safe to use)
 	streqb r0,[r1]			@the next FF69 write starts a new line
 	blne_long cgbp_frame_end
 
-	@@advance 
+	@@advance
 	@ldr_ r0,bg_cache_cursor
 	@str_ r0,bg_cache_base
 	mov r0,#1
 	strb_ r0,bg_cache_updateok
-	
-	
+
+
 
 @	;swap xscroll buffer
 @	ldr r0,xscrollbuff
@@ -3642,7 +3809,7 @@ newframe_vblank:	@called at line 144	(??? safe to use)
 @	ldr r1,active_lcdcbuff
 @	str r1,lcdcbuff
 @	str r0,active_lcdcbuff
-@	
+@
 @	;swap windowx buffer
 @	ldr r0,wxbuff
 @	ldr r1,active_wxbuff
@@ -3686,7 +3853,7 @@ newframe_vblank:	@called at line 144	(??? safe to use)
 	strb_ r0,gboamdirty
 gb_oam_is_clean:
 @	bl_long copy_gbc_palette
-	
+
 	@new code
 @	if v=1 then
 @		add tiles to buffer
@@ -3697,7 +3864,7 @@ gb_oam_is_clean:
 @		D=1
 @		wait for vblank
 @	v=0
-	
+
 	ldrb_ r0,novblankwait_
 	cmp r0,#1
 	@fast mode overrides vblank system
@@ -3710,17 +3877,17 @@ gb_oam_is_clean:
 	bne 0f
 	cmp r0,#0
 	beq reenable_vblank
-	mov r0,#0
+	sub r0,r0,#1			@(one of the vblanks this frame and the ones before took)
 	strb_ r0,vblank_happened
 	b after_wait
 0:	movs r0,r0
 	beq dirty_ok_and_wait
-	
+
 	@dma mode 2 (SHANTAE): store dma tiles as recent tiles
 	ldrb_ r0,dmamode
 	cmp r0,#2
 	bne 0f
-	
+
 	bl_long store_dirty_packets
 	b 1f
 0:
@@ -3731,7 +3898,7 @@ gb_oam_is_clean:
 	moveq r0,#1
 	streqb_ r0,consume_dirty
 	beq after_wait
-	
+
 	ldrb_ r0,consume_buffer
 	cmp r0,#2
 	@2: stored earlier in frame, allow it to be consumed now
@@ -3739,7 +3906,7 @@ gb_oam_is_clean:
 	beq 2f
 	movs r0,r0
 	blne_long flush_recent_tiles
-	
+
 	bl_long store_recent_tiles
 2:
 	mov r0,#1
@@ -3747,7 +3914,7 @@ gb_oam_is_clean:
 1:
 	mov r0,#0
 	strb_ r0,vblank_happened
-	
+
 @reenable_vblank:
 @	adr lr,after_wait
 @	b_long reenable_gba_vblank
@@ -3759,7 +3926,7 @@ dirty_ok_and_wait:
 	mov r0,#1
 	streqb_ r0,consume_buffer
 	@do not allow consuming dirty tiles in that case
-	
+
 	strneb_ r0,consume_dirty
 	@dma mode 2 (SHANTAE): store dma tiles as recent tiles
 	ldrb_ r0,dmamode
@@ -3772,7 +3939,7 @@ no_swap:
 
 	mov r0,#0
 	strb_ r0,vblank_happened
-	
+
 after_wait:
 
 	@Finish buffers: Part 2  (after doing part 1)
@@ -3786,14 +3953,15 @@ after_wait:
 	mov r0,#0
 	strb_ r0,vblank_happened
 1:
-	@ensure that GBA vblank is enabled when this function exits
-	bl reenable_gba_vblank
+	@ensure that GBA vblank is enabled when this function exits (bl_long: a bl from .vram1 reaches
+	@only 32 MB, to 0x0800F900 from here; the ROM code in front of all.o grows past that)
+	bl_long reenable_gba_vblank
 	ldmfd sp!,{r0-r12,pc}
 
 @no_swap:
 @	b reenable_vblank
 
-@	
+@
 @	;sgb display is masked off...
 @	ldrb r0,novblankwait_
 @	cmp r0,#1
@@ -3823,24 +3991,24 @@ waitframe2:
 	mov r0,#0				@wait if needed
 	mov r1,#1				@VBL wait
 	swi 0x040000			@Turn off CPU until IRQ
-	
+
 	@clear the BIOS's vblank happened flag
 	mov r1,#REG_BASE
 	ldrb r0,[r1,#-8]
 	bic r0,r0,#1
 	strb r0,[r1,#-8]
-	
+
 	bx lr
-	
-	
+
+
 	.popsection
-	
-	
+
+
 @@----------------------------------------------------------------------------
 @newframe:	@called at line 0	(r0-r9 safe to use)
 @@----------------------------------------------------------------------------
 @	str lr,[sp,#-4]!
-	
+
 @	bl OAMfinish
 @-----------------------
 @	ldr r0,ctrl1old
@@ -3897,6 +4065,79 @@ FF40_R:@		LCD Control
 	ldrb_ r0,lcdctrl
 	mov pc,lr
 @----------------------------------------------------------------------------
+.pushsection .text
+FF40_W_onoff:	@from FF40_W: LCDC bit 7 changed. r0 = new LCDC, r1 = old; r2 free
+	tst r0,#0x80
+	beq 1f
+#if EARLY_LINE_0
+	ldr r2,=toLineZero
+	str_ r2,nexttimeout
+	mov r2,#0
+	strb_ r2,scanline
+	ldrb_ r2,lcdctrl0frame		@the screen is white, the LCD having been off: it stays so for
+	mvn r2,r2			@the frame that starts here, as on hardware (blank for the
+	and r2,r2,#0x80			@first frame after LCD on). Games do not set that frame up
+	str_ r2,lcd_fresh		@(Bionic Commando: half-loaded tiles), and a hi-colour picture
+					@has no palettes for its first lines yet (Army Men). A picture
+					@still on screen (off and on within a frame) goes on as before
+#else
+	ldr r2,=line145_to_end
+	str_ r2,nexttimeout
+	mov r2,#152
+	strb_ r2,scanline
+#endif
+	and cycles,cycles,#CYC_MASK
+	ldrb_ r2,lcdhack		@STAT reads as the line handlers set them up again
+	cmp r2,#0
+	ldreq r2,=FF41_R
+	ldrne r2,=FF41_R_hack
+	b 2f
+1:	ldr r2,=cgbp_state		@off with a table of line palettes on screen: white with the
+	ldr r2,[r2,#CP_DISPLAY]		@next GBA frame, not a frame later. The game replaces the tiles
+	cmp r2,#0			@at once, and they showed with the old picture's lines
+	strneb_ r0,lcdctrl0frame
+	ldr r2,=FF41_R_lcdoff		@STAT reads mode 0 (as on hardware) until it is turned on.
+2:	str_ r2,FF41_R_function		@Looney Tunes Racing waits with HALT, the LCD off, for STAT to leave
+	stmfd sp!,{r1}			@modes 2 and 3: they never did, nothing woke it (white screen)
+	ldr r1,=FF41_R_ptr
+	str r2,[r1]
+	ldmfd sp!,{r1}
+	ldr pc,=FF40_W_onoff_done
+FF40_W_rare:	@from FF40_W: r0 = new LCDC, r1 = old, r2 = changed bits (free)
+	tst r2,#0x58		@BG/window map or tile data switched in VBlank: a hi-colour game may show
+	beq FF40_W_onoff		@its other buffer, with other line palettes (Jungle Book's film flips every
+	stmfd sp!,{r0-r2}		@4th frame; it was scrambled for 2 frames). The line palettes reused from
+	ldrb_ r1,scanline		@a recorded frame (CP_SKIP) stop if the coming frame starts with other
+	cmp r1,#144			@bits than that frame did (CP_L0). Not for a split screen that switches
+	blo 1f				@mid-frame and back in VBlank (Thunderbirds' map, every frame)
+	ldr r2,=cgbp_state
+	and r0,r0,#0x58
+	ldrb r1,[r2,#CP_SKIP]
+	cmp r1,#0
+	beq 0f
+	ldrb r1,[r2,#CP_L0]
+	cmp r1,r0
+	beq 1f
+	mov r1,#0
+	strb r1,[r2,#CP_SKIP]
+	ldr r1,=io_write_tbl
+	stmfd sp!,{r0}
+	ldr r0,=FF69_W
+	str r0,[r1,#0x69*4]
+	ldmfd sp!,{r0}
+0:	strb r0,[r2,#CP_L0]		@a frame that records: its bits
+1:	ldmfd sp!,{r0-r2}
+	tst r2,#0x80
+	bne FF40_W_onoff
+	ldr pc,=FF40_W_onoff_done
+FF41_R_lcdoff:
+	ldr r1,=lcdstat			@the flags as kept, mode 0
+	ldrb r0,[r1]
+	bic r0,r0,#0x03
+	orr r0,r0,#0x80
+	bx lr
+	.ltorg
+.popsection
 FF40_W:@		LCD Control
 @----------------------------------------------------------------------------
 	ldrb_ r1,lcdctrl
@@ -3907,23 +4148,9 @@ FF40W_entry:
 	orrne cycles,#CYC_LCD_ENABLED
 	biceq cycles,#CYC_LCD_ENABLED
 	eor r2,r1,r0
-	and r2,r2,r0
-	tst r2,#0x80		@Is LCD turned on?
-	beq 0f
-#if EARLY_LINE_0
-	ldr r2,=toLineZero
-	str_ r2,nexttimeout
-	mov r2,#0
-	strb_ r2,scanline
-#else
-	ldr r2,=line145_to_end
-	str_ r2,nexttimeout
-	mov r2,#152
-	strb_ r2,scanline
-#endif
-
-	and cycles,cycles,#CYC_MASK
-0:	
+	tst r2,#0xD8		@LCD turned on or off, BG/window map or tile data switched? (ROM)
+	ldrne pc,=FF40_W_rare
+FF40_W_onoff_done:
 	stmfd sp!,{r0,lr}
 	bl tobuffer
 	ldr r0,[sp]
@@ -3993,27 +4220,27 @@ FF41_W_:
 	.ltorg
 	.popsection
 
-#if 0	
+#if 0
 	ands r1,r2,r0       @which bits have changed from 0 to 1?
 	ldrb_ r0,lcdyc
 	tst r1,#0x28		@turned on HBLANK or MODE 2 interrupt?
 	beq lcdyc_check
-0:	
+0:
 	@TODO: real hblank interrupts
 	@in hblank time?  No HBLANK or MODE 2 interrupt now.
 	and r1,r2,#3
 	cmp r1,#0x01
 	beq lcdyc_check
-	
+
 	ldrb_ r1,gb_if
 	orr r1,r1,#0x02
 	strb_ r1,gb_if
-	
+
 	stmfd sp!,{lr}
 	bl lcdyc_check
 	bl immediate_check_irq
 	ldmfd sp!,{pc}
-	
+
 @	mov pc,lr
 #endif
 
@@ -4042,7 +4269,7 @@ FF41_R_hack:
 @@	orr r0,r0,#3
 @	orrge r0,r0,#3
 @	bx lr
-	
+
 @----------------------------------------------------------------------------
 FF41_R:@		LCD Status
 @----------------------------------------------------------------------------
@@ -4065,26 +4292,29 @@ FF41_modify2:
 #else  //LCD_HACKS
 0:
 FF41_R_look_at_top_3:
-@	mov r11,r11
-	@look at top 3 handlers
+	@the handler of the polling loop this read is in: the last one used or the one last added
+	@before it, else from FF41_CACHE
+	@(256 x 2 loops by PC), else FF41_more (ROM) looks at the code and adds one. in: r0 = STAT.
+	@Was a list of 6: Road Rash's road has two loops for each of its 48 strips and 30 more
+	@for its palettes, and each one was looked at again every frame (14% of its time). r1,r2 = ?
 	ldr_ r1,FF41_PC
 	cmp gb_pc,r1
 	ldreq_ pc,FF41_handler
-	ldr_ r1,FF41_PC_2
+	ldr_ r1,FF41_PC_2		@(most games poll from one or two places)
 	cmp gb_pc,r1
 	ldreq_ pc,FF41_handler_2
-	ldr_ r1,FF41_PC_3
-	cmp gb_pc,r1
-	ldreq_ pc,FF41_handler_3
-	ldr_ r1,FF41_PC_4
-	cmp gb_pc,r1
-	ldreq_ pc,FF41_handler_4
-	ldr_ r1,FF41_PC_5
-	cmp gb_pc,r1
-	ldreq_ pc,FF41_handler_5
-	ldr_ r1,FF41_PC_6
-	cmp gb_pc,r1
-	ldreq_ pc,FF41_handler_6
+	ldr r1,=FF41_CACHE
+	add r2,gb_pc,gb_pc,lsr#8	@(V-Rally's 160 loops are in blocks $100 apart)
+	and r2,r2,#255
+	add r1,r1,r2,lsl#4
+	ldr r2,[r1]
+	cmp r2,gb_pc
+	ldrne r2,[r1,#8]!		@the second of the two with these PC bits
+	cmpne r2,gb_pc
+	ldreq r2,[r1,#4]
+	streq_ gb_pc,FF41_PC
+	streq_ r2,FF41_handler
+	bxeq r2
 	b_long FF41_more
 @	b_long FF41_lookup_last_5
  .popsection
@@ -4108,19 +4338,19 @@ FF41_more:
 	cmp r0,#0xF0
 	cmpeq r1,#0x41
 	beq .L_we_are_ld_a
-	@are we 'bit 1,(hl)' CB 4E?  
+	@are we 'bit 1,(hl)' CB 4E?
 	cmp r0,#0xCB
 	cmpeq r1,#0x4E
 	beq .L_we_are_bit_1_hl
-	
+
 	@are we A6 'and (hl)'
 	cmp r1,#0xA6
 	beq .L_we_are_and_hl
-	
+
 	@are we F2 'ld a,(FF00+c)' with c=$41?
 	cmp r1,#0xF2
 	beq .L_we_are_ld_a_c
-	
+
 	b ff41_notsupported
 
 .L_we_are_ld_a_c:
@@ -4132,9 +4362,46 @@ FF41_more:
 	ldrb r0,[gb_pc]
 	ldrb r1,[gb_pc,#1]
 	ldrb r2,[gb_pc,#2]
+	cmp r0,#0xE6			@and 3 \ jr z|nz,-5: while mode 0, until mode 0 (Road Rash waits
+	cmpeq r1,#0x03			@so for the HBlank of every line of its road, one pair of loops
+	bne 3f				@for each strip: a third of its time went into these passes)
+	ldrb r12,[gb_pc,#3]
+	cmp r12,#0xFB
+	bne 3f
+	cmp r2,#0x20
+	ldreq r12,=FF41_want_mode0_7
+	beq add_handler
+	cmp r2,#0x28
+	ldreq r12,=FF41_want_mode123_7
+	beq add_handler
+3:
 	cmp r0,#0xCB			@bit 0,a \ jr z|nz,-5 (Barbie Pet Rescue: mode 3, then HBlank)
 	cmpeq r1,#0x47
 	beq .L_ld_a_c_bit0
+	cmp r0,#0xA0			@and b \ jr z|nz,-4 (Hugo 2 1/2: B = 3, around each byte to VRAM)
+	cmpeq r2,#0xFC
+	bne 44f
+	cmp r1,#0x20
+	ldreq r12,=FF41_want_modeBc_nz
+	beq add_handler
+	cmp r1,#0x28
+	ldreq r12,=FF41_want_modeBc_z
+	beq add_handler
+44:
+	cmp r0,#0xE6			@and 2 \ jr nz,-5: until mode 0 or 1 (Goraku Ou Tango!: before each
+	cmpeq r1,#0x02			@byte it writes to VRAM)
+	cmpeq r2,#0x20
+	ldreqb r12,[gb_pc,#3]
+	cmpeq r12,#0xFB
+	ldreq r12,=FF41_want_mode01_7
+	beq add_handler
+	cmp r0,#0xCB			@bit 1,a \ jr nz,-5: the same
+	cmpeq r1,#0x4F
+	cmpeq r2,#0x20
+	ldreqb r12,[gb_pc,#3]
+	cmpeq r12,#0xFB
+	ldreq r12,=FF41_want_mode01_7
+	beq add_handler
 	cmp r0,#0xE6
 	cmpeq r1,#0x02
 	cmpeq r2,#0x28
@@ -4166,6 +4433,51 @@ FF41_more:
 	ldreq r12,=FF41_want_nobit0_7
 	beq add_handler
 	b ff41_notsupported
+FF41_want_modeBc_nz:	@ROM: ld a,(c) \ and b \ jr nz,-4 (6 M-cycles a pass): until the bits of B are clear
+	ldr r1,=0x00062AAB
+	and r2,gb_bc,#0xFF000000
+	cmp r2,#0x03000000
+	ldreq pc,=FF41_want_mode0
+	cmp r2,#0x02000000
+	ldreq pc,=FF41_want_mode01
+	bx lr
+FF41_want_modeBc_z:	@ROM: ld a,(c) \ and b \ jr z,-4: while they are clear
+	ldr r1,=0x00062AAB
+	and r2,gb_bc,#0xFF000000
+	cmp r2,#0x03000000
+	ldreq pc,=FF41_want_mode123
+	cmp r2,#0x02000000
+	ldreq pc,=FF41_want_mode23
+	bx lr
+.L_and2_jr_nz_12:
+	adr r2,.L_and2_jr_z_6
+	mov r1,#0
+0:	sub r0,gb_pc,#8
+	ldrb r0,[r0,r1]
+	ldrb r12,[r2,r1]
+	cmp r0,r12
+	bne ff41_notsupported
+	add r1,r1,#1
+	cmp r1,#6
+	blo 0b
+	ldr r12,=FF41_want_mode01_15
+	b add_handler
+.L_and2_jr_z_6:
+	.byte 0xF0,0x41,0xE6,0x02,0x28,0xFA
+	.align 2
+FF41_want_mode01_15:	@ROM: ld a,(ff00+41) \ and 2 \ jr nz,-12 to ld a,(ff00+41) \ and 2 \ jr z,-6: a pass
+	@through both while in mode 2 or 3 is 15 M-cycles
+	ldr r1,=0x000F1112
+	ldr pc,=FF41_want_mode01
+FF41_want_mode01_7:	@ROM: ld a,(c) \ and 2 \ jr nz,-5 (7 M-cycles a pass) waits for mode 0 or 1
+	ldr r1,=0x00072493
+	ldr pc,=FF41_want_mode01
+FF41_want_mode0_7:	@ROM: ld a,(c) \ and 3 \ jr nz,-5 (7 M-cycles a pass) waits for mode 0
+	ldr r1,=0x00072493
+	ldr pc,=FF41_want_mode0
+FF41_want_mode123_7:	@ROM: ld a,(c) \ and 3 \ jr z,-5 waits while mode 0
+	ldr r1,=0x00072493
+	ldr pc,=FF41_want_mode123
 FF41_want_bit0_7:	@ROM: ld a,(c) \ bit 0,a \ jr z,-5 (7 M-cycles a pass) waits for mode 3 (or 1):
 	@mode 2 skips whole passes to mode 3, mode 0 to the end of the line
 	ldr r1,=0x00072493
@@ -4188,6 +4500,7 @@ FF41_want_bit0_7:	@ROM: ld a,(c) \ bit 0,a \ jr z,-5 (7 M-cycles a pass) waits f
 FF41_want_mode23_8:	@ROM: ld a,(ff00+41) \ and 2 \ jr z,-6 waits for mode 2 or 3: mode 0 and 1
 	@skip to the end of the line (the next line starts in mode 2, VBlank lines go by)
 	ldr r1,=0x00082000
+FF41_want_mode23:
 	tst r0,#2
 	bxne lr
 	ldr pc,=stealcycles
@@ -4249,11 +4562,12 @@ FF41_want_mode1_line:	@ROM: a loop waiting for STAT mode 1 (VBlank) ends this li
 
 FF41_want_not_mode1_8:	@ROM: a loop waiting while STAT is mode 1 (VBlank) skips 8 M-cycles per pass
 	ldr r1,=0x00082000
+FF41_want_not_mode1:
 	and r2,r0,#3
 	cmp r2,#1
 	ldreq pc,=stealcycles
 	bx lr
-	
+
 .L_we_are_ld_a:
 	@we are ld a,(FF00+41) ...
 	@read first 4 bytes at PC
@@ -4261,7 +4575,7 @@ FF41_want_not_mode1_8:	@ROM: a loop waiting while STAT is mode 1 (VBlank) skips 
 	ldrb r1,[gb_pc,#1]
 	ldrb r2,[gb_pc,#2]
 	ldrb r12,[gb_pc,#3]
-	
+
 	@'and 2', 'and 3', etc...
 	cmp r0,#0xE6
 	beq .L_ld_a_and_x
@@ -4270,10 +4584,24 @@ FF41_want_not_mode1_8:	@ROM: a loop waiting while STAT is mode 1 (VBlank) skips 
 	cmp r0,#0xCB
 	cmpeq r1,#0x4F
 	beq .L_bit_1_a
-	
+
 	@'and c'
 	cmp r0,#0xA1
 	beq .L_and_c
+
+	@'and b' \ jr nz,-5: as 'and c', the mask in B (Radikal Bikers waits so with B = 2
+	@before each block it sends by GDMA)
+	cmp r0,#0xA0
+	cmpeq r1,#0x20
+	cmpeq r2,#0xFB
+	ldreq r12,=FF41_want_modeB_7
+	beq add_handler
+
+	@'ld e,a' \ ld a,n \ and e: compiled C
+	cmp r0,#0x5F
+	cmpeq r1,#0x3E
+	cmpeq r12,#0xA3
+	beq .L_c_stat
 
 	@'rra' \ jr c|nc,-5: STAT bit 0 (Austin Powers: jr c, while mode 3 or 1)
 	cmp r0,#0x1F
@@ -4286,25 +4614,116 @@ FF41_want_not_mode1_8:	@ROM: a loop waiting while STAT is mode 1 (VBlank) skips 
 	ldreq r12,=FF41_want_bit0_7
 	beq add_handler
 	b ff41_notsupported
-	
-.L_ld_a_and_x:	
+
+.L_c_stat:
+	@ld a,(ff00+41) \ ld e,a \ ld a,n \ and e \ ld e,a \ cp v \ jp z|nz,back: what GBDK's
+	@compiler makes of "while ((STAT_REG & n) == v);" and of "!= v", 14 M-cycles a pass.
+	@Kaept'n Blaubaer waits so for mode 0 on every line of its title, menus and map (37
+	@such loops), LEGO Stunt Rally, Suske en Wiske - De Tijdtemmers, Tiny Toon Adventures -
+	@Dizzy's Candy Quest and Tiny One for mode 0, HBlank or VBlank. r2 = n
+	ldrb r0,[gb_pc,#4]
+	ldrb r1,[gb_pc,#5]
+	cmp r0,#0x5F
+	cmpeq r1,#0xFE
+	bne ff41_notsupported
+	ldrb r0,[gb_pc,#8]
+	ldrb r1,[gb_pc,#9]
+	orr r0,r0,r1,lsl#8
+	ldr_ r1,lastbank
+	sub r1,gb_pc,r1
+	sub r1,r1,#2			@GB address of the ld: the jump must go back to it
+	cmp r0,r1
+	bne ff41_notsupported
+	ldrb r0,[gb_pc,#6]		@v
+	ldrb r1,[gb_pc,#7]		@jp z (CA): while it is v. jp nz (C2): until it is v
+	cmp r0,#4
+	cmplo r2,#4
+	bhs ff41_notsupported
+	orr r0,r0,r2,lsl#4
+	cmp r1,#0xC2
+	beq 1f
+	cmp r1,#0xCA
+	bne ff41_notsupported
+	cmp r0,#0x30			@while mode 0
+	ldreq r12,=FF41_want_mode123_14
+	beq add_handler
+	cmp r0,#0x33			@while mode 3
+	ldreq r12,=FF41_want_not_mode3_14
+	beq add_handler
+	cmp r0,#0x31			@while mode 1
+	ldreq r12,=FF41_want_not_mode1_14
+	beq add_handler
+	cmp r0,#0x20			@while mode 0 or 1
+	ldreq r12,=FF41_want_mode23_14
+	beq add_handler
+	b ff41_notsupported
+1:
+	cmp r0,#0x30			@until mode 0
+	ldreq r12,=FF41_want_mode0_14
+	beq add_handler
+	cmp r0,#0x31			@until mode 1
+	ldreq r12,=FF41_want_mode1_line
+	beq add_handler
+	cmp r0,#0x20			@until mode 0 or 1
+	ldreq r12,=FF41_want_mode01_14
+	beq add_handler
+	b ff41_notsupported
+FF41_want_modeB_7:	@ROM: ld a,(ff00+41) \ and b \ jr nz,-5 (7 M-cycles a pass): as FF41_want_modeC
+	ldr r1,=0x00072493
+	and r2,gb_bc,#0xFF000000
+	cmp r2,#0x03000000
+	ldreq pc,=FF41_want_mode0
+	cmp r2,#0x02000000
+	ldreq pc,=FF41_want_mode01
+	bx lr
+FF41_want_mode0_14:	@ROM: the handlers of these loops
+	ldr r1,=0x000E124A
+	ldr pc,=FF41_want_mode0
+FF41_want_mode123_14:
+	ldr r1,=0x000E124A
+	ldr pc,=FF41_want_mode123
+FF41_want_mode01_14:
+	ldr r1,=0x000E124A
+	ldr pc,=FF41_want_mode01
+FF41_want_mode23_14:
+	ldr r1,=0x000E124A
+	b FF41_want_mode23
+FF41_want_not_mode1_14:
+	ldr r1,=0x000E124A
+	b FF41_want_not_mode1
+FF41_want_not_mode3_14:	@mode 3 skips whole passes to mode 0
+	ldr r1,=0x000E124A
+	and r2,r0,#3
+	cmp r2,#3
+	ldreq pc,=FF41_hack_setmode0
+	bx lr
+	.ltorg
+
+.L_ld_a_and_x:
 	@ld a,(ff00+41) \ and x
-	
+
+	@'and 2, jr nz,-12' back to an 'ld a,(ff00+41), and 2, jr z,-6' just before: together they
+	@wait for the fall of bit 1, the start of HBlank (FIFA 2000 copies 2 bytes to VRAM in each)
+	cmp r1,#0x02
+	cmpeq r2,#0x20
+	cmpeq r12,#0xF4
+	beq .L_and2_jr_nz_12
+
 	@check for 'jr nz, -5'
 	cmp r2,#0x20
 	cmpeq r12,#0xFA
 	beq .L_andx_jr_nz_neg5
-	
+
 	cmp r2,#0x28
 	cmpeq r12,#0xFA
 	beq .L_andx_jr_z_neg5
-	
+
 	@'and 3, cp 01'
 	cmp r1,#0x03
 	cmpeq r2,#0xFE
 	cmpeq r12,#0x01
 	beq .L_jr_nz_8
-	
+
 	@'and 3, dec a, ret z, jr -8'
 	cmp r1,#0x03
 	cmpeq r2,#0x3D
@@ -4383,7 +4802,7 @@ FF41_want_mode3_11:	@ROM: a loop waiting for mode 3. Mode 2 skips whole passes t
 	beq add_wantmode0_handler_8
 @	cmp r1,#0x04
 @	beq add_wantlyc_handler_8
-	
+
 	b ff41_notsupported
 .L_andx_jr_z_neg5:
 	@ld a,(ff00+41) \ and x \ jr z, back
@@ -4393,7 +4812,7 @@ FF41_want_mode3_11:	@ROM: a loop waiting for mode 3. Mode 2 skips whole passes t
 	cmp r1,#0x02			@and 2: waits for mode 2 or 3 (3D Pocket Pool, Freestyle Scooter)
 	ldreq r12,=FF41_want_mode23_8
 	beq add_handler
-	
+
 	b ff41_notsupported
 
 .L_jr_nz_8:
@@ -4405,7 +4824,7 @@ FF41_want_mode3_11:	@ROM: a loop waiting for mode 3. Mode 2 skips whole passes t
 	cmp r1,#0x20
 	cmpeq r2,#0xF8
 	beq add_wantmode1_handler_8
-	
+
 	b ff41_notsupported
 
 .L_dec_a_ret_z_jr_8:
@@ -4417,7 +4836,7 @@ FF41_want_mode3_11:	@ROM: a loop waiting for mode 3. Mode 2 skips whole passes t
 	cmp r1,#0x18
 	cmpeq r2,#0xF8
 	beq add_wantmode1_handler_11
-	
+
 	b ff41_notsupported
 
 
@@ -4428,15 +4847,16 @@ FF41_want_mode3_11:	@ROM: a loop waiting for mode 3. Mode 2 skips whole passes t
 	cmp r2,#0x20
 	cmpeq r12,#0xFA
 	beq add_wantmode01_handler_8
-	
+
 	ldrb r0,[gb_pc,#4]
-	@check for 'ret z, jr -6'
+	@check for 'ret z, jr -7'
 	@10 * 4 cycles per repetition
-	cmp r2,#0x4F
+	@(the ret z was compared with $4F, the second byte of the bit 1,a before it: never found)
+	cmp r2,#0xC8
 	cmpeq r12,#0x18
 	cmpeq r0,#0xF9
 	beq add_wantmode01_handler_10
-	
+
 	b ff41_notsupported
 
 .L_and_c:
@@ -4455,7 +4875,7 @@ FF41_want_mode3_11:	@ROM: a loop waiting for mode 3. Mode 2 skips whole passes t
 	cmp r0,#0x20
 	cmpeq r1,#0xFC
 	beq add_wantmode01_handler_6
-	
+
 	b ff41_notsupported
 .L_we_are_and_hl:
 	@and (hl) \ jr nz,-3 with HL = $FF41: a wait for HBlank (A = 2) or mode 0 (A = 3). Fish
@@ -4478,7 +4898,7 @@ FF41_want_mode3_11:	@ROM: a loop waiting for mode 3. Mode 2 skips whole passes t
 add_wantmode0_handler_8:
 	ldr r12,=FF41_want_mode0_8
 	b add_handler
-	
+
 add_wantmode01_handler_6:
 	ldr r12,=FF41_want_mode01_6
 	b add_handler
@@ -4494,11 +4914,11 @@ add_wantmode01_handler_10:
 add_wantmode1_handler_8:
 	ldr r12,=FF41_want_mode1_8
 	b add_handler
-	
+
 add_wantmode1_handler_11:
 	ldr r12,=FF41_want_mode1_11
 	b add_handler
-	
+
 add_wantmodeC_handler_7:
 	ldr r12,=FF41_want_modeC_7
 	b add_handler
@@ -4512,53 +4932,32 @@ add_wantmode123_handler_8:
 @	b add_handler
 
 
+	global_func ff41_cache_clear
+ff41_cache_clear:	@no polling loops known (cpu_reset, cleanup_ewram). r0-r2 = ?
+	ldr r0,=FF41_CACHE
+	mov r1,#0
+	mov r2,#1024
+0:	str r1,[r0],#4
+	subs r2,r2,#1
+	bne 0b
+	ldr r0,=_FF41_PC		@(called from C: no globalptr)
+	str r1,[r0]
+	str r1,[r0,#8]			@FF41_PC_2
+	bx lr
 ff41_notsupported:
 @	mov r11,r11
 	ldr r12,=FF41_null_handler
 add_handler:
 	@r12 = address of handler, gb_pc = value of PC associated with this handler
-	@search through list of bottom 5 for an empty slot
-@	ldr r1,=_FF41_PC_4
-@	mov r0,#21
-@0:
-@	ldr r2,[r1],#8
-@	movs r2,r2
-@	beq found_empty_ff41_handler
-@	subs r0,r0,#1
-@	bne 0b
-@	@didn't find one... just use the last slot instead.
-@found_empty_ff41_handler:
-@	mov r2,gb_pc
-@	b 1f
-@found_ff41_handler:
-@	@found: move it to top 3:
-@	@do the swap: this one > #1 > #2 > #3 > this one
-@	@then jump to handler
-@	@r1 = address in handler table + 8
-@
-@	ldr r12,[r1,#-4]
-@	@r2 = PC value, r12 = address of handler
-@1:
-@	ldr_ r0,FF41_handler_3
-@	str r0,[r1,#-8]
-@	ldr_ r0,FF41_PC_3
-@	str r0,[r1,#-4]
-	ldr_ r0,FF41_PC_5
-	str_ r0,FF41_PC_6
-	ldr_ r0,FF41_handler_5
-	str_ r0,FF41_handler_6
-	ldr_ r0,FF41_PC_4
-	str_ r0,FF41_PC_5
-	ldr_ r0,FF41_handler_4
-	str_ r0,FF41_handler_5
-	ldr_ r0,FF41_PC_3
-	str_ r0,FF41_PC_4
-	ldr_ r0,FF41_handler_3
-	str_ r0,FF41_handler_4
-	ldr_ r0,FF41_PC_2
-	str_ r0,FF41_PC_3
-	ldr_ r0,FF41_handler_2
-	str_ r0,FF41_handler_3
+	ldr r1,=FF41_CACHE		@first of its two; the one there becomes the second
+	add r2,gb_pc,gb_pc,lsr#8
+	and r2,r2,#255
+	add r1,r1,r2,lsl#4
+	ldmia r1,{r0,r2}
+	str r0,[r1,#8]
+	str r2,[r1,#12]
+	str gb_pc,[r1]
+	str r12,[r1,#4]
 	ldr_ r0,FF41_PC
 	str_ r0,FF41_PC_2
 	ldr_ r0,FF41_handler
@@ -4576,7 +4975,7 @@ add_handler:
 #if LCD_HACKS_ACCURATE
 
 #if LCD_HACKS_ACCURATE_DIV
-	
+
 FF41_null_handler:
 	bx lr
 FF41_want_mode01_6:
@@ -4842,7 +5241,7 @@ FF41_want_mode123:
 #endif
 
 #endif  //LCD_HACKS
-	
+
  .section .iwram.1, "ax", %progbits
 
 
@@ -4904,7 +5303,7 @@ FF44_R:@      LCD Scanline
 
 	@check for recent PC
 @	mov r11,r11
-	
+
 	ldr_ r1,FF44_PC
 	cmp gb_pc,r1
 	ldreq_ pc,FF44_handler
@@ -4915,6 +5314,9 @@ FF44_R:@      LCD Scanline
 
 .pushsection .text
 FF44_analyze_code:
+	ldr_ r1,FF41_PC_4		@the third LY polling place known: Ice Age (Unl) reads LY at three places of
+	cmp gb_pc,r1			@one loop (cp $70, cp $8F, cp 0), and with two known each read was looked at again
+	ldreq_ pc,FF41_handler_4
 @	mov r11,r11
 	@supports these:
 	@ld a,(FF00+44)
@@ -4937,6 +5339,31 @@ FF44_analyze_code:
 	@ld a,(FF00+c)  F2, c = $44
 	cmp r2,#0xF2
 	beq ff44_ld_a_c
+	@ld a,(hl)  7E, hl = $FF44 (not bit 7,(hl): CB 7E)
+	cmp r2,#0x7E
+	bne ff44_not_supported
+	cmp r1,#0xCB
+	bne ff44_ld_a_hl
+	b ff44_not_supported
+ff44_ld_a_hl:
+	@ld a,(hl) \ cp xx \ jp cc,T with T this ld and HL = LY: as ld a,(LY) \ cp xx \ jp cc
+	@(King James Bible, Exodus, Joshua: jp nz waits for line xx, jp nc for the end of
+	@VBlank. They had a wait loop hack by mistake while quickhackfinder read JP loops
+	@from their second byte)
+	ldrb r1,[gb_pc]
+	ldrb r2,[gb_pc,#2]
+	cmp r1,#0xFE
+	bne ff44_not_supported
+	stmfd sp!,{r3}
+	ldrb r1,[gb_pc,#3]
+	ldrb r3,[gb_pc,#4]
+	orr r1,r1,r3,lsl#8		@T
+	ldr_ r3,lastbank
+	sub r3,gb_pc,r3
+	sub r3,r3,#1			@GB address of the ld
+	cmp r1,r3
+	ldmfd sp!,{r3}
+	beq .L_cp_x_jp_cc
 	b ff44_not_supported
 ff44_ld_a_c:
 	@ld a,(c) \ cp xx \ jr nc,+2 \ jr nz,-7: waits for LY >= xx (Gold and Glory)
@@ -5052,7 +5479,9 @@ ff44_want_ne_0_handler:
 	cmp r2,#0xDA
 	beq .L_cp_x_jpc
 	b ff44_not_supported
-0:	ldr r1,=ff44_null_handler
+0:
+.L_cp_x_jp_cc:
+	ldr r1,=ff44_null_handler
 	cmp r2,#0xC2
 	ldreq r1,=ff44_want_eq_x_handler
 	cmp r2,#0xDA
@@ -5143,50 +5572,44 @@ ff44_want_ne_x_handler:	@ld a,(LY) / cp xx / jr z: the line ends now, the loop r
 	cmp r0,r1
 	andeq cycles,cycles,#CYC_MASK
 	bx lr
+	.macro ff44_cp_reg eq_handler, ge_handler
+	@ld a,(LY) \ cp r \ jr nz,-5 or jr c,-5; or jp nz,T / jp c,T with T this ld (Pachi-Slot
+	@Hisshou Guide GB: cp d \ jp nz. It had a wait loop hack by mistake while
+	@quickhackfinder read JP loops from their second byte)
+	ldrb r1,[gb_pc,#2]
+	cmp r2,#0xC2
+	cmpne r2,#0xDA
+	beq 5f
+	@branch value of -5 (FB)
+	cmp r1,#0xFB
+	bne ff44_not_supported
+4:	ldr r1,=ff44_null_handler
+	cmp r2,#0x20  @jr nz
+	cmpne r2,#0xC2
+	ldreq r1,=\eq_handler
+	cmp r2,#0x38  @jr c
+	cmpne r2,#0xDA
+	ldreq r1,=\ge_handler
+	b ff44_install_handler
+5:	stmfd sp!,{r3}
+	ldrb r3,[gb_pc,#3]
+	orr r1,r1,r3,lsl#8		@T
+	ldr_ r3,lastbank
+	sub r3,gb_pc,r3
+	sub r3,r3,#2			@GB address of the ld
+	cmp r1,r3
+	ldmfd sp!,{r3}
+	beq 4b
+	b ff44_not_supported
+	.endm
 .L_cp_b:
-	ldrb r1,[gb_pc,#2]
-	@branch value of -5 (FB)
-	cmp r1,#0xFB
-	bne ff44_not_supported
-	ldr r1,=ff44_null_handler
-	cmp r2,#0x20  @jr nz
-	ldreq r1,=ff44_want_eq_b_handler
-	cmp r2,#0x38  @jr c
-	ldreq r1,=ff44_want_ge_b_handler
-	b ff44_install_handler
+	ff44_cp_reg ff44_want_eq_b_handler, ff44_want_ge_b_handler
 .L_cp_c:
-	ldrb r1,[gb_pc,#2]
-	@branch value of -5 (FB)
-	cmp r1,#0xFB
-	bne ff44_not_supported
-	ldr r1,=ff44_null_handler
-	cmp r2,#0x20  @jr nz
-	ldreq r1,=ff44_want_eq_c_handler
-	cmp r2,#0x38  @jr c
-	ldreq r1,=ff44_want_ge_c_handler
-	b ff44_install_handler
+	ff44_cp_reg ff44_want_eq_c_handler, ff44_want_ge_c_handler
 .L_cp_d:
-	ldrb r1,[gb_pc,#2]
-	@branch value of -5 (FB)
-	cmp r1,#0xFB
-	bne ff44_not_supported
-	ldr r1,=ff44_null_handler
-	cmp r2,#0x20  @jr nz
-	ldreq r1,=ff44_want_eq_d_handler
-	cmp r2,#0x38  @jr c
-	ldreq r1,=ff44_want_ge_d_handler
-	b ff44_install_handler
+	ff44_cp_reg ff44_want_eq_d_handler, ff44_want_ge_d_handler
 .L_cp_e:
-	ldrb r1,[gb_pc,#2]
-	@branch value of -5 (FB)
-	cmp r1,#0xFB
-	bne ff44_not_supported
-	ldr r1,=ff44_null_handler
-	cmp r2,#0x20  @jr nz
-	ldreq r1,=ff44_want_eq_e_handler
-	cmp r2,#0x38  @jr c
-	ldreq r1,=ff44_want_ge_e_handler
-	b ff44_install_handler
+	ff44_cp_reg ff44_want_eq_e_handler, ff44_want_ge_e_handler
 ff44_cp_hl:
 	ldrb r1,[gb_pc,#1]
 	@branch value of -3 (FD)
@@ -5196,11 +5619,29 @@ ff44_cp_hl:
 	ldrb r2,[gb_pc,#0]
 	cmp r2,#0x20  @jr nz
 	ldreq r1,=ff44_want_eq_a_handler
+	cmp r2,#0x30  @jr nc: waits for LY > A (Bust-A-Move Millennium: ld a,$8F / cp (hl) / jr nc)
+	ldreq r1,=ff44_want_gt_a_handler
+	cmp r2,#0x38  @jr c: waits for LY <= A
+	ldreq r1,=ff44_want_le_a_handler
 	b ff44_install_handler
+ff44_want_gt_a_handler:	@lines before A end at once; line A runs normally (as ff44_want_ge)
+	mov r1,gb_a,lsr#24
+	cmp r0,r1
+	andlt cycles,cycles,#CYC_MASK
+	bx lr
+ff44_want_le_a_handler:
+	mov r1,gb_a,lsr#24
+	cmp r0,r1
+	andgt cycles,cycles,#CYC_MASK
+	bx lr
 
 ff44_not_supported:
 	ldr r1,=ff44_null_handler
 ff44_install_handler:
+	ldr_ r2,FF44_PC_2
+	str_ r2,FF41_PC_4
+	ldr_ r2,FF44_handler_2
+	str_ r2,FF41_handler_4
 	ldr_ r2,FF44_PC
 	str_ r2,FF44_PC_2
 	ldr_ r2,FF44_handler
@@ -5208,7 +5649,7 @@ ff44_install_handler:
 	str_ gb_pc,FF44_PC
 	str_ r1,FF44_handler
 	bx r1
-	
+
 .popsection
 
 
@@ -5248,7 +5689,7 @@ ff44_want_ge_c_handler:
 	mov r1,gb_bc,lsr#16
 	and r1,r1,#0xFF
 	b ff44_want_ge
-	
+
 ff44_want_ge_b_handler:
 	mov r1,gb_bc,lsr#24
 	b ff44_want_ge
@@ -5257,7 +5698,7 @@ ff44_want_ge_e_handler:
 	mov r1,gb_de,lsr#16
 	and r1,r1,#0xFF
 	b ff44_want_ge
-	
+
 ff44_want_ge_d_handler:
 	mov r1,gb_de,lsr#24
 	b ff44_want_ge
@@ -5266,20 +5707,20 @@ ff44_want_eq_c_handler:
 	mov r1,gb_bc,lsr#16
 	and r1,r1,#0xFF
 	b ff44_want_eq
-	
+
 ff44_want_eq_b_handler:
 	mov r1,gb_bc,lsr#24
 	b ff44_want_eq
-	
+
 ff44_want_eq_e_handler:
 	mov r1,gb_de,lsr#16
 	and r1,r1,#0xFF
 	b ff44_want_eq
-	
+
 ff44_want_eq_d_handler:
 	mov r1,gb_de,lsr#24
 	b ff44_want_eq
-	
+
 ff44_null_handler:
 	bx lr
 #endif
@@ -5307,11 +5748,11 @@ number_of_times:
 0:
 	mov r1,#0
 	strb r1,number_of_times
- 	bx lr
- 
- 
-   
-   
+	bx lr
+
+
+
+
  .pushsection .iwram.3
 
 @----------------------------------------------------------------------------
@@ -5323,6 +5764,8 @@ FF45_R:@		LCD Y Compare
 FF45_W:@		LCD Y Compare
 @----------------------------------------------------------------------------
 	strb_ r0,lcdyc
+	tst cycles,#CYC_LCD_ENABLED	@LCD off: LY=LYC keeps its value (as in mGBA). Mr. Do! sets
+	bxeq lr				@LYC with the LCD off and waits for the flag before turning it on
 lcdyc_check:
 	ldrb_ r1,scanline
 	cmp r0,r1
@@ -5339,15 +5782,15 @@ lcdyc_check:
 _lcdyc_check_2:
 	tst r2,#0x40
 	bxeq lr
-	
+
 	@new code: don't cause multiple interrupts while signal stays high
 	tst r0,#0x04
 	bxne lr
-	
+
 	ldrb_ r0,gb_if
 	orr r0,r0,#0x02		@2=LCD STAT
 	strb_ r0,gb_if
-	
+
 	b_long immediate_check_irq
 	.popsection
 
@@ -5363,13 +5806,13 @@ FF47_W:@		BGP - BG Palette Data  (GB MODE ONLY)
 	.pushsection .text
 FF47_W_:
 	strb_ r0,bgpalette
-	
+
 	ldrb_ r1,gbcmode
 	cmp r1,#0
 	bxne lr
 	ldrb_ r1,sgbmode
 	cmp r1,#0
-	bne update_sgb_bg_palette
+	bne sgb_bgp_w
 
 	str lr,[sp,#-4]!
 	ldr_ r1,scanlinehook		@full screen (fullscreen.s): its back buffer is in bgp_state's
@@ -5382,7 +5825,7 @@ FF47_W_:
 	ldr addy,=SGB_PALETTE
 	bl_long dopalette
 	ldr lr,[sp],#4
-	
+
 	ldr r2,=gbc_palette+4*2
 	ldr addy,=SGB_PALETTE+16
 	b_long dopalette
@@ -5407,6 +5850,53 @@ FF47_W_:
 @are mostly static; palette animation on them updates at 30Hz, and leaving hi-colour
 @shows the old palettes for one frame).
 @Frames without mid-frame palette changes cost nothing.
+	.macro d1h_put ptr		@r1 = the BG palettes change mid-frame; uses r2 and \ptr
+	cmp r1,#0			@POP DE: _D1h while the palettes change mid-frame, once the
+	ldr r2,=_D1			@game has shown a run for it (d1h_seen: d1h_scan_). Until
+	beq 0f				@then in one recorded frame of 8 only: the check costs every
+	ldr \ptr,=d1h_from		@other POP DE (Tomb Raider's palette code pops BC and DE:
+	ldr r2,[\ptr,#8]			@+5 % with _D1h in every frame)
+	cmp r2,#0x01000000
+	bhs 1f
+	add r2,r2,#1
+	str r2,[\ptr,#8]
+	and r2,r2,#7			@(the first recorded frame of 8, then every 8th)
+	cmp r2,#1
+	ldrne r2,=_D1
+	bne 0f
+1:	ldr r2,=_D1h
+0:	str r2,[globalptr,#0xD1*4]
+	cmp r1,#0			@POP BC: _C1h likewise, for the runs that start with it
+	ldr r2,=_C1			@(d1h_seenbc)
+	beq 0f
+	ldr \ptr,=d1h_from
+	ldr r2,[\ptr,#56]
+	cmp r2,#0x01000000
+	bhs 1f
+	add r2,r2,#1
+	str r2,[\ptr,#56]
+	and r2,r2,#7			@(the first recorded frame of 8, then every 8th)
+	cmp r2,#1
+	ldrne r2,=_C1
+	bne 0f
+1:	ldr r2,=_C1h
+0:	str r2,[globalptr,#0xC1*4]
+	cmp r1,#0			@LD (HL),n: _36h likewise (d1h_seen36)
+	ldr r2,=_36
+	beq 0f
+	ldr \ptr,=d1h_from
+	ldr r2,[\ptr,#60]
+	cmp r2,#0x01000000
+	bhs 1f
+	add r2,r2,#1
+	str r2,[\ptr,#60]
+	and r2,r2,#7			@(the first recorded frame of 8, then every 8th)
+	cmp r2,#1
+	ldrne r2,=_36
+	bne 0f
+1:	ldr r2,=_36h
+0:	str r2,[globalptr,#0x36*4]
+	.endm
 @----------------------------------------------------------------------------
  BGP_CUR	= 0		@BGP as of the last recorded write
  BGP_LAST	= 1		@lines before this one are recorded for this frame
@@ -5433,6 +5923,7 @@ FF47_W_:
  CP_NEXT	= 12		@HBlank handler: start line of the current entry
  CP_PAL		= 16		@HBlank handler: its palettes
  CP_SKIP	= 20		@this frame reuses the last recorded table
+ CP_L0		= 21		@LCDC bits $58 at the start of the last frame recorded (FF40_W_rare)
  CP_BUFS	= 24		@2 buffers: entry start lines (148, $FF-terminated), which palettes
  CP_MASKS	= 148		@each entry changes (148 bytes), 144 x 64-byte palettes
  CP_PALS	= 296
@@ -5662,6 +6153,54 @@ bgp_vcount:	@VCOUNT interrupt on the GBA line before a change: HBlank interrupt 
 	addne r3,r3,#1
 	.endm
 
+sgb_bgp_w:	@FF47_W_, SGB: BGP changed. Mid-frame (Animaniacs' coloured text lines, Elite Soccer's
+	@grass, Link's Awakening's thunderstorm) the SGB palettes before the change are kept for the
+	@lines above it, as the CGB per-line palettes do (cgbp_newline); the full screen draws
+	@by lines and has them anyway. r0 = BGP
+	stmfd sp!,{r3-r9,lr}
+	ldr_ r1,scanlinehook		@full screen: no per-line palettes needed
+	ldr r2,=full_line_hook
+	cmp r1,r2
+	ldrne r2,=fs_idle_hook
+	cmpne r1,r2
+	beq 9f
+	tst cycles,#CYC_LCD_ENABLED
+	beq 9f
+	ldr r1,=lcdstat			@not in VBlank
+	ldrb r1,[r1]
+	tst r1,#0x01
+	bne 9f
+	ldrb_ r2,scanline		@the line the change takes effect on (+1 in HBlank)
+	ldr_ r1,scanline_oam_position
+	cmp cycles,r1
+	addmi r2,r2,#1
+	cmp r2,#145
+	bge 9f
+	ldr addy,=cgbp_state
+	ldrb r1,[addy,#CP_SKIP]		@a frame that reuses the last recorded table
+	cmp r1,#0
+	bne 9f
+	ldr r1,=cgbp_scan
+	strb r2,[r1]
+	ldrb r3,[addy,#CP_LAST]
+	cmp r2,r3
+	ble 9f
+	strb r2,[addy,#CP_LAST]
+	mov r1,#1
+	strb r1,[addy,#CP_MID]
+	ldrb r1,[addy,#CP_WHICH]
+	add r4,addy,#CP_BUFS
+	cmp r1,#0
+	ldrne r5,=CP_BUFSIZE
+	addne r4,r4,r5
+	ldrb r3,[addy,#CP_N]
+	cgbp_close			@palettes before this change
+	strb r3,[addy,#CP_N]
+	strb r2,[r4,r3]			@the open entry starts on this line
+9:	ldmfd sp!,{r3-r9,lr}
+	b update_sgb_bg_palette
+	.ltorg
+
 cgbp_frame_end:	@called at line 144 after the line buffers are swapped
 	ldr r12,=cgbp_state
 	ldr r0,=cgbp_scan
@@ -5672,18 +6211,28 @@ cgbp_frame_end:	@called at line 144 after the line buffers are swapped
 	cmp r2,#0
 	beq 1f
 	@a reused frame (FF69 writes went straight to FF69_W_write): keep showing the
-	@last recorded table; record again once CP_SKIP frames have reused it
+	@last recorded table; record again once CP_SKIP frames have reused it.
+	@Not with the LCD off: the game is changing the picture, and for up to 3 frames
+	@the screen stayed on and showed the tiles being replaced with the old picture's
+	@lines (Army Men's pictures went away scrambled). The reuse ends, and 1: shows
+	@one palette set, white
+	ldrb_ r1,lcdctrl0frame
+	tst r1,#0x80
+	moveq r2,#1
 	subs r2,r2,#1
 	strb r2,[r12,#CP_SKIP]
 	bxne lr
 	ldr r1,=io_write_tbl
 	ldr r2,=FF69_W
 	str r2,[r1,#0x69*4]
-	bx lr
+	ldrb_ r1,lcdctrl0frame
+	tst r1,#0x80
+	bxne lr
 1:	ldrb r1,[r12,#CP_MID]
 	ldrb_ r2,lcdctrl0frame
 	tst r2,#0x80
 	moveq r1,#0			@LCD off: nothing to show
+	d1h_put r3
 	ldrb r2,[r12,#CP_LAST]
 	strb r0,[r12,#CP_LAST]
 	strb r0,[r12,#CP_MID]
@@ -5703,12 +6252,16 @@ cgbp_frame_end:	@called at line 144 after the line buffers are swapped
 	cgbp_close
 2:	mov r0,#0
 	strb r0,[r12,#CP_N]
+	ldrb_ r1,sgbmode		@SGB (BGP changes, sgb_bgp_w): no reuse. A fade changes BGP a few
+	cmp r1,#0			@lines into one frame only; the next shows one palette set
+	bne 3f
 	mov r1,#1			@the next frame reuses this result, without the FF69 hook
 	strb r1,[r12,#CP_SKIP]
 	bl_long cgbp_same_as_shown	@the same table as the one shown: the next 3 frames reuse it
 	ldr r1,=io_write_tbl
 	ldr r2,=FF69_W_write
 	str r2,[r1,#0x69*4]
+3:
 	cmp r3,#1
 	strle r0,[r12,#CP_DISPLAY]	@every change merged away: one palette set
 	ldmlefd sp!,{r4-r9,pc}
@@ -5835,7 +6388,7 @@ cgbp_line7:	@do_gba_hdma: per-line palettes for this frame? in: r2=REG_BASE (kep
 #define OBJL_LEAD 2
 #endif
  OBJL_K		= OBJL_LEAD
- OL_MODE	= 0		@0 learning, 1 tracking, 2 waiting
+ OL_MODE	= 0		@0 learning, 1 tracking, 2 waiting, 3 bands (objl_band)
  OL_SKIP	= 1		@the next frame is not sampled (every other frame is)
  OL_FIRST	= 2		@first of the 3 sprites tracked
  OL_VALID	= 3		@samples of this frame start at line 0
@@ -5860,11 +6413,59 @@ cgbp_line7:	@do_gba_hdma: per-line palettes for this frame? in: r2=REG_BASE (kep
  TAB_SIZE	= 153*TAB_ROW
  OL_SIZE	= OL_TAB + 2*TAB_SIZE
  OBJL_WAIT	= 120
- OBJL_LEARN_ON	= 0xE51FF004	@ldr pc,[pc,#-4]: objl_learning -> objl_learn_W
- OBJL_LEARN_OFF	= 0xE1A0F00E	@mov pc,lr
+ OBJL_LEARN_ON	= 0xE59FF004	@ldr pc,[pc,#4]: objl_learning -> objl_learn_W
+ OBJL_LEARN_OFF	= 0xE35200A0	@cmp r2,#0xA0
 
 	.pushsection .text
-objl_learn_W:	@end of OAM_W while learning: note the sprites written while lines are drawn.
+objl_learn_W:	@OAM_W while learning or in band mode, instead of its store. in: r0=value, r1=the
+	@writing buffer, r2=OAM offset
+	cmp r2,#0xA0
+	bxhs lr
+	ldrb_ r12,scanline		@outside lines 1-142 (VBlank: most writes) or with the LCD
+	sub r12,r12,#1			@off: just the store
+	cmp r12,#142
+	strhsb r0,[r1,r2]
+	bxhs lr
+	tst cycles,#CYC_LCD_ENABLED
+	streqb r0,[r1,r2]
+	bxeq lr
+	stmfd sp!,{r0-r2,lr}
+	ldr r1,=objl_state
+	ldrb r1,[r1,#OL_MODE]
+	cmp r1,#3
+	bleq objl_band			@band mode: the OAM before this write, for the lines above
+	ldmia sp,{r0-r2}
+	bl objl_note
+	ldmfd sp!,{r0-r2,lr}
+	strb r0,[r1,r2]
+	bx lr
+
+objl_band:	@band mode (Test Drive Off-Road 3: it sets the priority bit of its trucks' sprites
+	@at lines 108-113, behind the status bar; Satoru showed the frame's last OAM, so the
+	@trucks hid behind the track all over the screen): the first OAM write during the lines
+	@of a frame puts the sprites of the OAM before it, on the lines above, in a band (ob_dma),
+	@as a DMA there would. r0-r2,r12=?
+	ldrb_ r0,scanline
+	cmp r0,#143
+	bxhs lr
+	cmp r0,#1
+	bxlo lr
+	tst cycles,#CYC_LCD_ENABLED
+	bxeq lr
+	ldr r2,=oband_state
+	ldrb r1,[r2,#OB_FIRST]
+	cmp r1,#0
+	bxne lr				@this frame has its band (or DMA bands)
+	mov r1,#1			@a band from line 0 (the 40 hidden from line 1 on), as
+	strb r1,[r2,#OB_FIRST]		@ob_dma after a DMA in VBlank
+	mov r1,#0
+	strb r1,[r2,#OB_START]
+	ldr r1,=OBJL_LEARN_OFF		@the frame's other writes go straight to the OAM; ob_frame
+	ldr r12,=objl_learning		@hooks the next frame's again
+	str r1,[r12]
+	b_long ob_collect
+
+objl_note:	@objl_learn_W: note the sprites written while lines are drawn.
 	@in: r0=value, r2=OAM offset. r1=?
 	ldrb_ r1,scanline
 	cmp r1,#143
@@ -6124,7 +6725,12 @@ objl_wait:	@stop learning or tracking for a while. in: r0=frame, r9=objl_state
 
 ob_frame:	@line 144, as the OAM buffers swap: the frame's sprite bands go to the screen copy,
 	@the next frame starts without. r0-r2,r12=?
+	ldr r0,=OBJL_LEARN_OFF		@the OAM writes of VBlank go straight to the OAM; line 0
+	ldr r1,=objl_learning		@(line0_work) hooks them again while learning or in band mode
+	str r0,[r1]
 	ldr r2,=oband_state
+	mov r1,#0			@the next frame's OAM from VBlank: not yet
+	strb r1,[r2,#OB_VBL]
 	ldrb r0,[r2,#OB_FIRST]
 	ldrb r1,[r2,#OB_SFIRST]
 	orrs r1,r1,r0
@@ -6213,6 +6819,8 @@ display_sprites_lines:	@vblank: GB sprites, then the per-line ones of the frame 
 	cmp r0,#1
 	beq objl_show
 	ldr_ r1,frame
+	cmp r0,#3
+	beq 8f
 	cmp r0,#0
 	bne 2f
 	ldr r0,[r9,#OL_LEARNF]		@learning: a frame with writes during lines has ended?
@@ -6242,8 +6850,26 @@ display_sprites_lines:	@vblank: GB sprites, then the per-line ones of the frame 
 	ldr r12,=default_scanlinehook
 	cmp r0,r12
 	beq 3f
-1:	mov r0,r1
+1:	cmp r3,#3			@more than 3 sprites: band mode (objl_band), the hook stays on
+	blo 7f
+	mov r0,#3
+	strb r0,[r9,#OL_MODE]
+	b objl_show
+7:	mov r0,r1
 	bl objl_wait
+	b objl_show
+8:	ldr r0,[r9,#OL_LEARNF]		@band mode: learn again after OBJL_WAIT frames without
+	sub r0,r1,r0			@writes during the lines
+	cmp r0,#OBJL_WAIT
+	blo objl_show
+	mov r0,#0
+	strb r0,[r9,#OL_MODE]
+	strb r0,[r9,#OL_DONE]
+	mvn r0,#0
+	str r0,[r9,#OL_LEARNF]
+	ldr r0,=OBJL_LEARN_ON		@(objl_band may have unhooked them)
+	ldr r1,=objl_learning
+	str r0,[r1]
 	b objl_show
 3:	cmp r2,#37
 	movhi r2,#37
@@ -6341,6 +6967,7 @@ objl_off:
 				@lines, 0 = none
  OB_START	= 1		@first line of the band of the current OAM
  OB_N		= 2		@band sprites of this frame
+ OB_VBL		= 3		@the OAM was loaded since line 144 (FF46_W)
  OB_SFIRST	= 4		@the frame on screen (ob_frame): OB_FIRST, OB_START, OB_N
  OB_SLAST	= 5
  OB_SN		= 6
@@ -6522,7 +7149,7 @@ dopalette:
 	ldrh r1,[r1]
 	strh r1,[r2,#6]		@store in agb palette
 
-	bx lr	
+	bx lr
 
 @dopalette_invert
 @	and r1,r0,#0x03
@@ -6546,7 +7173,7 @@ dopalette:
 @	ldrh r1,[r1]
 @	strh r1,[r2,#6]		;store in agb palette
 @
-@	bx lr	
+@	bx lr
 
 @----------------------------------------------------------------------------
 FF48_W:@		OBP0 - OBJ 0 Palette Data
@@ -6558,7 +7185,7 @@ FF48_W:@		OBP0 - OBJ 0 Palette Data
 	.pushsection .text
 FF48_W_:
 	strb_ r0,ob0palette
-	
+
 	ldrb_ r1,gbcmode
 	cmp r1,#0
 	bxne lr
@@ -6615,19 +7242,19 @@ FF4F_W:@		VBK - VRAM Bank - CGB Mode Only
 FF4F_W_:
 	ands r0,r0,#1
 	strb_ r0,vrambank
-	
-	
-	
+
+
+
  .if RESIZABLE
- 	ldr_ addy,xgb_vram
- 	sub addy,addy,#0x8000
+	ldr_ addy,xgb_vram
+	sub addy,addy,#0x8000
  .else
 	ldr addy,=XGB_VRAM-0x8000
  .endif
-	addne addy,addy,r0,lsl#13	
+	addne addy,addy,r0,lsl#13
 	str_ addy,memmap_tbl+32	@8000
 	str_ addy,memmap_tbl+36	@9000
-	
+
 @	mov addy,#AGB_VRAM
 @	addne addy,addy,r0,lsl#13
 @@	sub addy,addy,#0x2000
@@ -6635,10 +7262,10 @@ FF4F_W_:
 	ldr addy,=DIRTY_TILE_BITS
 	addne addy,addy,#24
 	str_ addy,dirty_tile_bits
-	
+
 	mov r0,#0xFF
 	strb r0,VRAM_chr_lastAddr
-	
+
 	mov pc,lr
 @----------------------------------------------------------------------------
 FF4F_R:@		VBK - VRAM Bank - CGB Mode Only
@@ -6701,7 +7328,7 @@ vram_W_9:@   9000-9FFF
 VRAM_name0:	@(9800-9FFF)
 @----------------------------------------------------------------------------
 	ldr r2,=dirty_map_words
-	@get byte number for map word 
+	@get byte number for map word
 	@address = (tile number / 4) / 8
 	ldrb r0,[r2,r1,lsr#5]!
 	@r1 = tile number, want to get bit within word
@@ -6735,13 +7362,13 @@ vram_W2:
 @	tst addy,#0x2000 @For games which stack crash, prevent the VRAM code from seeing the write to A000
 @	beq VRAM_name0
 @	bx lr
-@	
+@
 @	ldr r2,memmap_tbl+32
 @	ldrb r1,vrambank
 @	tst r1,#1
 @	movne pc,lr  ;hack for GBC mode...
-@	
-@	
+@
+@
 @	sub addy,addy,#1
 @	ldrb r0,[r2,addy]!	;read 1st char
 @	ldrb r1,[r2,#1]		;read 2nd char
@@ -6775,7 +7402,7 @@ FF69_W:	@BCPD - BG Color Palette Data
 	ldrne pc,=cgbp_newline		@first write for this line: per-line palettes (comes back)
 FF69_W_write:
 	tst cycles,#CYC_LCD_ENABLED	@a write in mode 3 is ignored (below): not in
-	beq FF69_W_store		@HBlank, nor in the line's first 13/16 (mode 2, 80 dots,
+	beq FF69_W_store		@HBlank, nor in the line's first 3/16 (mode 2, 80 dots,
 	ldr_ r1,scanline_oam_position	@plus 5 for the line start Satoru sees late)
 	cmp cycles,r1
 	blt FF69_W_store
@@ -6806,6 +7433,373 @@ FF69_W_count:
 	bx lr
 cgbp_scan: .byte 0xFF		@line (scanline, +1 in HBlank) of the last FF69 write
 	.align 2
+@----------------------------------------------------------------------------
+_D1h:	@POP DE (and _C1h, below: POP BC) while the BG palettes change mid-frame (cgbp_frame_end puts them into the opcode table).
+	@Hi-colour pictures write 16 colours a line with HL=$FF69 as a run of one of these units, from
+	@HBlank into the next line's mode 2 (double speed):
+	@  pop de / ld (hl),e / ld (hl),d				57 games (Moorhuhn, Fish Files, Hugo ...)
+	@  pop bc / pop de / ld (hl),c / ld (hl),b / ld (hl),e / ld (hl),d	Beach'n Ball, Magical Drop,
+	@								Barbie - Pet Rescue, Tom and Jerry - Mouse Hunt
+	@  pop bc / ld (hl),c / ld (hl),b				Donkey Kong Country, Resident Evil Gaiden
+	@  pop de / pop bc / ld (hl),e / ld (hl),d / ld (hl),c / ld (hl),b	Tomb Raider (both), Bionic Commando -
+	@								Elite Forces
+	@150 cycles a pair of bytes through FF69_W. Where FF69_W_write would store all of them (HBlank,
+	@or the line's first 3/16) the pairs of a run go straight from the table SP points at into
+	@gbc_palette here, 17 cycles each, and BC and DE get what the last pops would have left
+	@(Moorhuhn Jagd, Fish Files, The New Addams Family, Diva Starz: 40 % of all work was those
+	@three instructions)
+@----------------------------------------------------------------------------
+	eor r0,gb_hl,#0xFF000000
+	cmp r0,#0x00690000		@HL = BCPD
+	bne _D1
+	ldrb r0,[gb_pc]			@and what follows is a unit's second instruction: pop bc
+	cmp r0,#0xC1			@(first: Tomb Raider comes here 580 times a frame),
+	beq d1h_in
+	cmp r0,#0x73			@or ld (hl),e / ld (hl),d (not ld (hl),e alone: Alfred's
+	ldreqb r0,[gb_pc,#1]		@Adventure has pop de / ld (hl),e / ld a,d / ld (c),a
+	cmpeq r0,#0x72			@between its runs)
+	bne _D1
+d1h_in:	ldrb_ r1,BCPS_index
+	tst r1,#0x80			@with auto-increment
+	beq d1h_plain
+	@r12: cycles left after a pair's second write (20 cycles on) in the phase the writes
+	@are stored in. r0: the line they are for
+	ldr_ r2,scanline_oam_position
+	ldrb_ r0,scanline
+	sub r12,cycles,#20*CYCLE
+	cmp cycles,r2
+	ldr_ r2,cyclesperscanline
+	subge r12,r12,r2		@within a line's first 3/16, as FF69_W_write,
+	cmpge r2,r2
+	bge 0f
+	add r0,r0,#1			@or in HBlank: to the end of the line, and where no
+	cmp r0,#144			@interrupt can be taken (they are off, or none is enabled)
+	bhs 1f				@on through the next line's first 3/16: nothing can come
+	tst cycles,#CYC_IE		@between, the line's end is taken behind the run, as it is
+	ldrneb_ lr,gb_ie		@behind an instruction that runs across it (not into line
+	tstne lr,#0x1F			@144, where the frame's table is closed)
+0:	addeq r12,r12,r2,lsr#3
+	addeq r12,r12,r2,lsr#4
+1:	cmp r12,#0
+	blt d1h_plain
+	ldr r2,=io_write_tbl+0x69*4
+	ldr r2,[r2]
+	adr lr,FF69_W_write
+	cmp r2,lr
+	beq d1h_ok
+	adr lr,FF69_W			@a recorded frame: after the line's first write (cgbp_newline)
+	cmp r2,lr
+	ldreqb r2,cgbp_scan
+	cmpeq r2,r0
+	ldrne pc,=d1h_fs		@(full screen: fullscreen.s, back at d1h_ok or d1h_plain)
+d1h_ok:	@the run this pop is in: d1h_from (after its first pop) to d1h_to, of the kind d1h_kind
+	ldr r0,d1h_from
+	cmp gb_pc,r0
+	ldrhs r0,d1h_to
+	cmphs r0,gb_pc
+	ldrhib r2,d1h_kind
+	blls d1h_miss			@another one: -> r0 = its end, r2 = its kind (none: d1h_plain)
+	sub r0,r0,gb_pc
+	add r0,r0,#1			@3 bytes a pair
+	mov lr,#171
+	mul r0,lr,r0
+	mov r0,r0,lsr#9			@pairs left in the run
+	mov r12,r12,lsr#6		@as many as fit the phase: 28 cycles each (x*9/4096 <= x/448)
+	add r12,r12,r12,lsl#3
+	mov r12,r12,lsr#6
+	add r12,r12,#1
+	cmp r12,r0
+	movhi r12,r0
+	mov lr,gb_sp,lsl#4		@and up to the end of SP's 4 KB (its memory is looked up
+	rsb lr,lr,#0			@again there)
+	movs lr,lr,lsr#21
+	adc lr,lr,#0			@(a pair across the end reads on, like pop16)
+	cmp lr,#0			@(0: SP at the start of a 4 KB)
+	cmpne r12,lr
+	movhi r12,lr
+	cmp r2,#0
+	bne d1h_k2			@(units of two pairs: whole ones)
+d1h_go:	and r0,gb_sp,#0xF0000000
+	adr_ lr,memmap_tbl
+	ldr lr,[lr,r0,lsr#26]
+	add r0,lr,gb_sp,lsr#16		@the table
+	add gb_sp,gb_sp,r12,lsl#17
+	add gb_pc,gb_pc,r12
+	add gb_pc,gb_pc,r12,lsl#1
+	sub gb_pc,gb_pc,#1
+	rsb lr,r12,r12,lsl#3
+	sub cycles,cycles,lr,lsl#6	@28 cycles a pair; the last instruction's 8 come with the fetch
+	add cycles,cycles,#8*CYCLE
+	cmp r2,#0
+	bne d1h_k3			@(pop bc in the unit)
+d1h_copy:
+	ldr r2,=gbc_palette
+	mov r1,r1,lsl#26		@BCPS: the index in the top 6 bits
+	tst r0,#1
+	bne 3f
+0:	ldrh gb_de,[r0],#2
+	strb gb_de,[r2,r1,lsr#26]
+	add r1,r1,#1<<26
+	mov lr,gb_de,lsr#8
+	strb lr,[r2,r1,lsr#26]
+	add r1,r1,#1<<26
+	subs r12,r12,#1
+	bne 0b
+2:	mov gb_de,gb_de,lsl#16
+4:	mov r1,r1,lsr#26
+	orr r1,r1,#0x80
+	strb_ r1,BCPS_index
+	fetch 8
+3:	ldrb gb_de,[r0],#1		@(a table at an odd address)
+	ldrb lr,[r0],#1
+	strb gb_de,[r2,r1,lsr#26]
+	add r1,r1,#1<<26
+	strb lr,[r2,r1,lsr#26]
+	add r1,r1,#1<<26
+	orr gb_de,gb_de,lr,lsl#8
+	subs r12,r12,#1
+	bne 3b
+	b 2b
+d1h_k2:	@in: r0 = pairs left in the run, r12 = those to do
+	tst r2,#1			@units of two pairs:
+	beq d1h_go
+	tst r0,#1			@not from a unit's second pop,
+	bne d1h_plain
+	bics r12,r12,#1			@whole units
+	bne d1h_go
+d1h_plain:	@the pop itself
+	ldrb r0,[gb_pc,#-1]
+	cmp r0,#0xD1
+	beq _D1
+	b _C1
+d1h_k3:	@in: r0 = the table, r12 = pairs
+	movs r2,r2,lsr#1		@r2: the last pair goes to BC. Carry: units of two pairs,
+	beq 5f				@the pair before the last goes to the other register
+	bcc 6f
+	add lr,r0,r12,lsl#1
+	ldrb gb_de,[lr,#-4]
+	ldrb lr,[lr,#-3]
+	orr gb_de,gb_de,lr,lsl#8
+	mov gb_de,gb_de,lsl#16
+6:	ldr r2,=gbc_palette
+	mov r1,r1,lsl#26
+0:	ldrb gb_bc,[r0],#1
+	ldrb lr,[r0],#1
+	strb gb_bc,[r2,r1,lsr#26]
+	add r1,r1,#1<<26
+	strb lr,[r2,r1,lsr#26]
+	add r1,r1,#1<<26
+	orr gb_bc,gb_bc,lr,lsl#8
+	subs r12,r12,#1
+	bne 0b
+	mov gb_bc,gb_bc,lsl#16
+	b 4b
+5:	add lr,r0,r12,lsl#1
+	ldrb gb_bc,[lr,#-4]
+	ldrb lr,[lr,#-3]
+	orr gb_bc,gb_bc,lr,lsl#8
+	mov gb_bc,gb_bc,lsl#16
+	b d1h_copy
+_C1h:	@POP BC while the BG palettes change mid-frame
+	eor r0,gb_hl,#0xFF000000
+	cmp r0,#0x00690000
+	bne _C1
+	ldrb r0,[gb_pc]
+	cmp r0,#0xD1
+	cmpne r0,#0x71
+	bne _C1
+	b d1h_in
+d1h_miss:	@-> r0 = the end of the run gb_pc is in, r2 = its kind: one of the three others known
+	@(d1h_more: Beach'n Ball writes each line with two runs, Alfred's Adventure with three), or
+	@it is counted (ROM). d1h_not: the pop looked at last that starts none
+	ldr r0,d1h_not
+	cmp r0,gb_pc
+	beq d1h_plain
+	adr r2,d1h_more
+0:	ldr r0,[r2],#12
+	cmp gb_pc,r0
+	ldrhs r0,[r2,#-8]
+	cmphs r0,gb_pc
+	ldrhib r2,[r2,#-4]
+	bxhi lr
+	adr r0,d1h_more+36
+	cmp r2,r0
+	blo 0b
+	ldr pc,=d1h_miss_
+d1h_from: .word 0		@the run met last: after its first pop,
+d1h_to: .word 0			@and behind its last ld (hl),r (ROM addresses only: 0 = none)
+d1h_seen: .word 0		@a run was counted (an address), or the frames cgbp_frame_end has tried
+d1h_kind: .word 0		@its unit: bit 0 two pairs, bit 1 the last pair goes to BC
+d1h_not: .word 0
+d1h_more: .space 36		@three more runs: from, to, kind
+d1h_seenbc: .word 0		@as d1h_seen, for the runs that start with pop bc (_C1h)
+d1h_seen36: .word 0		@and for runs of ld (hl),n (_36h)
+@----------------------------------------------------------------------------
+_36h:	@LD (HL),n while the BG palettes change mid-frame (cgbp_frame_end). Other hi-colour pictures
+	@write their 32 or 64 bytes a line as a run of ld (hl),n with HL=$FF69, the code in RAM and
+	@the bytes patched into it (Thunderbirds, European Super League: 30 to 60 % of their work
+	@in such frames). As _D1h: the writes that start where FF69_W_write stores them (HBlank,
+	@or the line's first 3/16), one every 12 cycles, go straight to gbc_palette, as long as
+	@the next instruction is another ld (hl),n. The code is read as it runs (it changes)
+@----------------------------------------------------------------------------
+	eor r0,gb_hl,#0xFF000000
+	cmp r0,#0x00690000		@HL = BCPD
+	bne _36
+	ldrb_ r1,BCPS_index
+	tst r1,#0x80			@with auto-increment
+	beq _36
+	@r12: cycles left in the phase the writes are stored in. r0: the line they are for
+	ldr_ r2,scanline_oam_position
+	ldrb_ r0,scanline
+	cmp cycles,r2
+	movlt r12,cycles		@HBlank: to the end of the line
+	addlt r0,r0,#1
+	ldrge_ r2,cyclesperscanline	@or the line's first 3/16
+	subge r12,cycles,r2
+	addge r12,r12,r2,lsr#3
+	addge r12,r12,r2,lsr#4
+	cmp r12,#0
+	blt _36
+	ldr r2,=io_write_tbl+0x69*4
+	ldr r2,[r2]
+	ldr lr,=FF69_W_write
+	cmp r2,lr
+	beq h36_ok
+	ldr lr,=FF69_W			@a recorded frame: after the line's first write (cgbp_newline)
+	cmp r2,lr
+	ldreq r2,=cgbp_scan
+	ldreqb r2,[r2]
+	cmpeq r2,r0
+	ldrne pc,=h36_fs		@(full screen: fullscreen.s, back at h36_ok or _36)
+h36_ok:	str gb_pc,d1h_seen36
+	mov r12,r12,lsr#6		@a write every 12 cycles: (x >> 6) / 3 + 1
+	mov r2,#171
+	mul r12,r2,r12
+	mov r12,r12,lsr#9
+	add r12,r12,#1
+	mov lr,r12
+	ldr r2,=gbc_palette
+	mov r1,r1,lsl#26		@BCPS: the index in the top 6 bits
+0:	ldrb r0,[gb_pc],#1
+	strb r0,[r2,r1,lsr#26]
+	add r1,r1,#1<<26
+	subs r12,r12,#1
+	beq 1f
+	ldrb r0,[gb_pc],#1
+	cmp r0,#0x36
+	beq 0b
+	sub gb_pc,gb_pc,#1
+1:	sub lr,lr,r12			@the writes done
+	add lr,lr,lr,lsl#1
+	sub cycles,cycles,lr,lsl#6	@12 cycles each; the last one's come with the fetch
+	add cycles,cycles,#12*CYCLE
+	mov r1,r1,lsr#26
+	orr r1,r1,#0x80
+	strb_ r1,BCPS_index
+	fetch 12
+	.ltorg
+	.pushsection .text
+d1h_miss_:	@gb_pc: after a pop de or pop bc, HL = BCPD: in none of the runs known.
+	@-> r0 = the end of the run it is in, r2 = its kind: counted from this pop on and, if this is
+	@ROM, kept as the first, the others moving down (RAM code can change). No unit there: d1h_not
+	@(ROM), the plain pop
+	ldrb r0,[gb_pc,#-1]
+	ldrb r2,[gb_pc]
+	cmp r0,#0xD1
+	bne 5f
+	cmp r2,#0x73
+	bne 4f
+	ldrb r2,[gb_pc,#1]		@pop de / ld (hl),e / ld (hl),d
+	cmp r2,#0x72
+	bne 9f
+	add r0,gb_pc,#2
+0:	ldrb r2,[r0]
+	cmp r2,#0xD1
+	ldreqb r2,[r0,#1]
+	cmpeq r2,#0x73
+	ldreqb r2,[r0,#2]
+	cmpeq r2,#0x72
+	addeq r0,r0,#3
+	beq 0b
+	ldr r2,=d1h_from
+	str gb_pc,[r2,#8]		@d1h_seen
+	cmp gb_pc,#0x06000000		@(GB ROM: the cart, or bank 0's copy in VRAM)
+	mov r2,#0
+	bxlo lr
+	b 8f
+4:	cmp r2,#0xC1			@pop de / pop bc / ...
+	bne 9f
+	adr r2,d1h_unit3
+	b 6f
+5:	cmp r2,#0xD1			@pop bc / pop de / ...
+	adreq r2,d1h_unit1
+	beq 6f
+	cmp r2,#0x71			@pop bc / ld (hl),c / ld (hl),b
+	bne 9f
+	adr r2,d1h_unit2
+6:	@the units equal to r2's (bytes, kind, the unit) from this pop on
+	stmfd sp!,{r1,r3,r4,r12,lr}
+	sub r0,gb_pc,#1
+	ldrb r4,[r2],#2
+7:	mov lr,#0
+1:	ldrb r3,[r2,lr]
+	ldrb r1,[r0],#1
+	cmp r3,r1
+	bne 2f
+	add lr,lr,#1
+	cmp lr,r4
+	blo 1b
+	b 7b
+2:	sub r0,r0,lr
+	sub r0,r0,#1			@behind the last whole unit
+	ldrb r2,[r2,#-1]
+	ldmfd sp!,{r1,r3,r4,r12,lr}
+	cmp r0,gb_pc
+	blo 9f				@none
+	stmfd sp!,{r1}
+	ldr r1,=d1h_from
+	cmp r2,#3
+	streq gb_pc,[r1,#8]		@d1h_seen,
+	strne gb_pc,[r1,#56]		@or d1h_seenbc: the run starts with pop bc
+	ldmfd sp!,{r1}
+	cmp gb_pc,#0x06000000
+	bxlo lr
+8:	@ROM: the first, the others move down
+	stmfd sp!,{r1,r3,r12}
+	ldr r1,=d1h_from
+	add r3,r1,#20
+	ldr r12,[r3,#12]
+	str r12,[r3,#24]
+	ldr r12,[r3,#16]
+	str r12,[r3,#28]
+	ldr r12,[r3,#20]
+	str r12,[r3,#32]
+	ldr r12,[r3]
+	str r12,[r3,#12]
+	ldr r12,[r3,#4]
+	str r12,[r3,#16]
+	ldr r12,[r3,#8]
+	str r12,[r3,#20]
+	ldr r12,[r1]
+	str r12,[r3]
+	ldr r12,[r1,#4]
+	str r12,[r3,#4]
+	ldr r12,[r1,#12]
+	str r12,[r3,#8]
+	str gb_pc,[r1]
+	str r0,[r1,#4]
+	str r2,[r1,#12]
+	ldmfd sp!,{r1,r3,r12}
+	bx lr
+9:	cmp gb_pc,#0x06000000
+	ldrhs r2,=d1h_from
+	strhs gb_pc,[r2,#16]		@d1h_not
+	ldr pc,=d1h_plain
+d1h_unit1: .byte 6,1, 0xC1,0xD1,0x71,0x70,0x73,0x72
+d1h_unit2: .byte 3,2, 0xC1,0x71,0x70, 0,0,0
+d1h_unit3: .byte 6,3, 0xD1,0xC1,0x73,0x72,0x71,0x70
+	.ltorg
+	.popsection
 @FF69_W	;BCPD - BG Color Palette Data
 @	ldrb r1,BCPS_index
 @	and r2,r1,#0x3F
@@ -6854,7 +7848,7 @@ FF6B_W:	@OCPD - OBJ Color Palette Data
     @ Minucce's tweaks
     andne r1, r1, #0x3F
     orrne r1,r1,#0x80
-    
+
 	strneb_ r1,OCPS_index
 	bx lr
 @FF6B_W	;OCPD - OBJ Color Palette Data
@@ -6901,14 +7895,13 @@ OAM_W_fresh:
 	mov r1,#2
 	strb_ r1,gboamdirty
 	ldr_ r1,gb_oam_buffer_writing
-	@do not write out of bounds
-	cmp r2,#0xA0
-	strltb r0,[r1,r2]
 objl_learning:
-	mov pc,lr		@while learning per-line sprites: ldr pc,objl_learn_lit (OBJL_LEARN_ON)
+	cmp r2,#0xA0		@do not write out of bounds. While learning per-line sprites (or
+	strltb r0,[r1,r2]	@in band mode): ldr pc,objl_learn_lit (OBJL_LEARN_ON), which stores
+	mov pc,lr
 objl_learn_lit:	.word objl_learn_W
-	.if objl_learn_lit - objl_learning - 4
-	.error "OBJL_LEARN_ON loads the word after objl_learning"
+	.if objl_learn_lit - objl_learning - 12
+	.error "OBJL_LEARN_ON loads the word 12 bytes after objl_learning"
 	.endif
 
 objl_scanline:	@scanline hook while tracking per-line sprites: the tracked sprites' OAM
@@ -7072,19 +8065,19 @@ FF6A_W:	@OCPS - OBJ Color Palette Specification
 update_lcdhack:
 	stmfd sp!,{r3,r4,r10,lr}
 	ldr r10,=GLOBAL_PTR_BASE
-	
+
 	ldrb_ r0,lcdhack
 	movs r0,r0
 	adrne r1,hack_cycle_subtractions-4
 	ldrne r4,[r1,r0,lsl#2]
 	movne r0,#1
-	
-	
+
+
 	adr r3,lcdhacks
 	ldr r2,[r3,r0,lsl#2]!
 	ldr r1,=FF44_R_ptr
 	str r2,[r1]
-	
+
 	adrl_ r1,FF41_R_function
 	ldr r2,[r3,#8]!
 	str r2,[r1]
@@ -7092,7 +8085,7 @@ update_lcdhack:
 	ldr r2,[r3,#8]!
 	str r2,[r1,#4]
 	strne r4,[r2]
-	
+
 	ldmfd sp!,{r3,r4,r10,lr}
 	bx lr
 hack_cycle_subtractions:
@@ -7124,7 +8117,7 @@ _scrollX:
 	.byte 0 @scrollX
 _scrollY:
 	.byte 0 @scrollY
-	
+
 _scanline:
 g_scanline:	.byte 0 @scanline
 _lcdyc:
@@ -7140,7 +8133,7 @@ _windowX:
 	.byte 0 @windowX
 _windowY:
 	.byte 0 @windowY
-_BCPS_index:	
+_BCPS_index:
 	.byte 0 @BCPS_index  ;actually ff68
 _doublespeed:
 	.byte 0 @doublespeed
@@ -7245,23 +8238,25 @@ _dmamode:	.byte 0	@dmamode
  .section .iwram.end.106, "ax", %progbits
 	.word FF41_R 	@FF41_R_function
 	.word FF41_R_vblank @FF41_R_vblank_function
-_vram_packet_dest:	
+_vram_packet_dest:
 	.word 0			@vram_packet_dest
 _vram_packet_source:
 	.word 0			@vram_packet_src
 
-_FF41_PC: 			.word 0
+_FF41_PC: 			.word 0		@the polling loop of the last STAT read (FF41_R_look_at_top_3)
 _FF41_handler:		.word 0
-_FF41_PC_2:			.word 0
+_FF41_PC_2:			.word 0		@the one added before it
 _FF41_handler_2:	.word 0
-_FF41_PC_3:			.word 0
-_FF41_handler_3:	.word 0
-_FF41_PC_4:			.word 0
-_FF41_handler_4:	.word 0
-_FF41_PC_5:			.word 0		@6 slots: Austin Powers polls STAT from 5 places in turn
-_FF41_handler_5:	.word 0
-_FF41_PC_6:			.word 0
-_FF41_handler_6:	.word 0
+	.global _speedhack_pc2
+	.global _irq_pc
+_speedhack_pc2:		.word 0		@the wait loop found before speedhack_pc's (gbz80.s install_speedhack)
+_irq_pc:			.word 0		@PC at which the last interrupt was taken (timeout.s doIRQ), for quickhackfinder
+	.word 0,0			@FF41_PC_4, FF41_handler_4: the third LY polling place (FF44_analyze_code)
+_speedhack_uses:
+	.word 0				@(unused)
+	.word 0				@speedhack_uses2: times the second hack ended a line since quickhack_frame
+	.word -1			@speedhack_pattern2: the second's loop for the second chance (gbz80.s)
+_FF41_handler_6:	.word 0		@unused (the last of the list of 6 before FF41_CACHE)
 
 _FF44_PC:
 	.word 0

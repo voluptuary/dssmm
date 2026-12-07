@@ -1,3 +1,4 @@
+/* Modified in this repository; see Git history for details. */
 #pragma once
 #include "config.h"
 
@@ -65,7 +66,7 @@ RECENT_TILENUM_SIZE = 128
 
 
 
-  
+
 
 @VRAM areas:
 @0x600 bytes at 06006200
@@ -205,6 +206,16 @@ RECENT_TILENUM_SIZE = 128
  COLOR_CACHE = Next - 128
  Next = COLOR_CACHE
 
+@STAT polling loops seen (lcd.s FF41_R_look_at_top_3): 256 x 2 x {PC, handler} by (PC + PC>>8) & 255. Save code
+@may run over it: cleanup_ewram and cpu_reset clear it (ff41_cache_clear)
+ FF41_CACHE = Next - 4096
+ Next = FF41_CACHE
+
+@what quickhackfinder knows of the game's wait loops (speedhack.c quickhack_t). Save code may run
+@over it: cleanup_ewram and cpu_reset take the hacks out and clear it (speedhack_reset)
+ QUICKHACK_STATE = Next - 56
+ Next = QUICKHACK_STATE
+
 	.if SPEEDHACKS_OLD
  SPEEDHACK_FIND_JR_Z_BUF		= Next - 64
  SPEEDHACK_FIND_JR_NZ_BUF	= SPEEDHACK_FIND_JR_Z_BUF-64
@@ -212,6 +223,10 @@ RECENT_TILENUM_SIZE = 128
  SPEEDHACK_FIND_JR_NC_BUF	= SPEEDHACK_FIND_JR_C_BUF-64
  Next	= SPEEDHACK_FIND_JR_NC_BUF
 	.endif
+
+@HBlank DMA: memmap_tbl for $4000 and $6000, and VBK, as it started (io.s start_hdma, DoDma_hdma)
+ HDMA_ROMMAP = Next - 12
+ Next = HDMA_ROMMAP
 
 @ _FF41_PC_4 = Next - 168
 @ Next = _FF41_PC_4
@@ -343,7 +358,7 @@ RECENT_TILENUM_SIZE = 128
  _m_ writemem_tbl,16*4
  _m_ memmap_tbl,16*4
  _m_ cpuregs,8*4
- _m_ ,1 @gb_ime,1  @not used
+ _m_ nr50,1 @NR50 as written (was gb_ime, not used)
  _m_ gb_ie,1
  _m_ gb_if,1
  _m_ oamdma_reg,1   @last value written to $FF46 (slot was gb_interrupt_lines, unused)
@@ -434,6 +449,7 @@ RECENT_TILENUM_SIZE = 128
 	_m_ dispcntaddr,4
 	_m_ windowyscroll,4
 	_m_ buffer_lastscanline,4
+ wy_met = buffer_lastscanline+1	@a line of this frame met WY with the window on (lcd.s entermode1_n)
 
  _m_ lcdctrl0midframe,1
  _m_ lcdctrl0frame,1
@@ -531,8 +547,8 @@ RECENT_TILENUM_SIZE = 128
  _m_ auto_border_reboot_frame,4
  _m_ lineslow,1
  _m_ hblank_inline,1	@scanline+1 of the last HBlank STAT raised at its HBlank (stat_line_irq)
- _m_ ,1
- _m_ ,1
+ _m_ autoborder_wait,1	@auto border dry run of a listed game (loadcart): 0 = 255 frames, n = n*8 frames, 255 = until the border is complete
+ _m_ satoru_border,1	@bit 0: menu switch Satoru border, bit 1: it is shown (satoruborder.c), bits 3-6: menu design (ui.c)
 
 			@gbz80.s (wram_globals5)
  _m_ fiveminutes_,4
@@ -551,15 +567,16 @@ RECENT_TILENUM_SIZE = 128
  _m_ FF41_handler,4
  _m_ FF41_PC_2,4
  _m_ FF41_handler_2,4
- _m_ FF41_PC_3,4
- _m_ FF41_handler_3,4
- _m_ FF41_PC_4,4
+ _m_ speedhack_pc2,4	@(were FF41_PC_3, FF41_handler_3)
+ _m_ irq_pc,4
+ _m_ FF41_PC_4,4		@(unused, as FF41_handler_6)
  _m_ FF41_handler_4,4
- _m_ FF41_PC_5,4
- _m_ FF41_handler_5,4
- _m_ FF41_PC_6,4
+ _m_ lcd_fresh,4		@$80: the LCD was turned on, the screen white, in the frame being recorded: not shown
+				@(lcd.s FF40_W_onoff, newframe_vblank; was FF41_PC_5)
+ _m_ speedhack_uses2,4
+ _m_ speedhack_pattern2,4
  _m_ FF41_handler_6,4
- 
+
  _m_ FF44_PC,4
  _m_ FF44_handler,4
  _m_ FF44_PC_2,4
@@ -570,7 +587,7 @@ RECENT_TILENUM_SIZE = 128
 	_m_ xgb_ram,0x2000
  _m_ xgb_hram,0x80
 
- 
+
 
 @----------------------------------------------------------------------------
 @IRQ_VECTOR EQU 0xfffe ; IRQ/BRK interrupt vector address

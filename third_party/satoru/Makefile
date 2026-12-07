@@ -1,4 +1,4 @@
-MAKEFILE	:=	Makefile 
+MAKEFILE	:=	Makefile
 
 #---------------------------------------------------------------------------------
 # Clear the implicit built in rules
@@ -44,22 +44,20 @@ include $(DEVKITARM)/gba_rules
 # BUILD is the directory where object files & intermediate files will be placed
 # SOURCES is a list of directories containing source code
 # INCLUDES is a list of directories containing extra header files
-# VARIANT selects a flash cart build: ezo (EZ-Flash Omega), ezode (Omega Definitive Edition), everdrive
-# (EverDrive GBA: clock always on, game code RTCX), superchis (SuperChis / SuperCard with SuperFW:
-# for now the standard build, clock detected, game code GMBC), rumble (rumble also on GPIO pin 3) or
-# batteryless_carts (repro carts without a save battery: SRAM kept in the flash ROM, batteryless.c;
-# only this build has that code)
+# VARIANT selects a flash cart build: ezflash (EZ-Flash Blue/DE/Omega, universal),
+# supercard (SuperCard Chis/SD/Lite with SuperFW, universal), or other development variants.
 #---------------------------------------------------------------------------------
-# GAMECODE sets the 4-character game code in the ROM header (default GMBC, EverDrive build RTCX).
-# Flash carts and emulators may pick the save type by it: test a new one on your carts before
+# Universal DSSMM plugin builds:
+#   make VARIANT=ezflash   -> build_ezflash/satoru_ezflash.gba
+#   make VARIANT=supercard -> build_supercard/satoru_supercard.gba
+#---------------------------------------------------------------------------------
+# GAMECODE sets the 4-character game code in the ROM header: SATR in every build (up to v0.9-rc1
+# GMBC, Goomba Color's code, and RTCX in the EverDrive build).
+# Flash carts and emulators may pick the save type by it: test another one on your carts before
 # using it, and pick one no commercial GBA game uses. Given on the command line, it also names the
-# output (satoru_SATR.gba).
+# output (satoru_XXXX.gba).
 #---------------------------------------------------------------------------------
-ifeq ($(VARIANT),everdrive)
-GAMECODE	?=	RTCX
-else
-GAMECODE	?=	GMBC
-endif
+GAMECODE	?=	SATR
 ifneq ($(words $(subst  , ,$(GAMECODE))) $(shell printf '%s' '$(GAMECODE)' | wc -c | tr -d ' '),1 4)
 $(error GAMECODE must be 4 characters, not "$(GAMECODE)")
 endif
@@ -76,7 +74,7 @@ ARCH	:=	-mthumb -mthumb-interwork
 
 CFLAGS	:=	-g -Wall -Os\
 			-mcpu=arm7tdmi -mtune=arm7tdmi\
- 			-fomit-frame-pointer\
+			-fomit-frame-pointer\
 			-ffast-math \
 			-std=c99 \
 			$(ARCH)
@@ -84,25 +82,32 @@ CFLAGS	:=	-g -Wall -Os\
 CFLAGS	+=	$(INCLUDE)
 
 CXXFLAGS := $(CFLAGS) \
- 			-fno-rtti -fno-exceptions
+			-fno-rtti -fno-exceptions
 
 ASFLAGS	:=	$(ARCH)
 LDFLAGS	=	-g $(ARCH) -Wl,-Map,$(notdir $@).map -Wl,--no-warn-rwx-segments
 
-ifeq ($(VARIANT),ezo)
+ifeq ($(VARIANT),ezflash)
+VARIANTDEFS	:=	-DEZFLASH_OMEGA_BUILD -DEZFLASH_DE_BUILD=1 -DRUMBLE_GPIO_BUILD=1
+else ifeq ($(VARIANT),supercard)
+# SuperCard SDRAM cannot run at the fast ROM wait states rom_speed() (main.c)
+# tests for; upstream's superchis variant sets the same define. Without it the
+# build white-screen-hangs on SuperChis hardware.
+VARIANTDEFS	:=	-DSLOW_ROM_CART=1
+else ifeq ($(VARIANT),ezo)
 VARIANTDEFS	:=	-DEZFLASH_OMEGA_BUILD
 else ifeq ($(VARIANT),ezode)
-VARIANTDEFS	:=	-DEZFLASH_OMEGA_BUILD -DEZFLASH_DE_BUILD=1
+VARIANTDEFS	:=	-DEZFLASH_OMEGA_BUILD -DEZFLASH_DE_BUILD=1 -DRUMBLE_GPIO_BUILD=1
 else ifeq ($(VARIANT),everdrive)
 VARIANTDEFS	:=	-DRTC_ALWAYS_ON=1
 else ifeq ($(VARIANT),superchis)
-VARIANTDEFS	:=
+VARIANTDEFS	:=	-DSLOW_ROM_CART=1
 else ifeq ($(VARIANT),rumble)
 VARIANTDEFS	:=	-DRUMBLE_GPIO_BUILD=1
 else ifeq ($(VARIANT),batteryless_carts)
 VARIANTDEFS	:=	-DFLASHCART=1
 else ifneq ($(VARIANT),)
-$(error Unknown VARIANT "$(VARIANT)": use ezo, ezode, everdrive, superchis, rumble or batteryless_carts)
+$(error Unknown VARIANT "$(VARIANT)": use ezflash, supercard, ezo, ezode, everdrive, superchis, rumble or batteryless_carts)
 endif
 
 CFLAGS	+=	$(VARIANTDEFS)
@@ -147,7 +152,7 @@ endif
 CPPFILES	:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.cpp)))
 SFILES		:=	all.s
 DATA1		:=	font.lz77
-DATA2		:=	fontpal.bin menuicons.bin menuiconspal.bin
+DATA2		:=	fontpal.bin designs.bin
 DATA3		:=	#../satoru_mb.gba
 
 #---------------------------------------------------------------------------------

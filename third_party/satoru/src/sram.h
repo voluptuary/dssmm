@@ -63,6 +63,7 @@ void quicksave(void);
 int backup_gb_sram(int called_from);
 int save_new_sram(u8 *SRAM_SOURCE);
 int get_saved_sram(void);
+int repack_this_sram(void);	//clock menu: the cart RAM into this game's packed save
 void register_sram_owner(void);
 void no_sram_owner(void);
 void setup_sram_after_loadstate(void);

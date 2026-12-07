@@ -7,7 +7,7 @@
 #define SRAM_SIZE 64
 #endif
 
-#define VERSION "v0.9-rc1"
+#define VERSION "v0.99-rc1"
 
 //#define LITTLESOUNDDJ 0
 //Little Sound DJ Hack requires M3/G6/Supercard
@@ -44,6 +44,11 @@
 //EZFLASH_OMEGA_BUILD and EZFLASH_DE_BUILD are set by make VARIANT=ezo or VARIANT=ezode
 #ifndef EZFLASH_DE_BUILD
 #define EZFLASH_DE_BUILD 0
+#endif
+//SLOW_ROM_CART is set by make VARIANT=superchis: the cart's memory is too slow for the ROM wait states
+//games use (its loaders patch them not to set WAITCNT), so rom_speed (main.c) leaves them alone
+#ifndef SLOW_ROM_CART
+#define SLOW_ROM_CART 0
 #endif
 //RTC_ALWAYS_ON is set by make VARIANT=everdrive: the cart's clock is assumed instead of detected
 #ifndef RTC_ALWAYS_ON

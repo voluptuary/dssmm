@@ -26,6 +26,9 @@ void jump_r0(u32);
 extern u8 auto_border;
 
 extern u8 ui_border_visible;
+extern u8 g_satoru_border;	//satoru_border in equates.h
+extern u8 _autoborderstate;	//1: the SGB border dry run (sgb.s)
+void satoru_border_load(void);	//satoruborder.c
 extern u8 darkness;
 //extern u8 border_visible;
 extern int ui_x;
@@ -286,9 +289,13 @@ extern u8 g_update_border_palette;
 extern u8 _quickhackcount;
 extern u8 _quickhackused;
 extern const u8* _speedhack_pc;
+extern const u8* _speedhack_pc2;
+extern const u8* _irq_pc;
 
 void speedhack_reset(void);
-void install_speedhack(const u8 *speedhack_pc, int isJump);
+void speedhack_unhook(void);
+void install_speedhack(const u8 *speedhack_pc, int flags);	//1: a jump, 2: with the loop's pattern
+void speedhack_swap(void);
 
 #endif
 

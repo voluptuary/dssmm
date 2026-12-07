@@ -483,4 +483,3 @@ GBPalettes:
 
 
 GBPalettes_end:
-

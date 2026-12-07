@@ -1,4 +1,5 @@
 #include "includes.h"
+#include "rtcmenu.h"
 
 //MBC3 real-time clock (mappers.s: mbc3init, mbc3latchtime, mbc3rtc_W, mbc3rtc_R).
 //
@@ -108,7 +109,8 @@ static void rtc_add_seconds(u32 n)
 	r[RTC_DH] = (r[RTC_DH] & ~1) | (days >> 8);
 }
 
-static void rtc_update(u64 now)
+//(inlined, as when rtc_access was its only caller: it runs at every clock latch and write)
+static inline __attribute__((always_inline)) void rtc_update(u64 now)
 {
 	u64 elapsed;
 	if (now < rtc_t0 || (rtc_regs[RTC_DH] & 0x40))	//time went back (reset), or halted
@@ -151,7 +153,7 @@ static void put32(u8 *p, u32 v)
 	p[3] = v >> 24;
 }
 
-static void rtc_restore(void)	//first access since start
+static inline __attribute__((always_inline)) void rtc_restore(void)	//first access since start
 {
 	u32 sum = checksum_this();
 	int i;
@@ -209,7 +211,7 @@ void rtc_access(u32 frame, u32 line_cpl, s32 cycles, s32 reg_value)
 int rtc_present(void)	//mbc3init: does the GBA cart have a clock to start from?
 {
 #if RTCSUPPORT
-	return rtc;
+	return rtc == 1;	//bit 1: switched off in the clock menu (a cart whose clock is wrong)
 #else
 	return 0;
 #endif
@@ -260,9 +262,29 @@ void rtc_init(const u8 *gba_time, u32 frame)
 	memcpy(rtc_latched, rtc_regs, 5);
 }
 
-//after the game wrote a clock register (mappers.s): keep the setting in the save. gba_time: the
-//GBA cart clock now, or 0 without a clock
-void rtc_persist(const u8 *gba_time)
+//the slot holding this game's clock setting, or 0
+const u8 *rtc_slot_this(void)
+{
+	u32 sum = checksum_this();
+	int i;
+	for (i = 0; i < 2 && sum != 0; i++)
+	{
+		if (get32(rtc_slots + i * RTC_SLOT) == sum)
+		{
+			return rtc_slots + i * RTC_SLOT;
+		}
+	}
+	return 0;
+}
+
+u32 rtc_gba_seconds(const u8 *gba_time)	//huc3.c: the GBA cart clock in seconds since 2000, +1
+{
+	return gba_seconds(gba_time);
+}
+
+//keep a clock setting (5 bytes: MBC3 S M H DL DH, HuC-3 minutes and days) in the save (inlined:
+//rtc_persist runs at every clock register write)
+static inline __attribute__((always_inline)) void slot_store(const u8 *gba_time, const u8 *regs)
 {
 	u32 sum = checksum_this();
 	u8 *slot = rtc_slots;
@@ -279,7 +301,218 @@ void rtc_persist(const u8 *gba_time)
 	}
 	put32(slot, sum);
 	put32(slot + 4, gba_time ? gba_seconds(gba_time) : 0);
-	memcpy(slot + 8, rtc_regs, 5);
-	rtc_restored = 1;
+	memcpy(slot + 8, regs, 5);
 	rtc_store_config();
+}
+
+//after the game wrote a clock register (mappers.s): keep the setting in the save. gba_time: the
+//GBA cart clock now, or 0 without a clock
+void rtc_persist(const u8 *gba_time)
+{
+	slot_store(gba_time, rtc_regs);
+	rtc_restored = 1;
+}
+
+void rtc_slot_store(const u8 *gba_time, const u8 *regs)	//huc3.c
+{
+	slot_store(gba_time, regs);
+}
+
+//Clock menu (ui.c rtc_menu): the game is paused at a frame's end, so "now" is the frame count
+//(never before the time the clock was last brought up to date, which may be in this frame).
+static u64 menu_now(void)
+{
+	u64 now = (u64)frametotal * DOTS_PER_FRAME;
+	return now > rtc_t0 ? now : rtc_t0;
+}
+
+void rtc_menu_get(gclock_t *c)
+{
+	if (!rtc_restored)
+	{
+		rtc_restore();
+	}
+	rtc_update(menu_now());
+	c->s = rtc_regs[RTC_S];
+	c->m = rtc_regs[RTC_M];
+	c->h = rtc_regs[RTC_H];
+	c->days = rtc_regs[RTC_DL] | (rtc_regs[RTC_DH] & 1) << 8;
+	c->stopped = (rtc_regs[RTC_DH] >> 6) & 1;
+	c->carry = rtc_regs[RTC_DH] >> 7;
+}
+
+void rtc_menu_set(const gclock_t *c, const u8 *gba_time)
+{
+	if (!rtc_restored)
+	{
+		rtc_restore();
+	}
+	rtc_update(menu_now());		//(from now on it counts from the new setting)
+	rtc_regs[RTC_S] = c->s % 60;
+	rtc_regs[RTC_M] = c->m % 60;
+	rtc_regs[RTC_H] = c->h % 24;
+	rtc_regs[RTC_DL] = c->days & 0xFF;
+	rtc_regs[RTC_DH] = (c->days >> 8 & 1) | (c->stopped ? 0x40 : 0) | (c->carry ? 0x80 : 0);
+	rtc_sub = 0;
+	memcpy(rtc_latched, rtc_regs, 5);
+	rtc_persist(gba_time);
+}
+
+int clock_kind(void)
+{
+	switch (INSTANT_PAGES[0][0x147])
+	{
+	case 0x0F: case 0x10: return CLK_MBC3;
+	case 0xFE: return CLK_HUC3;
+	case 0xFD: return CLK_TAMA5;
+	}
+	return CLK_NONE;
+}
+
+//the GBA cart clock into t (gettime: year, month, day, weekday, hours, minutes, seconds; BCD), or 0
+//without one. gettime leaves it in mapperdata+24, which is put back (HuC-3 keeps nothing there,
+//but this is called from the menu too)
+static const u8 *gba_now(u8 *t)
+{
+	u8 keep[8];
+	if (!rtc_present())
+	{
+		return 0;
+	}
+	memcpy(keep, mapperstate + 24, 8);
+	gettime();
+	memcpy(t, mapperstate + 24, 8);
+	memcpy(mapperstate + 24, keep, 8);
+	return t;
+}
+
+const u8 *rtc_gba_now(u8 *t)	//huc3.c
+{
+	return gba_now(t);
+}
+
+void clock_get(gclock_t *c)
+{
+	memset(c, 0, sizeof(*c));
+	c->kind = clock_kind();
+	switch (c->kind)
+	{
+	case CLK_MBC3: rtc_menu_get(c); break;
+	case CLK_HUC3: huc3_menu_get(c); break;
+	case CLK_TAMA5: tama5_menu_get(c); break;
+	}
+}
+
+void clock_set(const gclock_t *c)
+{
+	u8 t[8];
+	switch (c->kind)
+	{
+	case CLK_MBC3: rtc_menu_set(c, gba_now(t)); break;
+	case CLK_HUC3: huc3_menu_set(c, gba_now(t)); break;
+	case CLK_TAMA5: tama5_menu_set(c); break;
+	}
+}
+
+int clock_from_gba(gclock_t *c)
+{
+	u8 t[8];
+	u32 days;
+	if (!gba_now(t))
+	{
+		return 0;
+	}
+	days = gba_days(t);
+	c->h = bcd(t[4] & 0x3F) % 24;
+	c->m = bcd(t[5] & 0x7F) % 60;
+	c->s = bcd(t[6] & 0x7F) % 60;
+	c->stopped = 0;
+	c->carry = 0;
+	if (c->kind == CLK_MBC3)
+	{
+		c->days = days & 511;
+	}
+	else if (c->kind == CLK_HUC3)
+	{
+		c->days = days & 4095;
+		c->s = 0;
+	}
+	else
+	{
+		c->year = bcd(t[0]) % 100;
+		c->month = bcd(t[1] & 0x1F);
+		c->day = bcd(t[2] & 0x3F);
+		c->wday = t[3] & 7;
+		if (c->month < 1 || c->month > 12) c->month = 1;
+		if (c->day < 1 || c->day > 31) c->day = 1;
+		if (c->wday > 6) c->wday = 0;
+	}
+	return 1;
+}
+
+static int month_len(int month, int year)
+{
+	static const u8 len[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+	return len[(month - 1) % 12] + (month == 2 && (year & 3) == 0);
+}
+
+//seconds < 0: back in time. The day counter wraps (MBC3 at 512 without touching the carry, which
+//only the counter running over sets), the TAMA5 date goes back day by day (year 00 to 99).
+void clock_add(gclock_t *c, s32 seconds)
+{
+	s32 t = c->h * 3600 + c->m * 60 + c->s + seconds % 86400;
+	s32 days = seconds / 86400;
+	if (t < 0)
+	{
+		t += 86400;
+		days--;
+	}
+	days += t / 86400;
+	t %= 86400;
+	c->h = t / 3600;
+	c->m = t / 60 % 60;
+	c->s = c->kind == CLK_HUC3 ? 0 : t % 60;
+	if (c->kind == CLK_TAMA5)
+	{
+		for (; days > 0; days--)
+		{
+			c->wday = (c->wday + 1) % 7;
+			if (++c->day > month_len(c->month, c->year))
+			{
+				c->day = 1;
+				if (++c->month > 12)
+				{
+					c->month = 1;
+					c->year = (c->year + 1) % 100;
+				}
+			}
+		}
+		for (; days < 0; days++)
+		{
+			c->wday = (c->wday + 6) % 7;
+			if (--c->day < 1)
+			{
+				if (--c->month < 1)
+				{
+					c->month = 12;
+					c->year = (c->year + 99) % 100;
+				}
+				c->day = month_len(c->month, c->year);
+			}
+		}
+		return;
+	}
+	days += c->days;
+	if (c->kind == CLK_MBC3)
+	{
+		if (days >= 512)
+		{
+			c->carry = 1;
+		}
+		c->days = days & 511;
+	}
+	else
+	{
+		c->days = days & 4095;
+	}
 }

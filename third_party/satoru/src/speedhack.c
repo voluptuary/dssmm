@@ -35,7 +35,7 @@ typedef enum
 //0B = reads from (bc)
 //0C = reads from (hl)
 //0D = reads from (de)
-//0E = 
+//0E =
 //0F = reject
 //00 = length 0  (never happens)
 //10 = length 1
@@ -73,7 +73,7 @@ const u8 INS_TABLE[] =
 /*40*/0x10,0x10,0x10,0x10,0x10,0x10,0x1C,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x1C,0x10,
 /*50*/0x10,0x10,0x10,0x10,0x10,0x10,0x1C,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x1C,0x10,
 /*60*/0x1A,0x1A,0x1A,0x1A,0x10,0x1A,0x1A,0x1A,0x1A,0x1A,0x1A,0x1A,0x1A,0x10,0x1A,0x1A,
-/*70*/0x9C,0x9C,0x9C,0x9C,0x9C,0x9C,0x1F,0x9C,0x1A,0x1A,0x1A,0x1A,0x1A,0x1A,0x50,0x10,
+/*70*/0x9C,0x9C,0x9C,0x9C,0x9C,0x9C,0x1F,0x9C,0x1A,0x1A,0x1A,0x1A,0x1A,0x1A,0x5C,0x10,
 /*80*/0x1A,0x1A,0x1A,0x1A,0x1A,0x1A,0x1A,0x1A,0x1A,0x1A,0x1A,0x1A,0x1A,0x1A,0x1A,0x1A,
 /*90*/0x1A,0x1A,0x1A,0x1A,0x1A,0x1A,0x1A,0x50,0x1A,0x1A,0x1A,0x1A,0x1A,0x1A,0x1A,0x1A,
 /*A0*/0x1A,0x1A,0x1A,0x1A,0x1A,0x1A,0x1C,0x10,0x1A,0x1A,0x1A,0x1A,0x1A,0x1A,0x1A,0x50,
@@ -81,7 +81,7 @@ const u8 INS_TABLE[] =
 /*C0*/0x18,0x1F,0x26,0x27,0x2F,0x1F,0x1A,0x1F,0x18,0x19,0x26,0x2E,0x2F,0x2F,0x2A,0x1F,
 /*D0*/0x18,0x1F,0x26,0x1F,0x2F,0x1F,0x1A,0x1F,0x18,0x19,0x26,0x1F,0x2F,0x1F,0x2A,0x1F,
 /*E0*/0xA1,0x1F,0x9B,0x1F,0x1F,0x1F,0x2A,0x1F,0x3F,0x1F,0xB3,0x1F,0x1F,0x1F,0x2A,0x1F,
-/*F0*/0x21,0x1F,0x1F,0x1F,0x1F,0x1F,0x2A,0x1F,0x3F,0x1F,0x73,0x10,0x1F,0x1F,0x22,0x1F
+/*F0*/0x21,0x1F,0x1F,0x1F,0x1F,0x1F,0x2A,0x1F,0x22,0x1F,0x73,0x10,0x1F,0x1F,0x22,0x1F
 };
 
 
@@ -179,7 +179,7 @@ call_quickhackfinder:
 	ldr   r1,[addy,#4]
 	tst   r1,#0x0000FF00 @test hack was used
 	beq 0f
-	
+
 	bic r1,r1,#0x00FF0000 @clear frames_hack_not_used
 	bic r1,r1,#0x0000FF00 @clear hack was used
 	str r1,[addy,#4]
@@ -195,9 +195,9 @@ call_quickhackfinder:
 	mov r2,r0
 	mov r0,m6502_pc
 	ldr_ r1,lastbank
-	
+
 	blx_long speedhack_manager
-	
+
 	ldmfd sp!,{r3,pc}
 */
 
@@ -322,7 +322,13 @@ static const u8 *find_first_instruction(const u8 *initpc, const u8 *lastbank, co
 		int len=(ins>>4)&3;
 		int action=ins&0x0F;
 		int targetPc = -1;
-		
+
+		if (*pc == 0x2A || *pc == 0x3A || *pc == 0x23 || *pc == 0x2B)
+		{
+			//ld a,(hl+), ld a,(hl-), inc hl, dec hl: find_hack takes them where the loop loads HL
+			pc++;
+			continue;
+		}
 		switch (action)
 		{
 			case Nothing:
@@ -338,7 +344,7 @@ static const u8 *find_first_instruction(const u8 *initpc, const u8 *lastbank, co
 				{
 					int branchLength = gets8(pc,1);
 					targetPc = pc + 1 - lastbank + branchLength;
-					
+
 					//conditional branch backwards:
 					//  to satisfy the loop rules:
 					//	  must be <= to initial PC
@@ -346,7 +352,7 @@ static const u8 *find_first_instruction(const u8 *initpc, const u8 *lastbank, co
 					//  otherwise treat it as a non-looping branch
 					//conditional branch forwards:
 					//	there must be a later branch that satisfies the rules
-					
+
 					if (targetPc <= init_pc_16 && branchLength >= -LOOKBACK)
 					{
 						//accept it as a loop, then it needs further analysis
@@ -361,10 +367,12 @@ static const u8 *find_first_instruction(const u8 *initpc, const u8 *lastbank, co
 				{
 					targetPc = getu16(pc,1);
 					int pc16 = pc - lastbank;
-					int branchLength = targetPc - (pc16 + 2);
-					
+					int branchLength = targetPc - (pc16 + 3);
+
 					if (targetPc <= init_pc_16 && branchLength >= -LOOKBACK)
 					{
+						//(this was the target + 1: the loop was read from its second byte, and
+						//"ldh a,($41) / bit 1,a / jp nz" passed as a loop without a STAT read)
 						*branchpc = pc;
 						return pc + 3 + branchLength;
 					}
@@ -392,12 +400,24 @@ static const u8 *find_first_instruction(const u8 *initpc, const u8 *lastbank, co
 	return NULL;
 }
 
-static const u8 *find_hack(const u8 *start_pc, const u8 *branchpc, const u8 *lastbank)
+//regreads: reads through BC, DE and HL are allowed (the registers are the loop's: cpustate)
+static const u8 *find_hack(const u8 *start_pc, const u8 *branchpc, const u8 *lastbank, int regreads)
 {
-	//breakpoint();
-	//breakpoint();
 	const u8 *pc = start_pc;
 	int aDirty = 0;
+	//HL where the loop itself has loaded it (ld hl,nn): what it reads through it is known then,
+	//whatever the registers are, and it may count HL up or down (Muhammad Ali's Boxing waits in
+	//"ld hl,$DE8C / ld a,(hl+) / or (hl) / jr z,out / ld a,($C0A2) / or a / jp z")
+	int hlKnown = -1;
+	//ld hl,sp+d: HL is the same in every pass (push, pop, call and whatever else moves SP are
+	//rejected) and it is the stack, no register: what the loop reads through it is allowed as
+	//with ld hl,nn. Compiled C waits so on a local variable (Magical Drop counts frames in
+	//"ld a,($C0E2) / ld e,a / ld hl,sp+3 / ld a,e / cp (hl) / jp c,back"). Kept apart from an
+	//address (HL_STACK): ld h,n or ld l,n after it leaves HL unknown. (The table had the
+	//instruction as 3 bytes long and rejected.)
+	const int HL_STACK = 0x1D000;
+	//A is a constant: the instruction before was ld a,n or xor a, or a write of it (below)
+	int aConst = 0;
 	while (pc < branchpc)
 	{
 		u8 ins = ins_table(*pc);
@@ -410,14 +430,59 @@ static const u8 *find_hack(const u8 *start_pc, const u8 *branchpc, const u8 *las
 		}
 		int action = (ins & 0x0F);
 		int isWrite = (ins >> 6);
+		if (aConst && (*pc == 0xEA || *pc == 0xE0))
+		{
+			//ld (nn),a / ldh (n),a of that constant into WRAM or HRAM: every pass writes the
+			//same there, so the passes left out change nothing. Qix Adventure spends 56 % of
+			//its time in "ei / ld a,1 / ld ($D00B),a / ld a,($C5DC) / cp d / jr nz,out /
+			//ldh a,($BF) / cp e / jr z,back"
+			int a = (*pc == 0xEA) ? getu16(pc, 1) : 0xFF00 + pc[1];
+			if ((a >= 0xC000 && a < 0xE000) || (a >= 0xFF80 && a < 0xFFFF))
+			{
+				pc += len;
+				continue;
+			}
+		}
+		aConst = (*pc == 0x3E || *pc == 0xAF);
+		if (*pc == 0x21)
+		{
+			hlKnown = getu16(pc, 1);
+		}
+		else if (*pc == 0xF8)
+		{
+			hlKnown = HL_STACK;
+		}
+		else if (hlKnown >= HL_STACK - 0x100 && (*pc == 0x26 || *pc == 0x2E))
+		{
+			hlKnown = -1;
+		}
+		else if (hlKnown >= 0)
+		{
+			int op = *pc;
+			if (op == 0x2A || op == 0x3A || op == 0x23 || op == 0x2B)
+			{
+				if (op == 0x2A || op == 0x3A)
+				{
+					int a = hlKnown & 0xFFFF;
+					if (a >= 0xFF00 && a < 0xFF80) return NULL;	//(no register polling this way)
+					aDirty = 2;
+				}
+				hlKnown += (op == 0x2A || op == 0x23) ? 1 : -1;
+				pc++;
+				continue;
+			}
+			if (op == 0x26) hlKnown = (hlKnown & 0x00FF) | (pc[1] << 8);		//ld h,n
+			else if (op == 0x2E) hlKnown = (hlKnown & 0xFF00) | pc[1];		//ld l,n
+			else if (op >= 0x60 && op <= 0x6F && op != 0x64 && op != 0x6D) hlKnown = -1;	//ld h,r / ld l,r
+		}
 		//for now, reject all writes
 		if (isWrite >= 2)
 		{
 			return NULL;
 		}
-		
+
 		int addressOfRead = -1;
-		
+
 		switch (action)
 		{
 			case Nothing:
@@ -443,12 +508,20 @@ static const u8 *find_hack(const u8 *start_pc, const u8 *branchpc, const u8 *las
 				aDirty |= 1;
 				break;
 			case ReadsBC:
+				if (!regreads) return NULL;
 				addressOfRead = STATE_BC;
 				break;
 			case ReadsHL:
+				if (hlKnown >= 0)
+				{
+					addressOfRead = hlKnown & 0xFFFF;
+					break;
+				}
+				if (!regreads) return NULL;
 				addressOfRead = STATE_HL;
 				break;
 			case ReadsDE:
+				if (!regreads) return NULL;
 				addressOfRead = STATE_DE;
 				break;
 			case CB:
@@ -458,7 +531,15 @@ static const u8 *find_hack(const u8 *start_pc, const u8 *branchpc, const u8 *las
 					{
 						if ((b & 0x07) == 6)
 						{
-							addressOfRead = STATE_HL;
+							if (hlKnown >= 0)
+							{
+								addressOfRead = hlKnown & 0xFFFF;
+							}
+							else
+							{
+								if (!regreads) return NULL;
+								addressOfRead = STATE_HL;
+							}
 						}
 					}
 					else
@@ -474,7 +555,7 @@ static const u8 *find_hack(const u8 *start_pc, const u8 *branchpc, const u8 *las
 		{
 			aDirty = 2;
 		}
-		
+
 		//check if we are rejecting an IO read
 		if (addressOfRead >= 0xFF00)
 		{
@@ -492,7 +573,7 @@ static const u8 *find_hack(const u8 *start_pc, const u8 *branchpc, const u8 *las
 				}
 			}
 		}
-		
+
 		//rules for branches (TODO)
 		pc += len;
 	}
@@ -568,11 +649,11 @@ static const u8 *find_hack(const u8 *start_pc, const u8 *branchpc, const u8 *las
 	const int MAX_READS=16;
 	const int MAX_WRITES=16;
 	const int MAX_INCS=16;
-	
+
 	u16 *const incs= &SPEEDHACK_TEMP_BUF[0];
 	u16 *const reads= &SPEEDHACK_TEMP_BUF[16];
 	u16 *const writes= &SPEEDHACK_TEMP_BUF[32];
-	
+
 	int num_reads=0;
 	int num_writes=0;
 	int num_incs=0;
@@ -582,7 +663,7 @@ static const u8 *find_hack(const u8 *start_pc, const u8 *branchpc, const u8 *las
 
 	int math_a_okay=0;
 	int last_instruction_was_increment=0;
-	
+
 	const u8 *pc=start_pc;
 	if (start_pc==NULL) return NULL;
 	while (pc<branchpc)
@@ -662,7 +743,7 @@ static const u8 *find_hack(const u8 *start_pc, const u8 *branchpc, const u8 *las
 	}
 out_loop:
 	if (pc!=branchpc) return NULL;
-	
+
 	if ((*pc & 0x1F)==0x10) //if it's a branch
 	{
 		if (last_instruction_was_increment)
@@ -680,8 +761,8 @@ out_loop:
 	{
 		total_cycles+=3;
 	}
-	
-	
+
+
 	//check read and write list for collisions
 	if (num_reads!=0 && num_writes!=0)
 	{
@@ -717,30 +798,443 @@ out_loop:
 */
 
 
-bool quickhackfinder(const u8 *initpc, const u8 *lastbank) //, int hacknum)
+//A wait loop found in the code
+typedef struct
 {
-	const u8 *branchpc;
-	const u8 *hackpc = NULL;
-	const u8 *pc;
-	
-	pc = find_first_instruction(initpc, lastbank, &branchpc);
-	if (pc)
+	const u8 *start;	//its first instruction
+	const u8 *hack[2];	//for install_speedhack: its other branch back to start (NULL if it has one only), and the one found:
+				//put last, it counts if both are of one kind
+	u32 sig;		//its first 3 bytes and the branch (opcode ^ offset): the same loop elsewhere in the code
+				//has the same. (With the offset alone Wizardry Gaiden 3's "ld a,($DD97) / and c /
+				//jr nz,-6" and the "... jr z,-6" behind it were one loop met at two places, and
+				//the first got no hack.)
+} loop_t;
+
+//What quickhackfinder knows (EWRAM: QUICKHACK_STATE in equates.h, cleared by speedhack_reset)
+typedef struct
+{
+	loop_t slot[2];		//the loops that have a hack: speedhack_pc's and speedhack_pc2's
+	u32 rejected;		//sig of a loop that does not get the second hack for now
+	u8 idle2;		//calls in a row in which the second hack was used less than MIN2 times
+	u8 ever2;		//it was used MIN2 times in a call since it was put
+	u8 looks;		//calls since the code was last looked at
+	u8 rejage;		//calls since rejected was set: it is forgotten at REJECT
+	u8 quiet;		//calls in a row without a use of a hack
+	u8 pat;			//bit k: slot k's loop stands at another place too, so its pattern counts;
+				//bit 4+k: has_copy has looked for one
+	u8 duel;		//the two loops can't both have their hack (clash): 1 = the second has it for
+				//this call, 2 = the first (as the second: that one is counted)
+	u8 dcnt;		//duel: uses / 4 of the one that went first
+	u32 csig[2];		//copies(): the last two loops looked for, and
+	u8 cres;		//bit k: csig[k] has a copy
+	u8 cnext;		//the entry the next one replaces
+	u8 pad[2];
+} quickhack_t;
+
+extern quickhack_t QUICKHACK_STATE;
+#define MIN2 36		//uses in the frames of a call from which the second hack is worth what it costs
+#define IDLE2 14	//calls it may stay below that
+#define LOOK 5		//while a hack is in use the code is looked at every 5th call
+#define REJECT 56	//calls a loop stays rejected (a duel's loser: 255)
+#define QUIETOUT 20	//calls without a use and without a loop met after which the hacks go
+
+static int is_jump(const u8 *hackpc)
+{
+	u8 op = hackpc[-1];	//(a branch has its offset here: -18 or more)
+	return op == 0xC2 || op == 0xC3 || op == 0xCA || op == 0xD2 || op == 0xDA;
+}
+
+//The wait loop at pc, if there is one.
+//A loop can have two branches back to its start, and which one a waiting game takes is not in the
+//code: Flintstones - King Rock Treasure Island takes both of "ldh a,($9E) / bit 7,a / jr z,-6 /
+//ldh a,($40) / bit 7,a / jr nz,-12" in turn, Kirby's Dream Land only the second of "ldh a,($8C) /
+//bit 5,a / jr nz,-6 / bit 6,a / jr nz,-10". So both get the hack: the first one of the loop, then
+//the one found from pc, which the CPU is on its way to; of two of one kind (one offset each,
+//install_speedhack) that one counts.
+static int find_loop(const u8 *pc, const u8 *lastbank, int regreads, loop_t *l)
+{
+	const u8 *found, *b1, *b2, *other;
+	const u8 *start = find_first_instruction(pc, lastbank, &found);
+	if (start == NULL) return 0;
+	l->hack[1] = find_hack(start, found, lastbank, regreads);
+	if (l->hack[1] == NULL) return 0;
+	l->start = start;
+	l->hack[0] = NULL;
+	l->sig = start[0] | (start[1] << 8) | (start[2] << 16) | ((found[0] ^ found[1]) << 24);
+	//its first two branches back to start: the one that is not the one found
+	if (find_first_instruction(start, lastbank, &b1) != start) return 1;
+	l->sig = (l->sig & 0x00FFFFFF) | ((b1[0] ^ b1[1]) << 24);	//(the same from wherever it was found)
+	other = b1;
+	if (b1 == found)
 	{
-		hackpc=find_hack(pc, branchpc, lastbank);
-		if (hackpc)
+		u8 ins = ins_table(*b1) & 0x0F;
+		b2 = b1 + ((ins == ConditionalJump || ins == UnconditionalJump) ? 3 : 2);
+		if (find_first_instruction(b2, lastbank, &other) != start) return 1;
+	}
+	l->hack[0] = find_hack(start, other, lastbank, regreads);
+	return 1;
+}
+
+//The loop stands at another place within 512 bytes too: the same wait written out again (Mask of
+//Zorro waits for ($FF91) = 1 at $08BD and at $08ED, Judge Dredd has cp (hl) / jr z,-3 four times in a
+//row). Only for ROM, and for loops short enough to have a pattern (install_speedhack). 30,000
+//cycles: for a loop that is in use (quickhackfinder).
+static int has_copy(const loop_t *l)
+{
+	const u8 *start = l->start, *p, *end = start + 512;
+	int len = l->hack[1] - start, i;
+	if (len < 3 || len > 9) return 0;
+	if ((u32)start < 0x08000000 && (u32)(start - INSTANT_PAGES[0]) >= 0x4000) return 0;
+	for (p = start - 512; p <= end; p++)
+	{
+		if (p[0] != start[0] || p == start) continue;
+		for (i = 1; i < len && p[i] == start[i]; i++);
+		if (i == len) return 1;
+	}
+	return 0;
+}
+
+//has_copy, remembered for the last two loops (a game going to and fro between two waits)
+static int copies(quickhack_t *q, const loop_t *l)
+{
+	int k, r;
+	for (k = 0; k < 2; k++)
+	{
+		if (q->csig[k] == l->sig) return (q->cres >> k) & 1;
+	}
+	r = has_copy(l);
+	k = q->cnext & 1;
+	q->cnext = !k;
+	q->csig[k] = l->sig;
+	q->cres = (q->cres & ~(1 << k)) | (r << k);
+	return r;
+}
+
+static void put_hack(const u8 *hackpc, int pat)
+{
+	if (hackpc != NULL) install_speedhack(hackpc, is_jump(hackpc) | (pat ? 2 : 0));
+}
+
+//The hacks of the two slots, the first slot's last: it is speedhack_pc then, the second speedhack_pc2.
+//In a duel the second slot's go last, so its offset is the one looked for, and the two change places
+//after that: it is still the one counted.
+static void put_slots(quickhack_t *q)
+{
+	int k;
+	speedhack_unhook();
+	for (k = 1; k >= 0; k--)
+	{
+		int j = q->duel ? !k : k;
+		if (q->slot[j].start != NULL)
 		{
-			u8 ins = ins_table(branchpc[0]) & 0x0F;
-			int isJump = (ins == ConditionalJump || ins == UnconditionalJump);
-			install_speedhack(hackpc, isJump);
-			return true;
+			put_hack(q->slot[j].hack[0], q->pat & (1 << j));
+			put_hack(q->slot[j].hack[1], q->pat & (1 << j));
 		}
 	}
-	if (hackpc == NULL && _speedhack_pc != NULL)
+	if (q->duel && q->slot[0].start != NULL && q->slot[1].start != NULL) speedhack_swap();
+}
+
+//A branch of each loop is of one kind with different offsets: the handler of a kind looks for one
+//offset, so only one of the two loops can have its hack
+static int clash(const loop_t *a, const loop_t *b)
+{
+	int i, j;
+	for (i = 0; i < 2; i++)
 	{
-		speedhack_reset();
+		for (j = 0; j < 2; j++)
+		{
+			const u8 *x = a->hack[i], *y = b->hack[j];
+			if (x != NULL && y != NULL && !is_jump(x) && !is_jump(y) && x[-2] == y[-2] && x[-1] != y[-1]) return 1;
+		}
 	}
-	
-	return false;
+	return 0;
+}
+
+static void swap_slots(quickhack_t *q)
+{
+	loop_t t = q->slot[0];
+	q->slot[0] = q->slot[1];
+	q->slot[1] = t;
+	q->pat = ((q->pat & 0x11) << 1) | ((q->pat >> 1) & 0x11);
+}
+
+//Every 3rd or 4th frame, from line 144 (timeout.s quickhack_frame). initpc: where the CPU is; uses1:
+//the first hack ended a line in these frames; uses2: the times the second did. Returns when to call
+//again: 0 = in 4 frames, 1 = in 3.
+//
+//It used to look for a loop at initpc only, and only after 8 frames without a use of the one hack.
+//That misses a game whose wait ends at another line than 144 or whose interrupt handler runs across
+//it (Santa Claus Junior and Robocop spun in their loops unseen), and the second loop of a game with
+//two (Pop'n Pop waits in one each frame in turn). So it also looks where the last interrupt was
+//taken (_irq_pc): a game waiting in a loop is taken from it there. The registers are not the loop's
+//then, so only loops without reads through them count. And there are two hacks.
+//
+//A hack costs: every branch of its kind a few instructions, those with its offset a call. So:
+//- While no hack is in use, the loops met are the hacks, as before (the one at initpc the first).
+//  The calls come every 3 frames then and the looks at the 2nd to 5th and every 3rd after that (at
+//  each of the first QUIETOUT while there is no hack at all): a fixed 8 frames can keep step with
+//  a game that does its work every 2nd or 4th frame, and the loop is never met (Looney Tunes
+//  Collector: 200 frames late). Hacks stay while no loop is met, for QUIETOUT calls.
+//- While one is in use, the code is looked at every 5th call only (19 frames), and another loop
+//  met gets the second hack if that is free or was not used MIN2 times in the last two calls. (Not
+//  a jump: those count as uses of the first.)
+//- The second hack goes when it was used less than MIN2 times for IDLE2 calls in a row (Ultraman's
+//  second loop is for a screen change; Popeye 2's every 11th frame stays). If it never was since
+//  it was put, its loop does not get it again for REJECT calls (rejected). When the first was not
+//  used at all in a call and the second was, they change places (Altered Space needs the first
+//  again a moment later: it stays as the second).
+//- Two loops whose branches clash (Kanyoku Kotowaza 210: jr z,-5 in one, jr z,-6 in the other) get
+//  the hack for a call each: the one used more keeps it, the other is rejected for 255 calls.
+//- A loop's pattern (the same loop at other places ends the line too, speedhack_check) costs every
+//  other branch of its kind and offset 11 instructions (Irem Fighter: 4 % of all work), so it is on
+//  only for a loop that stands nearby a second time (copies) or was met at another place (same
+//  sig, another address).
+int quickhackfinder(const u8 *initpc, const u8 *lastbank, u32 uses1, u32 uses2)
+{
+	quickhack_t *q = &QUICKHACK_STATE;
+	loop_t l[2];
+	int have[2];
+	int k, j, change = 0, look, next;
+	const u8 *irqpc = _irq_pc;
+
+	if (q->duel != 0)
+	{
+		u32 n = uses2 >> 2;
+		if (n > 255) n = 255;
+		if (q->duel == 1)
+		{
+			q->dcnt = n;
+			q->duel = 2;
+			swap_slots(q);
+		}
+		else
+		{
+			//slot 1 (n uses) had the first hack before the duel, slot 0 (dcnt) came new
+			if (n >= q->dcnt) swap_slots(q);
+			if (n != 0 || q->dcnt != 0)	//(neither was used: no verdict)
+			{
+				q->rejected = q->slot[1].sig;
+				q->rejage = REJECT + 1;
+			}
+			q->slot[1].start = NULL;
+			q->pat &= 0x11;
+			q->duel = 0;
+			q->idle2 = 0;
+			q->ever2 = 0;
+		}
+		put_slots(q);
+		return 0;
+	}
+	//a loop in use for the second call in a row: its pattern counts if it stands nearby again
+	if (uses1 != 0 && q->quiet == 0 && q->slot[0].start != NULL && !(q->pat & 0x10))
+	{
+		q->pat |= 0x10;
+		if (copies(q, &q->slot[0]) && !(q->pat & 1))
+		{
+			q->pat |= 1;
+			change = 1;
+		}
+	}
+	if (q->slot[1].start != NULL)
+	{
+		if (uses2 >= MIN2)
+		{
+			if (q->ever2 && !(q->pat & 0x20))
+			{
+				q->pat |= 0x20;
+				if (copies(q, &q->slot[1]) && !(q->pat & 2))
+				{
+					q->pat |= 2;
+					change = 1;
+				}
+			}
+			q->idle2 = 0;
+			q->ever2 = 1;
+			if (uses1 == 0 && q->slot[0].start != NULL)
+			{
+				swap_slots(q);
+				change = 1;
+			}
+		}
+		else if (++q->idle2 >= IDLE2)
+		{
+			if (!q->ever2)
+			{
+				q->rejected = q->slot[1].sig;
+				q->rejage = 0;
+			}
+			q->slot[1].start = NULL;
+			q->pat &= 0x11;
+			change = 1;
+		}
+		else if (q->idle2 == IDLE2 / 2 && !q->ever2 && q->slot[1].hack[0] != NULL)
+		{
+			//never used as it is: its other branch may be the one the game takes
+			const u8 *h = q->slot[1].hack[0];
+			q->slot[1].hack[0] = q->slot[1].hack[1];
+			q->slot[1].hack[1] = h;
+			change = 1;
+		}
+	}
+	if (q->rejected != 0 && ++q->rejage == REJECT) q->rejected = 0;
+	if ((uses1 | uses2) != 0)
+	{
+		q->quiet = 0;
+		look = ++q->looks >= LOOK;
+		next = look;
+	}
+	else
+	{
+		k = q->quiet;
+		if (k < 251) q->quiet = ++k;
+		else q->quiet = k = 249;	//(keeps k % 3)
+		look = (k >= 2 && k <= 5) || k % 3 == 2 || (k < QUIETOUT && q->slot[0].start == NULL && q->slot[1].start == NULL);
+		next = 1;
+	}
+	if (!look)
+	{
+		if (change) put_slots(q);
+		return next;
+	}
+	q->looks = 0;
+
+	if ((uses1 | uses2) != 0)
+	{
+		//in a loop that has its hack (most looks): nothing to find
+		for (k = 0; k < 2; k++)
+		{
+			const u8 *start = q->slot[k].start;
+			if (start == NULL) continue;
+			if ((u32)(initpc - start) < LOOKBACK) initpc = NULL;
+			if ((u32)(irqpc - start) < LOOKBACK) irqpc = NULL;
+		}
+	}
+	have[0] = 0;
+	if (irqpc != NULL && irqpc[-1] != 0x76)	//(not after a HALT: no loop to wait in)
+	{
+		for (k = 0; k < 16; k++)
+		{
+			u32 a = (u32)(irqpc - g_memmap_tbl[k]);
+			if (a - (u32)k * 0x1000 < 0x1000)
+			{
+				have[0] = find_loop(irqpc, g_memmap_tbl[k], 0, &l[0]);
+				break;
+			}
+		}
+		if (k == 16)
+		{
+			//not in what is mapped now: a ROM bank the interrupt handler has switched away
+			//(Wings of Fury waits there). Banks follow each other in the ROM
+			u32 b = (u32)(irqpc - (INSTANT_PAGES[1] - 0x4000)) >> 14;
+			if (b >= 1 && b < 256 && (u32)(irqpc - INSTANT_PAGES[b]) < 0x4000)
+			{
+				have[0] = find_loop(irqpc, INSTANT_PAGES[b] - 0x4000, 0, &l[0]);
+			}
+		}
+	}
+	have[1] = initpc != NULL && find_loop(initpc, lastbank, 1, &l[1]);
+
+	if ((uses1 | uses2) == 0)
+	{
+		//nothing in use: the loops met now are the hacks
+		const u8 *wstart[2], *whack1 = q->slot[0].hack[1];
+		u32 wsig[2];
+		int wpat = q->pat;
+		if (!have[0] && !have[1])
+		{
+			if (q->quiet == QUIETOUT && (q->slot[0].start != NULL || q->slot[1].start != NULL))
+			{
+				q->slot[0].start = NULL;
+				q->slot[1].start = NULL;
+				q->pat = 0;
+				change = 1;
+			}
+			if (change) put_slots(q);
+			return next;
+		}
+		for (k = 0; k < 2; k++)
+		{
+			wstart[k] = q->slot[k].start;
+			wsig[k] = q->slot[k].sig;
+		}
+		q->rejected = 0;
+		q->idle2 = 0;
+		q->ever2 = 0;
+		q->pat = 0;
+		q->slot[0].start = NULL;
+		q->slot[1].start = NULL;
+		if (have[1])
+		{
+			q->slot[0] = l[1];
+			if (have[0] && l[0].start != l[1].start && l[0].sig != l[1].sig && !is_jump(l[0].hack[1])) q->slot[1] = l[0];
+		}
+		else
+		{
+			q->slot[0] = l[0];
+		}
+		//a loop that had a hack keeps what is known of its pattern; the same loop at another
+		//place: its pattern counts
+		for (k = 0; k < 2; k++)
+		{
+			if (q->slot[k].start == NULL) continue;
+			for (j = 0; j < 2; j++)
+			{
+				if (wstart[j] == NULL || wsig[j] != q->slot[k].sig) continue;
+				q->pat |= ((wpat >> j) & 0x11) << k;
+				if (wstart[j] != q->slot[k].start) q->pat |= 1 << k;
+			}
+		}
+		if (q->slot[0].start != wstart[0] || q->slot[1].start != wstart[1] || q->pat != wpat) change = 1;
+		else if (q->slot[0].hack[0] != NULL)
+		{
+			//met in the loop that has the hack, and it was not used: of its two branches the other
+			//is the one the game takes (Kirby's Dream Land, above)
+			if (q->slot[0].hack[1] == whack1)
+			{
+				q->slot[0].hack[1] = q->slot[0].hack[0];
+				q->slot[0].hack[0] = whack1;
+			}
+			change = 1;
+		}
+		if (q->slot[1].start != NULL && clash(&q->slot[0], &q->slot[1])) q->duel = 1;
+	}
+	else
+	{
+		for (k = 0; k < 2; k++)
+		{
+			if (!have[k]) continue;
+			for (j = 0; j < 2; j++)
+			{
+				if (q->slot[j].start != NULL && q->slot[j].sig == l[k].sig) break;
+			}
+			if (j < 2)
+			{
+				//a slot's loop, here or at another place: there its pattern counts from now on
+				if (l[k].start != q->slot[j].start && !(q->pat & (1 << j)))
+				{
+					q->pat |= 1 << j;
+					change = 1;
+				}
+				continue;
+			}
+			if (l[k].sig == q->rejected) continue;
+			if (l[k].start == q->slot[0].start || l[k].start == q->slot[1].start) continue;
+			if (is_jump(l[k].hack[1]) || (l[k].hack[0] != NULL && is_jump(l[k].hack[0]))) continue;
+			if (q->slot[1].start != NULL && q->idle2 < 2) continue;
+			q->slot[1] = l[k];
+			q->pat &= 0x11;
+			q->idle2 = 0;
+			q->ever2 = 0;
+			change = 1;
+			if (q->slot[0].start != NULL && clash(&q->slot[0], &q->slot[1]))
+			{
+				q->duel = 1;
+				break;
+			}
+		}
+	}
+	if (change || q->duel) put_slots(q);
+	return next;
 }
 
 /*
@@ -748,7 +1242,7 @@ bool quickhackfinder(const u8 *initpc, const u8 *lastbank) //, int hacknum)
 void speedhack_manager(const u8* initpc, const u8* lastbank, int hacknum)
 {
 	int hack_to_install;
-	
+
 	speedhack_T *sh=&speedhacks[hacknum];
 
 	hack_to_install=0;
@@ -757,7 +1251,7 @@ void speedhack_manager(const u8* initpc, const u8* lastbank, int hacknum)
 		hack_to_install=1;
 	}
 
-	
+
 //	if (sh->hack_was_used)   //this check was moved to ASM
 //	{
 //		sh->frames_hack_not_used=0;

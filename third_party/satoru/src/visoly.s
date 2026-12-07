@@ -15,15 +15,15 @@ VISOLY_START:
 	adr r3,data_values		@the 16-bit data values to write (or special numbers indicating a run)
 	mov r4,#0	@r4 = number of same address in a run (address values smaller than 65536 indicate this)
 	mov r5,#0	@r5 = number of same 16-bit values to write (data values smaller than 512 indicate this)
-	
+
 	@ reset EZ FLASH, SC, Visoly
 	ldr r1,=6+4+8+1500	@6 writes for EZ, 4 writes for supercard, 1508 writes for Visoly, total is 1518
 	bl do_writes
-	
+
 	@ reset M3, G6
 	mov r1,#14+14	@14 reads for M3, 14 reads for G6
 	bl do_reads
-	
+
 	mov		r0, #0
 	ldr		r1,=0x3007ffa	@must be 0 before swi 0x00 is run, otherwise it tries to start from 0x02000000.
 	strh		r0,[r1]
@@ -67,7 +67,7 @@ get_hword:
 	ldrh r0,[r3,#-2]	@read old halfword again
 	sub r5,r5,#1		@decrease remaining count
 	bx lr
-	
+
 do_reads:
 	stmfd sp!,{lr}
 0:
@@ -86,7 +86,7 @@ do_writes:
 	strh r0,[r12]		@perform the write
 	subs r1,r1,#1		@decrease remaining
 	bne 0b				@repeat for the next address and value
-	
+
 	ldmfd sp!,{pc}
 
 rom_addresses:
@@ -130,7 +130,7 @@ rom_addresses:
 	.word 0x080001E4
 	.word 0x08000188
 	.word 0x08000188
-    
+
 	@G6  (reads)
 	.word 0x09000000
 	.word 0x09FFFFE0
@@ -142,7 +142,7 @@ rom_addresses:
 	.word 0x09FFFF4A
 	.word 0x09200000
 	.word 0x09FFFFF0
-	.word 0x09FFFFE8	
+	.word 0x09FFFFE8
 
 data_values:
 	@ez_flash
@@ -153,7 +153,7 @@ data_values:
 	.hword 0x8000
 	.hword 0x1500
 
-	@SC	
+	@SC
 	.hword 0xA55A
 	.hword 0xA55A
 	.hword 0

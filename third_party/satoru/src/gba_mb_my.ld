@@ -4,7 +4,7 @@
 	* bss_prefix section - put zero-initialized data in IWRAM before anything else
 	* bss sections come after data sections
 	* supports named sections to appear in a specific order (.data.1, .data.2, etc)
-	* removed EWRAM overlays, heap now appears immediately after the end of the 
+	* removed EWRAM overlays, heap now appears immediately after the end of the
 	  SBSS section, to make more memory available to the program
 */
 
@@ -185,11 +185,11 @@ SECTIONS
 	}>ewram = 0xff
 
 	.sbss ALIGN(4)(NOLOAD):
- 	{
+	{
 		__sbss_start__ = ABSOLUTE(.);
- 		*(.sbss)
+		*(.sbss)
 		*(SORT_BY_NAME(.sbss.*))
- 		. = ALIGN(4);
+		. = ALIGN(4);
 		__sbss_end__  = ABSOLUTE(.);
 		__end__ = ABSOLUTE(.);
 		__eheap_start = ABSOLUTE(.);
@@ -214,7 +214,7 @@ SECTIONS
 	__ewram_overlay_end  = ABSOLUTE(.);
 */
 	__iwram_lma = __ewram_lma + SIZEOF(.ewram) ;
-	
+
 	.bss_prefix __iwram_start (NOLOAD) :
 	{
 		__bss_prefix_start__ = ABSOLUTE(.);
@@ -224,7 +224,7 @@ SECTIONS
 		. = ALIGN(4);
 		__bss_prefix_end__ = ABSOLUTE(.);
 	} >iwram
-	
+
 	.iwram ALIGN(4) : AT (__iwram_lma)
 	{
 		__iwram_start__ = ABSOLUTE(.) ;
@@ -298,7 +298,7 @@ SECTIONS
 		__vram1_end = ABSOLUTE(.);
 		__vram1_end__ = ABSOLUTE(.);
 	}>vram1 = 0xff
-	
+
 	/* new section: .vramfs, the full screen renderer (fullscreen.s), copied to VRAM when used */
 	__vramfs_lma = __vram1_lma + SIZEOF(.vram1);
 	__vramfs_start = ORIGIN(vramfs);
@@ -318,8 +318,8 @@ SECTIONS
 		. = ALIGN(4);
 		__append_end = ABSOLUTE(.);
 	}
-	
-	
+
+
 	/* __eheap_start = __iwram_overlay_end ; */
 
 	/*_end = __vram1_lma + SIZEOF(.vram1);*/

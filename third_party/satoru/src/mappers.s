@@ -137,7 +137,7 @@ MBC1Mmap4567:	@MBC1M $4000-$7FFF bank: BANK1 bits 0-3, BANK2 as bits 4-5
 	ldrb_ r1,mapperdata+1
 	orr r0,r0,r1,lsl#4
 	b_long map4567_
-	
+
 	.popsection
 @----------------------------------------------------------------------------
 MBC1map0:
@@ -150,7 +150,7 @@ MBC1map0:
     tst r0,#0x1f  @ r0 = rom bank.  If lower 5 bits = 0s
     addeq r0,r0,#1  @ Add 1
 	b map4567_
-	
+
 	.pushsection .text
 @----------------------------------------------------------------------------
 MBC1map1:
@@ -390,7 +390,7 @@ mbc3rtc_call:	@rtc_access(frame, scanline | cycles a line << 8, cycles, r0: -1 l
 	ldmfd sp!,{r0-r3,r12,lr}
 	mov pc,lr
 	.ltorg
-	
+
 
 @----------------------------------------------------------------------------
 mbc5init:
@@ -399,6 +399,11 @@ mbc5init:
 
 	mov r0,#1			@ROM bank 1 at power on: a write to $3000 alone (bit 8) keeps it
 	strb_ r0,mapperdata		@(Fort Boyard writes $3000 first: bank 0 there crashed it)
+	ldr_ r1,rommask			@ROMs over 4MB (Densha de Go! 2, 8MB): banks 256 and up are not
+	cmp r1,#0x400000		@in INSTANT_PAGES; bank writes go through map4567_any (ROM)
+	ldrge r1,=MBC5map0_big
+	strge_ r1,writemem_tbl+8
+	strge_ r1,writemem_tbl+12
 	ldr r0,=empty_W					@ Disable RAM = $00
 	str_ r0,writemem_tbl+40
 	str_ r0,writemem_tbl+44
@@ -407,6 +412,28 @@ mbc5init:
 	str_ r0,readmem_tbl_-44
 
 	mov pc,lr
+MBC5map0_big:	@MBC5map0 for ROMs over 4MB (mbc5init)
+	tst addy,#0x1000
+	andne r0,r0,#0x01
+	strneb_ r0,mapperdata+1
+	streqb_ r0,mapperdata
+	ldr_ r0,mapperdata
+map4567_any:	@map4567_ for any bank (also state load): INSTANT_PAGES has banks 0-255 only. Higher ones
+	ldr_ r1,rommask			@(ROMs over 4MB) lie where the cart's ROM is linear, as bank 1 + (bank-1)*$4000
+	and r0,r0,r1,lsr#14		@(Densha de Go! 2 loaded its landscape tiles from banks $132 and
+	cmp r0,#0x100			@$18F, which read past the table: stripes in the driver's view)
+	ldrlo pc,=map4567_
+	str_ r0,bank1
+	ldr r1,=INSTANT_PAGES
+	ldr r1,[r1,#4]
+	sub r0,r0,#2
+	add r0,r1,r0,lsl#14
+	str_ r0,memmap_tbl+16
+	str_ r0,memmap_tbl+20
+	str_ r0,memmap_tbl+24
+	str_ r0,memmap_tbl+28
+	ldr pc,=flush
+	.ltorg
 	.popsection
 @----------------------------------------------------------------------------
 MBC5map0:
@@ -427,9 +454,12 @@ MBC5RAMB:
 	ldr r1,=DoRumble
 	str r0,[r1]
  .if EZFLASH_DE_BUILD
-    cmp r0,#0x8
-	bne no_Rumble
-	STMFD   SP!, {R1-R3}
+	cmp r0,#0x8
+	beq ezode_rumble		@the Omega DE's rumble sequence; back to no_Rumble
+no_Rumble:
+	.pushsection .ewram,"ax",%progbits	@in EWRAM: not in ROM, as it addresses the cart, and not
+ezode_rumble:				@in IWRAM: its 120 bytes there left the stack too short
+	STMFD   SP!, {R1-R3}		@(stackcheck.py on this build: -52 bytes while saving)
 	ldr 	r1,=0xD200
 	ldr 	r2,=0x1500
 	ldr 	r3,=0x9fe0000
@@ -445,19 +475,20 @@ MBC5RAMB:
 	strh  r1,[r3]
 	ldr 	r3,=0x9FC0000
 	strh  r2,[r3]
-	
+
 	mov		R2, #0x8000000
 	add r2,#0x1000
-	
+
 	mov		r3,#2
 	strh  r3,[r2]
-	
+
 set_off:
 	mov		r3,#0
 	strh  r3,[r2]
 	LDMFD   SP!, {R1-R3}
-no_Rumble:
-	@--
+	b no_Rumble
+	.ltorg
+	.popsection
  .endif
  .endif
  .if RUMBLE && RUMBLE_GPIO_BUILD
@@ -861,6 +892,7 @@ mbc6_erased:	@an 8KB flash bank, erased
 @$0000-$3FFF bank. Most scramble the address of $0100-$01FF reads (the header and the code
 @after the entry point; the boot ROM's logo check unlocks them on hardware, Satoru starts
 @unlocked): the bank 0 copy in VRAM (cache.c sachen_copy0) holds that page unscrambled.
+@The 8-in-1 has its menus' page plain and its games' scrambled: sachen_copy0 looks at the bank.
 @mapperdata: 0 base bank, 1 mask, 2 last $2000-$3FFF write, 3 1 = scrambled, 5 bank in the copy
 @----------------------------------------------------------------------------
 sachen_entry:
@@ -882,6 +914,8 @@ wisdomtree_entry:		@cart.s loadcart: Wisdom Tree carts (main.c wisdom_tree)
 	.word 0x200,wisdomtreeinit
 mbc5_entry:			@cart.s loadcart: cart types without a mapper here, as mGBA does
 	.word 0x19,mbc5init
+rocket_entry:			@cart.s loadcart: Rocket Games carts (main.c rocket_header)
+	.word 0x03,mbc1init
 sachen_kind:	@in: r3 = ROM header page. out: r0 = 1 scrambled Sachen, 2 Sachen logo, 0 other
 	ldr r0,[r3,#0x104]		@(main.c sachen_header: the same)
 	ldr r12,=0x6666EDCE		@the plain Nintendo logo: no
@@ -967,8 +1001,7 @@ sachen_load0:	@r0 = bank: copy it (unscrambled) and map it
 	ldreq_ r0,rombase		@(INSTANT_PAGES[0] is the copy)
 	ldrne r1,=INSTANT_PAGES
 	ldrne r0,[r1,r0,lsl#2]
-	ldrb_ r1,mapperdata+3
-	and r1,r1,#1
+	ldrb_ r1,mapperdata+3		@1 = scrambled, 2 = Sachen logo: the bank's page decides (cache.c)
 	blx_long sachen_copy0
 	ldmfd sp!,{r0,r3,addy,lr}
 sachen_map0_:
@@ -985,7 +1018,8 @@ sachen_restore:	@after a state load: the bank in the copy is unknown
 	b sachen_load0
 	.ltorg
 
-mmm01init:
+mmm01init:
+
 mbc4init:
 @----------------------------------------------------------------------------
 	.word RamEnable,map4567_,void,void
@@ -998,6 +1032,56 @@ mbc4init:
 	str_ r0,readmem_tbl_-44
 
 	mov pc,lr
+@----------------------------------------------------------------------------
+@NT "new" carts (Digimon 2, Digimon 4): MBC5 until a write to $14xx; from then on a write to
+@$2000-$23FF maps an 8KB bank at $4000-$5FFF and one to $2400-$27FF maps one at $6000-$7FFF
+@(banks under 2 count as 2), as in mGBA (_GBNTNew). Without it the games jump into the wrong
+@half of a bank and lock up. Set up by title (gamespecific.s hack_ntnew); from ROM: a few bank
+@writes a frame. mapperdata: 8 split mode, 9/10 8KB bank at $4000/$6000 (0: of the 16KB bank)
+@----------------------------------------------------------------------------
+nt_W0:	@$0000-$1FFF
+	and r1,addy,#0xFF00
+	cmp r1,#0x1400
+	bne RamEnable
+	mov r1,#1
+	strb_ r1,mapperdata+8
+	mov pc,lr
+nt_W1:	@$2000-$3FFF
+	ldrb_ r1,mapperdata+8
+	cmp r1,#0
+	beq 1f
+	mov r1,addy,lsr#10
+	sub r1,r1,#8
+	cmp r1,#1
+	bhi 0f
+	and r0,r0,#0xFF
+	cmp r0,#2
+	movlo r0,#2
+	add r2,globalptr,r1
+	strb r0,[r2,#mapperdata+9]
+	mov addy,r1,lsl#3
+	mov r2,#0
+	b mbc6_rom_
+0:	mov r1,#0			@a 16KB bank again
+	strb_ r1,mapperdata+9
+	strb_ r1,mapperdata+10
+1:	ldr pc,=MBC5map0
+nt_restore:	@after a state load (state.s): the 8KB banks over the 16KB one
+	ldrb_ r0,mapperdata+9
+	cmp r0,#0
+	beq 0f
+	str lr,[sp,#-4]!
+	mov addy,#0
+	mov r2,#0
+	bl mbc6_rom_
+	ldr lr,[sp],#4
+0:	ldrb_ r0,mapperdata+10
+	cmp r0,#0
+	moveq pc,lr
+	mov addy,#8
+	mov r2,#0
+	b mbc6_rom_
+	.ltorg
 	.popsection
 
 @----------------------------------------------------------------------------

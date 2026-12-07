@@ -1,3 +1,4 @@
+/* Modified in this repository; see Git history for details. */
 #include "includes.h"
 
 //#define UI_TILEMAP_NUMBER 30
@@ -63,9 +64,23 @@ static int sachen_header(const u8 *p)
 		*(u32*)(p+0x104)==0x00C0E77C;
 }
 
+//Rocket Games carts (ATV Racing, Karate Joe, Full Time Soccer, Hang Time Basketball): their own data
+//where the logo goes, cart type $97 or $99 and an MBC1-compatible mapper (cart.s: odd_cart 3)
+static int rocket_header(const u8 *p)
+{
+	return *(u32*)(p+0x104)==0x1EF12311 && *(u32*)(p+0x108)==0x00F02201 && (p[0x147]==0x97 || p[0x147]==0x99);
+}
+
+//La Sa Ma Chuan Qi (Story of Lasama) [Fixed]: its logo is at $0084 (the header copied 128 bytes
+//lower), the one at $0104 is not; an MBC1 cart as its header says
+static int low_logo_header(const u8 *p)
+{
+	return *(u32*)(p+0x104)!=GB_LOGO_ID && *(u32*)(p+0x84)==GB_LOGO_ID && *(u32*)(p+0xB4)==*(u32*)(p+0x134) && p[0x147]<=3;
+}
+
 static int gb_header(const u8 *p)
 {
-	return *(u32*)(p+0x104)==GB_LOGO_ID || sachen_header(p);
+	return *(u32*)(p+0x104)==GB_LOGO_ID || sachen_header(p) || rocket_header(p) || low_logo_header(p);
 }
 
 static int header_checksum_ok(const u8 *p)
@@ -104,11 +119,14 @@ static int known_cart_type(int t)
 		(t>=0x15 && t<=0x17) || (t>=0x19 && t<=0x1E) || t==0x20 || t==0x22 || t>=0xFC;
 }
 
-//cart.s: 1 Wisdom Tree, 2 an unknown cart type (MBC5), 0 any other (also Sachen: sachen_kind)
+//cart.s: 1 Wisdom Tree, 2 an unknown cart type (MBC5), 3 Rocket Games (MBC1, RAM and battery as its
+//header says), 0 any other (also Sachen: sachen_kind)
 int odd_cart(const u8 *p)
 {
 	if (sachen_header(p))
 		return 0;
+	if (rocket_header(p))
+		return 3;
 	if (wisdom_tree(p))
 		return 1;
 	return known_cart_type(p[0x147]) ? 0 : 2;
@@ -117,11 +135,13 @@ int odd_cart(const u8 *p)
 //ROM size from the header. A Sachen header doesn't say (scrambled, or 32KB on the 8-in-1): up to
 //the next ROM's header (a plain one with its checksum: the banks inside a Sachen cart have
 //scrambled headers too), else 1MB (the last ROM; batteryless saves go after it). Wisdom Tree and
-//unknown cart types don't say either (the ROM builder keeps them whole, in 32KB steps): up to the
+//unknown cart types don't say either (Satoru-Multi-Patcher keeps them whole, in 32KB steps): up to the
 //next ROM's header, else 4MB.
 u32 gb_rom_size(const u8 *p)
 {
 	u32 s;
+	if (rocket_header(p))	//its size is in the header (the 2-in-1 cart's second game is inside it)
+		return 0x8000<<p[0x148];
 	if (odd_cart(p))
 	{
 		for (s=0x8000; s<0x400000; s+=0x8000)
@@ -167,16 +187,16 @@ int main()
 	//this function does what boot.s used to do
 	extern u8 __rom_end__[]; //using this instead of __end__, because it's also cart compatible
 	extern u8 __eheap_start[];
-	
+
 	u32 end_addr = (u32)(&__rom_end__);
 	textstart = (u8*)(end_addr);
 	u32 heap_addr = (u32)(&__eheap_start);
 	ewram_start = (u8*)heap_addr;
-	
+
 	extern u8 MULTIBOOT_LIMIT[];
 	u32 multiboot_limit = (u32)(&MULTIBOOT_LIMIT);
 	max_multiboot_size = multiboot_limit - heap_addr;
-	
+
 	if (end_addr < 0x08000000 && copiedfromrom)
 	{
 		textstart += (0x08000000 - 0x02000000);
@@ -194,7 +214,7 @@ int main()
 		ewram_start=append_dest;
 		max_multiboot_size=((u32)(MULTIBOOT_LIMIT))-((u32)(ewram_start));
 	}
-	
+
 	extern int main_ui_selection;
 	main_ui_selection = -1;		//no in-game menu yet (pocketnes_text.c menu tiles)
 	ewram_canary_1 = 0xDEADBEEF;
@@ -204,10 +224,10 @@ int main()
 	return 0;
 	/*
 	u32 end_addr=(u32)(&__load_stop_iwram9);
-	
+
 	extern u32 MULTIBOOT_LIMIT;
 	bool is_multiboot = (copiedfromrom==0)&&(end_addr<0x08000000);
-	
+
 	if (is_multiboot)
 	{
 		//copy appended data to __iwram_lma
@@ -315,6 +335,48 @@ int enable_ram()
 
 
 
+//ROM wait states (WAITCNT). The BIOS leaves 4 for a first access and 2 for a sequential one. Games set
+//3 and 1 and turn the prefetch buffer on, which every cart that runs them unpatched can do; with that
+//a GB opcode fetched from the cart costs a cycle less and Satoru's ROM code runs a third faster (3-7 %
+//of all work in most games, up to 18 %). SuperCard-type carts are too slow for it (their loaders patch
+//games not to set WAITCNT): so romsum (io.s), run from RAM, has to read Satoru's own ROM image the
+//same with the new setting, twice, or the old one comes back. WAITCNT's other fields (SRAM, the ROM
+//mirrors) stay as they are. gettime (the cart's clock) and batteryless.c (flash writes) keep the
+//old timing. Not saved: every start tests again.
+#define REG_WAITCNT (*(vu16*)0x4000204)
+#define ROM_WAIT_BITS 0x401C
+#define ROM_WAIT_FAST 0x4014
+int rom_fast(void)
+{
+	return (REG_WAITCNT & ROM_WAIT_BITS) == ROM_WAIT_FAST;
+}
+void rom_speed(int fast)
+{
+	extern const u32 romsum[], romsum_end[];
+	extern u8 __rom_end__[];
+	u32 code[24];
+	u32 (*sum)(u32 address, u32 bytes) = (u32 (*)(u32, u32))code;
+	u32 n, slow;
+	u16 old = REG_WAITCNT;
+	if (!fast)
+	{
+		REG_WAITCNT = old & ~ROM_WAIT_BITS;
+		return;
+	}
+	if (SLOW_ROM_CART || (u32)romsum < 0x08000000 || rom_fast())	//(multiboot: no cart)
+	{
+		return;
+	}
+	n = ((u32)__rom_end__ - 0x08000000) & ~31;
+	memcpy(code, romsum, (u8*)romsum_end - (u8*)romsum);
+	slow = sum(0x08000000, n);
+	REG_WAITCNT = (old & ~ROM_WAIT_BITS) | ROM_WAIT_FAST;
+	if (sum(0x08000000, n) != slow || sum(0x08000000, n) != slow)
+	{
+		REG_WAITCNT = old;
+	}
+}
+
 void C_entry()
 {
 	int i,j;
@@ -367,9 +429,10 @@ void C_entry()
 	#endif
         rtc=1;
     #endif
+	rom_speed(1);
 	gbaversion=CheckGBAVersion();
 	vblankfptr=&vbldummy;
-	
+
 	GFX_init_irq();
 //	vcountfptr=&vbldummy;
 	#if RUMBLE
@@ -410,7 +473,7 @@ void C_entry()
 			//splash();
 			textstart+=76800;
 		}
-		#endif	
+		#endif
 
 		i=-1;
 		p=textstart;
@@ -452,7 +515,7 @@ void C_entry()
 		}
 		#endif
 		if(!i)roms=1;					//Stop Satoru from crashing if there are no ROMs
-		
+
 		if (i == 0)
 		{
 			get_ready_to_display_text();
@@ -475,12 +538,12 @@ void C_entry()
 		{
 			splash(splashImage);
 		}
-		
+
 		#if MOVIEPLAYER
 		}
 		#endif
 	}
-	
+
 	//Fade either from white, or from whatever bitmap is visible
 	if(REG_DISPCNT==FORCE_BLANK)	//is screen OFF?
 	{
@@ -496,19 +559,19 @@ void C_entry()
 	}
 	*MEM_PALETTE=0;					//black background (avoids blue flash when doing multiboot)
 	REG_DISPCNT=0;					//screen ON, MODE0
-	
+
 	//clear VRAM
 	memset32(MEM_VRAM,0,0x18000);
-	
+
 	//new: load VRAM code
 	extern u8 __vram1_start[], __vram1_lma[], __vram1_end[];
 	int vram1_size = ((((u8*)__vram1_end - (u8*)__vram1_start) - 1) | 3) + 1;
 	memcpy32((u32*)__vram1_start,(const u32*)__vram1_lma,vram1_size);
-	
+
 	//Start up interrupt system
 	GFX_init();
 	vblankfptr=&vblankinterrupt;
-	
+
 
 
 //	vcountfptr=&vcountinterrupt;
@@ -633,6 +696,7 @@ void jump_to_rommenu(void)
 }
 
 
+void autoborder_frame(void);
 void rommenu(void)
 {
 	cls(3);
@@ -640,7 +704,7 @@ void rommenu(void)
 
 	setdarkness(16);
 //	resetSIO((joycfg&~0xff000000) + 0x40000000);//back to 1P
-	
+
 #if MOVIEPLAYER
 	usingcache=MOVIEPLAYERDEBUG;
 	usinggbamp=0;
@@ -663,7 +727,7 @@ void rommenu(void)
 		file=cfmenu();
 		rom_file=file;
 		cls(3);
-		
+
 		loadcart(0,g_emuflags&0x300);
 //		get_saved_sram_CF(SramName);
 	}
@@ -702,7 +766,7 @@ void rommenu(void)
 				move_ui_wait();
 			}
 			waitframe();
-			setdarkness(7);			//Lighten screen
+			setdarkness(16);		//black behind the list, as behind the in-game menu
 		}
 		do {
 			key=getinput();
@@ -731,7 +795,7 @@ void rommenu(void)
 		} while(romz>1 && !(key&(A_BTN+B_BTN+START)));
 		for(i=1;i<9;i++)
 		{
-			setdarkness(8-i);		//Lighten screen
+			setdarkness(8-i);	//Lighten screen
 			ui_x=i*32;
 			move_ui_scroll();
 			run(0);
@@ -746,9 +810,17 @@ void rommenu(void)
 #if CARTSRAM
 	if(autostate)quickload();
 #endif
+	extern u8 stretchmode;
+	stretchmode = 0;
+	full_leave();
 	setdarkness(0);
+	loadfont();	//known-good font state for the game
+	cls(3);	//no menu text left in the UI map: started as a plugin (Pogoshell path), the SRAM and
+		//load messages stayed there and showed as marks on the top lines (EZ-Flash Omega DE, SuperChis)
 	make_ui_invisible();
-	
+	if (_autoborderstate == 1)	//the SGB border dry run: muted/unthrottled from the start (autoborder_frame)
+		autoborder_frame();
+
 	//run(1);
 }
 
@@ -847,50 +919,78 @@ char *getcartname(u8 *rom_base)
 }
 
 //returns options for selected rom
+//The ROM menu, in the in-game menu's style (#176): the header line, the title in the highlight
+//colour, a page of names with the marker, and the page number under them like the icon menu's
+#define ROMS_PAGE 14
+static void drawmenu_page(int page, int pages)
+{
+	char t[8];
+	int n = 0, i, col;
+	t[n++] = '<';
+	if (page + 1 >= 10) t[n++] = '0' + (page + 1) / 10;
+	t[n++] = '0' + (page + 1) % 10;
+	t[n++] = '/';
+	if (pages >= 10) t[n++] = '0' + pages / 10;
+	t[n++] = '0' + pages % 10;
+	t[n++] = '>';
+	col = (30 - n) / 2;
+	for (i = 0; i < n; i++)
+		drawtile(19, col + i, t[i], t[i] >= '0' && t[i] <= '9' && i < n / 2 ? 1 : 0);
+}
+
+//The logo small, top right: 3x5 blocks of its two blues, like the in-game menu's S. Two glyphs
+//that no name on the page uses carry the blocks (rommenu's loadfont() brings them back)
+static void menu_logo(int first, int n)
+{
+	static const char cand[] = "#$%[]_@^=<>;:?!*+/";
+	static const u8 shape[15] = { 1,1,1, 1,0,0, 1,1,1, 0,0,2, 2,2,2 };
+	char g[2];
+	int k = 0, i, j, r;
+	for (i = 0; cand[i] && k < 2; i++)
+	{
+		for (j = 0; j < n; j++)
+			if (strchr(getcartname(findrom(first + j)), cand[i]))
+				break;
+		if (j == n)
+			g[k++] = cand[i];
+	}
+	if (k < 2)
+		return;
+	for (k = 0; k < 2; k++)
+	{
+		u32 *t = (u32*)FONT_MEM + lookup_character(g[k]) * 8;
+		for (r = 0; r < 7; r++)
+			t[r] = k ? 0x0BBBBBBB : 0x0AAAAAAA;	//font palette colours 10 and 11
+		t[7] = 0;
+	}
+	for (i = 0; i < 15; i++)
+		if (shape[i])
+			drawtile(i / 3, 26 + i % 3, g[shape[i] - 1], 0);
+}
+
 int drawmenu(int sel)
 {
-	int i,j,topline,toprow,romflags=0;
-	int top_displayed_line=0;
-	u8 *p;
-//	romheader *ri;
+	int i, page, pages, first;
+	char title[32];
 
-	if(roms>20) {
-		topline=8*(roms-20)*sel/(roms-1);
-		toprow=topline/8;
-		j=(toprow<roms-20)?21:20;
-
-		ui_y=topline%8;
-	} else {
-		int ui_row;
-		
-		ui_row = (160-roms*8)/2;
-		ui_row/=4;
-		if (ui_row&1)
-		{
-			ui_y=4;
-			ui_row++;
-		}
-		ui_row/=2;
-		top_displayed_line=ui_row;
-
-		toprow=0;
-		j=roms;
-	}
-
+	if (roms <= 1)
+		return 0;
+	page = sel / ROMS_PAGE;
+	pages = (roms + ROMS_PAGE - 1) / ROMS_PAGE;
+	first = page * ROMS_PAGE;
+	cls(1);
 	move_ui_wait();
-
-	for(i=0;i<j;i++)
-	{
-		char *cartname;
-		p=findrom(toprow+i);
-		cartname=getcartname(p);
-		if(roms>1)drawtextl(i+top_displayed_line,cartname,i==(sel-toprow)?1:0,16);
-		if(i==sel-toprow) {
-			//ri=(romheader*)p;
-			//romflags=(*ri).flags|(*ri).spritefollow<<16;
-		}
-	}
-	return romflags;
+	draw_menu_header();
+	title[0] = ' ';
+	strncpy(title + 1, LANG->selectrom, 29);
+	title[30] = 0;
+	drawtext(2, title, -2);
+	for (i = 0; i < ROMS_PAGE && first + i < roms; i++)
+		drawtextl(4 + i, getcartname(findrom(first + i)), first + i == sel, 16);
+	if (pages > 1)
+		drawmenu_page(page, pages);
+	menu_logo(first, i);
+	return 0;
 }
 
 int getinput()
@@ -987,7 +1087,7 @@ void setbrightnessall(int light)
 void make_ui_visible()
 {
 	ui_border_visible|=1;
-	
+
 	loadfont();
 	cls(3);
 //	REG_WININ=0x3D3A;  //BG3 visible regardless of window
@@ -999,10 +1099,124 @@ void make_ui_invisible()
 {
 	ui_border_visible&=~1;
 //	REG_WININ=0x353A;  //settings back to normal
-//	REG_WINOUT=0x3F20; 
+//	REG_WINOUT=0x3F20;
 //#if MOVIEPLAYER
 //	reload_vram_page1();
 //#endif
 	move_ui();
 }
 #endif
+
+// SGB auto border (#111): CGB+SGB games whose dry run in SGB mode gets no border in its 255
+// frames, measured over the collection (tools: forced SGB mode, 3000 frames, with and without
+// key presses). wait 0: the game sends no border, start it as GBC at once; 1-254: it sends the
+// border after that many 8-frame steps; 255: it sends it only after key presses, which the dry
+// run gives (Start and A in turn, io.s refreshNESjoypads), wait for it (1792 frames at most).
+// Key: the first 4 title bytes, the header checksum ($014D) and the global checksum ($014E).
+static const struct { u8 title[4]; u8 hc; u8 wait; u16 gc; } autoborder_table[] = {
+	{{0x41,0x4E,0x50,0x41}, 0x2D,   0, 0x64DB},	// Soreike! Anpanman - Fushigi na Nikoniko Album (J)
+	{{0x42,0x41,0x52,0x44}, 0x4E,   0, 0x9CD2},	// Barcode Taisen Bardigun (J) (Rev 1) (SGB Enhanced) (GB Compatible)
+	{{0x42,0x41,0x52,0x44}, 0x4F,   0, 0x6824},	// Barcode Taisen Bardigun (J)
+	{{0x42,0x41,0x53,0x53}, 0x35,  46, 0xC16E},	// Super Black Bass Pocket 3 (J)
+	{{0x42,0x45,0x41,0x53}, 0xCF,  60, 0x1789},	// Kettou Beast Wars - Beast Senshi Saikyou Ketteisen (J)
+	{{0x43,0x4F,0x4E,0x4B}, 0xB7, 255, 0x7EB9},	// Conker's Pocket Tales (UE)
+	{{0x44,0x4F,0x4B,0x41}, 0x69,   0, 0x3FDF},	// Dokapon! - Millenium Quest (J)
+	{{0x44,0x51,0x31,0x26}, 0x66,   0, 0xC280},	// Dragon Quest I & II (J); Yongzhe Dou Elong 1 & 2 (Unl) (C)
+	{{0x44,0x51,0x4D,0x32}, 0xD9, 255, 0x05BA},	// Dragon Quest Monsters 2 - Maruta no Fushigi na Kagi - Ruka no Tabidachi (J) (Rev 1) (SGB E
+	{{0x44,0x51,0x4D,0x32}, 0xDA, 255, 0x04BC},	// Dragon Quest Monsters 2 - Maruta no Fushigi na Kagi - Ruka no Tabadachi (J)
+	{{0x44,0x51,0x4D,0x32}, 0xE6, 255, 0xF95B},	// Dragon Quest Monsters 2 - Maruta no Fushigi na Kagi - Iru no Bouken (J)
+	{{0x44,0x54,0x20,0x47}, 0x92,  60, 0xA73A},	// DT - Lords of Genomes (J)
+	{{0x44,0x57,0x31,0x26}, 0x64,   0, 0x2349},	// Dragon Warrior I & II (U)
+	{{0x44,0x57,0x4D,0x32}, 0xD9, 255, 0x853C},	// Dragon Warrior Monsters 2 - Tara's Adventure (U)
+	{{0x44,0x57,0x4D,0x32}, 0xE7, 255, 0x859E},	// Dragon Warrior Monsters 2 - Cobi's Journey (U)
+	{{0x48,0x2D,0x4D,0x4F}, 0xB1,   0, 0xE5F7},	// Harvest Moon 2 GBC (E)
+	{{0x48,0x2D,0x4D,0x4F}, 0xBC,   0, 0x271C},	// Harvest Moon 2 GBC (U)
+	{{0x48,0x2D,0x4D,0x4F}, 0xBD,   0, 0xB3DC},	// Harvest Moon 2 GBC (G)
+	{{0x48,0x41,0x52,0x56}, 0x6F,  46, 0x834C},	// Harvest Moon GB (U) [GBC, US]
+	{{0x48,0x41,0x52,0x56}, 0x8C,  45, 0x4F63},	// Harvest Moon GB (G)
+	{{0x48,0x41,0x52,0x56}, 0x8C,  45, 0xA6D6},	// Harvest Moon GB (E)
+	{{0x48,0x4F,0x4C,0x45}, 0x2A,   0, 0x640D},	// Hole in One Golf (U)
+	{{0x48,0x4F,0x54,0x53}, 0x09,   0, 0x9E9A},	// Hot Wheels - Stunt Track Driver (UE)
+	{{0x4B,0x41,0x52,0x41}, 0x63,  53, 0xC45B},	// Karamuchou ha Oosawagi! - Okawari! (J)
+	{{0x4B,0x41,0x52,0x41}, 0x69,  53, 0xF8D0},	// Karamuchou ha Oosawagi! - Porinkiis to Okashina Nakamatachi (J)
+	{{0x4B,0x41,0x53,0x45}, 0xC4,  57, 0x2E79},	// Kaseki Sousei Reborn II - Monster Digger (J)
+	{{0x4B,0x41,0x57,0x41}, 0x2B,   0, 0x326C},	// Kawa no Nushi Tsuri 4 (J)
+	{{0x4B,0x49,0x4E,0x44}, 0xE3,  60, 0x8005},	// Kindaichi Shounen no Jikenbo - 10nenme no Shoutaijou (J)
+	{{0x4D,0x46,0x20,0x43}, 0x08,  42, 0x6D6C},	// Monster Farm Battle Card GB (J)
+	{{0x4D,0x4B,0x41,0x50}, 0x25,   0, 0x4697},	// Mary-Kate & Ashley - Pocket Planner (UE)
+	{{0x4D,0x4F,0x4E,0x53}, 0xB6,   0, 0x2051},	// Sheng Shou Wu Yu - Shen Long Chuan Shuo (Unl) (C) (Multicart Rip) [Header Fix]
+	{{0x4D,0x4F,0x4E,0x53}, 0xB6,   0, 0xE11B},	// Sheng Shou Wu Yu - Shen Long Chuan Shuo (Unl) (C) (Multicart Rip)
+	{{0x4D,0x52,0x20,0x43}, 0x00,  42, 0x196D},	// Monster Rancher Battle Card GB (U)
+	{{0x4D,0x53,0x50,0x41}, 0x47,   0, 0x5298},	// Ms. Pac-Man - Special Color Edition (SGB Enhanced) (GB Compatible) (U)
+	{{0x4D,0x55,0x53,0x48}, 0x85,   0, 0xC17F},	// Get Mushi Club - Minna no Konchu Daizukan (J)
+	{{0x4E,0x50,0x20,0x4D}, 0xD3,   0, 0x19E8},	// Nintendo Power Menu Program (J)
+	{{0x4E,0x50,0x4D,0x45}, 0x6D,   0, 0x18E8},	// Loppi Puzzle Magazine - Nintendo Power Menu (J)
+	{{0x50,0x41,0x43,0x2D}, 0xAB,   0, 0xD09A},	// Pac-Man - Special Color Edition (SGB Enhanced) (GB Compatible) (U)
+	{{0x50,0x41,0x43,0x48}, 0x6B,  53, 0xD7CB},	// Pachi Pachi Pachi-Slot - New Pulsar Hen (J)
+	{{0x50,0x41,0x57,0x41}, 0xBB,   0, 0xA977},	// Power Pro Kun Pocket 2 (J)
+	{{0x50,0x4F,0x43,0x4B}, 0x62,   0, 0xF8B7},	// Pocket King (J)
+	{{0x50,0x4F,0x43,0x4B}, 0xB6,   0, 0x7E6B},	// Pocket Monsters GO!GO!GO! (Unl) (C)
+	{{0x50,0x4F,0x4B,0x45}, 0x1F, 255, 0xB440},	// Pokemon Trading Card Game (E) (En,Es,It) (Rev 1) (SGB Enhanced) (GB Compatible)
+	{{0x50,0x4F,0x4B,0x45}, 0x20, 255, 0xC869},	// Pokemon Trading Card Game (SGB Enhanced) (GB Compatible) (E)
+	{{0x50,0x4F,0x4B,0x45}, 0x27, 255, 0x49CD},	// Pokemon Trading Card Game (E) (En,Fr,De) (Rev 1) (SGB Enhanced) (GB Compatible)
+	{{0x50,0x4F,0x4B,0x45}, 0x28, 255, 0x5E22},	// Pokemon Trading Card Game (E) (En,Fr,De) (SGB Enhanced) (GB Compatible)
+	{{0x50,0x4F,0x4B,0x45}, 0x9B,  53, 0x41CB},	// Pocket Bomberman (UE)
+	{{0x50,0x4F,0x4B,0x4D}, 0x28,   0, 0x5208},	// Feng Kuang Da Fu Weng (Unl) (C) (Multicart Rip) [Header Fix]
+	{{0x50,0x4F,0x4B,0x4D}, 0x2A,   0, 0xE11B},	// feng kuang da fu weng (unlicensed, chinese) (multicart rip) [raw dump]
+	{{0x50,0x50,0x20,0x53}, 0xAE,   0, 0xB727},	// Power Pro Kun Pocket (Rev 1) (J)
+	{{0x50,0x50,0x20,0x53}, 0xAF,   0, 0xC4E9},	// Power Pro Kun Pocket (SGB Enhanced) (GB Compatible) (J)
+	{{0x52,0x49,0x56,0x45}, 0x5E,   0, 0xBFE5},	// Legend of the River King 2 (E)
+	{{0x52,0x49,0x56,0x45}, 0x69,   0, 0xBFE5},	// Legend of the River King 2 (U)
+	{{0x52,0x4F,0x42,0x4F}, 0x1D,  53, 0x9E0A},	// Robot Ponkottsu - Moon Version (J)
+	{{0x52,0x4F,0x42,0x4F}, 0x49,  53, 0x0453},	// Robot Ponkottsu - Star Version (J)
+	{{0x52,0x4F,0x42,0x4F}, 0x76,  53, 0x4527},	// Robot Poncots - Comic Bom Bom Special Version (SGB Enhanced) (GB Compatible) (J)
+	{{0x52,0x4F,0x42,0x4F}, 0x8D,  53, 0xFD8C},	// Robot Ponkottsu - Sun Version (J)
+	{{0x53,0x55,0x4E,0x00}, 0x89,  53, 0xDA57},	// Robopon - Sun Version (U)
+	{{0x53,0x55,0x50,0x45}, 0x54,   0, 0x0C51},	// Bakukyuu Renpatsu!! Super B-Daman - Gekitan! Rising Valkyre!! (J)
+	{{0x53,0x75,0x70,0x65}, 0xDF,  57, 0xE11B},	// Super Fighters '99 (Unl) (C)
+	{{0x54,0x44,0x20,0x4F}, 0x99,   0, 0x5221},	// Test Drive Off-Road 3 (U)
+	{{0x54,0x48,0x45,0x20}, 0x79,  49, 0xB4FC},	// Legend of the River King GB (U) [GBC, US]
+	{{0x54,0x48,0x45,0x20}, 0x86,  49, 0xF253},	// Legend of the River King GB (G)
+	{{0x54,0x48,0x45,0x20}, 0xAA,  49, 0x0979},	// Legend of the River King GB (E)
+	{{0x54,0x4E,0x4E,0x20}, 0x6C,  46, 0xDDE6},	// TNN Outdoors Fishing Champ (U)
+	{{0x56,0x41,0x53,0x54}, 0x75,   0, 0x67A5},	// Fire Bird GB Cheat Code Card (Unl) (C)
+	{{0x5A,0x4F,0x43,0x4B}, 0xC0,   0, 0xE11B},	// Rockman DX3 (Unl) (C)
+};
+
+// The dry run's picture and sound are thrown away at the reboot: run it without sound and
+// unthrottled (#175), showing the frames as they come. frame_work calls autoborder_frame
+// every frame of the dry run while the game runs (not in the ROM menu's preview); loadcart
+// calls autoborder_end.
+void autoborder_frame(void)
+{
+	*(vu16*)0x4000084 = 0;			// sound off (SOUNDCNT_X; a game's NR52 write turns it on)
+	novblankwait = 1;			// no wait for VBlank (run() sets it back to 0, as after the menu)
+}
+void autoborder_end(int reboot)		// reboot: the dry run got its border, else another game loads
+{
+	if (_autoborderstate != 1 || novblankwait != 1)	// no loading screen (not started, or the
+		return;					// ROM menu's preview: run() keeps it 0)
+	novblankwait = 0;
+	if (reboot)
+	{
+		*(vu16*)0x4000084 = 0x80;	// sound on before Sound_reset writes the mixer
+		setdarkness(0);
+		cls(3);
+		loadfont();			// known-good font state for the game
+		make_ui_invisible();
+	}
+}
+
+// -1: not listed (255 frames); otherwise the wait as above. Called by loadcart for the dry run.
+int autoborder_lookup(const u8 *rom)
+{
+	int i;
+	u16 gc = (rom[0x14E] << 8) | rom[0x14F];
+	for (i = 0; i < (int)(sizeof(autoborder_table) / sizeof(autoborder_table[0])); i++)
+	{
+		if (autoborder_table[i].gc == gc && autoborder_table[i].hc == rom[0x14D] &&
+			memcmp(autoborder_table[i].title, rom + 0x134, 4) == 0)
+			return autoborder_table[i].wait;
+	}
+	return -1;
+}
