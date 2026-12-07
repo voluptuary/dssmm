@@ -2,130 +2,86 @@
   "sources": [
     {
       "name": "r-title-h.gif",
-      "sha256": "9e46ec796464068dd505f285df34bc0ef7c2df30d8986cd3e76f14a0f663f686"
+      "sha256": "d8e5a639391268491a8e50fd112b1dd76a94cab33445804a175b7eecc6f99822"
     },
     {
       "name": "r-title-v.gif",
-      "sha256": "2b956d88caa0038b1d181a8882814ba9b349b059aa0115c0fb4f9bdccbe67b6f"
+      "sha256": "95c0d1a25e29709859bd8e0cbd9360b782aac9649e1445e045129ea3b2e57392"
     },
     {
       "name": "r-box-h.gif",
-      "sha256": "6d875235602874a4ae8d8d015c7291321130af38a95a3bb32757ef31a5f1ebdd"
+      "sha256": "b75f18a5893d858a9c9b2f38a893919a88ea756c247b94c6fac3883e7f833b3c"
     },
     {
       "name": "r-box-v.gif",
-      "sha256": "fd614843dc0147762223f85b7a515d89540c5514ebb322afab311681e440c7b6"
+      "sha256": "8078d7678740ea56e5d52731a8761e7016b7b53286cd044ead0c55d6984d203c"
     },
     {
       "name": "r-list.gif",
-      "sha256": "d124f0b26566a9aec4c516ab18fff494c854c9884d992f6ba50845ff8dec8c69"
+      "sha256": "3a76d9b1e6d7f001357ccd17c5afa746fbef4dbdc7f4cfdf8803f7c746720658"
     },
     {
-      "name": "r-empty.gif",
-      "sha256": "3115b22d4a524917a077310bfb837fb0cf792924a8cbe4bcfecefe6fdc820969"
+      "name": "sd-mixed-v.gif",
+      "sha256": "1a79f5119ecf1b679b7cf884738dfd1826852ccf2cbc07e8c0ad59f3c5e05f79"
     },
     {
-      "name": "sd-mixed-box-v.gif",
-      "sha256": "d071c450323f36404db5ae0d72975cc3e2fc9f4a3e00a7ad4b9813c780bf9c25"
-    },
-    {
-      "name": "sd-mixed-box-h.gif",
-      "sha256": "7d493dd9387acef240bc5f7445ec8d283a6499c1181f4684ad98ddedacc61694"
+      "name": "sd-mixed-h.gif",
+      "sha256": "32bc48b256b414cd509baef13e8ad45fd782a24b732dc8ee7a2156ba091d4746"
     },
     {
       "name": "sd-mixed-list.gif",
-      "sha256": "32990f021baae7e9db6536aa5e250a58bfb8390dd8b4bd53c83901955150fbe5"
+      "sha256": "b0b08dc135b023a74692acb230d31f6c4243067fb13b70503cdaf86137a0ed1a"
     },
     {
-      "name": "folder-box-v.gif",
-      "sha256": "fa33db2156859e04d9803991a9a32f4c35d5b58488150135b61e3b99cfdb72d4"
+      "name": "folder-box.gif",
+      "sha256": "89c645a506e441ec378c4a95cb7004f7faa1ad9b762bf7568f73b5cd51ac49c6"
     },
     {
-      "name": "folder-title-v.gif",
-      "sha256": "25139cfada2589951cb5ef4a18aeec472a30245428a5a038d76beae1c1685c64"
+      "name": "folder-title.gif",
+      "sha256": "ff6886d5b175f3602386623184d672e414ce699c0e08c9af4a888e2a62e0a428"
     },
     {
-      "name": "letter-folder.gif",
-      "sha256": "fbee2b5311828d519c405fb63ab67bc189e1fd92c95345f6116c09d924d6a22b"
+      "name": "letter.gif",
+      "sha256": "dd8b60db36d21066fb30167223ef6e74e8d19a2b08eda29ff089e72a707e70bc"
     },
     {
       "name": "nor-title-h.gif",
-      "sha256": "7c7dfdb86425006bddd87b2dc7bc176b1d3ae66d82d8008367c6569e6e74947c"
+      "sha256": "eaa1c1f9f6eccb9919aa11eac05cbb1c292668ae995ecd107b2ca15580163918"
     },
     {
       "name": "nor-title-v.gif",
-      "sha256": "8073ceb147257cb69b008cc67d16be5a9e82aaaea5f55b1cb60d76e36499dc0f"
+      "sha256": "af40c84ee438f6102850076036af7072a50d6956efc6ea55557d693ebdc51535"
     },
     {
       "name": "nor-box-h.gif",
-      "sha256": "18e2ad995932058e7f0680083534cda36cc71da5704cbd10a9c394aeb0c992c8"
+      "sha256": "3a5bdb958576fb0d9a17ba6733332079d823ceb7b68389f5b73e4d3000e6d51e"
     },
     {
       "name": "nor-box-v.gif",
-      "sha256": "c1cf6c1ad025ff661a80daec8afc99c405769fc1775ad0bc49b98c936cbf9ea6"
+      "sha256": "14b1005b7ce0afa744a4c8b109e85e15bd5aa822578362963357a3c9f9cacdfc"
     },
     {
-      "name": "topbar-0.gif",
-      "sha256": "035821a4bf39510eb34303b15c9d31b146a768b4b8ee457207dcd474411f99c1"
+      "name": "r-dark.gif",
+      "sha256": "ceaa2934c284b28536d3f83434812451ce9a209912d0b8e1a44676999f45d6c7"
     },
     {
-      "name": "topbar-1.gif",
-      "sha256": "6e96f96831f9d0fe43774a04ba4d874c600207e3ace27df84f1f6f179946c85d"
+      "name": "sd-accent.gif",
+      "sha256": "cb3dfcb7252b06bcca2c4bbc74a4c280927bae8865de7b3afe222de73e1de183"
     },
     {
-      "name": "topbar-2.gif",
-      "sha256": "8b0c3be6cada88906ee0f82d2683b2f4531bc802e9c0c0031c8448e83f66608a"
+      "name": "nor-dark.gif",
+      "sha256": "6230ac4150dbc8427acbf99818b380e826db4a265931840aa0d1cc29c67e982d"
     },
     {
-      "name": "topbar-3.gif",
-      "sha256": "337014b34954d6c250fec8416930fd99491187034de24c7aea797d3eb286ad59"
-    },
-    {
-      "name": "topbar-4.gif",
-      "sha256": "6d165352cf3f84ad200665ac11cbf6ad5ff14c7ae8f23077f0de2b57df798b59"
-    },
-    {
-      "name": "topbar-5.gif",
-      "sha256": "176505c1c97d30f37bbb01f9bb8a21329f3e429b0686cf23c35dd27e30387a4a"
-    },
-    {
-      "name": "topbar-6.gif",
-      "sha256": "6937be55361a146af35e5006daf8e6c040dcd6cb212aa55ef4a9bee856d5fdd7"
-    },
-    {
-      "name": "accent-0.gif",
-      "sha256": "5638a287b89abe192fba2a823c174811aeb85dcc11f533c04b379c72f2850bf9"
-    },
-    {
-      "name": "accent-1.gif",
-      "sha256": "5638a287b89abe192fba2a823c174811aeb85dcc11f533c04b379c72f2850bf9"
-    },
-    {
-      "name": "accent-2.gif",
-      "sha256": "0aa5adea595aa0b48d9788589e381f501885a651ff8ddf99f262c4bb8b7a1aa2"
-    },
-    {
-      "name": "accent-3.gif",
-      "sha256": "50847a2e8c4e0dce648dea8923e860cb2f9c47b3cf2e1f66f8823cdc7b814443"
-    },
-    {
-      "name": "accent-4.gif",
-      "sha256": "cb06030d2f38058904fba87709c964b0731e78b1b0bfdb9b37119cfa77a2426b"
-    },
-    {
-      "name": "accent-5.gif",
-      "sha256": "90f030b9d1a344e2f944326b7e01b7100598966ae46b826445b16fa916c57f77"
-    },
-    {
-      "name": "accent-6.gif",
-      "sha256": "e856302c97d8beb378bf0b309d75f060d444f328c94f130f90a7fc3597efccab"
+      "name": "folder-accent.gif",
+      "sha256": "e0f38971edf20a7588c36c8780bdfa58618cf13cc19386a3d841484d13511e7e"
     }
   ],
   "size": [
     480,
     320
   ],
-  "duration_ms": 62800,
-  "sha256": "daf5d16ae35996af6b922fbc5851888abff16d6976ef4309bcd922560c96da47",
+  "duration_ms": 86900,
+  "sha256": "625681933f4198ce447cf3d03f0955a81196c6a4f6b5a4ea9a9d8eed747404ae",
   "presentation": "Native menu captures; nearest-neighbor2x, no generated in-between frames"
 }
