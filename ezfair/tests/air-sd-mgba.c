@@ -62,7 +62,7 @@ extern u32 gl_norOffset;
 static int writable_fixture(void)
 {
 	return CARD_META[3] == 5 || CARD_META[3] == 6 || CARD_META[3] == 14 ||
-		CARD_META[3] == 16 || CARD_META[3] == 20;
+		CARD_META[3] == 16 || CARD_META[3] == 20 || CARD_META[3] == 21;
 }
 
 DSTATUS __wrap_disk_initialize(BYTE drive)
@@ -172,7 +172,8 @@ void __real_Check_NOR_flash(void);
 void __wrap_Check_NOR_flash(void)
 {
 	if(CARD_META[3] != 9 && CARD_META[3] != 10 &&
-	   CARD_META[3] != 12 && CARD_META[3] != 13 && CARD_META[3] != 20)
+	   CARD_META[3] != 12 && CARD_META[3] != 13 && CARD_META[3] != 20 &&
+	   CARD_META[3] != 21)
 	{
 		__real_Check_NOR_flash();
 		return;
@@ -529,6 +530,7 @@ static void Replay_browser_input(void)
 	static const u16 carousel_motion_sequence[] = {
 		KEY_DOWN, KEY_A, KEY_DOWN, KEY_DOWN, KEY_START | KEY_SELECT, KEY_DOWN
 	};
+	static const u16 plugin_sequence[] = {KEY_DOWN, KEY_A, KEY_DOWN, KEY_A, KEY_A};
 	static const u16 nor_list_sequence[] = {KEY_R, KEY_R, KEY_DOWN, KEY_DOWN};
 	static const u16 start_sequence[] = {
 		KEY_DOWN, KEY_A, KEY_START, KEY_DOWN, KEY_A,
@@ -562,6 +564,11 @@ static void Replay_browser_input(void)
 	{
 		keys = start_sequence;
 		count = sizeof(start_sequence) / sizeof(start_sequence[0]);
+	}
+	else if(CARD_META[3] == 21)
+	{
+		keys = plugin_sequence;
+		count = sizeof(plugin_sequence) / sizeof(plugin_sequence[0]);
 	}
 	else if(CARD_META[3] == 12 || CARD_META[3] == 13)
 	{
@@ -701,6 +708,19 @@ void __wrap_scanKeys(void)
 
 	const volatile u16 *pixels = VideoBuffer;
 	const u16 *background = gImage_SD;
+	if(CARD_META[3] == 21)
+	{
+		/* PogoShell arguments for PROBE.NES via PLUG/nes.bin (257 bytes,
+		   aligned cmdsize 260; target 16400 bytes). */
+		volatile u32 *p = (volatile u32 *)(0x02000000 + 255 * 1024);
+		const char *argv = (const char *)&p[2];
+		/* cmdname keeps the extension case from the target name (DE builds
+		   the plugin path from the extension as-is): "/NES.bin". */
+		if(p[0] == 0xFAB0BABE && p[1] == 2 && p[-1] == 0x08000104 &&
+		   p[-2] == 16400 && !strcmp(argv, "/NES.bin") &&
+		   !strcmp(argv + 9, "/PROBE.NES"))
+			TRACE[36] = 0x66;
+	}
 	if(CARD_META[3] == 16)
 	{
 		u16 body = pixels[125 * 240 + 230];

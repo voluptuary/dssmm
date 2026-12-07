@@ -228,30 +228,35 @@ u32 Get_file_size_NOR(u32 show_offset,u32 line,char*str)
 		return filesize;
 }
 //---------------------------------------------------------------------------------
+static TCHAR air_plugin[100]; /* PogoShell plugin for the current extension (DE parity). */
 static u32 Check_file_type(const TCHAR *pfilename)
 {
-	u32 strlen8 = strlen(pfilename) ;
-	//u32 is_EMU;
-	if(strlen8 >= 3 && !strcasecmp(&(pfilename[strlen8-3]), "gba"))
-	{
-		return 0;
-	}	
-	else if(strlen8 >= 3 && !strcasecmp(&(pfilename[strlen8-3]), "gbc"))
-	{
-    return 1;
-	}
-	else if(strlen8 >= 2 && !strcasecmp(&(pfilename[strlen8-2]), "gb"))
-	{
-    return 2;
-	}
-	else if(strlen8 >= 3 && !strcasecmp(&(pfilename[strlen8-3]), "nes"))
-	{
-    return 3;
-	}
-	else 
-	{
+	TCHAR *ext = strrchr(pfilename, '.');
+	if(!ext)
 		return 0xff;
-	}	
+	ext++;
+	/* DE resolves extensions through /SYSTEM/PLUG before builtins. */
+	snprintf(air_plugin, sizeof(air_plugin), "/SYSTEM/PLUG/%s.bin", ext);
+	if(f_stat(air_plugin, NULL) == FR_OK)
+		return 4;
+	snprintf(air_plugin, sizeof(air_plugin), "/SYSTEM/PLUG/%s.gba", ext);
+	if(f_stat(air_plugin, NULL) == FR_OK)
+		return 5;
+	snprintf(air_plugin, sizeof(air_plugin), "/SYSTEM/PLUG/%s.mb", ext);
+	if(f_stat(air_plugin, NULL) == FR_OK)
+		return 6;
+	snprintf(air_plugin, sizeof(air_plugin), "/SYSTEM/PLUG/%s.mbz", ext);
+	if(f_stat(air_plugin, NULL) == FR_OK)
+		return 7;
+	if(!strcasecmp(ext, "gba"))
+		return 0;
+	else if(!strcasecmp(ext, "gbc"))
+		return 1;
+	else if(!strcasecmp(ext, "gb"))
+		return 2;
+	else if(!strcasecmp(ext, "nes"))
+		return 3;
+	return 0xff;
 }
 //---------------------------------------------------------------------------------
 static int Air_Should_hide_system_entry(const TCHAR *name, u8 attrib)
@@ -805,6 +810,9 @@ void Show_game_num(u32 count,u32 page_num)
 		if(game_total_SD+folder_total==0)
 			count = 0;
 		sprintf(msg,"[%03lu/%03lu]",count,game_total_SD+folder_total);
+		/* Clear first: callers only repaint the clock slice, so a bare
+		   redraw stacks the new digits over the old counter. */
+		ClearWithBG((u16*)gImage_SD, 84, 2, 96, 13, 1);
 		DrawHZText12(msg,0,(240 - (int)strlen(msg) * 6) / 2,3, 0x7fff,1);
 	}
 }
@@ -813,7 +821,8 @@ void Show_free_space(void)
 {
 	char msg[20];
 	sprintf(msg,"[%s%dM]",gl_free,(0x8000000-gl_norOffset)/0x100000);
-	DrawHZText12(msg,0,(240 - (int)strlen(msg) * 6) / 2,3, 0x7fff,1);	
+	ClearWithBG((u16*)gImage_NOR, 84, 2, 96, 13, 1);
+	DrawHZText12(msg,0,(240 - (int)strlen(msg) * 6) / 2,3, 0x7fff,1);
 }
 //---------------------------------------------------------------------------------
 void Filename_loop(u32 shift,u32 show_offset,u32 file_select,u32 haveThumbnail)
@@ -1564,6 +1573,198 @@ u32 IWRAM_CODE LoadEMU2NOR(TCHAR *filename, u32 NORaddress,u32 is_EMU)
 	//return 0;
 }
 //---------------------------------------------------------------------------------
+/* PogoShell plugin launch (DE parity, adapted to the AIR NOR writer):
+   plugin bytes, then the target file right behind them, then the
+   0x58-byte argument header at a 0x8000 boundary. The IWRAM argument
+   block (magic, argc, argv strings, sizes) is rebuilt at boot time
+   from the NOR catalog entry, as the menu keeps running in between. */
+static u32 Air_AlignUp(u32 value, u32 alignment)
+{
+	return (value + alignment - 1) & ~(alignment - 1);
+}
+
+static void Air_PogoShellArguments(const char *cmdname, const char *filename,
+	u32 cmdsize, u32 filesize, u32 args_offset, u32 *rom_block)
+{
+	u32 *p, addr;
+	char *ptr, *cmdptr, *fileptr;
+
+	addr = 0x08000000 + cmdsize;
+	p = (u32 *)(0x02000000 + 255 * 1024);
+	p[0] = 0xFAB0BABE;
+	ptr = (char *)&p[2];
+	*ptr++ = '/';
+	cmdptr = ptr;
+	if(strlen(cmdname) > 31)
+	{
+		const char *ext = strrchr(cmdname, '.');
+		if(!ext)
+		{ memcpy(ptr, cmdname, 31); ptr[31] = '\0'; }
+		else if(strlen(ext) > 31)
+		{ memcpy(ptr, ext, 31); ptr[31] = '\0'; }
+		else
+		{
+			int extlen = strlen(ext);
+			memcpy(ptr, cmdname, 31 - extlen);
+			memcpy(ptr + 31 - extlen, ext, extlen + 1);
+		}
+	}
+	else
+		strcpy(ptr, cmdname);
+	ptr += (strlen(ptr) + 1);
+	*ptr++ = '/';
+	fileptr = ptr;
+	if(strlen(filename) > 31)
+	{
+		const char *ext = strrchr(filename, '.');
+		if(!ext)
+		{ memcpy(ptr, filename, 31); ptr[31] = '\0'; }
+		else if(strlen(ext) > 31)
+		{ memcpy(ptr, ext, 31); ptr[31] = '\0'; }
+		else
+		{
+			int extlen = strlen(ext);
+			memcpy(ptr, filename, 31 - extlen);
+			memcpy(ptr + 31 - extlen, ext, extlen + 1);
+		}
+	}
+	else
+		strcpy(ptr, filename);
+	ptr += (strlen(ptr) + 1);
+	*ptr++ = '\0';
+	p[1] = 2;
+	p[-1] = addr;
+	p[-2] = filesize;
+	if(rom_block)
+	{
+		u32 *q = rom_block;
+		u32 offset = args_offset + 0x08000000 + 8;
+		*q++ = 0xFAB0BABE;
+		*q++ = (2 * (32 + 4 + 4)) | 0x80000000;
+		memcpy(q, cmdptr, 32); q += 32 / 4;
+		*q++ = cmdsize;
+		*q++ = 0x08000000 - offset;
+		memcpy(q, fileptr, 32); q += 32 / 4;
+		*q++ = filesize;
+		*q++ = addr - offset;
+	}
+}
+
+static void Air_FlushNorBlock(u32 address, u8 *block)
+{
+	Block_Erase(address);
+	WriteFlash_with64word(address, block, 0x20000);
+	memset(block, 0xFF, 0x20000);
+}
+
+u32 IWRAM_CODE LoadPlugin2NOR(TCHAR *filename, u32 is_EMU)
+{
+	FILINFO pinfo;
+	FM_NOR_FS tmpNorFS;
+	u32 args_block[0x58 / 4];
+	u32 plugin_size, filesize, rom_start, args_offset, need, res;
+	u32 nor_addr, pos = 0, remaining;
+	UINT br;
+	u8 *block = pReadCache;
+
+	Clear(60,160-15,120,15,gl_color_cheat_black,1);
+	DrawHZText12(gl_writing,0,78,160-15,gl_color_text,1);
+	if(f_stat(air_plugin, &pinfo) != FR_OK || !pinfo.fsize)
+		return 1;
+	plugin_size = pinfo.fsize;
+	res = f_open(&gfile, filename, FA_READ);
+	if(res != FR_OK)
+		return 1;
+	filesize = f_size(&gfile);
+	f_close(&gfile);
+	if(!filesize)
+		return 1;
+	rom_start = Air_AlignUp(plugin_size, 4);
+	args_offset = Air_AlignUp(rom_start + filesize, 0x8000);
+	need = Air_AlignUp(args_offset + 0x58, 0x40000);
+	Check_NOR_flash();
+	u32 Write2Addr = Find_NOR_space(need);
+	if(Write2Addr == 0)
+		return 2;
+	memset(&tmpNorFS, 0, sizeof(tmpNorFS));
+	tmpNorFS.rompage = Write2Addr >> 17;
+	tmpNorFS.filesize = need;
+	tmpNorFS.have_patch = 0;
+	tmpNorFS.have_RTS = (u16)(filesize & 0xFFFF);
+	tmpNorFS.is_64MBrom = 0;
+	tmpNorFS.savemode = 0xee;
+	tmpNorFS.reserved1 = (u8)is_EMU;
+	tmpNorFS.reserved2 = (u16)(filesize >> 16);
+	sprintf(tmpNorFS.filename, "%s", filename);
+	{
+		const char *base = strrchr(air_plugin, '/');
+		base = base ? base + 1 : air_plugin;
+		strncpy(tmpNorFS.gamename, base, 15);
+		tmpNorFS.gamename[15] = 0;
+		Air_PogoShellArguments(base, filename, rom_start, filesize,
+			args_offset, args_block);
+	}
+	dmaCopy(&tmpNorFS, &pNorFS[game_total_NOR], sizeof(FM_NOR_FS));
+	memset(block, 0xFF, 0x20000);
+	nor_addr = Write2Addr;
+	res = f_open(&gfile, air_plugin, FA_READ);
+	if(res != FR_OK)
+		return 1;
+	remaining = plugin_size;
+	while(remaining)
+	{
+		u32 chunk = remaining < 0x20000 - pos ? remaining : 0x20000 - pos;
+		f_read(&gfile, block + pos, chunk, &br);
+		if(!br)
+			break;
+		pos += br; remaining -= br;
+		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; }
+	}
+	f_close(&gfile);
+	remaining = rom_start - plugin_size;
+	while(remaining)
+	{
+		u32 chunk = remaining < 0x20000 - pos ? remaining : 0x20000 - pos;
+		pos += chunk; remaining -= chunk;
+		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; }
+	}
+	res = f_open(&gfile, filename, FA_READ);
+	if(res != FR_OK)
+		return 1;
+	remaining = filesize;
+	while(remaining)
+	{
+		u32 chunk = remaining < 0x20000 - pos ? remaining : 0x20000 - pos;
+		f_read(&gfile, block + pos, chunk, &br);
+		if(!br)
+			break;
+		pos += br; remaining -= br;
+		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; }
+	}
+	f_close(&gfile);
+	remaining = args_offset - (rom_start + filesize);
+	while(remaining)
+	{
+		u32 chunk = remaining < 0x20000 - pos ? remaining : 0x20000 - pos;
+		pos += chunk; remaining -= chunk;
+		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; }
+	}
+	memcpy(block + pos, args_block, 0x58);
+	pos += 0x58;
+	if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; }
+	remaining = need - (args_offset + 0x58);
+	while(remaining)
+	{
+		u32 chunk = remaining < 0x20000 - pos ? remaining : 0x20000 - pos;
+		pos += chunk; remaining -= chunk;
+		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; }
+	}
+	if(pos)
+		Air_FlushNorBlock(nor_addr, block);
+	Save_NORgame_info((u16*)pNorFS, sizeof(FM_NOR_FS)*0x40);
+	return 0;
+}
+
 extern u16 SET_info_buffer [0x200]EWRAM_BSS;
 void save_set_info_SELECT(void)
 {
@@ -1975,7 +2176,7 @@ static u16 Read_mirrored_thumbnail(const TCHAR *filename, int *transparent)
 
 static u16 Load_Thumbnail(TCHAR *filename, u32 file_type, int *transparent)
 {
-	if(file_type > 3)
+	if(file_type == 0xff)
 		return 0;
 	u16 width = Read_mirrored_thumbnail(filename, transparent);
 	if(width || file_type != 0)
@@ -4900,7 +5101,7 @@ refind_file:
 					if(Store_file_record(&pFilename_buffer[game_total_SD], fileinfo.fname,
 						fileinfo.altname, fileinfo.fsize))
 					{
-						if(Check_file_type(File_io_name(&pFilename_buffer[game_total_SD])) <= 3)
+						if(Check_file_type(File_io_name(&pFilename_buffer[game_total_SD])) != 0xff)
 							air_sd_launchable_file_count++;
 						game_total_SD++;
 					}
@@ -5062,7 +5263,7 @@ re_showfile:
 					if(index >= 0)
 					{
 						TCHAR *name = File_io_name(&pFilename_buffer[index]);
-						if(Check_file_type(name) <= 3)
+						if(Check_file_type(name) != 0xff)
 						{
 							char path[AIR_FAVOURITE_PATH_MAX];
 							int length = snprintf(path, sizeof(path), "%s%s%s", currentpath,
@@ -5649,6 +5850,20 @@ void Boot_NOR_game(u32 show_offset,	u32 file_select,u32 key_L)
 		Show_error_num(error_num);
 		return;
 	}
+	if(is_EMU >= 4)
+	{
+		FILINFO pinfo;
+		u32 target_size = pNorFS[show_offset+file_select].have_RTS |
+			((u32)pNorFS[show_offset+file_select].reserved2 << 16);
+		if(Check_file_type(pfilename) >= 4 && f_stat(air_plugin, &pinfo) == FR_OK)
+		{
+			u32 cmdsize = Air_AlignUp(pinfo.fsize, 4);
+			const char *cmdname = strrchr(air_plugin, '/');
+			Air_PogoShellArguments(cmdname ? cmdname + 1 : air_plugin, pfilename,
+				cmdsize, target_size,
+				Air_AlignUp(cmdsize + target_size, 0x8000), NULL);
+		}
+	}
 	
 	FAT_table_buffer[0x1F4/4] = SET_PARAMETER_MODE;
 	Send_FATbuffer(FAT_table_buffer,1); //only RTS FAT and some parameter
@@ -6118,7 +6333,7 @@ re_show_menu:
 		
 	  FAT_table_buffer[0x1F4/4] = SET_PARAMETER_MODE;
 		Send_FATbuffer(FAT_table_buffer,1);	
-		res=LoadEMU2NOR(pfilename,gl_norOffset,is_EMU);
+		res = is_EMU >= 4 ? LoadPlugin2NOR(pfilename, is_EMU) : LoadEMU2NOR(pfilename,gl_norOffset,is_EMU);
 		if(res==2)
 		{
 			Show_NOR_FULL();
