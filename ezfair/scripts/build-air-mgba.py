@@ -47,7 +47,8 @@ def write_thumbnail(path, pixel, width=120, transparent=False):
 
 
 def make_fixture_card(payload, card, box, favorites, empty_favorites=False,
-                      nor_carousel_box=False, start_screen=False, saved_appearance=False):
+                      nor_carousel_box=False, start_screen=False, saved_appearance=False,
+                      boot_last_game=False):
     # Copy the standard GBA header and give our synthetic ROM a distinct game
     # code. Its only instruction is a branch to itself.
     game = bytearray(payload[:0xc0])
@@ -101,7 +102,7 @@ def make_fixture_card(payload, card, box, favorites, empty_favorites=False,
                         "::/SYSTEM/FAVOURITE.TXT"], check=True)
 
     settings = BUILD / "SETTINGS.TXT"
-    preferences = "Boot to = Start\n" if start_screen else "Boot to = SD\n"
+    preferences = "Boot to = Start\n" if start_screen else "Boot to = Last game\n" if boot_last_game else "Boot to = SD\n"
     if not saved_appearance:
         preferences += "Theme = Dark\nColour = Purple\n" if start_screen else "Theme = Light\nColour = Default\n"
     preferences += "# keep this comment\nClock format = 24h\nHide system files = Off\n"
@@ -168,6 +169,7 @@ def main():
     mode.add_argument("--start-screen-saved", action="store_true", help="restore a saved Light/Pale Blue appearance")
     mode.add_argument("--interface-settings", action="store_true", help="exercise Interface preview, cancel and save")
     mode.add_argument("--plugin-launch", action="store_true", help="verify PogoShell plugin launch arguments")
+    mode.add_argument("--boot-last-game", action="store_true", help="verify Boot to Last game selection")
     parser.add_argument("--favorites", action="store_true", help="seed and replay a Favorites selection")
     parser.add_argument("--favorites-write", action="store_true",
                         help="remove a Favorite through the writable SD fixture")
@@ -192,9 +194,10 @@ def main():
                           args.nor_carousel_box or args.nor_list_box, favorites,
                           args.favorites_add, args.nor_carousel_box or args.nor_list_box,
                           args.start_screen or args.start_screen_saved or args.interface_settings,
-                          args.start_screen_saved)
+                          args.start_screen_saved, args.boot_last_game)
     output = BUILD / "air-sd-fixture.gba"
     scenario = args.scenario if args.scenario is not None else (0 if args.sd_image else (
+        22 if args.boot_last_game else
         21 if args.plugin_launch else
         16 if args.interface_settings else 15 if args.start_screen_saved else 14 if args.start_screen else
         13 if args.nor_list_box else 12 if args.nor_list_title else

@@ -530,7 +530,7 @@ static void Replay_browser_input(void)
 	static const u16 carousel_motion_sequence[] = {
 		KEY_DOWN, KEY_A, KEY_DOWN, KEY_DOWN, KEY_START | KEY_SELECT, KEY_DOWN
 	};
-	static const u16 plugin_sequence[] = {KEY_DOWN, KEY_A, KEY_DOWN, KEY_A, KEY_A};
+	static const u16 plugin_sequence[] = {KEY_DOWN, KEY_A, KEY_DOWN, KEY_A};
 	static const u16 nor_list_sequence[] = {KEY_R, KEY_R, KEY_DOWN, KEY_DOWN};
 	static const u16 start_sequence[] = {
 		KEY_DOWN, KEY_A, KEY_START, KEY_DOWN, KEY_A,
@@ -708,6 +708,9 @@ void __wrap_scanKeys(void)
 
 	const volatile u16 *pixels = VideoBuffer;
 	const u16 *background = gImage_SD;
+	if(CARD_META[3] == 22 &&
+	   pixels[40 * 240 + 150] == RGB(2, 10, 17))
+		TRACE[37] = 0x67; /* Boot to Last game: PROBE.NES selected in /ROMS. */
 	if(CARD_META[3] == 21)
 	{
 		/* PogoShell arguments for PROBE.NES via PLUG/nes.bin (257 bytes,

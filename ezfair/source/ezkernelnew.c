@@ -97,6 +97,8 @@ static u16 air_clean_list;
 static u16 air_animations = 1;
 static u16 air_sounds = 1;
 static u16 air_side_equal;
+static u16 air_boot_mode;
+static const char *const air_boot_mode_names[] = {"Menu", "Clean", "Addon"};
 static unsigned thumb_load_generation;
 static u16 air_art_border;
 static u16 air_rounded_corners;
@@ -1909,8 +1911,8 @@ static char *Trim_artwork_setting(char *text)
 	return text;
 }
 
-static const char *const air_boot_names[] = {"Start", "SD", "NOR", "Recents", "Favorites"};
-static const PAGE_NUM air_boot_pages[] = {START_PAGE, SD_list, NOR_list, RECENT, FAVOURITES};
+static const char *const air_boot_names[] = {"Start", "SD", "NOR", "Recents", "Favorites", "Last game"};
+static const PAGE_NUM air_boot_pages[] = {START_PAGE, SD_list, NOR_list, RECENT, FAVOURITES, SD_list};
 #define AIR_BOOT_COUNT (sizeof(air_boot_pages) / sizeof(air_boot_pages[0]))
 static u16 air_boot;
 static int start_panel_favourites;
@@ -2031,6 +2033,11 @@ static void Read_launcher_preferences(void)
 		{
 			if(!strcasecmp(value, "Equal")) air_side_equal = 1;
 			else if(!strcasecmp(value, "Small")) air_side_equal = 0;
+		}
+		else if(!strcasecmp(key, "Boot mode"))
+		{
+			for(u16 i = 0; i < 3; i++)
+				if(!strcasecmp(value, air_boot_mode_names[i])) air_boot_mode = i;
 		}
 		else if(!strcasecmp(key, "Start screen"))
 		{
@@ -4285,11 +4292,21 @@ static u32 Show_Start_window(u32 *selection)
 		Clear(26, 88, 188, 1, RGB(31, 31, 31), 1);
 		Clear(26, 44, 1, 45, RGB(31, 31, 31), 1);
 		Clear(213, 44, 1, 45, RGB(31, 31, 31), 1);
-		for(int row = 0; row < 43; row++)
+		for(int row = 0; row < 41; row++)
 		{
-			u8 shade = (row & 1) ? 28 : 31;
+			u8 shade = (row & 1) ? 31 : 28;
 			if(air_dark) shade = AirAppearance_DarkShade(shade);
-			Clear(90, 45 + row, 124, 1, RGB(shade, shade, shade), 1);
+			Clear(90, 46 + row, 122, 1, RGB(shade, shade, shade), 1);
+		}
+		{
+			/* Medium-grey inner frame around the title stripes (DE START art: */
+			/* shade-20 top/bottom rows and right column inside the white line). */
+			u8 fshade = 20;
+			if(air_dark) fshade = AirAppearance_DarkShade(fshade);
+			u16 frame = RGB(fshade, fshade, fshade);
+			Clear(90, 45, 123, 1, frame, 1);
+			Clear(90, 87, 123, 1, frame, 1);
+			Clear(212, 45, 1, 43, frame, 1);
 		}
 		Clear(89, 45, 1, 43, RGB(air_dark ? AirAppearance_DarkShade(15) : 15, air_dark ? AirAppearance_DarkShade(15) : 15, air_dark ? AirAppearance_DarkShade(15) : 15), 1);
 		Draw_StartLastPlayed();
@@ -4609,7 +4626,7 @@ static int Show_Settings_menu(void)
 		"Date & time", "Clock format", "Language", "Sounds", "Theme", "Color", "View mode", "View options", "Start screen", "Boot to", "Start source"
 	};
 	static const char *const view_labels[] = {"Thumbnails", "Wrap list", "Clean list", "List folders", "Hide system", "Art position", "Animations", "Side size", "Art border", "Rounded corners"};
-	static const char *const games_labels[] = {"Addons", "Auto save"};
+	static const char *const games_labels[] = {"Addons", "Auto save", "Boot mode"};
 	static const char *const hardware_labels[] = {"Mode B", "In-game RTC"};
 	static const char *const system_labels[] = {"Open SYSTEM", "Reset settings"};
 	static const char *const system_values[] = {">", ">"};
@@ -4626,7 +4643,7 @@ static int Show_Settings_menu(void)
 		const char *interface_values[11];
 		const char *addon_labels[2];
 		const char *addon_values[2];
-		const char *games_values[2];
+		const char *games_values[3];
 		const char *hardware_values[2];
 		const char *time_values[7];
 		const char *view_values[10];
@@ -4651,6 +4668,7 @@ static int Show_Settings_menu(void)
 		addon_values[1] = gl_cheat_on ? "On" : "Off";
 		games_values[0] = ">";
 		games_values[1] = gl_auto_save_sel ? "On" : "Off";
+		games_values[2] = air_boot_mode_names[air_boot_mode];
 		hardware_values[0] = gl_ModeB_init ? gl_modeB_LINK : gl_modeB_RUMBLE;
 		hardware_values[1] = gl_ingame_RTC_open_status ? "On" : "Off";
 		{
@@ -4709,7 +4727,7 @@ static int Show_Settings_menu(void)
 		{
 			labels = games_labels;
 			values = games_values;
-			count = 2;
+			count = 3;
 			sel_ptr = &settings_option_sel[1];
 		}
 		else if(settings_category_sel == 2)
@@ -4940,10 +4958,16 @@ static int Show_Settings_menu(void)
 					if(activate)
 						page = 2;
 				}
-				else
+				else if(row == 1)
 				{
 					gl_auto_save_sel ^= 1;
 					Save_Synced_SetInfo();
+				}
+				else
+				{
+					u16 next = Wrap_setting(air_boot_mode, 3, direction);
+					if(Save_Standalone_view_option(AIR_SETTING_BOOTMODE, air_boot_mode_names[next]))
+						air_boot_mode = next;
 				}
 			}
 			else if(settings_category_sel == 2)
@@ -5055,6 +5079,24 @@ int main(void) {
 	int sd_ready = 0;
 	page_num = air_boot_pages[air_boot];
 	if(!air_start_enabled && air_boot == 0) { air_boot = 1; page_num = air_boot_pages[air_boot]; }
+	if(air_boot == 5 && init_recently_play() && recent_total)
+	{
+		const TCHAR *path = p_recently_play[0];
+		const TCHAR *slash = strrchr(path, '/');
+		if(slash && slash[1] && f_stat(path, &fileinfo) == FR_OK &&
+		   !(fileinfo.fattrib & AM_DIR))
+		{
+			size_t dir_length = slash == path ? 1 : (size_t)(slash - path);
+			memcpy(currentpath_temp, path, dir_length);
+			currentpath_temp[dir_length] = 0;
+			if(f_chdir(currentpath_temp) == FR_OK)
+			{
+				strcpy(currentpath, currentpath_temp);
+				folder_select = 1;
+				recent_filename = slash + 1;
+			}
+		}
+	}
 	int return_to_start = air_start_enabled && (page_num == RECENT || page_num == FAVOURITES);
 	char *start_notice = NULL;
 	memset(p_folder_select_show_offset, 0, sizeof(p_folder_select_show_offset));
@@ -6198,13 +6240,17 @@ u8 SD_list_MENU(u32 show_offset, u32 file_select)
 		havecht = 0;
 		Save_num = 0xF;
 		MENU_max = 0;
+		MENU_line = 0;
+		goto air_sd_load_file; /* DE loads emulator files without a menu. */
 	}
 	else{ //gba file
 		res=f_chdir(currentpath);//can open  re list game
 		havecht = Check_cheat_file(pfilename);	
 		old_Save_num = Check_mde_file(pfilename);	
 		Save_num	= old_Save_num;
-		MENU_max = 2 + ((gl_cheat_on==1)? ((havecht>0)?1:0):0) ;			
+		MENU_max = 2 + ((gl_cheat_on==1)? ((havecht>0)?1:0):0) ;
+		if(air_boot_mode == 1 || air_boot_mode == 2)
+		{ MENU_line = air_boot_mode - 1; goto air_sd_load_file; }			
 	}
 		
 re_show_menu:
@@ -6298,6 +6344,7 @@ re_show_menu:
 		ShowTime(SD_list,0);
 	}	//3
 
+air_sd_load_file:
 	Clear(0, 0, 240, 160, gl_color_cheat_black, 1);
 	DrawHZText12(gl_Loading,0,(240-strlen(gl_Loading)*6)/2,74, gl_color_text,1);
 
