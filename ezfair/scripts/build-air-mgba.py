@@ -17,7 +17,7 @@ ROM_LIMIT = 0x2000000
 SECTOR = 512
 WRAPS = (
     "disk_initialize disk_status disk_read disk_write SD_Disable Set_RTC_status "
-    "Check_FW_update rtc_enable rtc_disenable rtc_gettime Read_SET_info Save_SET_info Read_sav_info "
+    "Check_FW_update rtc_enable rtc_disenable rtc_gettime DrawHZText12 Read_SET_info Save_SET_info Read_sav_info "
     "Check_NOR_flash f_mount f_open f_rename f_chdir Check_cheat_file scanKeys keysDown keysUp keysDownRepeat keysHeld"
 ).split()
 

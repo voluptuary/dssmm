@@ -87,6 +87,8 @@ def main():
     parser.add_argument("--fps", type=int, default=10)
     parser.add_argument("--frames", type=int, default=1700,
                         help="capture ticks to record (the walk ends with a static hold)")
+    parser.add_argument("--min-unique-frames", type=int, default=80,
+                        help="minimum unique settled frames a walk must produce")
     args = parser.parse_args()
     if os.environ.get("EZFAIR_SCENE_WALK_DISPLAY") != "1":
         env = dict(os.environ, EZFAIR_SCENE_WALK_DISPLAY="1")
@@ -133,7 +135,7 @@ def main():
             groups[-1][1] += 1
         else:
             groups.append([key, 1, frame])
-    assert len(groups) >= 80, f"scene walk did not progress enough ({len(groups)} unique frames)"
+    assert len(groups) >= args.min_unique_frames, f"scene walk did not progress enough ({len(groups)} unique frames)"
     # Drop one/two-tick groups: presentation tears and mid-redraw partials
     # are brief, while every walked scene is held for several ticks.
     groups = [group for index, group in enumerate(groups)
@@ -177,14 +179,11 @@ def main():
         "capture_seconds": timings[-1] if timings else 0,
         "unique_frames": len(groups),
         "duration_ms": sum(durations),
-        "inputs": "deterministic scenario-20 in-fixture key sequence "
-                  "(scene_walk_keys in ezfair/tests/air-sd-mgba.c); no host key injection",
-        "scenes": "DE Start panel (Last Played/Favourites cycling) and "
-                  "tiles; SD folders and Off/Title/Box/carousel views; "
-                  "SD and NOR file menus; NOR list/carousel; Recents and "
-                  "Favourites via SD tabs; DE two-pane Settings "
-                  "(Interface themes/accents/views/boot, legacy Games & "
-                  "hardware, System, Help)",
+        "inputs": "deterministic in-fixture key sequence "
+                  "(scene_walk_keys / scene_carousel_keys in "
+                  "ezfair/tests/air-sd-mgba.c); no host key injection",
+        "scenes": "in-fixture deterministic walk (scenario 20 menus tour "
+                  "or scenario 26 carousel tour, per ROM fingerprint)",
         "renderer": "stock SDL mGBA0.10.1, ezfair mGBA fixture ROM with the "
                     "reconstructed DSSMM image.bin; no BIOS supplied",
         "capture": "X11 native1x window framebuffer, stability-sampled settled "

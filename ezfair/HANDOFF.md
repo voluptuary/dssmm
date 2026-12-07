@@ -103,6 +103,13 @@
   savestate SRMX, mapper r4 clobbers and big-CHR setup). Kernel image
   794,224 bytes; the SD-mGBA fixture suite passes, including the
   PocketNES scenario 25 load path.
+- 2026-12-07 showcase recapture: the scenario-20 fixture now shows the
+  generic `User` topbar name and a 10:47:23 clock in capture builds
+  (gated `__wrap_rtc_gettime`/`__wrap_DrawHZText12` in
+  `tests/air-sd-mgba.c`, scenario 20 only); `record-scene-walk.py` gained
+  `--min-unique-frames`. New `docs/media/ezfair-menus.gif` (full walk)
+  and `docs/media/ezfair-carousels.gif` (views/carousels segment) from
+  the same recording; the SD-mGBA suite passes with the new PocketNES.
 - Third-party PogoShell plugins work like DE: extensions resolve through
   `/SYSTEM/PLUG/<ext>.bin|.gba|.mb|.mbz` (types 4-7, ahead of built-ins),
   launch streams plugin + target file + the 0x58-byte argument header into

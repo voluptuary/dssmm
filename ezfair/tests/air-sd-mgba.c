@@ -144,7 +144,23 @@ void __wrap_Set_RTC_status(u16 status) { (void)status; }
 void __wrap_Check_FW_update(void) {}
 void __wrap_rtc_enable(void) {}
 void __wrap_rtc_disenable(void) {}
-int __wrap_rtc_gettime(u8 *time) { memset(time, 0, 3); return 0; }
+int __wrap_rtc_gettime(u8 *time) {
+	if(CARD_META[3] == 20)
+	{
+		time[0] = 0x10; time[1] = 0x47; time[2] = 0x23;
+	}
+	else
+		memset(time, 0, 3);
+	return 0;
+}
+void __real_DrawHZText12(char *str, u16 len, u16 x, u16 y, u16 c, u8 isDrawDirect);
+void __wrap_DrawHZText12(char *str, u16 len, u16 x, u16 y, u16 c, u8 isDrawDirect)
+{
+	/* Showcase captures only: topbar shows the generic user name. */
+	if(CARD_META[3] == 20 && str && !strcmp(str, "DS Style"))
+		str = "User";
+	__real_DrawHZText12(str, len, x, y, c, isDrawDirect);
+}
 u16 __wrap_Read_SET_info(u32 offset)
 {
 	if(offset == address_air_appearance && CARD_META[3] == 15)

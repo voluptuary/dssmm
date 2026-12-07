@@ -70,6 +70,8 @@ def main():
                         default=PROJECT / "build-mgba/fixture-sd.img",
                         help="fixture card from build-air-mgba.py --box --favorites")
     parser.add_argument("--out", type=Path, required=True, help="customized card image to write")
+    parser.add_argument("--theme", choices=("Light", "Dark", "Auto"), default="Light",
+                        help="boot theme written to SETTINGS.TXT")
     parser.add_argument("--work", type=Path, default=None,
                         help="directory for staged BMPs (default: alongside --out)")
     args = parser.parse_args()
@@ -110,9 +112,10 @@ def main():
         subprocess.run(["mcopy", "-o", "-i", str(card), str(src), f"::/ROMS/{name}"],
                        check=True)
     settings = work / "SETTINGS.TXT"
-    settings.write_bytes(b"Boot to = Start\r\nTheme = Light\r\nColour = Default\r\n"
-                         b"Thumbnails = Box\r\nView mode = List + art\r\n"
-                         b"Clock format = 24h\r\nHide system files = Off\r\n")
+    settings.write_bytes(
+        f"Boot to = Start\r\nTheme = {args.theme}\r\nColour = Default\r\n"
+        f"Thumbnails = Box\r\nView mode = List + art\r\n"
+        f"Clock format = 24h\r\nHide system files = Off\r\n".encode())
     subprocess.run(["mcopy", "-o", "-i", str(card), str(settings),
                     "::/SYSTEM/SETTINGS.TXT"], check=True)
     favourite = work / "FAVOURITE.TXT"
