@@ -9,6 +9,9 @@ this file replaces the pre-compaction chronological handoff.
 - Release: **8.4.2, stable/latest** (`v8.4.2`, source `0667532b`); the tagged image passed local and hosted software gates.
 - All downloaded release assets matched staged bytes; publication evidence: `docs/releases/v8.4.2-publication.json`.
 - Hardware: Affected-card Recent-artwork and SD-launch confirmation is pending.
+- GB/GBC core: Merkin's Mix Satoru v0.99-rc1 (pogo.gba `ezflash` build)
+  replaces the previous ezode build from the older Excalica base; see
+  `docs/plugins/SATORU.md`.
 - Save table: AMRE (Mario Kart: Super Circuit) corrected to SRAM 32K
   (0x11); it was mislabelled as Motocross Maniacs Advance EEPROM 8K,
   which truncated MKSC saves (found via a stock-AIR forum fix list).

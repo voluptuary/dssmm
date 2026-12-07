@@ -1,11 +1,13 @@
 # Built-in GB/GBC emulator
 
-Development builds use [Excalica's Satoru](https://github.com/Excalica/Satoru/tree/5dc935226636a009af70a1350a05e32f67a52cfe)
-with its `ezode` build configuration. The GPL-licensed corresponding source is
-the vendored tree in `third_party/satoru` plus `scripts/satoru-dssmm.patch`.
-The kernel build copies that tree, applies the patch, and builds the core with
-devkitARM; it does not use the network. Generated core images stay in the build
-directory.
+Development builds use Merkin's Mix Satoru v0.99-rc1 from
+[voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba) (tag
+`v0.99-rc1`, based on Excalica's Satoru v0.99-rc1) with its `ezflash` build
+configuration. The GPL-licensed corresponding source is the vendored tree in
+`third_party/satoru`. The kernel build copies that tree and builds the core
+with devkitARM; it does not use the network. Generated core images stay in
+the build directory. (The former `scripts/satoru-dssmm.patch` customisations
+are already merged in the pogo.gba tree.)
 
 - **L+R** opens the text menu. Use Up/Down to select, A to enter, and B to go back.
 - Tap **L** for 240×160 fullscreen or **R** for the original 160×144 image.
@@ -14,9 +16,6 @@ directory.
 - Satoru's L+Left display cycle, L+Start speed shortcut, and R+Select/R+Start
   quick save/load remain available.
 - Main-menu entries are text rows; entries that open another menu end in `->`.
-  The redundant first-level Palette entry is removed: the Display row reads
-  `Palette: <name>->` and opens the same palette list. The emulator version
-  line is centered on the bottom row.
 
 The kernel decodes the built-in core into the first PSRAM window using the
 halfword-writing BIOS routine and appends the game at the exact decoded size.
@@ -25,9 +24,12 @@ save-state compatibility is unverified.
 
 ## Software verification
 
-`make verify-ezfomegade` passed. The verifier decoded the exact 135,572-byte
+`make verify-ezfomegade` passed. The verifier decoded the exact 167,412-byte
 linked payload and checked both loader cases and invalid sizes. Payload
-SHA-256: `4f28d2b94346e7b50774cb53434756b028c0f8b9e3a36241df41fbbfbca5d402`.
+SHA-256: `961228adbc9509718aedf736aeb6c8157fd6af9be9ab06983f062c7081db6147`.
+Both Acid2 ROMs were also run appended to the new payload in mGBA: DMG
+matched the verified Satoru palette signature (black/cream/orange/purple)
+and CGB matched the reference palette structure.
 
 The linked ARM loader assembled both Acid2 ROMs from `c-sp/game-boy-test-roms`
 v7.0 byte-for-byte at the PSRAM handoff with mocked I/O, BIOS and DMA. The

@@ -160,8 +160,8 @@ $(OUTPUT).gba	:	$(OUTPUT).elf
 
 $(OUTPUT).elf	:	$(OFILES)
 
-satoru.gba: $(dir $(OUTPUT))scripts/build-satoru.sh $(dir $(OUTPUT))scripts/satoru-dssmm.patch
-	bash "$<" ezode "$@"
+satoru.gba: $(dir $(OUTPUT))scripts/build-satoru.sh
+	bash "$<" ezflash "$@"
 
 satoru.gba.lz: satoru.gba
 	gbalzss --vram e "$<" "$@"
