@@ -1,4 +1,7 @@
-/* Modified in this repository; see Git history for details. */
+/* DSSMM modification (2026-12-07) on Satoru v0.99-rc1 from voluptuary/pogo.gba
+ * (GPLv2, see UPSTREAM.md): guard `rtc` uses that were outside RTCSUPPORT so
+ * RTCSUPPORT=0 builds link (upstream rc1 link error). Default-config output
+ * is byte-identical. */
 #include "includes.h"
 #include "rtcmenu.h"
 
@@ -2142,7 +2145,9 @@ static void rtc_menu(void)
 		}
 		else if ((d || (key & A_BTN)) && it[sel] == CM_USEGBA)
 		{
+#if RTCSUPPORT
 			rtc ^= 2;		//kept in the config (sram.c writeconfig); rtc_present() follows it
+#endif
 			n = clock_items(&c, it);
 			sel = n - 2;
 			redo = 1;

@@ -1,3 +1,7 @@
+/* DSSMM modification (2026-12-07) on Satoru v0.99-rc1 from voluptuary/pogo.gba
+ * (GPLv2, see UPSTREAM.md): guard `rtc` uses that were outside RTCSUPPORT so
+ * RTCSUPPORT=0 builds link (upstream rc1 link error). Default-config output
+ * is byte-identical. */
 #include "includes.h"
 
 //findstate() only sets its out-pointer when it returns >=0, and callers check that;
@@ -1899,7 +1903,11 @@ void writeconfig()
 	cfg->live_sram=sram_live32;
 	memcpy(cfg->reserved4 + 4, rtc_slots, RTC_SLOTS_SIZE);	//MBC3 clock settings (rtc.c)
 	cfg->reserved4[4 + RTC_SLOTS_SIZE] = fs_rate;	//full screen frame rate (0 in older saves: auto)
-	cfg->reserved4[5 + RTC_SLOTS_SIZE] = fs_linepal_off | (rtc & 2) | (g_satoru_border & 1) << 2 | (g_satoru_border & 0x78);	//bit 0: full screen per-line palettes (0: on), bit 1: GBA clock not used (main.c rtc), bit 2: Satoru border, bits 3-6: menu design (ui.c)
+	cfg->reserved4[5 + RTC_SLOTS_SIZE] = fs_linepal_off |
+#if RTCSUPPORT
+		(rtc & 2) |
+#endif
+		(g_satoru_border & 1) << 2 | (g_satoru_border & 0x78);	//bit 0: full screen per-line palettes (0: on), bit 1: GBA clock not used (main.c rtc), bit 2: Satoru border, bits 3-6: menu design (ui.c)
 	if(i<0) {	//create new config (or replace an older, smaller one)
 		updatestates(0,0,CONFIGSAVE);
 	} else {		//config already exists, update sram directly (faster)
@@ -1934,7 +1942,9 @@ void readconfig() {
 		fs_rate = cfg->reserved4[4 + RTC_SLOTS_SIZE];	//full screen frame rate
 		if (fs_rate > 4) fs_rate = 0;
 		fs_linepal_off = cfg->reserved4[5 + RTC_SLOTS_SIZE] & 1;
-		rtc = (rtc & 1) | (cfg->reserved4[5 + RTC_SLOTS_SIZE] & 2);	//GBA clock switched off (rtc.c rtc_present)
+#if RTCSUPPORT
+		rtc = (rtc & 1) | (cfg->reserved4[5 + RTC_SLOTS_SIZE] & 2);
+#endif	//GBA clock switched off (rtc.c rtc_present)
 		g_satoru_border = (g_satoru_border & 2) | ((cfg->reserved4[5 + RTC_SLOTS_SIZE] >> 2) & 1) | (cfg->reserved4[5 + RTC_SLOTS_SIZE] & 0x78);	//and the menu design (ui.c design_colours: one it does not have is 0)
 		sram_owner=cfg->sram_checksum;
 	}

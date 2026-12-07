@@ -19,6 +19,14 @@ files are already merged in this tree, so lanes now build it unpatched
 with `VARIANT=ezflash` (EZ-Flash family: DE/Original OMEGA/BLUE/AIR) or
 `VARIANT=supercard` (SuperCard family, defines `SLOW_ROM_CART=1`).
 
+Local modification (2026-12-07, DSSMM): `src/ui.c` and `src/sram.c` guard
+their remaining unguarded `rtc` uses with `#if RTCSUPPORT`. Upstream rc1
+fails to link with `RTCSUPPORT 0` (undefined `rtc` from the clock menu and
+config save/restore). The guards do not change the default
+(`RTCSUPPORT 1`) output for either variant; verified byte-identical
+SHA-256 for `ezflash` and `supercard` builds before/after. Each modified
+file carries a dated header comment per repository policy.
+
 DSSMM does not fetch Satoru during a build. Each kernel lane's
 `scripts/build-satoru.sh` copies this tree to a temporary directory and
 builds the requested variant locally with devkitARM. Generated `.elf`,
