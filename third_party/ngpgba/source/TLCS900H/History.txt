@@ -1,0 +1,67 @@
+TLCS900H revision history
+-=-=-=-=-=-=-=-=-=-=-=-=-
+
+
+V0.4.8 - 2026-08-12 (FluBBa)
+
+V0.4.7 - 2024-01-22 (FluBBa)
+	Added debugging of IO registers.
+	Fixed IRQ & Micro DMA handling.
+	Fixed save states.
+	Changed all write operations to use t9Mem instead of r1.
+	Optimized timer handling.
+	Optimized interrupt handling.
+
+V0.4.6 - 2023-12-20 (FluBBa)
+	Fixed regTSETW opcode.
+	Fixed half carry calculation for word sized opcodes.
+	Fixed reg DIVSB.
+	Fixed all code to use unified syntax.
+	Renamed t9optbl to t9ptr.
+	Moved IO handling to cpu core.
+	Removed C cpu register macros.
+	Optimized register opcodes.
+	Optimized source opcodes.
+
+V0.4.5 - 2022-10-30 (FluBBa)
+	Fixed timer flip flop.
+	Fixed timer rate.
+	Changed timer0 external clocking.
+
+V0.4.4 - 2022-10-12 (FluBBa)
+	Fixed calling of the cpu.
+	Cleaned up source code.
+	Broke save state compatibility.
+
+V0.4.3 - 2021-10-08 (FluBBa)
+	Fixed DAA opcode.
+	Fixed and optimized timers.
+	Fixed Interrupts.
+
+V0.4.2 - 2021-09-02 (FluBBa)
+	Bug fixes.
+
+V0.4.1 - 2021-08-21 (FluBBa)
+	Tweaked cpu register usage.
+	Fixed MULA opcode.
+	Fixed cycle counting for a couple of instructions.
+	Rewrote register map to use offsets instead of absolute values.
+	Moved Bios code out of the cpu core.
+
+V0.4.0 - 2021-06-01 (FluBBa)
+	Converted to GCC and unified asm.
+	Made the core more objectified.
+
+V0.3.0 - 2008-10-01 (FluBBa)
+	Fixed MIRR opcode.
+	Fixed problems with DMA.
+
+V0.2.0 - 2008-09-04 (FluBBa)
+	Fixed a couple of CPU bugs affecting "Metal Slug 1" and other games.
+
+V0.1.0 - 2008-07-04 (FluBBa)
+	Initial release for GBA.
+
+V0.0.0 - 2008-04-02 (FluBBa)
+	Started Coding.
+

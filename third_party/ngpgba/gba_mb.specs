@@ -1,0 +1,10 @@
+# Modified in this repository from devkitARM gba_mb.specs: -T points at
+# the repository gba_mb.ld (relative to the build directory) instead of
+# the toolchain script, which does not fit NGPGBA's section layout.
+%include <sync-none.specs>
+
+*link:
++ -T ../gba_mb.ld --gc-sections --no-warn-rwx-segments
+
+*startfile:
+gba_crt0%O%s crti%O%s crtbegin%O%s

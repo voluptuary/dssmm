@@ -1,0 +1,20 @@
+TLCS900H To do
+--------------
+
+	Optimize interrupt handling.
+	Move memory area 0x00-0xFF from io.s to cpu core.
+	Implement division in ARM asm instead of relying on GBA/NDS SWI functions.
+	Timers; 16bit, PWM and more are not supported.
+	Timers? http://forum.fobby.net/index.php?t=msg&th=796&start=0&
+	Better loading/saving of register state
+	Optimize dst opcodes, "and r12,r0,#0x07" in fetch.
+	Optimize DAA.
+
+	PUSH and POP are used from BIOS and interrupts!!!
+
+regBS1B:
+;@ Lookup the bit index using a 16-bit Debruijn sequence.
+	mov r1,#0x09<<24
+	orr r1,#0xAF<<16
+	muls r0,r1,r0
+	orreq t9f,t9f,#PSR_V

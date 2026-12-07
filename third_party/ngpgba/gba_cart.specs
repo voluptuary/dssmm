@@ -1,0 +1,11 @@
+# Modified in this repository from devkitARM gba.specs: -T points at the
+# repository gba_cart.ld (relative to the build directory) instead of the
+# toolchain script, so newlib malloc/reent data can live in EWRAM and the
+# IWRAM stack headroom is asserted at link time (CRITICAL-1 audit fix).
+%include <sync-none.specs>
+
+*link:
++ -T ../gba_cart.ld --gc-sections --no-warn-rwx-segments
+
+*startfile:
+gba_crt0%O%s crti%O%s crtbegin%O%s
