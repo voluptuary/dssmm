@@ -840,7 +840,7 @@ assets_start:
   .ascii "NGPG"
   .word (ngpgba_emu_end - ngpgba_emu_start)
   ngpgba_emu_start:
-    .incbin "emu/NGPGBA_v0.5.7.gba.comp"
+    .incbin "build/ngpgba.gba.comp"
   ngpgba_emu_end:
   .balign 4
 

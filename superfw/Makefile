@@ -91,7 +91,7 @@ endif
 ifeq ($(BUNDLE_OTHER_EMULATORS),1)
   GLOBAL_DEFINES += -DBUNDLE_OTHER_EMULATOR
   BIEMUFILES += emu/wasabigba_v0.2.4.gba.comp \
-                emu/NGPGBA_v0.5.7.gba.comp \
+                build/ngpgba.gba.comp \
                 emu/pceadvance-v7.5-scptch.gba.comp \
                 emu/smsadvance-v2.5-scptch.gba.comp
 endif
@@ -259,6 +259,13 @@ build/satoru.gba.comp: build/satoru.gba ./upkr.elf scripts/compress-resource.py
 build/pocketnes.gba: scripts/build-pocketnes.sh
 	mkdir -p build
 	bash "$<" "$@"
+
+build/ngpgba.gba: scripts/build-ngpgba.sh
+	mkdir -p build
+	bash "$<" "$@"
+
+build/ngpgba.gba.comp: build/ngpgba.gba ./upkr.elf scripts/compress-resource.py
+	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) $< $@
 
 build/pocketnes.gba.comp: build/pocketnes.gba ./upkr.elf scripts/compress-resource.py
 	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) $< $@

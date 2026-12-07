@@ -25,6 +25,11 @@ first; this file replaces the pre-compaction chronological handoff.
   Our RTCSUPPORT=0 guards were reapplied to the new Satoru tree (still
   required upstream). Full `make verify-superfw` passes, including Acid2
   through the native loaders.
+- NGPGBA is now built from vendored pogo.gba `main` source (v0.6.2,
+  `third_party/ngpgba` via `scripts/build-ngpgba.sh`) instead of the
+  pinned v0.5.7 blob; the `RomHeader` ABI is unchanged so the existing
+  loader applies. Native-plugin harness pack run passes for the new
+  build; full `make verify-superfw` passes.
 - Development feedback checkpoint: the GBA load popup uses wider outward
   arrows with inverse L/R glyphs fully inside them, and centered titles for all
   three tabs. The segmented circle is reverted. An A-key selection shows the
