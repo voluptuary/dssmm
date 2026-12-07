@@ -27,7 +27,7 @@ subprocess.run(['make','-j2','BUILD=build-launch','TARGET=native-launch','SOURCE
 scenarios=(
  ('fat-sfn',0,False,False), ('exfat',0,True,False),
  ('exfat-long',0,True,True), ('quick-clean',1,True,False),
- ('quick-addon',2,True,False),
+ ('quick-addon',2,True,False), ('pocketnes-plugin',0,True,False),
 )
 commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip()
 source_hash=hashlib.sha256((kernel/'source/ezkernelnew.c').read_bytes()).hexdigest()
@@ -37,12 +37,12 @@ for case, mode, no_alias, long_name in scenarios if a.matrix else ((None,a.mode,
  target=out/case if case else out
  target.mkdir(parents=True,exist_ok=True)
  shutil.copy2(kernel/'native-launch.elf',target/'native-launch.elf')
- name=('Native long filename '+('A'*130)+' (USA).gba') if long_name else 'Native launch test (USA).gba'
+ name='PocketNES probe (USA).nes' if case=='pocketnes-plugin' else ('Native long filename '+('A'*130)+' (USA).gba') if long_name else 'Native launch test (USA).gba'
  data=bytearray(base.ljust(0xff0000,b'\xff'))
  data+=struct.pack('<100sI13sB2x',name.encode()[:99],32768,b'' if no_alias else b'NATIVE~1.GBA',int(len(name)>=99))
  data=data.ljust(0xfff000,b'\xff')
  data+=struct.pack('<4I',0x20,mode,no_alias,long_name)+name.encode()+b'\0'
  rom=target/'native-launch.gba'
  rom.write_bytes(data)
- (target/'fixture.json').write_text(json.dumps({'mode':mode,'no_alias':no_alias,'name':name,'source_commit':commit,'source_sha256':source_hash,'rom_sha256':hashlib.sha256(data).hexdigest(),'seams':'real launch UI/path resolution/metadata; mocked save, FAT transfer, patch and boot hardware; no physical card qualification'},indent=2)+'\n')
+ (target/'fixture.json').write_text(json.dumps({'mode':mode,'no_alias':no_alias,'name':name,'source_commit':commit,'source_sha256':source_hash,'rom_sha256':hashlib.sha256(data).hexdigest(),'seams':'real launch UI/path resolution/metadata and PogoShell plugin typing/loading; mocked save, FAT transfer, patch and boot hardware; no physical card qualification'},indent=2)+'\n')
  print(rom)
