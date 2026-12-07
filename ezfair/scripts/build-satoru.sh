@@ -4,8 +4,7 @@ set -euo pipefail
 variant=$1
 output=$(realpath -m "$2")
 script_dir=$(cd -- "$(dirname -- "$0")" && pwd)
-patch=$script_dir/satoru-dssmm.patch
-revision=5dc935226636a009af70a1350a05e32f67a52cfe
+revision=92bfc8e63df55085760c49048a11f01f4e8abd27
 vendor=$(cd -- "$script_dir/../../third_party/satoru" && pwd)
 name="satoru${variant:+_$variant}"
 
@@ -14,13 +13,13 @@ if [ ! -f "$vendor/Makefile" ] || [ ! -d "$vendor/src" ]; then
     exit 2
 fi
 
-# Reuse an identical build when the script, patch, vendored source, revision
+# Reuse an identical build when the script, vendored source, revision
 # and variant match. The key covers every build input, so a source or patch
 # change always produces a fresh build.
 vendor_hash=$( { cd -- "$vendor" && find . -type f -print0 | sort -z |
     xargs -0 sha256sum; } | sha256sum | cut -d' ' -f1 )
 cache_root=${DSSMM_SATORU_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/dssmm/satoru}
-cache_key=$( { cat -- "$0" "$patch"; printf '%s\n%s\n%s\n' \
+cache_key=$( { cat -- "$0"; printf '%s\n%s\n%s\n' \
     "$revision" "$vendor_hash" "$variant"; } | sha256sum | cut -d' ' -f1 )
 cache_dir=$cache_root/$cache_key
 use_cache=1
@@ -42,12 +41,6 @@ work=$(mktemp -d "$(dirname "$output")/satoru.XXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 
 cp -a -- "$vendor/." "$work/"
-(
-    cd -- "$work"
-    # Anchor patch paths here; otherwise git uses the enclosing DSSMM worktree.
-    git init -q
-    git apply --ignore-space-change --unidiff-zero "$patch"
-)
 
 # The enclosing kernel's recursive make flags do not apply to Satoru.
 env -u MAKEFLAGS -u MFLAGS make -C "$work" --no-print-directory \

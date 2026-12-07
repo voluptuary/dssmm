@@ -89,11 +89,15 @@
   likewise cannot be adopted, as the upstream IRQ patch contains no
   sleep support to toggle. GB/GBC/NES runtime payload fixes are
   binary-bound and unchanged.
-- GB/GBC emulation is the built-in Satoru core (DE's vendored
-  Excalica Satoru + DSSMM patch, `ezode` variant, LZ77-embedded via
-  `satoru_payload.s` and stream-decompressed into NOR at launch),
-  replacing the old Goomba blob. The `.esv` save path is unchanged;
-  Goomba savestate compatibility is unverified (as on DE).
+- GB/GBC emulation is the built-in Satoru core (pogo.gba Merkin's Mix
+  v0.99-rc1, `ezflash` variant, LZ77-embedded via `satoru_payload.s` and
+  stream-decompressed into NOR at launch), replacing the old Goomba blob
+  and then the earlier ezode build. The `.esv` save path is unchanged;
+  Goomba savestate compatibility is unverified (as on DE). The built-in
+  NES emulator is likewise the pogo.gba PocketNES plugin build
+  (LZ-embedded, launched through the plugin argument ABI with the
+  argument block rebuilt at boot), replacing the old PocketNES blob.
+  Fixture scenarios 24/25 exercise both full SD-menu load paths.
 - Third-party PogoShell plugins work like DE: extensions resolve through
   `/SYSTEM/PLUG/<ext>.bin|.gba|.mb|.mbz` (types 4-7, ahead of built-ins),
   launch streams plugin + target file + the 0x58-byte argument header into

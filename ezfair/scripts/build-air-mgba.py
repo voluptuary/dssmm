@@ -46,9 +46,51 @@ def write_thumbnail(path, pixel, width=120, transparent=False):
     path.write_bytes(header + pixels)
 
 
+
+def make_gb_test_rom(path):
+    """Minimal DMG cartridge (SuperFW preview style): LCD on, BGP set."""
+    logo = bytes.fromhex(
+        'CEED6666CC0D000B03730083000C000D0008111F8889000EDCCC6EE6DDD999'
+        'BBBB67636E0EECCCDDDC9999BB9B33 3E'.replace(' ', ''))
+    rom = bytearray(32768)
+    rom[0x100:0x104] = bytes.fromhex('c3500100')
+    rom[0x104:0x134] = logo
+    rom[0x134:0x143] = b'DSSMM TEST'.ljust(15, b' ')
+    code = bytearray.fromhex('f33100d0afe04021008006083eaa223ecc220520f7afe042e0433ee4e047')
+    code += bytes.fromhex('3e91e04018fe')
+    rom[0x150:0x150 + len(code)] = code
+    checksum = 0
+    for v in rom[0x134:0x14d]:
+        checksum = (checksum - v - 1) & 255
+    rom[0x14d] = checksum
+    struct.pack_into('>H', rom, 0x14e, (sum(rom[:0x14e]) + sum(rom[0x150:])) & 65535)
+    path.write_bytes(bytes(rom))
+
+
+def make_nes_test_rom(path):
+    """Minimal iNES cartridge: solid tile-1 background, infinite loop."""
+    prg = bytearray(16384)
+    chr_data = bytearray(8192)
+    chr_data[16:24] = b'\xff' * 8  # tile 1: solid pattern row bits
+    code = bytearray()
+    code += bytes.fromhex('78d8a2ff9a')  # SEI CLD LDX#$FF TXS
+    for _ in range(2):
+        code += bytes.fromhex('2c022010fb')  # BIT $2002 BPL -5 (wait vblank)
+    code += bytes.fromhex('a93f8d0620a9008d0620a90f8d0720a9308d0720')  # palette
+    code += bytes.fromhex('a9208d0620a9008d0620')  # PPUADDR $2000
+    for _ in range(4):
+        code += bytes.fromhex('a200a9018d0720e8d0f8')  # fill 256 tile-1 bytes per pass
+    code += bytes.fromhex('a9008d0020a91e8d0120')  # PPUCTRL=0, PPUMASK=bg on
+    jmp = 0x8000 + len(code)
+    code += bytes([0x4C, jmp & 0xFF, jmp >> 8])  # JMP self
+    prg[0:len(code)] = code
+    prg[0x3FFA:0x4000] = bytes([0, 0, 0, 0x80, 0, 0])  # vectors: RESET $8000
+    header = b'NES\x1a' + bytes([1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+    path.write_bytes(header + bytes(prg) + bytes(chr_data))
+
 def make_fixture_card(payload, card, box, favorites, empty_favorites=False,
                       nor_carousel_box=False, start_screen=False, saved_appearance=False,
-                      boot_last_game=False):
+                      boot_last_game=False, gb_test=False, nes_test=False):
     # Copy the standard GBA header and give our synthetic ROM a distinct game
     # code. Its only instruction is a branch to itself.
     game = bytearray(payload[:0xc0])
@@ -97,6 +139,15 @@ def make_fixture_card(payload, card, box, favorites, empty_favorites=False,
         (legacy, "::/IMGS/Z/B/ZBFX.bmp"),
     ):
         subprocess.run(["mcopy", "-i", str(card), str(local), dest], check=True)
+    if gb_test:
+        gb_rom = BUILD / "gb-test.gb"
+        make_gb_test_rom(gb_rom)
+        subprocess.run(["mcopy", "-i", str(card), str(gb_rom), "::/ROMS/TEST.GB"], check=True)
+    if nes_test:
+        subprocess.run(["mdel", "-i", str(card), "::/SYSTEM/PLUG/nes.bin"], check=True)
+        nes_rom = BUILD / "nes-test.nes"
+        make_nes_test_rom(nes_rom)
+        subprocess.run(["mcopy", "-i", str(card), str(nes_rom), "::/ROMS/TEST.NES"], check=True)
     if favorites:
         subprocess.run(["mcopy", "-i", str(card), str(favorite),
                         "::/SYSTEM/FAVOURITE.TXT"], check=True)
@@ -171,6 +222,8 @@ def main():
     mode.add_argument("--plugin-launch", action="store_true", help="verify PogoShell plugin launch arguments")
     mode.add_argument("--boot-last-game", action="store_true", help="verify Boot to Last game selection")
     mode.add_argument("--quickstart-launch", action="store_true", help="verify held-hotkey quick launch")
+    mode.add_argument("--gb-test", action="store_true", help="verify GB launch into the built-in Satoru core")
+    mode.add_argument("--nes-test", action="store_true", help="verify NES launch into the built-in PocketNES plugin")
     parser.add_argument("--favorites", action="store_true", help="seed and replay a Favorites selection")
     parser.add_argument("--favorites-write", action="store_true",
                         help="remove a Favorite through the writable SD fixture")
@@ -195,9 +248,11 @@ def main():
                           args.nor_carousel_box or args.nor_list_box, favorites,
                           args.favorites_add, args.nor_carousel_box or args.nor_list_box,
                           args.start_screen or args.start_screen_saved or args.interface_settings,
-                          args.start_screen_saved, args.boot_last_game)
+                          args.start_screen_saved, args.boot_last_game,
+                          args.gb_test, args.nes_test)
     output = BUILD / "air-sd-fixture.gba"
     scenario = args.scenario if args.scenario is not None else (0 if args.sd_image else (
+        25 if args.nes_test else 24 if args.gb_test else
         23 if args.quickstart_launch else
         22 if args.boot_last_game else
         21 if args.plugin_launch else

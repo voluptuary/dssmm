@@ -62,7 +62,8 @@ extern u32 gl_norOffset;
 static int writable_fixture(void)
 {
 	return CARD_META[3] == 5 || CARD_META[3] == 6 || CARD_META[3] == 14 ||
-		CARD_META[3] == 16 || CARD_META[3] == 20 || CARD_META[3] == 21;
+		CARD_META[3] == 16 || CARD_META[3] == 20 || CARD_META[3] == 21 ||
+		CARD_META[3] == 24 || CARD_META[3] == 25;
 }
 
 DSTATUS __wrap_disk_initialize(BYTE drive)
@@ -79,6 +80,15 @@ DSTATUS __wrap_disk_status(BYTE drive)
 
 DRESULT __wrap_disk_read(BYTE drive, BYTE *buffer, LBA_t sector, UINT count)
 {
+	/* Scenario 24: the Satoru load streams without polling keys, so
+	   watch the RAM catalog from here while it is populated. */
+	if(CARD_META[3] == 24)
+	{
+		for(int i = 0; i < MAX_NOR; i++)
+			if(!strcmp(pNorFS[i].filename, "TEST.GB") && pNorFS[i].rompage == 0x40)
+				TRACE[39] = 0x69;
+	}
+
 	if(drive != 0 || !count || sector >= CARD_META[1] || count > CARD_META[1] - sector)
 		return RES_PARERR;
 
@@ -173,7 +183,7 @@ void __wrap_Check_NOR_flash(void)
 {
 	if(CARD_META[3] != 9 && CARD_META[3] != 10 &&
 	   CARD_META[3] != 12 && CARD_META[3] != 13 && CARD_META[3] != 20 &&
-	   CARD_META[3] != 21)
+	   CARD_META[3] != 21 && CARD_META[3] != 24 && CARD_META[3] != 25)
 	{
 		__real_Check_NOR_flash();
 		return;
@@ -542,6 +552,7 @@ static void Replay_browser_input(void)
 		KEY_DOWN, KEY_A, KEY_DOWN, KEY_DOWN, KEY_START | KEY_SELECT, KEY_DOWN
 	};
 	static const u16 plugin_sequence[] = {KEY_DOWN, KEY_A, KEY_DOWN, KEY_A};
+	static const u16 launch_test_sequence[] = {KEY_DOWN, KEY_A, KEY_DOWN, KEY_DOWN, KEY_A};
 	static const u16 nor_list_sequence[] = {KEY_R, KEY_R, KEY_DOWN, KEY_DOWN};
 	static const u16 start_sequence[] = {
 		KEY_DOWN, KEY_A, KEY_START, KEY_DOWN, KEY_A,
@@ -604,6 +615,11 @@ static void Replay_browser_input(void)
 	{
 		keys = start_sequence;
 		count = sizeof(start_sequence) / sizeof(start_sequence[0]);
+	}
+	else if(CARD_META[3] == 24 || CARD_META[3] == 25)
+	{
+		keys = launch_test_sequence;
+		count = sizeof(launch_test_sequence) / sizeof(launch_test_sequence[0]);
 	}
 	else if(CARD_META[3] == 21)
 	{
@@ -748,6 +764,26 @@ void __wrap_scanKeys(void)
 
 	const volatile u16 *pixels = VideoBuffer;
 	const u16 *background = gImage_SD;
+	if(CARD_META[3] == 24)
+	{
+		/* The Satoru loader registers this catalog entry in RAM while
+		   streaming (the fixture flash itself is not modelled). */
+		for(int i = 0; i < MAX_NOR; i++)
+			if(!strcmp(pNorFS[i].filename, "TEST.GB") && pNorFS[i].rompage == 0x40)
+				TRACE[39] = 0x69;
+	}
+	if(CARD_META[3] == 25)
+	{
+		/* Builtin PocketNES load writes the PogoShell argument block. */
+		extern const u32 pocketnes_lz[];
+		volatile u32 *p = (volatile u32 *)(0x02000000 + 255 * 1024);
+		const char *argv = (const char *)&p[2];
+		u32 cmdsize = (pocketnes_lz[0] >> 8) + 3 & ~3u;
+		if(p[0] == 0xFAB0BABE && p[1] == 2 && p[-1] == 0x08000000 + cmdsize &&
+		   p[-2] == 24592 && !strcmp(argv, "/nes.gba") &&
+		   !strcmp(argv + 9, "/TEST.NES"))
+			TRACE[40] = 0x6a;
+	}
 	if(CARD_META[3] == 23)
 	{
 		volatile u32 *p = (volatile u32 *)(0x02000000 + 255 * 1024);
