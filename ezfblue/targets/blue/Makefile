@@ -148,8 +148,8 @@ endif
 
 $(OUTPUT).elf	:	$(OFILES)
 
-satoru.gba: $(dir $(OUTPUT))../../scripts/build-satoru.sh $(dir $(OUTPUT))../../scripts/satoru-dssmm.patch
-	bash "$<" "" "$@"
+satoru.gba: $(dir $(OUTPUT))../../scripts/build-satoru.sh
+	bash "$<" ezflash "$@"
 
 satoru.gba.lz: satoru.gba
 	gbalzss --vram e "$<" "$@"
