@@ -164,6 +164,14 @@ satoru.gba.lz: satoru.gba
 
 satoru_payload.o: satoru.gba.lz
 
+pocketnes.gba: $(dir $(OUTPUT))scripts/build-pocketnes.sh
+	bash "$<" "$@"
+
+pocketnes.gba.lz: pocketnes.gba
+	gbalzss --vram e "$<" "$@"
+
+pocketnes_payload.o: pocketnes.gba.lz
+
 # Size-optimise the launcher unit so the Original Omega stays below 2 MiB.
 # The animation pixel loop explicitly uses O2 in IWRAM.
 ezkernelnew.o: CFLAGS += -Os
