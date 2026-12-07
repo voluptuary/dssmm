@@ -49,22 +49,35 @@ def grab(display):
 
 
 def grab_settled(display):
-    # Require consecutive identical X11 grabs with alternating poll
-    # intervals, so a mid-redraw tear (which shifts phase every redraw)
-    # cannot pass as a settled scene.
+    # Require identical X11 grabs spanning at least 250 ms with rotating
+    # poll intervals. A bare identical-run is not enough: browser redraws
+    # present partial topbars/lists for several emulated frames while
+    # FatFs scans run, and the slowed emulator can hold one partial
+    # presentation across many quick polls. The span requirement outlasts
+    # a redraw step; the rotation breaks phase locks with the frame rate.
+    # If the scene never settles in the attempt budget, fall back to the
+    # most frequent grab (tears are unique; settled variants repeat).
+    from collections import Counter
+    samples = []
     frame = grab(display)
+    samples.append(frame)
     stable = 1
-    for attempt in range(40):
-        time.sleep((0.011, 0.023, 0.017, 0.029)[attempt % 4])
+    stable_since = time.monotonic()
+    for attempt in range(64):
+        time.sleep((0.011, 0.023, 0.017, 0.041)[attempt % 4])
         candidate = grab(display)
+        samples.append(candidate)
         if candidate.tobytes() == frame.tobytes():
             stable += 1
-            if stable >= 6:
+            if stable >= 6 and time.monotonic() - stable_since >= 0.25:
                 return candidate
         else:
             frame = candidate
             stable = 1
-    return frame
+            stable_since = time.monotonic()
+    counts = Counter(sample.tobytes() for sample in samples)
+    best_key = counts.most_common(1)[0][0]
+    return next(sample for sample in samples if sample.tobytes() == best_key)
 
 
 def main():

@@ -72,6 +72,14 @@
   Art border (Off/Accent/Black/Grey/White) outlines carousel
   thumbnails and Rounded corners (Off/Full/No Start) masks their
   corners like DE (no border on Start; rounded there only in Full).
+- Settings panes use DE's exact row geometry (rows at y=24 with 14px
+  pitch, nine visible rows, labels at x=23, values at x=119, the
+  selection highlight `Clear(112,y,112,13)` aligned to the baked right
+  pane, and `^`/`v` scroll arrows at x=230). Dark SET artwork comes
+  solely from the themed-bitmap shade remap (DE's dark left pane is
+  shade 4, already produced by the remap; no procedural fill rectangle).
+  The browser clock (`ShowTime`) only redraws when its text changes, so
+  half-erased clock frames cannot appear during captures or use.
 - Carousel motion is DE's four-slot compositor (prev/centre/next/incoming
   slots lerping with DE's ease-out progress table) in both Horizontal and
   Vertical views, for SD and NOR; it reuses spare `pReadCache` regions for
