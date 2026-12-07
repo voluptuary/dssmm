@@ -85,8 +85,10 @@
   previously miscomputed green/blue in Dark (maroon instead of grey).
   Stock-only features with no DE equivalent (save
   history, game search, tools menu, per-game emulator settings,
-  Snezziboy, diagnostics page) were not adopted; GB/GBC/NES runtime
-  payload fixes are binary-bound and unchanged.
+  Snezziboy, diagnostics page) were not adopted; the DE sleep hotkey
+  likewise cannot be adopted, as the upstream IRQ patch contains no
+  sleep support to toggle. GB/GBC/NES runtime payload fixes are
+  binary-bound and unchanged.
 - Third-party PogoShell plugins work like DE: extensions resolve through
   `/SYSTEM/PLUG/<ext>.bin|.gba|.mb|.mbz` (types 4-7, ahead of built-ins),
   launch streams plugin + target file + the 0x58-byte argument header into
