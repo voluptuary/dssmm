@@ -1,0 +1,14 @@
+{
+  "rom_sha256": "378a4bbe794b685815c484d729c118639e624568d9912c712249eb7f60119f77",
+  "gif_sha256": "d12bc6b6ff7ed01c9b7184ea8dfeb80b9d276b9d6e17a7fe6b15ecf643dbffaf",
+  "ticks_captured": 1700,
+  "capture_seconds": 611.2254,
+  "unique_frames": 134,
+  "duration_ms": 73700,
+  "inputs": "deterministic in-fixture key sequence (scene_walk_keys / scene_carousel_keys in ezfair/tests/air-sd-mgba.c); no host key injection",
+  "scenes": "in-fixture deterministic walk (scenario 20 menus tour or scenario 26 carousel tour, per ROM fingerprint)",
+  "renderer": "stock SDL mGBA0.10.1, ezfair mGBA fixture ROM with the reconstructed DSSMM image.bin; no BIOS supplied",
+  "capture": "X11 native1x window framebuffer, stability-sampled settled frames; identical consecutive ticks coalesced; head/tail static holds capped",
+  "conversion": "Pillow; per-frame adaptive palettes, nearest-neighbor2x, full frames (no delta encoding), no interpolation or simulated frames",
+  "limits": "Synthetic games/artwork/storage in an emulator fixture. Showcase only, not cartridge timing or hardware qualification."
+}

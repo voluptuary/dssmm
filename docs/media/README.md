@@ -75,6 +75,14 @@ settled native frames, coalesces identical ticks, and drops single-tick and
 A-B-A presentation tears. See the dated capture section in
 `ezfair/HANDOFF.md` for the full method and failure log before recapturing.
 
+All six showcase GIFs (EZ-FLASH, SuperFW Chis and EZ-FLASH AIR
+carousels/menus) were recaptured 2026-12-07: top bars show the user name
+`User` and a 10:47 clock, Start screens show a populated last-played
+game with artwork, and theme/accent variation is shown across menu
+views rather than by cycling one settings screen. The ezfair carousels
+GIF is the views/carousels segment of the scenario-20 walk; its full
+walk is `ezfair-menus.gif`.
+
 The universal record-menu-preview.py and assemble-menu-previews.py tools use
 Pillow, a private Xvfb display/config and real keyboard input. Capture metadata
 records native ROM/image fingerprints and timing. GIFs use 2x nearest-neighbor

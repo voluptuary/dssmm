@@ -1,0 +1,15 @@
+{
+  "sources": [
+    {
+      "name": "ezfair-car-segment.gif",
+      "sha256": "af81b12bfddf817d45c87fb5780e08b436d2426e46b5852857dbf1358178714e"
+    }
+  ],
+  "size": [
+    480,
+    320
+  ],
+  "duration_ms": 19500,
+  "sha256": "e0ccd06e8a4201b5b41993dc6eb5bfc46af3bf69c96ae0680694144ec59cf2a5",
+  "presentation": "Native menu captures; nearest-neighbor2x, no generated in-between frames"
+}
