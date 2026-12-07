@@ -10,10 +10,10 @@ static unsigned directory_cursor;
 #define PREVIEW_NO_ALIAS (*(const volatile u32 *)0x08fff008)
 #define PREVIEW_TEST_LONG (*(const volatile u32 *)0x08fff00c)
 static const char *const test_name=(const char *)0x08fff010;
-/* PocketNES plugin scenario: the staged file is a .nes ROM, so the real
- * Check_file_type() must find /SYSTEM/PLUG/nes.gba and type it as a plugin. */
+/* PocketNES plugin scenario: the staged file is a .nes ROM. The kernel
+ * types it as the built-in PocketNES plugin (type 8) without any
+ * /SYSTEM/PLUG lookup: f_stat below always misses, on purpose. */
 static int plugin_scene(void){const char *e=strrchr(test_name,'.');return e&&(e[1]=='n'||e[1]=='N')&&(e[2]=='e'||e[2]=='E')&&(e[3]=='s'||e[3]=='S')&&!e[4];}
-static int is_plugin_path(const char *path){return plugin_scene()&&strstr(path,"/PLUG/nes.gba");}
 /* Replay the popup's single A edge at the real input polling boundary. */
 u16 __wrap_keysDown(void)
 {
@@ -32,8 +32,8 @@ FRESULT __wrap_f_readdir_with_offset(DIR *dir,FILINFO *info,DWORD *offset){FRESU
 FRESULT __wrap_f_closedir(DIR *dir){(void)dir;return FR_OK;}
 FRESULT __wrap_f_chdir(const TCHAR *path){(void)path;return FR_OK;}
 FRESULT __wrap_f_getcwd(TCHAR *path,UINT size){if(size<2)return FR_INVALID_PARAMETER;strcpy(path,"/");return FR_OK;}
-FRESULT __wrap_f_stat(const TCHAR *path,FILINFO *info){(void)info;if(is_plugin_path(path))return FR_OK;return FR_NO_FILE;}
-FRESULT __wrap_f_open(FIL *file,const TCHAR *path,BYTE mode){(void)mode;if(strcmp(path,test_name)&&!is_plugin_path(path))return FR_NO_FILE;memset(file,0,sizeof(*file));file->obj.objsize=32768;phase(2);return FR_OK;}
+FRESULT __wrap_f_stat(const TCHAR *path,FILINFO *info){(void)path;(void)info;return FR_NO_FILE;}
+FRESULT __wrap_f_open(FIL *file,const TCHAR *path,BYTE mode){(void)mode;if(strcmp(path,test_name))return FR_NO_FILE;memset(file,0,sizeof(*file));file->obj.objsize=32768;phase(2);return FR_OK;}
 FRESULT __wrap_f_read(FIL *file,void *out,UINT count,UINT *got){memset(out,0,count);if(!file->fptr&&count>=0xc0){memcpy((u8*)out+0xac,"TEST",4);((u8*)out)[0xb2]=0x96;}if(file->fptr==0xac && count==4)memcpy(out,"TEST",4);file->fptr+=count;*got=count;phase(4);return FR_OK;}
 FRESULT __wrap_f_lseek(FIL *file,FSIZE_t offset){file->fptr=offset;return FR_OK;}
 FRESULT __wrap_f_close(FIL *file){(void)file;return FR_OK;}

@@ -168,6 +168,14 @@ satoru.gba.lz: satoru.gba
 
 satoru_payload.o: satoru.gba.lz
 
+pocketnes.gba: $(dir $(OUTPUT))scripts/build-pocketnes.sh
+	bash "$<" "$@"
+
+pocketnes.gba.lz: pocketnes.gba
+	gbalzss --vram e "$<" "$@"
+
+pocketnes_payload.o: pocketnes.gba.lz
+
 # Keep launcher size bounded; hot animation routines select their own optimisation.
 ezkernelnew.o: CFLAGS += -Os
 

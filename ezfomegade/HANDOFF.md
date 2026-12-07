@@ -39,6 +39,15 @@ Output is log-first: the full transcript is in repository-root
   menu -> `Check_file_type` -> `LoadEMU2PSRAM` -> `make_pogoshell_arguments`
   -> bootmode-3 handoff in stock mGBA (see `docs/plugins/POCKETNES.md`).
   All six launch cases pass; no kernel code changed.
+- 2026-12-07 PocketNES is now built into the kernel (LZ77 payload from
+  `third_party/pocketnes` via `scripts/build-pocketnes.sh`; `.nes` files
+  type as built-in plugin 8 in `Check_file_type()`, no `/SYSTEM/PLUG`
+  lookup). Space was reclaimed by LZ77-compressing the interaction-only
+  Help backgrounds (153,600 -> 18,524 bytes,
+  `scripts/generate-help-backgrounds.py`, materialized into the file-cache
+  buffer on Help entry; pixels identical). Kernel 2,042,224 bytes,
+  54,928 below the 2 MiB limit. `pocketnes-plugin` launch-fixture case
+  passes with `f_stat` always missing (see `docs/plugins/POCKETNES.md`).
 - `docs/sd-launch-validation.json` — SD-launch and native cases.
 - `docs/native-menu-preview-validation.json` — menu preview captures.
 - Root `docs/current-builds.md` — validated checkpoints.
