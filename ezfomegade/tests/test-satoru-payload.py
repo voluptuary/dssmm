@@ -33,13 +33,14 @@ with tempfile.TemporaryDirectory(prefix="satoru-payload-") as work:
 typedef uint32_t u32;
 #define PSRAM_PLUGIN_WINDOW_BYTES 0x00400000u
 static u32 satoru_lz[1];
+static u32 pocketnes_lz[1];
 static u32 psram, calls;
 #define PSRAMBase_S98 (&psram)
 static int fits(u32 offset, u32 bytes) { return !offset && bytes <= PSRAM_PLUGIN_WINDOW_BYTES; }
 #define PSRAM_LoadRangeFits fits
 #define KernelPluginRangeFits fits
 static void LZ77UnCompVram(const void *src, void *dst) {
-    assert(src == satoru_lz && dst == PSRAMBase_S98);
+    assert((src == satoru_lz || src == pocketnes_lz) && dst == PSRAMBase_S98);
     ++calls;
 }
 static u32 load(u32 is_EMU) {
@@ -53,18 +54,20 @@ load_failed:
     return 0;
 }
 int main(void) {
-    for (u32 kind = 1; kind <= 2; ++kind) {
+    for (u32 kind = 1; kind <= 8; ++kind) {
+        if(kind > 2 && kind != 8) continue;
         const u32 size = PAYLOAD_BYTES;
+        u32 *lz = kind == 8 ? pocketnes_lz : satoru_lz;
         calls = 0;
-        satoru_lz[0] = (size << 8) | 0x10;
+        lz[0] = (size << 8) | 0x10;
         assert(load(kind) == size && calls == 1);
-        satoru_lz[0] ^= 1;
+        lz[0] ^= 1;
         assert(!load(kind));
-        satoru_lz[0] = (size << 8) | 0x110;
+        lz[0] = (size << 8) | 0x110;
         assert(!load(kind));
-        satoru_lz[0] = ((PSRAM_PLUGIN_WINDOW_BYTES + 4) << 8) | 0x10;
+        lz[0] = ((PSRAM_PLUGIN_WINDOW_BYTES + 4) << 8) | 0x10;
         assert(!load(kind));
-        satoru_lz[0] = 0x10;
+        lz[0] = 0x10;
         assert(!load(kind) && calls == 1);
     }
 }

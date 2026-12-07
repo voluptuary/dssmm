@@ -1,8 +1,8 @@
 # Built-in GB/GBC emulator
 
-Development builds use Merkin's Mix Satoru v0.99-rc1 from
-[voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba) (tag
-`v0.99-rc1`, based on Excalica's Satoru v0.99-rc1) with its `ezflash` build
+Development builds use Merkin's Mix Satoru v0.99-rc3 from
+[voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba) (`main`,
+based on Excalica's Satoru) with its `ezflash` build
 configuration. The GPL-licensed corresponding source is the vendored tree in
 `third_party/satoru`. The kernel build copies that tree and builds the core
 with devkitARM; it does not use the network. Generated core images stay in
@@ -24,9 +24,10 @@ save-state compatibility is unverified.
 
 ## Software verification
 
-`make verify-ezfomegade` passed. The verifier decoded the exact 167,412-byte
-linked payload and checked both loader cases and invalid sizes. Payload
-SHA-256: `961228adbc9509718aedf736aeb6c8157fd6af9be9ab06983f062c7081db6147`.
+`make verify-ezfomegade` passed. The verifier decoded the exact 167,972-byte
+linked payload and checked both loader cases (including built-in
+PocketNES case 8) and invalid sizes. Payload
+SHA-256: `7cfdefce5ad59095e5f71470ab3619fb37b23240ee6969dd3ff42e3f962e577d`.
 Both Acid2 ROMs were also run appended to the new payload in mGBA: DMG
 matched the verified Satoru palette signature (black/cream/orange/purple)
 and CGB matched the reference palette structure.

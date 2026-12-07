@@ -55,6 +55,12 @@ Output is log-first: the full transcript is in repository-root
   `--theme`/`--dark` preview variants for theme/accent showcase clips.
   Recaptured `docs/media/ezflash-carousels.gif` and `ezflash-menus.gif`
   (see `docs/plugins/POCKETNES.md` for the built-in PocketNES fixture).
+- 2026-12-07 Built-in payloads refreshed from pogo.gba `main`
+  (`d0bbdaf`): Satoru v0.99-rc3 `ezflash` (167,972 bytes, SHA-256
+  `7cfdefce…`) and PocketNES (179,752 bytes). Our RTCSUPPORT=0 guards were
+  reapplied to the new Satoru tree (still required upstream). DE verify
+  passes (payload test now also covers loader case 8), and both Acid2
+  ROMs pass appended-mode palette checks on the rc3 payload.
 - `docs/sd-launch-validation.json` — SD-launch and native cases.
 - `docs/native-menu-preview-validation.json` — menu preview captures.
 - Root `docs/current-builds.md` — validated checkpoints.
