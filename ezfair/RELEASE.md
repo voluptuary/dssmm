@@ -154,6 +154,26 @@ Based on EZ-FLASH Team's AIR kernel (Apache-2.0). Game Boy/GBC emulation is Sato
 
 This build is verified only in emulation (mGBA). Real-hardware behaviour — booting, saves, NOR writes, plugins, and the update itself — is untested. By installing it you accept the risk stated at the top.
 
+[B][SIZE=5]For builders: making the update with a recompiled image.bin[/SIZE][/B]
+
+The guide above installs a ready-made [B]`ezairkernel.bin`[/B]. If you are building from this repository instead (devkitARM environment), the update package is assembled from the GBA payload plus an `image.bin` asset segment whose pinned FPGA (LX16) tail is preserved and hash-checked:
+
+[B]Standard DSSMM package[/B]
+[LIST]
+[*]From the repository root run: `make -C ezfair package`
+[*]Output: `ezfair/build-package/ezairkernel.bin` (DSSMM skin generated on the pinned upstream asset base; the pinned base is downloaded if not available locally — for offline builds set `AIR_UPSTREAM=/path/to/stock/image.bin` or place it at `ezfair/.upstream/image.bin`).
+[/LIST]
+
+[B]Custom/recompiled assets[/B]
+[LIST]
+[*]`make -C ezfair image-theme` — generate the DSSMM-themed `build-image/image.bin` (add `AIR_UPSTREAM=/path/to/stock/image.bin` for offline use).
+[*]`make -C ezfair image-extract AIR_ASSETS=build-image/image.bin` — export editable PNGs and `colors.json` to `ezfair/build-image/image/` (without `AIR_ASSETS` it exports the pinned stock image instead).
+[*]Edit the PNGs/`colors.json` there. Region sizes stay fixed and the LX16 tail must remain the pinned bytes — the verifier rejects corrupted or mismatched tails.
+[*]`make -C ezfair image-build` — rebuild `build-image/image.bin` from the edited assets.
+[*]`make -C ezfair image-verify` — verify the rebuilt image (size, layout and LX16 tail).
+[*]`make -C ezfair package AIR_ASSETS=build-image/image.bin` — assemble the final `ezfair/build-package/ezairkernel.bin` from the recompiled assets. The packager validates the GBA header, payload boundary, asset size and LX16 hash before writing the output; a custom image that fails the LX16 check is rejected.
+[/LIST]
+
 ---
 
 [URL=https://github.com/sponsors/voluptuary][IMG]https://img.shields.io/badge/Sponsor-voluptuary-%23EA4AAA?style=flat&logo=github-sponsors[/IMG][/URL]
