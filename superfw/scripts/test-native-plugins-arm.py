@@ -23,7 +23,7 @@ if a.native_gbc or a.native_pce:
  assert not a.pack,'Native GB/GBC uses the pinned built-in payload'
  payload=(root/('build/satoru.gba' if a.native_gbc else 'emu/pceadvance-v7.5-scptch.gba.bin')).read_bytes()
  if a.native_gbc:
-  assert len(payload)%4==0 and payload[0xac:0xb0]==b'GMBC'
+  assert len(payload)%4==0 and payload[0xac:0xb0]==b'SATR'
  cases=[('gb','gba',payload),('gbc','gba',payload)] if a.native_gbc else [('pce','gba',payload)]
  boot_syms={r.split()[-1]:int(r.split()[0],16) for r in subprocess.check_output(['arm-none-eabi-nm',str(root/'firmware.elf')],text=True).splitlines() if len(r.split())==3}
  boot=(root/'superfw.gba').read_bytes()

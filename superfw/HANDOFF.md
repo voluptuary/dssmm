@@ -6,6 +6,12 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
+- Bundled emulators updated: Satoru is now the pogo.gba Merkin's Mix
+  v0.99-rc1 `supercard` build (vendored `third_party/satoru`, no DSSMM
+  patch; `SLOW_ROM_CART=1` per the new variant), and PocketNES is built
+  from vendored source (`third_party/pocketnes`) instead of the pinned
+  20130701 blob. The old per-lane Satoru patch files are retired.
+
 - Development feedback checkpoint: the GBA load popup uses wider outward
   arrows with inverse L/R glyphs fully inside them, and centered titles for all
   three tabs. The segmented circle is reverted. An A-key selection shows the

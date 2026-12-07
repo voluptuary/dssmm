@@ -824,7 +824,7 @@ assets_start:
   .ascii "PNES"
   .word (pocketnes_emu_end - pocketnes_emu_start)
   pocketnes_emu_start:
-    .incbin "emu/pocketnes_20130701.gba.comp"
+    .incbin "build/pocketnes.gba.comp"
   pocketnes_emu_end:
   .balign 4
 
