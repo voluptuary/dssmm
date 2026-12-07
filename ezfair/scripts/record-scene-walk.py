@@ -144,14 +144,11 @@ def main():
     # Natural pacing: linger on every settled scene for at least 700 ms
     # so key-step transitions read like real use instead of a rushed tour.
     durations = [max(duration, 700) for duration in durations]
-    # Build the shared palette from every settled frame, not a sparse
-    # sample, so accent-cycling gradients keep their exact row colours.
-    samples = [frame for _, _, frame in groups]
-    sheet = Image.new("RGB", (240, 160 * len(samples)))
-    for index, frame in enumerate(samples):
-        sheet.paste(frame, (0, index * 160))
-    palette = sheet.quantize(colors=256)
-    encoded = [frame.quantize(palette=palette, dither=Image.Dither.NONE)
+    # Per-frame palettes: one shared 256-colour palette cannot hold every
+    # accent gradient row colour plus the artwork, so cycling accents
+    # shifted hue between frames. Each settled frame quantizes to its
+    # own palette (no dithering), then upscales nearest-neighbour.
+    encoded = [frame.quantize(colors=256, dither=Image.Dither.NONE)
                .resize((480, 320), Image.Resampling.NEAREST)
                for _, _, frame in groups]
     # Full frames only (no delta encoding): disposal=1 optimized GIFs store
@@ -178,7 +175,7 @@ def main():
         "capture": "X11 native1x window framebuffer, stability-sampled settled "
                    "frames; identical consecutive ticks coalesced; head/tail "
                    "static holds capped",
-        "conversion": "Pillow; shared adaptive palette, nearest-neighbor2x, "
+        "conversion": "Pillow; per-frame adaptive palettes, nearest-neighbor2x, "
                       "full frames (no delta encoding), no interpolation "
                       "or simulated frames",
         "limits": "Synthetic games/artwork/storage in an emulator fixture. "

@@ -415,7 +415,7 @@ static const u16 scene_walk_keys[] = {
 	KEY_DOWN, KEY_A, KEY_A, KEY_RIGHT, KEY_DOWN, KEY_RIGHT, KEY_B, KEY_B,
 	KEY_DOWN, KEY_A, KEY_RIGHT, KEY_DOWN, KEY_RIGHT, KEY_B,
 	KEY_DOWN, KEY_A, KEY_B,
-	KEY_DOWN, KEY_A, KEY_A, KEY_B
+	KEY_DOWN, KEY_A, KEY_A, KEY_A, KEY_B, KEY_B
 };
 #define SCENE_WALK_KEY_COUNT (sizeof(scene_walk_keys) / sizeof(scene_walk_keys[0]))
 static u16 scene_key;
@@ -652,9 +652,11 @@ void AirCarouselMotionFixtureObserve(void)
 
 static int header_matches(const volatile u16 *pixels, const u16 *background)
 {
-	// The themed page title occupies the first 90 pixels of the header.
+	// Strip-only window between the runtime DS Style name (ends ~55)
+	// and the centred title/free-space text (starts ~84+).
+	// (the centred free-space text starts at x=87).
 	for(unsigned int y = 2; y < 14; y++)
-		for(unsigned int x = 5; x < 90; x++)
+		for(unsigned int x = 62; x < 84; x++)
 			if(pixels[y * 240 + x] != background[y * 240 + x])
 				return 0;
 	return 1;
@@ -759,12 +761,26 @@ void __wrap_scanKeys(void)
 	if(pixels[divider] != background[divider] || !background[divider])
 		return;
 
-	if(header_matches(pixels, gImage_RECENTLY))
 	{
-		if(TRACE[7] == 0xa7 && pixels[row0] == gl_color_selectBG_sd &&
-		   pixels[row1] != gl_color_selectBG_sd)
-			TRACE[8] = 0xb8;
-		return;
+		/* RECENTLY and SD now share strip/body art; tell Recents apart by */
+		/* its runtime DS Style name where SD has the baked title glyphs. */
+		int recents_page = header_matches(pixels, gImage_RECENTLY);
+		if(recents_page)
+		{
+			int differs = 0;
+			for(unsigned int y2 = 2; y2 < 14 && !differs; y2++)
+				for(unsigned int x2 = 7; x2 < 56; x2++)
+					if(pixels[y2 * 240 + x2] != background[y2 * 240 + x2])
+						differs = 1;
+			recents_page = differs;
+		}
+		if(recents_page)
+		{
+			if(TRACE[7] == 0xa7 && pixels[row0] == gl_color_selectBG_sd &&
+			   pixels[row1] != gl_color_selectBG_sd)
+				TRACE[8] = 0xb8;
+			return;
+		}
 	}
 	if(!header_matches(pixels, background))
 		return;

@@ -43,8 +43,12 @@
   runtime accent color (the SuperFW method), so one background panel
   serves every accent; browser pages keep the baked Pale Blue strip.
   The generated gradient is smooth hue-preserving row bands with no
-  per-pixel dither (the GIF recorder also builds its shared palette
-  from every settled frame so accent cycles keep exact colours).
+  per-pixel dither (the GIF recorder quantizes per frame so accent
+  cycles keep their row colours). Browser top bars are standardized:
+  baked titles use the kernel ASC font, the clock is rightmost, and
+  the file counter/NOR free space are centred; Recents/Favorites use
+  the standard DS Style/centred-title/clock bar. Themes are Light,
+  Dark and Auto (RTC-linked) only.
 - Settings is DE's two-pane window on the DE SET artwork: categories
   (Interface, Games, Hardware, System, Help) on the left, the focused
   category's labels and values on the right, with the category name
@@ -220,8 +224,8 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
 ## Scene-walk showcase capture (2026-12-05)
 
 `media/dssmm-ezfair-menus.gif` at the repository root is one continuous
-deterministic walk of the committed ezfair UI (147 unique frames, 112.7 s,
-1.4 MB; hashes in the GIF sidecar JSON; DE Light backgrounds, Pale Blue
+deterministic walk of the committed ezfair UI (125 unique frames, 121.5 s,
+1.1 MB; hashes in the GIF sidecar JSON; DE Light backgrounds, Pale Blue
 strip, generated accent top bars, DE SET panes, DE vertical panes,
 sheet-cut showcase art, atomic settled captures, 700 ms minimum hold
 per scene for natural pacing).
