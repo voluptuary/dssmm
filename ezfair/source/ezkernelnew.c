@@ -802,7 +802,7 @@ void Show_game_num(u32 count,u32 page_num)
 		if(game_total_SD+folder_total==0)
 			count = 0;
 		sprintf(msg,"[%03lu/%03lu]",count,game_total_SD+folder_total);
-		DrawHZText12(msg,0,185,3, gl_color_text,1);
+		DrawHZText12(msg,0,(240 - (int)strlen(msg) * 6) / 2,3, 0x7fff,1);
 	}
 }
 //---------------------------------------------------------------------------------
@@ -810,7 +810,7 @@ void Show_free_space(void)
 {
 	char msg[20];
 	sprintf(msg,"[%s%dM]",gl_free,(0x8000000-gl_norOffset)/0x100000);
-	DrawHZText12(msg,0,175,3, gl_color_text,1);	
+	DrawHZText12(msg,0,(240 - (int)strlen(msg) * 6) / 2,3, 0x7fff,1);	
 }
 //---------------------------------------------------------------------------------
 void Filename_loop(u32 shift,u32 show_offset,u32 file_select,u32 haveThumbnail)
@@ -1418,9 +1418,9 @@ void ShowTime(u32 page_num ,u32 page_mode)
 	delay(5);
 	
 	if(page_num==SD_list)
-		ClearWithBG((u16*)gImage_SD,120, 3, 50, 13, 1);
+		ClearWithBG((u16*)gImage_SD,184, 3, 50, 13, 1);
 	else if (page_num==NOR_list)
-		ClearWithBG((u16*)gImage_NOR,120, 3, 50, 13, 1);
+		ClearWithBG((u16*)gImage_NOR,184, 3, 50, 13, 1);
 	 
 	u8 HH = UNBCD(datetime[0]&0x3F);
 	u8 MM = UNBCD(datetime[1]&0x7F);
@@ -1430,7 +1430,7 @@ void ShowTime(u32 page_num ,u32 page_mode)
 	if(SS >59)SS=0;
 	
 	Format_air_clock(msgtime, sizeof(msgtime), HH, MM, SS);
-	DrawHZText12(msgtime,0,120,3,gl_color_text,1);
+	DrawHZText12(msgtime,0,232 - (int)strlen(msgtime) * 6,3,0x7fff,1);
 }
 
 //---------------------------------------------------------------------------------
@@ -1797,7 +1797,7 @@ static void Read_launcher_preferences(void)
 		}
 		else if(!strcasecmp(key, "Theme"))
 		{
-			if(!strcasecmp(value, "DSSMM")) { air_theme = 0; have_theme = 1; }
+			if(!strcasecmp(value, "DSSMM")) { air_theme = 1; have_theme = 1; }
 			for(u16 i = 0; i < AIR_THEME_COUNT; i++)
 				if(!strcasecmp(value, air_theme_names[i]))
 				{
@@ -1918,6 +1918,9 @@ apply_saved_appearance:;
 		gl_show_Thumbnail = shared_thumbnail_width == BOX_WIDTH ? ThumbnailCarouselBox : ThumbnailCarouselTitle;
 	else if(view == 3)
 		gl_show_Thumbnail = shared_thumbnail_width == BOX_WIDTH ? ThumbnailVerticalBox : ThumbnailVerticalTitle;
+	/* Themes are Light/Dark/Auto only; legacy DSSMM/no-key defaults to Light. */
+	if(air_theme < 1 || air_theme > AIR_THEME_COUNT)
+		air_theme = 1;
 }
 
 static void Apply_theme_mode(void)
@@ -2299,7 +2302,7 @@ static void Draw_CarouselVerticalSideSD(u32 index, u32 total, int x, int y)
 			int transparent = 0;
 			u16 width = Load_FolderThumbnail(pFolder[index].filename, &transparent);
 			if(width)
-				Draw_ScaledThumbFit(x, y, 48, 32,
+				Draw_ScaledThumbFit(x + 3, y + 3, 42, 26,
 					(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
 					width, THUMBNAIL_HEIGHT, transparent, air_rounded_corners != 0, 0);
 			else
@@ -2542,6 +2545,20 @@ static void Draw_NOR_Carousel(u32 show_offset, u32 file_select)
 	Show_free_space();
 }
 //---------------------------------------------------------------------------------
+static void Draw_Topbar_PageTitle(const char *title)
+{
+	u8 time[3] = {0};
+	char clockmsg[16];
+	rtc_enable();
+	rtc_gettime(time);
+	rtc_disenable();
+	Format_air_clock(clockmsg, sizeof(clockmsg),
+		UNBCD(time[0] & 0x3f), UNBCD(time[1] & 0x7f), UNBCD(time[2] & 0x7f));
+	DrawHZText12("DS Style", 0, 7, 4, 0x7fff, 1);
+	DrawHZText12((char *)title, 0, (240 - (int)strlen(title) * 6) / 2, 4, 0x7fff, 1);
+	DrawHZText12(clockmsg, 0, 232 - (int)strlen(clockmsg) * 6, 4, 0x7fff, 1);
+}
+
 #define AIR_RECENT_PATH "/SYSTEM/RECENT.TXT"
 #define AIR_RECENT_TEMP "/SYSTEM/RECENT.TMP"
 #define AIR_RECENT_BACKUP "/SYSTEM/RECENT.BAK"
@@ -2776,9 +2793,9 @@ static u32 show_path_list(char *title,
 
 	if(!total || !*total) {
 		DrawPic((u16*)gImage_RECENTLY, 0, 0, 240, 160, 0, 0, 1);
-		DrawHZText12(title,0,100,55,gl_color_text,1);
+		Draw_Topbar_PageTitle(title);
 		DrawHZText12(allow_remove ? "No favorites yet" : "No recent games",
-			0,60,74,gl_color_text,1);
+			0,(240 - (int)strlen(allow_remove ? "No favorites yet" : "No recent games") * 6) / 2,74,gl_color_text,1);
 		while(1) {
 			VBlankIntrWait();
 			scanKeys();
@@ -2796,7 +2813,7 @@ static u32 show_path_list(char *title,
 		VBlankIntrWait();
 		if(re_show) {
 			DrawPic((u16*)gImage_RECENTLY, 0, 0, 240, 160, 0, 0, 1);
-			DrawHZText12(title,0,100,4,gl_color_text,1);
+			Draw_Topbar_PageTitle(title);
 			for(i=0;i<*total && i<AIR_MAX_FAVOURITES;i++) {
 				u16 color = (i==select)?0x7FFF:gl_color_text;
 				u32 y = 20 + i*14;
@@ -3256,21 +3273,279 @@ static void Draw_SD_Background(const char *title)
 		DrawHZText12((char *)title, 0, 7, 4, 0x7fff, 1);
 }
 
-static void Draw_Help_Topbar(void)
+static const char *const help_controls_lines[] =
 {
-	Draw_TopBarGradient(1);
+		"A: Accept / Enter",
+		"B: Cancel / Back",
+		"D-pad / L / R: Navigation",
+		"Start (browser): Open the",
+		"  Start screen.",
+		"Select (browser): Cycle the",
+		"  view mode.",
+		"L + Start (SD): Delete file",
+		"Start screen: Left/Right cycle",
+		"  favorite entries.",
+		"Help: R opens Recents,",
+		"  Select opens Favorites.",
+		"L + R + Start: Reset hotkey",
+		"L + R + Select: Cheat toggle",
+};
+
+static const char *const help_operation_lines[] =
+{
+		"Interface",
+		"- Date & time sets the clock",
+		"  shown in the top bar.",
+		"- Clock format chooses a",
+		"  12-hour or 24-hour time.",
+		"- Language changes menu text.",
+		"- Theme chooses Light or Dark.",
+		"  Auto uses Dark from 8 pm to",
+		"  8 am, then returns to Light.",
+		"",
+		"Interface",
+		"- Color changes accents.",
+		"- View mode chooses List, List",
+		"  + Art, Horizontal or Vertical.",
+		"- Wrap list loops browsing",
+		"  between first and last games.",
+		"  On, Not SYSTEM excludes it.",
+		"",
+		"Interface",
+		"- Boot to chooses Start screen,",
+		"  SD, NOR, Recents or Favorites",
+		"  at startup.",
+		"- Start screen turns the opening",
+		"  screen on or off.",
+		"- Start source chooses Recents",
+		"  or Favorites for the Start",
+		"  panel.",
+		"",
+		"Start screen",
+		"- The panel shows the last",
+		"  played or a favorite game.",
+		"- Left and right cycle",
+		"  favorite entries when the",
+		"  source is Favorites.",
+		"",
+		"Games",
+		"- Auto save controls save",
+		"  prompts when launching.",
+		"- Addons chooses Reset and",
+		"  Cheat behavior in games.",
+		"",
+		"Artwork display",
+		"- Art position changes with",
+		"  the selected View mode.",
+		"  Only relevant options show.",
+		"- Art border draws an outline",
+		"  around selected artwork.",
+		"- Rounded corners softens",
+		"  artwork corners.",
+		"",
+		"Artwork display",
+		"- Animations toggles carousel",
+		"  sliding and selector motion.",
+		"- List folders keeps non-game",
+		"  folders visible in lists.",
+		"- Clean list shortens browser",
+		"  names in the list.",
+		"",
+		"System files",
+		"- Open SYSTEM in Settings to",
+		"  browse system files and saves.",
+		"- Press B to go up a folder.",
+		"  From SYSTEM, B returns to",
+		"  Settings.",
+		"- L + Start on a file deletes",
+		"  it after confirming.",
+		"",
+		"Hardware",
+		"- Mode B chooses Rumble or Link",
+		"  behavior with the rear switch.",
+		"- In-game RTC supports clocks",
+		"  in compatible games.",
+		"",
+};
+
+static const char *const help_artwork_lines[] =
+{
+		"Artwork folders",
+		"IMGS holds wide artwork.",
+		"IMGS2 holds square artwork.",
+		"SYSTEM/IMGS/CUSTOM and",
+		"SYSTEM/IMGS2/CUSTOM hold",
+		"folder artwork by name.",
+		"",
+		"Custom artwork",
+		"For ROMs, use the exact file",
+		"name under IMGS/ROMS or",
+		"IMGS2/ROMS, ending in .bmp.",
+		"Folder CUSTOM art matches",
+		"the complete folder name.",
+		"",
+		"Use the Thumbnail Scraper",
+		"to build artwork packs on PC.",
+};
+
+static const char *const help_about_lines[] =
+{
+		"DS Style Merkin's Mix",
+		"(EZ-FLASH AIR port)",
+		"",
+		"A Nintendo DS inspired menu",
+		"for the EZ-FLASH AIR card.",
+		"",
+		"Created by FrankieT19.",
+		"Free and open source.",
+		"Credit requested when shared.",
+		"",
+		"Credits",
+		"Original kernel source by",
+		"EZ-FLASH.",
+		"DS Style by FrankieT19.",
+		"Contributions by Merkin.",
+		"AIR port by DSSMM contributors.",
+		"PogoShell plugin support",
+		"inherited from stock AIR.",
+};
+
+static void Draw_Settings_Panes(int category, int page, int focus_options,
+	const char *const *labels, const char *const *values, u32 count, u32 selected);
+static u16 Wrap_setting(u16 value, u16 count, int direction);
+
+static int Help_Line_Should_Center(const char *line)
+{
+	static const char *const headings[] = {
+		"Interface", "Artwork display", "System files", "Start screen",
+		"Games", "Hardware", "Artwork folders", "Custom artwork", "Credits"};
+	if(!line || !line[0])
+		return 0;
+	if(!strncmp(line, "DS Style ", 9))
+		return 1;
+	for(unsigned i = 0; i < sizeof(headings) / sizeof(headings[0]); i++)
+		if(!strcmp(line, headings[i]))
+			return 1;
+	return 0;
+}
+
+static void Draw_Help_Text_Page(const char *title, const char *const *text_lines, u32 line_count, u32 page)
+{
+	const u32 lines_per_page = 9;
+	u32 start = page * lines_per_page;
+	u32 y = 24;
+	char pagemsg[12];
 	ClearWithBG((u16 *)gImage_SD, 0, 19, 240, 141, 1);
+	Draw_TopBarGradient(1);
+	DrawHZText12("DS Style", 0, 7, 4, 0x7fff, 1);
+	DrawHZText12((char *)title, 0, (240 - (int)strlen(title) * 6) / 2, 4, 0x7fff, 1);
+	snprintf(pagemsg, sizeof(pagemsg), "%u/%u", page + 1,
+		(line_count + lines_per_page - 1) / lines_per_page);
+	DrawHZText12(pagemsg, 0, 232 - (int)strlen(pagemsg) * 6, 4, 0x7fff, 1);
+	for(u32 i = 0; i < lines_per_page && start + i < line_count; i++)
 	{
-		u8 time[3];
-		char clockmsg[16];
-		rtc_enable();
-		rtc_gettime(time);
-		rtc_disenable();
-		Format_air_clock(clockmsg, sizeof(clockmsg),
-			UNBCD(time[0] & 0x3f), UNBCD(time[1] & 0x7f), UNBCD(time[2] & 0x7f));
-		DrawHZText12("DS Style", 0, 7, 4, 0x7fff, 1);
-		DrawHZText12("Help", 0, 108, 4, 0x7fff, 1);
-		DrawHZText12(clockmsg, 0, 232 - (int)strlen(clockmsg) * 6, 4, 0x7fff, 1);
+		const char *line = text_lines[start + i];
+		int x = 14;
+		if(!strcmp(title, "Controls"))
+		{
+			const char *colon = line[0] == ' ' ? 0 : strchr(line, ':');
+			if(colon && colon[1] == ' ')
+			{
+				char keybuf[32];
+				int keylen = (int)(colon - line) + 1;
+				if(keylen > 31)
+					keylen = 31;
+				memcpy(keybuf, line, keylen);
+				keybuf[keylen] = '\0';
+				DrawHZText12(keybuf, 0, 14, y, gl_color_selected, 1);
+				DrawHZText12((char *)colon + 2, 0, 118, y, gl_color_text, 1);
+				y += 14;
+				continue;
+			}
+			if(line[0] == ' ')
+			{
+				while(*line == ' ')
+					line++;
+				DrawHZText12((char *)line, 0, 118, y, gl_color_text, 1);
+				y += 14;
+				continue;
+			}
+		}
+		if(Help_Line_Should_Center(line))
+		{
+			int w = (int)strlen(line) * 6;
+			x = (240 - w) / 2;
+			if(x < 0)
+				x = 0;
+		}
+		DrawHZText12((char *)line, 0, x, y, gl_color_text, 1);
+		y += 14;
+	}
+}
+
+static void Show_Help_Text_Pages(const char *title, const char *const *text_lines, u32 line_count)
+{
+	u32 page_count = (line_count + 8) / 9;
+	u32 page = 0;
+	if(!page_count)
+		page_count = 1;
+	for(;;)
+	{
+		Draw_Help_Text_Page(title, text_lines, line_count, page);
+		for(;;)
+		{
+			VBlankIntrWait();
+			scanKeys();
+			u16 keys = keysDown();
+			if(keys & KEY_B)
+				return;
+			if((keys & (KEY_A | KEY_RIGHT)) && page + 1 < page_count)
+			{
+				page++;
+				break;
+			}
+			if((keys & (KEY_L | KEY_LEFT)) && page > 0)
+			{
+				page--;
+				break;
+			}
+		}
+	}
+}
+
+static int Show_Help_System(void)
+{
+	static const char *const topic_labels[] = {"Controls", "Using DS Style", "Artwork", "About"};
+	static const char *const topic_values[] = {">", ">", ">", ">"};
+	u32 selected = 0;
+	for(;;)
+	{
+		VBlankIntrWait();
+		Draw_Settings_Panes(4, 0, 1, topic_labels, topic_values, 4, selected);
+		scanKeys();
+		u16 keys = keysDown();
+		/* R/Select exits fire on release (stock help semantics) so the held */
+		/* press cannot tab-switch the Recents/Favorites list it opens. */
+		if(keysUp() & KEY_R)
+			return 1;
+		if(keys & (KEY_B | KEY_L))
+			return 0;
+		if(keys & KEY_SELECT)
+			return 2;
+		if(keys & KEY_DOWN)
+			selected = Wrap_setting(selected, 4, 1);
+		else if(keys & KEY_UP)
+			selected = Wrap_setting(selected, 4, -1);
+		else if(keys & (KEY_A | KEY_RIGHT))
+		{
+			switch(selected)
+			{
+				case 0: Show_Help_Text_Pages("Controls", help_controls_lines, sizeof(help_controls_lines) / sizeof(help_controls_lines[0])); break;
+				case 1: Show_Help_Text_Pages("Using DS Style", help_operation_lines, sizeof(help_operation_lines) / sizeof(help_operation_lines[0])); break;
+				case 2: Show_Help_Text_Pages("Artwork", help_artwork_lines, sizeof(help_artwork_lines) / sizeof(help_artwork_lines[0])); break;
+				default: Show_Help_Text_Pages("About", help_about_lines, sizeof(help_about_lines) / sizeof(help_about_lines[0])); break;
+			}
+		}
 	}
 }
 
@@ -3812,7 +4087,7 @@ static int Show_Settings_menu(void)
 		interface_values[0] = ">";
 		interface_values[1] = air_clock_24_hour ? "24 hour" : "12 hour";
 		interface_values[2] = (gl_select_lang == 0xE1E1) ? gl_en_lang : gl_zh_lang;
-		interface_values[3] = air_theme ? air_theme_names[air_theme - 1] : "DSSMM";
+		interface_values[3] = air_theme_names[air_theme - 1];
 		interface_values[4] = air_accent ? air_accent_names[air_accent - 1] : "Pale Blue";
 		interface_values[5] = Thumbnail_is_vertical() ? "Vertical" : Thumbnail_is_carousel() ? "Horizontal" : gl_show_Thumbnail ? "List + art" : "List";
 		interface_values[6] = ">";
@@ -4508,15 +4783,13 @@ re_showfile:
 						goto refind_file;
 					}
 					else{//return keysdown KEY_R
-						Draw_Help_Topbar();
 						page_num = HELP;//HELP
 					}
 					goto re_showfile;
 	    	}
 	    	else if(page_num==HELP)//HELP windows
 	    	{
-					Draw_Help_Topbar();
-	    				int help_result = Show_help_window();
+	    				int help_result = Show_Help_System();
 	    				page_num = help_result == 2 ? FAVOURITES :
 	    					(help_result ? RECENT : return_to_start ? START_PAGE : SET_win);
 	    				if(page_num == START_PAGE)
@@ -4533,7 +4806,7 @@ re_showfile:
 					if(!init_favourites())
 					{
 						DrawPic((u16*)gImage_RECENTLY, 0, 0, 240, 160, 0, 0, 1);
-						DrawHZText12("Unable to read favorites",0,16,74,
+						Draw_Topbar_PageTitle("Favorites"); DrawHZText12("Unable to read favorites",0,48,74,
 							gl_color_text,1);
 						wait_btn();
 						page_num = return_to_start ? START_PAGE : HELP;
@@ -4549,7 +4822,7 @@ re_showfile:
 					if(!init_recently_play())
 					{
 						DrawPic((u16*)gImage_RECENTLY, 0, 0, 240, 160, 0, 0, 1);
-						DrawHZText12("Unable to read recent games",0,16,74,
+						Draw_Topbar_PageTitle("Recent games"); DrawHZText12("Unable to read recent games",0,45,74,
 							gl_color_text,1);
 						wait_btn();
 						page_num = return_to_start ? START_PAGE : HELP;
