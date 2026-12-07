@@ -9,6 +9,8 @@ this file replaces the pre-compaction chronological handoff.
 - Release: **8.4.2, normal release** (`v8.4.2-blue`, source `0667532b`); the tagged image passed local and hosted software gates.
 - All downloaded release assets matched staged bytes; publication evidence: `docs/releases/v8.4.2-blue-publication.json`.
 - Hardware: BLUE remains physically untested; the sealed image still needs updater verification.
+- GB/GBC core: Merkin's Mix Satoru v0.99-rc1 (pogo.gba `ezflash` build)
+  replaces the previous unvarianted build from the older Excalica base.
 
 ## Next actions
 
