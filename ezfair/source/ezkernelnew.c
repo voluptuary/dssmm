@@ -1410,6 +1410,16 @@ static void Format_air_clock(char *out, u32 out_size, u8 HH, u8 MM, u8 SS)
 	}
 }
 
+/* The browser clock only redraws when its text changes (DE-style);
+   redrawing every loop iteration leaves half-erased frames visible. */
+static char air_clock_cache[16];
+static u32 air_clock_cache_page = 0xFFFFFFFF;
+static void Invalidate_air_clock(void)
+{
+	air_clock_cache_page = 0xFFFFFFFF;
+	air_clock_cache[0] = 0;
+}
+
 void ShowTime(u32 page_num ,u32 page_mode)
 {
 	u8 datetime[3];
@@ -1420,11 +1430,6 @@ void ShowTime(u32 page_num ,u32 page_mode)
 	rtc_disenable();
 	delay(5);
 	
-	if(page_num==SD_list)
-		ClearWithBG((u16*)gImage_SD,184, 3, 50, 13, 1);
-	else if (page_num==NOR_list)
-		ClearWithBG((u16*)gImage_NOR,184, 3, 50, 13, 1);
-	 
 	u8 HH = UNBCD(datetime[0]&0x3F);
 	u8 MM = UNBCD(datetime[1]&0x7F);
 	u8 SS = UNBCD(datetime[2]&0x7F);
@@ -1433,7 +1438,16 @@ void ShowTime(u32 page_num ,u32 page_mode)
 	if(SS >59)SS=0;
 	
 	Format_air_clock(msgtime, sizeof(msgtime), HH, MM, SS);
+	if(page_num == air_clock_cache_page && !strcmp(msgtime, air_clock_cache))
+		return;
+	if(page_num==SD_list)
+		ClearWithBG((u16*)gImage_SD,184, 3, 50, 13, 1);
+	else if (page_num==NOR_list)
+		ClearWithBG((u16*)gImage_NOR,184, 3, 50, 13, 1);
 	DrawHZText12(msgtime,0,232 - (int)strlen(msgtime) * 6,3,0x7fff,1);
+	strncpy(air_clock_cache, msgtime, sizeof(air_clock_cache) - 1);
+	air_clock_cache[sizeof(air_clock_cache) - 1] = 0;
+	air_clock_cache_page = page_num;
 }
 
 //---------------------------------------------------------------------------------
@@ -3313,6 +3327,7 @@ void Check_save_flag(void)
 			//u32 res;     
 			register u32 loopwrite ;
 			DrawPic((u16*)gImage_NOR, 0, 0, 240, 160, 0, 0, 1);
+			Invalidate_air_clock();
 			for(loopwrite=0;loopwrite<0x200/2;loopwrite++)
 			{
 				((u16*)SAV_info_buffer)[loopwrite] = Read_sav_info(loopwrite+2);
@@ -4167,9 +4182,6 @@ static void Draw_Settings_Panes(int category, int page, int focus_options,
 {
 	const char *title = page == 1 ? "View options" : page == 2 ? "Addons" : page == 3 ? "Date & time" : settings_categories[category];
 	DrawPic(gImage_SET, 0, 0, 240, 160, 0, 0, 0);
-	/* DE dark SET left pane is shade 6 against shade-3 body stripes. */
-	if(air_dark)
-		Clear(16, 28, 96, 84, RGB(6, 6, 6), 0);
 	Draw_TopBarGradient(0);
 	DrawHZText12("DS Style", 0, 7, 4, 0x7fff, 0);
 	DrawHZText12((char *)title, 0, (240 - (int)strlen(title) * 6) / 2, 4, 0x7fff, 0);
@@ -4187,40 +4199,48 @@ static void Draw_Settings_Panes(int category, int page, int focus_options,
 	{
 		for(int i = 0; i < 5; i++)
 		{
-			u32 y = 32 + i * 16;
+			u32 y = 24 + i * 14;
 			if(i == category)
 			{
-				Clear(16, y - 2, 96, 15, gl_color_selectBG_sd, 0);
-				DrawHZText12((char *)settings_categories[i], 0, 22, y, 0x7fff, 0);
+				Clear(16, y - 1, 96, 13, gl_color_selectBG_sd, 0);
+				DrawHZText12((char *)settings_categories[i], 0, 23, y, 0x7fff, 0);
 			}
 			else
-				DrawHZText12((char *)settings_categories[i], 0, 22, y, gl_color_text, 0);
+				DrawHZText12((char *)settings_categories[i], 0, 23, y, gl_color_text, 0);
 		}
 		{
-			u32 top = count > 8 ? (selected > 3 ? selected - 3 : 0) : 0;
-			if(count > 8 && top > count - 8)
-				top = count - 8;
-			for(u32 row = top; row < count && row < top + 8; row++)
-				DrawHZText12((char *)labels[row], 0, 122, 30 + (row - top) * 15, gl_color_text, 0);
+			u32 top = count > 9 ? (selected > 4 ? selected - 4 : 0) : 0;
+			if(count > 9 && top > count - 9)
+				top = count - 9;
+			for(u32 row = top; row < count && row < top + 9; row++)
+				DrawHZText12((char *)labels[row], 0, 119, 24 + (row - top) * 14, gl_color_text, 0);
+			if(top > 0)
+				DrawHZText12("^", 0, 230, 25, gl_color_text, 0);
+			if(top + 9 < count)
+				DrawHZText12("v", 0, 230, 137, gl_color_text, 0);
 		}
 	}
 	else
 	{
-		u32 top = count > 8 ? (selected > 3 ? selected - 3 : 0) : 0;
-		if(count > 8 && top > count - 8)
-			top = count - 8;
-		for(u32 row = top; row < count && row < top + 8; row++)
+		u32 top = count > 9 ? (selected > 4 ? selected - 4 : 0) : 0;
+		if(count > 9 && top > count - 9)
+			top = count - 9;
+		for(u32 row = top; row < count && row < top + 9; row++)
 		{
-			u32 y = 30 + (row - top) * 15;
+			u32 y = 24 + (row - top) * 14;
 			int sel = row == selected;
-			DrawHZText12((char *)labels[row], 0, 18, y, gl_color_text, 0);
+			DrawHZText12((char *)labels[row], 0, 23, y, gl_color_text, 0);
 			if(values && values[row])
 			{
 				if(sel)
-					Clear(116, y - 2, 109, 14, gl_color_selectBG_sd, 0);
-				DrawHZText12((char *)values[row], 0, 122, y, sel ? 0x7fff : gl_color_text, 0);
+					Clear(112, y, 112, 13, gl_color_selectBG_sd, 0);
+				DrawHZText12((char *)values[row], 0, 119, y, sel ? 0x7fff : gl_color_text, 0);
 			}
 		}
+		if(top > 0)
+			DrawHZText12("^", 0, 230, 25, gl_color_text, 0);
+		if(top + 9 < count)
+			DrawHZText12("v", 0, 230, 137, gl_color_text, 0);
 	}	dmaCopy((void *)Vcache, (void *)VideoBuffer, 240 * 160 * 2);
 
 }
@@ -4900,6 +4920,7 @@ refind_file:
   {
   	
  	 	DrawPic((u16*)gImage_NOR, 0, 0, 240, 160, 0, 0, 1);
+ 	 	Invalidate_air_clock();
   	DrawHZText12(gl_Loading,0,(240-strlen(gl_Loading)*6)/2,74, gl_color_text,1);
 		DrawHZText12(gl_NOR_FAT_use2,0,(240-strlen(gl_NOR_FAT_use2)*6)/2,92, gl_color_text,1);
 		Check_NOR_flash();
@@ -4948,10 +4969,12 @@ re_showfile:
 	if(page_num==NOR_list)
 	{
 		DrawPic((u16*)gImage_NOR, 0, 0, 240, 160, 0, 0, 1);	
+		Invalidate_air_clock();
 	}
 	else if(page_num==SD_list)
 	{
 		DrawPic((u16*)gImage_SD, 0, 0, 240, 160, 0, 0, 1);	
+		Invalidate_air_clock();
 	}
 	
 	while(1)
@@ -5007,6 +5030,7 @@ re_showfile:
 	    	{
 	    		ClearWithBG((u16*)gImage_SD,0, 0, 90, 20, 1);
 	    		ClearWithBG((u16*)gImage_SD,185+6, 3, 6*3, 16, 1);
+	    			Invalidate_air_clock();
 	    		if(Thumbnail_is_vertical() && !sd_list_only)
 	    		{
 	    			Draw_SD_CarouselVertical(show_offset, file_select, preview_width,
@@ -5223,6 +5247,7 @@ re_showfile:
 	      	{
 	      		Clear_Carousel_Thumbnail_Cache();
 	      		DrawPic((u16*)gImage_NOR, 0, 0, 240, 160, 0, 0, 1);
+	      		Invalidate_air_clock();
 	      		Show_ICON_filename_NOR(show_offset, file_select, preview_width != 0);
 	      		if(preview_width)
 	      		{
@@ -5253,6 +5278,7 @@ re_showfile:
 	    	{
 	    		Refresh_filename(show_offset,file_select,updata,preview_visible);
 	    		ClearWithBG((u16*)gImage_SD,185, 0, 30, 18, 1);
+	    			Invalidate_air_clock();
 	    		Show_game_num(file_select+show_offset+1,page_num );
 	    	}
 	    	//
