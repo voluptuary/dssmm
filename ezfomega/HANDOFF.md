@@ -46,6 +46,11 @@ Output is log-first: the full transcript is in repository-root
   buffer on Help entry; pixels identical). Kernel 2,066,824 bytes,
   30,328 below the 2 MiB limit. `pocketnes-plugin` launch-fixture case
   passes with `f_stat` always missing (see `docs/plugins/POCKETNES.md`).
+- 2026-12-07 Built-in payloads refreshed from pogo.gba `main`
+  (`d0bbdaf`): Satoru v0.99-rc3 `ezflash` (167,972 bytes, SHA-256
+  `7cfdefce…`) and PocketNES (179,752 bytes). Our RTCSUPPORT=0 guards were
+  reapplied to the new Satoru tree (still required upstream). Payload
+  host test now also covers loader case 8.
 - `docs/sd-launch-validation.json` — SD-launch and native cases.
 - `docs/native-menu-preview-validation.json` — menu preview captures.
 - Root `docs/current-builds.md` — validated checkpoints.
