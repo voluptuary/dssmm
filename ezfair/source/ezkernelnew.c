@@ -2460,22 +2460,81 @@ static void Draw_Carousel_ScaledThumbnail(int x, int y, u16 width,
 		width, THUMBNAIL_HEIGHT, transparent, air_rounded_corners != 0, 0);
 }
 
-static unsigned Draw_CarouselCenteredText(const char *text, int center_x,
-	int y, u16 color, unsigned max_width)
+/* DE Launcher_SplitTitle: at most three lines (20/20/24 chars), word
+   wrap at spaces, ellipsis on the last line when truncated. */
+static int Air_SplitCarouselTitle(const char *title, char lines[3][32])
 {
-	unsigned width = 0, chars = 0;
-	while(text[chars])
+	int title_len;
+	int pos = 0;
+	int line_count = 0;
+	int i;
+
+	memset(lines, 0, sizeof(char) * 3 * 32);
+	title_len = strlen(title);
+	while(pos < title_len && line_count < 3)
 	{
-		unsigned step = (unsigned char)text[chars] < 0x80 ? 6 : 12;
-		if(width + step > max_width)
-			break;
-		width += step;
-		chars++;
+		int remaining = title_len - pos;
+		int max_take = (line_count < 2) ? 20 : 24;
+		int take = (remaining > max_take) ? max_take : remaining;
+		int split = pos + take;
+
+		if(split < title_len)
+		{
+			for(i = split; i > pos + 8; i--)
+			{
+				if(title[i] == ' ')
+				{
+					split = i;
+					break;
+				}
+			}
+		}
+		if(split <= pos)
+			split = pos + take;
+		strncpy(lines[line_count], title + pos, split - pos);
+		lines[line_count][split - pos] = '\0';
+		while(lines[line_count][0] == ' ')
+			memmove(lines[line_count], lines[line_count] + 1, strlen(lines[line_count]));
+		pos = split;
+		while(title[pos] == ' ')
+			pos++;
+		line_count++;
 	}
-	if(chars)
-		DrawHZText12((char *)text, chars, center_x - (int)width / 2, y,
-			color, 1);
-	return width;
+	if(pos < title_len && line_count > 0)
+	{
+		int last = line_count - 1;
+		int len = strlen(lines[last]);
+		if(len > 21)
+			len = 21;
+		while(len > 0 && lines[last][len - 1] == ' ')
+			len--;
+		lines[last][len] = '\0';
+		strcat(lines[last], "...");
+	}
+	if(line_count == 0)
+	{
+		strcpy(lines[0], " ");
+		line_count = 1;
+	}
+	return line_count;
+}
+
+static void Draw_CarouselTitleInBox(const char *text, int box_x, int box_y,
+	int box_w, int box_h)
+{
+	char lines[3][32];
+	int line_count = Air_SplitCarouselTitle(text, lines);
+	int line_h = 12;
+	int text_y = box_y + ((box_h - (line_count * line_h)) / 2);
+	if(text_y < box_y + 2)
+		text_y = box_y + 2;
+	for(int i = 0; i < line_count; i++)
+	{
+		int text_x = box_x + ((box_w - (int)strlen(lines[i]) * 6) / 2);
+		if(text_x < box_x + 4)
+			text_x = box_x + 4;
+		DrawHZText12(lines[i], 0, text_x, text_y + i * line_h, gl_color_text, 1);
+	}
 }
 
 static void Draw_CarouselBorder(int x, int y, int w, int h)
@@ -2897,7 +2956,7 @@ static void Draw_SD_CarouselVertical(u32 show_offset, u32 file_select,
 			Draw_ScaledThumbFit(7, 62, 84, 56, (const u16 *)gImage_NOTFOUND,
 				TITLE_WIDTH, THUMBNAIL_HEIGHT, 0, air_rounded_corners != 0, 1);
 		Cache_Carousel_Thumbnail(SD_list, selected, preview_width, center_transparent);
-		Draw_CarouselCenteredText(Air_DisplayName(pFilename_buffer[file_index].filename, cleanbuf, sizeof(cleanbuf), 0), 164, 84, gl_color_text, 134);
+		Draw_CarouselTitleInBox(Air_DisplayName(pFilename_buffer[file_index].filename, cleanbuf, sizeof(cleanbuf), 0), 93, 62, 141, 56);
 		if(Air_IsFavouriteFile(pFilename_buffer[file_index].filename))
 			Draw_FavouriteHeart(97, 64);
 	}
@@ -2912,7 +2971,7 @@ static void Draw_SD_CarouselVertical(u32 show_offset, u32 file_select,
 				width, THUMBNAIL_HEIGHT, transparent, air_rounded_corners != 0, 1);
 		else
 			DrawPic((u16 *)gImage_icon_folder, 41, 83, 16, 14, 1, gl_color_text, 1);
-		Draw_CarouselCenteredText(pFolder[selected].filename, 164, 84, gl_color_text, 134);
+		Draw_CarouselTitleInBox(pFolder[selected].filename, 93, 62, 141, 56);
 	}
 	Draw_CarouselVerticalSideSD(previous, total, 25, 24);
 	Draw_CarouselVerticalSideSD(next, total, 25, 124);
@@ -2954,7 +3013,7 @@ static void Draw_NOR_CarouselVertical(u32 show_offset, u32 file_select)
 		if(next < game_total_NOR)
 			Draw_NORCarouselVerticalSide(next, equal ? 7 : 25, next_y, srw, srh, equal);
 	}
-	Draw_CarouselCenteredText(Air_DisplayName(pNorFS[selected].filename, cleanbuf, sizeof(cleanbuf), 0), 164, 84, gl_color_text, 134);
+	Draw_CarouselTitleInBox(Air_DisplayName(pNorFS[selected].filename, cleanbuf, sizeof(cleanbuf), 0), 93, 62, 141, 56);
 	Show_free_space();
 }
 
@@ -2991,7 +3050,7 @@ static void Draw_SD_Carousel(u32 show_offset, u32 file_select,
 				center_width, THUMBNAIL_HEIGHT, 0, 0, 1);
 		Cache_Carousel_Thumbnail(SD_list, selected, preview_width,
 			center_transparent);
-		Draw_CarouselCenteredText(Air_DisplayName(pFilename_buffer[file_index].filename, cleanbuf, sizeof(cleanbuf), 0), 120, 128, gl_color_text, 150);
+		Draw_CarouselTitleInBox(Air_DisplayName(pFilename_buffer[file_index].filename, cleanbuf, sizeof(cleanbuf), 0), 39, 115, 162, 39);
 		if(Air_IsFavouriteFile(pFilename_buffer[file_index].filename))
 			Draw_FavouriteHeart(45, 118);
 	}
@@ -3011,7 +3070,7 @@ static void Draw_SD_Carousel(u32 show_offset, u32 file_select,
 		else
 			DrawPic((u16 *)gImage_icon_folder, center_x + (center_width - 16) / 2,
 				60, 16, 14, 1, gl_color_text, 1);
-		Draw_CarouselCenteredText(pFolder[selected].filename, 120, 128, gl_color_text, 150);
+		Draw_CarouselTitleInBox(pFolder[selected].filename, 39, 115, 162, 39);
 	}
 	Draw_CarouselSide(previous, total, 0);
 	Draw_CarouselSide(next, total, 180);
@@ -3100,7 +3159,7 @@ static void Draw_NOR_Carousel(u32 show_offset, u32 file_select)
 			center_x + (center_width - 16) / 2, 60, 16, 14,
 			1, gl_color_text, 1);
 
-	Draw_CarouselCenteredText(Air_DisplayName(pNorFS[selected].filename, cleanbuf, sizeof(cleanbuf), 0), 120, 128, gl_color_text, 150);
+	Draw_CarouselTitleInBox(Air_DisplayName(pNorFS[selected].filename, cleanbuf, sizeof(cleanbuf), 0), 39, 115, 162, 39);
 	Cache_Carousel_Thumbnail(NOR_list, selected, width, transparent);
 	{
 		int equal = air_side_equal && air_animations;
