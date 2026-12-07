@@ -37,6 +37,8 @@ def find_window(pid):
             if (int(fields["WIDTH"]), int(fields["HEIGHT"])) == (240, 160):
                 subprocess.run(["xdotool", "windowmove", "--sync", window, "0", "0"],
                                check=True)
+                subprocess.run(["xdotool", "windowactivate", "--sync", window],
+                               check=False)
                 return (0, 0, 240, 160)
         time.sleep(0.1)
     raise AssertionError("Native1x mGBA window not found")
@@ -47,17 +49,17 @@ def grab(display):
 
 
 def grab_settled(display):
-    # Require several consecutive identical grabs (up to ~600ms of retries)
-    # so frames captured mid-redraw (partial panes, torn text) are never
-    # accepted as settled scenes.
+    # Require consecutive identical X11 grabs with alternating poll
+    # intervals, so a mid-redraw tear (which shifts phase every redraw)
+    # cannot pass as a settled scene.
     frame = grab(display)
     stable = 1
-    for _ in range(30):
-        time.sleep(0.02)
+    for attempt in range(40):
+        time.sleep(0.013 if attempt % 2 else 0.027)
         candidate = grab(display)
         if candidate.tobytes() == frame.tobytes():
             stable += 1
-            if stable >= 4:
+            if stable >= 5:
                 return candidate
         else:
             frame = candidate
@@ -122,7 +124,7 @@ def main():
     # Drop one/two-tick groups: presentation tears and mid-redraw partials
     # are brief, while every walked scene is held for several ticks.
     groups = [group for index, group in enumerate(groups)
-              if group[1] > 2 or index == 0 or index == len(groups) - 1]
+              if group[1] >= 2 or index == 0 or index == len(groups) - 1]
     # Drop short transients sandwiched between identical settled frames.
     changed = True
     while changed:
@@ -141,9 +143,9 @@ def main():
         durations[1] = 1500
     if durations[-1] > 1500:
         durations[-1] = 1500
-    # Natural pacing: linger on every settled scene for at least 700 ms
+    # Natural pacing: linger on every settled scene for at least 500 ms
     # so key-step transitions read like real use instead of a rushed tour.
-    durations = [max(duration, 700) for duration in durations]
+    durations = [min(max(duration, 500), 1500) for duration in durations]
     # Per-frame palettes: one shared 256-colour palette cannot hold every
     # accent gradient row colour plus the artwork, so cycling accents
     # shifted hue between frames. Each settled frame quantizes to its
