@@ -103,6 +103,12 @@
   savestate SRMX, mapper r4 clobbers and big-CHR setup). Kernel image
   794,224 bytes; the SD-mGBA fixture suite passes, including the
   PocketNES scenario 25 load path.
+- 2026-12-07: built-in payloads refreshed from pogo.gba `main`
+  (`d0bbdaf`): Satoru v0.99-rc3 `ezflash` and PocketNES (179,752 bytes).
+  Our RTCSUPPORT=0 guards were reapplied to the new Satoru tree (still
+  required upstream). Kernel image 795,872 bytes; the SD-mGBA fixture
+  suite passes, including GB (scenario 24) and NES (scenario 25) launches
+  into the new payloads.
 - 2026-12-07 showcase recapture: the scenario-20 fixture now shows the
   generic `User` topbar name and a 10:47:23 clock in capture builds
   (gated `__wrap_rtc_gettime`/`__wrap_DrawHZText12` in
