@@ -146,8 +146,9 @@ enum {
   UiSetClean,
   UiSetClock,
   UiSetWrap,
+  UiSetArtPos,
   UiSetSave, /* retired sentinel; no selectable Save action */
-  UiSetMAX = UiSetWrap,
+  UiSetMAX = UiSetArtPos,
 };
 
 enum {
@@ -1701,8 +1702,11 @@ static void render_browser_list(volatile uint8_t *frame) {
       }
       if (artwork_valid) {
         unsigned xoff = 120 + (120 - preview_info.width) / 2;
+        unsigned ay = 40;
+        if(preview_info.height < 92)
+          ay = art_position == 0 ? 40 : art_position == 1 ? 40 + (92 - preview_info.height) / 2 : 40 + 92 - preview_info.height;
         artwork_blit_frame((volatile uint16_t *)frame, sdr_state->artwork_pixels,
-                           &preview_info, xoff, 40);
+                           &preview_info, xoff, ay);
       }
     }
   }
@@ -2581,6 +2585,7 @@ void render_ui_settings(volatile uint8_t *frame) {
   static const char * const font_names[] = {"SuperFW", "DSSMM"};
   static const char * const artwork_names[] = { "List", "Title", "Box" };
   static const char * const view_names[] = { "List", "Horizontal", "Vertical" };
+  static const char * const artpos_names[] = { "Top", "Center", "Bottom" };
   bool ds_style=menu_theme>=THEME_DSSMM_LIGHT;
   if(ds_style)render_dssmm_settings_background(frame,"Interface");
   const unsigned value_x=ds_style?119:128;
@@ -2594,7 +2599,7 @@ void render_ui_settings(volatile uint8_t *frame) {
   char tmpbuf[64];
   const char * const labels[UiSetSave] = {
     msgs[lang_id][MSG_UIS_THEME], "Font", "Artwork", "Browser view", msgs[lang_id][MSG_UIS_LANG],
-    msgs[lang_id][MSG_UIS_RECNT], msgs[lang_id][MSG_UIS_ANSPD], msgs[lang_id][MSG_UIS_BHID], "Accent", "Top bar color", "Clean list", "Clock format", "Wrap around"
+    msgs[lang_id][MSG_UIS_RECNT], msgs[lang_id][MSG_UIS_ANSPD], msgs[lang_id][MSG_UIS_BHID], "Accent", "Top bar color", "Clean list", "Clock format", "Wrap around", "Art position"
   };
   for (unsigned row = 0; row < rows; ++row) {
     unsigned option = smenu.uiset.seloff + row;
@@ -2611,6 +2616,7 @@ void render_ui_settings(volatile uint8_t *frame) {
     case UiSetASpd: value = msgs[lang_id][MSG_UIS_SPD0 + anim_speed]; break;
     case UiSetHid: value = msgs[lang_id][hide_hidden ? MSG_KNOB_DISABLED : MSG_KNOB_ENABLED]; break;
     case UiSetWrap: value=carousel_wrap?"On":"Off";break;
+    case UiSetArtPos: value = artpos_names[art_position < 3 ? art_position : 2]; break;
     case UiSetClock: value=menu_clock_24?"24 hour":"12 hour";break;
     case UiSetClean: value=msgs[lang_id][clean_list?MSG_KNOB_ENABLED:MSG_KNOB_DISABLED];break;
     case UiSetTopBar: value=topbar_names[menu_topbar<TOPBAR_COUNT?menu_topbar:0];break;
@@ -4394,6 +4400,8 @@ static void keypress_menu_uisettings(unsigned newkeys) {
       anim_speed = anim_speed ? anim_speed - 1 : 0;
     else if (smenu.uiset.selector == UiSetWrap)
       carousel_wrap ^= 1, browser_invalidate_artwork();
+    else if (smenu.uiset.selector == UiSetArtPos)
+      art_position = (art_position + 2) % 3;
     else if (smenu.uiset.selector == UiSetClock)
       menu_clock_24 ^= 1;
     else if (smenu.uiset.selector == UiSetClean)
@@ -4426,6 +4434,8 @@ static void keypress_menu_uisettings(unsigned newkeys) {
       anim_speed = MIN(animspd_cnt - 1, anim_speed + 1);
     else if (smenu.uiset.selector == UiSetWrap)
       carousel_wrap ^= 1, browser_invalidate_artwork();
+    else if (smenu.uiset.selector == UiSetArtPos)
+      art_position = (art_position + 1) % 3;
     else if (smenu.uiset.selector == UiSetClock)
       menu_clock_24 ^= 1;
     else if (smenu.uiset.selector == UiSetClean)

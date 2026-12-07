@@ -270,6 +270,9 @@ int main(void) {
 #ifdef TEST_VIEW
   if(TEST_VIEW>=0)VAR8(NATIVE_browser_view)=TEST_VIEW;
 #endif
+#if TEST_ARTPOS>=0
+  VAR8(NATIVE_art_position)=TEST_ARTPOS;
+#endif
   unsigned previous=0,seeded_pages=0;
 #if !TEST_REFERENCE
   unsigned scene_start=VAR32(NATIVE_frame_count);

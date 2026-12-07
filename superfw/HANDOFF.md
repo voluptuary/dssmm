@@ -12,6 +12,10 @@ first; this file replaces the pre-compaction chronological handoff.
   from vendored source (`third_party/pocketnes`) instead of the pinned
   20130701 blob. The old per-lane Satoru patch files are retired.
 
+- Art position parity: Settings > Interface gained Top/Center/Bottom list-art
+  placement (shared persisted `Art position` key, default Bottom like DE);
+  the SD list preview honors it and the native preview builder gained
+  `--art-position`. Full `make verify-superfw` passes.
 - Development feedback checkpoint: the GBA load popup uses wider outward
   arrows with inverse L/R glyphs fully inside them, and centered titles for all
   three tabs. The segmented circle is reverted. An A-key selection shows the
