@@ -126,6 +126,15 @@ static int FileTxn_ResolveTarget(const char *path, char *resolved, uint32_t capa
 			(current_length && current[current_length - 1] == '/') ? "" : "/", path);
 		if(written <= 0 || (uint32_t)written >= capacity)
 			return 0;
+		if(!FileTxn_IsAllowedTarget(resolved))
+		{
+			/* FatFs cannot report the cwd on exFAT (f_getcwd returns "/"),
+			 * so a save basename resolved above lands at the root.
+			 * Relative FileTxn targets are save files in /SYSTEM/SAVER. */
+			written = snprintf(resolved, capacity, "/SYSTEM/SAVER/%s", path);
+			if(written <= 0 || (uint32_t)written >= capacity)
+				return 0;
+		}
 	}
 
 	return FileTxn_IsAllowedTarget(resolved);
