@@ -20,6 +20,11 @@ first; this file replaces the pre-compaction chronological handoff.
   `List folders` toggle (default Off like DE); with it on, an SD folder
   holding no launchable files renders as a list even when a carousel view
   is selected. Full `make verify-superfw` passes.
+- Built-in payloads refreshed from pogo.gba `main` (`d0bbdaf`): Satoru
+  v0.99-rc3 `supercard` (167,672 bytes) and PocketNES (179,752 bytes).
+  Our RTCSUPPORT=0 guards were reapplied to the new Satoru tree (still
+  required upstream). Full `make verify-superfw` passes, including Acid2
+  through the native loaders.
 - Development feedback checkpoint: the GBA load popup uses wider outward
   arrows with inverse L/R glyphs fully inside them, and centered titles for all
   three tabs. The segmented circle is reverted. An A-key selection shows the

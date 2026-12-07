@@ -1,11 +1,13 @@
 # Built-in GB/GBC emulator
 
-Development builds use [Excalica's Satoru](https://github.com/Excalica/Satoru/tree/5dc935226636a009af70a1350a05e32f67a52cfe)
-with its `superchis` build configuration, which uses the generic core's
-flash-cart support. The GPL-licensed corresponding source is the vendored tree
-in `third_party/satoru` plus `scripts/satoru-dssmm.patch`. The build copies that
-tree, applies the patch, and generates the asset in `build/`; it does not use
-the network.
+Development builds use Merkin's Mix Satoru v0.99-rc3 from
+[voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba) (`main`,
+based on Excalica's Satoru) with its `supercard` build configuration
+(`SLOW_ROM_CART=1`). The GPL-licensed corresponding source is the vendored
+tree in `third_party/satoru`. The build copies that tree and generates the
+asset in `build/`; it does not use the network. (The former
+`scripts/satoru-dssmm.patch` customisations are already merged in the
+pogo.gba tree.)
 
 - **L+R** opens the text menu. Use Up/Down to select, A to enter, and B to go back.
 - Tap **L** for 240×160 fullscreen or **R** for the original 160×144 image.
