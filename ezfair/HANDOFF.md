@@ -157,7 +157,9 @@
   native aspect ratio, fitted and centered in their box like DE's
   `Launcher_ScaleThumbToBox`, instead of being squished to fill it.
   Carousel title text draws directly on the DE background panels with
-  no solid-white fill behind it.
+  no solid-white fill behind it, wrapped DE-style (SplitTitle: up to
+  three lines of 20/20/24 chars with ellipsis) and centred in the DE
+  title boxes (39,115,162,39 horizontal; 93,62,141,56 vertical).
 - The Start panel shows the last played game (or a cycled favorite):
   scaled thumbnail in the DE thumb box plus the cleaned name centered
   across up to three lines, or the NOTFOUND image in the thumb box and
