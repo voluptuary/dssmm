@@ -98,6 +98,11 @@
   (LZ-embedded, launched through the plugin argument ABI with the
   argument block rebuilt at boot), replacing the old PocketNES blob.
   Fixture scenarios 24/25 exercise both full SD-menu load paths.
+- 2026-12-07: built-in PocketNES updated to the pogo.gba `main` source
+  (`third_party/pocketnes` at `e4e1b82`, adversarial-audit fixes for
+  savestate SRMX, mapper r4 clobbers and big-CHR setup). Kernel image
+  794,224 bytes; the SD-mGBA fixture suite passes, including the
+  PocketNES scenario 25 load path.
 - Third-party PogoShell plugins work like DE: extensions resolve through
   `/SYSTEM/PLUG/<ext>.bin|.gba|.mb|.mbz` (types 4-7, ahead of built-ins),
   launch streams plugin + target file + the 0x58-byte argument header into
