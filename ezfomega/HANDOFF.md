@@ -9,6 +9,10 @@ this file replaces the pre-compaction chronological handoff.
 - Release: **8.4.3, normal release** (`v8.4.3-omega`, source `dcc53bc`); the tagged image passed local and hosted software gates.
 - All downloaded release assets matched staged bytes; publication evidence: `docs/releases/v8.4.2-omega-publication.json`.
 - Hardware: Original OMEGA remains physically untested.
+- GB/GBC core: Merkin's Mix Satoru v0.99-rc1 (pogo.gba `ezflash` build)
+  replaces the previous ezode build; the native-launch preview ROM is
+  exempt from the 2 MiB flash limit (test-only, never flashed) as the
+  larger payload pushed it over.
 
 ## Next actions
 

@@ -17,7 +17,7 @@ offset = address - 0x08000000
 assert offset >= 0 and offset % 4 == 0
 assert kernel.read_bytes()[offset:offset + len(packed)] == packed
 assert packed[0] == 0x10 and int.from_bytes(packed[1:4], "little") == len(raw)
-assert raw[0xAC:0xB0] == b"GMBC"
+assert raw[0xAC:0xB0] == b"SATR"
 
 text = source.read_text()
 start = re.search(r"u32\s+(?:IWRAM_CODE\s+)?LoadEMU2PSRAM\([^;{}]*\)\s*\{", text).end()

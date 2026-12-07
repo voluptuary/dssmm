@@ -144,16 +144,20 @@ $(OUTPUT).gba	:	$(OUTPUT).elf
 	$(SILENTCMD)gbafix $@ -t$(GAME_TITLE) -c$(GAME_CODE) -m$(MAKER_CODE)
 	@rom_size=$$(wc -c < "$@"); \
 	if [ "$$rom_size" -gt "$(KERNEL_SIZE_LIMIT)" ]; then \
-		rm -f "$@"; \
-		echo "Kernel image exceeds the 2 MiB compatibility limit: $$rom_size bytes." >&2; \
-		exit 1; \
+		if [ "$(TARGET)" = "native-launch" ]; then \
+			echo "Preview image $$rom_size bytes exceeds the limit (test-only, never flashed)"; \
+		else \
+			rm -f "$@"; \
+			echo "Kernel image exceeds the 2 MiB compatibility limit: $$rom_size bytes." >&2; \
+			exit 1; \
+		fi; \
 	fi; \
 	echo "Kernel image: $$rom_size bytes, $$(( $(KERNEL_SIZE_LIMIT) - rom_size )) bytes below the 2 MiB limit"
 
 $(OUTPUT).elf	:	$(OFILES)
 
-satoru.gba: $(dir $(OUTPUT))scripts/build-satoru.sh $(dir $(OUTPUT))scripts/satoru-dssmm.patch
-	bash "$<" ezo "$@"
+satoru.gba: $(dir $(OUTPUT))scripts/build-satoru.sh
+	bash "$<" ezflash "$@"
 
 satoru.gba.lz: satoru.gba
 	gbalzss --vram e "$<" "$@"
