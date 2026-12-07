@@ -92,12 +92,13 @@ There are two ways to use this kernel. [B]Pick ONE path[/B] and follow it in ord
 [*]A Windows PC with a working card reader (or USB microSD adapter — any standard USB microSD reader works; if your PC has no card slot, buy/borrow any USB microSD card reader).
 [*]A Game Boy Advance, Game Boy Advance SP, or Nintendo DS Lite, with [B]fresh batteries or mains power[/B]. Never start an update on low batteries.
 [*]About 10 minutes of copying time, and free space on your PC for a backup (Step 2).
+[*]Everything needed is in this release as separate files, so you only download what you need: [B]`ezairkernel.bin`[/B] — the complete update in one file (kernel payload and `image.bin` assets combined inside it; you never need them separately) — plus two optional files: `folder-art.zip` (folder artwork pack) and `license-update.zip` (license texts). [B]For the update itself, `ezairkernel.bin` is the only file you need.</B>
 [/LIST]
 
 [B]Step 1 — Download the update file[/B]
 Tool for this step: [B]your web browser[/B] (no other download needed to install).
 [LIST]
-[*]Go to the [URL=https://github.com/voluptuary/dssmm/releases]DSSMM releases page[/URL] and download [B]`ezairkernel.bin`[/B] for EZ-FLASH AIR. That single file is the entire update.
+[*]Download [B][URL=https://github.com/voluptuary/dssmm/releases/download/v8.4.3-air/ezairkernel.bin]`ezairkernel.bin`[/URL][/B] from the [URL=https://github.com/voluptuary/dssmm/releases/tag/v8.4.3-air]DS Style Merkin's Mix 8.4.3 — EZ-FLASH Air release page[/URL]. That single file (kernel and `image.bin` combined) is the entire update — the release's other files (`folder-art.zip`, `license-update.zip`) are optional and not needed to install.
 [*]If your browser downloads it inside a `.zip`, extract it first: double-click the `.zip` to open it in File Explorer, select `ezairkernel.bin`, then use the [B]Extract[/B] toolbar button (or right-click → Extract All). Keeping name exactly `ezairkernel.bin`. (Optional alternative if you prefer: [URL=https://www.7-zip.org/]7-Zip[/URL] can also extract it.)
 [*]Check the file before going further: name must be exactly [B]`ezairkernel.bin`[/B] (not `ezairkernel.gba` — that smaller file alone is NOT the update — and not `ezairkernel.bin.txt`), and it should be roughly [B]2.1 MB[/B]. If it is only a few hundred KB, you have the wrong file — stop and download again.
 [*]Optional but recommended: check its SHA-256. Open the Downloads folder, type `powershell` in the File Explorer address bar and press Enter, then run: `certutil -hashfile ezairkernel.bin SHA256` — compare the long code it prints with the SHA-256 shown on the release page. If they differ, re-download.
@@ -214,6 +215,12 @@ Tools: [B]make + Python/Pillow[/B] (already installed). Run all commands from th
 [/LIST]
 
 Do not use the upstream `build.bat` / `Link_kernel_image.exe` flow for this package — the DSSMM packager above assembles the update itself and performs the LX16 validation.
+
+[B][SIZE=5]Credits & notes[/SIZE][/B]
+
+Thanks to [B]FrankieT19[/B] for the DS Style foundation (the v7.5 base and v8.0 UI work) that this menu behaviour is ported from; to [B]EZ-FLASH Team[/B] for the AIR kernel source (Apache-2.0) and the pinned `image.bin`/FPGA asset base the update packages are built on; and to [B]TheMechanix[/B], whose forum write-up of stock AIR kernel issues informed several of the fixes included above (staged/verified saves, save-failure handling, NOR catalog guards, and related stock-behaviour corrections). Emulator lineage: GB/GBC emulation is [B]Excalica's Satoru[/B] (Merkin's Mix build from pogo.gba, GPL-2.0), NES emulation is [B]Dwedit's PocketNES[/B] (current pogo.gba main source, including its latest savestate/mapper/big-CHR fixes), both built from source; file system code is ChaN's FatFs. Menu, artwork and behaviour ported from DSSMM for EZ-FLASH OMEGA DE; Merkin Mix artwork and port work is maintained by Merkin / voluptuary. Full credits and licenses: [URL=https://github.com/voluptuary/dssmm/blob/v8.4.3-air/ezfair/CREDITS.md]ezfair/CREDITS.md in this release[/URL].
+
+This project was developed with AI assistance.
 
 ---
 
