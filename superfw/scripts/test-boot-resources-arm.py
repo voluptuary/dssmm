@@ -30,7 +30,7 @@ expected={'sd':{'GCEM'},'lite':{'GCEM'},'chis':{'GCEM','PNES','WASA','NGPG','PCE
 assert set(assets)==expected[board],f'{board}: unexpected board-specific media {assets}'
 print(f'{board} bundled media: {assets}; unsupported board assets excluded.')
 
-cases=[('fonts','font_start','font_end',root/('res/fonts-ext-dssmm.pack' if extended else 'res/fonts-dssmm.pack'),0x08e80000),
+cases=[('fonts','font_start','font_end',root/('res/fonts-ext-dssmm.pack' if extended else 'res/fonts-dssmm-nocjk.pack'),0x08e80000),
        ('patches','patches_start','patches_end',root/'res/patches.db',0x02000020),
        ('firmware','payload_ewram','payload_ewram_end',root/'firmware.ewram.gba',0x02000020)]
 for name,start,end,path,dest in cases:
