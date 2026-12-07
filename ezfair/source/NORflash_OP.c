@@ -301,23 +301,39 @@ u32 Find_NOR_space(u32 needsize)
 //-----------------------------------------------------------
 void Check_NOR_flash(void)
 {
-	Read_NORgame_info();		    	
+	Read_NORgame_info();
 	gl_norOffset = First_game_address;
-	game_total_NOR = GetFileListFromNor();//initialize to prevent direct writes to NOR without page turning 
+	game_total_NOR = GetFileListFromNor();//initialize to prevent direct writes to NOR without page turning
 	if(game_total_NOR==0)
 	{
-		memset(pNorFS,00,sizeof(FM_NOR_FS)*MAX_NOR);
-		Save_NORgame_info((u16*)pNorFS,sizeof(FM_NOR_FS)*MAX_NOR);
-		
-		memset(NOR_FAT_buffer,0x0,NOR_FAT_SIZE);////init
-		Save_NOR_FAT_info();
+		/* A failed scan must never wipe a populated catalog: only
+		   initialise (and persist) when the chip ID reads back and the
+		   persisted catalog is genuinely empty. Otherwise keep the
+		   catalog Read_NORgame_info just loaded. */
+		u32 catalog_entries = 0;
+		for(u32 i = 0; i < MAX_NOR; i++)
+			if(pNorFS[i].filename[0] && pNorFS[i].filename[0] != (char)0xFF &&
+			   pNorFS[i].rompage < (NOR_end_address >> 17))
+				catalog_entries++;
+		if(Read_S98NOR_ID() == NOR_ID && catalog_entries == 0)
+		{
+			memset(pNorFS,00,sizeof(FM_NOR_FS)*MAX_NOR);
+			Save_NORgame_info((u16*)pNorFS,sizeof(FM_NOR_FS)*MAX_NOR);
+			memset(NOR_FAT_buffer,0x0,NOR_FAT_SIZE);////init
+			Save_NOR_FAT_info();
+		}
+		else if(catalog_entries)
+		{
+			game_total_NOR = catalog_entries;
+			Read_NOR_FAT_info();
+		}
 	}
 	else{
 		Read_NOR_FAT_info();
-	}	
+	}
 }
-
 //-----------------------------------------------------------
+
 u32 IWRAM_CODE Loadfile2NOR(TCHAR *filename, u32 NORaddress,u16 have_patch,u8 SAVEMODE)
 {
 	u32 res;
@@ -378,7 +394,8 @@ u32 IWRAM_CODE Loadfile2NOR(TCHAR *filename, u32 NORaddress,u16 have_patch,u8 SA
 		tmpNorFS.reserved1 = 0;//is_EMU;
 		
 		sprintf(tmpNorFS.filename,"%s",filename);
-		dmaCopy(&tmpNorFS,&pNorFS[game_total_NOR], sizeof(FM_NOR_FS));
+		u32 entry_index = game_total_NOR;
+		dmaCopy(&tmpNorFS,&pNorFS[entry_index], sizeof(FM_NOR_FS));
  		//DEBUG_printf("44");
 		Clear(60,160-15,120,15,gl_color_cheat_black,1);	
 		DrawHZText12(gl_writing,0,70,160-15,gl_color_text,1);	
@@ -427,6 +444,11 @@ u32 IWRAM_CODE Loadfile2NOR(TCHAR *filename, u32 NORaddress,u16 have_patch,u8 SA
 			}
 		}
 		Save_NORgame_info((u16*)pNorFS,sizeof(FM_NOR_FS)*0x40);
+		/* Verify the catalog entry actually persisted to NOR. */
+		Read_NORgame_info();
+		if(pNorFS[entry_index].rompage != (Write2Addr >> 17) ||
+		   pNorFS[entry_index].filesize != fileneedsize)
+			return 3;
 		return 0;
 	}		
 	else

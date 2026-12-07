@@ -1207,11 +1207,23 @@ u32 IWRAM_CODE Save_savefile(TCHAR *filename,u32 savesize)
 	FRESULT write_result = FR_OK;
 	UINT written;
 	u32 ok = 1;
+	u32 expected = 0;
 	int i;
+	char tempname[128];
+	char backupname[128];
+	FILINFO info;
 
 	if(savesize==0) return 0xff;
-	if(f_open(&file, filename, FA_WRITE | FA_CREATE_ALWAYS) != FR_OK)
-		return false;
+	/* Write to a staged sibling first and only replace the existing
+	   save once the new copy is complete and size-checked, mirroring
+	   the Favourites/Recents commit sequence. A failed write therefore
+	   never destroys the previous save. */
+	if(strlen(filename) + 2 >= sizeof(tempname))
+		return 0;
+	snprintf(tempname, sizeof(tempname), "%s~T", filename);
+	snprintf(backupname, sizeof(backupname), "%s~B", filename);
+	if(f_open(&file, tempname, FA_WRITE | FA_CREATE_ALWAYS) != FR_OK)
+		return 0;
 
 	SetRampage(0x0);
 	if(savesize < 0x800)
@@ -1220,6 +1232,7 @@ u32 IWRAM_CODE Save_savefile(TCHAR *filename,u32 savesize)
 		for(i=0;i<(savesize+0x1FF)/0x200 ;i++)
 		{
 			write_result = f_write(&file, pReadCache+0x200*i, 0x200, &written);
+			expected += 0x200;
 			if(write_result != FR_OK || written != 0x200) { ok = 0; break; }
 		}
 	}
@@ -1229,6 +1242,7 @@ u32 IWRAM_CODE Save_savefile(TCHAR *filename,u32 savesize)
 		for(i=0;i<64*1024/0x800 ;i++)
 		{
 			write_result = f_write(&file, pReadCache+0x800*i, 0x200*4, &written);
+			expected += 0x200*4;
 			if(write_result != FR_OK || written != 0x200*4) { ok = 0; break; }
 		}
 		if(ok) SetRampage(0x10);
@@ -1238,6 +1252,7 @@ u32 IWRAM_CODE Save_savefile(TCHAR *filename,u32 savesize)
 			for(i=0;i<64*1024/0x800 ;i++)
 			{
 				write_result = f_write(&file, pReadCache+0x800*i, 0x200*4, &written);
+				expected += 0x200*4;
 				if(write_result != FR_OK || written != 0x200*4) { ok = 0; break; }
 			}
 		}
@@ -1245,19 +1260,59 @@ u32 IWRAM_CODE Save_savefile(TCHAR *filename,u32 savesize)
 	else
 	{
 		ReadSram(SRAMSaver, pReadCache, savesize );
-		for(i=0;i<savesize/0x800 ;i++)
+		for(i=0;i<(savesize+0x7FF)/0x800 ;i++)
 		{
-			write_result = f_write(&file, pReadCache+0x800*i, 0x200*4, &written);
-			if(write_result != FR_OK || written != 0x200*4) { ok = 0; break; }
+			u32 chunk = savesize - i*0x800;
+			if(chunk > 0x800) chunk = 0x800;
+			write_result = f_write(&file, pReadCache+0x800*i, chunk, &written);
+			expected += chunk;
+			if(write_result != FR_OK || written != chunk) { ok = 0; break; }
 		}
 	}
 
 	SetRampage(0x0);
 	if(!ok || f_close(&file) != FR_OK)
+	{
+		f_unlink(tempname);
 		return 0;
-	return 1;
+	}
+	if(f_stat(tempname, &info) != FR_OK || info.fsize != expected)
+	{
+		f_unlink(tempname);
+		return 0;
+	}
+	{
+		FRESULT result = f_stat(filename, NULL);
+		int existed = result == FR_OK;
+		if(!existed && (result != FR_NO_FILE && result != FR_NO_PATH))
+		{
+			f_unlink(tempname);
+			return 0;
+		}
+		if(existed)
+		{
+			result = f_unlink(backupname);
+			if(result != FR_OK && (result != FR_NO_FILE && result != FR_NO_PATH))
+			{
+				f_unlink(tempname);
+				return 0;
+			}
+			if(f_rename(filename, backupname) != FR_OK)
+			{
+				f_unlink(tempname);
+				return 0;
+			}
+		}
+		if(f_rename(tempname, filename) == FR_OK)
+		{
+			f_unlink(backupname);
+			return 1;
+		}
+		if(existed)
+			f_rename(backupname, filename);
+		return 0;
+	}
 }
-//---------------------------------------------------------------------------------
 //---------------------------------------------------------------------------------
 u32 SavefileWrite(TCHAR *filename,u32 savesize)
 {
@@ -1568,6 +1623,10 @@ u32 IWRAM_CODE LoadEMU2NOR(TCHAR *filename, u32 NORaddress,u32 is_EMU)
 		}
 		f_close(&gfile);
 		Save_NORgame_info((u16*)pNorFS,sizeof(FM_NOR_FS)*0x40);
+		Read_NORgame_info();
+		if(pNorFS[game_total_NOR].rompage != (Write2Addr >> 17) ||
+		   pNorFS[game_total_NOR].filesize != fileneedsize)
+			return 3;
 		
 		return 0;
 	}
@@ -1764,6 +1823,10 @@ u32 IWRAM_CODE LoadPlugin2NOR(TCHAR *filename, u32 is_EMU)
 	if(pos)
 		Air_FlushNorBlock(nor_addr, block);
 	Save_NORgame_info((u16*)pNorFS, sizeof(FM_NOR_FS)*0x40);
+	Read_NORgame_info();
+	if(pNorFS[game_total_NOR].rompage != (Write2Addr >> 17) ||
+	   pNorFS[game_total_NOR].filesize != need)
+		return 3;
 	return 0;
 }
 
@@ -3357,9 +3420,14 @@ void SD_list_L_START(u32 show_offset,u32 file_select,u32 folder_total)
 	Draw_MenuPanel();//show menu pic		
 	Show_MENU_btn();
 
-	DrawHZText12(gl_LSTART_help,0,60,60,gl_color_text,1);//use sure?gl_LSTART_help
-	DrawHZText12(pFilename_buffer[show_offset+file_select-folder_total].filename,20,60,75,0x7fff,1);//file name
-	DrawHZText12(gl_formatnor_info,5,60,90,gl_color_text,1);//use sure?
+	DrawHZText12(gl_LSTART_help,0,60,56,gl_color_text,1);//use sure?gl_LSTART_help
+	{
+		const char *delname = pFilename_buffer[show_offset+file_select-folder_total].filename;
+		DrawHZText12((char *)delname,20,60,70,0x7fff,1);
+		if(strlen(delname) > 20)
+			DrawHZText12((char *)delname+20,20,60,82,0x7fff,1);
+	}
+	DrawHZText12(gl_formatnor_info,5,60,96,gl_color_text,1);//use sure?
 	while(1){
 		VBlankIntrWait();
 		scanKeys();
@@ -3494,7 +3562,9 @@ u8 Process_savefile(u32 is_EMU,TCHAR *pfilename,u32 gamefilesize,BYTE saveMODE)
 	if(savefilesize)
 	{			
 		Bank_Switching(0);
-		res = Loadsavefile(savfilename);	
+		res = Loadsavefile(savfilename);
+		if(res == 0)
+			return 1; /* save never reached cart SRAM: do not boot */
 		
 		memset(SAV_info_buffer,0x00,sizeof(SAV_info_buffer));
 		SAV_info_buffer[0] = 0x11;
@@ -3549,11 +3619,14 @@ void Check_save_flag(void)
 			DrawHZText12((TCHAR *)SAV_info_buffer+40,20,60,64,0x7fff,1);//file name
 			//DrawHZText12(gl_formatnor_info,5,60,90,gl_color_text,1);//use sure?
 			
+			int saved = 0, discard = 0, warn = 0;
 			if(gl_auto_save_sel){
 					DrawHZText12(gl_save_ing,0,60,88,gl_color_text,1);//use sure?gl_LSTART_help
 					f_mkdir(SAVER_FOLDER);//"/SAVER"
 					f_chdir(SAVER_FOLDER); 
-					Save_savefile((TCHAR *)SAV_info_buffer,savefilesize);			
+					saved = Save_savefile((TCHAR *)SAV_info_buffer,savefilesize) == 1;
+					if(!saved)
+						DrawHZText12("Save failed",0,60,100,gl_color_text,1);
 			}
 			else{
 				Show_MENU_btn();
@@ -3565,17 +3638,40 @@ void Check_save_flag(void)
 						DrawHZText12(gl_save_ing,0,60,88,gl_color_text,1);//use sure?gl_LSTART_help
 						f_mkdir(SAVER_FOLDER);
 						f_chdir(SAVER_FOLDER);
-						Save_savefile((TCHAR *)SAV_info_buffer,savefilesize);
-
+						saved = Save_savefile((TCHAR *)SAV_info_buffer,savefilesize) == 1;
+						if(saved)
+							break;
+						DrawHZText12("Save failed",0,60,100,gl_color_text,1);
+					}
+					else if(warn && (keysdown & KEY_START)){
+						discard = 1;
 						break;
 					}
 					else if(keysdown & KEY_B){
-						break;
+						if(!warn)
+						{
+							warn = 1;
+							DrawHZText12("Press START to discard",0,60,100,gl_color_text,1);
+						}
+						else
+						{
+							warn = 0;
+							Draw_MenuPanel();
+							DrawHZText12(gl_save_sav,0,60,28,gl_color_text,1);
+							DrawHZText12((TCHAR *)SAV_info_buffer,   20,60,40,0x7fff,1);
+							DrawHZText12((TCHAR *)SAV_info_buffer+20,20,60,52,0x7fff,1);
+							DrawHZText12((TCHAR *)SAV_info_buffer+40,20,60,64,0x7fff,1);
+						}
 					}
 				}
 			}
-			memset(SAV_info_buffer,0x00,sizeof(SAV_info_buffer));//clean flag
-			Save_sav_info(SAV_info_buffer,0x200);				
+			/* Only clear the pending-save flag once the save is safely on
+			   the SD card (or the player explicitly discards it with B). */
+			if(saved || discard)
+			{
+				memset(SAV_info_buffer,0x00,sizeof(SAV_info_buffer));//clean flag
+				Save_sav_info(SAV_info_buffer,0x200);
+			}
 
 	}
 }
@@ -5950,8 +6046,11 @@ u8 FRAM_save_op(u8 OP)
 		{
 			f_close(&gfile);		
 			Bank_Switching(0);
-			res = Loadsavefile(savfilename);	
-			DrawHZText12(gl_save_loaded,0,66,118-15,RGB(00,31,00),1);		
+			res = Loadsavefile(savfilename);
+			if(res == 1)
+				DrawHZText12(gl_save_loaded,0,66,118-15,RGB(00,31,00),1);
+			else
+				DrawHZText12("Load failed",0,66,118-15,RGB(31,00,00),1);
 		}	
 		else {
 			DrawHZText12(gl_file_noexist,0,66,118-15,RGB(31,00,00),1);			
@@ -5978,8 +6077,10 @@ u8 FRAM_save_op(u8 OP)
 			}	
 		}
 		savefilesize = Get_savefilesize(SAVEMODE);
-		Save_savefile(savfilename,savefilesize);	
-		DrawHZText12(gl_save_saved,0,66,118-15,RGB(00,31,00),1);
+		if(Save_savefile(savfilename,savefilesize) == 1)
+			DrawHZText12(gl_save_saved,0,66,118-15,RGB(00,31,00),1);
+		else
+			DrawHZText12("Save failed",0,66,118-15,RGB(31,00,00),1);
 		wait_btn();											
 	}	
 	
@@ -6231,6 +6332,7 @@ u8 SD_list_MENU(u32 show_offset, u32 file_select)
 	TCHAR *pfilename = File_io_name(&pFilename_buffer[show_offset + file_select - folder_total]);
 
 	is_EMU=Check_file_type(pfilename);
+	gl_cheat_count = 0; /* no carry-over from the previous game's menu */
 	if(is_EMU == 0xff) //can not boot
 	{
 		return 0;
@@ -6381,13 +6483,17 @@ air_sd_load_file:
 	  FAT_table_buffer[0x1F4/4] = SET_PARAMETER_MODE;
 		Send_FATbuffer(FAT_table_buffer,1);	
 		res = is_EMU >= 4 ? LoadPlugin2NOR(pfilename, is_EMU) : LoadEMU2NOR(pfilename,gl_norOffset,is_EMU);
-		if(res==2)
+		if(res==0)
+		{
+			Make_recently_play_file(currentpath, pfilename);
+		}
+		else if(res==2)
 		{
 			Show_NOR_FULL();
 		}
 		else {
-			Make_recently_play_file(currentpath, pfilename);
-		}	
+			Show_error_num(1);
+		}
 		//SetRompageWithHardReset(0x200,key_L);
 		return 2; //return NOR list
 	}		
@@ -6426,6 +6532,11 @@ air_sd_load_file:
 					Show_NOR_FULL();
 					return 1;
 				}
+				else if(res==3)
+				{
+					Show_error_num(1);
+					return 1;
+				}
 	    	break;
 	    case 1://WRITE TO NOR ADDON
 	    	gl_reset_on = Read_SET_info(address_v_reset);
@@ -6459,7 +6570,12 @@ air_sd_load_file:
 				{
 					Show_NOR_FULL();
 					return 0;
-				}		
+				}
+				else if(res==3)
+				{
+					Show_error_num(1);
+					return 0;
+				}
 	    	break;
 	    default:
 	    	break;
