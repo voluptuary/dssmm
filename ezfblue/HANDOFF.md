@@ -30,6 +30,11 @@ Output is log-first: the full transcript is in repository-root
 
 ## Evidence
 
+- 2026-12-07 `pocketnes-plugin` case added to `test-native-launch-mgba.sh`:
+  stages a `.nes` file with PLUG `f_stat`/`f_open` seams and drives the real
+  menu -> `Check_file_type` -> `LoadEMU2PSRAM` -> `make_pogoshell_arguments`
+  -> bootmode-3 handoff in stock mGBA (see `docs/plugins/POCKETNES.md`).
+  All six launch cases pass; no kernel code changed.
 - `docs/blue-sd-launch-validation.json` — SD-launch and native cases.
 - `docs/native-menu-preview-validation.json` — menu preview captures.
 - Root `docs/current-builds.md` — validated checkpoints.
