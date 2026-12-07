@@ -1,9 +1,9 @@
 {
-  "rom_sha256": "10bc05a5c94c9b8d53d581236f53430b5f63a655e9010e532ee4f036c6d09154",
-  "gif_sha256": "4d73bdfa6a451fca2ffc36e1c46608a9fc3a20054c994c40ea6bffb60a32b068",
+  "rom_sha256": "b7be738e8e053c6b1a557c3cd6416da1142930e82e53ce30c046cf561f0d4e13",
+  "gif_sha256": "1e05cc2590426cf7ca91ed33764a68d6fe9f4266391701c85cab9d63c137a540",
   "ticks_captured": 1700,
-  "capture_seconds": 627.0528,
-  "unique_frames": 134,
+  "capture_seconds": 630.5144,
+  "unique_frames": 133,
   "duration_ms": 73500,
   "inputs": "deterministic scenario-20 in-fixture key sequence (scene_walk_keys in ezfair/tests/air-sd-mgba.c); no host key injection",
   "scenes": "DE Start panel (Last Played/Favourites cycling) and tiles; SD folders and Off/Title/Box/carousel views; SD and NOR file menus; NOR list/carousel; Recents and Favourites via SD tabs; DE two-pane Settings (Interface themes/accents/views/boot, legacy Games & hardware, System, Help)",
