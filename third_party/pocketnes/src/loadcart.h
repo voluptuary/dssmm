@@ -25,6 +25,17 @@ void redecompress(void);
 //static int get_prg_bank_size(int mapper);
 void loadcart(int rom_number, int emu_flags, int loading_state);
 void init_cache(u8* nes_header, int do_reset);
+void bigchr_setup(u8 *chr_base, int chr_1k_pages);
+extern u8 *mmc5_mem;
+void mmc5_restore(void);
+void mapper40_restore(void);
+void mmc2_restore(void);
+#define MMC5_RAM_EXTRA 0x6000	//MMC5 PRG RAM chip 0 banks 1-3 (loadcart.c)
+#define MMC5_CHIP0_MASK mapperstate[33]	//(m5_chip0mask in map5.s)
+#define MMC5_SAVE_COUNTDOWN mapperstate[34]	//(mmc5_save_countdown in equates.h)
+u8 *mmc5_chip0_extra(void);
+void mmc5_set_chip0_mask(void);
+int bigchr_page(int real);
 void suspend_hdma(void);
 void suspend_hdma_and_hide_bg0(void);
 void resume_hdma(void);

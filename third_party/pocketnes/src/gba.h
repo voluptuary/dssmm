@@ -52,7 +52,7 @@ typedef struct {
 	u32 flags;
 	u32 spritefollow;
 	u32 reserved;
-} romheader;
+} romheader;	
 #define MEM_PALETTE (vu16*)0x5000000
 #define MEM_VRAM (vu16*)0x6000000
 #define MEM_OAM (vu32*)0x7000000

@@ -59,7 +59,7 @@ void ui5()
 		cheatfinderstate=0;
 		return;
 	}
-*/
+*/	
 	if (cheatfinderstate==0)
 	{
 		cf_newsearch();
@@ -76,7 +76,7 @@ void drawui5()
 	int row=0;
 	cls(2);
 	drawtext(32,"       Cheat Finder",0);
-
+	
 	print_2_1("Edit Cheats...");
 	print_2("Search Results - ",number(found_for[6]));
 
@@ -106,8 +106,8 @@ void drawui5()
 		print_cheatfinder_line(" <",found_for[3]);
 		print_cheatfinder_line(">=",found_for[4]);
 		print_cheatfinder_line("<=",found_for[5]);
-
-
+		
+		
 //		print_2_4("Value==",compare," - ",number(found_for[0]));
 //		print_2_4("Value!=",compare," - ",number(found_for[1]));
 //		print_2_4("Value >",compare," - ",number(found_for[2]));
@@ -227,9 +227,9 @@ void do_cheats(void)
 	u8 data;
 	u16 addr;
 	u32 max=num_cheats*3;
-
+	
 	if (cheats==NULL) return;
-
+	
 	for (i=0;i<max;i+=3)
 	{
 		addr=cheats[i]+(cheats[i+1]<<8);
@@ -394,7 +394,7 @@ void cf_drawresults()
 	top=selected-5;
 	if (top<0) top=0;
 	selected=sel-top;
-
+	
 	i=cf_result(top);
 	cls(2);
 	drawtext(32,"    Cheat Search Results",0);
@@ -421,13 +421,13 @@ void cf_results(void)
 {
 	int bottom;
 	int key;
-
+	
 	bool any_cheats_added=false;
-
+	
 	bottom=found_for[6];  // 0<=selected<bottom
 	if (bottom==0) return;
 	selected=0;
-
+	
 	cf_drawresults();
 	oldkey=~REG_P1;			//reset key input
 	do {
@@ -469,14 +469,14 @@ void cf_drawedit(int center)
 	char str[30];
 	char buffer[18];
 	int top,sel;
-
+	
 	sel=selected;
 	top=center-5;
 	if (top<0) top=0;
 	selected=sel-top;
 	if (bottom>top+10) bottom=top+10;
 	max=bottom*3;
-
+	
 	cls(2);
 	//          "                             "
 	drawtext(32,"     Cheat List Editor",0);
@@ -527,7 +527,7 @@ void edit_cheat(int cheatnum)
 	int row,column;
 	int enabled;
 	char buffer[16];
-
+	
 	u8* activecheat=cheats+cheatnum*3;
 	u8* activecheatdesc=cheats+num_cheats*3+cheatnum*15;
 
@@ -538,7 +538,7 @@ void edit_cheat(int cheatnum)
 	row=cheatnum-top;
 	column=0;
 	if (bottom>top+10) bottom=top+10;
-
+	
 	cf_drawedit(cheatnum);
 
 	address=activecheat[0]+(activecheat[1]<<8);
@@ -560,20 +560,20 @@ void edit_cheat(int cheatnum)
 	write_byte(&activecheat[0],address&255);
 	write_byte(&activecheat[1],address>>8);
 	cf_drawedit(cheatnum);
-
+	
 	column=5;
 	data=inputhex(row,column,data,2);
 
 	write_byte(&activecheat[2],data);
 	cf_drawedit(cheatnum);
-
+	
 	column=8;
 	buffer[15]='\0';
 	memcpy(buffer,activecheatdesc,15);
 	inputtext(row,column,buffer,15);
 	for (i=0;i<15;i++)
 	    write_byte(&activecheatdesc[i],buffer[i]);
-
+	
 	selected=sel;
 }
 
@@ -611,7 +611,7 @@ void cf_editcheats(void)
 
 	int key;//,oldsel;
 	selected=0;
-
+	
 	cf_drawedit(selected);
 //	scrolll(0);
 	oldkey=~REG_P1;			//reset key input

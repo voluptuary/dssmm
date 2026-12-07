@@ -67,7 +67,7 @@ void DelayCycles (u32 cycles)
 	__asm{sub r0, r1};
 	__asm{bgt MultiBootWaitCyclesLoop};
 	#else
-
+	
 	register u32 cycles2 __asm("r0");
 	cycles2 = cycles;
 	__asm volatile (
@@ -84,7 +84,7 @@ void DelayCycles (u32 cycles)
 		"sub r0, r1"	"\n\t"
 		"bgt 0b"	"\n\t"
 		::: "r0", "r1", "r2", "cc");
-
+	
 	#endif
 }
 
@@ -128,18 +128,18 @@ int SendMBImageToClient()
 	u8 *emu_start=(u8*)mb_binary;
 	u32 emu_size=(u32)mb_binary_end - (u32)mb_binary;
 	u32 max_mb_size=0x40000 - emu_size;
-
+	
 	rom_addr=(u8*)findrom(selectedrom);
 	romsize = *(u32*)(&rom_addr[32]);
 	romsize += 48;
 	if (pogoshell) romsize = pogoshell_filesize;
 	romsize =((romsize-1)|3)+1;
-
+	
 	if (romsize>max_mb_size)
 	{
 		return 3;
 	}
-
+	
 	MBStruct mp;
 	u8 palette;
 	int i,j,k;
@@ -159,7 +159,7 @@ int SendMBImageToClient()
 	file position = __data_lma,		origin = __data_start,	length = (__data_end - __data_start)
 	file position = __vram1_lma,	origin = __vram1_start,	length = (__vram1_end - __vram1_start)
 	*/
-
+	
 
 
 //	emusize=((u32)(&Image$$RO$$Limit)&0x3ffff)+((u32)(&Image$$RW$$Limit)&0x7fff);
@@ -244,7 +244,7 @@ int SendMBImageToClient()
 		j = xfer(*(p++));
 		size -= 2;
 	} while (size != 0 && j >= 0);
-
+	
 	/*
 	p=(u16*)((u32)0x2000000);	//(from ewram.)
 
@@ -259,7 +259,7 @@ int SendMBImageToClient()
 		emusize2-=2;
 	} while(emusize2 && j>=0);
 	*/
-
+	
 	//send the ROM
 	if(pogoshell)
 	{
@@ -271,7 +271,7 @@ int SendMBImageToClient()
 	}
 	size = romsize;
 	p = (u16*)rom_addr;
-
+	
 	//Send the ROM
 	do {
 		j=xfer(*(p++));

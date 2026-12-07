@@ -289,6 +289,8 @@ extern u8 _vrompages;
 
 extern u8 NES_RAM[2048];
 extern u8 NES_SRAM[8192];
+extern u8 NES_SRAM_GUARD[];	//opcode $02 after NES_SRAM (6502.s _02)
+#define SRAM_GUARD_SIZE 0x20	//(equates.h)
 extern u8 END_OF_EXRAM;
 extern char SramName[256];
 extern u8 NES_VRAM[8192];
@@ -298,7 +300,7 @@ extern u8 NES_VRAM4[4096];
 extern u16 DISPCNTBUFF[240];
 extern u16 DMA1BUFF[164];
 
-extern u8 mapperstate[32];
+extern u8 mapperstate[48];	//mapperdata (32 bytes), 3 spare, bank6-E, nes_chr_map (equates.h)
 
 void loadstate_gfx(void);
 

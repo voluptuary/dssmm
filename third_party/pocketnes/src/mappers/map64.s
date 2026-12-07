@@ -1,7 +1,7 @@
 	@IMPORT run_mmc3
 	@IMPORT mmc3_set_next_timeout
 	@IMPORT mmc3_ntsc_pal_reset
-
+	
 #include "../equates.h"
 #include "../6502mac.h"
 
@@ -40,25 +40,25 @@ enter_mmc3_mode:
 	ldr r0,=mmc3_set_next_timeout
 	str_ r0,screen_off_hook2
 	str_ r0,screen_on_hook2
-
+	
 	@get timestamp
 	ldr_ r1,cycles_to_run
 	sub r1,r1,cycles,asr#CYC_SHIFT
 	ldr_ r2,timestamp
 	add r2,r2,r1
 	str_ r2,last_mmc3_timestamp
-
+	
 	@maybe do more, like initial clocking for A12?
-
+	
 	bx lr
-
+	
 exit_mmc3_mode:
 	mov r0,#0
 	str_ r0,screen_off_hook1
 	str_ r0,screen_off_hook2
 	str_ r0,screen_on_hook1
 	str_ r0,screen_on_hook2
-
+	
 	b run_mmc3	@@
 
 
@@ -69,13 +69,13 @@ mapper64init:
 
 	mov r0,#18
 	strb_ r0,irq_time_add
-
+	
 	ldr r0,=mmc3_ntsc_pal_reset
 	str_ r0,ntsc_pal_reset_hook
-
+	
 @	ldr r0,=RAMBO_IRQ_Hook
 @	str_ r0,scanlinehook
-
+	
 	b enter_mmc3_mode
 
 	mov pc,lr
@@ -90,7 +90,7 @@ write0:		@$8000-8001
 	and addy,addy,#0x0C
 write0_entry:
 	ldrne pc,[pc,r2,lsl#2]
-	b w8000
+	b w8000	
 @----------------------------------------------------------------------------
 commandlist:	.word cmd0,cmd1,cmd2,cmd3,cmd4,cmd5,cmd6,cmd7
 			.word cmd8,cmd9,void,void,void,void,void,cmdF
@@ -105,7 +105,7 @@ newmode:
 	mov r1,r0,lsr#5
 	orr addy,r1,r1,lsl#3
 	and addy,addy,#0x0C
-
+	
 	stmfd sp!,{lr}
 	tst r2,#0x5
 	@C or K has changed
@@ -142,11 +142,11 @@ newprgmode:
 	movs r2,#0x0F
 	ldrb_ r0,prg2
 	b write0_entry
-
-
+	
+	
 @  $8000:  [CPK. AAAA]   <---  C and K bits relevent to CHR
 @addy = KC00, r1=CPK
-@                  0       1       2       3       4       5       6       7
+@                  0       1       2       3       4       5       6       7 
 @            +---------------+---------------+-------+-------+-------+-------+
 @K=0, C=0    |     <R:0>     |     <R:1>     |  R:2  |  R:3  |  R:4  |  R:5  |
 @            +---------------+---------------+-------+-------+-------+-------+
@@ -182,7 +182,7 @@ cmd4:
 	ldr pc,[pc,addy]
 	.word 0
 	.word chr6_,chr2_,chr6_,chr2_
-cmd5:
+cmd5:  
 	strb_ r0,chr5
 	ldr pc,[pc,addy]
 	.word 0
@@ -197,7 +197,7 @@ cmd9:
 	ldr pc,[pc,addy]
 	.word 0
 	.word void,void,chr3_,chr7_
-@               $8000   $A000   $C000   $E000
+@               $8000   $A000   $C000   $E000  
 @             +-------+-------+-------+-------+
 @PRG Mode 0:  |  R:6  |  R:7  |  R:F  | { -1} |
 @             +-------+-------+-------+-------+
@@ -235,10 +235,10 @@ write2:		@C000-C001
 	streqb_ r0,latch
 	bxeq lr
 	ldrb_ r1,latch
-
+	
 	mov r1,#0
 	strb_ r1,countdown
-
+	
 	@set IRQ mode
 	tst r0,#1
 	ldrb_ r1,irqen
@@ -246,17 +246,17 @@ write2:		@C000-C001
 	orrne r0,r2,#0x02
 	orr r0,r0,#4
 	strb_ r0,irqen
-
+	
 	@now you should do IRQ mode switch
 	@not yet... too lazy to add this
-
-
+	
+	
 	@???
 	ldr_ r1,cycles_to_run
 	sub r1,r1,cycles,asr#CYC_SHIFT
 	ldr_ r2,timestamp
 	str_ r2,last_mmc3_timestamp
-
+	
 	b mmc3_set_next_timeout	@@
 @----------------------------------------------------------------------------
 write3:		@E000-E001
@@ -270,7 +270,7 @@ write3:		@E000-E001
 	ldreqb_ r1,wantirq
 	biceq r1,r1,#IRQ_MAPPER
 	streqb_ r1,wantirq
-
+	
 	bx lr
 
 @ .align

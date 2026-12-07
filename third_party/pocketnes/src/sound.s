@@ -4,17 +4,17 @@
 @	.include "ppu.h"
 @	.include "timeout.h"
 @	.include "6502.h"
-
+	
 	@IMPORT GLOBAL_PTR_BASE
 
 @	.global _freqtbl
 	.global _pcmstart
-	.global _pcmcurrentaddr
-
+	.global _pcmcurrentaddr 
+	
 	.global sound_state
-
+	
 	global_func timer1interrupt
-
+	
 	global_func timer_2_interrupt
 	global_func timer_3_interrupt
 	global_func Sound_hardware_reset
@@ -35,16 +35,15 @@
 	global_func _400Ew
 	global_func _400Fw
 	global_func _4010w
-	global_func _4011w
 	global_func _4012w
 	global_func _4013w
 	global_func _4015w
 	global_func _4015r
 	global_func _4017w
 	.global _pcmctrl
-
+		
 	.global PCMWAV
-
+	
 	global_func reset_sound_after_loadstate
 	.global _frame_mode
 	.global _channel_enables
@@ -64,8 +63,12 @@
  .align
  .pool
 @----------------------------------------------------------------------------
-pcm_mix:
+pcm_mix:	@r2 = sample byte, r0 = level<<24: 8 samples into 2 words at r12
 @----------------------------------------------------------------------------
+	mov r7,#2
+0:
+	mov r6,#4
+1:
 	movs r2,r2,lsr#1
 	addcs r0,r0,#PCMSTEP
 	subcc r0,r0,#PCMSTEP
@@ -73,72 +76,12 @@ pcm_mix:
 	movgt r0,#PCMLIMIT
 	cmp r0,#-PCMLIMIT
 	movlt r0,#-PCMLIMIT
-	mov r5,r0
-
-	movs r2,r2,lsr#1
-	addcs r0,r0,#PCMSTEP
-	subcc r0,r0,#PCMSTEP
-	cmp r0,#PCMLIMIT			@range check volume level
-	movgt r0,#PCMLIMIT
-	cmp r0,#-PCMLIMIT
-	movlt r0,#-PCMLIMIT
-	orr r5,r0,r5,lsr#8
-
-	movs r2,r2,lsr#1
-	addcs r0,r0,#PCMSTEP
-	subcc r0,r0,#PCMSTEP
-	cmp r0,#PCMLIMIT			@range check volume level
-	movgt r0,#PCMLIMIT
-	cmp r0,#-PCMLIMIT
-	movlt r0,#-PCMLIMIT
-	orr r5,r0,r5,lsr#8
-
-	movs r2,r2,lsr#1
-	addcs r0,r0,#PCMSTEP
-	subcc r0,r0,#PCMSTEP
-	cmp r0,#PCMLIMIT			@range check volume level
-	movgt r0,#PCMLIMIT
-	cmp r0,#-PCMLIMIT
-	movlt r0,#-PCMLIMIT
-	orr r5,r0,r5,lsr#8
+	orr r5,r0,r5,lsr#8		@(4 of these shift out whatever r5 held)
+	subs r6,r6,#1
+	bne 1b
 	str r5,[r12],#4
-
-	movs r2,r2,lsr#1
-	addcs r0,r0,#PCMSTEP
-	subcc r0,r0,#PCMSTEP
-	cmp r0,#PCMLIMIT			@range check volume level
-	movgt r0,#PCMLIMIT
-	cmp r0,#-PCMLIMIT
-	movlt r0,#-PCMLIMIT
-	mov r5,r0
-
-	movs r2,r2,lsr#1
-	addcs r0,r0,#PCMSTEP
-	subcc r0,r0,#PCMSTEP
-	cmp r0,#PCMLIMIT			@range check volume level
-	movgt r0,#PCMLIMIT
-	cmp r0,#-PCMLIMIT
-	movlt r0,#-PCMLIMIT
-	orr r5,r0,r5,lsr#8
-
-	movs r2,r2,lsr#1
-	addcs r0,r0,#PCMSTEP
-	subcc r0,r0,#PCMSTEP
-	cmp r0,#PCMLIMIT			@range check volume level
-	movgt r0,#PCMLIMIT
-	cmp r0,#-PCMLIMIT
-	movlt r0,#-PCMLIMIT
-	orr r5,r0,r5,lsr#8
-
-	movs r2,r2,lsr#1
-	addcs r0,r0,#PCMSTEP
-	subcc r0,r0,#PCMSTEP
-	cmp r0,#PCMLIMIT			@range check volume level
-	movgt r0,#PCMLIMIT
-	cmp r0,#-PCMLIMIT
-	movlt r0,#-PCMLIMIT
-	orr r5,r0,r5,lsr#8
-	str r5,[r12],#4
+	subs r7,r7,#1
+	bne 0b
 
 	b_long2 endmix
 @----------------------------------------------------------------------------
@@ -153,30 +96,32 @@ pcm_mix:
 timer1interrupt:
 @----------------------------------------------------------------------------
 	@r0 = REG_BASE
-
+	
 	@copy trailing 8 bytes
 	@ldr r3,=PCMWAV+PCMWAVSIZE
 	@ldmia r3,{r1,r2}
 	@sub r3,r3,#PCMWAVSIZE
 	@stmia r3,{r1,r2}
-
+	
 	strh r0,[r0,#REG_DMA2CNT_H] @DMA stop
 	mov r1,   #0xb600
 	orr r1,r1,#0x0040		@noINTR fifo 32bit repeat incsrc fixeddst
-	strh r1,[r0,#REG_DMA2CNT_H] @DMA go
-
-	@disable vblank interrupts
+	strh r1,[r0,#REG_DMA2CNT_H] @DMA go	
+	
+	@disable vblank interrupts, and this one: other interrupts may come in
+	@(raster effects), but a refill that runs long must not start another
+	@one on top of itself, which takes stack each time
 	ldrb r1,[r0,#REG_IE]
-	bic r1,r1,#1
+	bic r1,r1,#0x11
 	strb r1,[r0,#REG_IE]
 	mov r1,#1
 	strb r1,[r0,#REG_IME]	@enable other interrupts
-
-
+	
+	
 	@update DMA buffer for PCM
 	stmfd sp!,{r4-r8,globalptr,lr}
 	ldr globalptr,=GLOBAL_PTR_BASE
-
+	
 	ldr_ r3,pcmcount			@r3=bytes remaining
 	ldr r12,=PCMWAV			@r12=dma buffer
 	add r4,r12,#PCMWAVSIZE		@r4=end of buffer
@@ -216,6 +161,17 @@ pcm2:			@PCM data just ran out.  what now?
 	ldrne_ r1,pcmstart			@reload pcmcurrentaddr
 	bne pcm_loop
 pcm1:				@PCM has stopped.  clear remaining sound buffer.
+	ldr r1,=dac_state
+	ldrb r1,[r1,#9]		@dac_on: play the $4011 writes instead (dac.s)
+	movs r1,r1
+	beq pcm1_clear
+	mov r0,r12
+	mov r1,r4
+	mov lr,pc
+	ldr pc,=dac_irq_fill
+	mov r3,#0x80000000
+	b pcmexit
+pcm1_clear:
 	mov r1,#0
 	mov r0,r12
 	subs r2,r12,r4
@@ -233,13 +189,13 @@ pcm1:				@PCM has stopped.  clear remaining sound buffer.
 
 pcmexit:
 	str_ r3,pcmcount
-
-	@re-enable vblank interrupts
+	
+	@re-enable vblank and timer 1 interrupts
 	mov r0,#REG_BASE
 	ldrb r1,[r0,#REG_IE]
-	orr r1,r1,#1
+	orr r1,r1,#0x11
 	strb r1,[r0,#REG_IE]
-
+	
 	ldmfd sp!,{r4-r8,globalptr,pc}
 
 .section .vram1, "ax", %progbits
@@ -267,12 +223,12 @@ timer_3_interrupt:
 	ldr r2,[r1,#gba_sound2cnt_h]
 	str r2,[r0,#REG_SOUND2CNT_H]	@write soundcnt_h
 	bx lr
-
+	
 	global_func write_square_1
 	global_func timer_2_interrupt
 	global_func write_square_2
 	global_func timer_3_interrupt
-
+	
 update_tri_volume:
 	ldrb_ r0,tri_length
 	ldrb_ r1,tri_linear
@@ -291,10 +247,10 @@ tri_off:
 	bic r0,r0,#0x20
 	strb r0,[r1,#REG_SOUND3CNT_H+1]
 	bx lr
-
+	
 	global_func tri_on
 	global_func tri_off
-
+	
 .text
 
 frame_sequencer_handler:
@@ -317,7 +273,7 @@ frame_sequencer_handler:
 	movmi r12,r2
 	strb_ r12,sq1_env_delay
 	bpl 0f
-
+	
 	ldrb_ r1,sq1_env
 	and r2,r0,#0x20
 	orrs r2,r2,r1
@@ -348,7 +304,7 @@ frame_sequencer_handler:
 	movmi r12,r2
 	strb_ r12,sq2_env_delay
 	bpl 0f
-
+	
 	ldrb_ r1,sq2_env
 	and r2,r0,#0x20
 	orrs r2,r2,r1
@@ -379,7 +335,7 @@ frame_sequencer_handler:
 	movmi r12,r2
 	strb_ r12,noise_env_delay
 	bpl 0f
-
+	
 	ldrb_ r1,noise_env
 	and r2,r0,#0x20
 	orrs r2,r2,r1
@@ -422,7 +378,7 @@ _frame3:
 	add r2,r2,r2
 	sub r2,r2,#6*3
 	b 2f
-
+	
 _frame0:
 	ldrb_ r0,frame_mode
 	tst r0,#0xC0
@@ -491,7 +447,7 @@ _frame2:
 	and r2,r1,#0x87
 	orrs r2,r2,r0
 	beq 0f
-
+	
 	ldrb_ r2,reg_4001_written
 	movs r0,r0
 	eornes r2,r2,#0xFF
@@ -502,7 +458,7 @@ _frame2:
 	strb_ r2,sq1_sweep_delay
 	mov r2,#0
 	strb_ r2,reg_4001_written
-
+	
 	movs r0,r0
 	bne 0f
 	ands r0,r1,#7
@@ -529,7 +485,7 @@ _frame2:
 	and r2,r1,#0x87
 	orrs r2,r2,r0
 	beq 0f
-
+	
 	ldrb_ r2,reg_4005_written
 	movs r0,r0
 	eornes r2,r2,#0xFF
@@ -540,7 +496,7 @@ _frame2:
 	strb_ r2,sq2_sweep_delay
 	mov r2,#0
 	strb_ r2,reg_4005_written
-
+	
 	movs r0,r0
 	bne 0f
 	ands r0,r1,#7
@@ -590,7 +546,7 @@ frame_irq_handler:
 	orr r0,r0,#IRQ_APU
 	strb_ r0,wantirq
 	b_long CheckI
-
+	
 
 
 
@@ -631,8 +587,8 @@ update_sq1_volume_r0:
 	cmp r1,#2048
 	movge r0,#0
 	cmp r2,#7
-	movle r0,#0
-
+	movle r0,#0	
+	
 	mov r1,#REG_BASE
 	ldrb r2,[r1,#REG_SOUND1CNT_H+1]
 	strb r0,[r1,#REG_SOUND1CNT_H+1]	@set next volume to trigger at timer IRQ
@@ -646,7 +602,7 @@ update_sq1_volume_r0:
 	orr r0,r0,#0x400000
 	str r0,[r1,#REG_TM2CNT_L]	@enable timer IRQ
 	bx lr
-
+	
 @------------------------------------------------------------------------------
 @$4001   eppp nsss   enable sweep, period, negative, shift
 @------------------------------------------------------------------------------
@@ -685,9 +641,9 @@ update_sq1_period_r2:
 	mov r1,#REG_BASE
 	str r0,[r1,#REG_TM2CNT_L]	@enable timer IRQ
 	b update_sq1_volume
-
+	
 	global_func update_sq1_period
-
+	
 @------------------------------------------------------------------------------
 @$4003   llll lppp   length index, period high
 @------------------------------------------------------------------------------
@@ -695,14 +651,14 @@ _4003w:
 	strb_ r0,reg_4003
 	mov r2,#0xFF
 	strb_ r2,reg_4003_written
-
+	
 	ldrb_ r1,channel_enables
 	ands r2,r1,#0x01
 	adrne r2,length_counter_table
 	and r0,r0,#0xFF
 	ldrneb r2,[r2,r0,lsr#3]
 	strb_ r2,sq1_length
-
+	
 	and r2,r0,#0x07
 	strb_ r2,sq1_period+1
 	mov r12,lr
@@ -712,7 +668,7 @@ _4003w:
 
 length_counter_table:
 	.byte 0x0A, 0xFE, 0x14, 0x02, 0x28, 0x04, 0x50, 0x06
-	.byte 0xA0, 0x08, 0x3C, 0x0A, 0x0E, 0x0C, 0x1A, 0x0E
+	.byte 0xA0, 0x08, 0x3C, 0x0A, 0x0E, 0x0C, 0x1A, 0x0E 
 	.byte 0x0C, 0x10, 0x18, 0x12, 0x30, 0x14, 0x60, 0x16
 	.byte 0xC0, 0x18, 0x48, 0x1A, 0x10, 0x1C, 0x20, 0x1E
 
@@ -747,8 +703,8 @@ update_sq2_volume_r0:
 	cmp r1,#2048
 	movge r0,#0
 	cmp r2,#7
-	movle r0,#0
-
+	movle r0,#0	
+	
 	mov r1,#REG_BASE
 	ldrb r2,[r1,#REG_SOUND2CNT_L+1]
 	strb r0,[r1,#REG_SOUND2CNT_L+1]	@set next volume to trigger at timer IRQ
@@ -802,9 +758,9 @@ update_sq2_period_r2:
 	mov r1,#REG_BASE
 	str r0,[r1,#REG_TM3CNT_L]	@enable timer IRQ
 	b update_sq2_volume
-
+	
 	global_func update_sq2_period
-
+	
 @------------------------------------------------------------------------------
 @$4007   llll lppp   length index, period high
 @------------------------------------------------------------------------------
@@ -812,7 +768,7 @@ _4007w:
 	strb_ r0,reg_4007
 	mov r2,#0xFF
 	strb_ r2,reg_4007_written
-
+	
 	ldrb_ r1,channel_enables
 	ands r2,r1,#0x02
 	adrne r2,length_counter_table
@@ -862,20 +818,20 @@ update_tri_period:
 @------------------------------------------------------------------------------
 _400Bw:
 	strb_ r0,reg_400B
-
+	
 	mov r2,#0xFF
 	strb_ r2,reg_400B_written
-
+	
 	ldrb_ r1,channel_enables
 	ands r2,r1,#0x04
 	adrne r2,length_counter_table
 	and r0,r0,#0xFF
 	ldrneb r2,[r2,r0,lsr#3]
 	strb_ r2,tri_length
-
+	
 	and r2,r0,#0x07
 	strb_ r2,tri_period+1
-
+	
 	mov r12,lr
 	bl_long2 update_tri_volume
 	mov lr,r12
@@ -914,21 +870,21 @@ update_noise_volume_r0:
 _400Ew:
 	strb_ r0,reg_400E
 	and r1,r0,#0x0F
-
+	
 	adr r2,noisefreqs
 	ldrb r2,[r2,r1]
-
+	
 @	@force looped noise mode for low noise frequencies (D,E,F) (breaks Contra?)
 @	cmp r1,#0x0D
 @	orrge r2,r2,#0x08
-
+	
 	tst r0,#0x80
 	orrne r2,r2,#8
-
+	
 	mov r1,#REG_BASE
 	str_ r2,gba_sound4cnt_h
 	strh r2,[r1,#REG_SOUND4CNT_H]	@set freq
-
+	
 	bx lr
 
 noisefreqs:
@@ -946,14 +902,14 @@ _400Fw:
 	strb_ r0,reg_400F
 	mov r2,#0xFF
 	strb_ r2,reg_400F_written
-
+	
 	ldrb_ r1,channel_enables
 	ands r2,r1,#0x08
 	adrne r2,length_counter_table
 	and r0,r0,#0xFF
 	ldrneb r2,[r2,r0,lsr#3]
 	strb_ r2,noise_length
-
+	
 	b update_noise_volume
 
 @TODO: 4010-4013 (DMC)
@@ -971,15 +927,15 @@ _4010w:
 	ldrb_ r2,pcmctrl
 	strb_ r0,pcmctrl		@bit7=irq enable, bit 6=loop enable, bits 0-3=freq
 	tst r0,#0x80
-
+	
 	ldreqb_ r1,wantirq
 	biceq r1,r1,#IRQ_DMC
 	streqb_ r1,wantirq
-
+	
 	eor r2,r2,r0
 	tst r2,#0x0F
 	bxeq lr
-
+	
 	and r0,r0,#0x0f
 	adr r1,pcmfreq
 	add r0,r0,r0
@@ -987,7 +943,7 @@ _4010w:
 	mov r0,#REG_BASE
 	mov r1,#REG_TM0CNT_L
 	strh r2,[r0,r1]		@set timer0 rate
-
+	
 	stmfd sp!,{lr}
 	bl_long2 run_dmc_plus12
 	ldmfd sp!,{lr}
@@ -1008,19 +964,8 @@ _4010w_entry:
 	@find next DMC event
 	b_long find_next_dmc_event
 @----------------------------------------------------------
-_4011w:	@Delta Counter load register
-@----------------------------------------------------------
-	add r0,r0,r0
-	and r0,r0,#0xfe
-	sub r0,r0,#0x80		@GBA has -128 -> +127
-	str_ r0,pcmlevel		@Start level for PCM
-
-@	orr r0,r0,r0,lsl#8
-@	orr r0,r0,r0,lsl#16
-@	mov r1,#REG_BASE
-@	str r0,[r1,#REG_FIFO_B_L]		@Set DA value... doesn't work  :(
-
-	mov pc,lr
+@_4011w (Delta Counter load register) is in dac.s, which also plays games'
+@direct $4011 writes
 @----------------------------------------------------------
 _4012w:	@DMC start address, returns pcmstart (_4015w calls this)
 @----------------------------------------------------------
@@ -1098,7 +1043,7 @@ _4015w:
 	bne _4015w_check_dummy_read
 _4015w_check_dummy_read_done:
 	strb_ r2,wantirq
-
+	
 	ldrb_ r1,channel_enables
 	and r1,r1,#0x0F
 	ldr_ r2,dmc_length_counter
@@ -1150,23 +1095,31 @@ _4015w_check_dummy_read_done:
 	mov r0,#0
 	str_ r0,dmc_length_counter
 	b 0f	@return
-1:
+1:	
 	@turning on DMC - simulate up to now first
 	bl_long2 run_dmc_plus12
-
+	
 	ldrb_ r0,pcmctrl+2
 	bl _4012w
 	str_ r0,pcmcurrentaddr
-
+	
 	ldrb_ r0,pcmctrl+3
 	bl _4013w
 	str_ r0,pcmcount
-
+	
 	cmp r0,#50			@if the sample is less then 50 bytes it's not a sound.
-	ldrpl r1,=REG_BASE + REG_TM0CNT_L
-	movpl r2,#0x80
-	strplh r2,[r1,#2]		@timer 0 on
-
+	bmi 2f
+	ldrb_ r2,pcmctrl
+	and r2,r2,#0x0f
+	adr r1,pcmfreq
+	add r2,r2,r2
+	ldrh r2,[r1,r2]
+	ldr r1,=REG_BASE + REG_TM0CNT_L
+	strh r2,[r1]		@DMC rate (the timer may have been playing $4011 writes)
+	mov r2,#0x80
+	strh r2,[r1,#2]		@timer 0 on
+2:
+	
 	@if no extra byte, buffer is empty, fetch byte now
 	ldrb_ r1,dmc_extra_byte
 	movs r1,r1
@@ -1195,25 +1148,25 @@ _4015w_check_dummy_read:
 _4017w:
 	and r0,r0,#0xC0
 	strb_ r0,frame_mode
-
+	
 	@clear IRQ when disabling it
 	tst r0,#0x40
 	ldrneb_ r1,wantirq
 	bicne r1,r1,#IRQ_APU
 	strneb_ r1,wantirq
-
+	
 	tst r0,#0x80
 	movne r1,#0
 	moveq r1,#1
 	strb_ r1,frame_sequencer_step
-
+	
 	@even-odd apu clock jitter
 	@get timestamp
 	ldr_ r0,cycles_to_run
 	sub r0,r0,cycles,asr#CYC_SHIFT
 	ldr_ r1,timestamp
 	add r1,r1,r0
-
+	
 	@get previous frame sequencer timeout (value in the future)
 	ldr_ r2,frame_sequencer_timestamp
 	sub r0,r2,r1
@@ -1223,12 +1176,12 @@ _4017w:
 	mov r2,r2,lsr#16
 	and r2,r2,#1
 	add r2,r2,r2,lsl#1 @multiply by 3
-
+	
 	@no subtracting 12 cycles because we got here 12 cycles early already.
 @	addne r2,#0
 	ldreq_ r0,frame_sequencer_interval
 	addeq r2,r2,r0
-
+	
 	add r1,r1,r2
 	adrl_ r12,frame_sequencer_timeout
 	ldr r0,=frame_sequencer_handler
@@ -1243,7 +1196,7 @@ _4015r:
 	bic r1,r0,#IRQ_APU  @clear APU frame irq, but not DMC irq
 	strb_ r1,wantirq
 	and r0,r0,#0xC0
-
+	
 	ldrb_ r1,sq1_length
 	movs r1,r1
 	orrne r0,r0,#0x01
@@ -1256,12 +1209,12 @@ _4015r:
 	ldrb_ r1,noise_length
 	movs r1,r1
 	orrne r0,r0,#0x08
-
+	
 	@DMC status
 	ldr_ r1,dmc_length_counter
 	movs r1,r1
 	orrne r0,r0,#0x10
-
+	
 	bx lr
 
 @        Square 1/Square 2
@@ -1340,13 +1293,13 @@ run_dmc:
 	sub r2,r2,cycles,asr#CYC_SHIFT
 	ldr_ r1,timestamp
 	add r1,r1,r2
-
+	
 	@r1 = timestamp
 	ldr_ r2,dmc_last_timestamp
 	subs r0,r1,r2
 	bxmi lr
 	str_ r1,dmc_last_timestamp
-
+	
 	@r0 = X cycles to simulate
 	@are we simulating more cycles than are remaining on the tick counter?
 	ldr_ r1,dmc_tick_counter
@@ -1355,7 +1308,7 @@ run_dmc:
 	@if (ticks - x) > 0, the tick counter does not reach zero, so store the new counter value, and we're done.
 	strgt_ r2,dmc_tick_counter
 	bxgt lr
-
+	
 	@x -= counter
 	sub r0,r0,r1
 	@periods to run = (x / period)
@@ -1369,7 +1322,7 @@ run_dmc:
 	subs r0,r0,r12
 	sub r1,r1,r0
 	str_ r1,dmc_tick_counter
-
+	
 	add r2,r2,#1
 	@r2 = number of periods to run
 	@if remaining_bits > periods, remaining_bits -= periods, done
@@ -1383,11 +1336,11 @@ run_dmc:
 	and r0,r2,#7
 	rsb r0,r0,#8
 	strb_ r0,dmc_remaining_bits
-
+	
 	@number of bytes = r2 >> 3
 	mov r2,r2,lsr#3
 	add r2,r2,#1
-
+	
 	@is length counter 0 and extra byte 0?  quit
 	ldr_ r0,dmc_length_counter
 	ldrb_ r1,dmc_extra_byte
@@ -1397,7 +1350,7 @@ run_dmc:
 	movs r0,r0
 	streqb_ r0,dmc_extra_byte
 	bxeq lr
-
+	
 	@length counter (r0) > times to clock it (r2)?  Branch ahead.
 	subs r1,r0,r2
 	bgt 0f
@@ -1413,7 +1366,7 @@ run_dmc:
 	mov r1,#0
 	strmib_ r1,dmc_extra_byte
 	ldr_ r2,dmc_length_counter
-
+	
 	@check for IRQ enabled
 	cmp r12,#0x80
 	bne 0f
@@ -1421,7 +1374,7 @@ run_dmc:
 	ldrb_ r12,wantirq
 	orr r12,r12,#IRQ_DMC
 	strb_ r12,wantirq
-
+	
 	b 0f
 1:
 	@set new length counter value to sample length - ticks
@@ -1444,7 +1397,7 @@ dmc_steal_cycles:
 	sub cycles,cycles,r2,lsl#CYC_SHIFT
 	.endif
 	bx lr
-
+	
 find_next_dmc_event:
 	@called after calling run_dmc
 	@if dmc length counter == 0, no events
@@ -1457,7 +1410,7 @@ find_next_dmc_event:
 @	cmp r0,#0x80
 @	bxne lr
 
-
+	
 	ldr_ r2,dmc_length_counter
 	subs r2,r2,#1
 	bxmi lr
@@ -1491,20 +1444,20 @@ Sound_hardware_reset:
 
 @	stmfd sp!,{r4-r8,globalptr,lr}
 @	ldr globalptr,=GLOBAL_PTR_BASE
-
+	
 	mov r1,#REG_BASE
-
+	
 	ldrh r0,[r1,#REG_SOUNDBIAS]
 	bic r0,r0,#0xc000			@just change bits we know about.
 	orr r0,r0,#0x8000			@PWM 7-bit 131.072kHz
 	strh r0,[r1,#REG_SOUNDBIAS]
-
+	
 	mov r0,#0x80
 	strh r0,[r1,#REG_SOUNDCNT_X]	@sound master enable
-
+	
 	ldr r0,=0xB00EFF77			@Enable all basic channels, output ratio=full range.  use directsound B, timer 0
 	str r0,[r1,#REG_SOUNDCNT_L]
-
+	
 	@square0, square1 reset
 	mov r0,#0x08
 	str r0,[r1,#REG_SOUND1CNT_L]  @sweep off, initial volume 0
@@ -1512,13 +1465,13 @@ Sound_hardware_reset:
 	mov r0,#0x8000
 	str r0,[r1,#REG_SOUND1CNT_X]  @play sound (with volume 0)
 	str r0,[r1,#REG_SOUND2CNT_H]
-
+	
 @@	str r0,sweepctrl
 @@	ldr r0,=0x10001010
 @@	str r0,soundctrl			@volume=0
 @@	mov r0,#0xffffff00
 @@	str r0,soundmask
-
+	
 	@triangle reset
 	mov r0,#0x40
 	str r0,[r1,#REG_SOUND3CNT_L]  @disable triangle channel, select playback bank 1 (wave ram bank 0 accessible)
@@ -1531,7 +1484,7 @@ Sound_hardware_reset:
 	str r0,[r1,#REG_SOUND3CNT_L]  @enable triangle channel, set playback bank 0, set 0 volume
 	mov r0,#0x8000
 	str r0,[r1,#REG_SOUND3CNT_X]  @play sound (with zero volume)
-
+	
 	@noise reset
 	mov r0,#0
 	str r0,[r1,#REG_SOUND4CNT_L]  @initial volume 0
@@ -1539,7 +1492,7 @@ Sound_hardware_reset:
 	str r0,[r1,#REG_SOUND4CNT_L]  @play channel (with volume 0)
 	mov r0,#0
 	str r0,[r1,#REG_SOUND4CNT_L]  @set initial volume 0 again (fix no$gba?)
-
+	
 
 @DMC?
 	strh r1,[r1,#REG_DM2CNT_H]	@DMA2 stop
@@ -1554,7 +1507,7 @@ Sound_hardware_reset:
 @	str_ r0,pcmcount
 @	mov r0,#0x00001000
 @	str_ r0,pcmctrl
-
+	
 	add r1,r1,#REG_TM0CNT_L		@timer 0 controls sample rate:
 	mov r0,#0
 	strh r0,[r1],#4
@@ -1573,14 +1526,15 @@ Sound_hardware_reset:
 
 sound_reset:
 	stmfd sp!,{lr}
+	bl_long dac_reset
 	mov r0,#8
 	strb_ r0,dmc_remaining_bits
 	mov r0,#3  @set to 1 CPU cycle to match Nintendulator
 	str_ r0,dmc_tick_counter
 	bl _4010w_entry
-
+	
 	ldmfd sp!,{pc}
-
+	
 
 trianglewav:				@Remember this is 4-bit
 	.byte 0x76,0x54,0x32,0x10,0x01,0x23,0x45,0x67,0x89,0xAB,0xCD,0xEF,0xFE,0xDC,0xBA,0x98
@@ -1593,22 +1547,22 @@ reset_sound_after_loadstate:
 	@update sound
 	ldrb_ r0,reg_4000
 	bl _4000w @update sq1 duty
-
+	
 	bl update_sq1_period
 	bl_long2 write_square_1
-
+	
 	ldrb_ r0,reg_4004
 	bl _4004w @update sq2 duty
-
+	
 	bl update_sq2_period
 	bl_long2 write_square_2
-
+	
 	bl update_tri_period
-
+	
 	bl update_noise_volume
 	ldrb_ r0,reg_400E
 	bl _400Ew  @update noise frequency
-
+	
 	bl _4010w_entry
 
 	ldmfd sp!,{r3-r12,lr}
@@ -1639,7 +1593,7 @@ _sq1_length: .byte 0
 _reg_4001_written: .byte 0
 _reg_4003_written: .byte 0
 
-_frame_mode: .byte 0
+_frame_mode: .byte 0 
 _sq2_length: .byte 0
 _reg_4005_written: .byte 0
 _reg_4007_written: .byte 0
@@ -1702,7 +1656,7 @@ _dmc_length_counter: .word 0
 _dmc_remaining_bits: .byte 0
 _dmc_extra_byte: .byte 0
 	.byte 0,0
-
+	
 	.word 0,0
 
 

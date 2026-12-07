@@ -137,7 +137,7 @@ copyloop1:
 	subs gamma,gamma,#1
 	bne copyloop1
 	b aploop
-
+	
 ap_not_zero_gamma:
 	@This point is Not LWM, Value of gamma1 > 2, (bits: <gamma2><gamma1>01)
 	@we subtract an additional 1 from gamma1, and proceed to LWM case
@@ -184,3 +184,4 @@ done:
 .unreq lwm
 .unreq recentoff
 .unreq temp
+

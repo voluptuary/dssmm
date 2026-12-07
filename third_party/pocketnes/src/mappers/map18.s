@@ -64,26 +64,26 @@ run_2:
 	str_ r1,counter_last_timestamp
 	sub r2,r1,r2
 	@r2 = elapsed cycles
-
+	
 	@divide time difference by 3
 	ldr r0,=0x55555556 @1/3
 	umull addy,r2,r0,r2
-
+	
 	ldrb_ addy,irqen
 	tst addy,#IRQ_ENABLE
 	bxeq lr
-
+	
 	ldr_ r0,counter
-
+	
 	@find width of IRQ counter (normally is zero for full width)
 	tst addy,#0x0E
 	bne not_16_wide
-
+	
 	mov r0,r0,lsl#16
 	subs r0,r0,r2,lsl#16
 	mov r0,r0,lsr#16
 	str_ r0,counter
-
+	
 	@triggers if counter<to_run
 	@skip ahead if counter >= to run
 	bcs 0f
@@ -108,7 +108,7 @@ not_16_wide:
 	bic r0,r0,r2,lsr addy
 	orr r0,r0,r1,lsr addy
 	str_ r0,counter
-
+	
 	ldr_ r1,counter_last_timestamp
 	bcc 1b
 	and r0,r0,r2,lsr addy
@@ -125,16 +125,16 @@ find_next_irq:
 	add r1,r1,r2
 	add r1,r1,#12
 	str_ r1,counter_last_timestamp
-
+	
 	ldr_ r0,counter
-
+	
 	tst addy,#0x0E
 	bne findnext_not16
 0:
 	@get countdown until wrap
 	add r0,r0,#1  @add 1 so it can exceed zero instead of reaching zero
 	adds r0,r0,r0,lsl#1
-
+	
 	add r1,r1,r0
 	sub r1,r1,#12
 	adr r0,map18_handler
@@ -146,7 +146,7 @@ findnext_not16:
 	mov r2,#0xFFFFFFFF
 	and r0,r0,r2,lsr addy
 	b 0b
-
+	
 
 @-------------------------------------------------------
 write8000:
@@ -223,7 +223,7 @@ wF1: @- - - - - - - - - - - - - - -
 	stmfd sp!,{r0,lr}
 	bl run_counter
 	ldmfd sp!,{r0,lr}
-1:
+1:	
 	strb_ r0,irqen
 	b 0b
 wF2: @- - - - - - - - - - - - - - -

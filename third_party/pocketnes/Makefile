@@ -47,7 +47,7 @@ TARGET		:=	pocketnes
 BUILD		:=	build
 SOURCES		:=	src
 MAPPERS		:=	src/mappers
-INCLUDES	:=
+INCLUDES	:=	
 
 #---------------------------------------------------------------------------------
 # options for code generation
@@ -56,7 +56,7 @@ ARCH	:=	-mthumb -mthumb-interwork
 
 CFLAGS	:=	-g -Wall -Os\
 			-mcpu=arm7tdmi -mtune=arm7tdmi\
-			-fomit-frame-pointer\
+ 			-fomit-frame-pointer\
 			-ffast-math \
 			-std=gnu99 \
 			$(ARCH)
@@ -64,7 +64,7 @@ CFLAGS	:=	-g -Wall -Os\
 CFLAGS	+=	$(INCLUDE)
 
 CXXFLAGS := $(CFLAGS) \
-			-fno-rtti -fno-exceptions
+ 			-fno-rtti -fno-exceptions
 
 ASFLAGS	:=	$(ARCH)
 LDFLAGS	=	-g $(ARCH) -Wl,-Map,$(notdir $@).map
@@ -141,6 +141,12 @@ export LIBPATHS	:=	$(foreach dir,$(LIBDIRS),-L$(dir)/lib)
 #---------------------------------------------------------------------------------
 $(BUILD):
 	@[ -d $@ ] || mkdir -p $@
+	@# SuperCard/SuperFW: the cart can't run at 3/1 wait states, so only set_fast_waitstates
+	@# (src/waitcnt.s) may set WAITCNT, after checking the cart can take it. See CLAUDE.md.
+	@# Any mention of WAITCNT, its address (also as an offset from REG_BASE, #0x204) or the
+	@# fast setting stops the build, except in waitcnt.s and on lines marked waitcnt-ok.
+	@if grep -rnE 'WAITCNT|0x0?4000204|0x4317|#(0x204|516)\]' $(CURDIR)/src --include='*.[chsS]' | grep -v '/src/waitcnt\.s:' | grep -v 'waitcnt-ok'; then \
+		echo "error: WAITCNT set outside src/waitcnt.s (breaks SuperCard/SuperFW, see CLAUDE.md)"; exit 1; fi
 	@make --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile
 
 all	: $(BUILD)

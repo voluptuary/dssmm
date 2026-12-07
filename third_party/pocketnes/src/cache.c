@@ -81,14 +81,14 @@ void make_contiguous(u8* cachebase, int page1, int page2) //16k page size
 	//Copy bank 3 to EWRAM
 	u8* dest=cachebase;
 	int page3=page1+1;
-
+	
 	u8* bank3_addr=instant_prg_banks[page1*PRG_16];
 	u8* bank4_addr=instant_prg_banks[page3*PRG_16];
 	u8* bank7_addr=instant_prg_banks[page2*PRG_16];
 	int bank3_memtype = (((u32)bank3_addr)&0x0E000000)/0x01000000;
 	int bank4_memtype = (((u32)bank4_addr)&0x0E000000)/0x01000000;
 	int bank7_memtype = (((u32)bank7_addr)&0x0E000000)/0x01000000;
-
+	
 	//Banks 3, 4, 7 none in rom (like when it's compressed)
 	if (bank3_memtype!=8 && bank4_memtype!=8 && bank7_memtype!=8)
 	{
@@ -116,9 +116,9 @@ void get_rom_map()
 	u8**instant_prg = instant_prg_banks;
 	u32 sram_W_func;
 	int i;
-
+	
 	bool dont_mess_with_6000 = false;
-
+	
 	//prevent messing up mapper writes
 	const u8* sram_w_1 = (u8*)sram_W2;
 	const u8* sram_w_2 = (u8*)sram_W;
@@ -131,7 +131,7 @@ void get_rom_map()
 	{
 		dont_mess_with_6000=true;
 	}
-
+	
 	if (using_flashcart() && (cartflags & SRAM_) )
 	{
 		sram_W_func=(u32)sram_W2;
@@ -140,7 +140,7 @@ void get_rom_map()
 	{
 		sram_W_func=(u32)sram_W;
 	}
-
+	
 	for (i=0;i<5;i++)
 	{
 		if (banks[i]<255)
@@ -156,17 +156,17 @@ void get_rom_map()
 			#endif
 		}
 	}
-
+	
 	if (!dont_mess_with_6000)
 	{
 		if (banks[0]==255)
 		{
 			//it's sram
-
+			
 			//suppress GCC warnings about subtracting from a pointer
 			#pragma GCC diagnostic push
 			#pragma GCC diagnostic ignored "-Warray-bounds"
-
+			
 			#if PRG_BANK_SIZE == 8
 			*((u8**)&readmem_6)=(u8*)sram_R;
 			*((u8**)&writemem_6)=(u8*)sram_W_func;
@@ -205,7 +205,7 @@ void get_vram_map()
 	u8**vrammap =vram_map;
 	u8**instant_chr = instant_chr_banks;
 	int i;
-
+	
 	for (i=0;i<8;i++)
 	{
 		vrammap[i]=instant_chr[banks[i]];

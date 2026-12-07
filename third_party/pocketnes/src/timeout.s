@@ -43,23 +43,23 @@
 
 	.global _cycles_to_run
 	.global _timestamp
-
+	
 	global_func timeout_reset
 	global_func timeout_handler
 	global_func timeout_handler_branch
-
+	
 @	global_func install_timeout
 	global_func install_timeout_2
 @	global_func install_timeout_quick
 
 	global_func replace_timeout_2
 	global_func remove_timeout
-
+	
 	global_func nmi_handler
 	.global TimeoutState
 	.global _cycles_to_run
 	.global _crash_disabled
-
+	
 	.global _mapper_timeout
 	.global _mapper_irq_timeout
 	global_func timeout_handler_branch_taken
@@ -71,7 +71,7 @@
 run:	@r0=0 to return after frame
 @----------------------------------------------------------------------------
 	tst r0,#1
-
+	
 	stmeqfd sp!,{m6502_nz-m6502_pc,globalptr,cpu_zpage,lr}
 
 	ldr globalptr,=GLOBAL_PTR_BASE
@@ -105,7 +105,7 @@ prerender_line_handler:
 line0:
 	adr_ r2,cpuregs
 	stmia r2,{m6502_nz-m6502_pc}	@save 6502 state
-
+	
 	mov r0,#1
 	strb_ r0,crash_disabled
 	mov r0,#0
@@ -144,9 +144,13 @@ waitformulti:
 	@----anything from here til line0x won't get executed while rom menu is active---
 
 	mov r2,#REG_BASE
-	mov r3,#0x0110
-	strh r3,[r2,#REG_BLDCNT]	@stop darkened screen,OBJ blend to BG0
-	mov r3,#0x1000				@BG0=16, OBJ=0
+	ldrb_ r3,emuflags+1
+	cmp r3,#SCALED
+	movlo r3,#0x0110
+	ldrhs r3,=0x2243
+	strh r3,[r2,#REG_BLDCNT]	@stop darkened screen; unscaled: OBJ->BG0, scaled: BG0+BG1 AA blend
+	movlo r3,#0x1000			@unscaled: BG0=16, OBJ=0
+	ldrhs r3,=0x0808			@scaled: BG0=8, BG1=8 (50/50 hardware anti-alias)
 	strh r3,[r2,#REG_BLDALPHA]	@Alpha values
 
 	adr lr,line0x				@return here after doing L/R + SEL/START
@@ -176,7 +180,7 @@ waitformulti:
 	cmp r2,#3
 	moveq r2,#0
 	strb_ r2,novblankwait_
-
+	
 	.if SAVESTATES
 	tst r0,#0x100				@R?
 	tstne r1,#8					@START:
@@ -189,6 +193,20 @@ waitformulti:
 	bxne r1
 	.endif
 line0x:
+	.if CARTSAVE
+	@MMC5 battery RAM banks 1-3 (map5.s): save them once the game has stopped
+	@writing to them for a moment.  (Before the redecompress check: saving
+	@uses the menu's buffers, which overwrite the cache.)
+	ldrb_ r2,mmc5_save_countdown
+	sub r2,r2,#1
+	cmp r2,#0xFE		@(was 0: nothing to save; 0xFF: saving failed, the menu retries)
+	strlob_ r2,mmc5_save_countdown
+	cmp r2,#0
+	moveq r0,#0		@(no prompt)
+	ldreq r1,=save_mmc5_ram
+	moveq lr,pc
+	bxeq r1
+	.endif
 .if SAVE
 	ldr r2,=ewram_owner_is_sram
 	ldrb r2,[r2]
@@ -212,7 +230,7 @@ line0x:
 
 	mov r0,#0
 	strb_ r0,crash_disabled
-
+	
 	ldr_ r0,frame
 	add r0,r0,#1
 	str_ r0,frame
@@ -227,7 +245,7 @@ line0x:
 	@turn off inside_vblank
 	mov r0,#0
 	strb_ r0,inside_vblank
-
+	
 	@clear VBL flag, and use the optimized ppustat reader
 	ldr r1,=ppustat_
 	mov r0,#0
@@ -235,7 +253,7 @@ line0x:
 	ldr_ r0,stat_r_simple_func
 	ldr r1,=PPU_read_tbl+8
 	str r0,[r1]
-
+	
 @	mov r1,#0
 @	strb r1,ppustat_		@vbl clear, sprite0 clear
 @	mov r1,#0
@@ -287,7 +305,7 @@ line0x:
 	tstne r2,#0x18
 	ldrneb_ r2,frame
 	andne r2,r2,#1	@r2 = 1 if running one less cycle, 0 otherwise
-
+	
 	ldr_ r0,next_frame_timestamp
 	sub r0,r0,r2
 	str_ r0,frame_timestamp
@@ -303,10 +321,12 @@ line0x:
 	addne r2,r0,#120
 	str_ r2,frame_timestamp_plus_128	  @not used now, but can make Scanline Number checking faster
 
+	bl_long dac_frame	@keep the $4011 timeline moving (dac.s), preserves r0
+
 	ldr_ r1,cyclesperframe @89342/106392
 	add r1,r0,r1
 	str_ r1,next_frame_timestamp
-
+	
 	sub r1,r1,#12
 	ldr r0,=prerender_line_handler
 	adrl_ r12,prerender_line_timeout
@@ -318,21 +338,21 @@ line0x:
 	ldr r0,=vblank_handler
 	adrl_ r12,vblank_timeout
 	bl_long install_timeout_2
-
+	
 	ldr_ r0,frame_timestamp
 	ldr_ r2,render_end_time	@241*341 for NTSC, 241*319.6875 for PAL
 	add r1,r0,r2
 	ldr r0,=render_end_handler
 	adrl_ r12,render_end_timeout
 	bl_long install_timeout_2
-
+	
 	ldr_ r0,frame_timestamp
 	ldr_ r2,half_screen_time	@120*341 for NTSC, 120*319.6875 for PAL
 	add r1,r0,r2
 	ldr r0,=half_screen_handler
 	adrl_ r12,half_screen_timeout
 	bl_long install_timeout_2
-
+	
 	ldr_ r0,frame_timestamp
 	ldr_ r2,line_zero_start_time		@304 for NTSC, 285 for PAL
 	add r1,r0,r2
@@ -344,7 +364,7 @@ line0x:
 	ldrb_ r0,ppuctrl1
 	tst r0,#0x18
 	blne_long turn_screen_on
-
+	
 	b_long _GO
 
 @prerender_line_handler2
@@ -362,7 +382,7 @@ queue_dummy_handler:
 
 line_zero_handler:
 	bl_long newframe_set0	@should this go here?
-
+	
 	ldrb_ r0,screen_off
 	movs r0,r0
 	bne 0f
@@ -371,17 +391,17 @@ line_zero_handler:
 	bl_long UpdateXYScroll_V_equals_T
 0:
 	b_long _GO
-
+	
 half_screen_handler:
 	.if DIRTYTILES
 	@After half of the screen is rendered, the next time the screen is turned off, gather dirty VRAM tiles.
 	mov r0,#1
 	strb_ r0,okay_to_run_nes_chr_update_this_frame
 	.endif
-
+	
 	ldrb_ r0,ppuctrl0
 	strb_ r0,ppuctrl0frame		@variable is only used to select 8x8 or 8x16 sprites
-
+	
 	b_long _GO
 
 render_end_handler:
@@ -411,7 +431,7 @@ stat_R_suppressvbl:
 vblank_handler:
 	bic cycles,cycles,#BRANCH
 	strb_ m6502_a,oam_addr
-
+	
 @	ldr_ r1,timestamp
 	sub r2,r1,#1
 	ldr_ r1,vblank_timestamp
@@ -429,13 +449,13 @@ vblank_handler:
 	b_long _GO
 vblank_handler_0:
 	stmfd sp!,{r0-r12}
-
+	
 	mov r0,#0
 	bl_long2 call_quickhackfinder
-
+	
 	bl_long2 newframe_nes_vblank
 	ldmfd sp!,{r0-r12}
-
+	
 	ldr r0,=stat_R_clearvbl
 	ldr r2,=PPU_read_tbl+8
 	str r0,[r2]
@@ -445,13 +465,13 @@ vblank_handler_0:
 	mov r0,#0
 	strneb_ r0,suppress_vbl
 	bne 0f
-
+	
 	@set VBL flag
 	ldr r2,=ppustat_
 	ldrb r0,[r2]
 	orr r0,r0,#0x80	@set vbl, keep sprite0
 	strb r0,[r2]
-@0
+@0	
 	adr r0,vblank_handler_2
 	ldr_ r1,vblank_timestamp
 	add r1,r1,#2
@@ -480,8 +500,8 @@ nmi_handler:
 	bl_long Vec6502
 	sub cycles,cycles,#3*7*CYCLE
 	b_long _GO
-
-
+	
+	
 @pcm_scanlinehook
 @	ldr addy,=_pcmctrl
 @	ldr r2,[addy]
@@ -570,7 +590,7 @@ install_timeout:
 	@NODE TO INSERT MUST NOT ALREADY BE IN THE LIST
 	@
 	@left_for_me    = now-me.timestamp
-	@left_for_first = now-first.timestamp
+	@left_for_first = now-first.timestamp 
 	@
 	@if left_for_me<left_for_first then replace the first one
 	@else
@@ -593,14 +613,14 @@ install_timeout:
 	@	cycles to run = (left_for_me)
 	@	cycles = cycles_to_run << CYC_SHIFT
 	@
-
+	
 	@in: r12=address of node
 	@     r1=timestamp of event
 	@destroys r0,r1,r2
-
+	
 	@get old timestamp
 	ldr_ r2,timestamp
-
+	
 	sub r1,r1,r2
 
 	ldr_ r0,cycles_to_run  @old_cycles_to_run = t_first - old_timestamp
@@ -624,19 +644,19 @@ i_t_replace_first:
 	@new cycles_to_run = t_me-old_timestamp-old_cycles_to_run+cycles>>8
 	@
 	@now = old_timestamp+old_cycles_to_run-cycles>>8
-
+	
 	subs r0,r0,cycles,asr#CYC_SHIFT
 	addne r2,r2,r0
 	strne_ r2,timestamp
-
+	
 	add r0,r1,cycles,asr#CYC_SHIFT
 	str_ r0,cycles_to_run
 	add cycles,cycles,r1,lsl#CYC_SHIFT
-
+	
 	ldr_ r0,firsttimeout
 	str r0,[r12,#8]
 	str_ r12,firsttimeout
-
+	
 	bx lr
 1:
 	add r1,r1,r0
@@ -675,7 +695,7 @@ remove_timeout_2:
 	ldr_ r1,firsttimeout
 	cmp r1,r12
 	beq r_t_remove_first_timeout
-0:
+0:	
 	mov r0,r1
 	cmp r0,#0
 	bxeq lr
@@ -698,14 +718,14 @@ r_t_remove_first_timeout:
 	ldr_ r2,timestamp
 	add r2,r2,r0
 	str_ r2,timestamp
-
+	
 	ldr r0,[r1,#8]
 	str_ r0,firsttimeout
 	@mark as empty
 	add r0,r0,#1
 	str r0,[r1,#8]
-
-
+	
+	
 	@get timestamp of new first event
 	ldr r1,[r0,#3]
 	@subtract now
@@ -715,7 +735,7 @@ r_t_remove_first_timeout:
 	and cycles,cycles,#CYC_MASK
 	add cycles,cycles,r1,lsl#CYC_SHIFT
 	bx lr
-
+	
 
 @get_timestamp
 @	ldr_ r2,cycles_to_run
@@ -723,7 +743,7 @@ r_t_remove_first_timeout:
 @	ldr_ r1,timestamp
 @	add r1,r1,r2
 @	bx lr
-
+	
 
 get_scanline_2:
 	@out: r2 = subscanline fraction
@@ -747,7 +767,7 @@ get_scanline_2:
 timeout_handler_branch_taken:
 	@The 6502 has a quirk: IRQs that happen on the last cycle of a non-page-crossing brach
 	@are ignored until the next instruction finishes.  This code checks for that condition.
-
+	
 	@did the branch cross a page?  No interrupt suppression
 	cmp r1,r2
 	bne timeout_handler
@@ -770,7 +790,7 @@ timeout_handler_branch_taken:
 	@force fetching the next instruction
 	ldrb r0,[m6502_pc],#1
 	ldr pc,[m6502_optbl,r0,lsl#2]
-
+	
 timeout_handler:
 	@timeout queue must have at least 2 elements in it at all times!
 	ldr_ r12,firsttimeout  	@read address of current timeout handler
@@ -799,7 +819,7 @@ addcycles:
 	@jump to the timeout handler
 	@r1 = current timestamp, r2 = cycles until next timeout, r8 and cycles_to_run = current cycles to run before next timeout (r8 is *256 as always)
 	bx lr
-
+	
 
 @----------------------------------------------------------------------------
 
@@ -810,7 +830,7 @@ sleeptime: .word 5*60*60
 	.byte 0
 	.byte 0
 	.byte 0
-
+	
  .align
  .pool
  .text
@@ -821,7 +841,7 @@ ntsc_pal_reset:
 @---NTSC/PAL
 	stmfd sp!,{globalptr,lr}
 	ldr globalptr,=GLOBAL_PTR_BASE
-
+	
 	ldr_ r0,emuflags
 	tst r0,#PALTIMING
 	moveq r2,#1
@@ -829,12 +849,12 @@ ntsc_pal_reset:
 	tst r0,#DENDY
 	movne r2,#2
 	cmp r2,#1
-
+	
 	ldreq r1,=89342  @ntsc = 262 * 341
 	ldrgt r1,=106392 @dendy = 312 * 341
 	ldrlt r1,=99742  @pal = 312 * 319.6875, should be 99742.5
 	str_ r1,cyclesperframe
-
+	
 @	ldreq r1,=256			@NTSC		(113+2/3)*3
 @	ldrne r1,=240			@PAL		(106+9/16)*3  = 319.6875
 @	str_ r1,cyclesperscanline1
@@ -848,36 +868,36 @@ ntsc_pal_reset:
 	ldrge r1,=0xb36cdb36	@NTSC Y-scroll change time =239/341
 	ldrlt r1,=0xb2d31b2b	@PAL Y-scroll change time =238.2/341
 	str_ r1,scroll_threshhold_value
-
+	
 	ldrge r1,=0x00C0300D	@NTSC (divide by 341)
 	ldrlt r1,=0x00CD000D	@PAL  (divide by 319.6875)
 	str_ r1,timestamp_div
-
+	
 	ldrge r1,=304-12
 	ldrlt r1,=285-12
 	str_ r1,line_zero_start_time
-
+	
 	ldrge r1,=40920
 	ldrlt r1,=38362
 	str_ r1,half_screen_time
-
+	
 	ldrge r1,=82181  @(1+240) * 341
 	ldrlt r1,=77045  @(1+240) * 319.6875
 	str_ r1,render_end_time
-
+	
 	ldreq r1,=82522-13  @(1+240+1) * 341
 	ldrgt r1,=99572-13  @(1+240+51) * 341
 	ldrlt r1,=77364-13  @(1+240+1) * 319.6875
 	str_ r1,vblank_time
-
+	
 	ldrge r1,=16*341
 	ldrlt r1,=15*341
 	str_ r1,timestamp_mult
-
+	
 	ldrge r1,=7458*3
 	ldrlt r1,=8314*3
 	str_ r1,frame_sequencer_interval
-
+	
 	ldrge r1,=0xFFED408C
 	ldrlt r1,=0xFFEBD175
 	str_ r1,freq_mult
@@ -888,7 +908,7 @@ ntsc_pal_reset:
 
 	mov r1,#0
 	strb_ r1,PAL60
-
+	
 	ldr_ r1,ntsc_pal_reset_hook
 	movs r1,r1
 	beq 0f
@@ -915,10 +935,10 @@ timeout_reset:
 	str_ r0,queue_dummy_timeout
 	ldr r0,=0x00700000
 	str_ r0,queue_dummy_timestamp
-
+	
 	str_ r0,cycles_to_run
 	mov cycles,r0,lsl#CYC_SHIFT   @D=0, C=0, V=0, I=1 disable IRQ.
-
+	
 	ldr r0,=timeout_handler
 	str_ r0,nexttimeout
 
@@ -927,7 +947,7 @@ timeout_reset:
 	str_ r0,queue_dummy_next
 	str_ r0,frame_timestamp
 	str_ r0,next_frame_timestamp
-
+	
 	@First frame begins at scanline 0, dot 8
 	ldrb_ r0,emuflags
 	tst r0,#PALTIMING
@@ -935,11 +955,11 @@ timeout_reset:
 	ldrne r0,=-327   @-(341 + 8) * (15 / 16)
 	str_ r0,frame_timestamp
 	str_ r0,next_frame_timestamp
-
+	
 	ldmfd sp!,{pc}
-
+	
 	@don't need this because the entry point covers this
-
+	
 @	adr_ r12,prerender_line_timeout
 @	ldr r0,=prerender_line_handler
 @	mov r1,#0
@@ -951,9 +971,9 @@ timeout_reset:
 encode_timeouts:
 	@this probably should have been written in C instead of ASM, oh well...
 	stmfd sp!,{r3-r5,lr}
-
+	
 	@called from C
-
+	
 	@first change timeouts to index numbers using HandlersTable
 	ldr r4,=_queue_dummy_timeout
 	ldr r5,=_TIMEOUT_END
@@ -963,7 +983,7 @@ encode_timeouts:
 	str r0,[r4],#12
 	cmp r4,r5
 	blt 0b
-
+	
 	@Change next pointers (if least significant bit is not 1)
 	ldr r4,=_firsttimeout
 	mov r1,r4
@@ -978,7 +998,7 @@ encode_timeouts:
 	str r0,[r4],#12
 	cmp r4,r5
 	blt 0b
-
+	
 	@change the 5 hooks
 	ldr r4,=_screen_off_hook1
 	mov r5,#5
@@ -988,14 +1008,14 @@ encode_timeouts:
 	str r0,[r4],#4
 	subs r5,r5,#1
 	bne 0b
-
+	
 	ldmfd sp!,{r3-r5,lr}
 	bx lr
 
 	global_func decode_timeouts
 decode_timeouts:
 	stmfd sp!,{r3-r5,lr}
-
+	
 	@change timeouts back from index numbers to handlers
 	ldr r4,=_queue_dummy_timeout
 	ldr r5,=_TIMEOUT_END
@@ -1008,7 +1028,7 @@ decode_timeouts:
 	ldrlt r0,[r2,r0,lsl#2]
 	blt 2f
 	mov r11,r11  @not found
-2:
+2:	
 	str r0,[r4],#12
 	cmp r4,r5
 	blt 0b
@@ -1033,7 +1053,7 @@ decode_timeouts:
 	str r0,[r4],#12
 	cmp r4,r5
 	blt 0b
-
+	
 	@change the 5 hooks
 	ldr r4,=_screen_off_hook1
 	mov r5,#5
@@ -1066,7 +1086,7 @@ lookup_timeout:
 	add r0,r0,#1
 	cmp r0,#HandlersTableSize
 	blt 0b
-
+	
 	mov r11,r11  @not found
 	mov r0,r1
 1:
@@ -1119,7 +1139,7 @@ find_forgotten_timeout:
 	@IMPORT mmc3_ntsc_pal_reset
 	@IMPORT map18_handler
 	@IMPORT map69_handler
-
+	
 	.global HandlersTable
 HandlersTable:
 	.word 0
@@ -1257,7 +1277,7 @@ dontstop:	.byte 0 @_dontstop
 _crash_framecounter:	.byte 0
 _crash_disabled:		.byte 0
 	.byte 0
-
+	
 	.if DEBUG
 	.global _fetch_function
 _fetch_function: .word normal_fetch

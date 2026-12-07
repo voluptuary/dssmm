@@ -9,7 +9,7 @@ MAPPER_OVERLAY(6)
 	.global KoCounter
 	.global KoIRQen   @actually IRQ acknowlege register
 	global_func konami_handler
-
+	
  latch = mapperdata+0   @IRQ counter reset value
  irqen = mapperdata+1   @IRQ enabled
  k4irq = mapperdata+2
@@ -35,12 +35,12 @@ run_counter_2:
 	str_ r2,counter_last_timestamp
 	sub r1,r2,r1
 	@r1 = elapsed cycles
-
+	
 	ldr_ r0,latch
 	@are IRQs enabled?
 	tst r0,#0x200
 	bxeq lr
-
+	
 	tst r0,#0x040000  @04 = whether cpu cycle mode (1) or scanline mode (0)
 	bne 0f
 	@this is for scanline mode
@@ -52,7 +52,7 @@ run_counter_2:
 	str_ r0,prescale_fraction
 	adc r1,r1,#0	@if it carried, add to number of elapsed scanlines
 	@r1 = number of times to clock the counter
-1:
+1:	
 	ldr_ r0,latch	@32 bit number, MSByte is counter, LSByte is latch
 	adds r0,r0,r1,lsl#24  @add the number of times to clock it
 	movccs addy,r1,lsl#24  @set carry flag if number of times to clock > 0xFF (addy trashed)
@@ -61,7 +61,7 @@ run_counter_2:
 	bxcc lr  @if counter doesn't overflow, we're done
 	@counter has overflowed if it reaches here, latch has already been assigned to counter
 	@r2 = timestamp
-
+	
 	stmfd sp!,{r2,lr}
 	mov r1,r2
 	ldr r0,=mapper_irq_handler
@@ -105,7 +105,7 @@ find_next_irq_2:
 	@when we have a fraction, we will be at label 0 below, then jump back here
 	@r0 = irq counter
 	@r1 may be in the future now, that's what we want
-
+	
 	@multiply r0 by 341, that's what we add to r1.
 	ldr r2,=341
 	mla r1,r2,r0,r1
@@ -167,7 +167,7 @@ KoCounter: @- - - - - - - - - - - - - - -
 	ldrb_ r2,wantirq
 	bic r2,r2,#IRQ_MAPPER
 	strb_ r2,wantirq
-
+	
 	bic r1,r1,#0x00FF0000
 	orr r1,r1,r0,lsl#16
 	tst r0,#2
@@ -181,7 +181,7 @@ KoCounter: @- - - - - - - - - - - - - - -
 	str_ r1,latch
 	mov r1,#0
 	str_ r1,prescale_fraction  @reset prescaler
-
+	
 	b find_next_irq
 
 KoIRQen: @- - - - - - - - - - - - - - -
@@ -189,7 +189,7 @@ KoIRQen: @- - - - - - - - - - - - - - -
 	ldrb_ r0,wantirq
 	bic r0,r0,#IRQ_MAPPER
 	strb_ r0,wantirq
-
+	
 	ldr_ r0,latch
 	@if IRQ is enabled, and this operation disables IRQ, run IRQ counter
 	tst r0,#0x00000200

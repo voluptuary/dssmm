@@ -23,6 +23,11 @@ APPEND void build_byte_reverse_table();
 
 //const unsigned __fp_status_arm=0x40070000;
 EWRAM_BSS u8 *textstart;//points to first NES rom (initialized by boot.s)
+//Save type ID.  Flash carts and emulators look for one of these strings to
+//choose the save memory; without it some carts give no SRAM (saves are lost)
+//or ask the user.  SRAM_V is 32KB SRAM; probe_sram_size() also handles 64KB.
+__attribute__((used,aligned(4))) const char save_type_id[]="SRAM_V113";
+
 EWRAM_BSS u8 *ewram_start;
 EWRAM_BSS u8 *end_of_exram;
 EWRAM_BSS u32 max_multiboot_size;
@@ -49,8 +54,15 @@ EWRAM_BSS u32 copiedfromrom=0;
 
 int strstr_(const char *str1, const char *str2);
 
+extern int set_fast_waitstates(void) __attribute__((long_call));	//waitcnt.s
+
 APPEND int main()
 {
+	//Cartridge wait states: 3/1 for ROM with the prefetch buffer on, 8 for SRAM,
+	//the setting commercial games use.  The power-on default (4/2, no prefetch)
+	//makes all the emulator code that runs from ROM much slower.  Carts that
+	//can't be read that fast (SuperCard) keep their setting: see waitcnt.s.
+	set_fast_waitstates();
 	//set text_start (before moving the rom)
 	extern u8 __rom_end__[];
 	extern u8 __eheap_start[];
@@ -58,11 +70,11 @@ APPEND int main()
 	textstart = (u8*)(end_addr);
 	u32 heap_addr = (u32)(&__eheap_start);
 	ewram_start = (u8*)heap_addr;
-
+	
 	extern u8 MULTIBOOT_LIMIT[];
 	u32 multiboot_limit = (u32)(&MULTIBOOT_LIMIT);
 	max_multiboot_size = multiboot_limit - heap_addr;
-
+	
 	if (end_addr < 0x08000000 && copiedfromrom)
 	{
 		textstart += (0x08000000 - 0x02000000);
@@ -72,7 +84,7 @@ APPEND int main()
 		memcpy32((u8*)end_addr, textstart, 0x02040000 - end_addr);
 		textstart = (u8*)end_addr;
 		copiedfromrom = 0;
-#endif
+#endif	
 
 	}
 	C_entry();
@@ -95,13 +107,13 @@ APPEND void C_entry()
 {
 	int i;
 	u32 temp;
-
+	
 #if RTCSUPPORT
 	vu16 *timeregs=(u16*)0x080000c8;
 	*timeregs=1;
 	if(*timeregs & 1) rtc=1;
 #endif
-
+	
 #if !COMPY
 	temp=(u32)POGO_FILEHEAD;
 	pogoshell=((temp & 0xFE000000) == 0x08000000)?1:0;
@@ -117,9 +129,13 @@ APPEND void C_entry()
 	gbaversion=CheckGBAVersion();
 
 #if SAVE
+	//BUFFER1: a copy of GBA SRAM (up to 64K).  BUFFER2: an uncompressed savestate,
+	//the old SRAM copy, or LZO's 64K workspace.  BUFFER3: a compressed state.
+	//Keep them packed: what's above BUFFER3 (MMC5 PRG RAM, see loadcart.c) is
+	//never touched by the SRAM code.
 	BUFFER1 = ewram_start;
 	BUFFER2 = BUFFER1+0x10000;
-	BUFFER3 = BUFFER2+0x20000;
+	BUFFER3 = BUFFER2+0x10000;
 #endif
 
 #if !COMPY
@@ -141,28 +157,28 @@ APPEND void C_entry()
 		s++;
 		//copy rom name
 		bytecopy(pogoshell_romname,s,32);
-
+		
 		//check for PAL-like filename
 		if(strstr_(s,"(E)") || strstr_(s,"(e)"))		//Check if it's a European rom.
 			emuflags |= PALTIMING;
 		else
 			emuflags &= ~PALTIMING;
-
+		
 		//set ROM address
 		textstart=POGO_FILEHEAD-sizeof(romheader);
-
+		
 		//So it will try to detect roms when loading state
 		roms=1;
-
+		
 #if MULTIBOOT
 		memcpy(mb_header.name,pogoshell_romname,32);
 #endif
 	}
 #endif
-
+	
 	bool wantToSplash = false;
 	const u16* splashImage = NULL;
-
+	
 #if ROMMENU
 	if (!pogoshell)
 	{
@@ -189,9 +205,9 @@ APPEND void C_entry()
 #else
 	roms = 1;
 #endif
-
+	
 	scaling = 3;  //default mode is scaled with spirtes
-
+	
 #if !GCC
 	ewram_start = (u8*)	&Image$$RO$$Limit;
 	if (ewram_start>=(u8*)0x08000000)
@@ -200,31 +216,31 @@ APPEND void C_entry()
 	}
 #endif
 	end_of_exram = (u8*)&END_OF_EXRAM;
-
+	
 	//Allow use of entire VRAM for any graphical menus, effects, etc.
 	//Also initializes interrupts so can use waitframe, but does not install the interrupt handlers yet.
 	//VRAM code is not loaded.
 	release_vram(false);
-
+	
 	if (roms == 0)
 	{
 		wantToSplash = false;
 	}
-
+	
 	if (!wantToSplash)
 	{
 		pocketnes_fade_from_white();
 	}
 	//Now that we have finished calling `pocketnes_fade_from_white`, we no longer need to preserve any video registers or video memory.
-
+	
 	extern void init_speed_hacks();
 	init_speed_hacks();
-
+	
 	build_chr_decode();
 	#if CRASH
 	crash_disabled = 1;
 	#endif
-
+	
 #if ROMMENU
 	if (roms == 0)
 	{
@@ -260,15 +276,15 @@ APPEND void C_entry()
 #endif
 	//Load VRAM code, install interrupt handlers, clear other VRAM, make text ready to display, etc...
 	take_ownership_of_vram(true);
-
+	
 	#if COMPY
 		build_byte_reverse_table();
 	#endif
-
+	
 	#if SAVE
 		lzo_init();	//init compression lib for savestates
 	#endif
-
+	
 	#if SAVE
 		readconfig();
 	#endif
@@ -329,19 +345,19 @@ APPEND void take_ownership_of_vram(bool clear)
 	ui_x = 0;
 	move_ui();
 	#endif
-
+	
 	//Must Load VRAM code before installing interrupt handlers
 	load_vram_code();
 	spriteinit();	//builds sprite lookup table (for vblank handler to use)
 	suspend_hdma();
-
+	
 	irqSet(IRQ_VCOUNT,vcountinterrupt);
 	irqSet(IRQ_HBLANK,hblankinterrupt);
 	irqSet(IRQ_VBLANK,vblankinterrupt);
 	irqSet(IRQ_TIMER1,timer1interrupt);
 	irqSet(IRQ_TIMER2,timer_2_interrupt);
 	irqSet(IRQ_TIMER3,timer_3_interrupt);
-	irqSet(IRQ_SERIAL,serialinterrupt);  //this handler is not actually in vram, but call it here anyway
+	irqSet(IRQ_SERIAL,serialinterrupt);  //this handler is not actually in vram, but call it here anyway	
 }
 
 void jump_to_rommenu()
@@ -394,7 +410,7 @@ APPEND void splash(const u16 *image)
 	u16 input = ~REG_P1;
 	u16 lastInput = input;
 	u16 keysHit = 0;
-
+	
 	REG_DISPCNT=FORCE_BLANK;	//screen OFF
 	*MEM_PALETTE=0x7FFF;			//white background
 	memcpy32((u32*)MEM_VRAM,(const u32*)image,240*160*2);

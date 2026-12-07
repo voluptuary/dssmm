@@ -14,7 +14,7 @@
  @IMPORT compare_value
  @IMPORT cheatfinderstate
  global_func cheat_test
-
+ 
  @IMPORT cheatfinder_values
  @IMPORT cheatfinder_bits
 
@@ -31,7 +31,7 @@
  compare .req r9
 
 @0 ==
-@4 !=
+@4 != 
 @8 >
 @12 <
 @16 >=
@@ -47,7 +47,7 @@ cheat_test:
 	cmp temp,#1
 	ldreq temp,mod1table
 	ldrne temp,mod1table+4
-
+	
 	ldr r2,=ct_modify1
 	str temp,[r2]
 	ldr temp,=mod2table
@@ -88,14 +88,14 @@ mod2table:
 	.word 0xDA000003	@ble 3
 	.word 0xEA000003  @b   3
 
-
+	
  .align
  .pool
  .section .iwram, "ax", %progbits
  .subsection 5
  .align
  .pool
-
+	
 ctloop:
 	movs mask,mask,ror #1
 	ldrcs word,[bits,#4]!

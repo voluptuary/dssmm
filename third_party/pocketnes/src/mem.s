@@ -4,16 +4,17 @@
 
 	.global NES_RAM
 	.global NES_SRAM
+	.global NES_SRAM_GUARD
 	.global CHR_DECODE
 	.global YSCALE_EXRTA
 	.global YSCALE_LOOKUP
-
+	
 	.global IWRAM_CANARY_0
 	.global IWRAM_CANARY_1
 	.global IWRAM_CANARY_2
 
 	.global TEXTMEM
-	.global MULTIBOOT_LIMIT
+	.global MULTIBOOT_LIMIT	
 
  .align
  .pool
@@ -23,6 +24,7 @@
  .pool
 NES_RAM: .skip 0x800
 NES_SRAM: .skip 0x2000
+NES_SRAM_GUARD: .skip SRAM_GUARD_SIZE	@opcode $02 (loadcart.c fills it): see _02 in 6502.s
 
  .align
  .pool
@@ -41,3 +43,4 @@ IWRAM_CANARY_2: .skip 4
 @Data END: 0x0300FC50
 @Stack END: 0x0300FD80
 @Breathing room: 304 bytes
+

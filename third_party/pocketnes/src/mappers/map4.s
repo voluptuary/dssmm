@@ -10,6 +10,12 @@ MAPPER_OVERLAY_TEXT(0)
 	global_func mapper206init
 	global_func mapper245init
 	global_func mapper249init
+	global_func mmc3_init_code
+	global_func mmc3_write0_even
+	global_func mmc3_write0
+	global_func mmc3_chr_base_switch
+	global_func mmc3_write2
+	global_func mmc3_write3
 @	global_func MMC3_IRQ_Hook
 	global_func mmc3_ntsc_pal_reset
 	global_func run_mmc3
@@ -17,7 +23,7 @@ MAPPER_OVERLAY_TEXT(0)
 	global_func mmc3_set_next_timeout
 	global_func mmc3_timeout_handler
 	global_func mmc3_screen_on
-
+	
 	@IMPORT empty_io_w_hook
 
  countdown = mapperdata+0
@@ -49,10 +55,11 @@ mapper119init:
 mapper245init:
 mapper249init:
 	.word write0,write1,write2,write3
+mmc3_init_code:		@(mapper 37 runs this after its own .word table)
 	@note: this code modifies jump tables
 	mov r0,#12
 	strb_ r0,irq_time_add
-
+	
 	ldr r0,=run_mmc3
 	str_ r0,screen_off_hook1
 	ldr r0,=mmc3_screen_on
@@ -60,14 +67,14 @@ mapper249init:
 	ldr r0,=mmc3_set_next_timeout
 	str_ r0,screen_off_hook2
 	str_ r0,screen_on_hook2
-
+	
 	ldr r0,=mmc3_ntsc_pal_reset
 	str_ r0,ntsc_pal_reset_hook
-
+	
 	ldrb_ r0,mapper_number
 	ldr r1,=commandlist
 	ldr_ r2,writemem_8
-
+	
 	cmp r0,#118
 	ldreq r2,=void
 	streq_ r2,writemem_A
@@ -75,23 +82,23 @@ mapper249init:
 	streq_ r2,writemem_B
 	.endif
 	ldreq r2,=write0_118
-
+	
 	cmp r0,#245
 	@Use mapper 245 for no vrom, otherwise use mapper 4
 	ldreqb_ r3,vrompages
 	cmpeq r3,#0
 	ldreq r2,=write0_245
-
+	
 	.if LESSMAPPERS
 	.else
 	cmp r0,#249
 	ldreq r3,=write4
 	ldreq r0,=empty_io_w_hook
 	streq r3,[r0]
-
+	
 	ldreq r2,=write0_249
 	.endif
-
+	
 	str_ r2,writemem_8
 	.if PRG_BANK_SIZE == 4
 	str_ r2,writemem_9
@@ -168,10 +175,12 @@ write0_206:
 	and r0,r0,#0x3F
 @----------------------------------------------------------------------------
 write0:		@$8000-8001
+mmc3_write0:	@(mapper 114 calls this with addy bit 0 picking select or data)
 @----------------------------------------------------------------------------
 	tst addy,#1
 	bne w8001
 write0_even:
+mmc3_write0_even:
 	ldrb_ r1,cmd
 	eors addy,r0,r1
 	strneb_ r0,cmd
@@ -183,6 +192,7 @@ write0_even:
 
 MAPPER_OVERLAY_TEXT(0)
 write0_chr_base_switch:
+mmc3_chr_base_switch:
 
 			@CHR base switch (0000/1000)
 	ldr_ r1,nes_chr_map
@@ -235,7 +245,7 @@ w8001_118_noalttest:
 	eor r1,r0,r1
 	tst r1,#0x80
 	beq w8001
-
+	
 	tst r0,#0x80
 	stmfd sp!,{r0,lr}
 	bl_long2 mirror1_  @@
@@ -288,23 +298,25 @@ write1:		@$A000-A001
 	b_long2 mirror2V_
 @----------------------------------------------------------------------------
 write2:		@C000-C001
+mmc3_write2:
 @----------------------------------------------------------------------------
 	tst addy,#1
 	streqb_ r0,irq_latch
 	bxeq lr
 	movne r0,#0
 	strneb_ r0,irq_counter
-
+	
 	@???
 	ldr_ r1,cycles_to_run
 	sub r1,r1,cycles,asr#CYC_SHIFT
 	ldr_ r2,timestamp
 	add r2,r2,r1
 	str_ r2,last_mmc3_timestamp
-
+	
 	b_long2 mmc3_set_next_timeout
 @----------------------------------------------------------------------------
 write3:		@E000-E001
+mmc3_write3:
 @----------------------------------------------------------------------------
 	ands r0,addy,#1
 	strb_ r0,irq_enable
@@ -330,7 +342,7 @@ mmc3_ntsc_pal_reset:
 	ldrlt r1,=0xcd001	@0x10000000 / (319+11/16)
 	str_ r1,mmc3_scanline_divide
 	bx lr
-
+	
 	MAPPER_OVERLAY(0)
 mmc3_timeout_handler:
 	bl run_mmc3
@@ -361,13 +373,13 @@ mmc3_screen_on:
 	movne r0,#1
 	cmp r2,r0
 	bxeq lr
-
+	
 	ldr_ addy,frame_timestamp
 	sub r1,r1,addy
 	ldr_ addy,timestamp_div
 	smull r2,addy,r1,addy
 	@addy = scanline count, r2 = fraction
-
+	
 	mov addy,#0
 	ldr r1,=0xBA2E8BA2  @(260 - 12) / 341
 	cmp r2,r1
@@ -388,7 +400,7 @@ MAPPER_OVERLAY(0)
 run_mmc3:
 	@assumes timestamp is correct
 	ldr_ r12,last_mmc3_timestamp
-
+	
 	ldr_ r1,cycles_to_run
 	sub r1,r1,cycles,asr#CYC_SHIFT
 	ldr_ r2,timestamp
@@ -422,7 +434,7 @@ run_mmc3_2:
 	@b_div = b/341_16
 	@c_div = c/341_16
 	@to_count = c_div-b_div
-
+	
 	@we read the timestamp, and skew the clock to align division to a lo-hi edge boundary.
 	tst r0,#1
 	ldr_ r1,frame_timestamp  @this could be replaced by a number multiplied by 16, with an offset subtracted from it
@@ -431,7 +443,7 @@ run_mmc3_2:
 	sub r0,r0,r1,lsl#4
 	add r12,r0,r12,lsl#4
 	add r2,r0,r2,lsl#4
-
+	
 	ldr_ r0,mmc3_scanline_divide	@NTSC=0xc0301  PAL=0xcd001
 	umull r1,r12,r0,r12
 	umull r1,r2,r0,r2
@@ -443,7 +455,7 @@ mmc3_clock_irq_entry:
 	@r0 = number of times to clock the MMC3 counter
 
 	ldrb_ r1,irq_enable
-
+	
 	ldrb_ r2,irq_counter
 	cmp r2,#0
 	beq 1f
@@ -454,7 +466,7 @@ mmc3_clock_irq_entry:
 3:@	ldrb r0,irq_enable
 	tst r1,#1
 	beq 2f
-
+	
 	adrl_ r12,mapper_irq_timeout
 	ldr_ r1,last_mmc3_timestamp
 	ldrb_ r0,irq_time_add
@@ -465,17 +477,17 @@ mmc3_clock_irq_entry:
 	ldmfd sp!,{lr}
 	b 2f
 1:	@was zero
-
+	
 	tst r1,#4	@if this bit is set, we use the "add one extra" feature for tengen rambo
 	bic r1,r1,#4
 	strb_ r1,irqen
-
+	
 	ldrb_ r2,irq_latch
 	addne r2,r2,#1		@for tengen RAMBO
 	strb_ r2,irq_counter
 	movs r2,r2
 	beq 3b
-
+	
 @	@TEST, if breakpoint hits, something is wrong
 @	subs r0,r0,#1
 @	beq 2f
@@ -496,7 +508,7 @@ mmc3_set_next_timeout:
 	movne r0,#1
 	cmp r1,r0
 	beq mmc3_cancel_timeout
-
+	
 	@if counter = 0 and latch = 0, and IRQ disabled
 	ldr_ r1,countdown
 	bics r1,r1,#0xFF000000
@@ -524,12 +536,12 @@ mmc3_set_next_timeout:
 	add r1,r0,r2,lsr#4			@adding units that were multipled by 16, so we divide here
 	adrl_ r12,mapper_timeout
 	ldr r0,=mmc3_timeout_handler
-
+	
 	b replace_timeout_2
 mmc3_cancel_timeout:
 	adrl_ r12,mapper_timeout
 	b remove_timeout
-
+	
 MAPPER_OVERLAY_TEXT(0)
 
 cmd0_245:
@@ -549,12 +561,12 @@ romswitch_245:
 	ldrb_ r1,bankadd
 	orr r0,r0,r1,lsl#6
 	bl_long mapEF_
-
+	
 	ldrb_ r0,bank1
 	ldrb_ r1,bankadd
 	orr r0,r0,r1,lsl#6
 	bl_long mapAB_
-
+	
 	mov r0,#62
 	ldrb_ r1,bankadd
 	orr r0,r0,r1,lsl#6
@@ -562,12 +574,12 @@ romswitch_245:
 	ldrb_ r1,cmd
 	tst r1,#0x40
 	bne rs0_245
-
+	
 	bl_long mapCD_
 	ldrb_ r0,bank0
 	ldrb_ r1,bankadd
 	orr r0,r0,r1,lsl#6
-
+	
 	mov lr,addy
 	b_long map89_
 rs0_245:
@@ -575,10 +587,10 @@ rs0_245:
 	ldrb_ r0,bank0
 	ldrb_ r1,bankadd
 	orr r0,r0,r1,lsl#6
-
+	
 	mov lr,addy
 	b_long mapCD_
-
+	
 	.if LESSMAPPERS
 	.else
 @this stuff is for mapper 249, which scrambles the bank numbers

@@ -54,26 +54,26 @@ run_2:
 	str_ r1,counter_last_timestamp
 	sub r2,r1,r2
 	@r2 = elapsed cycles
-
+	
 	ldrb_ r0,irqen
 	tst r0,#IRQ_ENABLE
 	bxeq lr
-
+	
 	@divide time difference by 3
 	ldr r0,=0x55555556 @1/3
 	umull addy,r2,r0,r2
-
+	
 	ldr_ r0,counter
 	subs r0,r0,r2,lsl#16
 	str_ r0,counter
-
+	
 	@triggers if counter<=dt
 	@jump ahead otherwise
 	bhi 0f
 	@verify that dt!=0
 	movs r2,r2
 	beq 0f
-
+	
 	stmfd sp!,{r0,r1,lr}
 	ldr r0,=mapper_irq_handler
 	adrl_ addy,mapper_irq_timeout
@@ -93,14 +93,14 @@ find_next_irq2:
 	add r1,r1,r2
 	add r1,r1,#12
 	str_ r1,counter_last_timestamp
-
+	
 	ldr_ r0,counter
 0:
 	@get countdown until zero
 	mov r0,r0,lsr#16
 	adds r0,r0,r0,lsl#1
 	moveq r0,#0x30000
-
+	
 	add r1,r1,r0
 	sub r1,r1,#12
 	adr r0,map16_handler
@@ -132,21 +132,21 @@ wA: @---------------------------
 	ldrb_ r1,wantirq
 	bic r1,r1,#IRQ_MAPPER
 	strb_ r1,wantirq
-
+	
 	@if going from enabled to disabled, run the counter
 	tst r0,#1 @skip if want to enable
 	bne 0f
 	ldrb_ r1,irqen
 	tst r1,#IRQ_ENABLE
 	beq 0f   @skip if was disabled
-
+	
 	stmfd sp!,{r0,lr}
 	bl run_counter
 	ldmfd sp!,{r0,lr}
 0:
 	strb_ r0,irqen
 	b find_next_irq2
-
+	
 wB: @---------------------------
 	ldrb_ r1,irqen
 	tst r1,#IRQ_ENABLE

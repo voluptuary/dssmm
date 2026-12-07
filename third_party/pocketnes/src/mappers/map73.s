@@ -55,13 +55,13 @@ writeC000:
 	ldrb_ r2,wantirq
 	bic r2,r2,#IRQ_MAPPER
 	strb_ r2,wantirq
-
+	
 	ldrb_ r1,irqen
 	tst addy,#0x1000
 	bne writeD000
 	strb_ r0,irqen
 	@r0 = .....MEA  M = mode, E = enable, A = auto enable on D000 write
-
+	
 	@if IRQ was disabled, don't run IRQ counter.
 	tst r1,#2
 	beq 0f
@@ -89,7 +89,7 @@ writeD000:
 	bic r1,r1,#2
 	strb_ r1,irqen
 	bx lr
-0:
+0:	
 	@if enable IRQ bit is set, enable IRQ
 	tst r1,#1
 	orrne r1,r1,#2
@@ -124,12 +124,12 @@ run_counter_2:
 	str_ r2,counter_last_timestamp
 	sub r1,r2,r1
 	@r1 = elapsed cycles
-
+	
 	ldr_ r0,irqen
 	@are IRQs enabled?
 	tst r0,#0x2
 	bxeq lr
-
+	
 	@todo: 8/16 bit counter mode, supports only 16 bit mode for now (if value & 4, it's 8-bit mode)
 	ldr r0,=0x55555556 @1/3
 	umull addy,r1,r0,r1
@@ -139,9 +139,9 @@ run_counter_2:
 	addcs r0,r0,r0,lsl#16
 	str_ r0,counter
 	bxcc lr   @if counter doesn't overflow, we're done
-
+	
 	@r2 = timestamp
-
+	
 	stmfd sp!,{r2,lr}
 	mov r1,r2
 	ldr r0,=mapper_irq_handler
@@ -150,7 +150,7 @@ run_counter_2:
 	bl_long replace_timeout_2
 	ldmfd sp!,{r1,lr}
 	b find_next_irq_2
-
+	
 find_next_irq:
 	@get timestamp
 	ldr_ r2,cycles_to_run

@@ -22,17 +22,17 @@
 @	.include "link.h"
 
 	@IMPORT crash
-
+	
 	.global _nextx
 	.global _scrollX
-
+	
 	global_func remap_pal  @for build logs
 	.if USE_BG_CACHE
 	global_func display_bg
 	.endif
-
+	
 @	global_func scroll_threshhold_mod
-
+	
 	.global DMA0BUFF
 	.global DMA3BUFF
 	.global DMA1BUFF
@@ -49,24 +49,24 @@
 	.global dirty_rows
 	.global dirty_tiles
 	.endif
-
+	
 	.if MIXED_VRAM_VROM
 	.global VRAM_chr3
 	.endif
-
+	
 @	.global nesoambuff
 	.global MAPPED_RGB
-
+	
 @	global_func findsprite0
-
+	
 	.global spr_cache_map
 	.global spr_cache
 	.global spr_cache_disp
-
+	
 	.if USE_BG_CACHE
 	.global _bg_cache_full
 	.endif
-
+	
 	.global ppustat_
 	.global ppustat_savestate
 @	global_func update_Y_hit
@@ -75,29 +75,29 @@
 @	global_func stat_R_sameline
 
 	.global _ppuctrl0frame
-
+	
 	@IMPORT recache_sprites
 	@IMPORT sprite_cache_size
 
 	.global NESOAMBUFF1
 	.global NESOAMBUFF2
-
+	
 	.global BANKBUFFER1
 	.global BANKBUFFER2
-
+	
 	.global _dmabankbuffer
 	.global _dmanesoambuff
-
+	
 	global_func update_bankbuffer
 
 	.global _nesoambuff
 	.global _dmanesoambuff
-
+	
 	.global _has_vram
 	.global _bankable_vrom
 	.global _vram_page_mask
 	.global _vram_page_base
-
+	
 
 	.if DIRTYTILES
 	global_func nes_chr_update
@@ -148,31 +148,31 @@
 	.global _scrollbuff
 	.global _dmascrollbuff
 	.global _bg0cntbuff
-
+	
 	.global _PAL60
 	.global novblankwait
-
+	
 @	global_func stat_R_ppuhack
 	.global PPU_read_tbl
 
 	global_func build_chr_decode
-
+	
 	.global _nes_palette
 
 	.global _frameready
 	.global _firstframeready
-
+	
 	global_func turn_screen_on
 	global_func turn_screen_off
 	global_func catchups
-
+	
 	global_func newX2
 	global_func ctrl1_W_force
-
+	
 	global_func sprite_zero_handler_2
 	global_func sprite_zero_handler_3
 	global_func fine_x_handler
-
+	
 	.global _okay_to_run_hdma
 
 	.global _scrollbuff
@@ -188,7 +188,7 @@
 	.global _dma1buff
 	.global _dma3buff
 	.global _nes_vram
-
+	
 	global_func hblankinterrupt
 	global_func vcountinterrupt
 	global_func set_bg_cache_available
@@ -440,7 +440,7 @@ gammaconvert:@	takes value in r0(0-0xFF), gamma in r1(0-4),returns new value in 
 @	strh r0,[r1,r3]	@store in agb palette
 @	subs r2,r2,#1
 @	bpl pxall
-@
+@	
 @	ldmfd sp!,{r0-r4}
 @	bx lr
 @
@@ -486,17 +486,17 @@ ppi0:	mov r0,#0
 	str r0,[r2],#4
 	adds r1,r1,#1
 	bne ppi0
-
+	
 	@store canary 1
 	ldr r0,=0xDEADBEEF
 	str r0,[r2]
-
-
+	
+	
 	bx lr
-
-
-
-
+	
+	
+	
+	
 @@----------------------------------------------------------------------------
 @PPU_init:	@(called from main.c) only need to call once
 @@----------------------------------------------------------------------------
@@ -517,7 +517,7 @@ ppi0:	mov r0,#0
 @@	str r0,[r1,#REG_DM0SAD]
 @@
 @@	str r1,[r1,#REG_DM1DAD]		@DMA1 goes here
-@
+@	
 @	.if CRASH
 @	mov r0,#1
 @	strb_ r0,crash_disabled
@@ -542,10 +542,10 @@ PPU_reset:	@called with CPU reset
 @----------------------------------------------------------------------------
 	stmfd sp!,{globalptr,lr}
 	ldr globalptr,=GLOBAL_PTR_BASE
-
+	
 	ldr r0,=_nes_chr_map
 	str_ r0,sprite_chr_map
-
+	
 	mov r0,#0
 	strb_ r0,ppuctrl0	@NMI off
 	strb_ r0,ppuctrl1	@screen off
@@ -557,7 +557,7 @@ PPU_reset:	@called with CPU reset
 	str_ r0,screen_on_hook1
 	str_ r0,screen_on_hook2
 	str_ r0,ntsc_pal_reset_hook
-
+	
 	ldr r1,=ppustat_
 	strb r0,[r1]	@flags off
 	ldr r2,=stat_R_simple
@@ -585,11 +585,11 @@ PPU_reset:	@called with CPU reset
 	str r0,[r1],#4
 
 @	bl reset_buffers
-
+	
 	mov r1,#0x0440
 	str_ r1,ctrl1old
 	orr r1,r1,r1,lsl#16
-
+	
 	@clear dispcnt buffers
 	ldr_ r0,dispcntbuff
 	mov r2,#240*2
@@ -621,7 +621,7 @@ PPU_reset:	@called with CPU reset
 	ldr r0,=dirty_tiles
 	mov r2,#512+32
 	bl memset32_
-
+	
 	@clear RECENT_TILENUM
 	@this is safe to do, since firstframeready was already set to 0 within loadcart.c
 	mvn r1,#0
@@ -641,7 +641,7 @@ PPU_reset:	@called with CPU reset
 	mov r0,#AGB_OAM
 	mov r2,#0x400
 	bl memset32_			@no stray sprites please
-
+	
 	mov r1,#0xF0
 	ldr r0,=NESOAMBUFF1
 	str_ r0,nextnesoambuff
@@ -653,7 +653,7 @@ PPU_reset:	@called with CPU reset
 	str_ r0,dmanesoambuff
 	mov r2,#0x100
 	bl memset32_
-
+	
 	mvn r0,#0
 	str_ r0,nes_chr_map
 	str_ r0,nes_chr_map+4
@@ -667,9 +667,9 @@ PPU_reset:	@called with CPU reset
 	@
 	@
 	bl paletteinit		@do palette mapping (for VS) & gamma
-
-
-
+	
+	
+	
 	ldmfd sp!,{globalptr,lr}
 	bx lr
 
@@ -682,34 +682,24 @@ self_modify_reset:
 	ldrb_ r1,bankable_vrom
 	ldrb_ r2,has_vram
 	tst r1,r2
-
+	
 _ZZZ1 = (consume_recent_tiles_2_entry-_consume_recent_tiles_entry-8)/4
 _ZZZ2 = (consume_recent_tiles_entry-_consume_recent_tiles_entry-8)/4
 _ZZZ3 = (render_recent_tiles_2-_render_recent_tiles-8)/4
 _ZZZ4 = (render_recent_tiles-_render_recent_tiles-8)/4
-
+	
 	ldrne r0,=_ZZZ1
 	ldreq r0,=_ZZZ2
+	orr r0,r0,#0xEA000000
 	ldr r1,=_consume_recent_tiles_entry
-	strh r0,[r1,#_consume_recent_tiles_entry-_consume_recent_tiles_entry]
+	str r0,[r1]
 
 	ldrne r0,=_ZZZ3
 	ldreq r0,=_ZZZ4
-	strh r0,[r1,#_render_recent_tiles-_consume_recent_tiles_entry]
-
-	.endif
-	.endif
-
-	.if USE_BG_CACHE
-	ldr r1,=writeBG_mapper_9_mod
-	ldrb_ r0,mapper_number
-	cmp r0,#9
-	cmpne r0,#10
-
-	mov r0,#0xEA000000  @B
-	orr r0,r0,#(writeBG_mapper_9_checks-writeBG_mapper_9_mod)/4-2
-	ldrne r0,nop_instruction
-	str r0,[r1]
+	orr r0,r0,#0xEA000000
+	str r0,[r1,#_render_recent_tiles-_consume_recent_tiles_entry]
+	
+	.endif	
 	.endif
 
 	bx lr
@@ -736,13 +726,13 @@ showfps_:		@fps output, r0-r2=used.
 	bxeq lr					@End if fps==0, to keep it from appearing in the menu
 	mov r1,#0
 	str_ r1,fpsvalue
-
+	
 	@IMPORT ui_x
 	ldr r2,=ui_x
 	ldr r2,[r2]
 	cmp r2,#256
 	bxne lr					@UI must be to the right
-
+	
 
 	mov r1,#100
 	swi 0x060000			@Division r0/r1, r0=result, r1=remainder.
@@ -758,7 +748,7 @@ showfps_:		@fps output, r0-r2=used.
 	add r1,r1,#'0'
 	ldr r2,=fpstext+7
 	strb r1,[r2]
-
+	
 
 	ldr r0,=fpstext
 	ldr r2,=DEBUGSCREEN
@@ -773,7 +763,7 @@ db1:
 	cmp r1,#' '
 	addeq r1,r1,#'*'-' '
 	.endif
-
+	
 	add r1,r1,r12
 	strh r1,[r2],#2
 	tst r2,#15
@@ -799,14 +789,14 @@ db1:
 @ .endif
 @	bx lr
 
+	
+	
+	
+	
 
 
 
-
-
-
-
-
+	
 @----------------------------------------------------------------------------
  .align
  .pool
@@ -854,7 +844,7 @@ nes_chr_update:
 	stmfd sp!,{r0-addy,lr}
 	bl store_recent_tiles
 	ldmfd sp!,{r0-addy,pc}
-
+	
 store_recent_tiles:
 	@first - check if any tiles are dirty
 	ldr d_rows,=dirty_rows
@@ -959,7 +949,7 @@ consume_recent_tiles:
 	tst r0,#0xFF00
 	tsteq r0,#0xFF0000
 	bxeq lr
-
+	
 _consume_recent_tiles_entry:	b consume_recent_tiles_entry
 _render_recent_tiles:	b render_recent_tiles
 
@@ -986,7 +976,7 @@ consume_recent_tiles_entry:
 	mov r4,r5
 	stmfd sp!,{r10,lr}
 	b render_recent_tiles_loop
-
+	
 render_recent_tiles:
 	mov r4,r5
 	@want to count number of consecutive tiles which would be rendered
@@ -996,7 +986,7 @@ render_recent_tiles:
 render_recent_tiles_loop:
 	tst tilenum,#0x8000
 	ldmnefd sp!,{r10,pc}
-
+	
 	@r2 = nes ptr
 	mov r3,tilenum
 	ldr agbptr,=BG_VRAM
@@ -1017,7 +1007,7 @@ render_recent_tiles_loop:
 	adr lr,render_recent_tiles_loop
 	@destroys r0,r1,r3,r4,r9,r10,r11,r12
 	b render_tiles_2
-
+	
 	.if MIXED_VRAM_VROM
 consume_recent_tiles_2_entry:
 	ldr_ r_tiles,dmarecent_tiles
@@ -1028,15 +1018,15 @@ consume_recent_tiles_2_entry:
 	mov r0,#0x8000
 	strh r0,[r_tnum]
 	bx lr
-
-
+	
+	
 render_recent_tiles_2:
 	ldrh tilenum,[r_tnum]
 	tst tilenum,#0x8000
 	bxne lr
 	stmfd sp!,{r10,r11,r12,lr}
 	sub sp,sp,#14*4
-
+	
 0:
 	bl_long render_a_kilobyte
 	tst tilenum,#0x8000
@@ -1045,7 +1035,7 @@ render_recent_tiles_2:
 	add sp,sp,#14*4
 	ldmfd sp!,{r10,r11,r12,lr}
 	bx lr
-
+	
  .if 0
 We: use a list of base addresses, because in the worst case, there could be 14 copies of the same vram page
 base_addr_list[14]:
@@ -1070,7 +1060,7 @@ for: cursor=0 to 15
 		group_base=(cursor/4)*16384
 		base_addr=AGB_VRAM+within_group+group_base
 		store base_addr
- .endif
+ .endif		
 
 @ .align
 @ .pool
@@ -1080,30 +1070,30 @@ for: cursor=0 to 15
 @ .pool
 render_a_kilobyte:
 	@translate input tilenum to AGB pointers
-
-
+	
+	
 	@agb_bg_map, and spr_cache_map
 	@base, mask
 
-
+	
 	 @base_addr_list[14]
 	ldr globalptr,=GLOBAL_PTR_BASE
 	ldrb_ r11,vram_page_mask
-
+	
 	 @base_addr_cursor=0
 	mov r8,#0
 	 @kb=tilenum/64
 	mov r0,tilenum,lsr#6   @kilobyte number
-
+	
 	strb r0,9f	@save kilobyte number for checking
-
+	
 	@banknumber=vram_page_base+kb
 	ldrb_ r1,vram_page_base
 	add r1,r0,r1
 	 @sprite_page_number=spr_cache_map[banknumber]
 	ldr r2,=spr_cache_map
 	ldrsb r0,[r2,r1]
-
+	
 	 @base_addr=AGB_VRAM+0x10000+SPR_CACHE_OFFSET
 	ldr r7,=SPR_VRAM @+SPR_CACHE_OFFSET  ;not that part, because it's included from spr_cache_map
 	 @base_addr+=sprite_page_number*64*32
@@ -1117,7 +1107,7 @@ render_a_kilobyte:
 	 @for cursor=0 to 15
 	mov r3,#0
 	adr_ r2,agb_real_bg_map
-1:
+1:	
 	 @bg_page=agb_real_bg_map[cursor]
 	ldrb r0,[r2,r3]
 	 @bg_page&=vram_page_mask
@@ -1139,7 +1129,7 @@ render_a_kilobyte:
 	add r3,r3,#1
 	cmp r3,#16
 	blt 1b
-
+	
 	movs r8,r8
 	beq skip_this_kilobyte
 	@self modify something so I don't need to use so many registers
@@ -1154,7 +1144,7 @@ render_tiles_loop_2:
 9:	cmp r0,#255		@modify
 	bxne lr
 	add r_tnum,r_tnum,#2
-
+	
 	and tilenum,tilenum,#0x3F
 	ldr agbptr,[sp]
 	add agbptr,agbptr,tilenum,lsl#5
@@ -1162,20 +1152,20 @@ render_tiles_loop_2:
 0:
 	ldrb r0,[r_tiles],#1  @first plane
 	ldrb r1,[r_tiles,#7]  @second plane
-
+	
 	ldr r0,[decodeptr,r0,lsl#2]
 	ldr r1,[decodeptr,r1,lsl#2]
 	orr r0,r0,r1,lsl#1
-
+	
 	str r0,[agbptr],#4
 	tst agbptr,#0x1F @finished with AGB tile?
 	bne 0b
-
+	
 	add r_tiles,r_tiles,#8
-
+	
 7:	movs r0,#255	@modify, change to 0 if there are no dupes
-	beq 1f
-
+	beq 1f	
+	
 	@fetch recently encoded title
 	sub agbptr,agbptr,#32
 	ldmia agbptr,{r0,r1,r2,r3, r4,r10,r11,r12}
@@ -1184,10 +1174,19 @@ render_tiles_loop_2:
 	ldr agbptr,[sp,r8,lsl#2]
 	add agbptr,agbptr,tilenum,lsl#5
 	stmia agbptr,{r0,r1,r2,r3, r4,r10,r11,r12}
+	stmfd sp!,{r0,r1}
+	mov r0,agbptr
+	add r1,r0,#32
+	bl_long scale_spr_tiles_range
+	ldmfd sp!,{r0,r1}
 	add r8,r8,#1
 8:	cmp r8,#255  @modify, number of copies of the tile
 	blt 0b
-1:
+1:	
+	ldr r0,[sp]
+	add r0,r0,tilenum,lsl#5
+	add r1,r0,#32
+	bl_long scale_spr_tiles_range
 	b render_tiles_loop_2
 
 skip_this_kilobyte:
@@ -1246,7 +1245,7 @@ display_bg:
 	bxeq lr
 	mov r0,#0
 	strb_ r0,bg_cache_updateok
-
+	
 	ldrb_ r0,bg_cache_full
 	movs r0,r0
 	bne_long display_whole_map
@@ -1264,7 +1263,7 @@ consume_bg_cache:
 	@r6-r11,lr free
 	@r2 = src addr
 	@r12 = dest addr
-
+	
 	@r6 = cursor, r7 = limit
 	@r8 = cache base
 	@r9 = Next tile
@@ -1281,11 +1280,11 @@ consume_bg_cache:
 	ldrh r0,[r8,r6]
 	add r6,r6,#2
 	bic r6,r6,#BG_CACHE_SIZE
-
+	
 	bic r2,r0,#1
 	cmp r2,r9
 	beq 3b
-
+	
 	@test if tile is attribute tile
 	bic r1,r0,#0xFC00
 	cmp r1,#0x3C0
@@ -1331,7 +1330,7 @@ consume_bg_cache:
 	bic r2,r0,#1
 	b 5b
 	.endif
-
+	
 
 
 
@@ -1352,7 +1351,7 @@ do_attribute:
 	adr lr,4b
 	.else
 	adr lr,3b
-	.endif
+	.endif	
 update_attributes:
 	ldrb r0,[r2],#1
 	orr r0,r0,r0,lsl#16
@@ -1393,9 +1392,9 @@ update_attributes:
 	and r1,r1,r5 @#0x00FF00FF
 	orr r1,r1,r3,lsl#12
 	str r1,[addy],#8
-
+	
 	bx lr
-
+	
 
 @display_whole_map
 
@@ -1435,7 +1434,7 @@ update_whole_map:
 	bne 1b
 
 	ldmfd sp!,{pc}
-
+	
 	.endif @USE_BG_CACHE
 
 
@@ -1449,7 +1448,7 @@ install_scrollx_timeout:
 	@let t0=frame_timestamp-245
 	@let SL=int((now-t0)/341)
 	@let t = (SL+1)*341 + 245
-
+	
 
 	ldr_ r2,cycles_to_run
 	sub r2,r2,cycles,asr#CYC_SHIFT
@@ -1465,7 +1464,7 @@ install_scrollx_timeout:
 	mov r1,r1,lsr#4
 	ldr_ r2,frame_timestamp_plus_245 @ntsc=+245, pal=+228
 	add r1,r1,r2
-
+	
 	adrl_ r12,fine_x_timeout
 	adr r0,fine_x_handler
 	b replace_timeout_2
@@ -1477,7 +1476,7 @@ fine_x_handler:
 	strne_ r0,scrollX_v
 	blne newX2
 	b _GO
-
+	
 
 update_bankbuffer:
 	@destroys r3,r4,r5
@@ -1518,11 +1517,11 @@ bankbuffer_finish:		@newframe jumps here
 	addlt r0,r0,r1  @could this happen?
 	movlt r1,#0
 	@r0 = number of scanlines to fill
-
+	
 	ldr_ r2,bankbuffer
 	@should not be zero
 	add r1,r2,r1,lsl#3
-
+	
 memset64:
 	@r1 = dest
 	@r0 = 64-bit word count
@@ -1554,13 +1553,13 @@ memset64:
 	bgt 2b
 	bx lr
 
-
+	
 
 	.if SPRITESCAN
 spritescan:
 	@call this before swapping buffers
 	@can use r0-r9,r12
-
+	
 	@fixme
 	ldr_ r0,dmanesoambuff
 	@r0 = address in NES OAM
@@ -1572,7 +1571,7 @@ spritescan:
 	@r6 = count of sprites matching second distinct sprite
 	@r7 = loop counter  (check up to 17 sprites), exit when counter expires
 	@r8 = properties of active sprite (excluding X coordinate)
-
+	
 	mvn r2,#0
 	mvn r3,#0
 	mov r4,#1
@@ -1612,7 +1611,7 @@ sprmask_apply_loop:
 	subs r4,r4,#1
 	bne sprmask_apply_loop
 	bx lr
-
+	
  .align
  .pool
  .text
@@ -1656,13 +1655,13 @@ sprmasktherows:
 	add r1,r1,#1
 	cmp r1,#240
 	bxge lr
-
+	
 	@force dispcnt buffer to not remember changes
 	ldrb_ r0,ctrl1line
 	mov r4,#0xFFFFFF00
 	orr r0,r0,r4
 	str_ r0,ctrl1line
-
+	
 	ldrb_ r0,ppuctrl0frame
 	tst r0,#0x20
 	movne r4,#16
@@ -1694,9 +1693,9 @@ display_whole_map:
 	bl set_bg_cache_available
 @	str_ r0,bg_cache_produce_limit_consume_begin
 @	strb_ r0,bg_cache_full
-
-	bl_long update_tile_init
-
+	
+	bl_long update_tile_init	
+	
 	ldr addy,=AGB_BG
 	ldr r2,=NES_VRAM2
 	bl_long update_whole_map
@@ -1707,32 +1706,34 @@ display_whole_map:
 	ldrb_ r0,fourscreen
 	movs r0,r0
 	beq 0f
-
+	
 	ldr addy,=AGB_BG+0x1000
 	ldr r2,=NES_VRAM4
 	bl_long update_whole_map
 	ldr addy,=AGB_BG+0x1800
 	ldr r2,=NES_VRAM4+0x400
 	bl_long update_whole_map
-
+	
 0:
 	ldmfd sp!,{pc}
 	.endif
 
 vrom_update_tiles:
 	ldrb_ r0,bankable_vrom
-	ldrb_ r1,frameready
 	movs r0,r0
-	movnes r1,r1
 	bxeq lr
-
+	
 	stmfd sp!,{lr}
-
+	bl_long bg_reload_prepare_vblank
+	ldrb_ r1,frameready
+	movs r1,r1
+	beq vut_check_bg
+	
 @	ldr r8,=sprite_cache_size
 @	ldr r8,[r8]
 @	movs r8,r8
 @	bxeq lr
-
+	
 	ldr r6,=spr_cache
 	mov addy,#SPR_CACHE_SIZE
 	ldr r5,=SPR_VRAM+SPR_CACHE_OFFSET
@@ -1746,7 +1747,8 @@ vrom_update_tiles:
 	blne_long im_lazy
 	subs addy,addy,#1
 	bne 0b
-
+	
+vut_check_bg:
 	@AGB BG is dirty?
 	adrl_ r9,agb_bg_map_requested
 	ldmia r9,{r0-r3}
@@ -1757,8 +1759,8 @@ vrom_update_tiles:
 	cmpeq r2,r6
 	cmpeq r3,r7
 	beq bgmap_clean
-
-
+	
+	
 	adrl_ r6,agb_bg_map_requested
 vut0:
 	ldr r0,[r6]
@@ -1773,16 +1775,16 @@ vut0:
 	adrl_ r0,agb_bg_map_requested+16
 	cmp r6,r0
 	bne vut0
-
+	
 @	adrl_ r9,agb_bg_map_requested
 @	ldmia r9,{r0-r3}
 @	adrl_ r9,agb_real_bg_map
 @	stmia r9,{r0-r3}
-
+	
 bgmap_clean:
 
-
-
+	
+	
 	ldmfd sp!,{pc}
 
 
@@ -1800,19 +1802,19 @@ check_canaries:
 	mov r0,#1
 	strb_ r0,crash_disabled
 	mov r0,sp
-
+	
 	mrs	r2, cpsr
 	bic	r2, r2, #0xdf		@ \__
 	orr	r2, r2, #0x92		@ /  --> Disable IRQ. Enable FIQ. Set CPU mode to IRQ.
 	msr	cpsr, r2
-
+	
 	mov r1,sp
-
+	
 	mrs	r2, cpsr
 	bic	r2, r2, #0xdf		@ \__
 	orr	r2, r2, #0x1f		@ /  --> Enable IRQ & FIQ. Set CPU mode to System.
 	msr	cpsr,r2
-
+	
 	ldr r2,=crash
 	mov r11,r11
 	bx r2
@@ -1831,7 +1833,7 @@ check_canaries:
 	ldr r0,[r1]
 	cmp r0,r2
 	bne canary2_fail
-
+	
 	ldmfd sp!,{pc}
 canary1_fail:
 	mov r11,r11
@@ -1854,44 +1856,26 @@ canary2_fail:
 
 scale75:
 	stmfd sp!,{r10,lr}
-	@r0 = ?, r1 = ?, r2 = LTS/?, r3 = skipflags, r11 = S, r12 = S-D
 	@r7 = src_xy, r8 = src_dispcnt, r9 = src_bg0cnt
-	@r4 = dest_xy, r5 = dest_dispcnt, r6 = dest_bg0cnt
+	@r4 = dest_xy (8B/line), r5 = dest_dispcnt (2B/line), r6 = dest_bg0cnt (4B/line)
+	@r11 = S (NES scanline), r12 = S-D
 	ldrb_ r11,windowtop_scaled6_8
-
+	
 	ldr_ r7,dmascrollbuff
 	ldr_ r8,dmadispcntbuff
 	ldr_ r9,dmabg0cntbuff
-
+	
 	ldr_ r4,dma0buff
 	ldr_ r5,dma1buff
 	ldr_ r6,dma3buff
-
+	
 	mov r12,r11
-
-	@self modifying code
-	ldrb_ r0,adjustblend
-	add r0,r0,#1
-	and r0,r0,#3
-	ldr r1,=_twitchline_mod1
-	strb r0,[r1,#_twitchline_mod1-_twitchline_mod1]
-	add r0,r0,#1
-	strb r0,[r1,#_twitchline_mod3-_twitchline_mod1]
-	and r0,r0,#3
-	strb r0,[r1,#_twitchline_mod2-_twitchline_mod1]
-
-	ldrb_ r0,twitch
-	eor r0,r0,#1
-	ldrb_ r1,flicker
-	ands r1,r0,r1
-	strb_ r0,twitch
-
-	add r10,r4,#160*4  @dma0buff + 160 * 4
-
+	
+	add r10,r4,#160*8  @dma0buff + 160 * 8
+	
 	add r8,r8,r11,lsl#1
 	add r9,r9,r11,lsl#1
 
-	bne_long scale75_odd
 	b_long scale75_even
 
 ppu2003_W:
@@ -1942,9 +1926,9 @@ screen_on_sprite0:
 	ldrb r0,[r1]
 	tst r0,#0x40
 	bxne lr
-
+	
 	@FIXME: NEED TO HANDLE BACKDATED SPRITES (ie. turning screen on late, and sprite starts above our position)
-
+	
 	@read sprite Y
 	ldr_ r0,nesoambuff
 	ldrb r1,[r0]
@@ -1956,30 +1940,30 @@ screen_on_sprite0:
 	cmp r2,#255
 	bxge lr
 	add r1,r1,#2
-
+	
 	ldr_ r12,timestamp_mult
 	mul r1,r12,r1
 	ldrb_ r12,timestamp_mult_2
 	mla r1,r2,r12,r1
-
+	
 	sub r1,r1,#12*16
-
+	
 	ldr_ r0,frame_timestamp
 	add r1,r0,r1,asr#4
-
+	
 	@check if sprite hit time is before current time
 	ldr_ r2,cycles_to_run
 	sub r2,r2,cycles,asr#CYC_SHIFT
 	ldr_ r12,timestamp
 	add r2,r2,r12
-
+	
 	cmp r1,r2
 	bxmi lr  @should this be mi or le?
-
+	
 	@set to 0, this will be incremented every time it checks the scanline for a sprite 0 collision
 	mov r0,#0
 	strb_ r0,y_in_sprite0
-
+	
 	ldr r0,=sprite_zero_handler_2
 	adrl_ r12,sprite_zero_timeout
 	b_long replace_timeout_2
@@ -2023,7 +2007,7 @@ sprite_zero_handler_2:
 	and r2,r2,#0x18
 	cmp r2,#0x18
 	bne nohit	@no sprite hit possible when both are disabled
-
+	
 	@If we are looking at 8x8 sprites, are we examining row 8-15?
 	ldrb_ r2,ppuctrl0
 	ldrb_ r1,y_in_sprite0
@@ -2033,9 +2017,9 @@ sprite_zero_handler_2:
 	bcs nohit		@no hit if row number >= 8
 	tst r2,#0x20
 @	b 0f
-0:
+0:	
 	stmfd sp!,{r3,r4}
-
+	
 	@Get the two graphical bytes for the sprite
 	ldr_ addy,nesoambuff	@read pointer to sprite 0
 	ldrb r0,[addy,#1]	@tile number
@@ -2067,11 +2051,11 @@ sprite_zero_handler_2:
 	tst r3,#0x40					@check for X-flipping
 	ldrne r3,=byte_reverse_table	@reverse the bits in the byte if there is X-flipping
 	ldrneb r0,[r3,r0]				@
-
+	
 	@clip left?
 	ldr_ r12,nesoambuff		@read sprite X coordinate
 	ldrb r2,[r12,#3]
-
+	
 	ldrb_ r1,ppuctrl1	@if we are masking sprites or BG from the left edge of the screen, clip them out of the sprite pixels.
 	and r1,r1,#0x06		@bg or sprite masking bits
 	cmp r1,#0x06		@is it zero?
@@ -2079,11 +2063,11 @@ sprite_zero_handler_2:
 	cmp r2,#7			@is sprite X > 7?
 	bgt 0f				@no left clipping
 	mov r3,#0xFF		@set mask
-
+	
 	@clip:
 	@        00000000 (shift left X)
 	@        xxxxxxxx
-
+	
 	bics r0,r0,r3,lsl r2	@remove pixels from the sprite image
 	beq_long2 nohit_A		@if this erased the sprite pixels, no hit.
 0:
@@ -2092,7 +2076,7 @@ sprite_zero_handler_2:
 	blt 0f			@no right clipping
 	mov r3,#0xFF	@set mask
 	rsb r4,r2,#255	@get point to clip at: 255 - sprite X
-
+	
 	@255-255 = 0
 	@255-254 = 1
 	@...
@@ -2102,7 +2086,7 @@ sprite_zero_handler_2:
 	@clip:
 	@00000000  (shift right 255-X)
 	@xxxxxxxx
-
+	
 	bics r0,r0,r3,lsr r4	@mask the sprite pixels
 	beq_long2 nohit_A		@if this erased the sprite pixels, no hit.
 0:
@@ -2112,7 +2096,7 @@ sprite_zero_handler_2:
 	stmfd sp!,{r5,r6}
 	ldr_ r1,sprite_zero_timestamp	@r1 = sprite 0 (X,Y) timestamp on the screen
 	add r1,r1,#12					@add 12 because we are testing this early, so code that loads the value will get the right value
-
+	
 	ldr_ addy,frame_timestamp		@r12 = frame timestamp
 	sub r1,r1,addy					@r1 = timestamp on screen
 	ldr_ addy,timestamp_div			@r12 = timestamp division reciprocal
@@ -2126,13 +2110,13 @@ sprite_zero_handler_2:
 	@	scanline difference increments
 	@if new fraction is before 0xb3000000 (we are treating it like it always is!)
 	@	scanline difference decrements
-	sub r5,r4,r5					@r5 = scanline distance between sprite 0 Y and Y scroll
-
+	sub r5,r4,r5					@r5 = scanline distance between sprite 0 Y and Y scroll 
+	
 	ldr_ r1,scroll_threshhold_value		@check if effective Y scroll is increased by 1
 	cmp r3,r1						@fraction < scroll threshhold?
 	addcc r5,r5,#1					@add 1
 	sub r5,r5,#1					@subtract??
-
+	
 	ldr_ r1,scrollY_v	@
 	and addy,r1,#0xFF	@
 	cmp addy,#240		@
@@ -2156,7 +2140,7 @@ sprite_zero_handler_2:
 	@.............xxx = fine y
 	@........xxxxx... = coarse y
 	@.......x........ = high bit y
-
+	
 	@want to get:
 	@...........xxxxx = coarse x
 	@......xxxxx..... = coarse y
@@ -2171,15 +2155,15 @@ sprite_zero_handler_2:
 	tst r5,#0x100
 	and r5,r5,#0xFF
 	orrne r5,r5,#0x2000
-
+	
 	and r3,r1,#0xF8
 	mov r3,r3,lsl#2
 	tst r1,#0x100
 	addne r3,r3,#0x800
-
+	
 	add r4,r3,r2,lsr#3
 	add r5,r3,r5,lsr#3
-
+	
 	@r1 = Y, r2 = X
 	adr_ addy,vram_map+8*4  @nametables
 	mov r3,r4,lsr#10
@@ -2195,7 +2179,7 @@ sprite_zero_handler_2:
 	tst r3,#0x10
 	addne r4,r4,#0x100
 	addne r5,r5,#0x100
-
+	
 	adr_ addy,vram_map  @nametables
 	mov r3,r4,lsr#6
 	ldr r3,[addy,r3,lsl#2]
@@ -2206,7 +2190,7 @@ sprite_zero_handler_2:
 	ldr r3,[addy,r3,lsl#2]
 	and r5,r5,#0x3F
 	add r5,r3,r5,lsl#4
-
+	
 	@r4, r5 = CHR data address
 	and r1,r1,#0x07
 	@r1 = fine vertical
@@ -2223,7 +2207,7 @@ sprite_zero_handler_2:
 	rsb r3,r2,#8
 	ands r0,r4,r0,lsl r3 @r3 = collision mask
 	beq_long2 nohit_B
-
+	
 	@count leading zeroes in r0
 	mov r1,#0
 	tst r0,#0x0000F000
@@ -2234,15 +2218,15 @@ sprite_zero_handler_2:
 	addeq r1,r1,#2
 	tst r0,#0x00008000
 	addeq r1,r1,#1
-
+	
 	@install the "you hit it" timeout to go off in R1 cycles
 	ldmfd sp!,{r5,r6}
 	ldmfd sp!,{r3,r4}
-
+	
 	@subtract X mod of sprite+bgscroll
-	subs r1,r1,r2
+	subs r1,r1,r2	
 	beq sprite_zero_handler_3	@if it is zero, sprite collision immediately
-
+	
 	ldr_ r0,sprite_zero_timestamp
 	add r1,r1,r0
 	adr r0,sprite_zero_handler_3
@@ -2308,7 +2292,7 @@ sprite_zero_handler_3:
 	bic cycles,cycles,#BRANCH
 	.endif
 	mov r0,#1
-	bl_long2 call_quickhackfinder
+	bl_long2 sprite_zero_quickhackfinder
 @	bl set_cpu_hack
 
 	ldr r0,=ppustat_
@@ -2322,19 +2306,19 @@ turn_screen_on:
 	ldrb_ r0,screen_off
 	movs r0,r0
 	bxeq lr
-
+	
 	stmfd sp!,{lr}
-
+	
 	@call the MMC3 screen-on hook if it exists
 	ldr_ r0,screen_on_hook1
 	movs r0,r0
 	adrne lr,0f
 	bxne r0
-0:
+0:	
 	@indicate that the screen is no longer off
 	mov r0,#0
 	strb_ r0,screen_off
-
+	
 	@Set PPU 2005 write, 2006 write, 2007 read to Screen-On version
 	ldr r1,=PPU_read_tbl + 7*4
 	ldr r0,=vmdata_R_screen_on
@@ -2344,28 +2328,28 @@ turn_screen_on:
 	str r0,[r1],#4
 	ldr r0,=vmaddr_W_screen_on
 	str r0,[r1],#4
-
+	
 	@store the palette if it's dirty
 	ldrb_ r0,palette_dirty
 	movs r0,r0
 	blne store_palette
-
+	
 	@scroll X and Y to VRAM address, with loopy_v X scroll applied next scanline
 	ldr_ r1,vramaddr
 	bl_long UpdateXYScroll	@FIXME: assigns V=T for X scrolling bits
-
+	
 	bl screen_on_sprite0
-
+	
 	bl_long updateBGCHR_	@this is just for situations where we disabled BG changes during rendering
+	
 
-
-
+	
 	@if we make any code test for screen_off to delay updates, force them to run here.  ??
 	ldr_ r0,screen_on_hook2
 	movs r0,r0
 	adrne lr,0f
 	bxne r0
-0:
+0:	
 
 	ldmfd sp!,{lr}
 	bx lr
@@ -2382,25 +2366,25 @@ get_scrolly_scanline:
 	sub r1,r1,addy
 	ldr_ addy,timestamp_div
 	umull r2,r4,r1,addy
-
+	
 	ldr_ r1,scroll_y_timestamp
 	umull r3,r0,r1,addy
-
+	
 	@r2 = new fraction
 	@r3 = old fraction
 	@if old fraction is before 0xb3000000
 	@	scanline difference increments
 	@if new fraction is before 0xb3000000
 	@	scanline difference decrements
-
+	
 	sub r0,r4,r0
-
+	
 	ldr_ r1,scroll_threshhold_value
 	cmp r3,r1
 	addcc r0,r0,#1
 	cmp r2,r1
 	subcc r0,r0,#1
-
+	
 	ldr_ r1,scrollY_v
 	@let r12=r1&0xFF
 	@if r12<240 && r12+r0 <240, just accept r1+r0
@@ -2412,7 +2396,7 @@ get_scrolly_scanline:
 	bge 0f
 	cmp addy,#240
 	addge r1,r1,#16
-	b 1f
+	b 1f	
 0:
 	cmp addy,#256
 	addge r1,r1,#256
@@ -2427,7 +2411,7 @@ catchups:
 	bl_long get_scanline_2
 	mov r4,addy
 	b 2f
-
+	
 turn_screen_off:
 	@exit if screen is already off
 	ldrb_ r0,screen_off
@@ -2435,17 +2419,17 @@ turn_screen_off:
 	bxne lr
 
 	stmfd sp!,{r3,r4,r5,lr}
-
+	
 	@call the MMC3 screen-off hook if it exists
 	ldr_ r0,screen_off_hook1
 	movs r0,r0
 	adrne lr,0f
 	bxne r0
-0:
+0:	
 	@indicate that the screen is no longer off
 	mov r0,#1
 	strb_ r0,screen_off
-
+	
 	@Set PPU 2005 write, 2006 write, 2007 read to Screen-Off version
 	ldr r1,=PPU_read_tbl + 7*4
 	ldr r0,=vmdata_R
@@ -2455,7 +2439,7 @@ turn_screen_off:
 	str r0,[r1],#4
 	ldr r0,=vmaddr_W_screen_off
 	str r0,[r1],#4
-
+	
 	.if DIRTYTILES
 	@if we crossed the half screen point, run nes_chr_update when the screen turns off
 	@because some games update sprite graphics before switching to the status bar (Wizards and Warriors 3)
@@ -2465,28 +2449,28 @@ turn_screen_off:
 	streqb_ r0,okay_to_run_nes_chr_update_this_frame
 	bleq_long2 nes_chr_update
 	.endif
-
+	
 	@DONE: run scroll catchups, backswitch catchups, MMC3 catchups, more?
 	@TODO: the scroll catchups also affect loopy_v (currently Y coordinate only)
 	@TODO: loopy_v gets put on the PPU so possibly clock MMC3?
-
+	
 	@TODO: cancel X scroll timeouts which would update the screen at 257
 	adrl_ r12,fine_x_timeout
 	bl_long remove_timeout
 	adrl_ r12,sprite_zero_timeout
 	bl_long remove_timeout
-
+	
 	@TODO: cancel MMC3 timeouts ??
 
 @	b catchups2
 catchups2:
 @	stmfd sp!,{r3,r4,r5,lr}
-
+	
 	@run Y scrolling, and get scanline and scrolled Y output value
 	bl get_scrolly_scanline
 	@r1 = scrolly scanline
 	str_ r1,scrollY_v	@do we need this?
-
+	
 	@split to loopy_v (okay to use r0,r12)
 	@loopy_v:xxx............ = y:......xxx  (shift left 12 - 0 = 12)
 	@loopy_v:...x........... = y:x........  (shift left 11 - 8 = 3)
@@ -2501,7 +2485,7 @@ catchups2:
 	and r12,r1,#0xF8
 	orr r0,r0,r12,lsl#2
 	str_ r0,vramaddr
-
+	
 	cmp r2,#0x60000000	@subtract 1 if r2 less than 60000000
 	sbcs r4,r4,#0
 	movmi r4,#0		@set to zero if this would make it negative
@@ -2509,7 +2493,7 @@ catchups2:
 	cmp r4,#240
 	movge r4,#240
 @	stmfd sp!,{r4}
-
+	
 	@adjusts scrollY_v but not yet VRAM_ADDR
 
 @run catchups -------------
@@ -2595,7 +2579,7 @@ catchups2:
 	bne 0f
 	strb_ r4,chrline
 	b 1f
-0:
+0:	
 	mov r2,r4
 	bl_long chrfinish2
 1:
@@ -2618,7 +2602,7 @@ catchups2:
 	cmpeq r1,r5
 	bne 0f
 	strb_ r4,bankbuffer_line
-	b 1f
+	b 1f	
 0:
 	mov r0,r4
 	mov r4,r3
@@ -2630,7 +2614,7 @@ catchups2:
 	movs r0,r0
 	adrne lr,0f
 	bxne r0
-0:
+0:	
 	ldmfd sp!,{r3,r4,r5,lr}
 	bx lr
 
@@ -2643,10 +2627,10 @@ newframe_set0:
 	strb_ r0,scrollXline
 	strb_ r0,scrollYline
 	strb_ r0,bankbuffer_line
-
+	
 @	mov r0,#512
 @	str r0,ppuhack_line
-
+	
 	bx lr
 
 
@@ -2726,119 +2710,98 @@ newframe_set0:
 @scale75 moved to ROM code
 scale75_even:
 scale75_even_loop:
-	bl scale75_findscanline
-	@r2 = line_to_skip+1
-
-	rsb r2,r2,#5
-	mov r3,#4
-0:
-	cmp r2,r3
-	bleq scale75_skip
-
+	@Determine which GBA scanline in {0,1,2} (r3 in {2,1,0}) merges two adjacent NES scanlines
 	ldr r0,[r7,r11,lsl#2]
-	add r0,r0,r12,lsl#16
-	str r0,[r4],#4
-	ldrh r0,[r8],#2
-	strh r0,[r5],#2
-	ldrh r0,[r9],#2
-	strh r0,[r6],#2
-	add r11,r11,#1
+	ldrb_ r1,adjustblend
+	add r1,r1,r11
+	add r1,r1,r0,lsr#16
+	and r1,r1,#3
+	cmp r1,#1
+	moveq r2,#2				@f0 == 1 -> merge at d=0 (r3=2, merges fy 1 & 2)
+	movlo r2,#1				@f0 == 0 -> merge at d=1 (r3=1, merges fy 1 & 2)
+	movhi r2,#0				@f0 == 2,3 -> merge at d=2 (r3=0, merges fy 0 & 1 or 1 & 2)
 
+	mov r3,#2
+0:
+	ldr r0,[r7,r11,lsl#2]
+	add r0,r0,r12,lsl#16	@r0 = BG0 scroll (HOFS0 | VOFS0<<16)
+	ldrh lr,[r9]			@lr = BG0CNT for BG0
+
+	cmp r3,r2
+	addeq r11,r11,#1
+	addeq r12,r12,#1
+	addeq r8,r8,#2
+	addeq r9,r9,#2
+
+	ldr r1,[r7,r11,lsl#2]
+	add r1,r1,r12,lsl#16	@r1 = BG1 scroll (HOFS1 | VOFS1<<16)
+	sub r1,r1,r0
+	cmp r1,#0x00010000
+	addeq r1,r0,#0x00010000	@normal consecutive scanlines: blend BG0 (S+k) and BG1 (S+k+1)
+	addne r0,r0,r1			@scroll split or unmerged scanline: BG0 = BG1 = current scanline
+	movne r1,r0
+	stmia r4!,{r0,r1}
+
+	ldrh r0,[r9],#2			@r0 = BG1CNT
+	movne lr,r0				@if scroll split or unmerged, BG0CNT = BG1CNT
+	orr r0,lr,r0,lsl#16		@BG0CNT | (BG1CNT << 16)
+	str r0,[r6],#4
+
+	ldrh r0,[r8],#2
+	tst r0,#0x0100
+	orrne r0,r0,#0x0200		@enable BG1 whenever BG0 is enabled
+	strh r0,[r5],#2
+
+	add r11,r11,#1
 	subs r3,r3,#1
-	bne 0b
+	bpl 0b
 
 	cmp r4,r10
 	blt scale75_even_loop
 scale75_exit:
 	ldmfd sp!,{r10,pc}
 
-scale75_odd:
-	mov r3,#-2
-scale75_odd_loop:
-	bl scale75_findscanline
-
-	rsb r2,r2,#4
-	add r3,r3,#8
+check_spr_scale_mode:
+	ldr r0,=_scaling
+	ldrb r0,[r0]
+	and r0,r0,#3
+	cmp r0,#SCALED_SPRITES
+	bne 0f
+	ldrb_ r1,ppuctrl0frame
+	tst r1,#0x20
+	orrne r0,r0,#4
 0:
-	tst r3,#1
-	blne scale75_skip2
-
-	ldr r0,[r7,r11,lsl#2]
-	add r0,r0,r12,lsl#16
-	str r0,[r4],#4
-	ldrh r0,[r8],#2
-	strh r0,[r5],#2
-	ldrh r0,[r9],#2
-	strh r0,[r6],#2
-	add r11,r11,#1
-
-	cmp r2,r3,asr#1
-	@if true, skip next
-	orreq r3,r3,#1
-	subs r3,r3,#2
-	bpl 0b
-
-	cmp r4,r10
-	blt scale75_odd_loop
-
-@	mov r0,#(((DMA0BUFF+160*4)/4)&0xFF)<<24
-@	cmp r0,r4,lsl#22
-@	bne scale75_odd_loop
-	b scale75_exit
-
-
-scale75_findscanline:
-	@find scanline to skip
-	mov r2,#0
-0:
-	@r1 = Y
-	add r1,r2,r11
-	add r2,r2,#1 @inc Y1 now...
-	@read Y scroll value (most significant 16 bits of table at r7)
-	ldr r0,[r7,r1,lsl#2]
-	add r1,r1,r0,lsr#16
-	and r1,r1,#3
-	@compare against twitch line
-_twitchline_mod1:
-	cmp r1,#255
-	bne 1f
-	@compare against next value
-	add r1,r2,r11
-	ldr r0,[r7,r1,lsl#2]
-	add r1,r1,r0,lsr#16
-	and r1,r1,#3
-_twitchline_mod2:
-	cmp r1,#255
-	@match
+	ldr r1,=last_spr_scale_mode
+	ldrb r2,[r1]
+	cmp r0,r2
 	bxeq lr
-1:
-	cmp r2,#4
-	blt 0b
-_twitchline_mod3:
-	mov r2,#255	@if it can't find a good line to jitter, jitter 'twitchline'
-	bx lr
-
-scale75_skip2:
-	bic r3,r3,#1
-scale75_skip:
-	add r12,r12,#1
-	add r8,r8,#2
-	add r9,r9,#2
-@	add r11,r11,#1
-	add pc,lr,#7*4
-@scale75_copy
-@	@copy a line
-@	@XY data
-@	ldr r0,[r7,r11,lsl#2]
-@	add r0,r0,r12,lsl#16
-@	str r0,[r4],#4
-@	mov r1,r11,lsl#1
-@	ldrh r0,[r8,r1]
-@	strh r0,[r5],#2
-@	ldrh r0,[r9,r1]
-@	strh r0,[r6],#2
-@	add r11,r11,#1
-@	bx lr
+	strb r0,[r1]
+	mvn r0,#0
+	ldr r1,=spr_cache_disp
+	str r0,[r1,#0]
+	str r0,[r1,#4]
+	str r0,[r1,#8]
+	str r0,[r1,#12]
+	ldr r1,=_agb_real_bg_map
+	str r0,[r1,#0]
+	str r0,[r1,#4]
+	str r0,[r1,#8]
+	str r0,[r1,#12]
+	ldr r1,=bg_reload_state
+	mov r2,#0
+	strb r2,[r1,#95]
+	nop
+	ldrb_ r1,has_vram
+	cmp r1,#0
+	bxeq lr
+	stmfd sp!,{lr}
+	ldr r0,=dirty_tiles
+	mvn r1,#0
+	mov r2,#512+32
+	bl_long memset32
+	mov r0,#1
+	strb_ r0,okay_to_run_nes_chr_update_this_frame
+	ldmfd sp!,{pc}
 
 
 
@@ -2848,20 +2811,20 @@ vblankinterrupt:@
 @----------------------------------------------------------------------------
 	stmfd sp!,{r4-addy,lr}
 	ldr globalptr,=GLOBAL_PTR_BASE
-
+	
 	@immediately stop HDMA or else we might transfer junk into REG_DISPCNT, triggering GBC mode switch
 	mov r5,#REG_BASE
 	strh r5,[r5,#REG_DM0CNT_H]		@DMA0 stop
 	strh r5,[r5,#REG_DM1CNT_H]		@DMA1 stop
 	strh r5,[r5,#REG_DM3CNT_H]		@DMA3 stop
-
+	
 	bl_long check_canaries
-
+	
 	ldrb_ r0,inside_gba_vblank
 	cmp r0,#2
 	bge exit_gba_vblank
 	stmfd sp!,{r0}
-
+	
 	mov r0,#2
 	strb_ r0,inside_gba_vblank
 
@@ -2869,7 +2832,7 @@ vblankinterrupt:@
 	mov	r0, #REG_BASE		@ REG_BASE
 	mov r1,#1
 	strb r1, [r0,#REG_IME]	@ enable IME
-
+	
 	ldr_ r0,emuflags
 	tst r0,#FPS50
 	beq nopal60
@@ -2880,11 +2843,11 @@ vblankinterrupt:@
 	strb_ r0,PAL60
 nopal60:
 	bl_long showfps_
-
+	
 	ldrb_ r0,okay_to_run_hdma
 	movs r0,r0
 	beq skipdma
-
+	
 	ldr_ r2,dma0buff	@setup DMA buffer for scrolling:
 	add r3,r2,#SCREEN_HEIGHT*4
 	ldr_ r1,dmascrollbuff
@@ -2905,10 +2868,10 @@ vbl6:
 	stmia r2!,{r4-r7}
 	cmp r2,r3
 	bmi vbl6
-
+	
 	tst r0,#1
 	bne 2f
-
+	
 	mov r3,r0,lsl#1
 	ldr_ r1,dmadispcntbuff
 	ldr_ r0,dma1buff
@@ -2929,7 +2892,7 @@ vbl6:
 	ldr_ r3,dma1buff
 	ldr_ r4,dma3buff
 	mov r5,#SCREEN_HEIGHT
-0:
+0:	
 	ldrh r0,[r1],#2
 	strh r0,[r3],#2
 	ldrh r0,[r2],#2
@@ -2939,25 +2902,75 @@ vbl6:
 	b 1f
 vblscaled:					@(scaled)
 	bl_long scale75
+	mov r5,#REG_BASE
+	add r4,r5,#REG_DMA0SAD
+	
+	ldr_ r0,dma0buff				@setup HBLANK DMA for BG0 + BG1 scroll:
+	ldmia r0!,{r1,r3}
+	add r2,r5,#REG_BG0HOFS
+	stmia r2,{r1,r3}
+	ldr r3,=0xA6600002				@noIRQ hblank 32bit repeat incsrc inc_reloaddst, 2 words transfer
+	stmia r4!,{r0,r2,r3}
+	
+	ldr_ r0,dma1buff
+	ldrh r1,[r0],#2
+	add r2,r5,#REG_DISPCNT
+	strh r1,[r2]
+	ldr r3,=0xA2400001				@noIRQ hblank 16bit repeat incsrc fixeddst, 1 halfword transfer
+	stmia r4!,{r0,r2,r3}
+	
+	add r4,r4,#12
+	ldr_ r0,dma3buff
+	ldr r1,[r0],#4
+	add r2,r5,#REG_BG0CNT
+	str r1,[r2]
+	ldr r3,=0xA6400001				@noIRQ hblank 32bit repeat incsrc fixeddst, 1 word transfer (BG0CNT+BG1CNT)
+	stmia r4!,{r0,r2,r3}
+	b skipdma
+	mov r5,#REG_BASE
+	add r4,r5,#REG_DMA0SAD
+	
+	ldr_ r0,dma0buff				@setup HBLANK DMA for BG0 + BG1 scroll:
+	ldmia r0!,{r1,r3}
+	add r2,r5,#REG_BG0HOFS
+	stmia r2,{r1,r3}
+	ldr r3,=0xA6600002				@noIRQ hblank 32bit repeat incsrc inc_reloaddst, 2 words transfer
+	stmia r4!,{r0,r2,r3}
+	
+	ldr_ r0,dma1buff
+	ldrh r1,[r0],#2
+	add r2,r5,#REG_DISPCNT
+	strh r1,[r2]
+	ldr r3,=0xA2400001				@noIRQ hblank 16bit repeat incsrc fixeddst, 1 halfword transfer
+	stmia r4!,{r0,r2,r3}
+	
+	add r4,r4,#12
+	ldr_ r0,dma3buff
+	ldr r1,[r0],#4
+	add r2,r5,#REG_BG0CNT
+	str r1,[r2]
+	ldr r3,=0xA6400001				@noIRQ hblank 32bit repeat incsrc fixeddst, 1 word transfer (BG0CNT+BG1CNT)
+	stmia r4!,{r0,r2,r3}
+	b skipdma
 1:
 vbl5:
 	mov r5,#REG_BASE
 	add r4,r5,#REG_DMA0SAD
-
+	
 	ldr_ r0,dma0buff				@setup HBLANK DMA for display scroll:
 	ldr r1,[r0],#4
 	add r2,r5,#REG_BG0HOFS
 	str r1,[r2]
 	ldr r3,=0xA6600001				@noIRQ hblank 32bit repeat incsrc inc_reloaddst, 1 word transfer
 	stmia r4!,{r0,r2,r3}			@write dma0 source address, destination address, control/word count
-
+	
 	ldr_ r0,dma1buff
 	ldrh r1,[r0],#2
 	add r2,r5,#REG_DISPCNT
 	strh r1,[r2]
 	ldr r3,=0xA2400001				@noIRQ hblank 16bit repeat incsrc fixeddst, 1 word transfer
 	stmia r4!,{r0,r2,r3}			@write dma0 source address, destination address, control/word count
-
+	
 	add r4,r4,#12
 	ldr_ r0,dma3buff
 	ldrh r1,[r0],#2
@@ -2970,12 +2983,13 @@ skipdma:
 	bge exit_gba_vblank
 	mov r0,#1
 	strb_ r0,inside_gba_vblank
-
+	
 	ldrb_ r0,firstframeready
 	movs r0,r0
 	beq 0f
-
+	
 	bl update_sprites
+	bl_long check_spr_scale_mode
 	bl_long vrom_update_tiles
 	.if DIRTYTILES
 	bl_long consume_recent_tiles
@@ -2983,14 +2997,14 @@ skipdma:
 	.if USE_BG_CACHE
 	bl_long display_bg
 	.endif
-
+	
 	bl_long2 run_palette
-
+	
 0:
 	mov r0,#0
 	strb_ r0,frameready
 	strb_ r0,inside_gba_vblank
-
+	
 	@are we in the rom menu?
 	ldr r0,=rommenu_state
 	ldr r0,[r0]
@@ -3040,7 +3054,7 @@ run_palette:
 	subs r0,r0,#1
 	bgt 0b
 	b 1f
-run_palette_unscaled:
+run_palette_unscaled:	
 	@unscaled
 	ldrb_ r5,windowtop
 	add r5,r5,#1  @one extra scanline for LY interrupts needing to be one scanline early
@@ -3060,7 +3074,7 @@ run_palette_unscaled:
 	@We want to skip multiple palettes which start at scanline 0,
 	@because scaling or scrolling the screen may cut palettes off.
 	@Then we want to set what scanline to trigger the first IRQ at.
-
+	
 @	str_ r4,displayed_palette_scanlines
 	mov r0,#0
 	@skip repeating 00s, also skip first one no matter what
@@ -3086,7 +3100,7 @@ run_palette_unscaled:
 	bicge r5,r5,#0x20
 	strb r5,[r3]		@enable/disable vcount interrupt
 	strltb r2,[r3,#1]	@set scanline to trigger interrupt at
-
+	
 	@count remaining palette changes beyond initial one
 	mov r7,#0
 0:
@@ -3096,21 +3110,21 @@ run_palette_unscaled:
 	add r7,r7,#1
 	mov r4,r4,asr#8
 	b 0b
-1:
+1:	
 	@r0 = index of first palette change (for the screen)
 	@r7 = number of palette changes to store into the buffer
-
+	
 	add r8,r1,#128+4	@pointer to ppumask for each palette
 	add r8,r8,r0
 	add r1,r1,r0,lsl#5	@add screen index to palette source pointer
-
+	
 	ldrb r9,[r8],#1
-
+	
 	@copy first palette to screen
 	@then copy remaining palettes to the buffer
 	ldr r0,=AGB_PALETTE
 	ldr r2,=MAPPED_RGB
-
+	
 	tst r9,#0x01
 	mov r4,#0x7E
 	movne r4,#0x60
@@ -3128,7 +3142,7 @@ run_palette_unscaled:
 	@copy remaining palettes to buffer if necessary
 	subs r7,r7,#1
 	blt 2f
-
+	
 	ldr r0,=DISPLAYED_PALETTE_BUFFER
 	sub r3,r0,#64
 	str_ r3,displayed_palette_pointer
@@ -3145,11 +3159,12 @@ run_palette_unscaled:
 	subs r7,r7,#1
 	bge 1b
 2:
-	ldmfd sp!,{pc}
-
+	ldmfd sp!,{lr}
+	b_long bg_reload_arm_vcount
+	
 copy_four_colors_2:
 	add r0,r0,#32-8
-copy_four_colors:
+copy_four_colors:	
 	@r0 = destination address
 	@r1 = source address
 	@r2 = MAPPED_RGB
@@ -3176,6 +3191,10 @@ copy_four_colors:
 
 vcountinterrupt:
 	@r0 = REG_BASE
+	ldr r2,=bg_reload_state
+	ldrb r2,[r2,#99]
+	cmp r2,#0
+	bne_long bg_vcount_handler
 	@increment displayed_palette_pointer
 	ldr r12,=GLOBAL_PTR_BASE
 vcountinterrupt_again:
@@ -3189,11 +3208,11 @@ vcountinterrupt_again:
 	mov r2,r2,asr#8
 	str r2,[r12,#displayed_palette_scanlines]
 	and r2,r2,#0xFF
-
+	
 	@prevent crash if we're trying to work with an out-of-range scanline
 	cmp r1,#SCREEN_HEIGHT-1
 	bxge lr
-
+	
 	@is next interrupt at the same time as this one?  Run that instead.
 	cmp r2,r1
 	ble vcountinterrupt_again
@@ -3206,13 +3225,13 @@ vcountinterrupt_again:
 	movge r2,#0xFF
 	strb r2,[r0,#REG_DISPSTAT+1]	@set next scanline for vcount interrupt
 	ldrb r1,[r0,#REG_VCOUNT]	@look at current displayed scanline
-	cmp r1,r2					@are we ahead of the upcoming interrupt?
+	cmp r1,r2					@are we ahead of the upcoming interrupt?  
 	bge vcountinterrupt_again		@Run that instead.
 
 	ldr r1,[r0,#REG_IE]		@read interrupt flags
 	ands r2,r1,#0x020000	@check for hblank interrupt
 	bxeq lr
-
+	
 	add r1,r0,#REG_IE		@clear hblank interrupt
 	mov r2,#0x02
 	strb r2,[r1,#2]
@@ -3224,13 +3243,13 @@ hblankinterrupt:
 	ldrb r1,[r0,#REG_DISPSTAT]
 	bic r1,r1,#0x10
 	strb r1,[r0,#REG_DISPSTAT]
-
+	
 	stmfd sp!,{r4,r5,lr}
 
 	ldr r5,=GLOBAL_PTR_BASE
 	ldr r5,[r5,#displayed_palette_pointer]
 	mov r1,#AGB_PALETTE
-
+	
 	@BG palette
 	ldmia r5!,{r2,r3,r4,r12}
 	stmia r1,{r2,r3}
@@ -3242,7 +3261,7 @@ hblankinterrupt:
 	add r1,r1,#32
 	stmia r1,{r4,r12}
 	add r1,r1,#512-96
-
+	
 	@Sprite palettes
 	ldmia r5!,{r2,r3,r4,r12}
 	stmia r1,{r2,r3}
@@ -3253,18 +3272,18 @@ hblankinterrupt:
 	stmia r1,{r2,r3}
 	add r1,r1,#32
 	stmia r1,{r4,r12}
-
+	
 	@check for vcount match
 	ldrb r1,[r0,#REG_DISPSTAT+1]
 	ldrb r2,[r0,#REG_VCOUNT]
 	cmp r2,r1
 	ldmltfd sp!,{r4,r5,pc}
 	ldmfd sp!,{r4,r5,lr}
-
+	
 	mov r1,#0x04
 	add r2,r0,#REG_IE
 	strb r1,[r2,#2] @clear vcount interrupt
-
+	
 	b vcountinterrupt
 
 	.popsection
@@ -3278,7 +3297,7 @@ newframe_nes_vblank: 	@called at line 242
 @----------------------------------------------------------------------------
 @	stmfd sp!,{r3-r11,lr}
 	stmfd sp!,{lr}
-
+	
 @these are now done by turn_screen_off
 
 @	ldr_ r0,ctrl1old
@@ -3300,7 +3319,7 @@ newframe_nes_vblank: 	@called at line 242
 @	ldmia r2,{r4,r5}
 @	mov r0,#30
 @	bl bankbuffer_finish
-@--------------------------
+@--------------------------	
 	.if SPRITESCAN
 	bl_long2 spritescan
 	.endif
@@ -3312,9 +3331,9 @@ newframe_nes_vblank: 	@called at line 242
 	mov r0,#0
 	strb_ r0,okay_to_run_nes_chr_update_this_frame
 	blne_long2 nes_chr_update
-
+	
 	.endif
-
+	
 	@advance "previous" lines, this is okay to do now since vblank code doesn't look at this stuff
 	mov r1,#0xFF00
 	ldr_ r0,ctrl1line
@@ -3346,13 +3365,13 @@ newframe_nes_vblank: 	@called at line 242
 	and r0,r0,#0xFF
 	orr r0,r0,r2
 	str_ r0,chrline
-
+	
 	@finish palette buffer - write FF bytes to remaining scanlines
 	ldrb_ r0,palette_number
 	movs r0,r0
 	@if zero, store palette
 	bleq_long2 store_palette_force
-
+	
 	ldrb_ r0,palette_number
 	ldr_ r1,current_palette
 	add r1,r1,#128
@@ -3366,7 +3385,7 @@ newframe_nes_vblank: 	@called at line 242
 0:
 	mov r0,#0
 	strb_ r0,palette_number
-
+	
 	@disable GBA vblank interrupts while swapping buffers
 	ldr addy,=REG_IE+REG_BASE
 	ldrh r2,[addy]
@@ -3408,7 +3427,7 @@ newframe_nes_vblank: 	@called at line 242
 	str_ r0,bg_cache_produce_base_consume_end
 	mov r0,#1
 	strb_ r0,bg_cache_updateok
-
+	
 	@sanity check - if bg cache is blocked by a return instruction, make sure it is set as full
 	ldr r3,=writeBG_bg_cache_full_mod
 	ldr r1,=writeBG_instruction_2
@@ -3416,32 +3435,29 @@ newframe_nes_vblank: 	@called at line 242
 	ldr r1,[r1]
 	cmp r3,r1
 	streqb_ r0,bg_cache_full
-
+	
 	.endif
-
+	
 	@flip 'bank buffer'
 	adrl_ r3,bankbuffer
 	ldmia r3,{r0,r1}
 	str r1,[r3,#0]
 	str r0,[r3,#4]
-
+	
 	@flip palette buffer
 	ldr_ r0,current_palette
 	ldr_ r1,visible_palette
 	str_ r0,visible_palette
 	str_ r1,current_palette
-
+	
 	@advance agb_bg_map to agb_bg_map_requested
-	adrl_ r0,agb_bg_map
-	adrl_ r1,agb_bg_map_requested
-	ldmia r0,{r3,r4,r5,r6}
-	stmia r1,{r3,r4,r5,r6}
-
+	bl_long bg_reload_commit_frame
+	
 	@NES OAM unchanged?
 	ldrb_ r0,nesoamdirty
 	movs r0,r0
 	beq nesoam_was_clean
-
+	
 	mov r0,#0
 	strb_ r0,nesoamdirty
 	@flip nes sprite buffer if dirty
@@ -3452,37 +3468,37 @@ newframe_nes_vblank: 	@called at line 242
 nesoam_was_clean:
 	mov r0,#0x0FF00000
 	str_ r0,nesoamdirty @set nesoamdirty = 0, consumetiles_ok = 0, frameready = F0, firstframeready = 0F
-
+	
 	@reenable GBA vblank interrupt
 	orr r2,r2,#1
 	strh r2,[addy]
-
+	
 	.if DIRTYTILES
-
+	
 	@do we have old recent tiles from last frame that never got drawn?  (used to be dma_recent_tilenum is now recent_tilenum)
 	ldr_ r_tnum,recent_tilenum
 	ldrsh tilenum,[r_tnum]
 	movs tilenum,tilenum
 	bmi 0f
-
+	
 	ldr_ r_tiles,recent_tiles
 	bl_long2 _render_recent_tiles
 	ldr_ r_tnum,recent_tilenum
 	mov r0,#0x8000
 	strh r0,[r_tnum]
-0:
+0:	
 	mov r0,#1
 	strb_ r0,consumetiles_ok
-
+	
 @	bl _consume_recent_tiles_entry
-
+	
 	.endif
 
 	@todo:
 	@copy new chr changes to buffer
-
+	
 	@copy NES map to buffer?
-
+	
 	@wait for vblank
 
 	ldrb_ r4,novblankwait_
@@ -3504,7 +3520,7 @@ l03:
 @	ldmfd sp!,{r3-r11,pc}
 
 	.popsection
-
+	
 	.pushsection .text, "ax", %progbits
 @----------------------------------------------------------------------------
 _4014w:
@@ -3514,7 +3530,7 @@ dma_W:	@(4014)		sprite DMA transfer
 	@Quirk: DMA takes one less CPU cycle if the DMA transfer happens on an odd clock cycle
 	@So divide timestamp by 3 to convert from PPU dots to CPU cycles, then AND with 1 to test if it's even or odd
 	@fixme: inaccurate after timestamp wraps around from FFFFFFFF to 00000000
-
+	
 	@get timestamp
 	ldr_ r2,cycles_to_run
 	sub r2,r2,cycles,asr#CYC_SHIFT
@@ -3523,14 +3539,14 @@ dma_W:	@(4014)		sprite DMA transfer
 	ldr r2,=0x55555556
 	umull r12,r1,r2,r1
 	tst r1,#1
-
+	
 	ldr r1,=3*513*CYCLE
 	sub cycles,cycles,r1
 	subeq cycles,cycles,#3*CYCLE
-
+	
 	mov r1,#1
 	strb_ r1,nesoamdirty
-
+	
 	and r1,r0,#0xe0
 	ldr addy,[m6502_mmap,r1,lsr#3]
 	and r0,r0,#0xff
@@ -3541,11 +3557,11 @@ dma_W:	@(4014)		sprite DMA transfer
 	ldr_ r0,nextnesoambuff
 	str_ r0,nesoambuff
 	mov r2,#256
-
+	
 	ldrb_ r12,oam_addr
 	movs r12,r12
 	bne_long2 0f
-
+	
 	b memcpy32
 	.popsection
 	.pushsection .text, "ax", %progbits
@@ -3570,11 +3586,11 @@ dma_W_unaligned:
 	bne 1b
 	bx lr
 	.popsection
+	
+	
+	
 
-
-
-
-
+	
 @	@find where sprite 0 collides
 @	@this is "yucky" because it only gets called once, and doesn't check again if the NES changes its graphics
 @findsprite0
@@ -3588,7 +3604,7 @@ dma_W_unaligned:
 @					@get sprite0 hit pos:
 @	tst r0,#0x08			@CHR base? (0000/1000)
 @	ldrb r0,[addy,#1]		@sprite tile#
-@
+@	
 @	adr_ r1,vram_map
 @	addne r1,r1,#16
 @	mov r2,r0,lsr#6
@@ -3596,7 +3612,7 @@ dma_W_unaligned:
 @	@r1 = address of NES data
 @	and r0,r0,#0x3F
 @	add r0,r1,r0,lsl#4		@r0=NES base+tile*16
-@
+@	
 @	mov addy,#0
 @
 @	@note: does not yet factor in Y flipping
@@ -3616,8 +3632,8 @@ dma_W_unaligned:
 @	bne 0f
 @	cmp addy,#8
 @	blt 1b
-@0
-@
+@0	
+@	
 @	ldr_ r0,nesoambuff
 @	ldrb r1,[r0]
 @	add r1,r1,#2	@add 2, one for sprite y correction, one for prerender scanline
@@ -3640,7 +3656,7 @@ dma_W_unaligned:
 @	@r1 = address of NES data
 @	and r0,r0,#0x3E
 @	add r0,r1,r0,lsl#4		@r0=NES base+tile*16
-@
+@	
 @	mov addy,#0
 @
 @	@note: does not yet factor in Y flipping
@@ -3680,16 +3696,16 @@ update_sprites:
 	stmfd sp!,{lr}
 	mov r0,#1
 	str r0,alreadylooked
-
+	
 update_sprites_enter:
-
+	
 	mov r11,#PRIORITY
-
+	
 	ldr_ r7,dmascrollbuff
 	add r7,r7,#1
 	ldr_ r8,dmabankbuffer
 	ldr r9,=spr_cache_map
-
+	
 
 	ldr_ addy,dmanesoambuff
 
@@ -3703,9 +3719,9 @@ update_sprites_enter:
 
 	ldr_ r1,emuflags
 	and r5,r1,#0x300
-	cmp r5,#SCALED_SPRITES*256
-	moveq r6,#0x300			@r6=rot/scale flag + double
-	movne r6,#0
+	cmp r5,#SCALED*256
+	movlo r6,#0x0400		@unscaled: behind-BG uses Attr0 bit 10 (Semi-Transparent OBJ)
+	movhs r6,#0x0000		@scaled: behind-BG uses Attr2 priority 3 (bit 10 of Attr2)
 
 	cmp r5,#UNSCALED_AUTO*256	@do autoscroll
 	bne dm0
@@ -3774,10 +3790,7 @@ dm11:
 
 	ldrb r0,[r5,r0]			@y = scaled y
 
-	ands r1,r6,#0x100		@If we are using sprite scaling, we will subtract 4 from the position of the sprite later
-	add r1,r1,#SCREEN_LEFT << 6		@add screen left, shifted value corrected later
-	tstne r3,#0x00400000	@NES horizontal flip
-	addne r1,r1,#0x40		@If scaling sprites, add one pixel to X coordinate when flipping if scaling
+	mov r1,#SCREEN_LEFT << 6		@add screen left, shifted value corrected later
 
 	subs r1,r3,r1,lsl#18	@Subtract X coordinate (ignoring rest of bits)
 @#0x0c000000	@x-8
@@ -3786,9 +3799,10 @@ dm11:
 	orrcc r0,r0,#0x01000000	@Adjustment?
 	and r1,r3,#0x00c00000	@flip
 	orr r0,r0,r1,lsl#6		@set GBA bit position
-	and r1,r3,#0x00200000	@priority
-	orr r0,r0,r1,lsr#11		@Set Transp OBJ.
-	orr r0,r0,r6			@set rot/scale bits
+	tst r3,#0x00200000		@behind-BG priority?
+	orrne r0,r0,r6			@unscaled: set Transp OBJ (0x0400)
+	eornes r1,r6,#0x0400
+	orrne r4,r4,r1			@scaled: set Attr2 priority 3 (0x0400)
 	str r0,[r2],#4			@store OBJ Atr 0,1
 	@GBA OAM attributes:
 	@SS p M mm d s yyyyyyyy    shape, 256 color palettes, mosaic, transparency mode, double size, scale, Y coordinate
@@ -3834,18 +3848,13 @@ dm12:
 	add r4,r4,r1,lsr#8
 	@end new code
 
-
-
-
-	tst r6,#0x300
-	subne r0,r0,#5
-	andne r0,r0,#0xff
 	ldrb r0,[r5,r0]			@y
+	ldrb_ r1,emuflags+1
+	cmp r1,#SCALED_SPRITES
+	subeq r0,r0,#1
+	andeq r0,r0,#0xff
 
-	ands r1,r6,#0x100
-	add r1,r1,#SCREEN_LEFT << 6
-	tstne r3,#0x00400000
-	addne r1,r1,#0x40
+	mov r1,#SCREEN_LEFT << 6
 
 	subs r1,r3,r1,lsl#18
 @#0x0c000000	@x-8
@@ -3854,11 +3863,15 @@ dm12:
 	orrcc r0,r0,#0x01000000
 	and r1,r3,#0x00c00000	@flip
 	orr r0,r0,r1,lsl#6
-	and r1,r3,#0x00200000	@priority
-	orr r0,r0,r1,lsr#11		@Set Transp OBJ.
-	orr r0,r0,r6			@8x16+rot/scale
+	and r1,r6,#0x0400
+	tst r3,#0x00200000		@behind-BG priority?
+	orrne r0,r0,r1			@unscaled: set Transp OBJ (0x0400)
+	eornes r1,r1,#0x0400
+	orrne r4,r4,r1			@scaled: set Attr2 priority 3 (0x0400)
+	bic r1,r6,#0x0400
+	orr r0,r0,r1			@8x16 shape flag (0x8000)
 	str r0,[r2],#4			@store OBJ Atr 0,1
-
+	
 	and r0,r3,#0x00030000
 	orr r0,r4,r0,lsr#4
 @	and r1,r3,#0x0000ff00	@tile#
@@ -3936,7 +3949,7 @@ ctrl0_W:		@(2000)  PPUCTRL
 	tst r2,#0x80		@NMI enable bit has changed?
 	tstne r0,#0x80		@NMI enable bit has turned on?
 	beq 0f				@jump ahead if not.
-
+	
 	ldrb r1,ppustat_	@check if vblank flag is on
 	tst r1,#0x80
 	bne_long ctrl0_trigger_nmi
@@ -3964,7 +3977,7 @@ ctrl0_continue:
 	and addy,r0,#0x03
 	orr r1,r1,addy,lsl#10
 	str_ r1,loopy_t
-
+	
 	@hacky code: make most significant bit of GBA scroll buffer equal to sprite pattern table selection
 	and addy,r0,#1
 	tst r0,#0x08
@@ -3991,7 +4004,7 @@ ctrl1_W:		@(2001)  PPUMASK
 	bxeq lr	@return if nothing changed
 ctrl1_W_force:  @set r1 to r0, and r2 to 00 before calling this, bypasses the "has this changed" check (for loading savestates)
 	stmfd sp!,{r0,lr}
-
+	
 	@have monochrome mode or color emphasis bits changed?
 	tst r2,#0xE1
 	@update palette
@@ -4000,16 +4013,16 @@ ctrl1_W_force:  @set r1 to r0, and r2 to 00 before calling this, bypasses the "h
 	bl_long store_palette
 @	ldmfd sp!,{r2}
 0:
-
+	
 	@has sprite/bg enable changed?
 	tst r2,#0x18
 	beq 0f
-
+	
 	@if we're inside vblank, we can't turn screen off or on
 	ldrb_ r2,inside_vblank
 	movs r2,r2
 	bne 0f
-
+	
 	@do we want to turn off the screen?
 	tst r0,#0x18
 	adr lr,0f
@@ -4017,7 +4030,7 @@ ctrl1_W_force:  @set r1 to r0, and r2 to 00 before calling this, bypasses the "h
 	@if screen was off, we want to turn on the screen
 	tst r1,#0x18
 	beq_long turn_screen_on
-0:
+0:	
 	bl get_scanline_2
 	ldmfd sp!,{r1,lr}	@r1 is now the value written to PPUMASK instead of r0
 
@@ -4068,7 +4081,7 @@ ctrl1finish:
 @	@maybe put PAL fixing code here later
 @	rsb r1,r1,#255
 @	strb r1,stat_R_X_modify
-@	bx lr
+@	bx lr	
 
 @stat_R_ppuhack
 @	ldr_ r0,scanline
@@ -4127,7 +4140,7 @@ bgscroll_W_screen_off:	@(2005)  PPUSCROLL
 	eors r1,r1,#1
 	strb_ r1,toggle
 	beq bgscrollY_screen_off
-
+	
 	@set loopy_t:...xxxxx to r0:xxxxx...
 	ldrb_ r1,loopy_t
 	bic r1,r1,#0x1F
@@ -4163,13 +4176,13 @@ bgscroll_W_screen_on:	@(2005)  PPUSCROLL
 	mov r1,r0,lsr#3
 	orr addy,addy,r1
 	strb_ addy,loopy_t
-
+	
 	ldrb_ r1,scrollX_v
-
+	
 	bic r2,r1,#7
 	and r12,r0,#7
 	orr r2,r2,r12
-
+	
 	ldrb_ r12,scrollX
 	@r12 = old scrollX, r1=old scrollX_v, r2=new scrollX_v, r0=new scrollX
 	@return if old == new for all of them
@@ -4179,17 +4192,17 @@ bgscroll_W_screen_on:	@(2005)  PPUSCROLL
 	strneb_ r0,scrollX
 	cmpeq r1,r2
 	bxeq lr
-
+	
 newX:			@ctrl0_W, loadstate jumps here
 	ldr_ r1,scrollX
 	ldr_ r0,scrollX_v
 	cmp r0,r1
 	beq 1f
-
+	
 	ldrb_ r2,screen_off
 	movs r2,r2
 	bne 1f
-
+	
 	stmfd sp!,{r0,lr}
 	bl install_scrollx_timeout
 	ldmfd sp!,{r0,lr}
@@ -4221,7 +4234,7 @@ scrollXfinish:		@turn_screen_off calls this
 	addlt addy,addy,r1  @could this happen?
 	movlt r1,#0
 	@addy = number of scanlines to fill
-
+	
 	add r0,r0,#SCREEN_LEFT @add 8 for screen offset
 	ldr_ r2,scrollbuff
 	@should not be zero
@@ -4266,7 +4279,7 @@ bgscrollY:
 	orr r1,r1,r2,lsl#2
 	orr r1,r1,r0,lsl#12
 	str_ r1,loopy_t
-
+	
 	mov pc,lr
 
 @----------------------------------------------------------------------------
@@ -4284,7 +4297,7 @@ vmaddr_W_screen_off:	@(2006)  VRAMADDR
 	ldr_ r1,loopy_t
 	str_ r1,vramaddr
 	bx lr
-
+	
 @----------------------------------------------------------------------------
 vmaddr_W_screen_on:		@(2006)  VRAMADDR
 @----------------------------------------------------------------------------
@@ -4342,7 +4355,7 @@ UpdateXYScroll:
 	and r2,r1,#0x0800
 	orr r0,r0,r2,lsr#3
 	str_ r0,scrollY
-
+	
 	@split vramaddr into X scrolling components:
 	@x:.xxxxx... = loopy_v:..........xxxxx
 	@x:x........ = loopy_v:....x..........
@@ -4354,7 +4367,7 @@ UpdateXYScroll:
 	and r2,r1,#0x0400
 	orr r0,r0,r2,lsr#2
 	str_ r0,scrollX_v
-
+	
 	@split loopy_t into X scrolling components
 	ldr_ addy,loopy_t
 	bic r0,r0,#0x7F00
@@ -4364,7 +4377,7 @@ UpdateXYScroll:
 	and r2,addy,#0x0400
 	orr r0,r0,r2,lsr#2
 	str_ r0,scrollX
-
+	
 	str lr,[sp,#-4]!
 	bl newX
 	ldr lr,[sp],#4
@@ -4394,16 +4407,16 @@ newY_2:
 	addeq r0,r0,#16
 	bic r0,r0,#512
 	.else
-	cmp addy,#0
+	cmp addy,#0	
 	addne r0,r0,#1
 	.endif
 0:
 	ldr_ r2,scrollYold
 	str_ r0,scrollYold
-
+	
 	cmp addy,#240
 	movhi addy,#240
-
+	
 	@r1=lastline, lastline=scanline
 	@r2=scroll value to fill from, addy=scanline to fill to
 	ldrb_ r1,scrollYline
@@ -4418,18 +4431,18 @@ scrollYfinish:
 	subs addy,addy,r1
 	bxeq lr
 	addlt addy,addy,r1  @could this happen?
-
+	
 	stmfd sp!,{r3,r4,lr}
 	mov r3,r2
 	sub r0,r3,r1
 	movlt r1,#0
-
+	
 	@addy = number of scanlines to fill
 	ldr_ r2,scrollbuff
 	add r1,r2,r1,lsl#2
 	add r1,r1,#2
 
-recheck239:
+recheck239:	
 	@do the 239 check
 	and r2,r3,#0xFF
 	add r2,r2,addy
@@ -4460,7 +4473,7 @@ sy_wasover:
 	subs r2,addy,r4
 	add r3,r0,#256
 	bgt sy2
-	b sy1
+	b sy1	
 	.else
 	add r0,r0,#240
 	add r3,r3,#240
@@ -4519,7 +4532,7 @@ vramaddrinc_modify2:
 	.pushsection .text, "ax", %progbits
 palread:
 	strb_ r1,readtemp
-
+	
 	and r0,r0,#0x1f
 	adr_ r1,nes_palette
 	ldrb r0,[r1,r0]
@@ -4561,8 +4574,8 @@ VRAM_chr_entry:
 	ldrb r1,[r2,#8]		@read 2nd plane
 
 	ldr r2,=CHR_DECODE
-@	adr_ r2,chr_decode
-
+@	adr_ r2,chr_decode	
+	
 	ldr r0,[r2,r0,lsl#2]
 	ldr r1,[r2,r1,lsl#2]
 	orr r0,r0,r1,lsl#1
@@ -4580,7 +4593,7 @@ VRAM_chr_entry:
 
 	bx lr
 	.endif
-
+	
 	.if MIXED_VRAM_VROM
 	.if DIRTYTILES
 @----------------------------------------------------------------------------
@@ -4595,7 +4608,7 @@ VRAM_chr3:@	0000-1fff
 	bxlt lr @bounds checking
 	cmp r1,#0x2000
 	bxge lr @bounds checking
-
+	
 	bic addy,addy,#0xFC00
 	add addy,addy,r1
 	b VRAM_chr_entry
@@ -4621,9 +4634,6 @@ VRAM_name0:	@(2000-23ff)
 writeBG:
 	bic addy,addy,#0xFC00
 	strb r0,[r1,addy]
-writeBG_mapper_9_mod:
-	nop
-writeBG_mapper_9_mod_return:
 writeBG_bg_cache_full_mod:
 	@Self-Modify code: replace with bx lr if bg cache is full
 	add addy,addy,r2
@@ -4639,7 +4649,7 @@ writeBG_bg_cache_produce_limit_consume_begin_mod_high:
 writeBG_bg_cache_produce_limit_consume_begin_mod_low:
 	subs r2,r2,#0xFF
 	bxne lr
-
+	
 	@set full
 	b_long set_bg_cache_full
 	.pushsection .text, "ax", %progbits
@@ -4650,27 +4660,27 @@ set_bg_cache_full:
 	ldrh r2,[addy]
 	bic r2,r2,#1
 	strh r2,[addy]
-
+	
 	@verify equality (other thread can modify code in the middle of the comparison)
 	ldr_ r0,bg_cache_produce_limit_consume_begin
 	ldr_ r1,bg_cache_produce_cursor
 	cmp r0,r1
 	bne set_bg_cache_full_nomatch
-
+	
 	mov r1,#1
 	strb_ r1,bg_cache_full
 	ldr r1,writeBG_instruction_2
 	ldr r0,=writeBG_bg_cache_full_mod
 	str r1,[r0]
-
+	
 set_bg_cache_full_nomatch:
 	orr r2,r2,#1
 	strh r2,[addy]
-
+	
 	@continue to return instruction below
 writeBG_instruction_2:
 	bx lr
-
+	
 set_bg_cache_available:
 	@called from consume code when drawing entire map
 	mov r1,#0
@@ -4679,7 +4689,7 @@ set_bg_cache_available:
 	ldr r0,=writeBG_bg_cache_full_mod
 	str r1,[r0]
 	bx lr
-
+	
 writeBG_instruction_1:
 	add addy,addy,r2
 
@@ -4691,7 +4701,7 @@ set_bg_cache_produce_limit_consume_begin:
 	mov r0,r0,lsr#8
 	strb r0,[r1]
 	bx lr
-
+	
 	.popsection
 
 
@@ -4716,20 +4726,6 @@ VRAM_name3:	@(2c00-2fff)
 
 
 
-writeBG_mapper_9_checks:
-	b_long writeBG_mapper_9_checks_
-	.pushsection .text, "ax", %progbits
-writeBG_mapper_9_checks_:
-	cmp r0,#0xFD
-	blt_long writeBG_mapper_9_mod_return
-	cmp addy,#0x3C0
-	bge_long writeBG_mapper_9_mod_return
-	stmfd sp!,{r0,r2,addy,lr}
-	add addy,addy,addy
-	bl_long mapper9BGcheck
-	ldmfd sp!,{r0,r2,addy,lr}
-	b_long writeBG_mapper_9_mod_return
-	.popsection
 
 	.else
 @----------------------------------------------------------------------------
@@ -4833,7 +4829,7 @@ VRAM_pal:	@write to VRAM palette area ($3F00-$3F1F)
 
 	mov r1,#1
 	strb_ r1,palette_dirty
-
+	
 	and r0,r0,#0x3f		@(only colors 0-63 are valid)
 	adr_ r1,nes_palette
 	and addy,addy,#0x1f
@@ -4970,7 +4966,7 @@ _readtemp:	.byte 0 @readtemp
 _oam_addr:	.byte 0 @oam_addr
 	.byte 0
 	.byte 0
-
+	
 	.byte 0
 	.byte 1 @vramaddrinc (placeholder for savestates, self modify code is used instead)
 ppustat_savestate:	.byte 0 @was once ppustat (not used)
@@ -4989,7 +4985,7 @@ _nextx:	.word 0 @scrollX_v
 	.byte 0 @scrollXline_previous
 	.byte 0 @scrollXline_previous2
 	.byte 0
-
+	
 	.word 0 @scrollYold
 	.byte 0 @scrollYline
 	.byte 0 @scrollYline_previous
@@ -5017,21 +5013,21 @@ _dmarecent_tiles:	.word RECENT_TILES2
 _recent_tilenum:	.word RECENT_TILENUM1
 _dmarecent_tilenum:	.word RECENT_TILENUM2
 	.endif
-
+	
 	.if USE_BG_CACHE
 	.word 0 @bg_cache_produce_cursor
 	.word 0 @bg_cache_produce_base_consume_end
 	.word 0 @bg_cache_produce_limit_consume_begin
-
+	
 _bg_cache_full:	.byte 0 @bg_cache_full
 	.byte 0 @bg_cache_updateok
-
+	
 	.byte 0,0  @padding
 	.endif
 
 
-
-
+	
+	
 @...update load/savestate if you move things around in here
 @----------------------------------------------------------------------------
 	@.end

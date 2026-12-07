@@ -47,7 +47,7 @@ run_2:
 	str_ r1,counter_last_timestamp
 	sub r2,r1,r2
 	@r2 = elapsed cycles
-
+	
 	@divide time difference by 3
 	ldr r0,=0x55555556 @1/3
 	umull addy,r2,r0,r2
@@ -55,21 +55,21 @@ run_2:
 	ldrb_ addy,irqen
 	tst addy,#0x10
 	bxeq lr
-
+	
 	ldr_ r0,counter
-
+	
 	mov r0,r0,lsl#16
 	subs r0,r0,r2,lsl#16
 	mov r0,r0,lsr#16
 	str_ r0,counter
-
+	
 	@IRQ triggers if counter<to_run
 	@skip if counter>=to_run
 	bcs 0f
-
+	
 	mov r0,#0
 	strb_ r0,irqen  @disable IRQs after it ticks
-
+	
 	ldr r0,=mapper_irq_handler
 	adrl_ addy,mapper_irq_timeout
 	b_long replace_timeout_2
@@ -85,13 +85,13 @@ find_next_irq:
 	add r1,r1,r2
 	add r1,r1,#12
 	str_ r1,counter_last_timestamp
-
+	
 	ldr_ r0,counter
 0:
 	@get countdown until wrap
 	add r0,r0,#1
 	adds r0,r0,r0,lsl#1
-
+	
 	add r1,r1,r0
 	sub r1,r1,#12
 	adr r0,map67_handler
@@ -122,7 +122,7 @@ write2:		@C000,C800,D800
 	ldrb_ r1,wantirq
 	bic r1,r1,#IRQ_MAPPER
 	strb_ r1,wantirq
-
+	
 	mov r1,#0
 	strb_ r1,suntoggle
 	strb_ r0,irqen

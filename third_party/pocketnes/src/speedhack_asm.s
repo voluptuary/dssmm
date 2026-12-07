@@ -17,10 +17,10 @@
 @	.include "sound.h"
 
 	@IMPORT speedhack_manager
-
+	
 	global_func call_quickhackfinder
 	global_func set_cpu_hack
-
+	
 	.global SPEEDHACK_TEMP_BUF
 	.global SPEEDHACK_INCS
 	.global speedhacks
@@ -29,10 +29,10 @@
 	global_func dobnehack
 	global_func dobranchhackjmp
 	global_func dobranchhack2
-
+	
 	@imports from 6502.s
 	@IMPORT branchhack_back
-
+	
 	@IMPORT _10
 	@IMPORT _30
 	@IMPORT _50
@@ -67,7 +67,7 @@ cpuhack_reset:
 	ldr r0,=speedhacks
 	mov r2,#64
 	bl memset32_
-
+	
 	adr r2,normalops
 	mov r0,#0x10
 	ldr r1,=op_table
@@ -77,11 +77,11 @@ cpuhack_reset:
 	str r3,[r1,r0,lsl#2]
 	add r0,r0,#0x20
 	subs r12,r12,#1
-	bne 0b
+	bne 0b	
 	ldr r3,[r2],#4
 	mov r0,#0x4C
 	str r3,[r1,r0,lsl#2]
-
+	
 	ldmfd sp!,{r3,lr}
 	bx lr
 
@@ -101,7 +101,7 @@ call_quickhackfinder:
 	ldr   r1,[addy,#4]
 	tst   r1,#0x0000FF00 @test hack was used
 	beq 0f
-
+	
 	bic r1,r1,#0x00FF0000 @clear frames_hack_not_used
 	bic r1,r1,#0x0000FF00 @clear hack was used
 	str r1,[addy,#4]
@@ -117,9 +117,9 @@ call_quickhackfinder:
 	mov r2,r0
 	mov r0,m6502_pc
 	ldr_ r1,lastbank
-
+	
 	blx_long speedhack_manager
-
+	
 	ldmfd sp!,{r3,pc}
 
 @typedef struct
@@ -166,7 +166,7 @@ set_cpu_hack:
 	ldr_ addy,speedhack_pc2
 	cmp r1,addy
 	bxeq lr
-
+	
 	@remove old hack (r12 = speedhack_pc2)
 	stmfd sp!,{lr}
 	bl get_instruction_number
@@ -183,21 +183,21 @@ set_cpu_hack:
 	@set branch length
 	mov r2,#3
 	strb r2,[r0,#12]
-
+	
 	ldrb_ r0,speedhacknumber
 	ldr addy,=speedhacks
 	add addy,addy,r0,lsl#4
 	mov r1,#0
 	strb r1,[addy,#5]
-
+	
 	ldr addy,[addy]
 	movs r0,addy
 	streq_ r0,speedhack_pc
 	str_ r0,speedhack_pc2
-
+	
 	bl get_instruction_number
 	beq 0f
-
+	
 	cmp r0,#8
 	ldr r2,=speedhackops
 	ldr r0,[r2,r0,lsl#2]
@@ -207,14 +207,14 @@ set_cpu_hack:
 	addne r1,addy,#2
 	addeq r1,addy,#1
 	str_ r1,speedhack_pc
-
+	
 	beq 0f	@if jmp, don't set branch length
-
+	
 	@set branch length
 	ldrb r1,[r12,#1]
 	rsb r1,r1,#0x100
 	strb r1,[r0,#12]
-
+	
 0:
 	ldmfd sp!,{lr}
 	bx lr
@@ -227,15 +227,15 @@ dobnehack:
 	cmp r0,r1
 	mov r2,#5*3
 	movne r2,#6*3
-
+	
 	@get number of possible iterations
 	mov r0,cycles,asr#CYC_SHIFT
 	ldreq r1,=0x11111112	@1/15
 	ldrne r1,=0x0E38E38F	@1/18
 	umull addy,r1,r0,r1
-
+	
 	@r1 = iterations possible, r2 = cost per iteration
-
+	
 	@get instruction
 	ldrb r0,[m6502_pc,#-3]
 	@is it a DEX CA \ DEY 88 \ INX E8 \ INY C8?
@@ -293,7 +293,7 @@ bnehack_dex:	@TESTME
 0:
 	mulge r0,r2,r0
 	mullt r0,r2,r1
-
+	
 	@eat cycles
 	sub cycles,cycles,r0,lsl#CYC_SHIFT
 	b 5f
@@ -303,7 +303,7 @@ dobranchhackjmp:
 	tst cycles,#BRANCH
 	orr cycles,cycles,#BRANCH
 	beq 6f
-
+	
 	bl usespeedhack
 6:
 	b_long2 _4C
@@ -313,20 +313,20 @@ dobranchhack2:
 	tst cycles,#BRANCH
 	orr cycles,cycles,#BRANCH
 	beq 5f
-
+	
 	bl usespeedhack
 5:
 	ldrsb r0,[m6502_pc,#-1]
 	b_long2 branchhack_back
-
+	
 usespeedhack:
 	ldrb_ r2,speedhacknumber
 	ldr r12,=speedhacks
 	add r12,r12,r2,lsl#4
 	stmfd sp!,{r2,r12,lr}
-
+	
 	ldr r1,[r12,#8]  @cycles_per_iteration
-
+	
 	mov r0,cycles,asr#CYC_SHIFT
 	cmp r0,r1
 	ldmltfd sp!,{r2,r12,pc}
@@ -334,19 +334,19 @@ usespeedhack:
 	umull r2,r0,r12,r0
 	mul r1,r0,r1	@multiply again
 	sub cycles,cycles,r1,lsl#CYC_SHIFT
-
+	
 	ldmfd sp!,{r2,r12,lr}
-
+	
 	mov r1,#1
 	strb r1,[r12,#5] @was used
 	ldrsb r1,[r12,#4] @num incs
 	movs r1,r1
 	bxeq lr
 	bmi 1f
-
+	
 	stmfd sp!,{r3}
 	mov r3,r0
-
+	
 	ldr r12,=SPEEDHACK_INCS
 	add r12,r12,r2,lsl#5
 	@do the incs
@@ -368,12 +368,12 @@ usespeedhack:
 	and r1,r1,#0x7F
 	cmp r1,#8
 	bxgt lr
-
+	
 	cmp r1,#5
-
+	
 	adr r2,konamihacklist
 	ldr r1,[r2,r1,lsl#2]
-
+	
 	@copy 16 words
 	stmfd sp!,{r4,r6,r7,lr}
 	sub sp,sp,#0x40
@@ -381,7 +381,7 @@ usespeedhack:
 	blt 1f  @skip copy to stack if it's a hack bypassable by multiplication
 
 	mov r2,sp
-
+	
 	ldmia r1!,{r4,r6,r7,lr}
 	stmia r2!,{r4,r6,r7,lr}
 	ldmia r1!,{r4,r6,r7,lr}
@@ -390,7 +390,7 @@ usespeedhack:
 	stmia r2!,{r4,r6,r7,lr}
 	ldmia r1!,{r4,r6,r7,lr}
 	stmia r2!,{r4,r6,r7,lr}
-
+	
 	mov r1,sp
 1:
 	@get carry flag
@@ -400,10 +400,10 @@ usespeedhack:
 	ldrb r7,[m6502_pc,#-4]
 	ldrb r2,[cpu_zpage,r6]
 	ldrb r12,[cpu_zpage,r7]
-
+	
 	mov r2,r2,lsl#24
 	mov r12,r12,lsl#24
-
+	
 	adr lr,afterkonamihack
 	bx r1
 
@@ -431,12 +431,12 @@ afterkonamihack2:
 	bic cycles,cycles,#CYC_C | CYC_V
 	orrcs cycles,cycles,#CYC_C
 	orrvs cycles,cycles,#CYC_V
-
+	
 	add sp,sp,#64
-
+	
 	ldmfd sp!,{r4,r6,r7,pc}
 
-
+	
 	@r0 = number of iterations
 	@r6 = guessed address of A @(PC-2)
 	@r7 = guessed address of B @(PC-4)
@@ -450,7 +450,7 @@ konamihack0:   @mostgames
 	@adc B
 	@sta A
 	sub r0,r0,#1
-
+	
 	add r1,r12,#0x01000000
 	mla r2,r0,r1,r2
 	add r2,r2,#0x01000000
@@ -560,7 +560,7 @@ konamihack8:  @gradius2
 	@lda A
 	@adc B
 	@sta A
-0:
+0:	
 	mov r1,r12,lsr#24
 	subcs r1,r1,#0x00000100
 	adcs r2,r2,r1,ror#8
@@ -581,5 +581,6 @@ _speedhacknumber: .byte 0
  .byte 0
  .byte 0
  .byte 0
-	.global _deadbeef
+ 	.global _deadbeef
 _deadbeef: .word 0xDEADBEEF
+ 

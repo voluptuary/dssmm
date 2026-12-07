@@ -41,12 +41,12 @@ write0:		@($8000-$9FFF)
 writelatch: @-----
 	tst r0,#0x80
 	bne_long reset
-
+	
 	ldrb_ r2,latchbit
 	ldrb_ r1,latch
 	and r0,r0,#1
 	orr r0,r1,r0,lsl r2
-
+	
 	cmp r2,#4
 @	mov r1,#0
 	moveq pc,addy
@@ -122,7 +122,7 @@ write3:		@($E000-$FFFF)
 	ldreqb r1,[m6502_pc,#-3]
 	cmpeq r1,#0xEE
 	moveq r0,#0xFF
-
+	
 	adr addy,w3
 	b writelatch
 w3:	and r0,r0,#0x0f

@@ -226,11 +226,11 @@ static const u8 *find_hack(const u8 *start_pc, const u8 *branchpc, const u8 *las
 	const int MAX_READS=16;
 	const int MAX_WRITES=16;
 	const int MAX_INCS=16;
-
+	
 	u16 *const incs= &SPEEDHACK_TEMP_BUF[0];
 	u16 *const reads= &SPEEDHACK_TEMP_BUF[16];
 	u16 *const writes= &SPEEDHACK_TEMP_BUF[32];
-
+	
 	int num_reads=0;
 	int num_writes=0;
 	int num_incs=0;
@@ -240,9 +240,10 @@ static const u8 *find_hack(const u8 *start_pc, const u8 *branchpc, const u8 *las
 
 	int math_a_okay=0;
 	int last_instruction_was_increment=0;
-
+	
 	const u8 *pc=start_pc;
 	if (start_pc==NULL) return NULL;
+	int reads_ppu_status=0;
 	while (pc<branchpc)
 	{
 		//check if an instruction disqualifies
@@ -294,6 +295,8 @@ static const u8 *find_hack(const u8 *start_pc, const u8 *branchpc, const u8 *las
 		{
 			if (iswrite<2)  //is a read, or "Math on A is okay"
 			{
+				if (addr>=0x2000 && addr<0x4000 && (addr&7)==2) reads_ppu_status=1;
+				if (addr>=0x2000 && addr<0x4000 && (addr&7)==7) return NULL;	//$2007 reads advance the VRAM address
 				last_instruction_was_increment = 0;
 				if (num_reads==MAX_READS) return NULL;
 				reads[num_reads++]=addr;
@@ -321,7 +324,12 @@ static const u8 *find_hack(const u8 *start_pc, const u8 *branchpc, const u8 *las
 	}
 out_loop:
 	if (pc!=branchpc) return NULL;
-
+	//A loop that only polls $2002 (no writes or increments) is waiting for the
+	//vblank or sprite 0 flag.  Skipping its iterations can make it miss the flag
+	//and hang (110-in-1's menu), so leave it to run normally.  Loops that
+	//also do work (f-ff's timing routine) keep their hack.
+	if (reads_ppu_status && num_writes==0 && num_incs==0) return NULL;
+	
 	if ((*pc & 0x1F)==0x10) //if it's a branch
 	{
 		if (last_instruction_was_increment)
@@ -339,8 +347,8 @@ out_loop:
 	{
 		total_cycles+=3;
 	}
-
-
+	
+	
 	//check read and write list for collisions
 	if (num_reads!=0 && num_writes!=0)
 	{
@@ -379,7 +387,7 @@ bool quickhackfinder(const u8 *initpc, const u8 *lastbank, int hacknum)
 	const u8 *branchpc;
 	const u8 *hackpc;
 	const u8 *pc;
-
+	
 	pc=find_first_instruction(initpc,lastbank,&branchpc);
 	if (!pc) return false;
 	hackpc=find_hack(pc,branchpc,lastbank,hacknum);
@@ -439,18 +447,18 @@ bool game_specific_hack(const u8 *initpc, const u8 *lastbank, int hacknum)
 	int jumpdest;
 	int jumpsize;
 	const u8 *hackbase;
-
+	
 	//bounds check
 	//u32 limit = 0x06018000;
 	//if (initpc < limit && initpc + 22 >= limit) return false;
-
+	
 	jump=(const u8*)memchr_(initpc,0x4C,22);
 	if (!jump) return false;
 	jumppc=jump-lastbank;
 	jumpdest=jump[1]+jump[2]*256;
 	jumpsize=jumppc-jumpdest;
 	hackbase=jumpdest+lastbank;
-
+	
 	if (jumpsize==sizeof(capcom_speedhack))
 	{
 		if (0==bytecmp(hackbase,capcom_speedhack,sizeof(capcom_speedhack)))
@@ -494,7 +502,7 @@ bool game_specific_hack(const u8 *initpc, const u8 *lastbank, int hacknum)
 void speedhack_manager(const u8* initpc, const u8* lastbank, int hacknum)
 {
 	int hack_to_install;
-
+	
 	speedhack_T *sh=&speedhacks[hacknum];
 
 	hack_to_install=0;
@@ -503,7 +511,7 @@ void speedhack_manager(const u8* initpc, const u8* lastbank, int hacknum)
 		hack_to_install=1;
 	}
 
-
+	
 //	if (sh->hack_was_used)   //this check was moved to ASM
 //	{
 //		sh->frames_hack_not_used=0;

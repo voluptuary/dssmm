@@ -53,14 +53,14 @@ void InitInterrupt(void) {
 void irqInit() {
 //---------------------------------------------------------------------------------
 	int i;
-
+	
 	// Set all interrupts to dummy functions.
 	for(i = 0; i < 14; i ++)
 	{
 		IntrTable[i] = dummy;
 		//IntrTable[i].mask = 0;
 	}
-
+	
 	INT_VECTOR = IntrMain;
 }
 
@@ -103,7 +103,7 @@ IntFn* irqSet(irqMASK mask, IntFn function) {
 	if (i >= 14) return NULL;
 	IntrTable[i]=function;
 	return &IntrTable[i];
-/*
+/*	
 	int i;
 
 	for	(i=0;;i++) {

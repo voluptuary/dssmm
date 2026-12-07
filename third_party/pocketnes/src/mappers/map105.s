@@ -39,7 +39,7 @@ MAPPER_OVERLAY_TEXT(3)
 mapper105init:
 @----------------------------------------------------------------------------
 	.word write0,write1,void,write3
-
+	
 @	adr r0,mapper_105_hook
 @	str_ r0,scanlinehook
 

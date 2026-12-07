@@ -105,14 +105,14 @@ spriteinit:	@build yscale_lookup tbl (called by ui.c)
 @----------------------------------------------------------------------------
 	stmfd sp!,{r10,lr}
 	ldr r10,=GLOBAL_PTR_BASE
-
+	
 	@add the canary
 	ldr r0,=0xDEAFBEEF
 	ldr r1,=IWRAM_CANARY_2
 	str r0,[r1]
-
+	
 	ldrb_ r0,emuflags+1
-
+	
 	ldr r3,=YSCALE_LOOKUP
 	cmp r0,#SCALED
 	bhs si1
@@ -128,14 +128,13 @@ si3:	strb r0,[r3],#1
 si1:
 	mov   r0,#0x00c00000		@0.75
 	mov   r1,#0xf3000000		@-16*0.75
-	movhi r1,#0xef000000		@-16*0.75 was 0xf5000000
 @	ldrhi r1,=0xeec00000		@-16*0.75 was 0xf5000000  ;FIXME: find good value for this
 si4:	mov r2,r1,lsr#24
 	strb r2,[r3],#1
 	add r1,r1,r0
 	cmp r2,#0xb4
 	bne si4
-
+	
 	ldmfd sp!,{r10,lr}
 	bx lr
 @----------------------------------------------------------------------------
@@ -243,11 +242,12 @@ doReset:
 	strh r0,[r1,#REG_DM3CNT_H]
 	add r1,r1,#0x200
 	str r0,[r1,#8]		@interrupts off
+	strh r0,[r1,#4]		@default wait states (REG_WAITCNT) for whatever runs next (waitcnt-ok: the safe default)
 
 	.if VISOLY
 
 @__VISOLY_SIZE = (VISOLY_END-VISOLY_START)	@can't do this anymore
-	@copy code to EWRAM and execute it
+	@copy code to EWRAM and execute it	
 	ldr r0,=NES_VRAM2		@temporary buffer for reset code
 	ldr r1,=VISOLY_START	@source address
 	ldr r2,=VISOLY_END	@end
@@ -266,8 +266,8 @@ doReset:
 	swi		0x010000
 	swi		0x000000
 	.endif
-
-
+	
+	
  .align
  .pool
  .section .iwram, "ax", %progbits
@@ -389,7 +389,7 @@ refreshNESjoypads:	@call every frame
 @	strneb_ r0,joy3state
 @	ands r0,r0,#0		@Z=1
 @	mov pc,r6
-
+	
 no4scr:
 	tst r2,#0x20000000
 	strneb_ r0,joy0state
@@ -451,7 +451,7 @@ joy1_R:		@4017
 	ldr_ r0,joy1serial
 	mov r1,r0,asr#1
 	and r0,r0,#1
-
+	
 	ldrb_ r2,joystrobe
 	movs r2,r2
 	streq_ r1,joy1serial

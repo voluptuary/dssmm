@@ -72,7 +72,7 @@ memset16:
 2:
 	adds r2,r2,#12
 	bxle lr
-1:
+1:	
 	strh r1,[r0],#2
 	subs r2,r2,#1
 	bgt 1b
@@ -193,10 +193,11 @@ memset8:
 	orr r1,r1,r1,lsl#8
 	orr r1,r1,r1,lsl#16
 	b_long memset32
-
+	
 memset32_:
 	b_long memset32
 memset16_:
 	b_long memset16
 memcpy32_:
 	b_long memcpy32
+

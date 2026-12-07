@@ -25,10 +25,10 @@ mapper42init:
 	.if PRG_BANK_SIZE == 4
 	str_ r1,writemem_7
 	.endif
-
+	
 	mov r0,#-1
 	bl_long map89ABCDEF_
-
+	
 @	ldr r0,=MMC3_IRQ_Hook
 @	str_ r0,scanlinehook
 

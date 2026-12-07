@@ -2,13 +2,29 @@
 
 extern u64 simpleswap32(u32 *A, u32 *B, u32 sizeInBytes);
 
-//EWRAM_BSS char rom_is_compressed=0;	//The loaded rom is compressed
+EWRAM_BSS char rom_is_compressed=0;	//The loaded rom is compressed
 EWRAM_BSS char ewram_owner_is_sram = 0;	//After reading SRAM to the buffer, rom needs to be re-decompressed
 //char sprite_vram_in_use=0;	//this forbids using the cheat finder (disabled because cheat finder no longer uses VRAM)
 EWRAM_BSS char do_not_decompress = 0;	//while loading state, do not decompress rom, just build tables
 EWRAM_BSS char do_not_reset_all = 0;	//when loading an old savestate, do not call "reset all"
 
 EWRAM_BSS u32 my_checksum = 0;	//set by init_cache, called by loadcart
+
+//Banked CHR-RAM (mappers 28 and 30 with more than 8K): every 8K bank has a home in
+//chr_ram_shadow, and the live bank is copied into NES_VRAM so the PPU and dirty-tile
+//code keep working on a fixed 8K.  NULL when the game's CHR-RAM is not banked.
+EWRAM_BSS u8 *chr_ram_shadow=NULL;
+EWRAM_BSS u8 chr_ram_bank=0;		//bank currently held in NES_VRAM
+EWRAM_BSS u8 chr_ram_bank_mask=0;
+
+//Mapper 30 nametable/latch configuration, set by read_rom_header and read by map30.s:
+//bits 0-6: 0 = fixed by header, 1 = one-screen chosen by latch bit 7, 2 = H/V chosen by latch bit 7
+//bit 7: the latch only answers at $C000-$FFFF
+//NES 2.0 submapper number (0 for iNES headers), set by read_rom_header
+EWRAM_BSS u8 nes_submapper=0;
+EWRAM_BSS u8 mapper30_mode=0;
+EWRAM_BSS u8 *mmc5_mem=NULL;	//MMC5: second PRG-RAM chip (map5.s)
+EWRAM_BSS u32 dma0_buff_ewram[164*2];
 
 #if MAPPER_OVERLAYS
 APPEND void LoadMapperOverlay(int mapperNumber);
@@ -17,10 +33,14 @@ APPEND void LoadMapperOverlay(int mapperNumber);
 #if SAVE
 void redecompress()
 {
+	extern u8 bg_reload_state[];
 	u8 *nesheader=rombase-16;
 	if (cartflags&TRAINER) nesheader-=512;
-
+	
 	ewram_owner_is_sram=0;
+	//The SRAM code (menu, quicksave, quickload) used EWRAM that also holds the decoded
+	//BG CHR victim cache (cart.s): have bg_reload_prepare_vblank clear it.
+	bg_reload_state[95]=0;
 	init_cache(nesheader,0);
 }
 #endif
@@ -93,6 +113,30 @@ APPEND static void read_rom_header(u8 *nesheader)
 			singlescreen=true;
 		}
 		if (mapper==99) cartflags|=VS;
+
+		//UNROM 512 (mapper 30), see map30.s
+		nes_submapper=isNes20?(nesheader[8]>>4):0;
+		mapper30_mode=0;
+		if (mapper==30)
+		{
+			int submapper=isNes20?(nesheader[8]>>4):0;
+			int battery=(flags1&0x02)!=0;
+			if (submapper==3)
+			{
+				mapper30_mode=2;	//bit 7 of the latch picks H/V
+			}
+			else if ((flags1&0x09)==0x08)
+			{
+				//header %1..0 means one-screen, switchable by the latch, not four-screen
+				mapper30_mode=1;
+				cartflags&=~0x08;
+				fourscreen=false;
+			}
+			if ((submapper==0 && battery) || submapper==1 || submapper==3 || submapper==4)
+		{
+				mapper30_mode|=0x80;	//latch only at $C000-$FFFF ($8000-$BFFF is flash/LEDs)
+			}
+		}
 		if (!fourscreen) cartflags &= ~0x08;
 	}
 
@@ -107,7 +151,7 @@ APPEND static void read_rom_header(u8 *nesheader)
 	rommask=romsize-1;
 
 	vrompages=nesheader[5];
-
+		
 	//round vrom pages up to next power of 2
 	if (vrompages>0)
 	{
@@ -123,7 +167,7 @@ APPEND static void read_rom_header(u8 *nesheader)
 	{
 		vrombase=NES_VRAM;
 	}
-
+	
 	vromsize=8*1024*(vrompages>0?vrompages:1);
 
 	if (vrompages>0)
@@ -135,7 +179,7 @@ APPEND static void read_rom_header(u8 *nesheader)
 	{
 		bankable_vrom=0;
 		has_vram=1;
-
+		
 		vram_page_mask=0xFF;
 		vram_page_base=0;
 	}
@@ -259,29 +303,29 @@ void loadcart(int rom_number, int emu_flags, int loading_state)
 		return;
 	}
 	#endif
-
+	
 	loadcart2(rom_number, emu_flags, loading_state);
 	#if COMPY
 	run_deferred_calls();
 	#endif
-
+	
 	return;
 }
 
 APPEND void loadcart2(int rom_number, int emu_flags, int loading_state)
-{
+{	
 	//loading_state: 0 if called from loadstate, 1 if called from rom menu
 //	u8 *p;
 	u8 *romname_p;
 	u8 *nesheader;
-
+	
 	if (emu_flags & EMUFLAGS_PALTIMING)
 	{
 		emu_flags |= EMUFLAGS_FPS50;
 	}
-
+	
 //	int i;
-
+	
 #if SAVE
 	if (loading_state==1)
 	{
@@ -296,31 +340,31 @@ APPEND void loadcart2(int rom_number, int emu_flags, int loading_state)
 #endif
 
 	Sound_hardware_reset();
-
+	
 	#if RESET_ALL
 	if (!do_not_reset_all)
 	{
 		reset_all();
 	}
 	#endif
-
+	
 	romnumber=rom_number;
 	emuflags=emu_flags;
-
+	
 	frameready=0;
 	firstframeready=0;
-
+	
 	/*
 	ASM pre-tasks:
 	reset_all
 	mark frame and firstframe as not ready
-
-
+	
+	
 	New tasks:
 	Take care of loading SRAM and finding out whether an initial savestate exists before decompressing
-
-
-
+	
+	
+	
 	C tasks:
 	clear memory blocks (nes ram, nes sram, mapperstate, 'low g man fix')
 	Read NES header
@@ -328,39 +372,41 @@ APPEND void loadcart2(int rom_number, int emu_flags, int loading_state)
 	do all the init_cache stuff?
 	set up initial banks
 	hackflags?
-
+	
 	init sprite cache
-
-
+	
+	
 	ASM tasks:
 	set 'bg maps'
 	set scanline hooks and stuff
-
-
+	
+	
 	*/
-
+	
 	//?
 	bank6[0]=0xFF;
-
+	
 	romname_p=findrom(romnumber);
 	nesheader=romname_p+48;
-
+	
 	//?
 //	hackflags=0;
 //	hackflags3=!(emuflags&2);
 //	//force PPU hack on
 //	emuflags|=1;
-
+	
 	read_rom_header(nesheader);	//sets rombase
 #if MAPPER_OVERLAYS
 	LoadMapperOverlay(mapper_number);
 #endif
-
+	
 	//Reset RAM, SRAM, etc...
 	//memset32(NES_RAM,0,2048);
 	memset32(NES_SRAM,0,8192);
+	memset32(NES_SRAM_GUARD,0x02020202,SRAM_GUARD_SIZE);	//(6502.s _02)
 	memset32(mapperstate,0,32);
-
+	MMC5_SAVE_COUNTDOWN=0;	//(after mapperdata)
+	
 	if (cartflags&TRAINER)
 	{
 		//FIXME: broken for compressed roms
@@ -388,7 +434,7 @@ APPEND void loadcart2(int rom_number, int emu_flags, int loading_state)
 		#endif
 	}
 	#endif
-
+	
 	#if COMPY
 	set_deferred_call_ptrs((u32*)NES_RAM);
 	init_cache_deferred(nesheader);
@@ -406,11 +452,43 @@ APPEND void loadcart2(int rom_number, int emu_flags, int loading_state)
 }
 
 #if CHEATFINDER
+//NES SRAM.  If an NES 2.0 header asks for more than 8K, banks 1-3 are 24K of
+//EWRAM just below the instant_prg_banks table, kept out of the ROM cache and
+//the menu's buffers (BUFFER1-3 end below it).  Battery saves keep them as a
+//block of their own (sram.c).  Returns the bank mask map5.s uses: 0 = 8K,
+//1 = 16K, 3 = 32K.
+static int mmc5_chip0_mask(const u8 *nes_header)
+{
+	int ram, nvram, size;
+	if (mapper!=5 || (nes_header[7]&0x0C)!=0x08) return 0;
+	ram=nes_header[10]&0x0F;
+	nvram=nes_header[10]>>4;
+	size=nvram ? 64<<nvram : (ram ? 64<<ram : 0);
+	if (size>=0x8000) return 3;
+	if (size>=0x4000) return 1;
+	return 0;
+}
+
+u8 *mmc5_chip0_extra()	//banks 1-3, or NULL (savestates)
+{
+	u8 *nesheader=rombase-16;
+	if (cartflags&TRAINER) nesheader-=512;
+	if (!mmc5_chip0_mask(nesheader)) return NULL;
+	return (u8*)instant_prg_banks-MMC5_RAM_EXTRA;
+}
+
+void mmc5_set_chip0_mask()	//after a savestate loads: from the header, not the state
+{
+	u8 *nesheader=rombase-16;
+	if (cartflags&TRAINER) nesheader-=512;
+	MMC5_CHIP0_MASK=mmc5_chip0_mask(nesheader);
+}
+
 u8 *get_end_of_cache()
 {
 	int chr_table_size;
 	int prg_table_size;
-
+	
 	u8 *end_of_cache=end_of_exram;
 	if (!fourscreen)
 	{
@@ -438,7 +516,13 @@ u8 *get_end_of_cache()
 	end_of_cache-=chr_table_size;
 	prg_table_size=rompages*PRG_16*4;
 	end_of_cache-=prg_table_size;
-
+	{
+		u8 *nesheader=rombase-16;
+		if (cartflags&TRAINER) nesheader-=512;
+		if (mmc5_chip0_mask(nesheader)) end_of_cache-=MMC5_RAM_EXTRA;
+		if (mapper==40) end_of_cache-=0x6000;	//(as in init_cache)
+	}
+	
 	return end_of_cache;
 }
 #endif
@@ -454,7 +538,7 @@ APPEND static void init_cache_clear_vram()
 	{
 		memset32((void*)0x06008000,0,0x8000);	//rest of VRAM
 		memset32((void*)0x06010000,0,0x8000);	//sprite VRAM and extra bank vram
-	}
+	}	
 }
 #endif
 
@@ -463,22 +547,22 @@ APPEND static u8* allocate_end_variables(int do_reset)
 	u8 *const VRAM=(u8*)0x06000000; //VRAM macro is defined in Libgba, so we #undef-ed it to use it here
 	u8 *const extra_nametables=VRAM+0x07000; //4-screen gets this
 	u8 *end_of_cache=end_of_exram;
-
+	
 	if (!fourscreen)
 	{
 		end_of_cache+=2048;
 	}
-
+	
 	if (vrompages>0)
 	{
 		int chr_table_size=vrompages*8*4;
 		int prg_table_size=rompages*PRG_16*4;
-
+		
 		if (mapper==TQROM)
 		{
 			chr_table_size*=2;
 		}
-
+		
 		if (has_vram==0)
 		{
 			//go 8192 ahead since there's no VRAM
@@ -487,7 +571,7 @@ APPEND static u8* allocate_end_variables(int do_reset)
 				end_of_cache+=8192;
 			}
 		}
-
+		
 		//vrom banks, each takes up 4 bytes, 8 of them per 8k
 		instant_chr_banks=(u8**)((u8*)end_of_cache-(chr_table_size));
 		//rombanks, each takes up 4 bytes, 2 of them per 16k
@@ -506,7 +590,7 @@ APPEND static u8* allocate_end_variables(int do_reset)
 		//don't overlap
 		end_of_cache=(u8*)instant_prg_banks;
 	}
-
+	
 	//setup buffers
 	if (do_reset==1)
 	{
@@ -515,47 +599,44 @@ APPEND static u8* allocate_end_variables(int do_reset)
 		{
 			//place scanline buffers into ram otherwise occupied by other 2 nametables
 			u8 * p= extra_nametables + 0x1000;
-			p -= 164*4;
-			_dma0buff = (u32*)p;
+			_dma0buff = dma0_buff_ewram;
 			p -= 164*2;
 			_dma1buff = (u16*)p;
-			p -= 164*2;
+			p -= 164*4;
 			_dma3buff = (u16*)p;
 
 			p -= 240*4;
 			_scrollbuff = (u32*)p;
 			p -= 240*4;
 			_dmascrollbuff = (u32*)p;
-
+			
 			p -= 240*2;
 			_dispcntbuff = (u16*)p;
 			_dmadispcntbuff = DISPCNTBUFF2;
 
 			//reset_buffers();
-			//880 bytes free in that vram block
 		}
 		else
 		{
 			//place scanline buffers into EWRAM, or if there is VRAM available, put them there?
 			u8 * p = end_of_cache;
-			p -= 164*4;
-			_dma0buff = (u32*)p;
+			_dma0buff = dma0_buff_ewram;
 			p -= 164*2;
 			_dma1buff = (u16*)p;
-			p -= 164*2;
+			p -= 164*4;
 			_dma3buff = (u16*)p;
 
 			p -= 240*4;
 			_scrollbuff = (u32*)p;
 			p -= 240*4;
 			_dmascrollbuff = (u32*)p;
-
+			
 			p -= 240*2;
 			_dispcntbuff = (u16*)p;
 			_dmadispcntbuff = DISPCNTBUFF2;
 
 			//reset_buffers();
-
+			
 			end_of_cache = p;
 		}
 	}
@@ -570,19 +651,19 @@ APPEND static void assign_pages_deferred(int comptype, u8 *_rombase, int page_si
 	{
 		DEFERRED_CALL(assign_chr_pages,NES_VRAM,0,8);
 	}
-
+	
 	//assign pages!
 	u8 *_vrombase;
 	int prg_entries,chr_entries;
-
+	
 	if (cartflags&TRAINER)
 	{
 		_rombase+=512;
 	}
-
+	
 	prg_entries=rompages*PRG_16;
 	DEFERRED_CALL(assign_prg_pages,_rombase,0,prg_entries);
-
+	
 	_vrombase=_rombase+rompages*16384;
 	chr_entries=vrompages*8;
 	if (vrompages==0)
@@ -591,7 +672,8 @@ APPEND static void assign_pages_deferred(int comptype, u8 *_rombase, int page_si
 		chr_entries=8;
 	}
 	DEFERRED_CALL(assign_chr_pages,_vrombase,0,chr_entries);
-
+	DEFERRED_CALL(bigchr_setup,_vrombase,chr_entries,0);	//more than 256K of CHR?
+	
 	u8 *const VRAM=(u8*)0x06000000; //VRAM macro is defined in Libgba, so we #undef-ed it to use it here
 	u8 *const vrom_bank_0=VRAM+0x0A000; //8k size
 	u8 *const vrom_bank_1=VRAM+0x0E000; //8k size  (24k with vrom_bank_2 folllowing it)
@@ -616,8 +698,11 @@ APPEND static void assign_pages_deferred(int comptype, u8 *_rombase, int page_si
 				firstPage = 0;
 				pagesToCopy = 2;
 			}
-			DEFERRED_CALL(assign_prg_pages2,novrom_bank, firstPage * PRG_16, pagesToCopy * PRG_16);
-
+			if (chr_ram_shadow==NULL)	//that VRAM holds the CHR-RAM banks instead
+			{
+				DEFERRED_CALL(assign_prg_pages2,novrom_bank, firstPage * PRG_16, pagesToCopy * PRG_16);
+			}
+			
 			if (page_size < 32)
 			{
 				//copy the first 16k too
@@ -633,7 +718,7 @@ APPEND static void assign_pages_deferred(int comptype, u8 *_rombase, int page_si
 			firstPage = rompages - pagesToCopy;
 			//memcpy_if_okay(vrom_bank_2, _rombase + firstPage * 16384, pagesToCopy * 16384);
 			DEFERRED_CALL(assign_prg_pages2,vrom_bank_2, firstPage*PRG_16,pagesToCopy*PRG_16);
-
+			
 			//If page size is 32k, nothing is in GBA VRAM,
 			//and NES VROM/VRAM is bankable, then copy 256 bytes before the page
 			//so that back branches from C0xx to BFxx work.  Fixes Arkista's Ring
@@ -688,7 +773,7 @@ APPEND static void assign_pages_deferred(int comptype, u8 *_rombase, int page_si
 			DEFERRED_CALL(assign_prg_pages2,vrom_bank_2, 7 * PRG_16, 1 * PRG_16);
 
 		}
-	}
+	}	
 }
 
 #else
@@ -699,19 +784,19 @@ static void assign_pages(int comptype, u8 *_rombase, int page_size)
 	{
 		assign_chr_pages(NES_VRAM,0,8);
 	}
-
+	
 	//assign pages!
 	u8 *_vrombase;
 	int prg_entries,chr_entries;
-
+	
 	if (cartflags&TRAINER)
 	{
 		_rombase+=512;
 	}
-
+	
 	prg_entries=rompages*PRG_16;
 	assign_prg_pages(_rombase,0,prg_entries);
-
+	
 	_vrombase=_rombase+rompages*16384;
 	chr_entries=vrompages*8;
 	if (vrompages==0)
@@ -720,7 +805,17 @@ static void assign_pages(int comptype, u8 *_rombase, int page_size)
 		chr_entries=8;
 	}
 	assign_chr_pages(_vrombase,0,chr_entries);
-
+	//more than 256K of CHR?  (installs virtual-page CHR switching; a no-op
+	//that unpatches the IWRAM chr*_ functions again for smaller CHR)
+	if (vrompages>0)
+	{
+		bigchr_setup(_vrombase,chr_entries);
+	}
+	else
+	{
+		bigchr_setup(NULL,0);
+	}
+	
 	u8 *const VRAM=(u8*)0x06000000; //VRAM macro is defined in Libgba, so we #undef-ed it to use it here
 	u8 *const vrom_bank_0=VRAM+0x0A000; //8k size
 	u8 *const vrom_bank_1=VRAM+0x0E000; //8k size  (24k with vrom_bank_2 folllowing it)
@@ -745,8 +840,11 @@ static void assign_pages(int comptype, u8 *_rombase, int page_size)
 				firstPage = 0;
 				pagesToCopy = 2;
 			}
-			assign_prg_pages2(novrom_bank, firstPage * PRG_16, pagesToCopy * PRG_16);
-
+			if (chr_ram_shadow==NULL)	//that VRAM holds the CHR-RAM banks instead
+			{
+				assign_prg_pages2(novrom_bank, firstPage * PRG_16, pagesToCopy * PRG_16);
+			}
+			
 			if (page_size < 32)
 			{
 				//copy the first 16k too
@@ -762,7 +860,7 @@ static void assign_pages(int comptype, u8 *_rombase, int page_size)
 			firstPage = rompages - pagesToCopy;
 			//memcpy_if_okay(vrom_bank_2, _rombase + firstPage * 16384, pagesToCopy * 16384);
 			assign_prg_pages2(vrom_bank_2, firstPage*PRG_16,pagesToCopy*PRG_16);
-
+			
 			//If page size is 32k, nothing is in GBA VRAM,
 			//and NES VROM/VRAM is bankable, then copy 256 bytes before the page
 			//so that back branches from C0xx to BFxx work.  Fixes Arkista's Ring
@@ -817,7 +915,7 @@ static void assign_pages(int comptype, u8 *_rombase, int page_size)
 			assign_prg_pages2(vrom_bank_2, 7 * PRG_16, 1 * PRG_16);
 
 		}
-	}
+	}	
 }
 
 #endif
@@ -829,7 +927,7 @@ APPEND static u8* deferred_decompress_rom(u8 *nes_header, u8 *cachebase, int pag
 	u8* compdest = cachebase;
 	u8* mem_end = (u8*)0x02040000;
 	u8* cache_end_of_rom;
-
+	
 	u8 *const VRAM = (u8*)0x06000000; //VRAM macro is defined in Libgba, so we #undef-ed it to use it here
 	u8 *const vrom_bank_0 = VRAM + 0x0A000; //8k size
 	u8 *const vrom_bank_1 = VRAM + 0x0E000; //8k size  (24k with vrom_bank_2 folllowing it)
@@ -840,19 +938,19 @@ APPEND static u8* deferred_decompress_rom(u8 *nes_header, u8 *cachebase, int pag
 	u32 filesize= *(u32*)(&nes_header[-16]);
 	filesize=((filesize-1)|3)+1;
 	filesize-=16;
-
+	
 	if (pogoshell) filesize = pogoshell_filesize;
-
-
+	
+	
 	u32 prg_pos=*(u32*)(&nes_header[8]) >> 8;
-
+	
 	u8 *compsrc2 = NULL;
 	u32 romsize1, romsize2;
 	if (comptype == 2)
 	{
 		romsize1 = prg_pos;
 		romsize2 = filesize - prg_pos;
-
+		
 		compsrc2 = compsrc + romsize1;
 	}
 	else
@@ -861,13 +959,13 @@ APPEND static u8* deferred_decompress_rom(u8 *nes_header, u8 *cachebase, int pag
 		romsize2 = 0;
 	}
 	int do_vram_copy = 0;
-
+	
 	if (nes_header + 32 + filesize >= mem_end)
 	{
 		do_vram_copy = 2;
 	}
-
-	//rom_is_compressed=1;
+	
+	rom_is_compressed=1;
 	ewram_owner_is_sram=0;
 
 	//move to the end of EWRAM
@@ -875,11 +973,11 @@ APPEND static u8* deferred_decompress_rom(u8 *nes_header, u8 *cachebase, int pag
 	{
 		u8* compcopy;
 		suspend_hdma_and_hide_bg0();
-
+		
 		//needresume=true;
-
+		
 		u32 copysize = filesize - 4;
-
+		
 		if (comptype > 0)
 		{
 			if (comptype == 2)
@@ -926,13 +1024,13 @@ APPEND static u8* deferred_decompress_rom(u8 *nes_header, u8 *cachebase, int pag
 
 //				Two_Words temp;
 //				u8 *next_src, *next_dest;
-//
+//				
 //				//one chunk, 192k or smaller
 //				temp=depack_2(compsrc,compdest);
 //				next_src=(u8*)(temp.word1);
 //				next_dest=(u8*)(temp.word2);
-//
-//
+//				
+//				
 //				cache_end_of_rom=next_dest;
 	}
 	if (comptype == 0 || comptype == 1)
@@ -952,9 +1050,12 @@ APPEND static u8* deferred_decompress_rom(u8 *nes_header, u8 *cachebase, int pag
 				firstPage = 0;
 				pagesToCopy = 2;
 			}
-			DEFERRED_CALL(memcpy32,novrom_bank,compdest + firstPage * 16384, pagesToCopy * 16384);
+			if (chr_ram_shadow==NULL)	//that VRAM holds the CHR-RAM banks instead
+			{
+				DEFERRED_CALL(memcpy32,novrom_bank,compdest + firstPage * 16384, pagesToCopy * 16384);
+			}
 			//assign_prg_pages2(novrom_bank, firstpage * PRG_16, pages_to_copy * PRG_16);
-
+			
 			if (page_size < 32)
 			{
 				//copy the first 16k too
@@ -970,7 +1071,7 @@ APPEND static u8* deferred_decompress_rom(u8 *nes_header, u8 *cachebase, int pag
 			firstPage = rompages - pagesToCopy;
 			DEFERRED_CALL(memcpy32,vrom_bank_2, compdest + firstPage * 16384, pagesToCopy * 16384);
 			//assign_prg_pages2(vrom_bank_2, firstpage*PRG_16,pages_to_copy*PRG_16);
-
+			
 			//If page size is 32k, nothing is in GBA VRAM,
 			//and NES VROM/VRAM is bankable, then copy 256 bytes before the page
 			//so that back branches from C0xx to BFxx work.  Fixes Arkista's Ring
@@ -995,14 +1096,14 @@ APPEND static u8* deferred_decompress_rom(u8 *nes_header, u8 *cachebase, int pag
 
 		//Do Last 128k
 		DEFERRED_CALL(depack,compsrc,compdest,0);
-
+		
 		compdest+=128*1024;
 		if (vrompages==0)
 		{
 			//first, after calling depack on last 128k, we have this:
 			//89ABCDEF
 			//89ABC EF D			- copy banks EF and D into VRAM
-
+			
 			//If using VRAM COPY mode:
 			//89A[END32K]...[COMP] EF D <BC>
 			//relocate END32K to the end of EWRAM immediately after COMP
@@ -1010,11 +1111,11 @@ APPEND static u8* deferred_decompress_rom(u8 *nes_header, u8 *cachebase, int pag
 			//89A01234567... EF D <BC>  //decompress to 3rd slot
 			//0123456789A... EF D <BC>  //call "swapmem" to rearrange banks
 			//0123456789ABC  EF D //copy banks BC to EWRAM
-
+			
 			//Otherwise (not using VRAM COPY mode)
 			//89ABC01234567 EF D	- decompress banks 01234567 into 5th slot
 			//0123456789ABC EF D	- call "swapmem" to rearrange the banks
-
+			
 			//finally:
 			//012D456789ABC EF 3	- swap bank 3 with D?  (why did we do this again?  I forgot?  Did it fix a game?)
 
@@ -1027,40 +1128,40 @@ APPEND static u8* deferred_decompress_rom(u8 *nes_header, u8 *cachebase, int pag
 			compdest-=16*1024;
 			//now last 16k goes to VRAM, but that will change, we'll be putting C000-10000 into vram eventually
 			DEFERRED_CALL(memcpy32,vrom_bank_2,compdest,16*1024);
-
+			
 			if (do_vram_copy)
 			{
 				//Swap bank BC with END32K
 				DEFERRED_CALL(simpleswap32,VRAM + 0x0000, cachebase + 3 * 16384, 0x2000);
 				DEFERRED_CALL(simpleswap32,VRAM + 0x4000, cachebase + 3 * 16384 + 0x2000, 0x2000);
 				DEFERRED_CALL(simpleswap32,VRAM + 0x14000, cachebase + 3 * 16384 + 0x4000, 0x4000);
-
+				
 				int compsrc2_bytepos = (u32)compsrc2 & 0xFF;
 				u8 *compsrc2_aligned = (u8*)((u32)(compsrc2) & ~0xFF);
 				u8 *mem_end = (u8*)0x02040000;
 				u8 *compsrc2_new_aligned = compsrc2_aligned - 0x8000;
 				u8 *compsrc2_new = compsrc2_new_aligned + compsrc2_bytepos;
-
+				
 				//rearrange END32K to come after the compressed rom
 				DEFERRED_CALL(memmove32,compsrc2_new_aligned, cachebase + 3 * 16384, 0x8000);
 				DEFERRED_CALL(swapmem,compsrc2_aligned, compsrc2_new_aligned, mem_end - compsrc2_aligned);
-
-
-
+				
+				
+				
 				compsrc = compsrc2_new;
 				compdest = cachebase + 16384 * 3;
-
+				
 				//Decompress after 89A
 				DEFERRED_CALL(depack, compsrc, compdest,0);
-
+				
 				//Rearrange banks 01234567 to come before 89A
 				DEFERRED_CALL(swapmem,cachebase + 16384 * 3, cachebase, 8 * 16384);
-
+				
 				//move bank BC back out of VRAM
 				DEFERRED_CALL(memcpy32,cachebase + 16384 * 11, VRAM + 0x0000, 0x2000);
 				DEFERRED_CALL(memcpy32,cachebase + 16384 * 11 + 0x2000, VRAM + 0x4000, 0x2000);
 				DEFERRED_CALL(memcpy32,cachebase + 16384 * 11 + 0x4000, VRAM + 0x14000, 0x4000);
-
+				
 				//Clear VRAM
 				DEFERRED_CALL(memset32,VRAM + 0x0000, 0, 0x2000);
 				DEFERRED_CALL(memset32,VRAM + 0x4000, 0, 0x2000);
@@ -1102,47 +1203,47 @@ APPEND static u8* deferred_decompress_rom(u8 *nes_header, u8 *cachebase, int pag
 			//otherwise:
 			//89ABCD01234567 E F	- extract banks 01234567 into 6th slot
 			//0123456789ABCD E F	- call "swapmem" to rearrange the banks
-
+			
 			//finally, for speed:
 			//0123456F89ABCD E 7	- swap bank 7 and F
-
+			
 			compdest-=24*1024;
 			DEFERRED_CALL(memcpy32,vrom_bank_1,compdest,24*1024);
 			compdest-=8*1024;
 			DEFERRED_CALL(memcpy32,vrom_bank_0,compdest,8*1024);
-
+			
 			if (do_vram_copy)
 			{
 				//Swap bank CD with END32K
 				DEFERRED_CALL(simpleswap32,VRAM + 0x0000, cachebase + 4 * 16384, 0x2000);
 				DEFERRED_CALL(simpleswap32,VRAM + 0x4000, cachebase + 4 * 16384 + 0x2000, 0x2000);
 				DEFERRED_CALL(simpleswap32,VRAM + 0x14000, cachebase + 4 * 16384 + 0x4000, 0x4000);
-
+				
 				int compsrc2_bytepos = (u32)compsrc2 & 0xFF;
 				u8 *compsrc2_aligned = (u8*)((u32)(compsrc2) & ~0xFF);
 				u8 *mem_end = (u8*)0x02040000;
 				u8 *compsrc2_new_aligned = compsrc2_aligned - 0x8000;
 				u8 *compsrc2_new = compsrc2_new_aligned + compsrc2_bytepos;
-
+				
 				//rearrange END32K to come after the compressed rom
 				DEFERRED_CALL(memmove32,compsrc2_new_aligned, cachebase + 4 * 16384, 0x8000);
 				DEFERRED_CALL(swapmem,compsrc2_aligned, compsrc2_new_aligned, mem_end - compsrc2_aligned);
-
+				
 				compsrc = compsrc2_new;
-
+				
 				compdest = cachebase + 16384 * 4;
-
+				
 				//Decompress after 89AB
 				DEFERRED_CALL(depack,compsrc, compdest,0);
-
+				
 				//Rearrange banks 01234567 to come before 89AB
 				DEFERRED_CALL(swapmem,cachebase + 16384 * 4, cachebase, 8 * 16384);
-
+				
 				//move bank CD back out of VRAM
 				DEFERRED_CALL(memcpy32,cachebase + 16384 * 12, VRAM + 0x0000, 0x2000);
 				DEFERRED_CALL(memcpy32,cachebase + 16384 * 12 + 0x2000, VRAM + 0x4000, 0x2000);
 				DEFERRED_CALL(memcpy32,cachebase + 16384 * 12 + 0x4000, VRAM + 0x14000, 0x4000);
-
+				
 				//Clear VRAM
 				DEFERRED_CALL(memset32,VRAM + 0x0000, 0, 0x2000);
 				DEFERRED_CALL(memset32,VRAM + 0x4000, 0, 0x2000);
@@ -1162,22 +1263,22 @@ APPEND static u8* deferred_decompress_rom(u8 *nes_header, u8 *cachebase, int pag
 
 			//now rearrange first 6 with last 8
 			//swapmem( cachebase + 16384 * 6, cachebase, 8 * 16384);
-
+			
 			//place bank 7 into VRAM for speed  (swap with F)
 			DEFERRED_CALL(simpleswap32,cachebase + 16384 * 7, vrom_bank_2, 16384);
-
+			
 			//advance bank 6 and above by 256 bytes
 			const int amountToAdvance = 256;
 			u8 *memoryToMove = cachebase + 16384 * 7;
 			u8 *moveDest = memoryToMove + amountToAdvance;
 			u8 *memoryToCopy = vrom_bank_2;
-
+			
 			//extern void breakpoint(void);
 			//DEFERRED_CALL(breakpoint,0,0,0);
 
 			DEFERRED_CALL(memmove32,moveDest, memoryToMove, 7 * 16384);
 			DEFERRED_CALL(memcpy32, memoryToMove, vrom_bank_2, amountToAdvance);
-
+			
 			cache_end_of_rom = 14 * 16384 + cachebase + 256;	//okay because 224K > 192K
 		}
 	}
@@ -1191,7 +1292,7 @@ APPEND static u8* deferred_decompress_rom(u8 *nes_header, u8 *cachebase, int pag
 		//return;
 	}
 	return cache_end_of_rom;
-
+	
 }
 
 #else
@@ -1213,13 +1314,13 @@ static u8* decompress_rom(u8 *nes_header, u8 *cachebase, int page_size, int comp
 	u32 filesize= *(u32*)(&nes_header[-16]);
 	filesize=((filesize-1)|3)+1;
 	filesize-=16;
-
+	
 	if (pogoshell) filesize = pogoshell_filesize;
-
-
+	
+	
 	u32 prg_pos=*(u32*)(&nes_header[8]) >> 8;
-
-	//rom_is_compressed=1;
+	
+	rom_is_compressed=1;
 	ewram_owner_is_sram=0;
 
 	//move to the end of EWRAM
@@ -1227,7 +1328,7 @@ static u8* decompress_rom(u8 *nes_header, u8 *cachebase, int page_size, int comp
 	{
 		u8* compcopy;
 		suspend_hdma_and_hide_bg0();
-
+		
 #if COMPY
 	{
 		//Temporary hack: Restore saved EWRAM
@@ -1236,9 +1337,9 @@ static u8* decompress_rom(u8 *nes_header, u8 *cachebase, int page_size, int comp
 		memcpy32((u8*)0x2040000 - 0x4000, (u8*)0x06014000, 0x4000);
 	}
 #endif
-
+		
 		//needresume=true;
-
+		
 		if (comptype > 0)
 		{
 			compcopy = mem_end - filesize;
@@ -1266,13 +1367,13 @@ static u8* decompress_rom(u8 *nes_header, u8 *cachebase, int page_size, int comp
 
 //				Two_Words temp;
 //				u8 *next_src, *next_dest;
-//
+//				
 //				//one chunk, 192k or smaller
 //				temp=depack_2(compsrc,compdest);
 //				next_src=(u8*)(temp.word1);
 //				next_dest=(u8*)(temp.word2);
-//
-//
+//				
+//				
 //				cache_end_of_rom=next_dest;
 	}
 	if (comptype == 0 || comptype == 1)
@@ -1292,9 +1393,12 @@ static u8* decompress_rom(u8 *nes_header, u8 *cachebase, int page_size, int comp
 				firstPage = 0;
 				pagesToCopy = 2;
 			}
-			memcpy32(novrom_bank,compdest + firstPage * 16384, pagesToCopy * 16384);
+			if (chr_ram_shadow==NULL)	//that VRAM holds the CHR-RAM banks instead
+			{
+				memcpy32(novrom_bank,compdest + firstPage * 16384, pagesToCopy * 16384);
+			}
 			//assign_prg_pages2(novrom_bank, firstpage * PRG_16, pages_to_copy * PRG_16);
-
+			
 			if (page_size < 32)
 			{
 				//copy the first 16k too
@@ -1310,7 +1414,7 @@ static u8* decompress_rom(u8 *nes_header, u8 *cachebase, int page_size, int comp
 			firstPage = rompages - pagesToCopy;
 			memcpy32(vrom_bank_2, compdest + firstPage * 16384, pagesToCopy * 16384);
 			//assign_prg_pages2(vrom_bank_2, firstpage*PRG_16,pages_to_copy*PRG_16);
-
+			
 			//If page size is 32k, nothing is in GBA VRAM,
 			//and NES VROM/VRAM is bankable, then copy 256 bytes before the page
 			//so that back branches from C0xx to BFxx work.  Fixes Arkista's Ring
@@ -1386,7 +1490,7 @@ static u8* decompress_rom(u8 *nes_header, u8 *cachebase, int page_size, int comp
 			//0123456789ABCD E F	- call "swapmem" to rearrange the banks
 			//finally, for speed:
 			//0123456F89ABCD E 7	- swap bank 7 and F
-
+			
 			compdest-=24*1024;
 			memcpy32(vrom_bank_1,compdest,24*1024);
 			compdest-=8*1024;
@@ -1399,7 +1503,7 @@ static u8* decompress_rom(u8 *nes_header, u8 *cachebase, int page_size, int comp
 			swapmem((u32*)(cachebase + 16384 * 6), (u32*)cachebase, 8 * 16384);
 			//place bank 7 into VRAM for speed  (swap with F)
 			simpleswap32((u32*)(cachebase + 16384 * 7), (u32*)vrom_bank_2, 16384);
-
+			
 			//advance bank 6 and above by 256 bytes
 			const int amountToAdvance = 256;
 			u8 *memoryToMove = cachebase + 16384 * 7;
@@ -1421,7 +1525,7 @@ static u8* decompress_rom(u8 *nes_header, u8 *cachebase, int page_size, int comp
 		//return;
 	}
 	return cache_end_of_rom;
-
+	
 }
 
 #endif
@@ -1430,12 +1534,12 @@ static u8* decompress_rom(u8 *nes_header, u8 *cachebase, int page_size, int comp
 APPEND static void init_cache_deferred(u8* nes_header)
 {
 	const int do_reset = 1;
-
+	
 	u32 comp_sig;
 	u32 prg_pos;
 	int comptype;  //0 = uncompressed, 1 = one chunk up to 192k, 2 = two 128k chunks, first chr
 	int doNotDecompress = do_not_decompress;
-
+	
 	//Declare the possible holes in VRAM to stick memory into
 	u8 *const VRAM=(u8*)0x06000000; //VRAM macro is defined in Libgba, so we #undef-ed it to use it here
 	u8 *const vrom_bank_0=VRAM+0x0A000; //8k size
@@ -1443,23 +1547,23 @@ APPEND static void init_cache_deferred(u8* nes_header)
 	u8 *const vrom_bank_2=VRAM+0x10000; //16k size
 //	u8 *const vrom_bank_3=VRAM+0x12000; //continued from previous
 	u8 *const novrom_bank=VRAM+0x08000; //48k size
-
+	
 	u8 *const extra_nametables=VRAM+0x07000; //4-screen gets this
-
+	
 	u8* dest;
 	u8* cachebase;
 	u8* cache_end_of_rom;
-
+	
 	int i;
-
+	
 	//u8 *end_of_cache=end_of_exram;
-
+	
 	int page_size;
-
+	
 	bool dont_use_turbo=false;
-
+	
 //	sprite_vram_in_use=0;
-
+	
 	dest=ewram_start;
 	u32 destValue = (u32)dest;
 	if ((u32)nes_header < 0x08000000)
@@ -1469,25 +1573,47 @@ APPEND static void init_cache_deferred(u8* nes_header)
 	destValue += 255;
 	destValue &= 0xFFFFFF00;
 	dest = (void*)destValue;
-
+	
 	page_size=get_prg_bank_size(mapper);
-
+	
 	comp_sig=*(u32*)(&nes_header[12]);
 	prg_pos=*(u32*)(&nes_header[8]);
 	prg_pos>>=8;
 	comptype=0;
 	if (comp_sig==0x33335041) comptype=1;
 	if (comptype==1 && prg_pos!=0) comptype=2;
-
+	
 	if (do_reset!=0)
 	{
 		suspend_hdma_and_hide_bg0();
 	}
-
-
+	
+	//Banked CHR-RAM shadow, as in init_cache below: the banks live in the
+	//VRAM that novrom_bank would otherwise use for a PRG speed copy.
+	chr_ram_shadow=NULL;
+	chr_ram_bank_mask=0;
+	if (vrompages==0 && comptype==0 && (mapper==28 || mapper==30))
+	{
+		int chr_ram_size=32768;
+		if ((nes_header[7]&0x0C)==0x08 && (nes_header[11]&0x0F)!=0)
+		{
+			chr_ram_size=64<<(nes_header[11]&0x0F);	//NES 2.0 CHR-RAM size
+		}
+		if (chr_ram_size>32768)
+		{
+			chr_ram_size=32768;
+		}
+		if (chr_ram_size>8192)
+		{
+			chr_ram_shadow=novrom_bank;
+			chr_ram_bank_mask=chr_ram_size/8192-1;
+		}
+	}
+	chr_ram_bank=0;
+	
 	cachebase = dest;
 	cache_end_of_rom=cachebase+192*1024;
-
+	
 	u8 *end_of_cache = allocate_end_variables(do_reset);
 
 	//do we have enough memory to store the ROM?
@@ -1509,10 +1635,10 @@ APPEND static void init_cache_deferred(u8* nes_header)
 			breakpoint();
 		}
 	}
-
+	
 	//DECOMPRESS ROM
 	cache_end_of_rom = deferred_decompress_rom(nes_header, cachebase, page_size, comptype);
-
+	
 	#if MIXED_VRAM_VROM
 	if (mapper==74)
 	{
@@ -1546,7 +1672,7 @@ APPEND static void init_cache_deferred(u8* nes_header)
 		bankable_vrom=1;
 	}
 	#endif
-
+	
 	//finally get checksum
 	u32 my_checksum = *(u32*)(nes_header + 16);
 
@@ -1560,7 +1686,7 @@ APPEND static void init_cache_deferred(u8* nes_header)
 				//swap bank 3 and bank 6
 				u8 *bank3 = cachebase + 3 * 16384;
 				u8 *bank6 = cachebase + 6 * 16384;
-
+				
 				DEFERRED_CALL(simpleswap32, bank3, bank6, 16384);
 				DEFERRED_CALL(assign_prg_pages2, bank3, 6 * PRG_16, PRG_16);
 				DEFERRED_CALL(assign_prg_pages2, bank6, 3 * PRG_16, PRG_16);
@@ -1569,33 +1695,33 @@ APPEND static void init_cache_deferred(u8* nes_header)
 		}
 	}
 #endif
-
-
+	
+	
 //	flushcache();
 //	preloadcache();
 //	usingcache=1;
 //	usingcompcache=0;
 	//finally: the cheat finder...
-
+	
 #if CHEATFINDER
 	if (do_reset!=0)
 	{
 		DEFERRED_CALL(setup_cheatfinder,cache_end_of_rom,1,0);	//remove cheatfinder if it doesn't fit
 	}
 #endif
-
+	
 	//fix VS games
 	if (do_reset)
 	{
 		DEFERRED_CALL(paletteinit,0,0,0);
 	}
-
+	
 	//make sure DIPSCNT buffers aren't zeroed
 	if (do_reset == 0)
 	{
 		DEFERRED_CALL(reset_buffers,0,0,0);
 	}
-
+	
 	//resume interrupt system
 	DEFERRED_CALL(resume_hdma,0,0,0);
 }
@@ -1611,12 +1737,12 @@ void init_cache(u8* nes_header, int do_reset)
 #if COMPY
 	do_reset = 1;
 #endif
-
+	
 	u32 comp_sig;
 	u32 prg_pos;
 	int comptype;  //0 = uncompressed, 1 = one chunk up to 192k, 2 = two 128k chunks, first chr
 	int doNotDecompress = do_not_decompress;
-
+	
 	//Declare the possible holes in VRAM to stick memory into
 	u8 *const VRAM=(u8*)0x06000000; //VRAM macro is defined in Libgba, so we #undef-ed it to use it here
 	u8 *const vrom_bank_0=VRAM+0x0A000; //8k size
@@ -1624,23 +1750,23 @@ void init_cache(u8* nes_header, int do_reset)
 	u8 *const vrom_bank_2=VRAM+0x10000; //16k size
 //	u8 *const vrom_bank_3=VRAM+0x12000; //continued from previous
 	u8 *const novrom_bank=VRAM+0x08000; //48k size
-
+	
 	u8 *const extra_nametables=VRAM+0x07000; //4-screen gets this
-
+	
 	u8* dest;
 	u8* cachebase;
 	u8* cache_end_of_rom;
-
+	
 	int i;
-
+	
 	//u8 *end_of_cache=end_of_exram;
-
+	
 	int page_size;
-
+	
 	bool dont_use_turbo=false;
-
+	
 //	sprite_vram_in_use=0;
-
+	
 	dest=ewram_start;
 	u32 destValue = (u32)dest;
 	if ((u32)nes_header < 0x08000000)
@@ -1650,16 +1776,16 @@ void init_cache(u8* nes_header, int do_reset)
 	destValue += 255;
 	destValue &= 0xFFFFFF00;
 	dest = (void*)destValue;
-
+	
 	page_size=get_prg_bank_size(mapper);
-
+	
 	comp_sig=*(u32*)(&nes_header[12]);
 	prg_pos=*(u32*)(&nes_header[8]);
 	prg_pos>>=8;
 	comptype=0;
 	if (comp_sig==0x33335041) comptype=1;
 	if (comptype==1 && prg_pos!=0) comptype=2;
-
+	
 	//if (nes_header<(u8*)0x08000000 && comptype != 0)
 	//{
 	//	//Do not try to decompress twice if this was run from Multiboot
@@ -1679,7 +1805,7 @@ void init_cache(u8* nes_header, int do_reset)
 		init_cache_clear_vram();
 		#endif
 	}
-
+	
 	//reset VRAM, VRAM4 if needed
 	if (do_reset!=0)
 	{
@@ -1692,27 +1818,54 @@ void init_cache(u8* nes_header, int do_reset)
 			memset32(NES_VRAM4,0,2048);
 		}
 	}
-
+	
+	//Banked CHR-RAM keeps its banks in the VRAM that novrom_bank would otherwise
+	//use for a PRG speed copy (0x06008000-0x0600FFFF, BG char blocks 2-3, which
+	//CHR-RAM games leave unused).  It is cleared above along with the rest of VRAM.
+	chr_ram_shadow=NULL;
+	chr_ram_bank_mask=0;
+	if (vrompages==0 && comptype==0 && (mapper==28 || mapper==30))
+	{
+		int chr_ram_size=32768;
+		if ((nes_header[7]&0x0C)==0x08 && (nes_header[11]&0x0F)!=0)
+		{
+			chr_ram_size=64<<(nes_header[11]&0x0F);	//NES 2.0 CHR-RAM size
+		}
+		if (chr_ram_size>32768)
+		{
+			chr_ram_size=32768;
+		}
+		if (chr_ram_size>8192)
+		{
+			chr_ram_shadow=novrom_bank;
+			chr_ram_bank_mask=chr_ram_size/8192-1;
+		}
+	}
+	if (do_reset!=0)
+	{
+		chr_ram_bank=0;
+	}
+	
 	cachebase = dest;
 	cache_end_of_rom=cachebase+192*1024;
-
+	
 	u8 *end_of_cache = allocate_end_variables(do_reset);
 	/*
 	if (!fourscreen)
 	{
 		end_of_cache+=2048;
 	}
-
+	
 	if (vrompages>0)
 	{
 		int chr_table_size=vrompages*8*4;
 		int prg_table_size=rompages*PRG_16*4;
-
+		
 		if (mapper==TQROM)
 		{
 			chr_table_size*=2;
 		}
-
+		
 		if (has_vram==0)
 		{
 			//go 8192 ahead since there's no VRAM
@@ -1721,7 +1874,7 @@ void init_cache(u8* nes_header, int do_reset)
 				end_of_cache+=8192;
 			}
 		}
-
+		
 		//vrom banks, each takes up 4 bytes, 8 of them per 8k
 		instant_chr_banks=(u8**)((u8*)end_of_cache-(chr_table_size));
 		//rombanks, each takes up 4 bytes, 2 of them per 16k
@@ -1741,7 +1894,46 @@ void init_cache(u8* nes_header, int do_reset)
 		end_of_cache=(u8*)instant_prg_banks;
 	}
 	*/
-
+	
+	//MMC5: PRG RAM chip 0 over 8K (see mmc5_chip0_mask)
+	{
+		int mask=mmc5_chip0_mask(nes_header);
+		MMC5_CHIP0_MASK=mask;
+		if (mask)
+		{
+			end_of_cache-=MMC5_RAM_EXTRA;
+			if (do_reset!=0)
+			{
+				memset32(end_of_cache,0,MMC5_RAM_EXTRA);
+			#if SAVE
+			//its battery save, now that its place is known and before the
+			//cache is filled (the SRAM code overwrites the cache's EWRAM)
+			get_saved_mmc5_ram(end_of_cache);
+			#endif
+			}
+		}
+	}
+	
+	//Mapper 40: a 24K copy of $8000-$DFFF goes here, so that code can run on
+	//from one bank into the next (map40.s).
+	if (mapper==40)
+	{
+		end_of_cache-=0x6000;
+	}
+	
+	//MMC5: a second PRG-RAM chip goes in the 8KB NES_VRAM, which CHR-ROM
+	//games don't use (see map5.s).  The menu's EWRAM buffers never reach it,
+	//and savestates include it.
+	mmc5_mem=NULL;
+	if (mapper==5 && !has_vram)
+	{
+		mmc5_mem=NES_VRAM;
+		if (do_reset!=0)
+		{
+			memset32(mmc5_mem,0,8192);
+		}
+	}
+	
 	//do we have enough memory to store the ROM?
 	if (comptype != 0)
 	{
@@ -1761,7 +1953,7 @@ void init_cache(u8* nes_header, int do_reset)
 			breakpoint();
 		}
 	}
-
+	
 	/*
 	//setup buffers
 	if (do_reset==1)
@@ -1770,63 +1962,60 @@ void init_cache(u8* nes_header, int do_reset)
 		{
 			//place scanline buffers into ram otherwise occupied by other 2 nametables
 			u8 * p= extra_nametables + 0x1000;
-			p -= 164*4;
-			_dma0buff = (u32*)p;
+			_dma0buff = dma0_buff_ewram;
 			p -= 164*2;
 			_dma1buff = (u16*)p;
-			p -= 164*2;
+			p -= 164*4;
 			_dma3buff = (u16*)p;
 
 			p -= 240*4;
 			_scrollbuff = (u32*)p;
 			p -= 240*4;
 			_dmascrollbuff = (u32*)p;
-
+			
 			p -= 240*2;
 			_dispcntbuff = (u16*)p;
 			_dmadispcntbuff = DISPCNTBUFF2;
 
 			reset_buffers();
-			//880 bytes free in that vram block
 		}
 		else
 		{
 			//place scanline buffers into EWRAM, or if there is VRAM available, put them there?
 			u8 * p = end_of_cache;
-			p -= 164*4;
-			_dma0buff = (u32*)p;
+			_dma0buff = dma0_buff_ewram;
 			p -= 164*2;
 			_dma1buff = (u16*)p;
-			p -= 164*2;
+			p -= 164*4;
 			_dma3buff = (u16*)p;
 
 			p -= 240*4;
 			_scrollbuff = (u32*)p;
 			p -= 240*4;
 			_dmascrollbuff = (u32*)p;
-
+			
 			p -= 240*2;
 			_dispcntbuff = (u16*)p;
 			_dmadispcntbuff = DISPCNTBUFF2;
 
 			reset_buffers();
-
+			
 			end_of_cache = p;
 		}
 	}
 	*/
-
+	
 	//assign pages!
 	{
 		u8 *_rombase;
-
+		
 		if (comptype==0)
 		{
 			_rombase=nes_header+16;
 		}
 		else
 		{
-			//rom_is_compressed=1;
+			rom_is_compressed=1;
 			_rombase=cachebase;
 		}
 		assign_pages(comptype, _rombase, page_size);
@@ -1836,21 +2025,21 @@ void init_cache(u8* nes_header, int do_reset)
 	{
 		assign_chr_pages(NES_VRAM,0,8);
 	}*/
-
-
+	
+	
 	//assign pages!
 	{
 		/*
 		u8 *_rombase, *_vrombase;
 		int prg_entries,chr_entries;
-
+		
 		if (comptype==0)
 		{
 			_rombase=nes_header+16;
 		}
 		else
 		{
-			//rom_is_compressed=1;
+			rom_is_compressed=1;
 //			ewram_owner_is_sram=1;
 			_rombase=cachebase;
 		}
@@ -1870,7 +2059,15 @@ void init_cache(u8* nes_header, int do_reset)
 			chr_entries=8;
 		}
 		assign_chr_pages(_vrombase,0,chr_entries);
-
+		if (comptype==0 && vrompages>0)
+		{
+			bigchr_setup(_vrombase,chr_entries);	//more than 256K of CHR?
+		}
+		else
+		{
+			bigchr_setup(NULL,0);
+		}
+		
 		if (comptype==2)
 		{
 			if (vrompages==0)
@@ -1895,7 +2092,7 @@ void init_cache(u8* nes_header, int do_reset)
 					//assign page 01
 					assign_prg_pages2(novrom_bank,0,2*PRG_16);
 				}
-
+				
 			}
 			else
 			{
@@ -1921,7 +2118,7 @@ void init_cache(u8* nes_header, int do_reset)
 			filesize=((filesize-1)|3)+1;
 			filesize-=16;
 
-			//rom_is_compressed=1;
+			rom_is_compressed=1;
 			ewram_owner_is_sram=0;
 
 			//move to the end of EWRAM
@@ -1930,7 +2127,7 @@ void init_cache(u8* nes_header, int do_reset)
 				u8* compcopy;
 				suspend_hdma_and_hide_bg0();
 				//needresume=true;
-
+				
 				compcopy = mem_end - filesize;
 				//compcopy = end_of_cache - filesize;
 				memmove32(compcopy,compsrc,filesize);
@@ -1945,13 +2142,13 @@ void init_cache(u8* nes_header, int do_reset)
 
 //				Two_Words temp;
 //				u8 *next_src, *next_dest;
-//
+//				
 //				//one chunk, 192k or smaller
 //				temp=depack_2(compsrc,compdest);
 //				next_src=(u8*)(temp.word1);
 //				next_dest=(u8*)(temp.word2);
-//
-//
+//				
+//				
 //				cache_end_of_rom=next_dest;
 			}
 			if (comptype==2)
@@ -1974,10 +2171,10 @@ void init_cache(u8* nes_header, int do_reset)
 					//0123456789ABC EF D	- call "swapmem" to rearrange the banks
 					//finally:
 					//012D456789ABC EF 3	- swap bank 3 with D?  (why did we do this again?  I forgot?  Did it fix a game?)
-
+					
 					//for 32k bankswitching games: (01 bank in VRAM for speed)
 					//EF2D456789ABC 01 3	- move banks 01 into VRAM for speed!
-
+					
 					compdest-=32*1024;
 					//last 32k goes to VRAM
 					memcpy32(novrom_bank,compdest,32*1024);
@@ -1993,9 +2190,9 @@ void init_cache(u8* nes_header, int do_reset)
 
 					//finaly swap page 3 and page D  (forgot why we did this)
 					simpleswap32((u32*)(cachebase+3*16384),(u32*)vrom_bank_2, 16384);
-
+					
 					cache_end_of_rom = 13*16384+cachebase;	//okay to do because 208K > 192K
-
+					
 					//is this a 32k switching game?  Swap page 0,1 with pages E,F
 					if (page_size==32)
 					{
@@ -2054,30 +2251,30 @@ void init_cache(u8* nes_header, int do_reset)
 				if (pages_to_copy<=8)
 				{
 					int firstpage=0;
-
+					
 					memcpy_if_okay(cachebase,_rombase+firstpage*16384,pages_to_copy*16384);
 					assign_prg_pages2(cachebase,firstpage*PRG_16,pages_to_copy*PRG_16);
-
+					
 //					cachebase+=128*1024;
 				}
 				if (!doNotDecompress)
 				{
 					ewram_owner_is_sram=0;
 				}
-
+				
 			}
-
+			
 			if (comptype==0 || comptype==1)
 			{
 				int pages_to_copy=2;
 				int firstpage=rompages-2;
-
+				
 				if (rompages==1)
 				{
 					pages_to_copy=1;
 					firstpage=0;
 				}
-
+				
 				if (bankable_vrom==0 || vrompages==1)
 				{
 					if (page_size==32)
@@ -2085,10 +2282,13 @@ void init_cache(u8* nes_header, int do_reset)
 						firstpage=0;
 						pages_to_copy=2;
 					}
-
-
-					memcpy_if_okay(novrom_bank,_rombase+firstpage*16384,pages_to_copy*16384);
-					assign_prg_pages2(novrom_bank,firstpage*PRG_16,pages_to_copy*PRG_16);
+					
+					
+					if (chr_ram_shadow==NULL)	//that VRAM holds the CHR-RAM banks instead
+					{
+						memcpy_if_okay(novrom_bank,_rombase+firstpage*16384,pages_to_copy*16384);
+						assign_prg_pages2(novrom_bank,firstpage*PRG_16,pages_to_copy*PRG_16);
+					}
 					//sprite_vram_in_use=1;
 					if (page_size!=32)
 					{
@@ -2106,7 +2306,7 @@ void init_cache(u8* nes_header, int do_reset)
 					memcpy_if_okay(vrom_bank_2,_rombase+firstpage*16384,pages_to_copy*16384);
 					assign_prg_pages2(vrom_bank_2,firstpage*PRG_16,pages_to_copy*PRG_16);
 					//sprite_vram_in_use=1;
-
+					
 					//If page size is 32k, nothing is in GBA VRAM,
 					//and NES VROM/VRAM is bankable, then copy 256 bytes before the page
 					//so that back branches from C0xx to BFxx work.  Fixes Arkista's Ring
@@ -2132,7 +2332,7 @@ void init_cache(u8* nes_header, int do_reset)
 					//swap ROM page 7 with vram data
 					simpleswap_if_okay(rom_page_addr,vrom_bank_2,16384);
 					assign_prg_pages2(vrom_bank_2,firstpage*PRG_16,pages_to_copy*PRG_16);
-
+					
 					//new stuff: give 256 bytes to bank 6
 					b = rom_page_addr;
 					a = b + 256;
@@ -2153,7 +2353,7 @@ void init_cache(u8* nes_header, int do_reset)
 		*/
 
 	}
-
+	
 /*
 	if (vrompages>0)
 	{
@@ -2167,8 +2367,8 @@ void init_cache(u8* nes_header, int do_reset)
 		vram_page_mask=0xFF;
 		vram_page_base=0;
 	}
-*/
-
+*/	
+	
 	#if MIXED_VRAM_VROM
 	if (mapper==74)
 	{
@@ -2204,7 +2404,7 @@ void init_cache(u8* nes_header, int do_reset)
 		bankable_vrom=1;
 	}
 	#endif
-
+	
 	//finally get checksum
 	my_checksum=checksum(nes_header+16);
 
@@ -2221,39 +2421,39 @@ void init_cache(u8* nes_header, int do_reset)
 		}
 	}
 #endif
-
-
+	
+	
 //	flushcache();
 //	preloadcache();
 //	usingcache=1;
 //	usingcompcache=0;
 	//finally: the cheat finder...
-
+	
 #if CHEATFINDER
 	if (do_reset!=0)
 	{
 		setup_cheatfinder(cache_end_of_rom,1);	//remove cheatfinder if it doesn't fit
 	}
 #endif
-
+	
 	//fix VS games
 	if (do_reset)
 	{
 		paletteinit();
 	}
-
+	
 	//make sure DIPSCNT buffers aren't zeroed
 	if (do_reset == 0)
 	{
 		reset_buffers();
 	}
-
+	
 	//resume hdma system
 	resume_hdma();
 
 }
 
-#endif
+#endif	
 
 #if CHEATFINDER
 void setup_cheatfinder(u8 *cache_end_of_rom, int mode)
@@ -2264,7 +2464,7 @@ void setup_cheatfinder(u8 *cache_end_of_rom, int mode)
 
 	const int cheatfinder_vars_size=8192+2048+(8192+2048)/8+900;	//12420
 	u8 *cheatfinder_location=end_of_cache-cheatfinder_vars_size;
-
+	
 	if (mode==0)
 	{
 		u8* next=cheatfinder_location;
@@ -2291,7 +2491,7 @@ void suspend_hdma_and_hide_bg0()
 {
 	suspend_hdma();
 	//Disable BG 0, Enable BG 2  (text layer)
-	REG_DISPCNT = ((REG_DISPCNT) & ~BG0_EN) | BG2_EN;
+	REG_DISPCNT = ((REG_DISPCNT) & ~(BG0_EN|BG1_EN)) | BG2_EN; //disable BG 0 and BG 1
 }
 
 void suspend_hdma()
@@ -2299,13 +2499,13 @@ void suspend_hdma()
 	//This function is used to suspend the HDMA system (per-scanline values for scrolling, DISPCNT, BG0CNT)
 	//Call this when you need the DMA buffer memory for something else, or you are moving the DMA buffer memory around.
 	//During ROM decompression, you need all the memory you can get.
-
+	
 	okay_to_run_hdma = 0;	//code in "vblankinterrupt" will read this and decide not to start a new HDMA transfer
-
+	
 	//stop all DMAs
 	REG_DM0CNT_H=0;
 	REG_DM1CNT_H=0;
-	REG_DM3CNT_H=0;
+	REG_DM3CNT_H=0;	
 }
 
 void resume_hdma()
@@ -2343,7 +2543,7 @@ void swapmem (u32* A, u32 *B, u32 Asize) //for overlapping memory regions, size 
 		dw.doubleword = simpleswap32(A,B,Asize);
 		A = (u32*)dw.words.a;
 		B = (u32*)dw.words.b;
-
+		
 		//replaces this code:
 		//for (i=0;i<Asize;i++)
 		//{
@@ -2379,13 +2579,13 @@ void simpleswap (void* a_in, void* b_in, u32 size) //size in bytes, must be alig
 
 APPEND_DATA const unsigned char MapperNumberOverlayList[] =
 {
-	4, 64, 74, 118, 119, 206, 245, 249, 100,
-	18, 19, 69, 210, 100,
-	16, 163, 100,
-	1, 15, 67, 105, 100,
-	9, 10, 17, 22, 33, 42, 75, 80, 228, 100,
-	0, 2, 3, 7, 11, 32, 34, 40, 66, 68, 70, 71, 76, 77, 78, 79, 82, 86, 88, 92, 99, 151, 152, 180, 232, 100,
-	21, 23, 24, 25, 26, 65, 72, 85, 87, 93, 94, 97, 184, 100,
+	4, 64, 74, 118, 119, 206, 245, 249, 100, 
+	18, 19, 69, 210, 100, 
+	16, 163, 100, 
+	1, 15, 67, 105, 100, 
+	9, 10, 17, 22, 33, 42, 75, 80, 228, 100, 
+	0, 2, 3, 7, 11, 32, 34, 40, 66, 68, 70, 71, 76, 77, 78, 79, 82, 86, 88, 92, 99, 151, 152, 180, 232, 100, 
+	21, 23, 24, 25, 26, 65, 72, 85, 87, 93, 94, 97, 184, 100, 
 	5, 100,
 	73, 100,
 	100, 20, 0, 0
@@ -2446,9 +2646,9 @@ APPEND void LoadMapperOverlay(int mapperNumber)
 {
 	const int DEFAULT_MAPPER_OVERLAY_NUMBER = 4;
 	//const int MAPPER_OVERLAY_SIZE = 1768;
-
+	
 	u32 size = GetMapperOverlayMaxSize();
-
+		
 	int overlayNumber = lookup_mapper_arr(mapperNumber, MapperNumberOverlayList);
 	if (overlayNumber == 10) overlayNumber = DEFAULT_MAPPER_OVERLAY_NUMBER;
 	unsigned char *dest = __iwram_overlay_start;

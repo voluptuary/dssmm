@@ -2,7 +2,7 @@
 
 #if DEBUG
 
-typedef enum
+typedef enum 
 {
 	implied=0,
 	relative,
@@ -18,9 +18,9 @@ typedef enum
 	zpg_x,
 	abs_y,
 	abs_x,
-
+	
 	zpg_y,
-
+	
 	illegal
 } Addr_Mode_T;
 
@@ -158,7 +158,7 @@ const char col08[16][4]=
 
 const char addrmodes_0A[]=
 {
-	reg_a,
+	reg_a,	
 	illegal,
 	reg_a,
 	illegal,
@@ -207,9 +207,9 @@ void disassemble(char *output, int x, int y, int pc)
 	u8 ins = readmem_safe(pc);
 	int addrmode;
 	const char *name;
-
+	
 	addrmode=illegal;
-
+	
 	if ((ins&0x1F) == 0x10)				//branches from column 0
 	{
 		int branch_number=ins/0x20;
@@ -222,7 +222,7 @@ void disassemble(char *output, int x, int y, int pc)
 		int addr_mode_number = (ins & 0x1C)/4;
 		addrmode = x_ind + addr_mode_number;
 		name=aluops[alu_op_number];
-
+		
 		if (ins==0x89) addrmode=illegal;
 	}
 	else if ((ins & 0x07) == 0x6)		//alu operations 2
@@ -276,7 +276,7 @@ void disassemble(char *output, int x, int y, int pc)
 		name="LDX";
 		addrmode=immediate;
 	}
-
+	
 	//make all illegal instructions into "???"
 	if (addrmode==illegal)
 	{
@@ -286,23 +286,23 @@ void disassemble(char *output, int x, int y, int pc)
 	{
 		addrmode=illegal;
 	}
-
+	
 	{
 		//char *cursor;
-
+		
 		u16 addr16 = readmem_safe_16(pc+1);
 		u8 imm = readmem_safe(pc+1);
 		u16 addrat;
 		u8 valueat;
 
 		//cursor=output;
-
+		
 		strmerge3(output,"$",hex4(pc),":");
 		strmerge3(output,output,hex2(ins)," ");
 		//cursor+=siprintf(cursor,"$%04X:%02X ",pc,ins);
-
-
-
+		
+		
+		
 		//write bytes to output string
 		switch (addrmode)
 		{
@@ -335,7 +335,7 @@ void disassemble(char *output, int x, int y, int pc)
 				//cursor+=siprintf(cursor,"%02X %02X  ",imm,readmem_safe(pc+2));
 				break;
 		}
-
+		
 		//write instruction to output string
 		switch (addrmode)
 		{

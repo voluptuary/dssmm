@@ -56,18 +56,18 @@ void crash(u32 *stackpointer, u32 *irqstackpointer)
 	move_ui();
 	cls(1);
 	setdarknessgs(7);
-
+	
 	REG_IME = 0;
 	suspend_hdma_and_hide_bg0();
 	get_ready_to_display_text();
 	//layer BG2 is already turned on by calling `get_ready_to_display_text`, but this ensures that no other layers are turned on as well
 	REG_DISPCNT = 0x0400;
-
+	
 	drawtext(0,"Oh no! PocketNES crashed!",0);
 	drawtext(1,"Press SELECT to reboot.",0);
 	drawtext(2,"Register contents:",0);
 	drawtext(3,"(send me these)",0);
-
+	
 	for (i=0; i < 6; i++)
 	{
 		int offset;
@@ -84,9 +84,9 @@ void crash(u32 *stackpointer, u32 *irqstackpointer)
 		}
 		drawtext(i+5,str,0);
 	}
-
+	
 	drawtext(12, "Press A for stack trace",0);
-
+	
 	proceed = false;
 	{
 		u32 key=~REG_P1;

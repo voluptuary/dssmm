@@ -30,32 +30,32 @@
 	.global GLOBAL_PTR_BASE
 
 	.global rommap
-
+	
 	.global _m6502_pc
 	.global _m6502_s
 @	.global _scanline
 	.global _lastbank
-
+	
 	.global _memmap_tbl
 	.global _writemem_tbl
-
+	
 	.global _memmap_6
 	.global _readmem_6
 	.global _writemem_6
-
+	
 	.if PRG_BANK_SIZE == 4
 	.global _memmap_7
 	.global _readmem_7
 	.global _writemem_7
 	.endif
-
+	
 	global_func _GO
-
+	
 	global_func Vec6502
-
+	
 	@exports for speedhack finder
 	global_func branchhack_back
-
+	
 	global_func _10
 	global_func _30
 	global_func _50
@@ -75,7 +75,7 @@
 	global_func _D0y
 	global_func _F0y
 	global_func _4Cy
-
+	
 	.global op_table
 	.global _cpu_cycles
 
@@ -309,7 +309,7 @@ _30:@   BMI *
 	tst m6502_nz,#0x80000000
 	beq nobranch
 	ldrsb r0,[m6502_pc],#1
-
+	
 	and r1,m6502_pc,#0xFF00
 	add m6502_pc,m6502_pc,r0
 	and r2,m6502_pc,#0xFF00
@@ -454,7 +454,7 @@ _50:@   BVC *
 	tst cycles,#CYC_V
 	bne nobranch
 	ldrsb r0,[m6502_pc],#1
-
+	
 	and r1,m6502_pc,#0xFF00
 	add m6502_pc,m6502_pc,r0
 	and r2,m6502_pc,#0xFF00
@@ -604,7 +604,7 @@ _70:@   BVS *
 	tst cycles,#CYC_V
 	beq nobranch
 	ldrsb r0,[m6502_pc],#1
-
+	
 	and r1,m6502_pc,#0xFF00
 	add m6502_pc,m6502_pc,r0
 	and r2,m6502_pc,#0xFF00
@@ -724,7 +724,7 @@ _90:@   BCC *
 	tst cycles,#CYC_C			@Test Carry
 	bne nobranch
 	ldrsb r0,[m6502_pc],#1
-
+	
 	and r1,m6502_pc,#0xFF00
 	add m6502_pc,m6502_pc,r0
 	and r2,m6502_pc,#0xFF00
@@ -869,7 +869,7 @@ _B0:@   BCS *
 	tst cycles,#CYC_C			@Test Carry
 	beq nobranch
 	ldrsb r0,[m6502_pc],#1
-
+	
 	and r1,m6502_pc,#0xFF00
 	add m6502_pc,m6502_pc,r0
 	and r2,m6502_pc,#0xFF00
@@ -1024,7 +1024,7 @@ _D0:@   BNE *
 	tst m6502_nz,#0xff
 	beq nobranch
 	ldrsb r0,[m6502_pc],#1
-
+	
 	and r1,m6502_pc,#0xFF00
 	add m6502_pc,m6502_pc,r0
 	and r2,m6502_pc,#0xFF00
@@ -1158,7 +1158,7 @@ _F0:@   BEQ *
 	tst m6502_nz,#0xff
 	bne nobranch
 	ldrsb r0,[m6502_pc],#1
-
+	
 	and r1,m6502_pc,#0xFF00
 	add m6502_pc,m6502_pc,r0
 	and r2,m6502_pc,#0xFF00
@@ -1177,7 +1177,7 @@ _F0y:
 	cmp r1,r2
 	subne cycles,cycles,#3*CYCLE
 	fetch_branch 3
-nobranch:
+nobranch:	
 	add m6502_pc,m6502_pc,#1
 	fetch 2
 dobranchhackbne:
@@ -1269,19 +1269,19 @@ Vec6502:
 	ldr_ r0,lastbank
 	sub r0,m6502_pc,r0
 	push16					@save PC
-
+	
 	encodeP (R)				@save P
 VecCont:
 	push8 r0
-
+	
 	orr cycles,cycles,#CYC_I	@disable IRQ
-
+	
 	ldr_ r0,memmap_tbl+(PRG_BANK_COUNT-1)*4
 	ldrb m6502_pc,[r0,r12]!
 	ldrb r2,[r0,#1]
 	orr m6502_pc,m6502_pc,r2,lsl#8
 	encodePC				@get IRQ vector
-
+	
 	bx lr
 
  .align
@@ -1300,6 +1300,26 @@ _xx:@	???					;invalid opcode
 @	.endif
 	mov r11,r11
 	fetch 2
+
+@----------------------------------------------------------------------------
+_02:@	KIL (does nothing, like the other invalid opcodes), or the 6502 PC ran
+	@off the end of NES SRAM.  The PC is a pointer into the 8KB bank it is
+	@in, so code at $6000-$7FFF that runs or branches past $7FFF lands in
+	@NES_SRAM_GUARD, which is full of $02: carry on at the real $8000-$801F.
+	@(Programs written for the Disk System's RAM at $6000-$DFFF do this, such
+	@as The Lost Levels in the Super Mario All-Stars NES port, whose jump code
+	@runs on into $8000 and branches from $7FF9 to $800C.)  Not caught: a
+	@branch further than $801F, and operand bytes that cross $8000 (they are
+	@read from the guard).
+@----------------------------------------------------------------------------
+	ldr r1,=NES_SRAM_GUARD+1
+	sub r1,m6502_pc,r1	@how far into the guard
+	cmp r1,#SRAM_GUARD_SIZE
+	bhs _xx
+	add m6502_pc,r1,#0x8000
+	encodePC
+	fetch 0
+	.pool
 
 @illegal SLO instruction
 
@@ -1365,13 +1385,13 @@ _xC:@	;3 byte nop, 4 cycles, plus 1 for page cross
 @----------------------------------------------------------------------------
 _B3:@   LAX ($nn),Y   ;illegal instruction used by Super Cars
 @----------------------------------------------------------------------------
-	doIIY_PAGECROSS
+	doIIY_PAGECROSS	
 	opLOAD m6502_a
 	mov m6502_x,m6502_a
 	fetch 5
 
 sram_W2_instruction_save32:
-		nop
+ 		nop
 sram_W2_instruction_save64:
 		add r1,r1,#0x8000
 
@@ -1382,6 +1402,7 @@ _CB:@	AXS #nn          ;CMP+DEX  X=(X AND A)-nn
 	and m6502_x,m6502_a,m6502_x
 	subs m6502_x,m6502_x,r0,lsl#24
 	mov m6502_nz,m6502_x,asr#24
+	orr cycles,cycles,#CYC_C		@Prepare C (was missing, so C could never be set)
 	fetch_c 2
 @----------------------------------------------------------------------------
 _8F:@	SAX nnnn		;SAX nnnn    STA+STX  [nnnn]=A AND X
@@ -1394,25 +1415,342 @@ _8F:@	SAX nnnn		;SAX nnnn    STA+STX  [nnnn]=A AND X
 
 
 @----------------------------------------------------------------------------
+@Stable unofficial opcodes.  Homebrew uses these (e.g. Action 53's Star Evil
+@uses ANC, ALR and AXS); without them the operand byte ran as an opcode.
+@----------------------------------------------------------------------------
+@----------------------------------------------------------------------------
+_0B:@	ANC #$nn		;AND #$nn, then C = bit 7 ($2B is the same)
+_2B:
+@----------------------------------------------------------------------------
+	doIMM
+	opAND
+	movs r0,m6502_a,lsl#1			@C = bit 7
+	orr cycles,cycles,#CYC_C		@Prepare C
+	fetch_c 2
+@----------------------------------------------------------------------------
+_4B:@	ALR #$nn		;AND #$nn, then LSR A
+@----------------------------------------------------------------------------
+	doIMM
+	opAND
+	movs m6502_nz,m6502_a,lsr#25		@Z, N=0, C = bit 0
+	mov m6502_a,m6502_nz,lsl#24
+	orr cycles,cycles,#CYC_C		@Prepare C
+	fetch_c 2
+@----------------------------------------------------------------------------
+_6B:@	ARR #$nn		;AND #$nn, then ROR A; C = bit 6, V = bit 6 xor bit 5
+@----------------------------------------------------------------------------
+	doIMM
+	opAND
+	movs cycles,cycles,lsr#1		@get C
+	mov m6502_a,m6502_a,rrx
+	and m6502_a,m6502_a,#0xff000000
+	mov m6502_nz,m6502_a,asr#24		@NZ
+	movs r0,m6502_a,lsl#2			@C = bit 6
+	adc cycles,cycles,cycles		@Set C
+	bic cycles,cycles,#CYC_V
+	eor r0,m6502_a,m6502_a,lsl#1		@bit 30 = bit 6 xor bit 5
+	tst r0,#0x40000000
+	orrne cycles,cycles,#CYC_V
+	fetch 2
+@----------------------------------------------------------------------------
+_03:@	SLO ($nn,X)
+@----------------------------------------------------------------------------
+	doIIX
+	opSLO
+	fetch 8
+@----------------------------------------------------------------------------
+_13:@	SLO ($nn),Y
+@----------------------------------------------------------------------------
+	doIIY
+	opSLO
+	fetch 8
+@----------------------------------------------------------------------------
+_23:@	RLA ($nn,X)
+@----------------------------------------------------------------------------
+	doIIX
+	opRLA
+	fetch 8
+@----------------------------------------------------------------------------
+_27:@	RLA $nn
+@----------------------------------------------------------------------------
+	doZ
+	opRLA
+	fetch 5
+@----------------------------------------------------------------------------
+_2F:@	RLA $nnnn
+@----------------------------------------------------------------------------
+	doABS
+	opRLA
+	fetch 6
+@----------------------------------------------------------------------------
+_33:@	RLA ($nn),Y
+@----------------------------------------------------------------------------
+	doIIY
+	opRLA
+	fetch 8
+@----------------------------------------------------------------------------
+_37:@	RLA $nn,X
+@----------------------------------------------------------------------------
+	doZIXf
+	opRLA
+	fetch 6
+@----------------------------------------------------------------------------
+_3B:@	RLA $nnnn,Y
+@----------------------------------------------------------------------------
+	doAIY
+	opRLA
+	fetch 7
+@----------------------------------------------------------------------------
+_3F:@	RLA $nnnn,X
+@----------------------------------------------------------------------------
+	doAIX
+	opRLA
+	fetch 7
+@----------------------------------------------------------------------------
+_43:@	SRE ($nn,X)
+@----------------------------------------------------------------------------
+	doIIX
+	opSRE
+	fetch 8
+@----------------------------------------------------------------------------
+_47:@	SRE $nn
+@----------------------------------------------------------------------------
+	doZ
+	opSRE
+	fetch 5
+@----------------------------------------------------------------------------
+_4F:@	SRE $nnnn
+@----------------------------------------------------------------------------
+	doABS
+	opSRE
+	fetch 6
+@----------------------------------------------------------------------------
+_53:@	SRE ($nn),Y
+@----------------------------------------------------------------------------
+	doIIY
+	opSRE
+	fetch 8
+@----------------------------------------------------------------------------
+_57:@	SRE $nn,X
+@----------------------------------------------------------------------------
+	doZIXf
+	opSRE
+	fetch 6
+@----------------------------------------------------------------------------
+_5B:@	SRE $nnnn,Y
+@----------------------------------------------------------------------------
+	doAIY
+	opSRE
+	fetch 7
+@----------------------------------------------------------------------------
+_5F:@	SRE $nnnn,X
+@----------------------------------------------------------------------------
+	doAIX
+	opSRE
+	fetch 7
+@----------------------------------------------------------------------------
+_63:@	RRA ($nn,X)
+@----------------------------------------------------------------------------
+	doIIX
+	opRRA
+	fetch 8
+@----------------------------------------------------------------------------
+_67:@	RRA $nn
+@----------------------------------------------------------------------------
+	doZ
+	opRRA
+	fetch 5
+@----------------------------------------------------------------------------
+_6F:@	RRA $nnnn
+@----------------------------------------------------------------------------
+	doABS
+	opRRA
+	fetch 6
+@----------------------------------------------------------------------------
+_73:@	RRA ($nn),Y
+@----------------------------------------------------------------------------
+	doIIY
+	opRRA
+	fetch 8
+@----------------------------------------------------------------------------
+_77:@	RRA $nn,X
+@----------------------------------------------------------------------------
+	doZIXf
+	opRRA
+	fetch 6
+@----------------------------------------------------------------------------
+_7B:@	RRA $nnnn,Y
+@----------------------------------------------------------------------------
+	doAIY
+	opRRA
+	fetch 7
+@----------------------------------------------------------------------------
+_7F:@	RRA $nnnn,X
+@----------------------------------------------------------------------------
+	doAIX
+	opRRA
+	fetch 7
+@----------------------------------------------------------------------------
+_C3:@	DCP ($nn,X)
+@----------------------------------------------------------------------------
+	doIIX
+	opDCP
+	fetch 8
+@----------------------------------------------------------------------------
+_C7:@	DCP $nn
+@----------------------------------------------------------------------------
+	doZ
+	opDCP
+	fetch 5
+@----------------------------------------------------------------------------
+_CF:@	DCP $nnnn
+@----------------------------------------------------------------------------
+	doABS
+	opDCP
+	fetch 6
+@----------------------------------------------------------------------------
+_D3:@	DCP ($nn),Y
+@----------------------------------------------------------------------------
+	doIIY
+	opDCP
+	fetch 8
+@----------------------------------------------------------------------------
+_D7:@	DCP $nn,X
+@----------------------------------------------------------------------------
+	doZIXf
+	opDCP
+	fetch 6
+@----------------------------------------------------------------------------
+_DB:@	DCP $nnnn,Y
+@----------------------------------------------------------------------------
+	doAIY
+	opDCP
+	fetch 7
+@----------------------------------------------------------------------------
+_DF:@	DCP $nnnn,X
+@----------------------------------------------------------------------------
+	doAIX
+	opDCP
+	fetch 7
+@----------------------------------------------------------------------------
+_E3:@	ISC ($nn,X)
+@----------------------------------------------------------------------------
+	doIIX
+	opISC
+	fetch 8
+@----------------------------------------------------------------------------
+_E7:@	ISC $nn
+@----------------------------------------------------------------------------
+	doZ
+	opISC
+	fetch 5
+@----------------------------------------------------------------------------
+_EF:@	ISC $nnnn
+@----------------------------------------------------------------------------
+	doABS
+	opISC
+	fetch 6
+@----------------------------------------------------------------------------
+_F3:@	ISC ($nn),Y
+@----------------------------------------------------------------------------
+	doIIY
+	opISC
+	fetch 8
+@----------------------------------------------------------------------------
+_F7:@	ISC $nn,X
+@----------------------------------------------------------------------------
+	doZIXf
+	opISC
+	fetch 6
+@----------------------------------------------------------------------------
+_FB:@	ISC $nnnn,Y
+@----------------------------------------------------------------------------
+	doAIY
+	opISC
+	fetch 7
+@----------------------------------------------------------------------------
+_FF:@	ISC $nnnn,X
+@----------------------------------------------------------------------------
+	doAIX
+	opISC
+	fetch 7
+@----------------------------------------------------------------------------
+_83:@	SAX ($nn,X)
+@----------------------------------------------------------------------------
+	doIIX
+	opSAX
+	fetch 6
+@----------------------------------------------------------------------------
+_87:@	SAX $nn
+@----------------------------------------------------------------------------
+	doZ
+	opSAX
+	fetch 3
+@----------------------------------------------------------------------------
+_97:@	SAX $nn,Y
+@----------------------------------------------------------------------------
+	doZIY
+	opSAX
+	fetch 4
+@----------------------------------------------------------------------------
+_A3:@	LAX ($nn,X)
+@----------------------------------------------------------------------------
+	doIIX
+	opLAX
+	fetch 6
+@----------------------------------------------------------------------------
+_A7:@	LAX $nn
+@----------------------------------------------------------------------------
+	doZ
+	opLAX
+	fetch 3
+@----------------------------------------------------------------------------
+_AF:@	LAX $nnnn
+@----------------------------------------------------------------------------
+	doABS
+	opLAX
+	fetch 4
+@----------------------------------------------------------------------------
+_B7:@	LAX $nn,Y
+@----------------------------------------------------------------------------
+	doZIY
+	opLAX
+	fetch 4
+@----------------------------------------------------------------------------
+_BF:@	LAX $nnnn,Y
+@----------------------------------------------------------------------------
+	doAIY_PAGECROSS
+	opLAX
+	fetch 4
+
+
+@----------------------------------------------------------------------------
 CPU_reset:	@called by loadcart (r0-r9 are free to use)
 @----------------------------------------------------------------------------
 	str lr,[sp,#-4]!
-
+	
 @---SRAM setup
 	.if CARTSAVE
 	ldrb_ r0,cartflags
 	tst r0,#SRAM			@use sram?
-	ldrne r1,=sram_W2			@write to cart sram
-	strne_ r1,writemem_6
-.if PRG_BANK_SIZE == 4
-	strne_ r1,writemem_7
+	beq 1f
+	@only replace the default handler: a mapper with registers in $6000-$7FFF
+	@(e.g. mapper 82) installs its own and passes RAM writes on itself
+	ldr_ r2,writemem_6
+	ldr r1,=sram_W
+	cmp r2,r1
+	ldreq r1,=sram_W2			@write to cart sram
+	streq_ r1,writemem_6
+.if PRG_BANK_SIZE == 4	
+	streq_ r1,writemem_7
 .endif
+1:
 	@IMPORT save_start
 	@IMPORT sram_W2_modify
 	ldr r0,=save_start
 	ldr r0,[r0]
 	cmp r0,#0xE000
-
+	
 	ldreq r0,sram_W2_instruction_save64
 	ldrne r0,sram_W2_instruction_save32
 	ldr r1,=sram_W2_modify
@@ -1436,10 +1774,10 @@ CPU_reset:	@called by loadcart (r0-r9 are free to use)
 	str_ m6502_a,frame		@frame count reset
 
 	@(clear irq/nmi/res source)...
-
+	
 	mov r0,#0
 	bl _4017w
-
+	
 	mov r0,#0
 	bl _4015w
 
@@ -1449,7 +1787,7 @@ CPU_reset:	@called by loadcart (r0-r9 are free to use)
 	ldr r12,=RES_VECTOR
 	bl_long Vec6502
 	sub cycles,cycles,#7*3*CYCLE
-
+	
 
 @	mov r11,r11
 	adr_ r0,cpuregs
@@ -1471,16 +1809,16 @@ debug_fetch:
 	ldrmi_ pc,nexttimeout
 	mov r0,#1
 	strb_ r0,crash_disabled
-
+	
 	stmfd sp!,{r3}
 	ldr_ r3,lastbank
 	sub r3,m6502_pc,r3
-
+	
 	mov r1,m6502_x,lsr#24
 	mov r2,m6502_y,lsr#24
 	sub sp,sp,#32
 	mov r0,sp
-
+	
 	stmfd sp!,{r0}
 	blx_long disassemble
 	ldr r0,[sp]
@@ -1491,10 +1829,10 @@ debug_fetch:
 	ldr r1,=0x000A0D
 	str r1,[r0]
 	swi 0xFF0000
-
-
+	
+	
 	ldmfd sp!,{r0}
-
+	
 	add sp,sp,#32
 	ldmfd sp!,{r3}
 	subs cycles,cycles,#0*CYCLE
@@ -1552,17 +1890,17 @@ _memmap_0:
 _memmap_1:
 	.word NES_RAM		@$1000
 _memmap_2:
-	.word NES_RAM		@$2000
+	.word NES_RAM		@$2000    
 _memmap_3:
-	.word NES_RAM		@$3000
+	.word NES_RAM		@$3000    
 _memmap_4:
-	.word NES_RAM		@$4000
+	.word NES_RAM		@$4000     
 _memmap_5:
-	.word NES_RAM		@$5000
+	.word NES_RAM		@$5000     
 _memmap_6:
-	.word NES_RAM-0x5800	@$6000
+	.word NES_RAM-0x5800	@$6000      
 _memmap_7:
-	.word NES_RAM-0x5800	@$7000
+	.word NES_RAM-0x5800	@$7000      
 rommap:
 _memmap_8:
 	.word 0				@$8000
@@ -1581,7 +1919,7 @@ _memmap_E:
 _memmap_F:
 	.word 0				@$F000
 
-  @readmem_tbl
+  @readmem_tbl 
 _readmem_tbl_base:
 _readmem_0_:
 	.word ram_R	@$0000	appears twice because adding X or Y to addy may overflow
@@ -1664,7 +2002,7 @@ _memmap_C:
 _memmap_E:
 	.word 0				@$E000
 
-  @readmem_tbl
+  @readmem_tbl 
 _readmem_tbl_base:
 _readmem_0_:
 	.word ram_R	@$0000	appears twice because adding X or Y to addy may overflow
@@ -1693,22 +2031,22 @@ _readmem_0:
 
 GLOBAL_PTR_BASE:
 op_table:
-	.word _00,_01,_xx,_xx,_x3,_05,_06,_07,_08,_09,_0A,_xx,_x5,_0D,_0E,_0F
-	.word _10,_11,_xx,_xx,_x4,_15,_16,_17,_18,_19,_EA,_1B,_xC,_1D,_1E,_1F
-	.word _20,_21,_xx,_xx,_24,_25,_26,_xx,_28,_29,_2A,_xx,_2C,_2D,_2E,_xx
-	.word _30,_31,_xx,_xx,_x4,_35,_36,_xx,_38,_39,_EA,_xx,_xC,_3D,_3E,_xx
-	.word _40,_41,_xx,_xx,_x3,_45,_46,_xx,_48,_49,_4A,_xx,_4C,_4D,_4E,_xx
-	.word _50,_51,_xx,_xx,_x4,_55,_56,_xx,_58,_59,_EA,_xx,_xC,_5D,_5E,_xx
-	.word _60,_61,_xx,_xx,_x3,_65,_66,_xx,_68,_69,_6A,_xx,_6C,_6D,_6E,_xx
-	.word _70,_71,_xx,_xx,_x4,_75,_76,_xx,_78,_79,_EA,_xx,_xC,_7D,_7E,_xx
-	.word _x2,_81,_x2,_xx,_84,_85,_86,_xx,_88,_x2,_8A,_xx,_8C,_8D,_8E,_8F
-	.word _90,_91,_xx,_xx,_94,_95,_96,_xx,_98,_99,_9A,_xx,_xx,_9D,_xx,_xx
-	.word _A0,_A1,_A2,_xx,_A4,_A5,_A6,_xx,_A8,_A9,_AA,_xx,_AC,_AD,_AE,_xx
-	.word _B0,_B1,_xx,_B3,_B4,_B5,_B6,_xx,_B8,_B9,_BA,_xx,_BC,_BD,_BE,_xx
-	.word _C0,_C1,_x2,_xx,_C4,_C5,_C6,_xx,_C8,_C9,_CA,_CB,_CC,_CD,_CE,_xx
-	.word _D0,_D1,_xx,_xx,_x4,_D5,_D6,_xx,_D8,_D9,_EA,_xx,_xC,_DD,_DE,_xx
-	.word _E0,_E1,_x2,_xx,_E4,_E5,_E6,_xx,_E8,_E9,_EA,_E9,_EC,_ED,_EE,_xx
-	.word _F0,_F1,_xx,_xx,_x4,_F5,_F6,_xx,_F8,_F9,_EA,_xx,_xC,_FD,_FE,_xx
+	.word _00,_01,_02,_03,_x3,_05,_06,_07,_08,_09,_0A,_0B,_x5,_0D,_0E,_0F
+	.word _10,_11,_xx,_13,_x4,_15,_16,_17,_18,_19,_EA,_1B,_xC,_1D,_1E,_1F
+	.word _20,_21,_xx,_23,_24,_25,_26,_27,_28,_29,_2A,_2B,_2C,_2D,_2E,_2F
+	.word _30,_31,_xx,_33,_x4,_35,_36,_37,_38,_39,_EA,_3B,_xC,_3D,_3E,_3F
+	.word _40,_41,_xx,_43,_x3,_45,_46,_47,_48,_49,_4A,_4B,_4C,_4D,_4E,_4F
+	.word _50,_51,_xx,_53,_x4,_55,_56,_57,_58,_59,_EA,_5B,_xC,_5D,_5E,_5F
+	.word _60,_61,_xx,_63,_x3,_65,_66,_67,_68,_69,_6A,_6B,_6C,_6D,_6E,_6F
+	.word _70,_71,_xx,_73,_x4,_75,_76,_77,_78,_79,_EA,_7B,_xC,_7D,_7E,_7F
+	.word _x2,_81,_x2,_83,_84,_85,_86,_87,_88,_x2,_8A,_xx,_8C,_8D,_8E,_8F
+	.word _90,_91,_xx,_xx,_94,_95,_96,_97,_98,_99,_9A,_xx,_xx,_9D,_xx,_xx
+	.word _A0,_A1,_A2,_A3,_A4,_A5,_A6,_A7,_A8,_A9,_AA,_xx,_AC,_AD,_AE,_AF
+	.word _B0,_B1,_xx,_B3,_B4,_B5,_B6,_B7,_B8,_B9,_BA,_xx,_BC,_BD,_BE,_BF
+	.word _C0,_C1,_x2,_C3,_C4,_C5,_C6,_C7,_C8,_C9,_CA,_CB,_CC,_CD,_CE,_CF
+	.word _D0,_D1,_xx,_D3,_x4,_D5,_D6,_D7,_D8,_D9,_EA,_DB,_xC,_DD,_DE,_DF
+	.word _E0,_E1,_x2,_E3,_E4,_E5,_E6,_E7,_E8,_E9,_EA,_E9,_EC,_ED,_EE,_EF
+	.word _F0,_F1,_xx,_F3,_x4,_F5,_F6,_F7,_F8,_F9,_EA,_FB,_xC,_FD,_FE,_FF
 
 cpustate:
 	@cpuregs - group these together for save/loadstate

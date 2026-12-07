@@ -94,9 +94,9 @@ SPR_CACHE_OFFSET = SPR_CACHE_START*2048
 
 @@static array allocations
 
-@These equates are no longer used.  Code within loadcart puts them into GBA
-@VRAM if the game is not using 4-screen mirroring, or puts them into GBA EWRAM.
-@They are defined as zero because some code in the globals still refers to
+@These equates are no longer used.  Code within loadcart puts them into GBA 
+@VRAM if the game is not using 4-screen mirroring, or puts them into GBA EWRAM.  
+@They are defined as zero because some code in the globals still refers to 
 @these equates.
 
 DMA0BUFF	= 0
@@ -187,7 +187,7 @@ DISPCNTBUFF1	= 0
  @MAPPED_RGB is normally 128 bytes large, but it is temporarliy extended to 192 bytes as it remaps the palette
  DISPLAYED_PALETTE_BUFFER = AGB_PALETTE + 0x140
  @Overlaps with temp area of MAPPED_RGB, but it overwrites it after it's done with it
-
+ 
  NEXT = PALETTE_BUFFER_1
 
 	.if CARTSAVE
@@ -229,6 +229,7 @@ DISPCNTBUFF1	= 0
  AGB_VRAM		= 0x6000000
  AGB_OAM			= 0x7000000
  AGB_SRAM		= 0xE000000
+ SRAM_GUARD_SIZE	= 0x20	@after NES_SRAM (mem.s, 6502.s _02); IWRAM is short
  AGB_BG			= AGB_VRAM+0x6000
  DEBUGSCREEN		= AGB_VRAM+0x2000
 
@@ -340,7 +341,7 @@ DISPCNTBUFF1	= 0
  REG_IF			= 0x4000202
  REG_P1			= 0x4000130
  REG_P1CNT		= 0x132
- REG_WAITCNT		= 0x4000204
+ REG_WAITCNT		= 0x4000204	@waitcnt-ok (only waitcnt.s may write it)
 
  REG_SIOMULTI0	= 0x20 @+100
  REG_SIOMULTI1	= 0x22 @+100
@@ -516,7 +517,7 @@ DISPCNTBUFF1	= 0
  _m_ loopy_t,4
  _m_ scrollX,4
  _m_ scrollY,4
- _m_ scrollY_v,4
+ _m_ scrollY_v,4 
  _m_ readtemp,1
  _m_ oam_addr,1
  _m_ ,1
@@ -580,7 +581,8 @@ DISPCNTBUFF1	= 0
 			@cart.s (wram_globals2)
 @###begin mapperstate
  _m_ mapperdata,32
- _m_ ,3
+ _m_ ,2			@(MMC5: m5_chrhi_regs+2 and m5_chip0mask)
+ _m_ mmc5_save_countdown,1	@frames until timeout.s saves MMC5 PRG RAM banks 1-3 (map5.s); 0 = nothing to save
  _m_ bank6,1
  _m_ bank8,1
  _m_ bankA,1
@@ -654,7 +656,7 @@ _m_ sprite_chr_map,4
  _m_ reg_4001_written,1
  _m_ reg_4003_written,1
 
- _m_ frame_mode,1
+ _m_ frame_mode,1 
  _m_ sq2_length,1
  _m_ reg_4005_written,1
  _m_ reg_4007_written,1
@@ -770,7 +772,7 @@ _m_ ,8
 	_m_ dmabg0cntbuff,4
 	_m_ dispcntbuff,4
 	_m_ dmadispcntbuff,4
-
+	
 	_m_ dma0buff,4
 	_m_ dma1buff,4
 	_m_ dma3buff,4
@@ -802,7 +804,7 @@ _m_ ,8
  _m_ okay_to_run_hdma,1
  _m_ palette_number,1
  _m_ palette_dirty,1
-
+ 
  _m_ visible_palette,4
  _m_ current_palette,4
  _m_ displayed_palette_scanlines,4

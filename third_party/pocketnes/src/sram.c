@@ -47,6 +47,7 @@ EWRAM_DATA u32 save_start = SAVE_START;
 #define STATESAVE 0
 #define SRAMSAVE 1
 #define CONFIGSAVE 2
+#define SRAMEXTRA 4	//MMC5 PRG RAM banks 1-3 (save_mmc5_ram)
 
 #if CHEATFINDER
 	#define CHEATLIST 3
@@ -157,7 +158,7 @@ int bytecmp(const void *dst,const void *src,int count) {
 	int v=0;
 	const u8 *d = (const u8*)dst;
 	const u8 *s = (const u8*)src;
-
+	
 	do {
 		v=d[i]-s[i];
 		if (v!=0) return v;
@@ -200,10 +201,10 @@ void probe_sram_size()
 	u32 val1;
 	u32 val2;
 	u32 newval2;
-
+	
 	val1 = sram[0]+(sram[1]<<8)+(sram[2]<<16)+(sram[3]<<24);
 	val2 = sram2[0]+(sram2[1]<<8)+(sram2[2]<<16)+(sram2[3]<<24);
-
+	
 	if (val2 == val1)
 	{
 		if (val1 == STATEID || val1 == STATEID2)
@@ -248,7 +249,7 @@ void getsram() {		//copy GBA sram to BUFFER1
 	vu8 *sram=MEM_SRAM;
 	u8 *buff1=buffer1;
 	u32 *p;
-
+	
 //	if (ewram_owner_is_sram==1)
 //	{
 //		if (bytecmp(buff1,sram,save_start)!=0)
@@ -267,7 +268,7 @@ void getsram() {		//copy GBA sram to BUFFER1
 			*p=STATEID;	//nope.  initialize
 			*(p+1)=0;
 			*(p+2)=0xFFFFFFFF;
-
+			
 			bytecopy_to_sram(sram,buff1,12);
 			probe_sram_size();
 		}
@@ -301,7 +302,7 @@ int updatestates(int index,int erase,int type) {
 	u8 *dst=BUFFER1;
 	u8 *src=BUFFER2;
 	stateheader *newdata=(stateheader*)BUFFER3;
-
+	
 	getsram();
 
 	memcpy(src,dst,total);			//copy buffer1 to buffer2
@@ -312,7 +313,7 @@ int updatestates(int index,int erase,int type) {
 	//skip ahead to where we want to write
 	srcsize=((stateheader*)src)->size;
 	srctype=((stateheader*)src)->type;
-
+	
 	i=(srctype==type || (type==-1 && srctype!=CONFIGSAVE)  )?0:-1;
 	while(i<index && srcsize) {	//while (looking for state) && (not out of data)
 		dst+=srcsize;
@@ -359,9 +360,9 @@ int updatestates(int index,int erase,int type) {
 		total++;
 	}
 	bytecopy_to_sram(MEM_SRAM,BUFFER1,total);	//copy to sram
-
+	
 	findconfig(); //config may move after altering the filesystem
-
+	
 	return 1;
 }
 
@@ -376,11 +377,11 @@ int twodigits(int n,char *s) {
 }
 
 void getstatetimeandsize(char *s,int time,u32 size,u32 freespace) {
-
+	
 	/////////012345678901234567890123456789
 	//        12:34:56 - 65535, free 65535
 	strcpy(s,"00:00:00 - ");
-
+	
 	twodigits(time/216000,s);
 	s+=3;
 	twodigits((time/3600)%60,s);
@@ -454,7 +455,7 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 		total+=size;
 		sh=(stateheader*)((u8*)sh+size);
 	}
-
+	
 	freespace=save_start-total;
 
 	if(sel!=statecount) {//not <NEW>
@@ -467,11 +468,11 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 		sh=(stateheader*)((u8*)BUFFER3);
 		time=sh->framecount;
 		selectedstatesize=sh->size;
-
+		
 		getstatetimeandsize(s,time,selectedstatesize,freespace);
 		drawtext(32+18,s,0);
 	}
-
+	
 	if(statecount)
 		drawtext(32+19,"Push SELECT to delete",0);
 	if(menutype==SAVEMENU) {
@@ -512,6 +513,7 @@ void compressstate(lzo_uint size,u16 type,u8 *src,void *workspace) {
 	//setup header:
 	sh=(stateheader*)BUFFER3;
 	sh->size=(compressedsize+sizeof(stateheader)+3)&~3;	//size of compressed state+header, word aligned
+	memset(BUFFER3+sizeof(stateheader)+compressedsize,0,sh->size-sizeof(stateheader)-compressedsize);	//(padding: save_mmc5_ram compares)
 	sh->type=type;
 	sh->uncompressed_size=size;	//size of compressed state
 	sh->framecount=frametotal;
@@ -528,14 +530,16 @@ void compressstate(lzo_uint size,u16 type,u8 *src,void *workspace) {
 }
 
 void managesram() {
-	int i;
+	int i,j;
 	int menuitems;
 	int offset=0;
+	stateheader *sh;
+	u32 sum;
 
 	getsram();
 
 	selected=0;
-	drawstates(SRAMMENU,&menuitems,&offset,0);
+	sh=drawstates(SRAMMENU,&menuitems,&offset,0);
 	if(!menuitems)
 		return;		//nothing to do!
 
@@ -543,11 +547,15 @@ void managesram() {
 	do {
 		i=getmenuinput(menuitems);
 		if(i&SELECT) {
+			sum=sh->checksum;
 			updatestates(selected,1,SRAMSAVE);
+			j=findstate(sum,SRAMEXTRA,NULL);	//and the game's MMC5 RAM banks 1-3
+			if(j>=0)
+				updatestates(j,1,SRAMEXTRA);
 			if(selected==menuitems-1) selected--;	//deleted last entry.. move up one
 		}
 		if(i&(SELECT+UP+DOWN+LEFT+RIGHT))
-			drawstates(SRAMMENU,&menuitems,&offset,0);
+			sh=drawstates(SRAMMENU,&menuitems,&offset,0);
 	} while(menuitems && !(i&(L_BTN+R_BTN+B_BTN)));
 	scrollr();
 }
@@ -583,7 +591,7 @@ void savestatemenu() {
 	int offset=0;
 
 	//	ewram_owner_is_sram=1;  //getsram sets it
-
+	
 	i=savestate(BUFFER2);
 	compressstate(i,STATESAVE,BUFFER2,BUFFER1);
 
@@ -662,13 +670,13 @@ void cheatload()
 
 	if(!using_flashcart())
 		return;
-
+	
 	if (cheatfinder_cheats==NULL)
 	{
 		num_cheats=0;
 		return;
 	}
-
+	
 //	ewram_owner_is_sram=1;  //findstate sets it
 
 	i=findstate(checksum((u8*)romstart),CHEATLIST,&sh);
@@ -679,7 +687,7 @@ void cheatload()
 		lzo1x_decompress((u8*)(sh+1),cheatsize,BUFFER2,&cheatsize,NULL);
 		src=(u16*)BUFFER2;
 		dst=(u16*)(cheatfinder_cheats);
-
+		
 		// Write up to an extra byte.
 		for (i = 0; i < cheatsize/2+(cheatsize&1); i++)
 		{
@@ -778,7 +786,7 @@ int backup_nes_sram(int prompt_delete_menu)
 	stateheader *sh;
 	lzo_uint compressedsize;
 	u32 sum;
-
+	
 //	u32 chk = checksum(findrom(i)+sizeof(romheader)+16);
 
 	if(!using_flashcart())
@@ -797,6 +805,7 @@ int backup_nes_sram(int prompt_delete_menu)
 			lzo1x_1_compress(MEM_SRAM+save_start,0x2000,BUFFER3+sizeof(stateheader),&compressedsize,BUFFER2);	//workspace needs to be 64k
 			sh=(stateheader*)BUFFER3;
 			sh->size=(compressedsize+sizeof(stateheader)+3)&~3;	//size of compressed state+header, word aligned
+	memset(BUFFER3+sizeof(stateheader)+compressedsize,0,sh->size-sizeof(stateheader)-compressedsize);	//(padding: save_mmc5_ram compares)
 			sh->uncompressed_size=0x2000;	//size of compressed state
 			if (!updatestates(i,0,SRAMSAVE))
 			{
@@ -922,19 +931,19 @@ u32 get_sram_owner()
 void setup_sram_after_loadstate() {
 	//previous SRAM owner?  Save the old SRAM.
 	backup_nes_sram(1);
-
+	
 	//does game use SRAM?
 	if(cartflags&2)
 	{
 		//the SRAM we want is in NES_SRAM, the sram stored at E000 doesn't matter
 		no_sram_owner();
-
+		
 		//copy NES_SRAM to real sram
 		bytecopy_to_sram(MEM_SRAM+save_start,NES_SRAM,0x2000);
-
+		
 		//set owner
 		register_sram_owner();
-
+		
 		//back it up immediately?
 		backup_nes_sram(1);
 
@@ -942,6 +951,9 @@ void setup_sram_after_loadstate() {
 		get_saved_sram();
 
 	}
+	//MMC5 RAM banks 1-3: the savestate's become the saved ones too.  (Without
+	//them in the savestate, they are still the saved ones init_cache loaded.)
+	save_mmc5_ram(1);
 /*	int i;
 	u32 chk;
 	configdata *cfg;
@@ -959,6 +971,106 @@ void setup_sram_after_loadstate() {
 		register_sram_owner();//register new sram owner
 	}
 */
+}
+
+//MMC5 games whose NES 2.0 header asks for more than 8K of battery RAM, such as
+//the Super Mario All-Stars port: bank 0 is NES SRAM, saved like any other game's.
+//Banks 1-3 (24K, see loadcart.c) are saved as a block of their own (SRAMEXTRA),
+//which init_cache loads.  A write that changes them restarts a countdown
+//(map5.s); when it runs out (timeout.s), when the menu opens while it runs and
+//after a savestate loads, this saves them, so that a save made in the game
+//survives switching off.  The block keeps some room to grow, so that saving
+//usually just rewrites it in place: re-reading and rewriting all of GBA SRAM, as
+//updatestates does, would stop the game for a quarter of a second or more.
+#define SRAMEXTRA_ROOM 128
+
+static vu8 *find_sram_block(u32 sum,int type)	//(in GBA SRAM itself, read a byte at a time)
+{
+	vu8 *p=MEM_SRAM;
+	vu8 *end=MEM_SRAM+save_start;
+	vu8 *found=NULL;
+	int size;
+
+	if((p[0]|(p[1]<<8)|(p[2]<<16)|(p[3]<<24))!=STATEID)
+		return NULL;
+	for(p+=4; p+sizeof(stateheader)<=end; p+=size)
+	{
+		size=p[0]|(p[1]<<8);
+		if(size<(int)sizeof(stateheader))
+			break;		//end of the list
+		if((p[2]|(p[3]<<8))==type && (p[12]|(p[13]<<8)|(p[14]<<16)|(p[15]<<24))==sum)
+			found=p;	//(the last one, as findstate)
+	}
+	return found;
+}
+
+int save_mmc5_ram(int prompt_delete_menu)
+{
+	u8 *ram=mmc5_chip0_extra();
+	stateheader *newsh=(stateheader*)BUFFER3;
+	vu8 *p;
+	int i,size;
+
+	MMC5_SAVE_COUNTDOWN=0;
+	if(!using_flashcart() || !(cartflags&SRAM_) || ram==NULL)
+		return 1;
+	compressstate(MMC5_RAM_EXTRA,SRAMEXTRA,ram,BUFFER2);
+	ewram_owner_is_sram=1;		//(BUFFER2-3 hold part of the cache: rebuild it)
+	p=find_sram_block(newsh->checksum,SRAMEXTRA);
+	if(p!=NULL)
+	{
+		size=p[0]|(p[1]<<8);
+		if(newsh->size<=size)
+		{
+			//fits: unchanged, or rewrite it where it is
+			memset((u8*)newsh+newsh->size,0,size-newsh->size);
+			newsh->size=size;
+			for(i=sizeof(stateheader);i<size;i++)
+			{
+				if(p[i]!=((u8*)newsh)[i])
+				{
+					bytecopy((u8*)p,(u8*)newsh,size);
+					break;
+				}
+			}
+			return 1;
+		}
+	}
+	//new, or it has grown: room to grow, then into the list
+	memset((u8*)newsh+newsh->size,0,SRAMEXTRA_ROOM);
+	newsh->size+=SRAMEXTRA_ROOM;
+	i=findstate(newsh->checksum,SRAMEXTRA,NULL);
+	if(i<0)
+		i=65536;	//new
+	if(!updatestates(i,0,SRAMEXTRA))
+	{
+		writeerror();
+		if(prompt_delete_menu)
+		{
+			deletemenu(newsh->size);
+			return save_mmc5_ram(0);
+		}
+		MMC5_SAVE_COUNTDOWN=0xFF;	//try again when the menu opens
+		return 0;
+	}
+	return 1;
+}
+
+void get_saved_mmc5_ram(u8 *ram)	//(the game's banks 1-3, already cleared)
+{
+	stateheader *sh;
+	lzo_uint size=MMC5_RAM_EXTRA;
+	int r;
+
+	if(!using_flashcart() || !(cartflags&SRAM_))
+		return;
+	if(findstate(checksum(romstart),SRAMEXTRA,&sh)>=0 && sh->uncompressed_size==MMC5_RAM_EXTRA)
+	{
+		//(the room to grow after the data is left over)
+		r=lzo1x_decompress_safe((u8*)(sh+1),sh->size-sizeof(stateheader),ram,&size,NULL);
+		if((r!=LZO_E_OK && r!=LZO_E_INPUT_NOT_CONSUMED) || size!=MMC5_RAM_EXTRA)
+			memset32(ram,0,MMC5_RAM_EXTRA);	//damaged
+	}
 }
 
 //returns a rom number, or -1
@@ -1041,7 +1153,7 @@ void writeconfig()
 
 	if(!using_flashcart())
 		return;
-
+	
 //	if (config_position>=4 && config_position<save_start)
 //	{
 //		configdata *cfg3 = (void*)((u8*)MEM_SRAM + config_position);
@@ -1055,7 +1167,7 @@ void writeconfig()
 //			while (1);
 //		}
 //	}
-
+	
 
 	j =(scaling & 0xF);						//store current display type
 	j |= (gammavalue & 0x7)<<5;					//store current gamma value
@@ -1140,7 +1252,7 @@ void readconfig() {
 	i=findstate(0,CONFIGSAVE,(stateheader**)&cfg2);
 	if(i>=0) {
 		config_position=((u8*)cfg2)-((u8*)BUFFER1);
-
+		
 		i = cfg2->displaytype;					//restore display type
 		scaling = (i & 0xF);
 		gammavalue = (i & 0xE0)>>5;				//restore gamma value
@@ -1195,9 +1307,9 @@ void clean_nes_sram() {
 APPEND u32 checksum(u8 *p) {
 	u32 sum=0;
 	int i;
-
+	
 	const u32 AP33 = 0x33335041;  //'AP33' in hex
-
+	
 	//if rom is compressed, use the checksum from the header
 	//TODO: verify that this is not an unaligned load
 	if ( ((u32)(p)>=0x02000004) && *((u32*)(p-4)) == AP33)
@@ -1207,11 +1319,11 @@ APPEND u32 checksum(u8 *p) {
 //			//if it's pogoshell, we never computed this, so just return the currently loaded ROM checksum
 //			return my_checksum;
 //		}
-
+		
 		sum= ((*(p))<<0) | ((*(p+1))<<8) | ((*(p+2))<<16) | ((*(p+3))<<24);
 		return sum;
 	}
-
+	
 	for(i=0;i<128;i++) {
 		sum+=*p|(*(p+1)<<8)|(*(p+2)<<16)|(*(p+3)<<24);
 		p+=128;
@@ -1222,3 +1334,4 @@ APPEND u32 checksum(u8 *p) {
 int using_flashcart() {
 	return (u32)textstart&0x8000000;
 }
+

@@ -73,7 +73,7 @@ resetrequest:
 
 	adrl_ r2,received0
 	strh r0,[r2]
-
+	
 	ldr_ r2,joycfg
 	orr r2,r2,#0x01000000
 	bic r2,r2,#0x08000000
@@ -263,7 +263,7 @@ stage1:		@other GBA wants to reset
 	ldrb_ r3,received0	@slaves uses master's timing flags
 	bic r1,r1,#USEPPUHACK+NOCPUHACK+PALTIMING
 	orr r1,r1,r3
-sg1:
+sg1:	
 	bl hardreset
 @	bl softreset		@game reset
 
@@ -295,5 +295,5 @@ sendreset:       @exits with r1=emuflags, r4=REG_SIOCNT, Z=1 if send was OK
 	mov pc,lr
 
 	.endif
-
+	
 	@.end

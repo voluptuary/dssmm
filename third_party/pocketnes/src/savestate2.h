@@ -18,6 +18,6 @@ bool savestate(const char *filename);
 #endif
 
 
-//static __inline void dummy_f(int xxxx) { }
+//static __inline void dummy_f(int xxxx) { } 
 
 #endif

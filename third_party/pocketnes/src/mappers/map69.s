@@ -27,7 +27,7 @@ mapper69init:			@ Sunsoft FME-7, Batman ROTJ, Gimmick...
 
 @	ldr r0,=mapper_69_hook
 @	str_ r0,scanlinehook
-
+	
 	mov pc,lr
 
 @irq stuff
@@ -50,7 +50,7 @@ run_2:
 	str_ r1,counter_last_timestamp
 	sub r2,r1,r2
 	@r2 = elapsed cycles
-
+	
 	@divide time difference by 3
 	ldr r0,=0x55555556 @1/3
 	umull addy,r2,r0,r2
@@ -58,15 +58,15 @@ run_2:
 	ldrb_ addy,irqen
 	tst addy,#IRQ_COUNTING
 	bxeq lr
-
+	
 	ldr_ r0,counter
-
+	
 	mov r0,r0,lsl#16
 	subs r0,r0,r2,lsl#16
 	mov r0,r0,lsr#16
 	str_ r0,counter
 	bcs 0f
-
+	
 	tst addy,#IRQ_ENABLE  @are IRQs enabled?
 	beq 0f
 
@@ -88,13 +88,13 @@ find_next_irq:
 	add r1,r1,r2
 	add r1,r1,#12
 	str_ r1,counter_last_timestamp
-
+	
 	ldr_ r0,counter
 0:
 	@get countdown until wrap
 	add r0,r0,#1
 	adds r0,r0,r0,lsl#1
-
+	
 	add r1,r1,r0
 	sub r1,r1,#12
 	adr r0,map69_handler
@@ -128,7 +128,7 @@ irqen69:
 	strb_ r0,irqen
 	tst r0,#1
 	bne find_next_irq
-
+	
 	ldrb_ r1,wantirq
 	bic r1,r1,#IRQ_MAPPER
 	strb_ r1,wantirq

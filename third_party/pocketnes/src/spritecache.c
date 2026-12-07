@@ -11,11 +11,11 @@ int sprite_cache_size=0;
 void init_sprite_cache()
 {
 	int i;
-
+	
 	memset32(spr_cache_map,0xFFFFFFFF,256);
 	memset32(spr_cache,0xFFFFFFFF,MAX2);
 	memset32(spr_cache_disp,0xFFFFFFFF,MAX2);
-
+	
 	if (vrompages==0)
 	{
 		for (i=0;i<8;i++)
@@ -25,7 +25,7 @@ void init_sprite_cache()
 			spr_cache[i]=i;
 		}
 	}
-
+	
 	sprite_cache_cursor=0;
 	sprite_cache_size=0;
 
@@ -68,7 +68,7 @@ void recache_sprites()
 	int keepcount=0;
 	int requestcount=0;
 	int requestbase=0;
-
+	
 	//bankbuffer: for each row (height 8px), 8 bytes, each byte is a vrom bank number
 	u8 *bankbuffer=(u8*)dmabankbuffer;
 	//oambuff = nes OAM buffer.  Y,T,X,A
@@ -76,7 +76,7 @@ void recache_sprites()
 	//scrollbuffer, high bit of first 16 bit value is left/right pattern table selection
 	u8 *scrollbuff=((u8*)dmascrollbuff)+1;
 	s8 *const map=(s8*)spr_cache_map;
-
+	
 	int spr_y;
 	int spr_t;
 	int spr_ptable;
@@ -84,9 +84,9 @@ void recache_sprites()
 	int spr_high_t;
 	int spr_bank;
 	s8 cache_bank;
-
+	
 	int i;
-
+	
 	if (0==(ppuctrl0frame&0x20))
 	{
 		//8x8
@@ -158,7 +158,7 @@ void recache_sprites()
 			currentpage=spr_cache[sprite_cache_cursor];
 			notdiscardable=search(keepcount,keep,currentpage);
 		}
-
+		
 		if (notdiscardable)
 		{
 			//not discardable
@@ -174,7 +174,7 @@ void recache_sprites()
 			int newpage;
 			//discardable
 			//discard it!
-
+			
 			if (sprite_cache_size<MAX)
 			{
 				sprite_cache_size++;
@@ -183,13 +183,13 @@ void recache_sprites()
 			{
 				map[currentpage]=-1;
 			}
-
+			
 			//get requested page
 			newpage=request[requestbase];
 			//set cache page to requested page
 			spr_cache[sprite_cache_cursor]=newpage;
 			map[newpage]=sprite_cache_cursor+FIRST;
-
+			
 			//pop off request list
 			requestbase++;
 			requestcount--;

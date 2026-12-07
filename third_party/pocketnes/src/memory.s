@@ -97,7 +97,7 @@ sram_W2:	@write to real sram ($6000-$7FFF)
 		orr r1,addy,#AGB_SRAM	@r1=e006000+
 sram_W2_modify:
  .if SAVE32
-		nop
+ 		nop
  .else
 		add r1,r1,#0x8000		@r1=e00e000+
  .endif
