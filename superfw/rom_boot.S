@@ -820,14 +820,16 @@ assets_start:
   .balign 4
   #endif
 
-  #ifdef BUNDLE_OTHER_EMULATOR
+  #ifdef BUNDLE_POCKETNES
   .ascii "PNES"
   .word (pocketnes_emu_end - pocketnes_emu_start)
   pocketnes_emu_start:
     .incbin "build/pocketnes.gba.comp"
   pocketnes_emu_end:
   .balign 4
+  #endif
 
+  #ifdef BUNDLE_OTHER_EMULATOR
   .ascii "WASA"
   .word (wasabi_emu_end - wasabi_emu_start)
   wasabi_emu_start:

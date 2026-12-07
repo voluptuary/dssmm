@@ -6,8 +6,8 @@ artwork; board guards omit Chis-only NOR data/icons and extended fonts on
 SD/Lite. SD/Lite also omit Chinese: their font packs zero the CJK Unified
 Ideographs glyph block and their message tables drop the `zh` language (see
 "SD/Lite size fix after the Satoru v0.99-rc1 update" below); Chis keeps full
-CJK coverage and all languages. SD/Lite bundle only GB/GBC after MiGoomba
-integration; Chis retains its additional supported emulators.
+CJK coverage and all languages. SD/Lite bundle GB/GBC and PocketNES;
+Chis additionally bundles Wasabi, NGPGBA, PCEAdvance and SMSAdvance.
 
 With the built-in Satoru core, Lite builds the main firmware for size (`-Os`).
 SD and Lite use UPKR level 9 for static resources and level 6 by default for
@@ -118,3 +118,9 @@ settings are unaffected). The pack compresses from 270,230 to 12,228 bytes
 and both boards share one UPKR seed. Clean-board results: SD 264,192 of
 524,288 bytes, Lite 264,704 of 507,904 bytes, Chis 1,907,200 of 2,097,152
 bytes with `zh` and full CJK glyphs retained.
+
+PocketNES (updated pogo.gba `main` source, 178,552 bytes; UPKR9 asset
+64,014 bytes on SD/Lite) is now bundled on SD/Lite as well as Chis
+(`BUNDLE_POCKETNES`), using the headroom freed above: clean images are
+SD 328,192/524,288 and Lite 328,704/507,904 bytes; Chis is 1,917,440 of
+2,097,152 bytes. The other emulators remain Chis-only.

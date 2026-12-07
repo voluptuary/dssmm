@@ -8,8 +8,8 @@ qualify a cartridge.
 
 | Board | Build profile | 128 KiB SRAM banking | Other relevant path |
 | --- | --- | --- | --- |
-| SD | `SUPERCARD_FLASH_ADDRPERM`, 512 KiB image limit, `-Os`, no-CJK font pack (Chinese dropped), compression ratio 9 | Standard SuperCard mode value `0x01 | (bank << 2)`; mode bit 2 selects the 64 KiB window | Standard SD bus routines |
-| Lite | `SUPERCARD_LITE_IO`, 496 KiB image limit, `-Os`, Lite no-CJK font pack (Chinese dropped), compression ratio 9 | Same bit-2 SRAM bank selection as SD | Separate Lite SD data path (`sd_stm2`) and halfword-packed writes |
+| SD | `SUPERCARD_FLASH_ADDRPERM`, 512 KiB image limit, `-Os`, no-CJK font pack (Chinese dropped), PocketNES bundled, compression ratio 9 | Standard SuperCard mode value `0x01 | (bank << 2)`; mode bit 2 selects the 64 KiB window | Standard SD bus routines |
+| Lite | `SUPERCARD_LITE_IO`, 496 KiB image limit, `-Os`, Lite no-CJK font pack (Chinese dropped), PocketNES bundled, compression ratio 9 | Same bit-2 SRAM bank selection as SD | Separate Lite SD data path (`sd_stm2`) and halfword-packed writes |
 | Chis | `SUPERCHIS_IO`, 2 MiB image limit, `SUPPORT_NORGAMES`, extended fonts (full CJK and Chinese retained), compression ratio 4 | Chis mode value `0x70 | (bank << 3)`; mode bit 3 selects the 64 KiB window | Chis NOR mapping and additional bundled emulators |
 
 These are firmware/build settings, not claims about physical chip capacities.
