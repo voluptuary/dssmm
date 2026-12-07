@@ -343,6 +343,7 @@ u32 Check_file_type(TCHAR *pfilename);
 
 
 extern const u32 satoru_lz[];
+extern const u32 pocketnes_lz[];	//built-in PocketNES (pocketnes_payload.s)
 
 #include "accept_raw.h"
 #include "back_raw.h"
@@ -1156,12 +1157,29 @@ static const char *Launcher_ThemeName(void)
 	return Launcher_ActiveTheme()->name;
 }
 
+/* Compressed Help backgrounds (HELP_lz.h) materialize into the file-cache
+   buffer. The Help page is static (no file IO or settings saves while it
+   is shown); the thumbnail cache is invalidated so browser art rebuilds
+   afterwards. Pixels are identical to the raw grit arrays. */
+static int launcher_help_materialized = -1;
+static const u16 *Launcher_HelpBuffer(void)
+{
+	int want = launcher_dark_mode ? 1 : 0;
+	if(launcher_help_materialized != want)
+	{
+		Launcher_ResetThumbCache();
+		LZ77UnCompWram(want ? gImage_HELP_DARK_LZ : gImage_HELP_BLANK_LZ, pReadCache);
+		launcher_help_materialized = want;
+	}
+	return (const u16*)pReadCache;
+}
+
 const unsigned char *Launcher_ImageHELP(void) {
 #if LAUNCHER_CUSTOM_THEME_ENABLED
 	if(launcher_custom_theme_mode)
 		return gImage_HELP_CUSTOM_THEME;
 #endif
-	return launcher_dark_mode ? gImage_HELP_DARK : Launcher_ActiveTheme()->help;
+	return (const unsigned char*)Launcher_HelpBuffer();
 }
 const unsigned char *Launcher_ImageMENU(void) {
 #if LAUNCHER_CUSTOM_THEME_ENABLED
@@ -1248,9 +1266,7 @@ static const u16 *Launcher_GetThemeTopForBase(const u16 *base)
 			return (const u16*)theme->set_top;
 		if(base == (const u16*)gImage_START_DARK)
 			return (const u16*)theme->start_top;
-		if(base == (const u16*)gImage_HELP_DARK)
-			return (const u16*)theme->help_top;
-	}
+		}
 	if((base == (const u16*)theme->sd_list) || (base == (const u16*)theme->sd_horizontal) ||
 	(base == (const u16*)theme->sd_vertical))
 		return (const u16*)theme->sd_top;
@@ -1258,7 +1274,7 @@ static const u16 *Launcher_GetThemeTopForBase(const u16 *base)
 		return (const u16*)theme->set_top;
 	if(base == (const u16*)theme->start)
 		return (const u16*)theme->start_top;
-	if(base == (const u16*)theme->help)
+	if(base == (const u16*)pReadCache)
 		return (const u16*)theme->help_top;
 	return 0;
 #endif
@@ -5877,14 +5893,18 @@ u32 LoadEMU2PSRAM(TCHAR *filename,u32 is_EMU)
 	{
 		case 1://gbc
 		case 2://gb
-			rom_start_address = satoru_lz[0] >> 8;
-			if((satoru_lz[0] & 0xff) != 0x10 || !rom_start_address ||
+		case 8://nes (built-in PocketNES)
+		{
+			const u32 *emu_lz = is_EMU == 8 ? pocketnes_lz : satoru_lz;
+			rom_start_address = emu_lz[0] >> 8;
+			if((emu_lz[0] & 0xff) != 0x10 || !rom_start_address ||
 				(rom_start_address & 3) || rom_start_address > PSRAM_PLUGIN_WINDOW_BYTES ||
 				!KernelPluginRangeFits(0, rom_start_address))
 				goto load_failed;
 			/* The VRAM BIOS routine writes halfwords, as PSRAM requires. */
-			LZ77UnCompVram(satoru_lz, PSRAMBase_S98);
+			LZ77UnCompVram(emu_lz, PSRAMBase_S98);
 			break;
+		}
 		default:
 			res = f_open(&gfile, plugin, FA_READ);
 			if(res != FR_OK)
@@ -9577,6 +9597,9 @@ u32 Check_file_type(TCHAR *pfilename)
 		return 0xff;
 
 	ext++;
+
+	if(!strcasecmp(ext, "nes"))
+		return 8;	//built-in PocketNES payload (pocketnes_lz); no /SYSTEM/PLUG lookup
 
 	snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/%s.bin", ext);
 	res = f_stat(plugin, NULL);
@@ -17505,7 +17528,7 @@ load_file:
 			int bootmode = ((is_EMU > 3) && (is_EMU < 9)) ?
 				((is_EMU == 6) ? 2
 					: (is_EMU == 7) ? 4
-					: ((is_EMU == 8) ? 5 : 3)) : gl_toggle_reset;
+					: 3) : gl_toggle_reset;
 			Launcher_FinishLaunch();
 			Set_64MROM_flag(blue_native_64m_flag);
 			SetRompageWithHardReset(0x400,bootmode);

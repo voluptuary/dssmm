@@ -156,6 +156,14 @@ satoru.gba.lz: satoru.gba
 
 satoru_payload.o: satoru.gba.lz
 
+pocketnes.gba: $(dir $(OUTPUT))../../scripts/build-pocketnes.sh
+	bash "$<" "$@"
+
+pocketnes.gba.lz: pocketnes.gba
+	gbalzss --vram e "$<" "$@"
+
+pocketnes_payload.o: pocketnes.gba.lz
+
 # Preserve the vendor hardware/bit-bang optimization policy; software/UI uses
 # the same production optimization flags as the current DSSMM donor.
 Ezcard_OP.o GBApatch.o NORflash_OP.o RTC.o diskio.o: CFLAGS += -Os
