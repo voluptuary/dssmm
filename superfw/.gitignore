@@ -18,6 +18,7 @@ src/messages_data.h
 src/sighash.h
 
 /res/fonts-dssmm.pack
+/res/fonts-dssmm-nocjk.pack
 /res/fonts-ext-dssmm.pack
 
 /res/*.pack.upkr

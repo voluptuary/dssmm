@@ -219,6 +219,16 @@ the former level. The root harness documents the seven-card timing sweep.
   `--reference --clock-format 12` (builder option) for a visible
   `03:34 PM` clock and no fixture completion marker in the top-right
   corner; see the capture notes in root `docs/media/README.md`.
+- 2026-12-07 SD/Lite size fix for the Satoru v0.99-rc1 `supercard` payload
+  (76,080 bytes compressed vs 58,410 for the previous patched build; clean
+  SD/Lite images overran by 4,608/16,896 bytes): SD/Lite font packs now zero
+  the U+4E00 CJK glyph block (`tools/zero-cjk-glyphs.py`; pack 270,230 ->
+  12,228 bytes, one shared seed `sd-lite-fonts.upkr`) and omit `zh` from the
+  generated message tables (`DROP_LANGS=zh` on those boards only). Chis keeps
+  full CJK glyphs and Chinese. Clean builds: SD 264,192/524,288, Lite
+  264,704/507,904, Chis 1,907,200/2,097,152 bytes. Rejected alternatives
+  (PocketNES is Chis-only; procedural backgrounds save ~1.2 KB; `-Oz` gains
+  nothing) are recorded in `docs/BOOT-RESOURCE-COMPRESSION.md`.
 - `docs/upstream-023-validation.json` — upstream 0.23 source integration at `62340db`, with clean all-board software verification and linked size limits. Current local hardware-test artifacts live under ignored root `hardware-test/superfw/` with a per-build `README.md`.
 - Pre-compaction journals:
   `docs/history/journal-pre-compaction-2026-11-26/`.

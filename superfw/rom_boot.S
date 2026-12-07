@@ -790,7 +790,7 @@ font_start:
   #if defined(LITE_FONT_PLANES)
     .incbin "res/fonts-dssmm-lite.pack.upkr"
   #elif defined(COMPRESS_FONTS)
-    .incbin "res/fonts-dssmm.pack.upkr"
+    .incbin "res/fonts-dssmm-nocjk.pack.upkr"
   #elif defined(FONTS_EXT)
     .incbin "res/fonts-ext-dssmm.pack"
   #else

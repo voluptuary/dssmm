@@ -21,6 +21,13 @@ OTHER_LANGS = [
   "ms",
 ]
 
+# Optional comma-separated languages to omit from this build (e.g. "zh" on
+# size-limited SD/Lite boards). Language codes are persisted by code, not by
+# index, and lang_lookup() falls back to English, so omission is safe.
+if len(sys.argv) > 3 and sys.argv[3]:
+  _drop = set(sys.argv[3].split(","))
+  OTHER_LANGS = [l for l in OTHER_LANGS if l not in _drop]
+
 en_strings = [
   (None, {
   "MSG_LANG_NAME": "English",

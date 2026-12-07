@@ -2,9 +2,12 @@
 
 SD and Lite need compressed firmware/resources to fit their original flash
 limits. Chis retains raw resources. All three retain the same supported menu
-artwork and languages; board guards omit Chis-only NOR data/icons and extended
-fonts on SD/Lite. SD/Lite bundle only GB/GBC after MiGoomba integration;
-Chis retains its additional supported emulators.
+artwork; board guards omit Chis-only NOR data/icons and extended fonts on
+SD/Lite. SD/Lite also omit Chinese: their font packs zero the CJK Unified
+Ideographs glyph block and their message tables drop the `zh` language (see
+"SD/Lite size fix after the Satoru v0.99-rc1 update" below); Chis keeps full
+CJK coverage and all languages. SD/Lite bundle only GB/GBC after MiGoomba
+integration; Chis retains its additional supported emulators.
 
 With the built-in Satoru core, Lite builds the main firmware for size (`-Os`).
 SD and Lite use UPKR level 9 for static resources and level 6 by default for
@@ -14,8 +17,12 @@ documents regeneration and the cache bypass. Chis uses level 4 where it
 compresses assets. The flash limits are 512 KiB for SD, 496 KiB for Lite and
 2 MiB for Chis.
 
-Lite stores each 16-column CJK glyph as its 16 low bytes followed by its 16
-high bytes before compression. The normal UPKR decoder runs first, then the
+On SD/Lite the CJK glyph block is zeroed by `tools/zero-cjk-glyphs.py`
+before compression (directory and offsets unchanged), so those boards render
+CJK ideographs as blank cells; Chis packs are untouched. Lite stores each
+16-column CJK glyph as its 16 low bytes followed by its 16
+high bytes before compression; with the block zeroed the plane pass copies
+zeros and the bootloader restore is a no-op over them. The normal UPKR decoder runs first, then the
 bootloader restores the original columns in place with halfword stores. Only
 the bundled Lite stream uses this layout. The original font directory, glyphs,
 backgrounds, icons, font consumers and SDRAM layout are unchanged. The board
@@ -85,3 +92,29 @@ still fit its 3 KiB IWRAM limit; a separate decoder stage would need review.
 Keep upstream decoder/tool sources and authorship. The old apultra tool remains
 available for reproducible comparisons; production compressed resources use
 UPKR. No BIOS, emulator patch or new dependency is required.
+
+## SD/Lite size fix after the Satoru v0.99-rc1 update
+
+The v0.99-rc1 `supercard` Satoru compresses to 76,080 bytes at UPKR9 versus
+58,410 for the previous patched `superchis` build (+17,670). Clean SD and
+Lite images then exceeded their limits by 4,608 and 16,896 bytes. Measured
+and rejected:
+
+| Option | Result |
+| --- | --- |
+| Drop bundled PocketNES from SD/Lite | Saves nothing: PocketNES (with Wasabi/NGPGBA/PCEAdvance/SMSAdvance) is bundled on Chis only (`BUNDLE_OTHER_EMULATORS`) |
+| Procedural backgrounds/panels | Panels already draw procedurally from `dssmm_panel_profile` (1,048 bytes). The ten background RLE streams occupy 33,324 pack bytes but removal saves only 1,248 compressed bytes, since they are near-zero-entropy scanline runs; not worth pixel-difference risk |
+| Firmware `-Oz` | 127,236 vs 126,895 compressed with `-Os` (worse) |
+| Satoru `-Oz` (clean build) | Byte-identical 167,120-byte payload (assembly-dominated) |
+| Satoru config trims (VISOLY/RUMBLE/SHANTAE/SPLASH off) | About 150 compressed bytes total |
+| Plane-split every 16-column font block | 270,055 vs 270,230 bytes (175 saved) |
+| `RTCSUPPORT 0` in Satoru | Upstream rc1 link error: `sram.c`/`ui.c` reference `rtc` outside `RTCSUPPORT` guards (the new clock menu); unrelated to the removed `menuicons.bin`, which rc1 dropped upstream |
+
+Adopted for SD/Lite only: zero the U+4E00 CJK glyph block in the font pack
+(`tools/zero-cjk-glyphs.py`) and omit `zh` from the generated message tables
+(`DROP_LANGS=zh` in the SD/Lite board branches of the `Makefile`; language
+selection persists by two-letter code with English fallback, so existing
+settings are unaffected). The pack compresses from 270,230 to 12,228 bytes
+and both boards share one UPKR seed. Clean-board results: SD 264,192 of
+524,288 bytes, Lite 264,704 of 507,904 bytes, Chis 1,907,200 of 2,097,152
+bytes with `zh` and full CJK glyphs retained.

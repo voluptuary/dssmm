@@ -18,6 +18,8 @@ COMPRESSION_RATIO ?= $(if $(filter sd lite,$(BOARD)),9,4)
 FIRMWARE_COMPRESSION_RATIO ?= $(if $(filter file,$(origin COMPRESSION_RATIO)),6,$(COMPRESSION_RATIO))
 FIRMWARE_OPT := -O2
 COMPRESSED_FONTS := res/fonts-dssmm.pack.upkr
+# SD/Lite images cannot carry the CJK glyph block; see tools/zero-cjk-glyphs.py and res/messages.py.
+DROP_LANGS :=
 
 GLOBAL_DEFINES = -D__GBA__ -DDSSMM_EXTERNAL_BACKGROUNDS
 
@@ -28,12 +30,15 @@ ifeq ($(BOARD),lite)
   GLOBAL_DEFINES += -DSUPERCARD_LITE_IO
   FIRMWARE_OPT := -Os
   COMPRESSED_FONTS := res/fonts-dssmm-lite.pack.upkr
+  DROP_LANGS := zh
   BUNDLE_GBC_EMULATOR = 1
   COMPRESS_FIRMWARE = 1
   MAXFSIZE = 496
   FWFLAVOUR = "Lite"
 else ifeq ($(BOARD),sd)
   FIRMWARE_OPT := -Os
+  COMPRESSED_FONTS := res/fonts-dssmm-nocjk.pack.upkr
+  DROP_LANGS := zh
   GLOBAL_DEFINES += -DSUPERCARD_FLASH_ADDRPERM
   BUNDLE_GBC_EMULATOR = 1
   COMPRESS_FIRMWARE = 1
@@ -219,11 +224,11 @@ ingame_trampoline.payload:	src/ingame_trampoline.S
 	$(CC) $(BASEFLAGS) -nostartfiles -T ldscripts/gba_ingametramp.ld -o ingame_trampoline.elf src/ingame_trampoline.S
 	$(OBJCOPY) --output-target=binary ingame_trampoline.elf ingame_trampoline.payload
 
-src/messages_data.h:	res/messages.py
-	./res/messages.py h main > src/messages_data.h
+src/messages_data.h:	res/messages.py Makefile
+	./res/messages.py h main "$(DROP_LANGS)" > src/messages_data.h
 
-src/menu_messages.h:	res/messages.py
-	./res/messages.py h menu > src/menu_messages.h
+src/menu_messages.h:	res/messages.py Makefile
+	./res/messages.py h menu "$(DROP_LANGS)" > src/menu_messages.h
 
 src/sighash.h:	src/save_signatures.h tools/gensighash.py
 	./tools/gensighash.py src/save_signatures.h --max-ops=1 > $@
@@ -257,9 +262,12 @@ build/pocketnes.gba.comp: build/pocketnes.gba ./upkr.elf scripts/compress-resour
 %.pack.upkr:	%.pack ./upkr.elf scripts/compress-resource.py
 	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) $< $@
 
-res/fonts-dssmm.pack.upkr: res/upkr-seeds/manifest.json res/upkr-seeds/sd-fonts.upkr
+res/fonts-dssmm-nocjk.pack: res/fonts-dssmm.pack tools/zero-cjk-glyphs.py
+	python3 tools/zero-cjk-glyphs.py $< $@
 
-res/fonts-dssmm-lite.pack.upkr: res/fonts-dssmm.pack tools/pack-lite-font-planes.py ./upkr.elf scripts/compress-resource.py res/upkr-seeds/manifest.json res/upkr-seeds/lite-fonts.upkr
+res/fonts-dssmm-nocjk.pack.upkr: res/upkr-seeds/manifest.json res/upkr-seeds/sd-lite-fonts.upkr
+
+res/fonts-dssmm-lite.pack.upkr: res/fonts-dssmm-nocjk.pack tools/pack-lite-font-planes.py ./upkr.elf scripts/compress-resource.py res/upkr-seeds/manifest.json res/upkr-seeds/sd-lite-fonts.upkr
 	@set -e; trap 'rm -f "$@.input.comp" "$@.output.comp"' EXIT; \
 	python3 tools/pack-lite-font-planes.py "$<" "$@.input.comp"; \
 	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) "$@.input.comp" "$@.output.comp"; \

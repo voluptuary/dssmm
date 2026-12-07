@@ -2,16 +2,16 @@
   "encoder_source_sha256": "495980162fb9aa6ce5a2836d27ca802e12f1b5f4a9e9de219bda8fb69182432e",
   "assets": [
     {
-      "file": "sd-fonts.upkr",
+      "file": "sd-lite-fonts.upkr",
       "level": 9,
-      "input_sha256": "5a5e40a532bc8e4d6bdd78c0a79a28545eda0c515c2f842a7c13583e65b9e8a2",
-      "packed_sha256": "8f7130f648ccf27564dbc4865d5266499c6780ce41d570374ad7300af20a4034"
+      "input_sha256": "dfd129fcb3a629044f0c7ae9b0634b09b4256e5f9c48ac81b1b9ed5a12339fd9",
+      "packed_sha256": "5986c621b6550ae391ad5cf0269c02d207b1e023bce5286a14018f88df96ea43"
     },
     {
-      "file": "lite-fonts.upkr",
+      "file": "sd-lite-fonts.upkr",
       "level": 9,
-      "input_sha256": "7d3e1c2a5c121badf22354158a6e98713b4bf5e72c412c0c7974440e998460b5",
-      "packed_sha256": "9870eafab1c7c7bc5a52f442327e1d98ed8c88cdd317742efa3f54790140e7b8"
+      "input_sha256": "dfd129fcb3a629044f0c7ae9b0634b09b4256e5f9c48ac81b1b9ed5a12339fd9",
+      "packed_sha256": "5986c621b6550ae391ad5cf0269c02d207b1e023bce5286a14018f88df96ea43"
     }
   ]
 }
