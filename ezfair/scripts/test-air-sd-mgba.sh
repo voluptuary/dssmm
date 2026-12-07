@@ -19,7 +19,7 @@ for style in title box saved-title; do
     pid=$!
     trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
     timeout 10 xdotool search --sync --limit 1 --pid "$pid" --onlyvisible >/dev/null
-    sleep 4
+    sleep 10
 '
     python3 - "$style" <<'PY'
 from pathlib import Path
@@ -46,7 +46,7 @@ xvfb-run -a bash -euc '
 pid=$!
 trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
 timeout 10 xdotool search --sync --limit 1 --pid "$pid" --onlyvisible >/dev/null
-sleep 4
+sleep 10
 '
 python3 - <<'PY'
 from pathlib import Path
@@ -67,7 +67,7 @@ xvfb-run -a bash -euc '
 pid=$!
 trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
 timeout 10 xdotool search --sync --limit 1 --pid "$pid" --onlyvisible >/dev/null
-sleep 4
+sleep 10
 '
 python3 - <<'PY'
 from pathlib import Path
@@ -89,7 +89,7 @@ for mode in nor-carousel nor-carousel-box nor-list-title nor-list-box; do
     pid=$!
     trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
     timeout 10 xdotool search --sync --limit 1 --pid "$pid" --onlyvisible >/dev/null
-    sleep 4
+    sleep 10
 '
     python3 - "$mode" <<'PY'
 from pathlib import Path
@@ -119,7 +119,7 @@ xvfb-run -a bash -euc '
 pid=$!
 trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
 timeout 10 xdotool search --sync --limit 1 --pid "$pid" --onlyvisible >/dev/null
-sleep 4
+sleep 10
 '
 python3 - <<'PY'
 from pathlib import Path
@@ -139,7 +139,7 @@ xvfb-run -a bash -euc '
 pid=$!
 trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
 timeout 10 xdotool search --sync --limit 1 --pid "$pid" --onlyvisible >/dev/null
-sleep 4
+sleep 10
 '
 python3 - <<'PY'
 from pathlib import Path
@@ -159,7 +159,7 @@ xvfb-run -a bash -euc '
 pid=$!
 trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
 timeout 10 xdotool search --sync --limit 1 --pid "$pid" --onlyvisible >/dev/null
-sleep 4
+sleep 10
 '
 python3 - <<'PY'
 from pathlib import Path
@@ -181,7 +181,7 @@ xvfb-run -a bash -euc '
 pid=$!
 trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
 timeout 10 xdotool search --sync --limit 1 --pid "$pid" --onlyvisible >/dev/null
-sleep 4
+sleep 10
 '
 python3 - <<'PY'
 from pathlib import Path

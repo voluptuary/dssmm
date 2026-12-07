@@ -63,16 +63,16 @@ def apply_theme(base):
     """Replace only known AIR UI slots. The manuals, icons and FPGA remain in place."""
     assets = bytearray(base)
     images = {
-        "SD": de_page("SD_LIST.png", "SD CARD"),
-        "NOR": de_page("NOR.png", "NOR FLASH"),
+        "SD": de_page("SD_LIST.png", "SD Card"),
+        "NOR": de_page("NOR.png", "NOR Flash"),
         "RECENTLY": de_page("SD_LIST.png", ""),
-        "SET": de_page("SET.png", "SETTINGS"),
+        "SET": de_page("SET.png", "Settings"),
         # HELP slot carries DE's vertical-carousel background; the firmware
         # Help page draws on the SD-list texture instead.
-        "HELP": de_page("SD_VERTICAL.png", "SD CARD"),
+        "HELP": de_page("SD_VERTICAL.png", "SD Card"),
         # The stock header leaves this slot undefined; DE's horizontal
         # carousel background (grid plus caption box) lives there.
-        "help_reserved": de_page("SD_HORIZONTAL.png", "SD CARD"),
+        "help_reserved": de_page("SD_HORIZONTAL.png", "SD Card"),
     }
 
     with Image.open(Path(__file__).resolve().parents[1] / "images" / "SPLASH.png") as splash:

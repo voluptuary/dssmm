@@ -3518,10 +3518,15 @@ static int Show_Help_System(void)
 	static const char *const topic_labels[] = {"Controls", "Using DS Style", "Artwork", "About"};
 	static const char *const topic_values[] = {">", ">", ">", ">"};
 	u32 selected = 0;
+	int dirty = 1;
 	for(;;)
 	{
 		VBlankIntrWait();
-		Draw_Settings_Panes(4, 0, 1, topic_labels, topic_values, 4, selected);
+		if(dirty)
+		{
+			Draw_Settings_Panes(4, 0, 1, topic_labels, topic_values, 4, selected);
+			dirty = 0;
+		}
 		scanKeys();
 		u16 keys = keysDown();
 		/* R/Select exits fire on release (stock help semantics) so the held */
@@ -3533,9 +3538,15 @@ static int Show_Help_System(void)
 		if(keys & KEY_SELECT)
 			return 2;
 		if(keys & KEY_DOWN)
+		{
 			selected = Wrap_setting(selected, 4, 1);
+			dirty = 1;
+		}
 		else if(keys & KEY_UP)
+		{
 			selected = Wrap_setting(selected, 4, -1);
+			dirty = 1;
+		}
 		else if(keys & (KEY_A | KEY_RIGHT))
 		{
 			switch(selected)
@@ -3545,6 +3556,7 @@ static int Show_Help_System(void)
 				case 2: Show_Help_Text_Pages("Artwork", help_artwork_lines, sizeof(help_artwork_lines) / sizeof(help_artwork_lines[0])); break;
 				default: Show_Help_Text_Pages("About", help_about_lines, sizeof(help_about_lines) / sizeof(help_about_lines[0])); break;
 			}
+			dirty = 1;
 		}
 	}
 }
@@ -3841,6 +3853,9 @@ static void Draw_Settings_Panes(int category, int page, int focus_options,
 {
 	const char *title = page == 1 ? "View options" : page == 2 ? "Addons" : page == 3 ? "Date & time" : settings_categories[category];
 	DrawPic(gImage_SET, 0, 0, 240, 160, 0, 0, 0);
+	/* DE dark SET left pane is shade 6 against shade-3 body stripes. */
+	if(air_dark)
+		Clear(16, 28, 96, 84, RGB(6, 6, 6), 0);
 	Draw_TopBarGradient(0);
 	DrawHZText12("DS Style", 0, 7, 4, 0x7fff, 0);
 	DrawHZText12((char *)title, 0, (240 - (int)strlen(title) * 6) / 2, 4, 0x7fff, 0);
