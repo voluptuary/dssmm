@@ -394,6 +394,7 @@ static const u16 scene_walk_keys[] = {
 	KEY_DOWN, KEY_A, KEY_RIGHT,
 	KEY_A, KEY_RIGHT, KEY_DOWN, KEY_LEFT, KEY_B,
 	KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_RIGHT, KEY_RIGHT,
+	KEY_DOWN, KEY_RIGHT, KEY_RIGHT,
 	KEY_DOWN,
 	KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_DOWN,
 	KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT,
@@ -415,7 +416,7 @@ static const u16 scene_walk_keys[] = {
 	KEY_DOWN, KEY_A, KEY_A, KEY_RIGHT, KEY_DOWN, KEY_RIGHT, KEY_B, KEY_B,
 	KEY_DOWN, KEY_A, KEY_RIGHT, KEY_DOWN, KEY_RIGHT, KEY_B,
 	KEY_DOWN, KEY_A, KEY_B,
-	KEY_DOWN, KEY_A, KEY_A, KEY_A, KEY_B, KEY_B
+	KEY_DOWN, KEY_A, KEY_A, KEY_DOWN, KEY_A, KEY_B, KEY_B
 };
 #define SCENE_WALK_KEY_COUNT (sizeof(scene_walk_keys) / sizeof(scene_walk_keys[0]))
 static u16 scene_key;
@@ -535,8 +536,8 @@ static void Replay_browser_input(void)
 	};
 	static const u16 interface_sequence[] = {
 		KEY_DOWN, KEY_DOWN, KEY_A, KEY_RIGHT,
-		KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_RIGHT,
-		KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_DOWN, KEY_LEFT,
+		KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_RIGHT,
+		KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_LEFT,
 		KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_RIGHT, KEY_RIGHT, KEY_DOWN,
 		KEY_A, KEY_RIGHT, KEY_DOWN, KEY_LEFT, KEY_DOWN, KEY_RIGHT,
 		KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_RIGHT,
@@ -634,20 +635,44 @@ static void Replay_browser_input(void)
 void AirCarouselMotionFixtureObserve(void)
 {
 	const volatile u16 *pixels = VideoBuffer;
+	u16 old_colour, new_colour;
+	/* DE motion scales artwork between slots, so the old/new boundary is
+	   no longer at a fixed pixel: during a slide both artworks' row
+	   colours are present together in the centre row. */
 	if(CARD_META[3] == 11)
 	{
-		if(pixels[80 * 240 + 119] == 0x031a &&
-		   pixels[80 * 240 + 120] == 0x5615)
-			TRACE[34] = 0x64;
+		old_colour = 0x031a;
+		new_colour = 0x5615;
 	}
-	else if(CARD_META[3] == 9 &&
-		pixels[80 * 240 + 119] == 0x5615 &&
-		pixels[80 * 240 + 120] == 0x1703)
-		TRACE[35] = 0x65;
-	else if(CARD_META[3] == 10 &&
-		pixels[80 * 240 + 119] == 0x544a &&
-		pixels[80 * 240 + 120] == 0x6194)
-		TRACE[35] = 0x65;
+	else if(CARD_META[3] == 9)
+	{
+		old_colour = 0x5615;
+		new_colour = 0x1703;
+	}
+	else if(CARD_META[3] == 10)
+	{
+		old_colour = 0x544a;
+		new_colour = 0x6194;
+	}
+	else
+		return;
+
+	int found_old = 0, found_new = 0;
+	for(int x = 40; x < 200; x++)
+	{
+		u16 colour = pixels[80 * 240 + x];
+		if(colour == old_colour)
+			found_old = 1;
+		if(colour == new_colour)
+			found_new = 1;
+	}
+	if(found_old && found_new)
+	{
+		if(CARD_META[3] == 11)
+			TRACE[34] = 0x64;
+		else
+			TRACE[35] = 0x65;
+	}
 }
 
 static int header_matches(const volatile u16 *pixels, const u16 *background)

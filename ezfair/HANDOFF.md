@@ -72,6 +72,15 @@
   Art border (Off/Accent/Black/Grey/White) outlines carousel
   thumbnails and Rounded corners (Off/Full/No Start) masks their
   corners like DE (no border on Start; rounded there only in Full).
+- Carousel motion is DE's four-slot compositor (prev/centre/next/incoming
+  slots lerping with DE's ease-out progress table) in both Horizontal and
+  Vertical views, for SD and NOR; it reuses spare `pReadCache` regions for
+  the captured slot artwork, so no new static EWRAM buffers are added.
+  Side size (Small/Equal in View options, persisted as `Side size`) picks
+  the side slot rectangles like DE. Menu sounds (Interface > Sounds,
+  default On) play short square-wave beeps for moves, menus, accepts and
+  back. Help gained DE's Online guides topic as a text page (DE itself
+  shows its QR-code backdrop there).
   Clock format (12 hour / 24 hour, default 24 hour) applies to the SD/NOR
   top-bar clock and the Start clock bar. List folders forces SD directories
   with no launchable files (.gba/.gbc/.gb/.nes) into list view while a
@@ -97,11 +106,10 @@
 - The regular NOR list also uses the selected Title/Box artwork. Rows
   beside the preview make room for the art, and selecting an entry without
   artwork restores the full list width.
-- Adjacent valid artwork now slides through the center viewport for SD and NOR
-  Title/Box selections. A single 19,200-byte image lease in the existing
-  `pReadCache` workspace avoids new static EWRAM buffers; nonadjacent, missing,
-  or mismatched-size art uses the static redraw. mGBA checks distinct
-  intermediate frames in SD and stubbed NOR Title/Box scenes.
+- Adjacent valid artwork animates between carousel slots (see the motion
+  bullet above); nonadjacent, missing, or mismatched-size art uses the
+  static redraw. mGBA checks distinct intermediate frames in SD and
+  stubbed NOR Title/Box scenes.
 - Scaled thumbnails (Start preview, carousel center/sides) keep their
   native aspect ratio, fitted and centered in their box like DE's
   `Launcher_ScaleThumbToBox`, instead of being squished to fill it.
@@ -124,7 +132,8 @@
   to the stock folder glyph.
 - View mode distinguishes Horizontal and Vertical carousels, matching DE:
   Vertical places previous/next previews above and below a scaled center
-  thumbnail with the title in a right-hand box (no slide animation).
+  thumbnail with the title in a right-hand box (slots animate like
+  Horizontal).
   Horizontal remains the default carousel orientation; modes persist as
   `View mode = Horizontal|Vertical` in the shared settings.
 - Horizontal carousel captions sit inside DE's baked title box on a
