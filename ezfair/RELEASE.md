@@ -45,7 +45,7 @@ All testing so far is emulator-only (mGBA fixtures). No physical AIR cartridge h
 [*]Games: Auto save toggle, Addons pane (Reset and Cheat), Boot mode (Menu/Clean/Addon — skip the file menu like DE), and a Quick start hotkey held at boot that launches the last played game in its last-used mode.
 [*]Hardware: Mode B (Rumble/Link) and in-game RTC cycles, saved immediately.
 [*]System: model/storage info, Open SYSTEM folder, Reset settings file.
-[*]APPROPRIATE[/LIST]
+[/LIST]
 
 [B]Help, sounds & small things[/B]
 [LIST]
@@ -78,101 +78,111 @@ All testing so far is emulator-only (mGBA fixtures). No physical AIR cartridge h
 
 [B]Honest differences from stock:[/B] a few stock-only tools (save history viewer, game search, the Tools menu, per-game emulator settings, Snezziboy, and the diagnostics page) are not present in this build, and the DE sleep hotkey is not available. Everything else above replaces the stock menus with the DS Style behaviour shown in the walkthroughs.
 
-[B][SIZE=5]Beginner guide: updating a retail EZ-FLASH AIR from Windows[/SIZE][/B]
+[B][SIZE=5]Beginner guide: updating a retail EZ-FLASH AIR from Windows — start to finish[/SIZE][/B]
 
-Read the warning at the top again. If you still want to continue:
+Read the warning at the top again. If you still want to continue, work through the steps in order. Do not skip the backup.
 
-[B]What you need[/B]
+[B]Before you start — checklist[/B]
 [LIST]
-[*]A retail [B]EZ-FLASH AIR[/B] cartridge (not any other EZ-FLASH model).
-[*]Its microSD card, and a Windows PC with a card reader (or a USB microSD adapter).
-[*]The download for this release: one file named [B]`ezairkernel.bin`[/B]. Nothing else needs to be downloaded.
-[*]A Game Boy Advance, Game Boy Advance SP, or Nintendo DS Lite to test in afterwards, with fresh batteries (or plugged into mains power). [B]Do not start an update on low batteries.[/B]
+[*]Your cartridge label says [B]EZ-FLASH AIR[/B]. If it says any other model (OMEGA, OMEGA DE, BLUE, etc.), or you are not sure, [B]stop here[/B] — this update is AIR-only and using it on another model can break the cartridge.
+[*]A Windows PC with a working card reader (or USB microSD adapter).
+[*]A Game Boy Advance, Game Boy Advance SP, or Nintendo DS Lite, with [B]fresh batteries or mains power[/B]. Never start an update on low batteries.
+[*]The download for this release: a single file named [B]`ezairkernel.bin`[/B]. If your browser downloads it inside a `.zip`, unzip it first and keep the name exactly `ezairkernel.bin`.
 [/LIST]
 
-[B]Step 1 — Back up everything (do not skip this)[/B]
+[B]Check the file you downloaded[/B]
+[LIST]
+[*]The name must be exactly [B]`ezairkernel.bin`[/B] — not `ezairkernel.gba` (that is only part of the update and will not work by itself) and not `ezairkernel.bin.txt`.
+[*]It should be roughly [B]2.1 MB[/B]. If it is only a few hundred KB, you have the wrong file — stop and re-download.
+[/LIST]
+
+[B]Step 1 — Back up the whole card (do not skip this)[/B]
 [LIST]
 [*]Put the microSD card in your PC's card reader.
-[*]Open [B]This PC[/B] in File Explorer and open the microSD card drive.
+[*]Open [B]This PC[/B] in File Explorer. Your microSD card appears as a new drive letter (e.g. `E:`). [B]Double-check it is the microSD drive and not your Windows drive (usually `C:`)[/B] — you should see your folders such as `SYSTEM` inside it.
 [*]Make a new folder on your PC, e.g. `AIR backup`, in your Documents folder.
-[*]Select everything on the card (in File Explorer press Ctrl+A) and copy it into the backup folder (Ctrl+C, then Ctrl+V in the backup folder).
-[*][B]Wait until the copy finishes completely[/B] before removing the card. This backup is your way back to the stock kernel and it keeps your saves safe.
+[*]Open the microSD drive, select everything (Ctrl+A), copy (Ctrl+C), open the backup folder and paste (Ctrl+V).
+[*][B]Wait until the copy finishes completely.[/B] Then open the backup folder and check your `SYSTEM` folder and at least one game/save file are really in there. This backup is your way back to the stock kernel and it keeps your saves safe. Leave the card plugged in for the next steps.
+[*]Do not format the card at any point in this guide. If Windows ever asks "You need to format the disk before you can use it", click [B]Cancel[/B], eject the card, and ask in the release thread instead.
 [/LIST]
 
 [B]Step 2 — Turn on file extensions (so you can see the real filename)[/B]
 [LIST]
 [*]In File Explorer, click the [B]View[/B] tab at the top.
 [*]Tick [B]File name extensions[/B].
-[*]Now filenames show their ending, e.g. `ezairkernel.bin`. (If your file shows as `ezairkernel.bin.txt`, it is wrong — delete the `.txt` ending.)
+[*]Now filenames show their ending, e.g. `ezairkernel.bin`. (If your downloaded file shows as `ezairkernel.bin.txt`, it is wrong — delete the `.txt` ending before using it.)
 [/LIST]
 
 [B]Step 3 — Copy the update file onto the card[/B]
 [LIST]
 [*]Find the downloaded [B]`ezairkernel.bin`[/B] on your PC (usually in your Downloads folder).
 [*]Copy it (Ctrl+C).
-[*]Open the microSD card drive and paste it (Ctrl+V) [B]in the root of the card[/B] — the top level, next to your folders. Do not put it inside a folder, and do not rename it.
+[*]Open the microSD card drive again (check the drive letter and that you can see the `SYSTEM` folder — that confirms it is the right drive), then paste (Ctrl+V) [B]in the root of the card[/B] — the top level, next to your folders. Do not put it inside a folder, and do not rename it.
 [*]If Windows asks whether to replace a file with the same name, choose [B]Replace[/B]. (Your backup from Step 1 keeps the old copy safe.)
-[*]Leave the file there afterwards. The cartridge loads this kernel file from the root of the card when it powers on, so don't delete it after updating.
+[*][B]Wait until the copy progress bar finishes completely[/B] before ejecting the card. Then look in the card root and confirm `ezairkernel.bin` is really there with exactly that name.
 [/LIST]
 
-[B]Step 4 — Remove the card safely[/B]
+[B]Step 4 — Remove the card safely and put it in the cartridge[/B]
 [LIST]
-[*]In File Explorer, right-click the microSD drive and choose [B]Eject[/B] (or use the "Safely Remove Hardware" icon in the system tray).
-[*]Wait for Windows to say it is safe, then take the microSD card out of the reader.
-[*]Push the microSD card into the slot on the EZ-FLASH AIR cartridge until it sits fully in place. Don't force it.
-[*]Put the cartridge into your console.
+[*]Close any File Explorer windows showing the card.
+[*]In File Explorer, right-click the microSD drive and choose [B]Eject[/B] (or use the "Safely Remove Hardware" icon in the system tray). Wait for Windows to say it is safe to remove, then take the microSD card out of the reader.
+[*]Push the microSD card into the slot on the EZ-FLASH AIR cartridge until it sits fully in place. Don't force it — if it does not go in easily, stop and check the orientation.
+[*]With the console [B]switched off[/B], put the cartridge into your console.
 [/LIST]
 
 [B]Step 5 — Power on and (if asked) confirm the update[/B]
 [LIST]
 [*]Turn the console on with fresh batteries / mains power.
-[*]The card may first show a [B]"Rev.Air FIRMWARE UPDATE"[/B] screen with your current version, the version it will update to, [B]Press [A] to update[/B] and [B]Press [B] to cancel[/B]. This is the cartridge's own FPGA firmware update prompt — it is part of the stock update mechanism and is included in this package.
-[*]If you see that screen and you are sure you want to update, press [B]A[/B]. If you don't want it, press [B]B[/B] to cancel.
+[*]One of two things happens:
+[*]Either the console boots straight into the menu (skip to Step 6), or it first shows a [B]"Rev.Air FIRMWARE UPDATE"[/B] screen with your current version, the version it will update to, [B]Press [A] to update[/B] and [B]Press [B] to cancel[/B]. This is the cartridge's own FPGA firmware update prompt — it is part of the stock update mechanism and the updated firmware is included in this package. Seeing it is normal the first time.
+[*]If you see that screen and you are sure you want to update, press [B]A[/B]. If you don't want it, press [B]B[/B] to cancel — cancelling just boots normally and changes nothing.
+[*]If the screen instead says [B]"check crc32 error!"[/B], the file on the card is corrupt or the wrong file. Press [B]B[/B] to return, power off, and go back to Step 3 with a fresh copy (or restore your backup as described below). Do not press A on an error screen.
 [*][B]During the update a progress percentage counts up. Do not turn the console off, do not take the cartridge or microSD card out, and do not touch anything until it finishes.[/B] Interrupting this step is the main way to brick the cartridge.
 [*]When it finishes it says [B]"update finished, power off manual"[/B]. Turn the console off yourself, wait a few seconds, then turn it on again.
-[*]If no update prompt appears, that is also normal — it means the cartridge's internal firmware is already at the included version. The console should boot straight into the menu in the walkthroughs above.
 [/LIST]
 
 [B]Step 6 — Check it worked[/B]
 [LIST]
-[*]You should see the DS Style Start screen with a last-played panel, SD Card and NOR Flash tiles.
-[*]Press START in the SD browser to see Start, SELECT to cycle Off/Title/Box artwork, and START+SELECT to toggle the carousel.
-[*]Put some of your own `.gba` files in a folder and artwork in `SYSTEM/IMGS` (Title, 120×80) and `SYSTEM/IMGS2` (Box, 80×80) BMP format if you want cover art — see the walkthrough GIFs above.
+[*]You should see the DS Style Start screen: a last-played panel with artwork and game name, and SD Card / NOR Flash tiles.
+[*]Try the basics: START opens Start from the browser and B returns; SELECT cycles Off/Title/Box artwork in the SD browser; START+SELECT toggles the carousel.
+[*]Launch one game you know works on the stock kernel, then power off and on again to confirm the menu still boots and your save is still there.
+[*]Leave `ezairkernel.bin` in the root of the card afterwards — the cartridge loads this kernel file from there when it powers on, so don't delete it. Keep your PC backup until you are fully satisfied.
+[*]Optional cover art: put your own `.gba` files in folders, and Title art (120×80 BMP) in `SYSTEM/IMGS` and Box art (80×80 BMP) in `SYSTEM/IMGS2`, following the folder structure of your ROMs — see the walkthroughs at the top.
 [/LIST]
 
 [B]If something goes wrong[/B]
 [LIST]
-[*]Power off. Take the microSD card back to your PC.
-[*]Restore: delete the new `ezairkernel.bin` from the card root and copy back the backed-up one from Step 1 (or restore the whole card from your backup).
-[*]Safely eject, put the card back, and power on. You should be back on the stock kernel.
-[*]If the cartridge shows nothing at all after an interrupted update prompt, power off and stop — don't keep retrying. Ask in the release thread before trying anything else.
+[*][B]Black screen / nothing boots after the update prompt started:[/B] power off and stop. Do not keep power-cycling. Put the microSD card back in your PC, restore your Step 1 backup onto the card (delete the new `ezairkernel.bin` from the root and copy the backed-up one back, or restore the whole card), safely eject, and power on. You should be back on the stock kernel.
+[*][B]Still boots the stock-looking menu:[/B] power off and check on your PC that `ezairkernel.bin` is in the card root with exactly that name (not in a folder, not `.txt`). Recopy it, wait for the copy to finish, eject safely, and try again.
+[*][B]"check crc32 error!" screen:[/B] press B to return, power off, and copy the file again (or restore the backup) — the copy on the card is damaged or is the wrong file.
+[*][B]Windows says you need to format the drive:[/B] click Cancel. Never format during this process — formatting erases your games and saves. Eject the card and ask in the release thread.
+[*][B]The cartridge shows nothing at all after an interrupted update:[/B] power off and stop — don't keep retrying. Ask in the release thread before trying anything else.
 [/LIST]
 
-[B][SIZE=5]Credits & notes[/SIZE][/B]
+[B][SIZE=5]For builders: making the update yourself, start to finish[/SIZE][/B]
 
-Based on EZ-FLASH Team's AIR kernel (Apache-2.0). Game Boy/GBC emulation is Satoru (Merkin's Mix from pogo.gba), NES emulation is PocketNES (pogo.gba main), both built from source. Menu, artwork and behaviour ported from DSSMM for EZ-FLASH OMEGA DE. Full credits and licenses are in the repository.
-
-This build is verified only in emulation (mGBA). Real-hardware behaviour — booting, saves, NOR writes, plugins, and the update itself — is untested. By installing it you accept the risk stated at the top.
-
-[B][SIZE=5]For builders: making the update with a recompiled image.bin[/SIZE][/B]
-
-The guide above installs a ready-made [B]`ezairkernel.bin`[/B]. If you are building from this repository instead (devkitARM environment), the update package is assembled from the GBA payload plus an `image.bin` asset segment whose pinned FPGA (LX16) tail is preserved and hash-checked:
+The guide above installs a ready-made [B]`ezairkernel.bin`[/B]. If you are building it from this repository instead (git + devkitARM toolchain + Python 3 with Pillow + make — the repository devcontainer provides all of these), work through these steps from the repository root. The output at every stage is the same single update file you then install with the Windows steps above: [B]`ezairkernel.bin`[/B]. Note the intermediate `ezairkernel.gba` by itself is [B]not[/B] the update file.
 
 [B]Standard DSSMM package[/B]
 [LIST]
-[*]From the repository root run: `make -C ezfair package`
-[*]Output: `ezfair/build-package/ezairkernel.bin` (DSSMM skin generated on the pinned upstream asset base; the pinned base is downloaded if not available locally — for offline builds set `AIR_UPSTREAM=/path/to/stock/image.bin` or place it at `ezfair/.upstream/image.bin`).
+[*]Clone the repository and go to its root: `git clone https://github.com/voluptuary/dssmm.git && cd dssmm`
+[*]Build the package: `make -C ezfair package`
+[*]Output: `ezfair/build-package/ezairkernel.bin` — the DSSMM skin generated on the pinned upstream asset base. If the pinned base is not available locally the packager downloads it; for offline builds set `AIR_UPSTREAM=/path/to/stock/image.bin` or place the pinned file at `ezfair/.upstream/image.bin`.
+[*]Check the output file exists with exactly that name (roughly 2.1 MB), then install it with the Windows steps above.
 [/LIST]
 
-[B]Custom/recompiled assets[/B]
+[B]Custom update with a recompiled image.bin[/B]
 [LIST]
-[*]`make -C ezfair image-theme` — generate the DSSMM-themed `build-image/image.bin` (add `AIR_UPSTREAM=/path/to/stock/image.bin` for offline use).
-[*]`make -C ezfair image-extract AIR_ASSETS=build-image/image.bin` — export editable PNGs and `colors.json` to `ezfair/build-image/image/` (without `AIR_ASSETS` it exports the pinned stock image instead).
-[*]Edit the PNGs/`colors.json` there. Region sizes stay fixed and the LX16 tail must remain the pinned bytes — the verifier rejects corrupted or mismatched tails.
-[*]`make -C ezfair image-build` — rebuild `build-image/image.bin` from the edited assets.
-[*]`make -C ezfair image-verify` — verify the rebuilt image (size, layout and LX16 tail).
-[*]`make -C ezfair package AIR_ASSETS=build-image/image.bin` — assemble the final `ezfair/build-package/ezairkernel.bin` from the recompiled assets. The packager validates the GBA header, payload boundary, asset size and LX16 hash before writing the output; a custom image that fails the LX16 check is rejected.
+[*]`make -C ezfair image-theme` — generate the DSSMM-themed base image at `ezfair/build-image/image.bin` (add `AIR_UPSTREAM=/path/to/stock/image.bin` for offline use).
+[*]`make -C ezfair image-extract AIR_ASSETS=build-image/image.bin` — export the editable PNGs and `colors.json` into `ezfair/build-image/image/`. (Without `AIR_ASSETS` it exports the pinned stock image instead.)
+[*]Edit those PNGs and `colors.json`. Keep every region at its fixed size and never edit the FPGA (LX16) region — the tools preserve and verify the pinned tail.
+[*]`make -C ezfair image-build` — rebuild `ezfair/build-image/image.bin` from your edits.
+[*]`make -C ezfair image-verify` — verify the rebuilt image (size, layout and LX16 tail). Do not continue if this fails.
+[*]`make -C ezfair package AIR_ASSETS=build-image/image.bin` — assemble the final `ezfair/build-package/ezairkernel.bin` from the recompiled assets. The packager validates the GBA header, payload boundary, asset size and LX16 hash before writing the output, and rejects a custom image whose tail does not match the pinned bytes.
+[*]Install the produced `ezairkernel.bin` with the Windows steps above.
 [/LIST]
+
+Do not use the upstream `build.bat` / `Link_kernel_image.exe` flow for this package — the DSSMM packager assembles the update itself and performs the LX16 validation described above.
 
 ---
 
