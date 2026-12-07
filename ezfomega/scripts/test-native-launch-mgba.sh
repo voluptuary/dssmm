@@ -6,7 +6,7 @@ if ! python3 "$root/scripts/build-native-launch-preview.py" --matrix > "$root/bu
  cat "$root/build/native-launch-build.log" >&2
  exit 1
 fi
-for case in fat-sfn exfat exfat-long quick-clean quick-addon; do
+for case in fat-sfn exfat exfat-long quick-clean quick-addon pocketnes-plugin; do
  out="$root/build/native-launch/$case"
  python3 - "$out" <<'PY'
 from pathlib import Path
@@ -38,8 +38,10 @@ PYREADY
 from pathlib import Path
 import sys,json,hashlib
 out=Path(sys.argv[1]);case=sys.argv[2];saved=(out/'native-launch.sav').read_bytes()
-expected=190 if case=='quick-addon' else 255 if case=='exfat-long' else 254
+expected=190 if case=='quick-addon' else 46 if case=='pocketnes-plugin' else 255 if case=='exfat-long' else 254
 assert saved[:3]==bytes([0xd7,expected,0xaa]),f'{case}: launch stage trace {saved[:8].hex()}'
+if case=='pocketnes-plugin':
+ assert saved[3]==3,f'pocketnes-plugin: bootmode {saved[3]} != 3 (plugin handoff)'
 record=json.loads((out/'fixture.json').read_text());record.update(status='all launch stages reached handoff',trace=saved[:8].hex(),emulator='stock SDL mGBA0.10.1, Xvfb, no BIOS')
 (out.parent/(case+'.json')).write_text(json.dumps(record,indent=2)+'\n')
 print(f'OMEGA native mGBA {case}: A/quick launch resolves file and reaches all stages through page0x200 handoff (hardware seams mocked).')
