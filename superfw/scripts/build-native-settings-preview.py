@@ -31,6 +31,7 @@ p.add_argument('--list-folders',type=int,choices=(0,1),default=None,help='Overri
 p.add_argument('--side-size',type=int,choices=(0,1),default=None,help='Override Side size: 0 small, 1 equal')
 p.add_argument('--art-border',type=int,choices=(0,1,2,3,4),default=None,help='Override Art border: 0 off, 1 accent, 2 black, 3 grey, 4 white')
 p.add_argument('--rounded',type=int,choices=(0,1,2,3),default=None,help='Override Rounded corners: 0 off, 1 full, 2 no start, 3 custom only')
+p.add_argument('--boot-to',type=int,choices=(0,1,2,3,4,5),default=None,help='Override Boot to: 0 start, 1 sd, 2 nor, 3 last game, 4 recents, 5 favourites')
 p.add_argument('--sd-folders',action='store_true',help="Scene24: per-system folder art instead of game art")
 p.add_argument('--folder-art-mode',choices=('title','box'),default='box',help="Folder art size/title-or-box source")
 a=p.parse_args()
@@ -92,7 +93,7 @@ for i in range(count):
 text+='static const struct {uint32_t address,filesz,memsz;const uint8_t *source;} native_segments[]={\n'
 for address,filesz,memsz,source in segments:text+=f'{{0x{address:x},{filesz},{memsz},{source}}},\n'
 text+='};\n'
-for name in ['FatFs','sdfs','load_settings','settings_save_flush','settings_save_request','settings_save_pending','settings_save_poll','launcher_page','launcher_selected','launcher_category','f_mkdir','f_stat','sdcard_read_blocks','sdcard_write_blocks','menu_keypress','menu_render','menu_render_pending_save','menu_flip','reload_theme','smenu','spop','menu_theme','clean_list','menu_accent','browser_view','artwork_mode','art_position','list_folders','side_size','art_border_mode','art_rounded_corners','menu_font','frame_count','framen','menu_topbar','font_base_addr','menu_username','progress_action','loadrom_progress']:
+for name in ['FatFs','sdfs','load_settings','settings_save_flush','settings_save_request','settings_save_pending','settings_save_poll','launcher_page','launcher_selected','launcher_category','f_mkdir','f_stat','sdcard_read_blocks','sdcard_write_blocks','menu_keypress','menu_render','menu_render_pending_save','menu_flip','reload_theme','smenu','spop','menu_theme','clean_list','menu_accent','browser_view','artwork_mode','art_position','list_folders','side_size','art_border_mode','art_rounded_corners','menu_boot_to','menu_font','frame_count','framen','menu_topbar','font_base_addr','menu_username','progress_action','loadrom_progress']:
  text+='#define NATIVE_'+name+f' 0x{syms[name]:08x}u\n'
 if a.save_during_carousel:
  for name in ['settings_busy','menu_clock_24','browser_fast_valid']:
@@ -162,6 +163,7 @@ text+='#define TEST_LISTFOLDERS '+str(a.list_folders if a.list_folders is not No
 text+='#define TEST_SIDESIZE '+str(a.side_size if a.side_size is not None else -1)+'\n'
 text+='#define TEST_ARTBORDER '+str(a.art_border if a.art_border is not None else -1)+'\n'
 text+='#define TEST_ROUNDED '+str(a.rounded if a.rounded is not None else -1)+'\n'
+text+='#define TEST_BOOTTO '+str(a.boot_to if a.boot_to is not None else -1)+'\n'
 text+='#define TEST_SD_FOLDERS '+str(int(a.sd_folders))+'\n'
 text+='#define TEST_FOLDER_ART_MODE '+str(1 if a.folder_art_mode=='title' else 2)+'\n'
 text+='#define TEST_UI_TAB '+('4' if 'nor_write_progress' in syms else '3')+'\n'

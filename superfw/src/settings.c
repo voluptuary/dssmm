@@ -67,7 +67,7 @@ uint8_t carousel_wrap = 1;
 char menu_username[LAUNCHER_NAME_BYTES];
 uint32_t menu_clock_seed=UINT32_MAX;
 uint8_t menu_font = FONT_STYLE_NATIVE;
-uint8_t clean_list=0,hide_system_files=1,menu_clock_24=1,art_position=2,list_folders=0,side_size=0,art_border_mode=0,art_rounded_corners=0;
+uint8_t clean_list=0,hide_system_files=1,menu_clock_24=1,art_position=2,list_folders=0,side_size=0,art_border_mode=0,art_rounded_corners=0,menu_boot_to=0;
 static uint8_t thumbnail_preference=1;
 static bool artwork_disabled;
 uint8_t artwork_mode = 1;
@@ -142,10 +142,10 @@ uint8_t rtcspeed_default = 3;
 uint32_t rtcvalue_default = 45568800U;
 
 /* DE-compatible keys precede kernel-specific values in one portable file. */
-enum {SharedTheme,SharedColour,SharedHidden,SharedClean,SharedView,SharedArt,SharedLanguage,SharedClock,SharedArtPos,SharedListFolders,SharedSideSize,SharedArtBorder,SharedRounded,SharedCount};
-static const char * const shared_keys[]={"Theme","Colour","Hide system files","Clean list","View mode","Thumbnails","Language","Clock format","Art position","List folders","Side size","Art border","Rounded corners"};
+enum {SharedTheme,SharedColour,SharedHidden,SharedClean,SharedView,SharedArt,SharedLanguage,SharedClock,SharedArtPos,SharedListFolders,SharedSideSize,SharedArtBorder,SharedRounded,SharedBootTo,SharedCount};
+static const char * const shared_keys[]={"Theme","Colour","Hide system files","Clean list","View mode","Thumbnails","Language","Clock format","Art position","List folders","Side size","Art border","Rounded corners","Boot to"};
 /* Cold text cache belongs in EWRAM; retain IWRAM for rendering and stack. */
-static struct {char value[24];unsigned baseline;bool long_value;} shared_values[SharedCount]
+static struct {char value[15];uint8_t packed;} shared_values[SharedCount] /* packed: baseline<128 | long_value<<7 */
   __attribute__((section(".sbss"),aligned(4)));
 static bool shared_seen;
 static bool settings_read_ok=true;
@@ -165,11 +165,12 @@ static unsigned shared_current(unsigned id) {
     case SharedSideSize:return side_size;
     case SharedArtBorder:return art_border_mode;
     case SharedRounded:return art_rounded_corners;
+    case SharedBootTo:return menu_boot_to;
     default:return menu_clock_24;
   }
 }
 static const char *shared_value(unsigned id,const char *fallback) {
-  return shared_values[id].value[0] && shared_current(id)==shared_values[id].baseline?shared_values[id].value:fallback;
+  return shared_values[id].value[0] && shared_current(id)==(shared_values[id].packed&0x7F)?shared_values[id].value:fallback;
 }
 static const struct {const char *name,*code;} language_names[]={
   {"English (US)","en"},{"English (UK)","en"},{"Français","fr"},{"Español","es"},{"Deutsch","de"},
@@ -185,7 +186,7 @@ static const char *language_name(void) {
 static const char * const native_keys[]={"carousel_wrap","topbar","artwork_off","ui_version","theme","native_theme","font","clock_seconds","accent","artwork","browser_view","langcode","recent_menu","anim_speed","hide_hidden","hotkey_opt","boot_to_bios","sram_backup_count","enable_cheats","enable_slowld","enable_fastewram","enable_norwrcheck","default_patcher","default_igmenu","default_rtcpatch","default_rtctick","default_loadgame","default_savegame","prefer_directsave","default_rtcts"};
 static bool settings_owned(const char *key) {
   for(unsigned i=0;i<SharedCount;++i)if(!strcasecmp(key,shared_keys[i]))
-    return !(shared_values[i].long_value && shared_current(i)==shared_values[i].baseline);
+    return !((shared_values[i].packed&0x80) && shared_current(i)==(shared_values[i].packed&0x7F));
   if(!strncasecmp(key,"SuperFW.",8))key+=8;
   for(unsigned i=0;i<sizeof(native_keys)/sizeof(*native_keys);++i)if(!strcmp(key,native_keys[i]))return true;
   return false;
@@ -212,6 +213,9 @@ const char * const art_border_names[]={
 const char * const art_rounded_names[]={
 "Off","Full","No Start","CUSTOM Only"
 };
+const char * const boot_to_names[]={
+"Start","SD","NOR","Last game","Recents","Favourites"
+};
 static bool save_settings_mode(bool background) {
   if (!settings_read_ok) return false;
   if(saved_signature_valid && saved_signature==settings_signature())return true;
@@ -221,10 +225,10 @@ static bool save_settings_mode(bool background) {
 
   const char *values[]={menu_theme==THEME_DSSMM_DARK || menu_theme==5?"Dark":"Light",colors[menu_accent<ACCENT_COUNT?menu_accent:0],
     hide_system_files?"On":"Off",clean_list?"On":"Off",views[shared_current(SharedView)],
-    shared_current(SharedArt)==2?"Box":"Title",language_name(),menu_clock_24?"24 hour":"12 hour",artpos_names[shared_current(SharedArtPos)<3?shared_current(SharedArtPos):2],list_folders?"On":"Off",side_size?"Equal":"Small",art_border_names[shared_current(SharedArtBorder)<5?shared_current(SharedArtBorder):0],art_rounded_names[shared_current(SharedRounded)<4?shared_current(SharedRounded):0]};
+    shared_current(SharedArt)==2?"Box":"Title",language_name(),menu_clock_24?"24 hour":"12 hour",artpos_names[shared_current(SharedArtPos)<3?shared_current(SharedArtPos):2],list_folders?"On":"Off",side_size?"Equal":"Small",art_border_names[shared_current(SharedArtBorder)<5?shared_current(SharedArtBorder):0],art_rounded_names[shared_current(SharedRounded)<4?shared_current(SharedRounded):0],boot_to_names[shared_current(SharedBootTo)<6?shared_current(SharedBootTo):0]};
   char common[1536];unsigned used=0;
   for(unsigned i=0;i<SharedCount;++i) {
-    if(shared_values[i].long_value && shared_current(i)==shared_values[i].baseline)continue;
+    if((shared_values[i].packed&0x80) && shared_current(i)==(shared_values[i].packed&0x7F))continue;
     int n=npf_snprintf(common+used,sizeof(common)-used,"%s = %s\n",shared_keys[i],shared_value(i,values[i]));
     if(n<0 || (unsigned)n>=sizeof(common)-used)return false;
     used+=n;
@@ -398,7 +402,7 @@ static void read_setting(const char *key,const char *value) {
   /* Old lowercase numeric theme is a legacy SuperFW preference. */
   if(!strcmp(key,"theme") && *value>='0' && *value<='9'){parse_ui_settings(0,key,value);return;}
   for(unsigned i=0;i<SharedCount;++i)if(!strcasecmp(key,shared_keys[i])) {
-    shared_seen=true;shared_values[i].long_value=strlen(value)>=sizeof(shared_values[i].value);
+    shared_seen=true;shared_values[i].packed=(shared_values[i].packed&0x7F)|(strlen(value)>=sizeof(shared_values[i].value)?0x80:0);
     strbcpy(shared_values[i].value,value,sizeof(shared_values[i].value));
     switch(i) {
       case SharedTheme:menu_theme=!strcasecmp(value,"Dark")?THEME_DSSMM_DARK:THEME_DSSMM_LIGHT;break;
@@ -413,6 +417,9 @@ static void read_setting(const char *key,const char *value) {
       case SharedSideSize:side_size=!strcasecmp(value,"Equal");break;
       case SharedArtBorder:art_border_mode=!strcasecmp(value,"Accent")?1:!strcasecmp(value,"Black")?2:!strcasecmp(value,"Grey")||!strcasecmp(value,"Gray")?3:!strcasecmp(value,"White")?4:0;break;
       case SharedRounded:art_rounded_corners=!strcasecmp(value,"Full")?1:!strcasecmp(value,"No Start")?2:!strcasecmp(value,"CUSTOM Only")?3:art_rounded_corners;break;
+      case SharedBootTo:{
+        for(unsigned i=0;i<6;i++)if(!strcasecmp(value,boot_to_names[i]))menu_boot_to=i;
+        break;}
       case SharedLanguage:for(unsigned l=0;l<sizeof(language_names)/sizeof(*language_names);++l)if(!strcasecmp(value,language_names[l].name)){lang_id=lang_lookup((uint8_t)language_names[l].code[0]|((uint8_t)language_names[l].code[1]<<8));break;}break;
     }
     return;
@@ -429,7 +436,7 @@ void load_settings(void) {
   else if(artwork_mode)thumbnail_preference=artwork_mode;
   if(artwork_disabled)artwork_mode=0;
   if(shared_seen)ui_settings_version=UI_SETTINGS_VERSION;else migrate_ui_settings();
-  for(unsigned i=0;i<SharedCount;++i)shared_values[i].baseline=shared_current(i);
+  for(unsigned i=0;i<SharedCount;++i)shared_values[i].packed=(shared_values[i].packed&0x80)|shared_current(i);
   if(settings_read_ok && exists){saved_signature=settings_signature();saved_signature_valid=true;}
   menu_username[0]=0;FIL fd;UINT size;char name[64];
   if(f_open(&fd,"/SYSTEM/NAME.TXT",FA_READ)==FR_OK || f_open(&fd,"/SYSTEM/NAME",FA_READ)==FR_OK) {

@@ -1654,10 +1654,11 @@ void render_flashbrowser(volatile uint8_t *frame) {
 __attribute__((optimize("Os")))
 static bool thumb_pixel_visible(int dx, int dy, int w, int h, bool rounded)
 {
-	if(dx < 0 || dx >= w || dy < 0 || dy >= h) return false;
+	if((unsigned)dx >= (unsigned)w || (unsigned)dy >= (unsigned)h) return false;
 	if(!rounded) return true;
+	static const uint8_t insets[] = {5, 3, 2, 1, 1};
 	int by = dy < h / 2 ? dy : h - 1 - dy;
-	int inset = by == 0 ? 5 : by == 1 ? 3 : by == 2 ? 2 : by <= 4 ? 1 : 0;
+	int inset = by < 5 ? insets[by] : 0;
 	return dx >= inset && dx < w - inset;
 }
 
@@ -1665,18 +1666,20 @@ __attribute__((optimize("Os")))
 static void thumb_corner_transfer(volatile uint8_t *frame, int x, int y, int w, int h, uint8_t *saved, bool restore)
 {
   unsigned n = 0;
-  for(int dy = 0; dy < h; dy++)
+  int dx0 = x < 0 ? -x : 0, dy0 = y < 0 ? -y : 0;
+  int dx1 = w < 240 - x ? w : 240 - x, dy1 = h < 160 - y ? h : 160 - y;
+  for(int dy = dy0; dy < dy1; dy++)
   {
     if(dy >= 5 && dy < h - 5) continue; /* middle rows are fully visible */
-    for(int dx = 0; dx < w; dx++)
+    for(int dx = dx0; dx < dx1; dx++)
       if(!thumb_pixel_visible(dx, dy, w, h, true))
       {
         int sx = x + dx, sy = y + dy;
         if(restore) {
           uint8_t px = saved[n++];
-          if(sx >= 0 && sx < 240 && sy >= 0 && sy < 160) frame[sy * 240 + sx] = px;
+          frame[sy * 240 + sx] = px;
         } else {
-          saved[n++] = (sx >= 0 && sx < 240 && sy >= 0 && sy < 160) ? frame[sy * 240 + sx] : 0;
+          saved[n++] = frame[sy * 240 + sx];
         }
       }
   }
@@ -1698,29 +1701,28 @@ static uint8_t art_border_color(bool selected)
 __attribute__((optimize("Os"), unused))
 static void thumb_draw_border(volatile uint8_t *frame, int x, int y, int w, int h, uint8_t color, bool rounded)
 {
-  /* Border pixels are the ring just outside the visible thumb area:
-     the full rectangle outline when square, or the rounded contour
-     (including corner steps) when rounded corners are active. */
-  for(int dy = -1; dy <= h; dy++)
-    for(int dx = -1; dx <= w; dx++)
-    {
-      if(thumb_pixel_visible(dx, dy, w, h, rounded)) continue;
-      if(thumb_pixel_visible(dx - 1, dy, w, h, rounded) ||
-         thumb_pixel_visible(dx + 1, dy, w, h, rounded) ||
-         thumb_pixel_visible(dx, dy - 1, w, h, rounded) ||
-         thumb_pixel_visible(dx, dy + 1, w, h, rounded))
-      {
-        int sx = x + dx, sy = y + dy;
-        if(sx >= 0 && sx < 240 && sy >= 0 && sy < 160) frame[sy * 240 + sx] = color;
-      }
-    }
+	/* Border pixels are the ring just outside the visible thumb area:
+	   the full rectangle outline when square, or the rounded contour
+	   (including corner steps) when rounded corners are active. */
+	for(int dy = -1; dy <= h; dy++)
+	{
+		int sy = y + dy;
+		if((unsigned)sy >= 160) continue;
+		volatile uint8_t *row = frame + sy * 240;
+		for(int dx = -1; dx <= w; dx++)
+		{
+			int sx = x + dx;
+			if((unsigned)sx >= 240) continue;
+			if(thumb_pixel_visible(dx, dy, w, h, rounded)) continue;
+			if(thumb_pixel_visible(dx - 1, dy, w, h, rounded) ||
+			   thumb_pixel_visible(dx + 1, dy, w, h, rounded) ||
+			   thumb_pixel_visible(dx, dy - 1, w, h, rounded) ||
+			   thumb_pixel_visible(dx, dy + 1, w, h, rounded))
+				row[sx] = color;
+		}
+	}
 }
 
-static bool thumb_rounded_applies(bool start_surface)
-{
-  if(start_surface) return art_rounded_corners == 1;
-  return art_rounded_corners != 0;
-}
 
 static void render_browser_list(volatile uint8_t *frame) {
   unsigned list_width = artwork_mode ? 112 : SCREEN_WIDTH;
@@ -1784,7 +1786,7 @@ static void render_browser_list(volatile uint8_t *frame) {
         if(preview_info.height < 92)
           ay = art_position == 0 ? 40 : art_position == 1 ? 40 + (92 - preview_info.height) / 2 : 40 + 92 - preview_info.height;
         {
-          bool rounded = thumb_rounded_applies(false);
+          bool rounded = art_rounded_corners != 0;
           uint8_t corner_saved[48];
           if(rounded) thumb_corner_transfer(frame, xoff, ay, preview_info.width, preview_info.height, corner_saved, false);
           if(artwork_blit_frame((volatile uint16_t *)frame, sdr_state->artwork_pixels,
@@ -2007,7 +2009,7 @@ static void render_browser_carousel(volatile uint8_t *frame, bool vertical) {
 
         x &= ~1u;
         width &= ~1u;
-        bool rounded = thumb_rounded_applies(false);
+        bool rounded = art_rounded_corners != 0;
         uint8_t corner_saved[48];
         bool corner_saved_on = false;
         if(!browser_fast_reuse && rounded) {
@@ -3010,7 +3012,7 @@ static void render_start(volatile uint8_t *frame) {
         artwork_cached=true;
       }
       if(artwork_valid) {
-        bool srounded = thumb_rounded_applies(true);
+        bool srounded = art_rounded_corners == 1;
         uint8_t corner_saved[48];
         int sx = preview_info.width == 80 ? 39 : 30;
         int sw = preview_info.width == 80 ? 37 : 56;
@@ -3419,6 +3421,47 @@ void menu_init(int sram_testres) {
   launcher_clock_set(menu_clock_seed);
 
   smenu.menu_tab = (recent_menu && smenu.recent.maxentries) ? MENUTAB_RECENT : MENUTAB_ROMBROWSE;
+
+  /* DE-parity Boot to destination (shared persisted menu_boot_to). */
+  switch(menu_boot_to) {
+    case 1: /* SD */
+      launcher_page=0;
+      smenu.menu_tab=MENUTAB_ROMBROWSE;
+      break;
+    case 2: /* NOR (Recents substitute where unsupported) */
+      launcher_page=0;
+#ifdef SUPPORT_NORGAMES
+      smenu.menu_tab=MENUTAB_NORBROWSE;
+#else
+      if(smenu.recent.maxentries)smenu.menu_tab=MENUTAB_RECENT;
+#endif
+      break;
+    case 3: /* Last game */
+      launcher_page=0;
+      smenu.menu_tab=MENUTAB_ROMBROWSE;
+      if(smenu.recent.maxentries){
+        const t_rentry *last=&sdr_state->rentries[0];
+        if(last->fname_offset){
+          memcpy(smenu.browser.cpath,last->fpath,last->fname_offset);
+          smenu.browser.cpath[last->fname_offset]=0;
+          browser_reload();
+          for(unsigned i=0;i<smenu.browser.dispentries;i++)
+            if(!strcmp(sdr_state->filefilter[i]->fname,last->fpath+last->fname_offset)){
+              smenu.browser.selector=i;
+              smenu.browser.seloff=MAX(0,(int)i-BROWSER_ROWS/2);
+              break;
+            }
+        }
+      }
+      break;
+    case 4: /* Recents */
+    case 5: /* Favourites (no favourites page on SuperFW; Recents substitute) */
+      launcher_page=0;
+      if(smenu.recent.maxentries)smenu.menu_tab=MENUTAB_RECENT;
+      break;
+    default: /* Start: keep launcher_page/tab defaults above */
+      break;
+  }
 
   // One read-only tile stream; extended cards reuse the native palette.
   enum { MenuIconBytes=sizeof(icons_img)+sizeof(gamegear_pixels)+sizeof(pce_pixels)+sizeof(ngp_pixels)+sizeof(ngpc_pixels)+sizeof(a26_pixels) };

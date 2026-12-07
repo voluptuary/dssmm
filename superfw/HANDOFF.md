@@ -37,6 +37,15 @@ first; this file replaces the pre-compaction chronological handoff.
   extension. Native harness pack runs pass for both; full
   `make verify-superfw` passes. Images: SD/Lite 380,416 bytes, Chis
   1,982,976 bytes.
+- Boot to parity (backend): shared persisted `Boot to` key
+  (Start/SD/NOR/Last game/Recents/Favourites, default Start = today's
+  behavior) now selects the initial page/tab in `menu_init`, incl. Last
+  game opening its folder with the file selected; Favourites falls back
+  to Recents (no favourites page on SuperFW). No Interface row yet: the
+  Chis EWRAM budget has only ~24 bytes headroom after this slice, so a
+  UI row waits for space recovery. Shared-values storage shrank to
+  15-byte values with a packed baseline/long flag (longest accepted
+  value is 14 chars). Full `make verify-superfw` passes.
 - Art border / Rounded corners parity: Settings > Interface gained the
   persisted shared `Art border` (Off/Accent/Black/Grey/White) and
   `Rounded corners` (Off/Full/No Start/CUSTOM Only) keys, defaults Off.
