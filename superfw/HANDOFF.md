@@ -37,6 +37,15 @@ first; this file replaces the pre-compaction chronological handoff.
   extension. Native harness pack runs pass for both; full
   `make verify-superfw` passes. Images: SD/Lite 380,416 bytes, Chis
   1,982,976 bytes.
+- Art border / Rounded corners parity: Settings > Interface gained the
+  persisted shared `Art border` (Off/Accent/Black/Grey/White) and
+  `Rounded corners` (Off/Full/No Start/CUSTOM Only) keys, defaults Off.
+  Custom-art blits (carousel, SD list preview, Start last-played) restore
+  masked corner pixels on rounded modes and draw the one-pixel DE border
+  contour. EWRAM was recovered by sharing the name tables with settings.c,
+  shrinking the shared-values buffer to 24 bytes, corner-row-only masking
+  and trimming non-canonical rounded aliases. Full `make verify-superfw`
+  passes.
 - Side size parity: Settings > Interface gained the persisted shared
   `Side size` toggle (Small/Equal, default Small); Equal keeps SD/NOR/
   Recents carousel side art at center size like DE. The layout function

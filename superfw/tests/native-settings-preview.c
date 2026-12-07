@@ -279,6 +279,12 @@ int main(void) {
 #if TEST_SIDESIZE>=0
   VAR8(NATIVE_side_size)=TEST_SIDESIZE;
 #endif
+#if TEST_ARTBORDER>=0
+  VAR8(NATIVE_art_border_mode)=TEST_ARTBORDER;
+#endif
+#if TEST_ROUNDED>=0
+  VAR8(NATIVE_art_rounded_corners)=TEST_ROUNDED;
+#endif
   unsigned previous=0,seeded_pages=0;
 #if !TEST_REFERENCE
   unsigned scene_start=VAR32(NATIVE_frame_count);

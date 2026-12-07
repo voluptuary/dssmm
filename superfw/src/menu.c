@@ -149,8 +149,10 @@ enum {
   UiSetArtPos,
   UiSetListFolders,
   UiSetSideSize,
+  UiSetArtBorder,
+  UiSetRounded,
   UiSetSave, /* retired sentinel; no selectable Save action */
-  UiSetMAX = UiSetSideSize,
+  UiSetMAX = UiSetRounded,
 };
 
 enum {
@@ -1646,6 +1648,80 @@ void render_flashbrowser(volatile uint8_t *frame) {
 }
 #endif
 
+/* DE-parity thumbnail decoration: rounded-corner masking (corner pixels
+   restored from a pre-blit framebuffer snapshot) and a one-pixel art
+   border. Applied on custom-art blit paths only. */
+__attribute__((optimize("Os")))
+static bool thumb_pixel_visible(int dx, int dy, int w, int h, bool rounded)
+{
+	if(dx < 0 || dx >= w || dy < 0 || dy >= h) return false;
+	if(!rounded) return true;
+	int by = dy < h / 2 ? dy : h - 1 - dy;
+	int inset = by == 0 ? 5 : by == 1 ? 3 : by == 2 ? 2 : by <= 4 ? 1 : 0;
+	return dx >= inset && dx < w - inset;
+}
+
+__attribute__((optimize("Os")))
+static void thumb_corner_transfer(volatile uint8_t *frame, int x, int y, int w, int h, uint8_t *saved, bool restore)
+{
+  unsigned n = 0;
+  for(int dy = 0; dy < h; dy++)
+  {
+    if(dy >= 5 && dy < h - 5) continue; /* middle rows are fully visible */
+    for(int dx = 0; dx < w; dx++)
+      if(!thumb_pixel_visible(dx, dy, w, h, true))
+      {
+        int sx = x + dx, sy = y + dy;
+        if(restore) {
+          uint8_t px = saved[n++];
+          if(sx >= 0 && sx < 240 && sy >= 0 && sy < 160) frame[sy * 240 + sx] = px;
+        } else {
+          saved[n++] = (sx >= 0 && sx < 240 && sy >= 0 && sy < 160) ? frame[sy * 240 + sx] : 0;
+        }
+      }
+  }
+}
+
+__attribute__((optimize("Os"), unused))
+static uint8_t art_border_color(bool selected)
+{
+  switch(art_border_mode)
+  {
+    case 1: return selected ? HI_COLOR : FT_COLOR;
+    case 2: return 0;
+    case 3: return FT_COLOR;
+    case 4: return SELECTED_TEXT;
+    default: return 0;
+  }
+}
+
+__attribute__((optimize("Os"), unused))
+static void thumb_draw_border(volatile uint8_t *frame, int x, int y, int w, int h, uint8_t color, bool rounded)
+{
+  /* Border pixels are the ring just outside the visible thumb area:
+     the full rectangle outline when square, or the rounded contour
+     (including corner steps) when rounded corners are active. */
+  for(int dy = -1; dy <= h; dy++)
+    for(int dx = -1; dx <= w; dx++)
+    {
+      if(thumb_pixel_visible(dx, dy, w, h, rounded)) continue;
+      if(thumb_pixel_visible(dx - 1, dy, w, h, rounded) ||
+         thumb_pixel_visible(dx + 1, dy, w, h, rounded) ||
+         thumb_pixel_visible(dx, dy - 1, w, h, rounded) ||
+         thumb_pixel_visible(dx, dy + 1, w, h, rounded))
+      {
+        int sx = x + dx, sy = y + dy;
+        if(sx >= 0 && sx < 240 && sy >= 0 && sy < 160) frame[sy * 240 + sx] = color;
+      }
+    }
+}
+
+static bool thumb_rounded_applies(bool start_surface)
+{
+  if(start_surface) return art_rounded_corners == 1;
+  return art_rounded_corners != 0;
+}
+
 static void render_browser_list(volatile uint8_t *frame) {
   unsigned list_width = artwork_mode ? 112 : SCREEN_WIDTH;
   // Render bar below to show path URI
@@ -1707,8 +1783,16 @@ static void render_browser_list(volatile uint8_t *frame) {
         unsigned ay = 40;
         if(preview_info.height < 92)
           ay = art_position == 0 ? 40 : art_position == 1 ? 40 + (92 - preview_info.height) / 2 : 40 + 92 - preview_info.height;
-        artwork_blit_frame((volatile uint16_t *)frame, sdr_state->artwork_pixels,
-                           &preview_info, xoff, ay);
+        {
+          bool rounded = thumb_rounded_applies(false);
+          uint8_t corner_saved[48];
+          if(rounded) thumb_corner_transfer(frame, xoff, ay, preview_info.width, preview_info.height, corner_saved, false);
+          if(artwork_blit_frame((volatile uint16_t *)frame, sdr_state->artwork_pixels,
+                                &preview_info, xoff, ay)) {
+            if(rounded) thumb_corner_transfer(frame, xoff, ay, preview_info.width, preview_info.height, corner_saved, true);
+            if(art_border_mode) thumb_draw_border(frame, xoff, ay, preview_info.width, preview_info.height, art_border_color(true), rounded);
+          }
+        }
       }
     }
   }
@@ -1923,6 +2007,13 @@ static void render_browser_carousel(volatile uint8_t *frame, bool vertical) {
 
         x &= ~1u;
         width &= ~1u;
+        bool rounded = thumb_rounded_applies(false);
+        uint8_t corner_saved[48];
+        bool corner_saved_on = false;
+        if(!browser_fast_reuse && rounded) {
+          thumb_corner_transfer(frame, x, item->y, width, height, corner_saved, false);
+          corner_saved_on = true;
+        }
         if (browser_fast_reuse) drawn = true;
         else if (width == info->width && height == info->height && x >= 0 && x+(int)width <= 240 && item->y >= 16 && item->y+(int)height <= 160)
           drawn = artwork_blit_frame((volatile uint16_t *)frame,
@@ -1931,6 +2022,10 @@ static void render_browser_carousel(volatile uint8_t *frame, bool vertical) {
         else
           drawn = artwork_blit_scaled_cropped((volatile uint16_t *)frame,
               pixels, info, x, item->y, width, height);
+        if (drawn && !browser_fast_reuse) {
+          if (corner_saved_on) thumb_corner_transfer(frame, x, item->y, width, height, corner_saved, true);
+          if (art_border_mode) thumb_draw_border(frame, x, item->y, width, height, art_border_color(item->focused), rounded);
+        }
       }
       if (!drawn) {
         unsigned icon_x = MAX(0, MIN(224, item->x + item->w/2 - 8));
@@ -2613,7 +2708,6 @@ void render_ui_settings(volatile uint8_t *frame) {
   static const char * const font_names[] = {"SuperFW", "DSSMM"};
   static const char * const artwork_names[] = { "List", "Title", "Box" };
   static const char * const view_names[] = { "List", "Horizontal", "Vertical" };
-  static const char * const artpos_names[] = { "Top", "Center", "Bottom" };
   bool ds_style=menu_theme>=THEME_DSSMM_LIGHT;
   if(ds_style)render_dssmm_settings_background(frame,"Interface");
   const unsigned value_x=ds_style?119:128;
@@ -2627,7 +2721,7 @@ void render_ui_settings(volatile uint8_t *frame) {
   char tmpbuf[64];
   const char * const labels[UiSetSave] = {
     msgs[lang_id][MSG_UIS_THEME], "Font", "Artwork", "Browser view", msgs[lang_id][MSG_UIS_LANG],
-    msgs[lang_id][MSG_UIS_RECNT], msgs[lang_id][MSG_UIS_ANSPD], msgs[lang_id][MSG_UIS_BHID], "Accent", "Top bar color", "Clean list", "Clock format", "Wrap around", "Art position", "List folders", "Side size"
+    msgs[lang_id][MSG_UIS_RECNT], msgs[lang_id][MSG_UIS_ANSPD], msgs[lang_id][MSG_UIS_BHID], "Accent", "Top bar color", "Clean list", "Clock format", "Wrap around", "Art position", "List folders", "Side size", "Art border", "Rounded corners"
   };
   for (unsigned row = 0; row < rows; ++row) {
     unsigned option = smenu.uiset.seloff + row;
@@ -2647,6 +2741,8 @@ void render_ui_settings(volatile uint8_t *frame) {
     case UiSetArtPos: value = artpos_names[art_position < 3 ? art_position : 2]; break;
     case UiSetListFolders: value = msgs[lang_id][list_folders ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED]; break;
     case UiSetSideSize: value = side_size ? "Equal" : "Small"; break;
+    case UiSetArtBorder: value = art_border_names[art_border_mode < 5 ? art_border_mode : 0]; break;
+    case UiSetRounded: value = art_rounded_names[art_rounded_corners < 4 ? art_rounded_corners : 0]; break;
     case UiSetClock: value=menu_clock_24?"24 hour":"12 hour";break;
     case UiSetClean: value=msgs[lang_id][clean_list?MSG_KNOB_ENABLED:MSG_KNOB_DISABLED];break;
     case UiSetTopBar: value=topbar_names[menu_topbar<TOPBAR_COUNT?menu_topbar:0];break;
@@ -2913,8 +3009,16 @@ static void render_start(volatile uint8_t *frame) {
         artwork_valid=recent_artwork_load(entry);
         artwork_cached=true;
       }
-      if(artwork_valid)artwork_blit_scaled_cropped((volatile uint16_t *)frame,
-          sdr_state->artwork_pixels,&preview_info,preview_info.width==80?39:30,48,preview_info.width==80?37:56,37);
+      if(artwork_valid) {
+        bool srounded = thumb_rounded_applies(true);
+        uint8_t corner_saved[48];
+        int sx = preview_info.width == 80 ? 39 : 30;
+        int sw = preview_info.width == 80 ? 37 : 56;
+        if(srounded) thumb_corner_transfer(frame, sx, 48, sw, 37, corner_saved, false);
+        if(artwork_blit_scaled_cropped((volatile uint16_t *)frame,
+            sdr_state->artwork_pixels, &preview_info, sx, 48, sw, 37) && srounded)
+          thumb_corner_transfer(frame, sx, 48, sw, 37, corner_saved, true);
+      }
       else draw_central_text("GBA",frame,60,60);
     } else draw_central_text("GBA",frame,60,60);
   } else if(artwork_mode) {
@@ -4436,8 +4540,11 @@ static void keypress_menu_uisettings(unsigned newkeys) {
       list_folders ^= 1;
     else if (smenu.uiset.selector == UiSetSideSize)
       side_size ^= 1;
-    else if (smenu.uiset.selector == UiSetSideSize)
-      side_size ^= 1;
+    else if (smenu.uiset.selector == UiSetArtBorder)
+      art_border_mode = (art_border_mode + 4) % 5;
+    else if (smenu.uiset.selector == UiSetRounded)
+      art_rounded_corners = (art_rounded_corners + 3) % 4;
+
     else if (smenu.uiset.selector == UiSetClock)
       menu_clock_24 ^= 1;
     else if (smenu.uiset.selector == UiSetClean)
@@ -4474,6 +4581,13 @@ static void keypress_menu_uisettings(unsigned newkeys) {
       art_position = (art_position + 1) % 3;
     else if (smenu.uiset.selector == UiSetListFolders)
       list_folders ^= 1;
+    else if (smenu.uiset.selector == UiSetSideSize)
+      side_size ^= 1;
+    else if (smenu.uiset.selector == UiSetArtBorder)
+      art_border_mode = (art_border_mode + 1) % 5;
+    else if (smenu.uiset.selector == UiSetRounded)
+      art_rounded_corners = (art_rounded_corners + 1) % 4;
+
     else if (smenu.uiset.selector == UiSetClock)
       menu_clock_24 ^= 1;
     else if (smenu.uiset.selector == UiSetClean)

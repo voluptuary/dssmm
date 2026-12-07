@@ -56,7 +56,10 @@ extern uint8_t carousel_wrap;
 extern char menu_username[LAUNCHER_NAME_BYTES];
 extern uint32_t menu_clock_seed;
 extern uint8_t menu_font; /* Native or optional DSSMM printable ASCII font. */
-extern uint8_t clean_list,hide_system_files,menu_clock_24,menu_topbar,art_position,list_folders,side_size;
+extern uint8_t clean_list,hide_system_files,menu_clock_24,menu_topbar,art_position,list_folders,side_size,art_border_mode,art_rounded_corners;
+extern const char * const artpos_names[3];
+extern const char * const art_border_names[5];
+extern const char * const art_rounded_names[4];
 extern uint8_t artwork_mode; /* 0=list, 1=title, 2=box; Start in SD browser */
 extern uint8_t browser_view;  /* 0=list, 1=horizontal carousel, 2=vertical carousel */
 t_theme_colors menu_theme_colors(unsigned theme, unsigned accent);
