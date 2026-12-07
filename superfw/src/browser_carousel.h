@@ -20,6 +20,6 @@ static inline int browser_carousel_step(int selected,int count,int direction,boo
 }
 /* Produces the visible neighbors in back-to-front order. */
 unsigned browser_carousel_layout(bool vertical, int selected, int count, int offset, bool wrap,
-                                 browser_carousel_item items[3]);
+                                 bool equal_sides, browser_carousel_item items[3]);
 
 #endif

@@ -67,7 +67,7 @@ uint8_t carousel_wrap = 1;
 char menu_username[LAUNCHER_NAME_BYTES];
 uint32_t menu_clock_seed=UINT32_MAX;
 uint8_t menu_font = FONT_STYLE_NATIVE;
-uint8_t clean_list=0,hide_system_files=1,menu_clock_24=1,art_position=2,list_folders=0;
+uint8_t clean_list=0,hide_system_files=1,menu_clock_24=1,art_position=2,list_folders=0,side_size=0;
 static uint8_t thumbnail_preference=1;
 static bool artwork_disabled;
 uint8_t artwork_mode = 1;
@@ -142,8 +142,8 @@ uint8_t rtcspeed_default = 3;
 uint32_t rtcvalue_default = 45568800U;
 
 /* DE-compatible keys precede kernel-specific values in one portable file. */
-enum {SharedTheme,SharedColour,SharedHidden,SharedClean,SharedView,SharedArt,SharedLanguage,SharedClock,SharedArtPos,SharedListFolders,SharedCount};
-static const char * const shared_keys[]={"Theme","Colour","Hide system files","Clean list","View mode","Thumbnails","Language","Clock format","Art position","List folders"};
+enum {SharedTheme,SharedColour,SharedHidden,SharedClean,SharedView,SharedArt,SharedLanguage,SharedClock,SharedArtPos,SharedListFolders,SharedSideSize,SharedCount};
+static const char * const shared_keys[]={"Theme","Colour","Hide system files","Clean list","View mode","Thumbnails","Language","Clock format","Art position","List folders","Side size"};
 /* Cold text cache belongs in EWRAM; retain IWRAM for rendering and stack. */
 static struct {char value[64];unsigned baseline;bool long_value;} shared_values[SharedCount]
   __attribute__((section(".sbss"),aligned(4)));
@@ -162,6 +162,7 @@ static unsigned shared_current(unsigned id) {
     case SharedLanguage:return lang_getcode();
     case SharedArtPos:return art_position;
     case SharedListFolders:return list_folders;
+    case SharedSideSize:return side_size;
     default:return menu_clock_24;
   }
 }
@@ -209,7 +210,7 @@ static bool save_settings_mode(bool background) {
   const char * const artpos_names[]={"Top","Center","Bottom"};
   const char *values[]={menu_theme==THEME_DSSMM_DARK || menu_theme==5?"Dark":"Light",colors[menu_accent<ACCENT_COUNT?menu_accent:0],
     hide_system_files?"On":"Off",clean_list?"On":"Off",views[shared_current(SharedView)],
-    shared_current(SharedArt)==2?"Box":"Title",language_name(),menu_clock_24?"24 hour":"12 hour",artpos_names[shared_current(SharedArtPos)<3?shared_current(SharedArtPos):2],list_folders?"On":"Off"};
+    shared_current(SharedArt)==2?"Box":"Title",language_name(),menu_clock_24?"24 hour":"12 hour",artpos_names[shared_current(SharedArtPos)<3?shared_current(SharedArtPos):2],list_folders?"On":"Off",side_size?"Equal":"Small"};
   char common[1536];unsigned used=0;
   for(unsigned i=0;i<SharedCount;++i) {
     if(shared_values[i].long_value && shared_current(i)==shared_values[i].baseline)continue;
@@ -398,6 +399,7 @@ static void read_setting(const char *key,const char *value) {
       case SharedClock:menu_clock_24=strcasecmp(value,"12 hour") && strcasecmp(value,"12-hour") && strcasecmp(value,"12H");break;
       case SharedArtPos:art_position=!strcasecmp(value,"Top")?0:!strcasecmp(value,"Center")?1:2;break;
       case SharedListFolders:list_folders=setting_on(value);break;
+      case SharedSideSize:side_size=!strcasecmp(value,"Equal");break;
       case SharedLanguage:for(unsigned l=0;l<sizeof(language_names)/sizeof(*language_names);++l)if(!strcasecmp(value,language_names[l].name)){lang_id=lang_lookup((uint8_t)language_names[l].code[0]|((uint8_t)language_names[l].code[1]<<8));break;}break;
     }
     return;

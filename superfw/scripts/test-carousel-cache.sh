@@ -38,7 +38,7 @@ preamble=r'''
 #define THEME_DSSMM_LIGHT 6
 #define THEME_DSSMM_DARK 7
 static unsigned menu_theme,clean_list;
-static unsigned browser_view=1;
+static unsigned browser_view=1,side_size;
 static unsigned carousel_wrap;
 #define dssmm_background_clear(...) ((void)0)
 #define SCREEN_HEIGHT 160

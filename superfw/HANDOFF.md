@@ -37,6 +37,11 @@ first; this file replaces the pre-compaction chronological handoff.
   extension. Native harness pack runs pass for both; full
   `make verify-superfw` passes. Images: SD/Lite 380,416 bytes, Chis
   1,982,976 bytes.
+- Side size parity: Settings > Interface gained the persisted shared
+  `Side size` toggle (Small/Equal, default Small); Equal keeps SD/NOR/
+  Recents carousel side art at center size like DE. The layout function
+  takes `equal_sides` and the host motion test asserts Equal geometry.
+  Full `make verify-superfw` passes.
 - Development feedback checkpoint: the GBA load popup uses wider outward
   arrows with inverse L/R glyphs fully inside them, and centered titles for all
   three tabs. The segmented circle is reverted. An A-key selection shows the

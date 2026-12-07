@@ -2,7 +2,7 @@
 #include "browser_motion.h"
 
 unsigned browser_carousel_layout(bool vertical, int selected, int count, int offset, bool wrap,
-                                 browser_carousel_item items[3]) {
+                                 bool equal_sides, browser_carousel_item items[3]) {
   if (!items || count <= 0 || selected < 0 || selected >= count) return 0;
   unsigned total = 0;
   int focused_slot = 0, focused_distance = 0x7fffffff;
@@ -25,8 +25,8 @@ unsigned browser_carousel_layout(bool vertical, int selected, int count, int off
     int distance = position < 0 ? -position : position;
     int w = vertical ? 84 : 120;
     int h = vertical ? 56 : 80;
-    int side_w = vertical ? 48 : 60;
-    int side_h = vertical ? 32 : 40;
+    int side_w = equal_sides ? w : vertical ? 48 : 60;
+    int side_h = equal_sides ? h : vertical ? 32 : 40;
     int d = distance > BROWSER_MOTION_UNIT ? BROWSER_MOTION_UNIT : distance;
     w -= (w - side_w) * d / BROWSER_MOTION_UNIT;
     h -= (h - side_h) * d / BROWSER_MOTION_UNIT;

@@ -148,8 +148,9 @@ enum {
   UiSetWrap,
   UiSetArtPos,
   UiSetListFolders,
+  UiSetSideSize,
   UiSetSave, /* retired sentinel; no selectable Save action */
-  UiSetMAX = UiSetListFolders,
+  UiSetMAX = UiSetSideSize,
 };
 
 enum {
@@ -1882,7 +1883,7 @@ static void render_browser_carousel(volatile uint8_t *frame, bool vertical) {
   } else {
     browser_carousel_item items[3];
     unsigned item_count = browser_carousel_layout(vertical, selected,
-        count, browser_motion_offset, carousel_wrap, items);
+        count, browser_motion_offset, carousel_wrap, side_size, items);
     /* Populate one missing slot per settled frame, selected entry first. */
     int candidates[ARTWORK_CACHE_SLOTS] = {selected, selected-1, selected+1, selected-2, selected+2};
     for(unsigned c=0;c<ARTWORK_CACHE_SLOTS;++c)
@@ -2626,7 +2627,7 @@ void render_ui_settings(volatile uint8_t *frame) {
   char tmpbuf[64];
   const char * const labels[UiSetSave] = {
     msgs[lang_id][MSG_UIS_THEME], "Font", "Artwork", "Browser view", msgs[lang_id][MSG_UIS_LANG],
-    msgs[lang_id][MSG_UIS_RECNT], msgs[lang_id][MSG_UIS_ANSPD], msgs[lang_id][MSG_UIS_BHID], "Accent", "Top bar color", "Clean list", "Clock format", "Wrap around", "Art position", "List folders"
+    msgs[lang_id][MSG_UIS_RECNT], msgs[lang_id][MSG_UIS_ANSPD], msgs[lang_id][MSG_UIS_BHID], "Accent", "Top bar color", "Clean list", "Clock format", "Wrap around", "Art position", "List folders", "Side size"
   };
   for (unsigned row = 0; row < rows; ++row) {
     unsigned option = smenu.uiset.seloff + row;
@@ -2645,6 +2646,7 @@ void render_ui_settings(volatile uint8_t *frame) {
     case UiSetWrap: value=carousel_wrap?"On":"Off";break;
     case UiSetArtPos: value = artpos_names[art_position < 3 ? art_position : 2]; break;
     case UiSetListFolders: value = msgs[lang_id][list_folders ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED]; break;
+    case UiSetSideSize: value = side_size ? "Equal" : "Small"; break;
     case UiSetClock: value=menu_clock_24?"24 hour":"12 hour";break;
     case UiSetClean: value=msgs[lang_id][clean_list?MSG_KNOB_ENABLED:MSG_KNOB_DISABLED];break;
     case UiSetTopBar: value=topbar_names[menu_topbar<TOPBAR_COUNT?menu_topbar:0];break;
@@ -4432,6 +4434,10 @@ static void keypress_menu_uisettings(unsigned newkeys) {
       art_position = (art_position + 2) % 3;
     else if (smenu.uiset.selector == UiSetListFolders)
       list_folders ^= 1;
+    else if (smenu.uiset.selector == UiSetSideSize)
+      side_size ^= 1;
+    else if (smenu.uiset.selector == UiSetSideSize)
+      side_size ^= 1;
     else if (smenu.uiset.selector == UiSetClock)
       menu_clock_24 ^= 1;
     else if (smenu.uiset.selector == UiSetClean)

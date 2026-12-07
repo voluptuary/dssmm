@@ -276,6 +276,9 @@ int main(void) {
 #if TEST_LISTFOLDERS>=0
   VAR8(NATIVE_list_folders)=TEST_LISTFOLDERS;
 #endif
+#if TEST_SIDESIZE>=0
+  VAR8(NATIVE_side_size)=TEST_SIDESIZE;
+#endif
   unsigned previous=0,seeded_pages=0;
 #if !TEST_REFERENCE
   unsigned scene_start=VAR32(NATIVE_frame_count);
