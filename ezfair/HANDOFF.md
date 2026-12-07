@@ -80,6 +80,13 @@
   carried in `have_RTS`/`reserved2`). The mGBA fixture scenario 21 launches
   PROBE.NES through PLUG/nes.bin and probes the IWRAM block; NOR flash
   writes themselves remain unqualified without AIR hardware.
+  Emulator/plugin files load directly with no menu (DE parity), and
+  Games > Boot mode (Menu/Clean/Addon, persisted as `Boot mode`) skips
+  the SD file menu for GBA files like DE.
+  Boot to also offers Last game (DE parity): the SD browser opens at
+  the most recent entry's directory with it selected. The Start
+  last-played panel's title stripes carry DE's medium-grey inner frame
+  (shade-20 top/bottom rows and right column).
 - Settings panes use DE's exact row geometry (rows at y=24 with 14px
   pitch, nine visible rows, labels at x=23, values at x=119, the
   selection highlight `Clear(112,y,112,13)` aligned to the baked right
