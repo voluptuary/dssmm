@@ -32,6 +32,7 @@ ifeq ($(BOARD),lite)
   COMPRESSED_FONTS := res/fonts-dssmm-lite.pack.upkr
   DROP_LANGS := zh
   BUNDLE_GBC_EMULATOR = 1
+  BUNDLE_POCKETNES = 1
   COMPRESS_FIRMWARE = 1
   MAXFSIZE = 496
   FWFLAVOUR = "Lite"
@@ -41,12 +42,14 @@ else ifeq ($(BOARD),sd)
   DROP_LANGS := zh
   GLOBAL_DEFINES += -DSUPERCARD_FLASH_ADDRPERM
   BUNDLE_GBC_EMULATOR = 1
+  BUNDLE_POCKETNES = 1
   COMPRESS_FIRMWARE = 1
   MAXFSIZE = 512
   FWFLAVOUR = "SD"
 else ifeq ($(BOARD),chis)
   GLOBAL_DEFINES += -DSUPPORT_NORGAMES -DSUPERCHIS_IO -DFONTS_EXT
   BUNDLE_GBC_EMULATOR = 1
+  BUNDLE_POCKETNES = 1
   BUNDLE_OTHER_EMULATORS = 1
   # Can't be over 2MiB (hardlimit)
   MAXFSIZE = 2048
@@ -80,10 +83,14 @@ ifeq ($(BUNDLE_GBC_EMULATOR),1)
   BIEMUFILES += build/satoru.gba.comp
 endif
 
+ifeq ($(BUNDLE_POCKETNES),1)
+  GLOBAL_DEFINES += -DBUNDLE_POCKETNES
+  BIEMUFILES += build/pocketnes.gba.comp
+endif
+
 ifeq ($(BUNDLE_OTHER_EMULATORS),1)
   GLOBAL_DEFINES += -DBUNDLE_OTHER_EMULATOR
-  BIEMUFILES += build/pocketnes.gba.comp \
-                emu/wasabigba_v0.2.4.gba.comp \
+  BIEMUFILES += emu/wasabigba_v0.2.4.gba.comp \
                 emu/NGPGBA_v0.5.7.gba.comp \
                 emu/pceadvance-v7.5-scptch.gba.comp \
                 emu/smsadvance-v2.5-scptch.gba.comp
