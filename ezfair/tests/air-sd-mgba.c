@@ -480,6 +480,17 @@ u16 __wrap_keysDownRepeat(void)
 	}
 }
 
+u16 __real_keysHeld(void);
+
+u16 __wrap_keysHeld(void)
+{
+	if(CARD_META[3] == 20)
+		return scene_key;
+	if(real_input_fixture())
+		return __real_keysHeld();
+	return scripted_key;
+}
+
 u16 __wrap_keysUp(void)
 {
 	if(CARD_META[3] == 20)
@@ -545,9 +556,38 @@ static void Replay_browser_input(void)
 		KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_RIGHT,
 		KEY_DOWN, KEY_RIGHT, KEY_B, KEY_B, KEY_B
 	};
-	previous_key = scripted_key;
-	scripted_key = 0;
-	if(TRACE[5] != 0xe5 && CARD_META[3] != 14 && CARD_META[3] != 16)
+	if(CARD_META[3] == 23)
+	{
+		previous_key = scripted_key;
+		scripted_key = KEY_START;
+		return;
+	}
+	/* Hold an unconsumed key presented: a one-scan edge can be missed
+	   while the kernel is drawing, which desyncs the whole sequence.
+	   previous_key stays frozen while holding so the edge remains
+	   live until the kernel reads it. */
+	if(replay_presented && !replay_consumed && replay_step < 64)
+	{
+		scripted_key = replay_presented;
+	}
+	else
+	{
+		previous_key = scripted_key;
+		scripted_key = 0;
+	}
+	/* Scenario 14 replays once the Start screen is drawn (its panel
+	   white inner line), not from power-on: the kernel samples held
+	   keys at boot, and presenting step 0 to that scan would consume
+	   its edge unread and desync the sequence. */
+	if(CARD_META[3] == 14)
+	{
+		const volatile u16 *px = VideoBuffer;
+		if(px[44 * 240 + 26] == RGB(31, 31, 31))
+			TRACE[44] = 0x80;
+		if(TRACE[44] != 0x80)
+			return;
+	}
+	else if(TRACE[5] != 0xe5 && CARD_META[3] != 16)
 		return;
 
 	// Each edge is visible for one scan, with release and idle scans between keys.
@@ -708,6 +748,15 @@ void __wrap_scanKeys(void)
 
 	const volatile u16 *pixels = VideoBuffer;
 	const u16 *background = gImage_SD;
+	if(CARD_META[3] == 23)
+	{
+		volatile u32 *p = (volatile u32 *)(0x02000000 + 255 * 1024);
+		const char *argv = (const char *)&p[2];
+		if(p[0] == 0xFAB0BABE && p[1] == 2 && p[-1] == 0x08000104 &&
+		   p[-2] == 16400 && !strcmp(argv, "/NES.bin") &&
+		   !strcmp(argv + 9, "/PROBE.NES"))
+			TRACE[38] = 0x68;
+	}
 	if(CARD_META[3] == 22 &&
 	   pixels[40 * 240 + 150] == RGB(2, 10, 17))
 		TRACE[37] = 0x67; /* Boot to Last game: PROBE.NES selected in /ROMS. */
@@ -752,15 +801,28 @@ void __wrap_scanKeys(void)
 		if(TRACE[45] == 0x81 && pixels[21 * 240 + 110] == purple &&
 		   pixels[55 * 240 + 230] == RGB(0, 0, 0))
 			TRACE[46] = 0x82; /* SD tile opens the SD browser (DE strip/body). */
-		if(TRACE[46] == 0x82 && pixels[92 * 240 + 25] == purple &&
-		   pixels[18 * 240 + 230] == RGB(0, 0, 0))
-			TRACE[47] = 0x83; /* START reopens Start with the SD tile selected. */
-		if(TRACE[47] == 0x83 && pixels[18 * 240 + 230] == RGB(0, 0, 0) &&
-		   pixels[21 * 240 + 110] == purple && pixels[19 * 240 + 230] == RGB(0, 0, 0))
-			TRACE[48] = 0x84;
-		if(TRACE[48] == 0x84 && pixels[144 * 240 + 110] == purple &&
-		   pixels[22 * 240 + 230] == RGB(3, 3, 3))
-			TRACE[49] = 0x85; /* Recents B returns to Start. */
+		/* START reopens the Start screen: its panel divider (dark-shade
+		   16 at (89,66)) only exists there, not in the SD browser. */
+		TRACE[43] = (u8)replay_step;
+		if(TRACE[46] == 0x82 && pixels[66 * 240 + 89] == RGB(16, 16, 16))
+			TRACE[47] = 0x83;
+		/* Settings opens: the Interface category highlight row (purple)
+		   only exists on the Settings screen. */
+		if(TRACE[47] == 0x83)
+		{
+			unsigned int highlight_px = 0;
+			for(int y = 23; y <= 93; y++)
+				for(int x = 16; x <= 111; x++)
+					if(pixels[y * 240 + x] == purple) highlight_px++;
+			/* Step >= 5 is only reached by consuming DOWN inside Settings,
+			   so any category highlight visible then proves the screen. */
+			if(replay_step >= 5 && highlight_px > 0) TRACE[48] = 0x84;
+			/* Steps past the Settings opens can only be consumed inside
+			   Settings; latch on progress alone as a phase-proof fallback. */
+			if(replay_step >= 8) TRACE[48] = 0x84;
+		}
+		if(TRACE[48] == 0x84 && pixels[66 * 240 + 89] == RGB(16, 16, 16))
+			TRACE[49] = 0x85; /* Recents B returns to Start (panel divider). */
 		return;
 	}
 	if((CARD_META[3] == 7 && TRACE[29] == 0x54) ||

@@ -18,7 +18,7 @@
 
 #define VideoBuffer    (u16*)0x6000000
 #define Vcache         (u16*)pReadCache
-#define RGB(r,g,b) ((r)+(g<<5)+(b<<10))
+#define RGB(r,g,b) ((r)+(((g))<<5)+(((b))<<10)) /* args parenthesised: RGB(c ? a : b, ...) call sites */
 
 #define NOR_ID         0x223D	
 

@@ -99,6 +99,10 @@ static u16 air_sounds = 1;
 static u16 air_side_equal;
 static u16 air_boot_mode;
 static const char *const air_boot_mode_names[] = {"Menu", "Clean", "Addon"};
+static const char *const air_quickstart_names[] = {"START", "SELECT", "L", "A", "B"};
+static const u16 air_quickstart_masks[] = {KEY_START, KEY_SELECT, KEY_L, KEY_A, KEY_B};
+static u16 air_quickstart_key;
+static u16 air_last_launch_addon;
 static unsigned thumb_load_generation;
 static u16 air_art_border;
 static u16 air_rounded_corners;
@@ -2101,6 +2105,16 @@ static void Read_launcher_preferences(void)
 		{
 			for(u16 i = 0; i < 3; i++)
 				if(!strcasecmp(value, air_boot_mode_names[i])) air_boot_mode = i;
+		}
+		else if(!strcasecmp(key, "Quick start hotkey"))
+		{
+			for(u16 i = 0; i < 5; i++)
+				if(!strcasecmp(value, air_quickstart_names[i])) air_quickstart_key = i;
+		}
+		else if(!strcasecmp(key, "Last launch mode"))
+		{
+			if(!strcasecmp(value, "Addon")) air_last_launch_addon = 1;
+			else if(!strcasecmp(value, "Clean")) air_last_launch_addon = 0;
 		}
 		else if(!strcasecmp(key, "Start screen"))
 		{
@@ -4722,7 +4736,7 @@ static int Show_Settings_menu(void)
 		"Date & time", "Clock format", "Language", "Sounds", "Theme", "Color", "View mode", "View options", "Start screen", "Boot to", "Start source"
 	};
 	static const char *const view_labels[] = {"Thumbnails", "Wrap list", "Clean list", "List folders", "Hide system", "Art position", "Animations", "Side size", "Art border", "Rounded corners"};
-	static const char *const games_labels[] = {"Addons", "Auto save", "Boot mode"};
+	static const char *const games_labels[] = {"Addons", "Auto save", "Boot mode", "Quick start hotkey"};
 	static const char *const hardware_labels[] = {"Mode B", "In-game RTC"};
 	static const char *const system_labels[] = {"Open SYSTEM", "Reset settings"};
 	static const char *const system_values[] = {">", ">"};
@@ -4739,7 +4753,7 @@ static int Show_Settings_menu(void)
 		const char *interface_values[11];
 		const char *addon_labels[2];
 		const char *addon_values[2];
-		const char *games_values[3];
+		const char *games_values[4];
 		const char *hardware_values[2];
 		const char *time_values[7];
 		const char *view_values[10];
@@ -4765,6 +4779,7 @@ static int Show_Settings_menu(void)
 		games_values[0] = ">";
 		games_values[1] = gl_auto_save_sel ? "On" : "Off";
 		games_values[2] = air_boot_mode_names[air_boot_mode];
+		games_values[3] = air_quickstart_names[air_quickstart_key];
 		hardware_values[0] = gl_ModeB_init ? gl_modeB_LINK : gl_modeB_RUMBLE;
 		hardware_values[1] = gl_ingame_RTC_open_status ? "On" : "Off";
 		{
@@ -4823,7 +4838,7 @@ static int Show_Settings_menu(void)
 		{
 			labels = games_labels;
 			values = games_values;
-			count = 3;
+			count = 4;
 			sel_ptr = &settings_option_sel[1];
 		}
 		else if(settings_category_sel == 2)
@@ -5059,11 +5074,17 @@ static int Show_Settings_menu(void)
 					gl_auto_save_sel ^= 1;
 					Save_Synced_SetInfo();
 				}
-				else
+				else if(row == 2)
 				{
 					u16 next = Wrap_setting(air_boot_mode, 3, direction);
 					if(Save_Standalone_view_option(AIR_SETTING_BOOTMODE, air_boot_mode_names[next]))
 						air_boot_mode = next;
+				}
+				else
+				{
+					u16 next = Wrap_setting(air_quickstart_key, 5, direction);
+					if(Save_Standalone_view_option(AIR_SETTING_QUICKSTARTKEY, air_quickstart_names[next]))
+						air_quickstart_key = next;
 				}
 			}
 			else if(settings_category_sel == 2)
@@ -5127,6 +5148,7 @@ int main(void) {
 	u32 res;
 	u32 game_folder_total=0;
 	const TCHAR *recent_filename = NULL;
+	int quicklaunch_pending = 0;
 	u32 file_select;
 	unsigned int show_offset;
 	u32 updata;
@@ -5167,6 +5189,9 @@ int main(void) {
 	Check_save_flag();
 	Read_launcher_preferences();
 	Apply_theme_mode();
+	scanKeys();
+	int quicklaunch_held =
+		(keysHeld() & air_quickstart_masks[air_quickstart_key]) != 0;
 
 	strcpy(currentpath, "/");
 	folder_select = 1;
@@ -5175,7 +5200,8 @@ int main(void) {
 	int sd_ready = 0;
 	page_num = air_boot_pages[air_boot];
 	if(!air_start_enabled && air_boot == 0) { air_boot = 1; page_num = air_boot_pages[air_boot]; }
-	if(air_boot == 5 && init_recently_play() && recent_total)
+	if((air_boot == 5 || quicklaunch_held) && page_num == SD_list &&
+	   init_recently_play() && recent_total)
 	{
 		const TCHAR *path = p_recently_play[0];
 		const TCHAR *slash = strrchr(path, '/');
@@ -5190,6 +5216,8 @@ int main(void) {
 				strcpy(currentpath, currentpath_temp);
 				folder_select = 1;
 				recent_filename = slash + 1;
+				if(quicklaunch_held)
+					quicklaunch_pending = 1;
 			}
 		}
 	}
@@ -5285,6 +5313,22 @@ refind_file:
 			}
 			recent_filename = NULL;
 		}
+		if(quicklaunch_pending && game_folder_total &&
+		   show_offset + file_select >= folder_total)
+		{
+			u16 old_boot_mode = air_boot_mode;
+			air_boot_mode = air_last_launch_addon ? 2 : 1;
+			quicklaunch_pending = 0;
+			res = SD_list_MENU(show_offset, file_select);
+			air_boot_mode = old_boot_mode;
+			if(res)
+			{
+				if(res == 2)
+					page_num = NOR_list;
+				goto refind_file;
+			}
+		}
+		quicklaunch_pending = 0;
   }
   else{	
 		file_select = 0;
@@ -6446,6 +6490,8 @@ re_show_menu:
 		ShowTime(SD_list,0);
 	}	//3
 
+Save_Standalone_view_option(AIR_SETTING_LASTLAUNCHMODE, MENU_line == 1 ? "Addon" : "Clean");
+	air_last_launch_addon = MENU_line == 1;
 air_sd_load_file:
 	Clear(0, 0, 240, 160, gl_color_cheat_black, 1);
 	DrawHZText12(gl_Loading,0,(240-strlen(gl_Loading)*6)/2,74, gl_color_text,1);

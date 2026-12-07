@@ -18,7 +18,7 @@ SECTOR = 512
 WRAPS = (
     "disk_initialize disk_status disk_read disk_write SD_Disable Set_RTC_status "
     "Check_FW_update rtc_enable rtc_disenable rtc_gettime Read_SET_info Save_SET_info Read_sav_info "
-    "Check_NOR_flash f_mount f_open f_rename f_chdir Check_cheat_file scanKeys keysDown keysUp keysDownRepeat"
+    "Check_NOR_flash f_mount f_open f_rename f_chdir Check_cheat_file scanKeys keysDown keysUp keysDownRepeat keysHeld"
 ).split()
 
 
@@ -170,6 +170,7 @@ def main():
     mode.add_argument("--interface-settings", action="store_true", help="exercise Interface preview, cancel and save")
     mode.add_argument("--plugin-launch", action="store_true", help="verify PogoShell plugin launch arguments")
     mode.add_argument("--boot-last-game", action="store_true", help="verify Boot to Last game selection")
+    mode.add_argument("--quickstart-launch", action="store_true", help="verify held-hotkey quick launch")
     parser.add_argument("--favorites", action="store_true", help="seed and replay a Favorites selection")
     parser.add_argument("--favorites-write", action="store_true",
                         help="remove a Favorite through the writable SD fixture")
@@ -197,6 +198,7 @@ def main():
                           args.start_screen_saved, args.boot_last_game)
     output = BUILD / "air-sd-fixture.gba"
     scenario = args.scenario if args.scenario is not None else (0 if args.sd_image else (
+        23 if args.quickstart_launch else
         22 if args.boot_last_game else
         21 if args.plugin_launch else
         16 if args.interface_settings else 15 if args.start_screen_saved else 14 if args.start_screen else

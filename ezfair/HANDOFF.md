@@ -80,7 +80,10 @@
   a failed NOR scan no longer wipes a populated catalog; NOR installs
   verify the catalog entry persisted; AMRE (Mario Kart) save type is
   SRAM 32K (was mislabelled EEPROM 8K); the SD delete prompt wraps the
-  full filename. Stock-only features with no DE equivalent (save
+  full filename. The RGB() macro now parenthesises its green/blue
+  arguments: call sites passing `air_dark ? shade : n` ternaries
+  previously miscomputed green/blue in Dark (maroon instead of grey).
+  Stock-only features with no DE equivalent (save
   history, game search, tools menu, per-game emulator settings,
   Snezziboy, diagnostics page) were not adopted; GB/GBC/NES runtime
   payload fixes are binary-bound and unchanged.
@@ -95,6 +98,9 @@
   Emulator/plugin files load directly with no menu (DE parity), and
   Games > Boot mode (Menu/Clean/Addon, persisted as `Boot mode`) skips
   the SD file menu for GBA files like DE.
+  Quick start hotkey (Games pane, START/SELECT/L/A/B) held at boot
+  launches the last played entry with its last-used Clean/Addon mode
+  (recorded as `Last launch mode` on every SD launch), like DE.
   Boot to also offers Last game (DE parity): the SD browser opens at
   the most recent entry's directory with it selected. The Start
   last-played panel's title stripes carry DE's medium-grey inner frame
