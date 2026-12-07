@@ -38,7 +38,7 @@
 #include "helpwindow.h"
 
 
-#include "jagoombacolor.h"
+extern const u32 satoru_lz[]; /* LZ77-built Satoru core (see satoru_payload.s). */
 #include "pocketnes.h"
 
 
@@ -1522,6 +1522,119 @@ void ShowTime(u32 page_num ,u32 page_mode)
 
 //---------------------------------------------------------------------------------
 //---------------------------------------------------------------
+static void Air_FlushNorBlock(u32 address, u8 *block);
+/* GB/GBC launch via the built-in Satoru core (replaces Goomba): the
+   LZ77 payload decompresses straight into the NOR stream and the game
+   ROM follows at the exact decoded size, mirroring DE's ezode loader.
+   The .esv save path (Process_savefile) is unchanged. */
+static u8 air_lz_window[4096];
+
+static void Air_SatoruStreamWrite(u8 *block, u32 *pos_io, u32 *nor_addr_io,
+	u32 total)
+{
+	const u8 *src = (const u8 *)satoru_lz + 4;
+	u32 out_total = 0;
+	while(out_total < total)
+	{
+		u8 flags = *src++;
+		for(int bit = 7; bit >= 0 && out_total < total; bit--)
+		{
+			u8 b;
+			if(flags & (1 << bit))
+			{
+				u16 v = (src[0] << 8) | src[1];
+				src += 2;
+				int dist = (v & 0xFFF) + 1;
+				int len = (v >> 12) + 3;
+				for(int k = 0; k < len && out_total < total; k++)
+				{
+					b = air_lz_window[(out_total - dist) & 4095];
+					air_lz_window[out_total & 4095] = b;
+					block[(*pos_io)++] = b;
+					out_total++;
+					if(*pos_io == 0x20000) { Air_FlushNorBlock(*nor_addr_io, block); *nor_addr_io += 0x20000; *pos_io = 0; }
+				}
+			}
+			else
+			{
+				b = *src++;
+				air_lz_window[out_total & 4095] = b;
+				block[(*pos_io)++] = b;
+				out_total++;
+				if(*pos_io == 0x20000) { Air_FlushNorBlock(*nor_addr_io, block); *nor_addr_io += 0x20000; *pos_io = 0; }
+			}
+		}
+	}
+}
+
+static u32 Air_LoadSatoru2NOR(TCHAR *filename, u32 is_EMU)
+{
+	FM_NOR_FS tmpNorFS;
+	u32 filesize, rom_start, need, res, nor_addr, pos = 0, remaining;
+	UINT br;
+	u8 *block = pReadCache;
+
+	if((satoru_lz[0] & 0xFF) != 0x10)
+		return 1;
+	rom_start = satoru_lz[0] >> 8;
+	if(!rom_start || (rom_start & 3))
+		return 1;
+	res = f_open(&gfile, filename, FA_READ);
+	if(res != FR_OK)
+		return 1;
+	filesize = f_size(&gfile);
+	f_close(&gfile);
+	if(!filesize)
+		return 1;
+	need = (rom_start + filesize + 0x3FFFF) & ~0x3FFFF;
+	Check_NOR_flash();
+	u32 Write2Addr = Find_NOR_space(need);
+	if(Write2Addr == 0)
+		return 2;
+	memset(&tmpNorFS, 0, sizeof(tmpNorFS));
+	tmpNorFS.rompage = Write2Addr >> 17;
+	tmpNorFS.filesize = need;
+	tmpNorFS.have_patch = 0;
+	tmpNorFS.is_64MBrom = 0;
+	tmpNorFS.savemode = 0xee;
+	tmpNorFS.reserved1 = (u8)is_EMU;
+	sprintf(tmpNorFS.filename, "%s", filename);
+	memcpy(tmpNorFS.gamename, "SATORU GB/GBC   ", 16);
+	dmaCopy(&tmpNorFS, &pNorFS[game_total_NOR], sizeof(FM_NOR_FS));
+	memset(block, 0xFF, 0x20000);
+	nor_addr = Write2Addr;
+	Air_SatoruStreamWrite(block, &pos, &nor_addr, rom_start);
+	res = f_open(&gfile, filename, FA_READ);
+	if(res != FR_OK)
+		return 1;
+	remaining = filesize;
+	while(remaining)
+	{
+		u32 chunk = remaining < 0x20000 - pos ? remaining : 0x20000 - pos;
+		f_read(&gfile, block + pos, chunk, &br);
+		if(!br)
+			break;
+		pos += br; remaining -= br;
+		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; }
+	}
+	f_close(&gfile);
+	remaining = need - (rom_start + filesize);
+	while(remaining)
+	{
+		u32 chunk = remaining < 0x20000 - pos ? remaining : 0x20000 - pos;
+		pos += chunk; remaining -= chunk;
+		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; }
+	}
+	if(pos)
+		Air_FlushNorBlock(nor_addr, block);
+	Save_NORgame_info((u16*)pNorFS, sizeof(FM_NOR_FS)*0x40);
+	Read_NORgame_info();
+	if(pNorFS[game_total_NOR].rompage != (Write2Addr >> 17) ||
+	   pNorFS[game_total_NOR].filesize != need)
+		return 3;
+	return 0;
+}
+
 u32 IWRAM_CODE LoadEMU2NOR(TCHAR *filename, u32 NORaddress,u32 is_EMU)
 {
 	UINT  ret;
@@ -1543,6 +1656,8 @@ u32 IWRAM_CODE LoadEMU2NOR(TCHAR *filename, u32 NORaddress,u32 is_EMU)
 	
 	Clear(60,160-15,120,15,gl_color_cheat_black,1);
 	DrawHZText12(gl_writing,0,78,160-15,gl_color_text,1);
+	if(is_EMU == 1 || is_EMU == 2)
+		return Air_LoadSatoru2NOR(filename, is_EMU);
 	
 	res = f_open(&gfile, filename, FA_READ);
 	if(res == FR_OK)
@@ -1550,7 +1665,7 @@ u32 IWRAM_CODE LoadEMU2NOR(TCHAR *filename, u32 NORaddress,u32 is_EMU)
 		filesize = f_size(&gfile);	
 		
 		if(is_EMU<3) 		
-			fileneedsize = jagoombacolor_gba_size;//((((jagoombacolor_gba_size+filesize+0x7FFFF)/0x80000)*0x80000));
+			fileneedsize = pocketnes_gba_size;
 		else 	
 			fileneedsize = pocketnes_gba_size;//((((pocketnes_gba_size+filesize+0x7FFFF)/0x80000)*0x80000));
 	}	
@@ -1566,17 +1681,6 @@ u32 IWRAM_CODE LoadEMU2NOR(TCHAR *filename, u32 NORaddress,u32 is_EMU)
 			
 	switch(is_EMU)
 	{
-		case 1://gbc
-		case 2://gb	
-					for(int readcount = 0;readcount<jagoombacolor_gba_size;readcount+=2)
-					{
-						u16 read_vel  = *(u16*)(jagoombacolor_gba + readcount); 		
-						*(u16*)(pReadCache+readcount) = read_vel;			
-					}
-			
-			rom_start_address = jagoombacolor_gba_size;
-			memcpy(tmpNorFS.gamename,"GOOMBA COLORGMBC",0x10);				
-			break;
 		case 3://nes
 			dmaCopy((void*)pocketnes_gba,pReadCache, pocketnes_gba_size);
 			rom_start_address = pocketnes_gba_size+0x30;
@@ -4795,7 +4899,7 @@ static int Show_Settings_menu(void)
 		"Date & time", "Clock format", "Language", "Sounds", "Theme", "Color", "View mode", "View options", "Start screen", "Boot to", "Start source"
 	};
 	static const char *const view_labels[] = {"Thumbnails", "Wrap list", "Clean list", "List folders", "Hide system", "Art position", "Animations", "Side size", "Art border", "Rounded corners"};
-	static const char *const games_labels[] = {"Addons", "Auto save", "Boot mode", "Quick start hotkey"};
+	static const char *const games_labels[] = {"Addons", "Auto save", "Boot mode", "Quick start"};
 	static const char *const hardware_labels[] = {"Mode B", "In-game RTC"};
 	static const char *const system_labels[] = {"Open SYSTEM", "Reset settings"};
 	static const char *const system_values[] = {">", ">"};

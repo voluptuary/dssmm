@@ -89,6 +89,11 @@
   likewise cannot be adopted, as the upstream IRQ patch contains no
   sleep support to toggle. GB/GBC/NES runtime payload fixes are
   binary-bound and unchanged.
+- GB/GBC emulation is the built-in Satoru core (DE's vendored
+  Excalica Satoru + DSSMM patch, `ezode` variant, LZ77-embedded via
+  `satoru_payload.s` and stream-decompressed into NOR at launch),
+  replacing the old Goomba blob. The `.esv` save path is unchanged;
+  Goomba savestate compatibility is unverified (as on DE).
 - Third-party PogoShell plugins work like DE: extensions resolve through
   `/SYSTEM/PLUG/<ext>.bin|.gba|.mb|.mbz` (types 4-7, ahead of built-ins),
   launch streams plugin + target file + the 0x58-byte argument header into

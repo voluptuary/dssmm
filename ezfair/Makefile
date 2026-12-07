@@ -182,6 +182,14 @@ $(OUTPUT).gba	:	$(OUTPUT).elf
 
 $(OUTPUT).elf	:	$(OFILES)
 
+satoru.gba: $(CURDIR)/../scripts/build-satoru.sh $(CURDIR)/../scripts/satoru-dssmm.patch
+	bash "$<" ezode "$@"
+
+satoru.gba.lz: satoru.gba
+	gbalzss --vram e "$<" "$@"
+
+satoru_payload.o: satoru.gba.lz
+
 $(OFILES_SOURCES) : $(HFILES)
 
 #---------------------------------------------------------------------------------
