@@ -76,7 +76,7 @@ endif
 
 ifeq ($(BUNDLE_OTHER_EMULATORS),1)
   GLOBAL_DEFINES += -DBUNDLE_OTHER_EMULATOR
-  BIEMUFILES += emu/pocketnes_20130701.gba.comp \
+  BIEMUFILES += build/pocketnes.gba.comp \
                 emu/wasabigba_v0.2.4.gba.comp \
                 emu/NGPGBA_v0.5.7.gba.comp \
                 emu/pceadvance-v7.5-scptch.gba.comp \
@@ -236,11 +236,18 @@ firmware.ewram.gba.comp:	firmware.ewram.gba ./upkr.elf scripts/compress-resource
 %.gba.comp:	%.gba.bin ./upkr.elf scripts/compress-resource.py
 	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) $< $@
 
-build/satoru.gba: scripts/build-satoru.sh scripts/satoru-dssmm.patch
+build/satoru.gba: scripts/build-satoru.sh
 	mkdir -p build
-	bash "$<" superchis "$@"
+	bash "$<" supercard "$@"
 
 build/satoru.gba.comp: build/satoru.gba ./upkr.elf scripts/compress-resource.py
+	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) $< $@
+
+build/pocketnes.gba: scripts/build-pocketnes.sh
+	mkdir -p build
+	bash "$<" "$@"
+
+build/pocketnes.gba.comp: build/pocketnes.gba ./upkr.elf scripts/compress-resource.py
 	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) $< $@
 
 %.db.comp:	%.db ./upkr.elf scripts/compress-resource.py
