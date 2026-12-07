@@ -8,7 +8,6 @@
 
 [B]If you are not comfortable with that, stop reading now and keep your stock kernel.[/B] Everything below (features, walkthroughs, and the install guide) is provided for people who understand and accept that risk.
 
-[IMG]https://raw.githubusercontent.com/voluptuary/dssmm/dssmm/docs/media/ezfair-carousels.gif[/IMG]
 [IMG]https://raw.githubusercontent.com/voluptuary/dssmm/dssmm/docs/media/ezfair-menus.gif[/IMG]
 
 [B][SIZE=6]DSSMM for EZ-FLASH AIR — an alternative kernel[/SIZE][/B]
