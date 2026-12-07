@@ -128,3 +128,4 @@ void satoru_border_load(void)
 	ui_border_visible |= 2;
 	g_satoru_border |= 2;	//shown: the menu switch may take it away again
 }
+

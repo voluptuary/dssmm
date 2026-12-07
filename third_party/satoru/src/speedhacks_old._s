@@ -5,7 +5,7 @@
 	.global SPEEDHACK_FIND_JR_NZ_BUF
 	.global SPEEDHACK_FIND_JR_C_BUF
 	.global SPEEDHACK_FIND_JR_NC_BUF
- .endif
+ .endif	
 
 	.if SPEEDHACKS_OLD
 	.global g_hackflags
@@ -144,7 +144,7 @@ cpuhack_reset:
 	str r0,[r1]
 	subs r4,r4,#1
 	bpl 0b
-
+	
 	ldrb_ r4,hackflags
 	subs r4,r4,#2
 	bmi 1f
@@ -152,7 +152,7 @@ cpuhack_reset:
 	ldr r0,[r2,r4,lsl#2]
 	ldr r1,[r3,r4,lsl#2]
 	str r0,[r1]
-
+	
 	ldrb_ r1,hackflags2
 	strb r1,[r0,#5*4]
 1:
@@ -176,7 +176,7 @@ simple_speedhack_test:
 	cmp r0,#0xC0
 	bne_long _fetch8
 	@bxne lr
-
+	
 	@is it "cp #" (FE) or "and a"  (A7)
 	ldrb r0,[gb_pc,#3]
 	cmp r0,#0xFE
@@ -186,3 +186,5 @@ simple_speedhack_test:
 	b_long _fetch8
 	@bx lr
 .endif
+
+

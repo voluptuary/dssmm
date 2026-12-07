@@ -17,9 +17,9 @@
 	.global GLOBAL_PTR_BASE
 
 	.global dontstop
-
+	
 	.global immediate_check_irq
-
+	
 	.global CHR_DECODE
 	.global XGB_RAM
 	.global XGB_HRAM
@@ -29,7 +29,7 @@
 	.global GBC_EXRAM
  .endif
 	global_func update_doublespeed_ui
-
+	
 	global_func emu_reset
 	global_func run
 	.global op_table
@@ -46,10 +46,10 @@
 	global_func checkIRQ
 	global_func _00
 	.global gbc_mode
-
+	
 	.global g_hackflags
 	.global doubletimer
-
+	
 	.global g_readmem_tbl
 	.global g_writemem_tbl
 
@@ -1969,7 +1969,7 @@ _10:@	STOP	stops the processor until an (joypad) interrupt.
 	ldrb_ r0,doublespeed
 	tst r0,#1
 	blne_long speedswitch
-
+	
 @	b _noStop
 @@	b _76 ;halt instead?
 @	ldrb r1,gb_ime
@@ -2306,7 +2306,7 @@ _CB38:@		SRL B
 @----------------------------------------------------------------------------
 	opSRLH gb_bc
 	.popsection
-
+	
 	.pushsection .vram1, "ax", %progbits
 @----------------------------------------------------------------------------
 _CB3A:@		SRL D
@@ -2532,9 +2532,9 @@ updatespeed:
 	ldr r12,=toLineZero_modify2
 	str r0,[r12]
 #endif
-
+	
 	ldr r0,FF41_modifydata
-
+	
 	ldrb_ r0,doublespeed
 	tst r0,#0x80
 	bxeq lr
@@ -2567,7 +2567,7 @@ updatespeed:
 	ldr r12,=FF41_hack_setmode0
 	str r0,[r12]
 #endif
-
+	
 #endif
 #if EARLY_LINE_0
 	ldr r0,FF41_modifydata+28
@@ -2599,13 +2599,13 @@ fetch_profile:
 	ldrplb r0,[gb_pc],#1
 	ldrpl pc,[gb_optbl,r0,lsl#2]
 	ldr_ pc,nexttimeout
-
+	
 profile_it:
 	ldr_ r0,lastbank
 	sub r0,gb_pc,r0
 @	sub r0,r0,#1
 	bic r0,r0,#0x8000
-
+	
 	mov r0,r0,lsl#2
 	ldr r1,=0x02008000
 	ldr r2,[r1,r0]
@@ -2624,7 +2624,7 @@ pr_loop:
  .endif
 
 sram_W2_instruction_save32:
-	sub r1,r1,#0x4000   @32k sram: A000>>6000
+ 	sub r1,r1,#0x4000   @32k sram: A000>>6000
 sram_W2_instruction_save64:
 	add r1,r1,#0x4000   @64k sram: A000>>E000
 
@@ -2647,7 +2647,7 @@ cpu_reset:
 	ldr r0,=save_start
 	ldr r0,[r0]
 	cmp r0,#0x6000			@32K GBA SRAM (any other save_start is a 64K layout)
-
+	
 	ldrne r0,sram_W2_instruction_save64
 	ldreq r0,sram_W2_instruction_save32
 	ldr r1,=sram_W2_modify
@@ -2655,7 +2655,7 @@ cpu_reset:
 
 	bl_long ff41_cache_clear	@no STAT polling loops known
 
-
+	
 @---cpu reset
 #if SPEEDHACKS_NEW
 	bl speedhack_reset
@@ -2760,11 +2760,11 @@ speedhack_unhook:	@the opcode handlers as they are without hacks. r0-r3 = ?
 	mvn r1,#0			@no patterns
 	str_ r1,speedhack_ram_address
 	str_ r1,speedhack_pattern2
-
+	
 	ldr r2,=speedhack_modify
 	ldr r0,speedhack_modify_values+0
 	str r0,[r2]
-
+	
 	ldr r0,=_18
 	str r0,[r10,#0x18 * 4]
 	ldr r0,=_20
@@ -2801,7 +2801,7 @@ speedhack_swap:	@the two hacks change places: the first is the one counted then 
 	str r1,[r3,#speedhack_ram_address]
 	str r0,[r3,#speedhack_pattern2]
 	bx lr
-
+	
 install_speedhack:
 	mov r11,r11
 	@r0 = PC after the loop's branch (or after a jump's opcode), r1 = bit 0: it is a jump, bit 1:
@@ -3101,3 +3101,4 @@ CANARY2:	.skip 4
 
 
 	@.end
+

@@ -137,7 +137,7 @@ MBC1Mmap4567:	@MBC1M $4000-$7FFF bank: BANK1 bits 0-3, BANK2 as bits 4-5
 	ldrb_ r1,mapperdata+1
 	orr r0,r0,r1,lsl#4
 	b_long map4567_
-
+	
 	.popsection
 @----------------------------------------------------------------------------
 MBC1map0:
@@ -150,7 +150,7 @@ MBC1map0:
     tst r0,#0x1f  @ r0 = rom bank.  If lower 5 bits = 0s
     addeq r0,r0,#1  @ Add 1
 	b map4567_
-
+	
 	.pushsection .text
 @----------------------------------------------------------------------------
 MBC1map1:
@@ -390,7 +390,7 @@ mbc3rtc_call:	@rtc_access(frame, scanline | cycles a line << 8, cycles, r0: -1 l
 	ldmfd sp!,{r0-r3,r12,lr}
 	mov pc,lr
 	.ltorg
-
+	
 
 @----------------------------------------------------------------------------
 mbc5init:
@@ -454,6 +454,13 @@ MBC5RAMB:
 	ldr r1,=DoRumble
 	str r0,[r1]
  .if EZFLASH_DE_BUILD
+	@Only rumble carts (cartflags & MBC_RUM, as in RumbleGpio above) may run
+	@the DE sequence: bit 3 of a $4000-$5FFF write is the RAM-bank bit on
+	@plain MBC5/HuC-3 carts and must not fire flashcart control writes (F5).
+	ldrb_ r1,cartflags
+	tst r1,#MBC_RUM
+	beq no_Rumble
+	ldr r1,=DoRumble
 	cmp r0,#0x8
 	beq ezode_rumble		@the Omega DE's rumble sequence; back to no_Rumble
 no_Rumble:
@@ -475,13 +482,13 @@ ezode_rumble:				@in IWRAM: its 120 bytes there left the stack too short
 	strh  r1,[r3]
 	ldr 	r3,=0x9FC0000
 	strh  r2,[r3]
-
+	
 	mov		R2, #0x8000000
 	add r2,#0x1000
-
+	
 	mov		r3,#2
 	strh  r3,[r2]
-
+	
 set_off:
 	mov		r3,#0
 	strh  r3,[r2]
@@ -995,6 +1002,7 @@ sachen_map0:	@r0 = $0000-$3FFF bank: copy it to the bank 0 copy in VRAM if it is
 	cmp r0,r1
 	beq sachen_map0_
 sachen_load0:	@r0 = bank: copy it (unscrambled) and map it
+	and r0,r0,#0xFF	@INSTANT_PAGES has 256 entries (F4 audit fix)
 	strb_ r0,mapperdata+5
 	stmfd sp!,{r0,r3,addy,lr}
 	cmp r0,#0

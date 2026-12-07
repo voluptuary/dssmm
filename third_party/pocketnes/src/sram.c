@@ -620,15 +620,20 @@ void savestatemenu() {
 int findstate(u32 checksum,int type,stateheader **stateptr) {
 	int state,size,foundstate,total;
 	stateheader *sh;
+	u8 *limit;
 
 	getsram();
 	sh=(stateheader*)(BUFFER1+4);
+	limit=BUFFER1+0x10000;	//BUFFER1 is the 64K SRAM copy
 
 	state=-1;
 	foundstate=-1;
 	total=8;
-	size=sh->size;
+	size=((u8*)sh+sizeof(stateheader)<=limit) ? sh->size : 0;
 	while(size) {
+		//Bounded walk: a corrupt size field must not run the chain
+		//through BUFFER2/BUFFER3/EWRAM looking for a zero (MEDIUM-3).
+		if(size<(int)sizeof(stateheader) || (u8*)sh+size>limit) break;
 		if(sh->type==type) {
 			state++;
 			if(sh->checksum==checksum) {
@@ -641,7 +646,7 @@ int findstate(u32 checksum,int type,stateheader **stateptr) {
 		}
 		total+=size;
 		sh=(stateheader*)(((u8*)sh)+size);
-		size=sh->size;
+		size=((u8*)sh+sizeof(stateheader)<=limit) ? sh->size : 0;
 	}
 	totalstatesize=total;
 	return foundstate;
@@ -649,9 +654,14 @@ int findstate(u32 checksum,int type,stateheader **stateptr) {
 
 void uncompressstate(int rom,stateheader *sh)
 {
-	lzo_uint statesize=sh->size-sizeof(stateheader);
-	lzo1x_decompress((u8*)(sh+1),statesize,BUFFER2,&statesize,NULL);
-	loadstate(rom,BUFFER2,statesize);
+	lzo_uint statesize, outsize=0x10000;
+	if (sh->size < sizeof(stateheader)) return;
+	statesize=sh->size-sizeof(stateheader);
+	//Safe decompress with the real BUFFER2 capacity (HIGH-2): the unsafe
+	//form trusted *dst_len initialised to the compressed size.
+	if (lzo1x_decompress_safe((u8*)(sh+1),statesize,BUFFER2,&outsize,NULL) != LZO_E_OK)
+		return;
+	loadstate(rom,BUFFER2,outsize);
 #if CHEATFINDER
 	cheatload();
 	//loadstate destroys cheats
@@ -683,8 +693,14 @@ void cheatload()
 	if(i>=0) {
 		/* The cheat list is in videoram, so it's necessary
 		 * to write a byte at a time. */
+		if (sh->size < sizeof(stateheader)) { num_cheats=0; return; }
 		cheatsize=sh->size-sizeof(stateheader);
-		lzo1x_decompress((u8*)(sh+1),cheatsize,BUFFER2,&cheatsize,NULL);
+		{
+			lzo_uint outsize=0x10000;
+			if (lzo1x_decompress_safe((u8*)(sh+1),cheatsize,BUFFER2,&outsize,NULL) != LZO_E_OK)
+				{ num_cheats=0; return; }
+			cheatsize=outsize;
+		}
 		src=(u16*)BUFFER2;
 		dst=(u16*)(cheatfinder_cheats);
 		
@@ -896,9 +912,11 @@ void get_saved_sram(void)
 			return;
 		}
 		*/
-		if(j>=0) {//packed SRAM exists: unpack into NES_SRAM
+		if(j>=0 && sh->size>=sizeof(stateheader)) {//packed SRAM exists: unpack into NES_SRAM
+			lzo_uint outsize=8192;
 			statesize=sh->size-sizeof(stateheader);
-			lzo1x_decompress((u8*)(sh+1),statesize,NES_SRAM,&statesize,NULL);
+			if (lzo1x_decompress_safe((u8*)(sh+1),statesize,NES_SRAM,&outsize,NULL) != LZO_E_OK)
+				save_new_sram(NES_SRAM);	//corrupt block: pack fresh (HIGH-2)
 		} else { //pack new sram and save it.
 			save_new_sram(NES_SRAM);
 		}

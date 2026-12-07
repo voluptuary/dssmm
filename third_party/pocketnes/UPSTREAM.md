@@ -31,9 +31,9 @@ upstream Dwedit/PocketNES repository likewise has none at its root), so
 no license text is asserted here beyond the component notices inside the
 tree. DSSMM already ships PocketNES binaries through the upstream AIR
 kernel and SuperFW bundles; this import records the exact source the
-replacement builds are produced from (verified to build a 178,552-byte
+replacement builds are produced from (verified to build a 179,752-byte
 `pocketnes.gba` with the documented devkitARM toolchain, versus 144,392
-bytes for the previous snapshot).
+bytes for the original offline-bundle snapshot).
 
 DSSMM does not fetch PocketNES during a build. Kernel lanes that embed a
 built-in NES emulator build this tree locally (see each lane's

@@ -1,4 +1,4 @@
-/* DSSMM modification (2026-12-07) on Satoru v0.99-rc1 from voluptuary/pogo.gba
+/* DSSMM modification (2026-12-07) on Satoru v0.99-rc3 from voluptuary/pogo.gba
  * (GPLv2, see UPSTREAM.md): guard `rtc` uses that were outside RTCSUPPORT so
  * RTCSUPPORT=0 builds link (upstream rc1 link error). Default-config output
  * is byte-identical. */
@@ -406,7 +406,7 @@ void ui()
 			drawtext(9,"         Saving...",0);
 			usefade=0;
 			setdarkness(7);
-			save_sram_CF(SramName);
+			save_sram_CF(SramName);	
 		}
 	}
 #endif
@@ -439,7 +439,7 @@ void ui()
 	if (batteryless_save(1, 9))		//asks before writing the flash copy
 		drawui1();
 #endif
-
+	
 
 	oldkey=~REG_P1;			//reset key input
 	do {
@@ -1133,7 +1133,7 @@ int palette_count(void)	//sram.c: palettes kept per game must be one of these
 }
 const char *palette_name(int index, char *buf)	//buf: at least 24 bytes, for an own palette's name
 {
-	if (index < ARRSIZE(paltxt))
+	if (index >= 0 && index < ARRSIZE(paltxt))
 	{
 		return paltxt[index];
 	}
@@ -1151,19 +1151,19 @@ void draw_palette_list()
 	int row,item,num_pals,page,pages,first;
 	char head[40];
 	char *d;
-
+	
 	palettebank=selected;
 	paletteinit();
 	PaletteTxAll();
 	transfer_palette();
-
+	
 	cls(2);
-
+	
 	num_pals=palette_count();
 	pages=(num_pals+PALS_PER_PAGE-1)/PALS_PER_PAGE;
 	page=selected/PALS_PER_PAGE;
 	first=page*PALS_PER_PAGE;
-
+	
 	strcpy(head,L->palette);
 	d=head+strlen(head);
 	*d++='<'; *d++=' ';
@@ -1174,7 +1174,7 @@ void draw_palette_list()
 	*d++='0'+pages%10;
 	*d++=' '; *d++='>'; *d=0;
 	drawtext(32,head,-1);
-
+	
 	for (row=0; row<PALS_PER_PAGE; row++)
 	{
 		item=first+row;
@@ -1195,6 +1195,7 @@ static void palette_colours(int index, u16 *cols)	//a palette's 12 colours: back
 {
 	static const u8 groups[3] = { 0, 2, 3 };	//GBPalettes' groups the DMG display uses for them
 	int g, i;
+	if (index < 0) index = 1;	//never saved: greyscale (negative must not index GBPalettes)
 	if (index >= palette_builtin_count())
 	{
 		if (!get_custom_palette(index - palette_builtin_count(), cols))
@@ -1510,7 +1511,7 @@ void go_multiboot()
 	u32 emu_size=SATORU_MB_GBA_SIZE;
 	int i;
 	int key;
-
+	
 	rom_addr=(u8*)findrom(selectedrom);
 	romsize = gb_rom_size(rom_addr);
 	if (romsize>max_mb_size)
@@ -1555,7 +1556,7 @@ void go_multiboot()
 	src=(u8*)findrom(selectedrom);
 	dest=ewram_start;
 	romsize = gb_rom_size(src);
-
+	
 	size=max_multiboot_size;
 	if (romsize>size)
 	{
@@ -1583,7 +1584,7 @@ void go_multiboot()
 	}
 
 	memcpy (dest,src,size);
-	textstart=dest;
+	textstart=dest;	
 	selectedrom=0;
 	loadcart(selectedrom,g_emuflags&0x300);
 	roms=1;
@@ -1620,7 +1621,7 @@ void autodetect_speedhack(void)
 		g_hackflags=1;
 		cpuhack_reset();
 		oldvblank=novblankwait;  //preserve vblank
-
+		
 #if CARTSRAM
 		//Ensure that game has SRAM before running
 		if (get_sram_owner()==0)
@@ -1629,9 +1630,9 @@ void autodetect_speedhack(void)
 		}
 		writeconfig();			//save any changes
 #endif
-
+		
 		run(0);
-
+		
 #if CARTSRAM
 		{
 			//If game changed sram, save it now.
@@ -1642,10 +1643,10 @@ void autodetect_speedhack(void)
 				REG_BG2HOFS=0;
 			}
 		}
-#endif
-
-
-
+#endif		
+		
+		
+		
 		novblankwait=oldvblank;
 		dontstop=1;
 		find_best_speedhack();
@@ -1679,7 +1680,7 @@ void find_best_speedhack(void)
 			}
 		}
 	}
-
+	
 	if (hacktype>=0)
 	{
 		branchlength=maxindex+2;
@@ -2146,8 +2147,8 @@ static void rtc_menu(void)
 		else if ((d || (key & A_BTN)) && it[sel] == CM_USEGBA)
 		{
 #if RTCSUPPORT
-			rtc ^= 2;		//kept in the config (sram.c writeconfig); rtc_present() follows it
-#endif
+			rtc ^= 2;
+#endif		//kept in the config (sram.c writeconfig); rtc_present() follows it
 			n = clock_items(&c, it);
 			sel = n - 2;
 			redo = 1;

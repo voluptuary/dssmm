@@ -5,7 +5,7 @@
 @	#include "cart.h"
 @	#include "gbz80.h"
 @	#include "gbz80mac.h"
-
+	
 	@IMPORT _00
 	@IMPORT move_ui
 
@@ -33,16 +33,16 @@ auto_border:
 _autoborderstate:
 	.byte 0	@autoborderstate
 	.byte 0	@borderpartsadded
-
+	
 	.word 0   @sgb_hack_frame
 	.word 0	@auto_border_reboot_frame
-
+	
 	.byte 0	@lineslow
 	.byte 0	@hblank_inline
 	.byte 0	@autoborder_wait
 g_satoru_border:
 	.byte 0	@satoru_border
-
+	
  .align
  .pool
  .text
@@ -91,13 +91,13 @@ sgb_reset:
 	strb_ r0,update_border_palette
 	strb_ r0,borderpartsadded
 	str_ r0,sgb_hack_frame
-
+	
 	ldrb_ r1,sgbmode
 	cmp r1,#0
 	mvnne r0,#0
 	moveq r0,#0xCF		@P1 after the DMG/CGB boot ROM: both button groups selected
 	strb_ r0,joy0serial
-
+	
 	mov r1,#0
 	.if RESIZABLE
 	ldr_ r0,sgb_pals
@@ -126,12 +126,12 @@ sgb_reset:
 	ldr r0,=sgb_attr_key		@the attributes changed (sgbattr.c)
 	mvn r1,#0
 	str r1,[r0]
-
+	
 	@don't remove border after we went through everything to add it
 	ldrb_ r0,autoborderstate
 	cmp r0,#2
 	beq 0f
-
+	
 	mov r1,#0
 	@erase SGB border
 	ldr r0,=AGB_SGB_MAP
@@ -141,7 +141,7 @@ sgb_reset:
 	ldr r0,=AGB_SGB_VRAM
 	mov r2,#0x2000
 	bl memset32_
-
+	
 	ldrb_ r1,_ui_border_visible
 	bic r1,r1,#2
 	strb_ r1,_ui_border_visible
@@ -164,7 +164,7 @@ sgb_reset:
 	movs r0,r0,lsl#3
 	moveq r0,#255
 1:	str_ r0,auto_border_reboot_frame
-
+	
 	@erase SGB packet for no reason
 	.if RESIZABLE
 	mov r1,#0
@@ -178,7 +178,7 @@ sgb_reset:
 	mov r2,#112
 	bl memset32_
 	.endif
-
+	
 	ldmfd sp!,{pc}
 
 @@----------------------------------------------------------------------------
@@ -188,9 +188,9 @@ sgb_reset:
 @	ldrb_ r1,lineslow
 @	orr r1,r1,#0x04
 @	strb_ r1,lineslow
-@
+@	
 @	b_long joy0_R_subsequent_check
-@
+@	
 @	#if 0
 @	#if JOYSTICK_READ_HACKS
 @	@joystick polling speed hack
@@ -200,7 +200,7 @@ sgb_reset:
 @	andpl cycles,cycles,#CYC_MASK
 @	#endif
 @	#endif
-@
+@	
 @	@mov pc,lr
 
 @----------------------------------------------------------------------------
@@ -228,7 +228,7 @@ joy0_W_SGB:		@FF00
 	ldrb_ r1,player_mask
 	and r2,r2,r1
 	strb_ r2,player_turn
-
+	
 	adrl_ r1,joy0state
 	ldrb r1,[r1,r2]
 
@@ -283,7 +283,7 @@ SGB_transfer_bit:
 	addcs r1,r1,#1
 	str_ r1,packetbitcursor
 	bxcc lr
-
+	
 	add r0,r0,#4
 	str_ r0,packetcursor
 	tst r0,#0x0F
@@ -292,25 +292,25 @@ SGB_transfer_bit:
 	str_ r1,packetbitcursor
 	mov r2,#2
 	strb_ r2,packetstate
-
+	
 	bx lr
 stopbit:
 	@if not expecting stop bit, flag as invalid
 	ldrb_ r2,packetstate
 	cmp r2,#2
 	bne invalidpacket
-
+	
 	@if the stop bit is a 1, flag as invalid
 	ldrb_ r2,joy0serial
 	tst r2,#0x10 @eq if a zero
 	bne invalidpacket
-
+	
 	@if cursor is not >=16, and 16 byte aligned, flag as invalid (shouldn't happen)
 	tst r0,#0x0F
 	bne invalidpacket_
 	cmp r0,#0x10
 	blt invalidpacket_
-
+	
 	@get size
 	ldrb r2,[addy]
 	and r1,r2,#0x07
@@ -318,12 +318,12 @@ stopbit:
 	cmp r0,r1
 	@cursor past end of packet?  Invalid
 	bgt invalidpacket
-	beq finishpacket
+	beq finishpacket	
 	@packet waiting for the next reset
 	mov r2,#3
 	strb_ r2,packetstate
 	bx lr
-
+	
 invalidpacket_: mov r11,r11 @this shouldn't happen
 invalidpacket: @this will happen
 	mov r0,#0
@@ -336,7 +336,7 @@ resetpacket:
 	ldrb_ r2,packetstate
 	cmp r2,#3
 	beq nextpacketpart
-
+	
 	mov r0,#1
 	strb_ r0,packetstate
 	str_ r0,packetbitcursor
@@ -353,20 +353,20 @@ finishpacket:
 	@r2 = packet type and size (byte 0 of packet)
 	@r1 = size in bytes (up to 112)
 	@addy = address of first byte inside packet
-
+	
 	mov r0,#0
 	str_ r0,packetcursor
 	str_ r0,packetbitcursor
 	strb_ r0,packetstate
 	strb_ r0,lineslow
 
-
+	
 	@SGB speedhack to remove 6 frame delay
 	adr r0,sgb_speedhack_nop
 	str r0,[gb_optbl]
 	ldr_ r0,frame
 	str_ r0,sgb_hack_frame
-
+	
 	and r0,r2,#0xF8
 	ldr pc,[pc,r0,lsr#1]
 NULL:
@@ -474,7 +474,7 @@ PAL_SET:   @Set SGB Palette Indirect
 	strh r0,[r2,#-24]
 	strh r0,[r2,#-16]
 	strh r0,[r2,#-8]
-
+	
 	ldrb r0,[addy,#1]!
 	@cancel mask
 	tst r0,#0x40
@@ -496,7 +496,7 @@ sgb_vram_transfer:
 sgb_vram_transfer2:
 	@r1 = dest
 	@r2 = byte count
-
+	
 	@r3 = lcdc
 	@r4 = vram base
 	@r5 = address on tilemap
@@ -531,11 +531,11 @@ sgb_vram_transfer2:
 	str r0,[r1],#4
 	subs r6,r6,#4
 	bne 3b
-
+	
 	subs r7,r7,#1
 	moveq r7,#20
 	addeq r5,r5,#12
-
+	
 	subs r2,r2,#16
 	bgt 1b
 
@@ -552,7 +552,7 @@ CHR_TRN:   @Transfer Character Font Data
 	stmfd sp!,{lr}
 	ldrb r0,[addy,#1]
 	and r0,r0,#1
-
+	
 	@###
 	ldrb_ r1,borderpartsadded
 	mov r2,#1
@@ -562,10 +562,10 @@ CHR_TRN:   @Transfer Character Font Data
 	moveq r1,#0
 	ldrne_ r1,frame
 	addne r1,r1,#255
-	str_ r1,auto_border_reboot_frame
+	str_ r1,auto_border_reboot_frame	
 	@###
-
-
+	
+	
 	ldr r1,=SNES_VRAM
 	add r1,r1,r0,lsl#12
 	stmfd sp!,{r0}
@@ -582,7 +582,7 @@ PCT_TRN:   @Set Screen Data Color Data
 	strb_ r1,borderpartsadded
 	tst r1,#3
 	movne r1,#0
-	strne_ r1,auto_border_reboot_frame
+	strne_ r1,auto_border_reboot_frame	
 	@###
 
 	ldr r1,=SNES_MAP
@@ -641,8 +641,8 @@ MASK_EN:   @Game Boy Window Mask
 	and r0,r0,#3
 	strb_ r0,sgb_mask
 	bx lr
-
-
+	
+	
 OBJ_TRN:   @Super NES OBJ Mode
 	bx lr
 
@@ -685,12 +685,12 @@ convert_snes_vram:
 
 draw_sgb_border:
 	stmfd sp!,{r3-r7,lr}
-
+	
 	@transfer map
-
+	
 	@6f00
 	@6f00-80
-
+	
 	mov r7,#32*28
 	ldr r6,=AGB_SGB_MAP+0x700
 	ldr r5,=SNES_MAP+0x700
@@ -719,7 +719,7 @@ draw_sgb_border:
 	add r6,r6,#(32-20)*2
 	subs r7,r7,#1
 	bne 1b
-
+	
 	mov r0,#1
 	strb_ r0,update_border_palette
 	ldrb_ r0,satoru_border	@the game's own border replaces the Satoru border
@@ -729,7 +729,7 @@ draw_sgb_border:
 	orr r0,r0,#2
 	strb_ r0,_ui_border_visible
 	bl move_ui
-
+	
 @	;copy palette into that unused area of border ram
 @	mov r7,#128
 @	ldr r6,=BORDER_PALETTE
@@ -741,12 +741,12 @@ draw_sgb_border:
 @	str r0,[r4],#4
 @	subs r7,r7,#4
 @	bne %b0
-@
+@	
 @	ldrb r0,_border_visible
 @	orr r0,r0,#2
 @	strb r0,_border_visible
 @	bl move_ui
-
+	
 	ldmfd sp!,{r3-r7,lr}
 	bx lr
 

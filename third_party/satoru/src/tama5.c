@@ -51,7 +51,7 @@ static const u8 tama5_mask[32] = {	//what page 0 and page 1 registers keep
 	0xF, 0x7, 0xF, 0x7, 0xF, 0x3, 0x7, 0xF, 0x3, 0xF, 0x1, 0xF, 0xF, 0x0, 0x0, 0x0,
 	0x0, 0x0, 0xF, 0x7, 0xF, 0x3, 0x7, 0xF, 0x3, 0x0, 0x1, 0x3, 0x0, 0x0, 0x0, 0x0,
 };
-static const u16 days_to_month[13] = { 0, 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334 };
+static const u16 days_to_month[14] = { 0, 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365 };
 
 typedef struct
 {
@@ -308,7 +308,7 @@ static void tama5_latch(T5 *c)
 	}
 	year = ((year % 100) + 100) % 100;
 	leap &= 3;
-	for (month = 1; month < 12; month++)
+	for (month = 1; month <= 12; month++)
 	{
 		int len = days_to_month[month + 1] - days_to_month[month] + (month == 2 && is_leap(leap));
 		if (diff <= len)

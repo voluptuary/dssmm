@@ -141,7 +141,7 @@ u32 gb_rom_size(const u8 *p)
 {
 	u32 s;
 	if (rocket_header(p))	//its size is in the header (the 2-in-1 cart's second game is inside it)
-		return 0x8000<<p[0x148];
+		return 0x8000<<(p[0x148] > 8 ? 8 : p[0x148]);
 	if (odd_cart(p))
 	{
 		for (s=0x8000; s<0x400000; s+=0x8000)
@@ -155,7 +155,7 @@ u32 gb_rom_size(const u8 *p)
 		return 0x400000;
 	}
 	if (!sachen_header(p))
-		return 0x8000<<p[0x148];
+		return 0x8000<<(p[0x148] > 8 ? 8 : p[0x148]);
 	for (s=0x8000; s<0x100000; s<<=1)
 	{
 		const u8 *n=p+s;
@@ -187,16 +187,16 @@ int main()
 	//this function does what boot.s used to do
 	extern u8 __rom_end__[]; //using this instead of __end__, because it's also cart compatible
 	extern u8 __eheap_start[];
-
+	
 	u32 end_addr = (u32)(&__rom_end__);
 	textstart = (u8*)(end_addr);
 	u32 heap_addr = (u32)(&__eheap_start);
 	ewram_start = (u8*)heap_addr;
-
+	
 	extern u8 MULTIBOOT_LIMIT[];
 	u32 multiboot_limit = (u32)(&MULTIBOOT_LIMIT);
 	max_multiboot_size = multiboot_limit - heap_addr;
-
+	
 	if (end_addr < 0x08000000 && copiedfromrom)
 	{
 		textstart += (0x08000000 - 0x02000000);
@@ -214,7 +214,7 @@ int main()
 		ewram_start=append_dest;
 		max_multiboot_size=((u32)(MULTIBOOT_LIMIT))-((u32)(ewram_start));
 	}
-
+	
 	extern int main_ui_selection;
 	main_ui_selection = -1;		//no in-game menu yet (pocketnes_text.c menu tiles)
 	ewram_canary_1 = 0xDEADBEEF;
@@ -224,10 +224,10 @@ int main()
 	return 0;
 	/*
 	u32 end_addr=(u32)(&__load_stop_iwram9);
-
+	
 	extern u32 MULTIBOOT_LIMIT;
 	bool is_multiboot = (copiedfromrom==0)&&(end_addr<0x08000000);
-
+	
 	if (is_multiboot)
 	{
 		//copy appended data to __iwram_lma
@@ -397,14 +397,22 @@ void C_entry()
 	if(pogoshell)
 	{
 		char *d=(char*)0x203fc08;
-		do d++; while(*d);
-		do d++; while(*d);
-		do d--; while(*d!='/');
-		d++;			//d=GB rom name
+		char *dend=(char*)0x02040000;	//end of the ABI string area in EWRAM
+		while(d<dend && *d) d++;
+		while(d<dend && *d) d++;
+		while(d>(char*)0x203fc08 && *d!='/') d--;
+		if(*d=='/') d++;			//d=GB rom name
 
 		roms=1;
 		textstart=(*(u8**)0x0203FBFC);
-		memcpy(pogoshell_romname,d,32);
+		/* Copy at most 31 chars and always terminate: names >= 32 chars
+		 * (ordinary long filenames) must not leave pogoshell_romname
+		 * unterminated for the strcpy()s into title[32] in sram.c. */
+		{
+			int n=0;
+			while(d<dend && *d && n<31) pogoshell_romname[n++]=*d++;
+			pogoshell_romname[n]=0;
+		}
 	}
 	#endif
 
@@ -432,7 +440,7 @@ void C_entry()
 	rom_speed(1);
 	gbaversion=CheckGBAVersion();
 	vblankfptr=&vbldummy;
-
+	
 	GFX_init_irq();
 //	vcountfptr=&vbldummy;
 	#if RUMBLE
@@ -473,7 +481,7 @@ void C_entry()
 			//splash();
 			textstart+=76800;
 		}
-		#endif
+		#endif	
 
 		i=-1;
 		p=textstart;
@@ -483,6 +491,7 @@ void C_entry()
 			#if USETRIM
 			if(*((u32*)p)==TRIM)
 			{
+				if (((u32*)p)[1] == 0) break;	//zero next-offset: stop counting instead of hanging
 				q=p+((u32*)p)[2];
 				p=p+((u32*)p)[1];
 			}
@@ -515,7 +524,7 @@ void C_entry()
 		}
 		#endif
 		if(!i)roms=1;					//Stop Satoru from crashing if there are no ROMs
-
+		
 		if (i == 0)
 		{
 			get_ready_to_display_text();
@@ -538,12 +547,12 @@ void C_entry()
 		{
 			splash(splashImage);
 		}
-
+		
 		#if MOVIEPLAYER
 		}
 		#endif
 	}
-
+	
 	//Fade either from white, or from whatever bitmap is visible
 	if(REG_DISPCNT==FORCE_BLANK)	//is screen OFF?
 	{
@@ -559,19 +568,19 @@ void C_entry()
 	}
 	*MEM_PALETTE=0;					//black background (avoids blue flash when doing multiboot)
 	REG_DISPCNT=0;					//screen ON, MODE0
-
+	
 	//clear VRAM
 	memset32(MEM_VRAM,0,0x18000);
-
+	
 	//new: load VRAM code
 	extern u8 __vram1_start[], __vram1_lma[], __vram1_end[];
 	int vram1_size = ((((u8*)__vram1_end - (u8*)__vram1_start) - 1) | 3) + 1;
 	memcpy32((u32*)__vram1_start,(const u32*)__vram1_lma,vram1_size);
-
+	
 	//Start up interrupt system
 	GFX_init();
 	vblankfptr=&vblankinterrupt;
-
+	
 
 
 //	vcountfptr=&vcountinterrupt;
@@ -704,7 +713,7 @@ void rommenu(void)
 
 	setdarkness(16);
 //	resetSIO((joycfg&~0xff000000) + 0x40000000);//back to 1P
-
+	
 #if MOVIEPLAYER
 	usingcache=MOVIEPLAYERDEBUG;
 	usinggbamp=0;
@@ -727,7 +736,7 @@ void rommenu(void)
 		file=cfmenu();
 		rom_file=file;
 		cls(3);
-
+		
 		loadcart(0,g_emuflags&0x300);
 //		get_saved_sram_CF(SramName);
 	}
@@ -820,7 +829,7 @@ void rommenu(void)
 	make_ui_invisible();
 	if (_autoborderstate == 1)	//the SGB border dry run: muted/unthrottled from the start (autoborder_frame)
 		autoborder_frame();
-
+	
 	//run(1);
 }
 
@@ -848,6 +857,7 @@ u8 *findrom2(int n)
 #if USETRIM
 		if (*((u32*)p)==TRIM) //trimmed
 		{
+			if (((u32*)p)[1] == 0) break;
 			p+=((u32*)p)[1];
 		}
 		else
@@ -874,7 +884,8 @@ u8 *findrom(int n)
 #if USETRIM
 	if (*((u32*)p)==TRIM) //trimmed
 	{
-		p+=((u32*)p)[2];
+		u32 off=((u32*)p)[2];
+		if (off <= 0x02000000) p+=off;	//bogus offset: stay on the wrapper page
 	}
 #endif
 	return p;
@@ -1087,7 +1098,7 @@ void setbrightnessall(int light)
 void make_ui_visible()
 {
 	ui_border_visible|=1;
-
+	
 	loadfont();
 	cls(3);
 //	REG_WININ=0x3D3A;  //BG3 visible regardless of window
@@ -1099,7 +1110,7 @@ void make_ui_invisible()
 {
 	ui_border_visible&=~1;
 //	REG_WININ=0x353A;  //settings back to normal
-//	REG_WINOUT=0x3F20;
+//	REG_WINOUT=0x3F20; 
 //#if MOVIEPLAYER
 //	reload_vram_page1();
 //#endif

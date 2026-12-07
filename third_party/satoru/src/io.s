@@ -6,23 +6,23 @@
 @	#include "gbz80.h"
 @	#include "gbz80mac.h"
 @	#include "sgb.h"
-
+	
     @.global _doing_hdma
-
+    
 	global_func _E0
 	global_func _E2
 	global_func _F0
 	global_func _F2
-
+	
 	global_func IO_reset
 	global_func IO_R
 	global_func IO_High_R
 	global_func IO_W
 	global_func IO_High_W
-
+	
 	.global io_read_tbl
 	.global io_write_tbl
-
+	
 	.global joypad_write_ptr
 	global_func joy0_W
 	.global joycfg
@@ -104,10 +104,10 @@ doReset:
 	strh r0,[r1,#REG_DM3CNT_H]
 	add r1,r1,#0x200
 	str r0,[r1,#8]		@interrupts off
-
+	
 	#if VISOLY
 
-	@copy code to EWRAM and execute it
+	@copy code to EWRAM and execute it	
 	ldr r0,=XGB_VRAM		@temporary buffer for reset code
 	ldr r1,=VISOLY_START	@source address
 	ldr r2,=VISOLY_END	@end
@@ -288,7 +288,7 @@ refreshNESjoypads:	@call every frame
 	ldrb_ r1,cartflags
 	tst r1,#MBC_TIL
 	bne mbc7_joypad		@MBC7: the D-pad may tilt the cart instead (mappers.s)
-
+	
 	ldrb_ r1,autoborderstate	@SGB border dry run: the loading screen hides the game, so
 	cmp r1,#1			@the player's buttons don't reach it. The games that send
 	bne 0f				@their border only after a key press (autoborder_wait 255)
@@ -680,7 +680,7 @@ _E0:@	LD ($FF00+nn),A
 @----------------------------------------------------------------------------
 	ldrb r2,[gb_pc],#1
 	mov r0,gb_a,lsr#24
-
+	
 	adr lr,_after_IO_High_W
 @----------------------------------------------------------------------------
 _IO_High_W:	@I/O write
@@ -703,7 +703,7 @@ _E2:@	LD ($FF00+C),A
 	mov r2,gb_bc,lsr#16
 	and r2,r2,#0xFF
 	mov r0,gb_a,lsr#24
-
+	
 	adr lr,_after_IO_High_W_2
 @----------------------------------------------------------------------------
 _IO_High_W_2:	@I/O write
@@ -901,7 +901,7 @@ _FF70W:@		SVBK - CGB Mode Only - WRAM Bank
 	str_ r1,memmap_tbl+52
 	ldr r1,=wram_W
 	str_ r1,writemem_tbl+52
-
+    
 wram_remap_pc:
 	ldr_ r1,lastbank
 	sub gb_pc,gb_pc,r1
@@ -916,7 +916,7 @@ select_gbc_ram:
 	ldr_ r1,gbc_exram
 	subs r1,r1,#0xD000+0x2000
 	bmi add_exram_
- .else
+ .else	
 	ldr r1,=GBC_EXRAM-0xD000-0x2000
  .endif
 	add r1,r1,r0,lsl#12
@@ -1022,7 +1022,7 @@ joy0_R_subsequent_check:
 	addlo r1,r1,#1
 	strlob_ r1,joy_read_count
 	andhs cycles,cycles,#CYC_MASK
-
+	
 	#if JOYSTICK_READ_HACKS
 	@joystick polling speed hack
 	ldrsb r1,[r10,#joy_read_count]
@@ -1031,7 +1031,7 @@ joy0_R_subsequent_check:
 @	subpl r1,r1,#16
 	strb_ r1,joy_read_count
 	#endif
-
+	
 	@runs of FF00 reads (very common to see 2, or 6 or 8 in a row) read the same value: skipped
 	@in ROM (joy0_R_runs); a single read returns from here
 	ldrb r1,[gb_pc]
@@ -1073,7 +1073,7 @@ FF55_W:	@HDMA5
 	tst r0,#0x80
 @	bxne lr
 	bic r0,r0,#0x80
-
+	
 	@immediately steal cycles if it's not HDMA
 	bne start_hdma
     @ General DMA code below
@@ -1089,11 +1089,11 @@ cancel_hdma:
     lsls r0,r0,#4
     blne_long DoDma_hdma
     ldmfd sp!,{r0-r12,lr}
-
+    
     ldr r1,=_dma_blocks_total
     mov r2,#0x00
     strb r2,[r1]
-
+    
     bx lr  @ I'm not sure if this is right or not
 general_dma:
     @ Steal cycles
@@ -1103,14 +1103,14 @@ general_dma:
 	moveq r1,r1,lsl#1
 	mov r1,r1,lsl#(3 + CYC_SHIFT)
 	sub cycles,cycles,r1
-
+    
     @ Immediately call DoDma
     stmfd sp!,{r0-r12,lr}
 	add r0,r0,#1
 	mov r0,r0,lsl#4
 	blx_long DoDma
 	ldmfd sp!,{r0-r12,pc}
-
+    
 start_hdma:
     ldrb_ r1,dmamode
     cmp r1,#2
@@ -1147,7 +1147,7 @@ start_hdma:
 	b FF55_hblank			@(r1 = the line; hdma_early = 0: this line's block is not moved yet)
 	.ltorg
 	.popsection
-
+	
 @r0 = dest, r1 = src, r2 = byteCount, r3 = dirtyMapBits
 	global_func copy_map_and_compare
 copy_map_and_compare:
@@ -1171,7 +1171,7 @@ cmc_loop1:
 	eors r7,r7,r11
 	strne r11,[r0,#-4]
 	orrne r12,r12,#0x08
-
+	
 	ldmia r0!,{r4,r5,r6,r7}
 	ldmia r1!,{r8,r9,r10,r11}
 	eors r4,r4,r8
@@ -1186,7 +1186,7 @@ cmc_loop1:
 	eors r7,r7,r11
 	strne r11,[r0,#-4]
 	orrne r12,r12,#0x80
-
+	
 	ldrb r4,[r3]
 	orr r12,r12,r4
 	strb r12,[r3],#1
@@ -1220,7 +1220,7 @@ cmc_done:
 @	global_func UpdateTiles1
 @	global_func UpdateTiles2
 @	global_func UpdateTiles3
-@
+@	
 @	gbcptr	.req r0
 @	bytecount	.req r1
 @	agbptr1	.req r2
@@ -1322,7 +1322,7 @@ cmc_done:
 @	.unreq decodeptr
 
 
-
+	
 @	add r2,r0,#1
 @	mov r2,r2,lsl#4
 @do_dma:
@@ -1333,7 +1333,7 @@ cmc_done:
 @	mov r4,r3,lsr#16 @r4 = dest address (16-bit word)
 @	ldr r1,=0xFFFF
 @	and r3,r3,r1	@r3 = source address (16-bit word)
-@
+@	
 @@source: ROM0 (0000-3FF0), ROM1 (4000-7FF0), SRAM (A000-BFF0), RAM0 (C000-CFF0) or RAM1 (D000-DFF0)
 @@dest: VRAM (8000-9FF0)
 @
@@ -1383,26 +1383,26 @@ cmc_done:
 @	orr r0,r0,#0x8000
 @	orr r0,r1,r0,lsl#16
 @	str_ r0,dma_src
-@
+@	
 @	@TODO: mark tiles as dirty, or mark tilemap as dirty
 @	@vram address > tile number:
 @	ldr_ r2,dirty_tiles
-@
-@
-@
-@
+@	
+@	
+@	
+@	
 @@	@get true address
 @@	and r1,r3,#0xF000
 @@	adr_ r2,memmap_tbl
 @@	ldr r0,[r2,r1,lsr#10]
 @@	add r1,r0,r3
-@
+@	
 @@	adrl_ r2,GBC_DMA_Cache
 @
 @
-@
-@
-@
+@	
+@	
+@	
 @@dma5_loop:
 @@	mov addy,r3
 @@	readmem
@@ -1412,13 +1412,13 @@ cmc_done:
 @@	add r4,r4,#1
 @@	bic r4,r4,#0xE000
 @@	orr r4,r4,#0x8000
-@@
+@@	
 @@	subs r5,r5,#1
 @@	bne dma5_loop
 @
 @@	orr r3,r3,r4,lsl#16
 @@	str_ r3,dma_src
-@
+@	
 @	ldmfd sp!,{r0-addy,lr}
 @	bx lr
 
@@ -1448,7 +1448,7 @@ IO_reset:
 	ldrne r0,=joy0_R_SGB
 	ldr r1,=joypad_read_ptr
 	str r0,[r1]
-
+	
 	ldr r1,=io_write_tbl
 	ldr r2,=io_read_tbl
 
@@ -1464,13 +1464,13 @@ IO_reset:
 	str r0,[r2,#0x4F*4]
 	str r0,[r1,#0x51*4] @HDMA1
 	str r0,[r2,#0x51*4]
-	str r0,[r1,#0x52*4] @HDMA2
+	str r0,[r1,#0x52*4] @HDMA2 
 	str r0,[r2,#0x52*4]
-	str r0,[r1,#0x53*4] @HDMA3
+	str r0,[r1,#0x53*4] @HDMA3 
 	str r0,[r2,#0x53*4]
-	str r0,[r1,#0x54*4] @HDMA4
+	str r0,[r1,#0x54*4] @HDMA4 
 	str r0,[r2,#0x54*4]
-	str r0,[r1,#0x55*4] @HDMA5
+	str r0,[r1,#0x55*4] @HDMA5 
 	str r0,[r2,#0x55*4]
 	str r0,[r1,#0x56*4] @infrared
 	str r0,[r2,#0x56*4]
@@ -1485,8 +1485,8 @@ IO_reset:
 	str r0,[r1,#0x70*4] @wram bank
 	str r0,[r2,#0x70*4]
 	b 1f
-
-0:
+	
+0:	
 	@Allow GBC registers in GBC mode
 	ldr r0,=FF4D_W
 	str r0,[r1,#0x4D*4] @speed switch
@@ -1495,13 +1495,13 @@ IO_reset:
 	ldr r0,=FF51_W
 	str r0,[r1,#0x51*4] @HDMA1
 	ldr r0,=FF52_W
-	str r0,[r1,#0x52*4] @HDMA2
+	str r0,[r1,#0x52*4] @HDMA2 
 	ldr r0,=FF53_W
-	str r0,[r1,#0x53*4] @HDMA3
+	str r0,[r1,#0x53*4] @HDMA3 
 	ldr r0,=FF54_W
-	str r0,[r1,#0x54*4] @HDMA4
+	str r0,[r1,#0x54*4] @HDMA4 
 	ldr r0,=FF55_W
-	str r0,[r1,#0x55*4] @HDMA5
+	str r0,[r1,#0x55*4] @HDMA5 
 	ldr r0,=_FF56W
 	str r0,[r1,#0x56*4] @infrared
 	ldr r0,=FF68_W
@@ -1951,7 +1951,7 @@ FF4D_W:	@KEY1 - prepare double speed
 	strb_ r0,doublespeed
 	bx lr
 
-
+	
 
  .section .iwram.end.103, "ax", %progbits
 	 .byte 0 @joy0state
@@ -1959,7 +1959,7 @@ FF4D_W:	@KEY1 - prepare double speed
 	 .byte 0 @joy2state
 	 .byte 0 @joy3state
 	 .byte 0 @joy0serial
-	 .byte 0
+	 .byte 0 
 	 .byte 0
 	 .byte 0
 

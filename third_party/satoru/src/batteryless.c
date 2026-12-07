@@ -80,6 +80,10 @@ out:
 	return type;
 }
 
+/* Bounded status polls: a misdetected/absent/worn chip must fail the
+ * write, not spin forever with interrupts masked. */
+#define BL_POLL(cond) do { u32 _t; for (_t = 0; _t < 0x100000u && !(cond); _t++) __asm("nop"); if (_t >= 0x100000u) { REG_IME = ime; return; } } while (0)
+
 __attribute__((section(".ewram"), noinline))
 static void bl_flash_write(u32 type, u32 sa)
 {
@@ -94,26 +98,26 @@ static void bl_flash_write(u32 type, u32 sa)
 		_FLASH_WRITE(sa, 0x20);
 		_FLASH_WRITE(sa, 0xD0);
 		if (type == 1) {
-			while (rom[sa/2] != 0x80) __asm("nop");
+			BL_POLL(rom[sa/2] == 0x80);
 		} else {
-			while (!(rom[sa/2] & 0x80)) __asm("nop");
+			BL_POLL(rom[sa/2] & 0x80);
 		}
 		_FLASH_WRITE(sa, 0xFF);
 		if (type == 1) {
 			for (i = 0; i < BL_SIZE; i += 2) {
 				_FLASH_WRITE(sa+i, 0x40);
 				_FLASH_WRITE(sa+i, AGB_SRAM[i+1] << 8 | AGB_SRAM[i]);
-				while (rom[sa/2] != 0x80) __asm("nop");
+				BL_POLL(rom[sa/2] == 0x80);
 			}
 		} else {				//buffered writes of 1KB
 			for (c = 0; c < BL_SIZE; c += 1024) {
 				_FLASH_WRITE(sa+c, 0xEA);
-				while (!(rom[(sa+c)/2] & 0x80)) __asm("nop");
+				BL_POLL(rom[(sa+c)/2] & 0x80);
 				_FLASH_WRITE(sa+c, 0x1FF);
 				for (i = 0; i < 1024; i += 2)
 					_FLASH_WRITE(sa+c+i, AGB_SRAM[c+i+1] << 8 | AGB_SRAM[c+i]);
 				_FLASH_WRITE(sa+c, 0xD0);
-				while (!(rom[(sa+c)/2] & 0x80)) __asm("nop");
+				BL_POLL(rom[(sa+c)/2] & 0x80);
 				_FLASH_WRITE(sa+c, 0xFF);
 			}
 		}
@@ -127,7 +131,7 @@ static void bl_flash_write(u32 type, u32 sa)
 		_FLASH_WRITE(0xAAA, k1);
 		_FLASH_WRITE(0x555, k2);
 		_FLASH_WRITE(sa, 0x30);
-		while (rom[sa/2] != 0xFFFF) __asm("nop");
+		BL_POLL(rom[sa/2] == 0xFFFF);
 		_FLASH_WRITE(sa, 0xF0);
 		for (i = 0; i < BL_SIZE; i += 2) {
 			u16 d = AGB_SRAM[i+1] << 8 | AGB_SRAM[i];
@@ -135,7 +139,7 @@ static void bl_flash_write(u32 type, u32 sa)
 			_FLASH_WRITE(0x555, k2);
 			_FLASH_WRITE(0xAAA, 0xA0);
 			_FLASH_WRITE(sa+i, d);
-			while (rom[(sa+i)/2] != d) __asm("nop");
+			BL_POLL(rom[(sa+i)/2] == d);
 		}
 		_FLASH_WRITE(sa, 0xF0);
 	}
@@ -188,6 +192,10 @@ int batteryless_init(u32 rom_end)
 	else size = 0x2000000;
 	if (flash_sram_area == 0)
 		flash_sram_area = size - 0x40000;
+	if (flash_sram_area > size - BL_SIZE) {	//marker past chip end: refuse (F13)
+		flash_type = 0;
+		return 0;
+	}
 	if (total > flash_sram_area) {
 		flash_type = 0;
 		return 0;

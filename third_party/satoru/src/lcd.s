@@ -65,7 +65,7 @@
 	SCREEN_Y_START	= 8
 	OAM_BASE	= 0x07000000
 	PALETTE_BASE	= AGB_PALETTE
-
+	
 	TILEMAP1	= 10 @formerly 26
 	TILEMAP2	= 13 @formerly 29
 	UI_TILEMAP	= 9 @formerly 30
@@ -82,34 +82,34 @@
 	@IMPORT RumbleInterrupt
 	@IMPORT StartRumbleComs
  .endif
-	global_func update_ui_border_masks
-	global_func bgp_reset
-
-	global_func lcdstat
-	global_func FF41_modify1
-	global_func FF41_R_vblank
-
-	.global g_lcdhack
-	global_func update_lcdhack
-	.global _dmamode
-
+ 	global_func update_ui_border_masks
+ 	global_func bgp_reset
+ 	
+ 	global_func lcdstat
+ 	global_func FF41_modify1
+ 	global_func FF41_R_vblank
+ 	
+ 	.global g_lcdhack
+ 	global_func update_lcdhack
+ 	.global _dmamode
+ 	
 	.global ui_border_visible
 	.global ui_y_real
 	.global ui_x
 	.global darkness
 	.global sgb_palette_number
-
+	
 	global_func move_ui_asm
-
+	
 	global_func newframe_vblank
 	@global_func gbc_chr_update
-
+	
 	.global g_scanline
 	.global _gb_oam_buffer_screen
 	.global _gb_oam_buffer_writing
 	.global _gb_oam_buffer_alt
 	.global _gboamdirty
-
+	
 	global_func GFX_init
 	global_func GFX_init_irq
 	global_func GFX_reset
@@ -177,27 +177,27 @@
 	.global gbc_palette
 	global_func vcountinterrupt
 	.global WINDOWBUFF
-
+	
 	.global _dma_src
 	.global _dma_dest
 	.global _dirty_tile_bits
 @	.global _dirty_tiles
 @	.global _dirty_rows
-
+	
 	.global _vrambank
-
+	
 @	global_func _set_bg_cache_full
 
 	.global _vram_packet_dest
 	.global _vram_packet_source
 @	.global vram_packets
 	.global dirty_map_words
-
+	
 	.global vram_packets_incoming
 	.global vram_packets_registered_bank0
 	.global vram_packets_registered_bank1
 	.global vram_packets_dirty
-
+	
 	.global TEXTMEM
 	.global DIRTY_TILE_BITS
 	.global RECENT_TILENUM
@@ -326,11 +326,11 @@ ppi0:	mov r0,#0
 	str r0,[r2],#4
 	adds r1,r1,#1
 	bne ppi0
-
+	
 	@set canary at end of chr_decode table
 	ldr r0,=0xDEADBEEF
 	str r0,[r2],#4
-
+	
 	bx lr
 
 
@@ -349,7 +349,7 @@ GFX_reset:	@called with CPU reset
 	ldrb_ r0,gbcmode
 	movs r0,r0
 	bne 1f
-
+	
 	@get GBC palette
 	ldr_ r0,memmap_tbl
 	blx_long GetGamePaletteNumber	@chosen by hand for this game (sram.c), else GBC or SGB built-in
@@ -358,7 +358,7 @@ GFX_reset:	@called with CPU reset
 	strb r0,[r1]
 	bl paletteinit
 1:
-
+	
 	mov r1,#0
 
 @	ldr r0,=AGB_BG		;clear most of the GB VRAM
@@ -391,26 +391,26 @@ GFX_reset:	@called with CPU reset
 	ldr r0,=vram_packets_dirty
 	mov r2,#132
 	bl memset32_
+	
 
-
-
-
+	
+	
 @	ldr r0,=DIRTY_TILES
 @	mov r2,#(768+48+4)
 @	bl memset32_
-
+	
 @	@clear RECENT_TILENUM
 @	mvn r1,#0
 @	ldr r0,=RECENT_TILENUM
 @	mov r2,#(MAX_RECENT_TILES*2)+4
 @	bl memset32_
-
+	
 @	@clear RECENT_TILES for no reason
 @	mov r1,#0
 @	ldr r0,=RECENT_TILES
 @	mov r2,#MAX_RECENT_TILES*16
 @	bl memset32_
-
+	
 	.if RESIZABLE
 	ldr_ r0,xgb_vram
 	ldr_ r2,xgb_vramsize
@@ -421,7 +421,7 @@ GFX_reset:	@called with CPU reset
 	mov r2,#0x4000   @maybe this needs to change for 'resizable'
 	bl memset32_
 	.endif
-
+	
 	@clear GBA vram corresponding to XGB_VRAM
 	ldr r0,=VRAM_BASE
 	mov r2,#0x4000
@@ -436,7 +436,7 @@ GFX_reset:	@called with CPU reset
 	ldr r0,=VRAM_BASE+TILEMAP1*2048
 	mov r2,#0x3000
 	bl memset32_
-
+	
 	@clear GB OAM
 	mov r1,#200
 	ldr r0,=GBOAMBUFF1
@@ -454,15 +454,15 @@ GFX_reset:	@called with CPU reset
 
 	mov r0,#0
 	bl_long FF4F_W
-
+	
 	@reset emu buffers FIXME
 @	mov r0,#0
 @	strb r0,frame_windowy
 @	strb r0,active_windowy
 @	strb r0,gboamdirty
+	
 
-
-
+	
 	mov r2,#0x80		@STAT: flags off, unused bit 7 reads as 1
 	ldr r1,=lcdstat
 	strb r2,[r1]@lcdstat
@@ -509,10 +509,10 @@ GFX_reset:	@called with CPU reset
 	bl_long newframeinit
 
 	bl_long update_ui_border_masks
-
+	
 	bl selfmodify_reset
-
-
+	
+	
 	ldmfd sp!,{r3,addy,lr}
 
 
@@ -600,7 +600,7 @@ resetlcdregs:
 @	ldrb r0,windowX
 @	bl_long FF4B_W
 	bl PaletteTxAll
-
+	
 	ldr pc,[sp],#4
 @----------------------------------------------------------------------------
 PaletteTxAll:@		also called from UI.c
@@ -778,7 +778,7 @@ ret_:
 	ldr r0,[r0]
 	cmp r0,#0
 	bxeq lr
-
+	
 	ldr_ r0,fpsvalue
 	cmp r0,#0
 	bxeq lr					@End if fps==0, to keep it from appearing in the menu
@@ -796,7 +796,7 @@ ret_:
 	strb r0,[r2,#-2]@fpstext+6
 	add r1,r1,#0x30
 	strb r1,[r2,#-1]@fpstext+7
-
+	
 
 	ldr r0,=fpstext
 	ldr r2,=DEBUGSCREEN
@@ -806,7 +806,7 @@ db1:
 	subs r1,r1,#32 + 10 * REDUCED_FONT
 	movlt r1,#0
 	orr r1,r1,#0x5000
-
+	
 	strh r1,[r2],#2
 	tst r2,#15
 	bne db1
@@ -1021,7 +1021,7 @@ render_recent_tiles:
 	ldrh tileNumber,[bits],#2
 	movs byteCount,byteCount
 	beq render_recent_tiles_done
-
+	
 	adr lr,0b
 	subs tileNumberMasked,tileNumber,#384
 	movmi tileNumberMasked,tileNumber
@@ -1032,14 +1032,14 @@ render_recent_tiles_done:
 	ldr r1,=RECENT_TILENUM
 	str r0,[r1]
 	ldmfd sp!,{r10,pc}
-
+	
 ClearDirtyTiles:
 	ldr r0,=DIRTY_TILE_BITS
 	mov r1,#0
 	mov r2,#48
 	b memset32
-
-
+	
+	
 @GetNextTileAndLength_dirty:
 @	Inputs: bits, tileNumber
 @	Returns the next tile number as tileNumber, and the next length as byteCount
@@ -1068,7 +1068,7 @@ update_dirty_tiles_loop:
 update_dirty_tiles_done:
 	movs byteCount,byteCount
 	bx lr
-
+	
 row_contains_dirty_tiles:
 	@mov zero,#0
 	@strne zero,[bits_ptr,#-4]
@@ -1099,7 +1099,7 @@ found_dirty_tile:
 	tst r1,#1
 	beq update_dirty_tiles_done
 	b 1b
-
+	
 dirty_tiles_row_finished:
 	ands tileNumberMasked,tileNumber,#0x3F
 	rsbne tileNumberMasked,tileNumberMasked,#0x40
@@ -1114,13 +1114,13 @@ render_tiles_vram:
 	@pl if bank 1, mi if bank 0
 	movmi tileNumberMasked,tileNumber
 	add tileNumber,tileNumber,byteCount,lsr#4
-
+	
 	ldr sourceAddress,=XGB_VRAM
 	add sourceAddress,tileNumberMasked,lsl#4
 	addpl sourceAddress,sourceAddress,#0x2000
 render_tiles_entry:
 	@r0 = tileNumberMasked, r8 = 0xFF, r9 = CHR_DECODE
-
+	
 	@select destination address:
 	@8000-87FF: (tiles 00-7F) sprite tiles (06000000, 06014000)
 	@8800-8FFF: (tiles 80-FF) shared tiles (06001000, 06009000, 06015000)
@@ -1235,7 +1235,7 @@ store_dirty_packets:
 	ldrb_ r0,consume_buffer
 	movs r0,r0
 	blne flush_recent_tiles
-
+	
 	@are sprite tiles dirty from writes separate from the packets system?
 	ldr r0,=DIRTY_TILE_BITS
 	ldr r1,[r0]
@@ -1249,7 +1249,7 @@ store_dirty_packets:
 	ldr r1,=vram_packets_registered_bank1
 	str r0,[r1]
 0:
-
+	
 	ldr r0,=RECENT_TILES
 	ldr r3,=vram_packets_dirty
 	ldr r4,=RECENT_TILENUM
@@ -1357,7 +1357,7 @@ flush_recent_tiles:
 @	ldr r_tiles,=RECENT_TILES
 @	ldr r_tnum,=RECENT_TILENUM
 @	mov tilesleft,#MAX_RECENT_TILES
-@
+@	
 @	@seek through recent tiles for first empty slot
 @storetiles_init_seek_empty_loop:
 @	ldrh r0,[r_tnum]
@@ -1368,7 +1368,7 @@ flush_recent_tiles:
 @	add r_tnum,r_tnum,#2
 @	add r_tiles,r_tiles,#16
 @	b storetiles_init_seek_empty_loop
-@
+@	
 @storetiles_init_firstempty:
 @	bx lr
 @
@@ -1406,7 +1406,7 @@ flush_recent_tiles:
 @	orreqs r0,r0,r1
 @	orreqs r0,r0,r2
 @	bxeq lr @quit if tiles are clean
-@
+@	
 @	stmfd sp!,{r0-r12,lr}
 @	bl process_dirty_tiles
 @	ldmfd sp!,{r0-r12,pc}
@@ -1499,11 +1499,11 @@ flush_recent_tiles:
 @render_dirty_tile_loop:
 @	ldrb r0,[gbcptr],#1  @first plane
 @	ldrb r1,[gbcptr],#1  @second plane
-@
+@	
 @	ldr r0,[decodeptr,r0,lsl#2]
 @	ldr r1,[decodeptr,r1,lsl#2]
 @	orr r0,r0,r1,lsl#1
-@
+@	
 @	str r0,[agbptr_1],#4
 @	str r0,[agbptr_2],#4
 @	str r0,[agbptr_3],#4
@@ -1558,14 +1558,14 @@ flush_recent_tiles:
 @	mov r0,#0x8000
 @	strh r0,[r_tnum]
 @	ldmfd sp!,{pc}
-@
+@	
 @updatetiles_done:
 @	mov r0,#0x8000
 @	movs r_tnum,r_tnum
 @	strneh r0,[r_tnum]
 @	mov r1,#12
 @	mov r0,#0
-@0:
+@0:	
 @	str r0,[d_rows],#4
 @	subs r1,r1,#1
 @	bne 0b
@@ -1588,13 +1588,13 @@ flush_recent_tiles:
 @	bxeq lr
 @	mov r0,#0
 @	strb_ r0,consume_buffer
-@
+@	
 @	stmfd sp!,{lr}
-@
+@	
 @@	ldrb r0,recenttilesfull
 @@	movs r0,r0
 @@	beq consume_recent_tiles_entry
-@@
+@@	
 @@	stmfd sp!,{r0-addy,lr}
 @@	bl consume_recent_tiles_entry
 @@	mov r0,#0
@@ -1612,14 +1612,14 @@ flush_recent_tiles:
 @	ldrh tilenum,[r_tnum]
 @	strh r0,[r_tnum],#2
 @@	b render_next_tile
-@@
+@@	
 @@render_recent_tiles
 @@	ldr decodeptr,=CHR_DECODE
 @@	ldrh tilenum,[r_tnum],#2
 @consume_next_tile:
 @	tst tilenum,#0x8000
 @	ldmnefd sp!,{pc}
-@
+@	
 @	bl get_agb_vram_address
 @consume_tile_loop:
 @	ldrb r0,[r_tiles],#1  @first plane
@@ -1628,7 +1628,7 @@ flush_recent_tiles:
 @	ldr r0,[decodeptr,r0,lsl#2]
 @	ldr r1,[decodeptr,r1,lsl#2]
 @	orr r0,r0,r1,lsl#1
-@
+@	
 @	str r0,[agbptr_1],#4
 @	str r0,[agbptr_2],#4
 @	str r0,[agbptr_3],#4
@@ -1662,9 +1662,9 @@ irqhandler:	@r0-r3,r12 are safe to use
 	mov r3,#REG_BASE
 	ldr r1,[r2,#REG_IE]!
 	and r1,r1,r1,lsr#16	@r1=IE&IF
-	ldrh r0,[r3,#-8]
-	orr r0,r0,r1
-	strh r0,[r3,#-8]
+	ldrh r0,[r3,#-8]	@0x04000000-8 = 0x03FFFFF8: the IWRAM mirror of
+	orr r0,r0,r1		@0x03007FF8 (REG_IFBIOS), updated with the pending
+	strh r0,[r3,#-8]	@bits OR-ed in - intentional, not a wrong REG_IF
 #if PERF_PROFILE
 	tst r1,#0x10		@timer 1: record interrupted PC (BIOS saved lr_irq at sp+20)
 	beq 0f
@@ -1703,7 +1703,7 @@ irqhandler:	@r0-r3,r12 are safe to use
 		ands r0,r1,#0x04
 		ldrne r12,vcountfptr
 		bne jmpintr
-
+		
 		@----
 		moveq r0,r1				@if unknown interrupt occured clear it.
 jmpintr:
@@ -1747,7 +1747,7 @@ vblankinterrupt:@
 @----------------------------------------------------------------------------
 	stmfd sp!,{r4-addy,lr}
 	ldr globalptr,=GLOBAL_PTR_BASE
-
+	
 	@check canary: the stack ran into CHR_DECODE (canary_value_doesnt_match, ROM). Not while
 	@the stack is below the canary: then it is live stack data
 	ldr r0,=CANARY2
@@ -1762,7 +1762,7 @@ vblankinterrupt:@
 	cmp r0,#3			@screen takes one a frame, so that the frames after a long one
 	addlo r0,r0,#1			@do not each wait for the next; the normal picture clears it)
 	strb_ r0,vblank_happened
-
+	
 	bl_long vbl_display		@display_frame, sprites, tiles (fullscreen.s: or the full screen)
 	ldr r1,=vcountfptr		@from vbl_display: do_gba_hdma, or bgp_vcount (full screen)
 	str r0,[r1]
@@ -1796,12 +1796,12 @@ force_ui_at_top:
 	ldr_ r1,_ui_border_screen
 	orr r1,r1,#1
 	bl_long update_ui_border_masks_2
-
+	
 	mov r2,#REG_BASE
 	@write buffer values for scanline 0
 	ldr_ r1,bigbufferbase2
 	ldmia r1,{r3-r8}
-
+	
 	@force UI visible in first 8 scanlines
 	@part 2: Apply changes
 	ldr_ r1,ui_border_cnt_bic
@@ -1815,7 +1815,7 @@ force_ui_at_top:
 	orr r8,r8,r0,lsl#16
 	movne r7,r8
 	ldrne_ r8,ui_border_scroll3
-
+	
 	orr r1,r1,#1
 	@update WININ register
 	cmp r1,#2
@@ -1827,18 +1827,18 @@ force_ui_at_top:
 	cmp r1,#0
 	orrne r0,r0,#0x00100000
 	str r0,[r2,#REG_WININ]
-
+	
 	add r1,r2,#REG_BG0CNT
 	stmia r1,{r3-r8}
-
+	
 	mov r0,#0
 	strh r0,[r2,#REG_WIN0H]
-
+	
 	ldr_ r1,dispcntbase2
 	ldrh r0,[r1]
 	bic r0,r0,#0x2000 @remove window 0 if present
 	strh r0,[r2,#REG_DISPCNT]
-
+	
 	@finish up the job at scanline 7, writing new values as scanline 8 starts
 	@ldr r0,=do_gba_hdma
 	@ldr r1,=vcountfptr
@@ -1870,8 +1870,8 @@ newframeinit:
 	b_long newmode
 	.popsection
 
-
-
+	
+	
 	@fall thru to newmode  (calls newmode then returns)
 
 newmode:
@@ -1887,7 +1887,7 @@ newmode:
 	ldrb_ r1,windowY
 	cmp r0,r1
 	blt entermode0
-
+	
 	ldrb_ r1,windowX
 	cmp r1,#166
 	bgt entermode0
@@ -1900,7 +1900,7 @@ newmode:
 	@r3=bg23cnt
 	@r4=xyscroll
 	@r5=xyscroll2
-
+	
 	@dispcntdata
 	@windata
 	@dispcntaddr
@@ -1930,7 +1930,7 @@ entermode2_:
 	biceq r1,r1,#0x3000  @disable win 0, sprites, let the white palette mask the screen
 	orr r1,r1,r1,lsl#16
 	str_ r1,dispcntdata
-
+	
 	@default bgXcnt: 000mmmmm0000ccpp
 	ldr r1,= TILEMAP1*0x100 + 0x02	@formerly 1A02
 	tst r0,#0x10 @Tile Select
@@ -1971,29 +1971,29 @@ entermode2_:
 	@mode only; at most 0.07% of a game's cycles in 249 games while it was in IWRAM)
 mode2_update_scroll:
 	ldr_ r1,windowyscroll
-
+	
 	@get wx
 	ldrb_ r0,windowX
-
+	
 	@wx to screen scroll
 	rsb r0,r0,#0
 	sub r0,r0,#(SCREEN_X_START-7)
 	mov r0,r0,lsl#16
 	orr r1,r1,r0,lsr#16
 	str_ r1,xyscroll2
-
+	
 	@wx to GBA window position
 	rsb r0,r0,#0
 	mov r0,r0,lsr#8
 	orr r0,r0,#(SCREEN_X_START+160)
 	orr r0,r0,r0,lsl#16
 	str_ r0,windata
-
+	
 	@get y pos
 	ldrb_ r0,scrollY
 	sub r0,r0,#SCREEN_Y_START
 	mov r1,r0,lsl#16
-
+	
 	@get x pos
 	ldrb_ r0,scrollX
 	sub r0,r0,#SCREEN_X_START
@@ -2003,7 +2003,7 @@ mode2_update_scroll:
 	bx lr
 	.ltorg
 	.popsection
-
+	
 @nowindow
 entermode0:
 entermode0_:
@@ -2011,14 +2011,14 @@ entermode0_:
 	strb_ r0,rendermode
 	@get LCDC
 	ldrb_ r0,lcdctrl
-
+	
 	@default dispcnt, win 1, all 4 bg layers
 	ldr r1,=0x5F60			@bit 5: OAM access in HBlank (per-line sprites)
 	tst r0,#0x02 @sprite enable
 	biceq r1,r1,#0x1000
 	orr r1,r1,r1,lsl#16
 	str_ r1,dispcntdata
-
+	
 	@default bgXcnt: 000mmmmm000cccpp
 	ldr r1,= TILEMAP1*0x100 + 0x02	@formerly 1A02
 	tst r0,#0x10 @Tile Select
@@ -2046,7 +2046,7 @@ entermode0_:
 	.endif
 	orr r1,r1,#0x0001
 	movs r0,#0
-0:
+0:	
 	str_ r1,bg01cnt
 	addne r1,r1,#0x0200
 	subne r1,r1,#1
@@ -2056,7 +2056,7 @@ mode0_update_scroll:
 	ldrb_ r0,scrollY
 	sub r0,r0,#SCREEN_Y_START
 	mov r1,r0,lsl#16
-
+	
 	@get x pos
 	ldrb_ r0,scrollX
 	sub r0,r0,#SCREEN_X_START
@@ -2087,14 +2087,14 @@ entermode1_:
 	strb_ r0,rendermode
 	@get LCDC
 	ldrb_ r0,lcdctrl
-
+	
 	@default dispcnt, win 1, all 4 bg layers
 	ldr r1,=0x5F60			@bit 5: OAM access in HBlank (per-line sprites)
 	tst r0,#0x02 @sprite enable
 	biceq r1,r1,#0x1000
 	orr r1,r1,r1,lsl#16
 	str_ r1,dispcntdata
-
+	
 	@default bgXcnt: 000mmmmm000cccpp
 	ldr r1,= TILEMAP1*0x100 + 0x02	@formerly 1A02
 	tst r0,#0x10 @Tile Select
@@ -2114,7 +2114,7 @@ entermode1_:
 	ldrb_ r0,gbcmode
 	cmp r0,#1
 	orreq r1,r1,#0x0001
-0:
+0:	
 	str_ r1,bg01cnt
 	addne r1,r1,#0x0200
 	subne r1,r1,#1
@@ -2122,12 +2122,12 @@ entermode1_:
 	b_long mode1_update_scroll
 	.ltorg
 	.popsection
-
+	
 mode1_update_scroll:
 	ldr_ r1,windowyscroll
 	@get wx
 	ldrb_ r0,windowX
-
+	
 	@wx to screen scroll
 	rsb r0,r0,#0
 	sub r0,r0,#(SCREEN_X_START-7)
@@ -2142,13 +2142,13 @@ bufferfinish:
 	b 0f
 tobuffer:
 	ldrb_ r2,scanline
-
+	
 	@if in vblank time, always treat scanline as zero
 	ldrb r0,lcdstat
 	tst r0,#0x01
 	movne r2,#0
 	bne 0f
-
+	
 	@fixme: make it not add 1 for the pre-scanline
 	ldr_ r0,scanline_oam_position  @if cycles >=scanline_oam_position, inside hblank
 	cmp cycles,r0
@@ -2158,17 +2158,17 @@ tobuffer:
 3:
 	cmp r2,#145
 	b 2f
-1:
+1:	
 	cmp r2,#144
 2:
 	movge r2,#0
 0:
 	ldrb_ r1,buffer_lastscanline
 	subs r0,r2,r1
-
+	
 	bxeq lr
 	ble bufferfinish
-
+	
 	@check if will reach wy
 	ldrb_ addy,windowY
 	@it will reach if:
@@ -2184,7 +2184,7 @@ tobuffer:
 	ldrb_ r1,windowX
 	cmp r1,#166
 	ldrgt pc,=tob_wy_hidden	@(WY is met all the same: wy_met, in ROM)
-
+	
 	ldrb_ r1,buffer_lastscanline
 	@Will enter a window mode, so call rest of routine, then come back to finish
 	sub r0,addy,r1
@@ -2202,7 +2202,7 @@ tobuffer:
 
 	subs r0,r2,addy
 	bxeq lr
-0:
+0:	
 tob_lines:
 	strb_ r2,buffer_lastscanline
 	ldrb_ r1,rendermode
@@ -2211,21 +2211,21 @@ tob_lines:
 	ldrlt_ addy,windowyscroll
 	sublt addy,addy,r0,lsl#16
 	strlt_ addy,windowyscroll
-
+	
 	@r0 = scanlines remaining
-
+	
 	@r1=bigbuffer
 	@r2=bg01cnt
 	@r3=bg23cnt
 	@r4=xyscroll
 	@r5=xyscroll2
-
+	
 	@dispcntdata
 	@windata
 	@dispcntaddr
-
+	
 	@windowyscroll
-
+	
 	stmfd sp!,{r3-r8,lr}
 	@now we need intervention of UI and Border here
 	adr_ addy,bigbuffer
@@ -2233,7 +2233,7 @@ tob_lines:
 	mov r5,r4
 	mov r6,r4
 	mov r7,r4
-
+	
 	ldr_ r8,ui_border_cnt_bic
 	tst r8,#0xFF000000
 	beq 0f
@@ -2243,7 +2243,7 @@ tob_lines:
 	tst r8,#0x0000FF00
 	ldrne_ r6,ui_border_scroll2
 	ldr_ r7,ui_border_scroll3
-0:
+0:	
 	mov r8,r0
 	ldr_ addy,scanlinehook		@full screen (fullscreen.s) shows none of this: its lines
 	ldr lr,=full_line_hook		@are not written (144 lines of 6 words to EWRAM a frame,
@@ -2275,7 +2275,7 @@ tb_fill:
 tb_skip:
 2:
 	str_ r1,bigbuffer
-
+	
 	adrl_ addy,dispcntdata
 	ldr_ r2,dispcntaddr
 @	add r4,r2,#144*2
@@ -2355,7 +2355,7 @@ tobuffer_split:
 	tst r8,#0x0000FF00
 	ldrne_ r6,ui_border_scroll2
 	ldr_ r7,ui_border_scroll3
-0:
+0:	
 	mov r8,r0
 
 1:
@@ -2389,16 +2389,16 @@ apply16:
 	@r8 = count (in halfwords)
 	@r2 = dest, does not have to be word aligned
 	@addy = pointer to halfword repeated - 4
-
+	
 	@out: r2 = next halfword to write to
 	mov r0,r8,lsl#1
-
+	
 	@make aligned
 	tst r2,#2
 	ldrne r1,[addy]!
 	strneh r1,[r2],#2
 	subne r0,r0,#2
-
+	
 apply16_sel:
 	mov r0,r0			@b apply16_cpu (APPLY16_CPU) while DMA3 copies per-line
 					@sprites (objl_show)
@@ -2424,7 +2424,7 @@ apply16_cpu:
  APPLY16_DMA	= 0xE1A00000					@mov r0,r0
 
 	.ltorg
-
+	
 @
 @@
 @@@
@@ -2478,7 +2478,7 @@ add_ui_border:
 	ldr_ r1,_ui_border_screen
 	ldr_ r0,_ui_border_request
 	str_ r0,_ui_border_screen
-
+	
 	and r12,r0,#3
 	@update WININ and WINOUT registers
 	cmp r12,#2
@@ -2498,7 +2498,7 @@ add_ui_border:
 	bne_long _add_ui_border_2
 _add_ui_border_3:
 	str r2,[r3,#REG_BLDMOD]
-
+	
 	@now check if UI or border has moved
 	cmp r1,r0
 	bxeq lr
@@ -2551,7 +2551,7 @@ _add_ui_border_4:
 update_ui_border_masks:
 	ldr_ r1,_ui_border_request
 	str_ r1,_ui_border_buffer
-update_ui_border_masks_2:
+update_ui_border_masks_2:	
 	and r0,r1,#3
 	cmp r0,#1
 	beq 1f
@@ -2575,7 +2575,7 @@ update_ui_border_masks_2:
 	bic r0,r0,#0x00FF0000
 	mov r1,r1,lsr#24   @ui_y
 	orr r0,r0,r1,lsl#16
-
+	
 	str_ r0,ui_border_scroll3
 	bx lr
 2: @Border visible
@@ -2629,7 +2629,7 @@ display_frame:	@called at vblank
 	blne_long transfer_palette_
 
 	bl_long display_bg
-
+	
 	ldmfd sp!,{globalptr,pc}
 	.ltorg
 	.popsection
@@ -2646,7 +2646,7 @@ render_dirty_bg:
 	ldr r7,=0x00010001
 	ldr r8,=0x72007200
 	ldr r9,=0xFDFF
-
+	
 	stmfd sp!,{lr}
 	.if RESIZABLE
 	ldr addy,=XGB_vram_1800
@@ -2654,7 +2654,7 @@ render_dirty_bg:
 	.else
 	ldr addy,=XGB_VRAM+0x1800
 	.endif
-
+	
 	ldr r1,=dirty_map_words
 	str r1,dirty_map_base
 
@@ -2666,10 +2666,10 @@ render_dirty_bg:
 	.else
 	ldr addy,=XGB_VRAM+0x1800+0x400
 	.endif
-
+	
 	ldr r1,=dirty_map_words + 32
 	str r1,dirty_map_base
-
+	
 	ldr r11,=VRAM_BASE+TILEMAP2*2048 @0x06006800
 	bl update_whole_map_2
 	ldmfd sp!,{pc}
@@ -2682,11 +2682,11 @@ update_whole_map_2:
 0:
 	and r2,r11,#0x700  @tile number (aligned to multiple of 128)
 	ldr r10,[r1,r2,lsr#6]
-
+	
 	@clear the word
 	mov r0,#0
 	str r0,[r1,r2,lsr#6]
-
+	
 	movs r10,r10
 	bne row_contains_dirty
 	@increment destination address and source address by a row
@@ -2712,7 +2712,7 @@ this_word_dirty:
 	and r2,r4,#0xFF00
 	and r1,r4,#0xFF
 	orr r1,r1,r2,lsl#8
-
+	
 	@destroys: r0,r1,r2
 	@increments: r11 += 4
 	@uses masks: r5,r6,r7,r8,r9
@@ -2722,12 +2722,12 @@ this_word_dirty:
 	and r2,r1,r6 @#0x00070007 ;palette
 	add r2,r2,r7,lsl#3 @#0x00080008 ;+8
 	orr r0,r0,r2,lsl#12
-
+	
 	add r2,r2,r8 @#0x72007200 ;color 0 tile
-
+	
 	str r0,[r11],#4
 	str r2,[r11,#0x800-4]
-
+	
 	tst r1,#0x80	@high priority tile
 	biceq r0,r0,r9	@0xFDFF ;set to tile 512
 	orreq r0,r0,#0x200
@@ -2735,7 +2735,7 @@ this_word_dirty:
 	biceq r0,r0,r9,lsl#16
 	orreq r0,r0,#0x2000000
 	str r0,[r11,#0x1000-4]
-
+	
 	tst r11,#4
 	movne r3,r3,lsr#16
 	movne r4,r4,lsr#16
@@ -2743,7 +2743,7 @@ this_word_dirty:
 	b row_contains_dirty
 
 no_dirty_remaining:
-	ands r0,r11,#0xFE @tile number
+	ands r0,r11,#0xFE @tile number 
 	movne r1,#0x80
 	subne r1,r1,r0,lsr#1
 	addne r11,r11,r1,lsl#1
@@ -2751,17 +2751,17 @@ no_dirty_remaining:
 	tst r11,#0x7C0
 	bne update_whole_map_2
 	bx lr
-
+	
 @----------------------------------------------------------------------------
 transfer_palette_:
 @----------------------------------------------------------------------------
 	stmfd sp!,{r0-r9,globalptr,lr}
 	ldr globalptr,=GLOBAL_PTR_BASE
-
+	
 	ldrb_ r0,update_border_palette
 	movs r0,r0
 	blne_long _update_the_border_palette
-
+	
 	ldr r4,=PALETTE_BASE+256
 
 	ldrb_ r2,sgb_mask
@@ -2771,20 +2771,20 @@ transfer_palette_:
 	ldrb_ r2,lcdctrl0frame
 	tst r2,#0x80 @screen off?
 	beq_long white_palette
-
+	
 	ldr r5,=gbc_palette2
-
+	
 	mov r8,#16 @16 palettes
 
 	ldrb_ r1,_gammavalue
-	movs r1,r1
+	movs r1,r1   
 	beq nogamma1
-
+	
 pal_loop1:
 	mov r9,#4
 pal_loop11:
 	bl gamma_convert_one
-
+	
 	subs r9,r9,#1
 	bne pal_loop11
 	add r4,r4,#24
@@ -2798,8 +2798,8 @@ pal_loop2:
 	add r4,r4,#32
 	subs r8,r8,#1
 	bne pal_loop2
-aftergamma:
-
+aftergamma:	
+	
 	@Copy SGB palette to first entry based on UI selection, this will be removed when proper colorizing is supported
 	ldrb_ r0,sgbmode
 	movs r0,r0
@@ -2809,20 +2809,20 @@ aftergamma:
 @	beq 9f
 	bne_long _transfer_palette_sgb
 _transfer_palette_sgb_2:
-9:
+9:	
 	@for the hell of it, copy first transparent color to color zero
 	@DELETEME?
 	@only do it if SGB border is visible
 	ldrb_ r0,_ui_border_screen
 	tst r0,#2
-
+	
 	@otherwise pick black border?
 	ldr r0,=PALETTE_BASE
 	ldr r1,=PALETTE_BASE+0x100
 	ldrneh r3,[r1]
 	moveq r3,#0
 	strh r3,[r0]
-
+	
 	@now copy first 8 transparent colors to solid blocks
 	ldr r0,=PALETTE_BASE+0xF0
 	ldr r1,=PALETTE_BASE+0x100
@@ -2830,15 +2830,15 @@ _transfer_palette_sgb_2:
 pal_loop3:
 	ldrh r3,[r1],#32
 	strh r3,[r0],#2
-
+	
 	subs r2,r2,#1
 	bne pal_loop3
-
+	
 	ldmfd sp!,{r0-r9,globalptr,lr}
 	bx lr
 
 	.pushsection .text
-_transfer_palette_sgb:
+_transfer_palette_sgb:	
 	ldr r2,=PALETTE_BASE+0x100
 	ldr r1,[r2,r0,lsl#5]
 	str r1,[r2]
@@ -2894,22 +2894,22 @@ _update_the_border_palette:
 
 update_the_border_palette:
 	stmfd sp!,{lr}
-
+	
 	ldr r4,=PALETTE_BASE+32
 	ldr r5,=BORDER_PALETTE
-
+	
 	mov r9,#64 @64 colors
 
 	ldrb_ r1,_gammavalue
 	movs r1,r1
 	beq 1f
-
+	
 0:
 	bl_long gamma_convert_one
 	subs r9,r9,#1
 	bne 0b
 	ldmfd sp!,{pc}
-
+	
 1:
 	ldr r0,[r5],#4
 	str r0,[r4],#4
@@ -2942,7 +2942,7 @@ gamma_convert_one:
 	bl gammaconvert
 	orr r7,r7,r0,lsl#10 @all combined
 	strh r7,[r4],#2
-
+	
 	ldmfd sp!,{pc}
 @----------------------------------------------------------------------------
 gammaconvert:@	takes value in r0(0-0xFF), gamma in r1(0-4),returns new value in r0=0x1F
@@ -2983,7 +2983,7 @@ FF46_W:@		sprite DMA transfer
 	adr_ r2,memmap_tbl
 	ldr r1,[r2,r1,lsr#2]	@in: addy,r1=addy&0xE000 (for rom_R)
 	add r1,r1,r0,lsl#8	@r1=DMA source
-
+	
 	@new code: check for 3E 28 3D 20 FD C9
 	ldrb r0,[gb_pc,#0]
 	cmp r0,#0x3E
@@ -3145,7 +3145,7 @@ upload_sprites_early:
 	ldr_ r2,gb_oam_buffer_writing
 	str_ r2,gb_oam_buffer_alt
 	str_ r0,gb_oam_buffer_writing
-
+	
 	stmfd sp!,{r0,r1,r12,lr}
 	bl flush_recent_tiles   @preserves registers
 	bl_long store_recent_tiles
@@ -3264,7 +3264,7 @@ OAMfinish:@		transfer OAM from GB to GBA
 	ldr_ addy,gb_oam_buffer_screen
 	add r9,addy,#0xA0
 	mov r2,#AGB_OAM
-
+ 	
 	ldrb_ r5,gbcmode
 
 	ldrb_ r0,lcdctrl0frame
@@ -3325,7 +3325,7 @@ dm11:
 	and r0,r3,#0x00FF0000
 	orr r1,r1,r0,lsr#16
 	and r1,r1,r7
-	.if OBJ_BASE == 0x14000
+	.if OBJ_BASE == 0x14000	
 	add r1,r1,#512
 	.endif
 	strh r1,[r2],#4		@store OBJ Atr 2
@@ -3411,7 +3411,7 @@ do_gba_hdma:
 
 	mov globalptr,r12
 	bx lr
-
+	
 	.ltorg
 	.popsection
 
@@ -3437,8 +3437,8 @@ end_gba_hdma:
 	bx lr
 	.ltorg
 	.popsection
-
-
+	
+	
 
 
 @@----------------------------------------------------------------------------
@@ -3451,7 +3451,7 @@ end_gba_hdma:
 @	ldr r6,[r0,#4]
 @	cmp r1,r6
 @	beq vci_return
-@
+@	
 @	ldr r2,=palbuff
 @	ldr r12,[r1,r2]
 @vci_loop1
@@ -3481,11 +3481,11 @@ end_gba_hdma:
 @	ldrh r0,[r7]
 @	bic r0,r0,#0xFF00
 @	orr r0,r0,r12,lsl#8
-@	strh r0,[r7]
-@vci_return
+@	strh r0,[r7]	
+@vci_return	
 @	ldmfd sp!,{r4-r7}
 @	bx lr
-
+	
 
 
 
@@ -3496,13 +3496,13 @@ end_gba_hdma:
 @	bxne lr
 @
 @	;This shouldn't happen when VSYNC is on, but it does anyway!  Find out why!
-@
+@	
 @	;Only used when vsync is off, fixes garbage when there are two tile updates before a GBA vblank.
-@
+@	
 @	;psuedocode:
 @	;if len1*2+len2*2>max_len*2, then just give up and flush buffer1
 @	;copy tile numbers and tile data from buffer2 to buffer1, then swap again
-@
+@	
 @	;find length of buffer2
 @	ldr r1,dmarecent_tilenum  ;buffer2
 @	sub r1,r1,#2
@@ -3514,9 +3514,9 @@ end_gba_hdma:
 @	subs r0,r1,r0
 @	;if buffer2 is empty, just swap.
 @	beq just_unswap
-@
+@	
 @	;now r0=length of buffer2*2, r1=buffer2+r0
-@
+@	
 @	;find length of buffer1
 @	stmfd sp!,{r2-addy,lr}
 @	ldr r3,recent_tilenum
@@ -3532,7 +3532,7 @@ end_gba_hdma:
 @
 @	;r0 = length of buffer2*2
 @	;r5 = length of buffer1*2
-@
+@	
 @	ldr r0,recent_tilenum
 @	ldr r1,recent_tiles
 @	add r0,r0,r5
@@ -3543,13 +3543,13 @@ end_gba_hdma:
 @	;r1 = dest position inside buffer2
 @	;r2 = src inside buffer1
 @	;r3 = src position inside buffer1
-@
-@
-@
+@	
+@	
+@	
 @	ldr r2,dmarecent_tiles
 @	add r0,r2,r0,lsl#3
 @	ldr r2,recent_tiles
-@
+@	
 @	;copy!
 @	ldrh r6,[r2]
 @	mov r7,#0x8000 ;mark as empty
@@ -3691,14 +3691,14 @@ newframe_vblank:	@called at line 144	(??? safe to use)
 @	ldrb r0,lcdctrlline
 @	mov r2,#144
 @	bl fill_byte_buff
-@
+@	
 @	;finish yscroll buffer
 @	ldr addy,yscrollbuff
 @	ldrb r1,scrollY
 @	ldrb r0,yscrollline
 @	mov r2,#144
 @	bl fill_byte_buff
-@
+@	
 @	;finish xscroll buffer
 @	ldr addy,xscrollbuff
 @	ldrb r1,scrollX
@@ -3712,7 +3712,7 @@ newframe_vblank:	@called at line 144	(??? safe to use)
 @	ldrb r0,wxline
 @	mov r2,#144
 @	bl fill_byte_buff
-@
+@	
 @
 @	mov r0,#0
 @	str r0,lcdctrlline ;also writes yscrollline, xscrollline
@@ -3723,12 +3723,12 @@ newframe_vblank:	@called at line 144	(??? safe to use)
 	ldrb r1,[r0,#REG_IE]
 	bic r1,r1,#1
 	strb r1,[r0,#REG_IE]
-
+	
 	@reset the bios's vblank happened flag
 	ldrb r1,[r0,#-8]
 	bic r1,r1,#1
 	strb r1,[r0,#-8]
-
+	
 	@---
 	@check for SGB MASKING
 	@---
@@ -3746,13 +3746,13 @@ newframe_vblank:	@called at line 144	(??? safe to use)
 	@screen on?
 	tst r0,#0x80
 	streqb_ r0,lcdctrl0midframe
-	ldrneb_ r0,lcdctrl0midframe
+	ldrneb_ r0,lcdctrl0midframe	
 	ldr_ r1,lcd_fresh		@(the frame the LCD was turned on in: as off)
 	bic r0,r0,r1
 	strb_ r0,lcdctrl0frame
 	mov r1,#0
 	str_ r1,lcd_fresh
-
+	
 	@swap "big" buffer
 	ldr_ r0,bigbufferbase
 	ldr_ r1,bigbufferbase2
@@ -3784,13 +3784,13 @@ newframe_vblank:	@called at line 144	(??? safe to use)
 	streqb r0,[r1]			@the next FF69 write starts a new line
 	blne_long cgbp_frame_end
 
-	@@advance
+	@@advance 
 	@ldr_ r0,bg_cache_cursor
 	@str_ r0,bg_cache_base
 	mov r0,#1
 	strb_ r0,bg_cache_updateok
-
-
+	
+	
 
 @	;swap xscroll buffer
 @	ldr r0,xscrollbuff
@@ -3809,7 +3809,7 @@ newframe_vblank:	@called at line 144	(??? safe to use)
 @	ldr r1,active_lcdcbuff
 @	str r1,lcdcbuff
 @	str r0,active_lcdcbuff
-@
+@	
 @	;swap windowx buffer
 @	ldr r0,wxbuff
 @	ldr r1,active_wxbuff
@@ -3853,7 +3853,7 @@ newframe_vblank:	@called at line 144	(??? safe to use)
 	strb_ r0,gboamdirty
 gb_oam_is_clean:
 @	bl_long copy_gbc_palette
-
+	
 	@new code
 @	if v=1 then
 @		add tiles to buffer
@@ -3864,7 +3864,7 @@ gb_oam_is_clean:
 @		D=1
 @		wait for vblank
 @	v=0
-
+	
 	ldrb_ r0,novblankwait_
 	cmp r0,#1
 	@fast mode overrides vblank system
@@ -3882,12 +3882,12 @@ gb_oam_is_clean:
 	b after_wait
 0:	movs r0,r0
 	beq dirty_ok_and_wait
-
+	
 	@dma mode 2 (SHANTAE): store dma tiles as recent tiles
 	ldrb_ r0,dmamode
 	cmp r0,#2
 	bne 0f
-
+	
 	bl_long store_dirty_packets
 	b 1f
 0:
@@ -3898,7 +3898,7 @@ gb_oam_is_clean:
 	moveq r0,#1
 	streqb_ r0,consume_dirty
 	beq after_wait
-
+	
 	ldrb_ r0,consume_buffer
 	cmp r0,#2
 	@2: stored earlier in frame, allow it to be consumed now
@@ -3906,7 +3906,7 @@ gb_oam_is_clean:
 	beq 2f
 	movs r0,r0
 	blne_long flush_recent_tiles
-
+	
 	bl_long store_recent_tiles
 2:
 	mov r0,#1
@@ -3914,7 +3914,7 @@ gb_oam_is_clean:
 1:
 	mov r0,#0
 	strb_ r0,vblank_happened
-
+	
 @reenable_vblank:
 @	adr lr,after_wait
 @	b_long reenable_gba_vblank
@@ -3926,7 +3926,7 @@ dirty_ok_and_wait:
 	mov r0,#1
 	streqb_ r0,consume_buffer
 	@do not allow consuming dirty tiles in that case
-
+	
 	strneb_ r0,consume_dirty
 	@dma mode 2 (SHANTAE): store dma tiles as recent tiles
 	ldrb_ r0,dmamode
@@ -3939,7 +3939,7 @@ no_swap:
 
 	mov r0,#0
 	strb_ r0,vblank_happened
-
+	
 after_wait:
 
 	@Finish buffers: Part 2  (after doing part 1)
@@ -3961,7 +3961,7 @@ after_wait:
 @no_swap:
 @	b reenable_vblank
 
-@
+@	
 @	;sgb display is masked off...
 @	ldrb r0,novblankwait_
 @	cmp r0,#1
@@ -3991,24 +3991,24 @@ waitframe2:
 	mov r0,#0				@wait if needed
 	mov r1,#1				@VBL wait
 	swi 0x040000			@Turn off CPU until IRQ
-
+	
 	@clear the BIOS's vblank happened flag
 	mov r1,#REG_BASE
 	ldrb r0,[r1,#-8]
 	bic r0,r0,#1
 	strb r0,[r1,#-8]
-
+	
 	bx lr
-
-
+	
+	
 	.popsection
-
-
+	
+	
 @@----------------------------------------------------------------------------
 @newframe:	@called at line 0	(r0-r9 safe to use)
 @@----------------------------------------------------------------------------
 @	str lr,[sp,#-4]!
-
+	
 @	bl OAMfinish
 @-----------------------
 @	ldr r0,ctrl1old
@@ -4220,27 +4220,27 @@ FF41_W_:
 	.ltorg
 	.popsection
 
-#if 0
+#if 0	
 	ands r1,r2,r0       @which bits have changed from 0 to 1?
 	ldrb_ r0,lcdyc
 	tst r1,#0x28		@turned on HBLANK or MODE 2 interrupt?
 	beq lcdyc_check
-0:
+0:	
 	@TODO: real hblank interrupts
 	@in hblank time?  No HBLANK or MODE 2 interrupt now.
 	and r1,r2,#3
 	cmp r1,#0x01
 	beq lcdyc_check
-
+	
 	ldrb_ r1,gb_if
 	orr r1,r1,#0x02
 	strb_ r1,gb_if
-
+	
 	stmfd sp!,{lr}
 	bl lcdyc_check
 	bl immediate_check_irq
 	ldmfd sp!,{pc}
-
+	
 @	mov pc,lr
 #endif
 
@@ -4269,7 +4269,7 @@ FF41_R_hack:
 @@	orr r0,r0,#3
 @	orrge r0,r0,#3
 @	bx lr
-
+	
 @----------------------------------------------------------------------------
 FF41_R:@		LCD Status
 @----------------------------------------------------------------------------
@@ -4338,19 +4338,19 @@ FF41_more:
 	cmp r0,#0xF0
 	cmpeq r1,#0x41
 	beq .L_we_are_ld_a
-	@are we 'bit 1,(hl)' CB 4E?
+	@are we 'bit 1,(hl)' CB 4E?  
 	cmp r0,#0xCB
 	cmpeq r1,#0x4E
 	beq .L_we_are_bit_1_hl
-
+	
 	@are we A6 'and (hl)'
 	cmp r1,#0xA6
 	beq .L_we_are_and_hl
-
+	
 	@are we F2 'ld a,(FF00+c)' with c=$41?
 	cmp r1,#0xF2
 	beq .L_we_are_ld_a_c
-
+	
 	b ff41_notsupported
 
 .L_we_are_ld_a_c:
@@ -4567,7 +4567,7 @@ FF41_want_not_mode1:
 	cmp r2,#1
 	ldreq pc,=stealcycles
 	bx lr
-
+	
 .L_we_are_ld_a:
 	@we are ld a,(FF00+41) ...
 	@read first 4 bytes at PC
@@ -4575,7 +4575,7 @@ FF41_want_not_mode1:
 	ldrb r1,[gb_pc,#1]
 	ldrb r2,[gb_pc,#2]
 	ldrb r12,[gb_pc,#3]
-
+	
 	@'and 2', 'and 3', etc...
 	cmp r0,#0xE6
 	beq .L_ld_a_and_x
@@ -4584,7 +4584,7 @@ FF41_want_not_mode1:
 	cmp r0,#0xCB
 	cmpeq r1,#0x4F
 	beq .L_bit_1_a
-
+	
 	@'and c'
 	cmp r0,#0xA1
 	beq .L_and_c
@@ -4699,31 +4699,31 @@ FF41_want_not_mode3_14:	@mode 3 skips whole passes to mode 0
 	bx lr
 	.ltorg
 
-.L_ld_a_and_x:
+.L_ld_a_and_x:	
 	@ld a,(ff00+41) \ and x
-
+	
 	@'and 2, jr nz,-12' back to an 'ld a,(ff00+41), and 2, jr z,-6' just before: together they
 	@wait for the fall of bit 1, the start of HBlank (FIFA 2000 copies 2 bytes to VRAM in each)
 	cmp r1,#0x02
 	cmpeq r2,#0x20
 	cmpeq r12,#0xF4
 	beq .L_and2_jr_nz_12
-
+	
 	@check for 'jr nz, -5'
 	cmp r2,#0x20
 	cmpeq r12,#0xFA
 	beq .L_andx_jr_nz_neg5
-
+	
 	cmp r2,#0x28
 	cmpeq r12,#0xFA
 	beq .L_andx_jr_z_neg5
-
+	
 	@'and 3, cp 01'
 	cmp r1,#0x03
 	cmpeq r2,#0xFE
 	cmpeq r12,#0x01
 	beq .L_jr_nz_8
-
+	
 	@'and 3, dec a, ret z, jr -8'
 	cmp r1,#0x03
 	cmpeq r2,#0x3D
@@ -4802,7 +4802,7 @@ FF41_want_mode3_11:	@ROM: a loop waiting for mode 3. Mode 2 skips whole passes t
 	beq add_wantmode0_handler_8
 @	cmp r1,#0x04
 @	beq add_wantlyc_handler_8
-
+	
 	b ff41_notsupported
 .L_andx_jr_z_neg5:
 	@ld a,(ff00+41) \ and x \ jr z, back
@@ -4812,7 +4812,7 @@ FF41_want_mode3_11:	@ROM: a loop waiting for mode 3. Mode 2 skips whole passes t
 	cmp r1,#0x02			@and 2: waits for mode 2 or 3 (3D Pocket Pool, Freestyle Scooter)
 	ldreq r12,=FF41_want_mode23_8
 	beq add_handler
-
+	
 	b ff41_notsupported
 
 .L_jr_nz_8:
@@ -4824,7 +4824,7 @@ FF41_want_mode3_11:	@ROM: a loop waiting for mode 3. Mode 2 skips whole passes t
 	cmp r1,#0x20
 	cmpeq r2,#0xF8
 	beq add_wantmode1_handler_8
-
+	
 	b ff41_notsupported
 
 .L_dec_a_ret_z_jr_8:
@@ -4836,7 +4836,7 @@ FF41_want_mode3_11:	@ROM: a loop waiting for mode 3. Mode 2 skips whole passes t
 	cmp r1,#0x18
 	cmpeq r2,#0xF8
 	beq add_wantmode1_handler_11
-
+	
 	b ff41_notsupported
 
 
@@ -4847,7 +4847,7 @@ FF41_want_mode3_11:	@ROM: a loop waiting for mode 3. Mode 2 skips whole passes t
 	cmp r2,#0x20
 	cmpeq r12,#0xFA
 	beq add_wantmode01_handler_8
-
+	
 	ldrb r0,[gb_pc,#4]
 	@check for 'ret z, jr -7'
 	@10 * 4 cycles per repetition
@@ -4856,7 +4856,7 @@ FF41_want_mode3_11:	@ROM: a loop waiting for mode 3. Mode 2 skips whole passes t
 	cmpeq r12,#0x18
 	cmpeq r0,#0xF9
 	beq add_wantmode01_handler_10
-
+	
 	b ff41_notsupported
 
 .L_and_c:
@@ -4875,7 +4875,7 @@ FF41_want_mode3_11:	@ROM: a loop waiting for mode 3. Mode 2 skips whole passes t
 	cmp r0,#0x20
 	cmpeq r1,#0xFC
 	beq add_wantmode01_handler_6
-
+	
 	b ff41_notsupported
 .L_we_are_and_hl:
 	@and (hl) \ jr nz,-3 with HL = $FF41: a wait for HBlank (A = 2) or mode 0 (A = 3). Fish
@@ -4898,7 +4898,7 @@ FF41_want_mode3_11:	@ROM: a loop waiting for mode 3. Mode 2 skips whole passes t
 add_wantmode0_handler_8:
 	ldr r12,=FF41_want_mode0_8
 	b add_handler
-
+	
 add_wantmode01_handler_6:
 	ldr r12,=FF41_want_mode01_6
 	b add_handler
@@ -4914,11 +4914,11 @@ add_wantmode01_handler_10:
 add_wantmode1_handler_8:
 	ldr r12,=FF41_want_mode1_8
 	b add_handler
-
+	
 add_wantmode1_handler_11:
 	ldr r12,=FF41_want_mode1_11
 	b add_handler
-
+	
 add_wantmodeC_handler_7:
 	ldr r12,=FF41_want_modeC_7
 	b add_handler
@@ -4975,7 +4975,7 @@ add_handler:
 #if LCD_HACKS_ACCURATE
 
 #if LCD_HACKS_ACCURATE_DIV
-
+	
 FF41_null_handler:
 	bx lr
 FF41_want_mode01_6:
@@ -5241,7 +5241,7 @@ FF41_want_mode123:
 #endif
 
 #endif  //LCD_HACKS
-
+	
  .section .iwram.1, "ax", %progbits
 
 
@@ -5303,7 +5303,7 @@ FF44_R:@      LCD Scanline
 
 	@check for recent PC
 @	mov r11,r11
-
+	
 	ldr_ r1,FF44_PC
 	cmp gb_pc,r1
 	ldreq_ pc,FF44_handler
@@ -5649,7 +5649,7 @@ ff44_install_handler:
 	str_ gb_pc,FF44_PC
 	str_ r1,FF44_handler
 	bx r1
-
+	
 .popsection
 
 
@@ -5689,7 +5689,7 @@ ff44_want_ge_c_handler:
 	mov r1,gb_bc,lsr#16
 	and r1,r1,#0xFF
 	b ff44_want_ge
-
+	
 ff44_want_ge_b_handler:
 	mov r1,gb_bc,lsr#24
 	b ff44_want_ge
@@ -5698,7 +5698,7 @@ ff44_want_ge_e_handler:
 	mov r1,gb_de,lsr#16
 	and r1,r1,#0xFF
 	b ff44_want_ge
-
+	
 ff44_want_ge_d_handler:
 	mov r1,gb_de,lsr#24
 	b ff44_want_ge
@@ -5707,20 +5707,20 @@ ff44_want_eq_c_handler:
 	mov r1,gb_bc,lsr#16
 	and r1,r1,#0xFF
 	b ff44_want_eq
-
+	
 ff44_want_eq_b_handler:
 	mov r1,gb_bc,lsr#24
 	b ff44_want_eq
-
+	
 ff44_want_eq_e_handler:
 	mov r1,gb_de,lsr#16
 	and r1,r1,#0xFF
 	b ff44_want_eq
-
+	
 ff44_want_eq_d_handler:
 	mov r1,gb_de,lsr#24
 	b ff44_want_eq
-
+	
 ff44_null_handler:
 	bx lr
 #endif
@@ -5748,11 +5748,11 @@ number_of_times:
 0:
 	mov r1,#0
 	strb r1,number_of_times
-	bx lr
-
-
-
-
+ 	bx lr
+ 
+ 
+   
+   
  .pushsection .iwram.3
 
 @----------------------------------------------------------------------------
@@ -5782,15 +5782,15 @@ lcdyc_check:
 _lcdyc_check_2:
 	tst r2,#0x40
 	bxeq lr
-
+	
 	@new code: don't cause multiple interrupts while signal stays high
 	tst r0,#0x04
 	bxne lr
-
+	
 	ldrb_ r0,gb_if
 	orr r0,r0,#0x02		@2=LCD STAT
 	strb_ r0,gb_if
-
+	
 	b_long immediate_check_irq
 	.popsection
 
@@ -5806,7 +5806,7 @@ FF47_W:@		BGP - BG Palette Data  (GB MODE ONLY)
 	.pushsection .text
 FF47_W_:
 	strb_ r0,bgpalette
-
+	
 	ldrb_ r1,gbcmode
 	cmp r1,#0
 	bxne lr
@@ -5825,7 +5825,7 @@ FF47_W_:
 	ldr addy,=SGB_PALETTE
 	bl_long dopalette
 	ldr lr,[sp],#4
-
+	
 	ldr r2,=gbc_palette+4*2
 	ldr addy,=SGB_PALETTE+16
 	b_long dopalette
@@ -7149,7 +7149,7 @@ dopalette:
 	ldrh r1,[r1]
 	strh r1,[r2,#6]		@store in agb palette
 
-	bx lr
+	bx lr	
 
 @dopalette_invert
 @	and r1,r0,#0x03
@@ -7173,7 +7173,7 @@ dopalette:
 @	ldrh r1,[r1]
 @	strh r1,[r2,#6]		;store in agb palette
 @
-@	bx lr
+@	bx lr	
 
 @----------------------------------------------------------------------------
 FF48_W:@		OBP0 - OBJ 0 Palette Data
@@ -7185,7 +7185,7 @@ FF48_W:@		OBP0 - OBJ 0 Palette Data
 	.pushsection .text
 FF48_W_:
 	strb_ r0,ob0palette
-
+	
 	ldrb_ r1,gbcmode
 	cmp r1,#0
 	bxne lr
@@ -7242,19 +7242,19 @@ FF4F_W:@		VBK - VRAM Bank - CGB Mode Only
 FF4F_W_:
 	ands r0,r0,#1
 	strb_ r0,vrambank
-
-
-
+	
+	
+	
  .if RESIZABLE
-	ldr_ addy,xgb_vram
-	sub addy,addy,#0x8000
+ 	ldr_ addy,xgb_vram
+ 	sub addy,addy,#0x8000
  .else
 	ldr addy,=XGB_VRAM-0x8000
  .endif
-	addne addy,addy,r0,lsl#13
+	addne addy,addy,r0,lsl#13	
 	str_ addy,memmap_tbl+32	@8000
 	str_ addy,memmap_tbl+36	@9000
-
+	
 @	mov addy,#AGB_VRAM
 @	addne addy,addy,r0,lsl#13
 @@	sub addy,addy,#0x2000
@@ -7262,10 +7262,10 @@ FF4F_W_:
 	ldr addy,=DIRTY_TILE_BITS
 	addne addy,addy,#24
 	str_ addy,dirty_tile_bits
-
+	
 	mov r0,#0xFF
 	strb r0,VRAM_chr_lastAddr
-
+	
 	mov pc,lr
 @----------------------------------------------------------------------------
 FF4F_R:@		VBK - VRAM Bank - CGB Mode Only
@@ -7328,7 +7328,7 @@ vram_W_9:@   9000-9FFF
 VRAM_name0:	@(9800-9FFF)
 @----------------------------------------------------------------------------
 	ldr r2,=dirty_map_words
-	@get byte number for map word
+	@get byte number for map word 
 	@address = (tile number / 4) / 8
 	ldrb r0,[r2,r1,lsr#5]!
 	@r1 = tile number, want to get bit within word
@@ -7362,13 +7362,13 @@ vram_W2:
 @	tst addy,#0x2000 @For games which stack crash, prevent the VRAM code from seeing the write to A000
 @	beq VRAM_name0
 @	bx lr
-@
+@	
 @	ldr r2,memmap_tbl+32
 @	ldrb r1,vrambank
 @	tst r1,#1
 @	movne pc,lr  ;hack for GBC mode...
-@
-@
+@	
+@	
 @	sub addy,addy,#1
 @	ldrb r0,[r2,addy]!	;read 1st char
 @	ldrb r1,[r2,#1]		;read 2nd char
@@ -7848,7 +7848,7 @@ FF6B_W:	@OCPD - OBJ Color Palette Data
     @ Minucce's tweaks
     andne r1, r1, #0x3F
     orrne r1,r1,#0x80
-
+    
 	strneb_ r1,OCPS_index
 	bx lr
 @FF6B_W	;OCPD - OBJ Color Palette Data
@@ -8065,19 +8065,19 @@ FF6A_W:	@OCPS - OBJ Color Palette Specification
 update_lcdhack:
 	stmfd sp!,{r3,r4,r10,lr}
 	ldr r10,=GLOBAL_PTR_BASE
-
+	
 	ldrb_ r0,lcdhack
 	movs r0,r0
 	adrne r1,hack_cycle_subtractions-4
 	ldrne r4,[r1,r0,lsl#2]
 	movne r0,#1
-
-
+	
+	
 	adr r3,lcdhacks
 	ldr r2,[r3,r0,lsl#2]!
 	ldr r1,=FF44_R_ptr
 	str r2,[r1]
-
+	
 	adrl_ r1,FF41_R_function
 	ldr r2,[r3,#8]!
 	str r2,[r1]
@@ -8085,7 +8085,7 @@ update_lcdhack:
 	ldr r2,[r3,#8]!
 	str r2,[r1,#4]
 	strne r4,[r2]
-
+	
 	ldmfd sp!,{r3,r4,r10,lr}
 	bx lr
 hack_cycle_subtractions:
@@ -8117,7 +8117,7 @@ _scrollX:
 	.byte 0 @scrollX
 _scrollY:
 	.byte 0 @scrollY
-
+	
 _scanline:
 g_scanline:	.byte 0 @scanline
 _lcdyc:
@@ -8133,7 +8133,7 @@ _windowX:
 	.byte 0 @windowX
 _windowY:
 	.byte 0 @windowY
-_BCPS_index:
+_BCPS_index:	
 	.byte 0 @BCPS_index  ;actually ff68
 _doublespeed:
 	.byte 0 @doublespeed
@@ -8238,7 +8238,7 @@ _dmamode:	.byte 0	@dmamode
  .section .iwram.end.106, "ax", %progbits
 	.word FF41_R 	@FF41_R_function
 	.word FF41_R_vblank @FF41_R_vblank_function
-_vram_packet_dest:
+_vram_packet_dest:	
 	.word 0			@vram_packet_dest
 _vram_packet_source:
 	.word 0			@vram_packet_src

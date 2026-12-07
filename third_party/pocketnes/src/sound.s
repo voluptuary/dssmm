@@ -974,7 +974,7 @@ _4012w:	@DMC start address, returns pcmstart (_4015w calls this)
 	and r1,r0,#0xff
 	mov r0,#0xc000
 	orr r0,r0,r1,lsl#6	@pcm start addr=$C000+x*64
-@	adr_ r2,memmap_tbl
+@	adrl_ r2,memmap_tbl
 @	mov r1,r0,lsr#13
 @	ldr r1,[r2,r1,lsl#2]	@lookup rom ptr..
 @	add r0,r0,r1

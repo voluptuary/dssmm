@@ -5,3 +5,4 @@
 
 *startfile:
 gba_crt0_my%O%s crti%O%s crtbegin%O%s
+

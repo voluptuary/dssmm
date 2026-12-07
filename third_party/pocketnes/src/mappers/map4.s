@@ -85,9 +85,12 @@ mmc3_init_code:		@(mapper 37 runs this after its own .word table)
 	
 	cmp r0,#245
 	@Use mapper 245 for no vrom, otherwise use mapper 4
-	ldreqb_ r3,vrompages
-	cmpeq r3,#0
+	bne 0f
+	adrl_ r3,vrompages
+	ldrh r3,[r3]
+	cmp r3,#0
 	ldreq r2,=write0_245
+0:
 	
 	.if LESSMAPPERS
 	.else
@@ -200,7 +203,7 @@ mmc3_chr_base_switch:
 	str_ r2,nes_chr_map
 	str_ r1,nes_chr_map+4
 	stmfd sp!,{r3-r7,lr}
-	adr_ lr,vram_map
+	adrl_ lr,vram_map
 	ldmia lr,{r0-r7}
 	stmia lr!,{r4-r7}
 	stmia lr,{r0-r3}

@@ -636,11 +636,13 @@ int load_deref(u8* dest, load_ptr *src, int actualsize, int expectedsize)
 }
 int load_writeonly(u8* dest, load_ptr *src, int actualsize, int expectedsize)
 {
+	if (actualsize < 0) return -1;	//crafted size must not seek backwards (LOW-8)
 	seek_ahead(*src,actualsize);
 	return -1;
 }
 int load_none(u8* dest, load_ptr *src, int actualsize, int expectedsize)
 {
+	if (actualsize < 0) return -1;
 	seek_ahead(*src,actualsize);
 	return -1;
 }

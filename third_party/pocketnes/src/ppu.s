@@ -426,7 +426,7 @@ gammaconvert:@	takes value in r0(0-0xFF), gamma in r1(0-4),returns new value in 
 @
 @	mov r2,#0x1F
 @pxall:
-@	adr_ r1,nes_palette
+@	adrl_ r1,nes_palette
 @	ldrb r0,[r1,r2]	@load from nes palette
 @	@monochrome test
 @	tst r4,#1
@@ -435,7 +435,7 @@ gammaconvert:@	takes value in r0(0-0xFF), gamma in r1(0-4),returns new value in 
 @	ldr r1,=MAPPED_RGB
 @	add r0,r0,r0
 @	ldrh r0,[r1,r0]	@lookup RGB
-@	adr_ r1,agb_pal
+@	adrl_ r1,agb_pal
 @	mov r3,r2,lsl#1
 @	strh r0,[r1,r3]	@store in agb palette
 @	subs r2,r2,#1
@@ -447,7 +447,7 @@ gammaconvert:@	takes value in r0(0-0xFF), gamma in r1(0-4),returns new value in 
 @Update_Palette:
 @	stmfd sp!,{r0-addy}
 @	mov r8,#AGB_PALETTE		@palette transfer
-@	adr_ addy,agb_pal
+@	adrl_ addy,agb_pal
 @up8:	ldmia addy!,{r0-r7}
 @	stmia r8,{r0,r1}
 @	add r8,r8,#32
@@ -1106,7 +1106,7 @@ render_a_kilobyte:
 1:
 	 @for cursor=0 to 15
 	mov r3,#0
-	adr_ r2,agb_real_bg_map
+	adrl_ r2,agb_real_bg_map
 1:	
 	 @bg_page=agb_real_bg_map[cursor]
 	ldrb r0,[r2,r3]
@@ -1481,7 +1481,7 @@ fine_x_handler:
 update_bankbuffer:
 	@destroys r3,r4,r5
 	ldr_ r0,sprite_chr_map
-	adr_ r1,bankbuffer_last
+	adrl_ r1,bankbuffer_last
 	ldmia r0,{r2,r3}
 	ldmia r1,{r4,r5}
 	cmp r2,r4
@@ -1633,7 +1633,7 @@ need_to_fetch_sprite_data:
 
 @vram_read_direct
 @	and r0,addy,#0x3c00
-@	adr_ r1,vram_map
+@	adrl_ r1,vram_map
 @	ldr r0,[r1,r0,lsr#8]
 @	bic r1,addy,#0xfc00
 @	ldrb r0,[r0,r1]
@@ -2030,7 +2030,7 @@ sprite_zero_handler_2:
 	moveq addy,addy,lsr#3	@move to bit #0
 	add r0,r0,addy,lsl#8	@add sprite table number * 256 to sprite index
 	mov r4,r0,lsr#6			@fetch the tile: get vram address (per 64 tiles)
-	adr_ addy,vram_map		@
+	adrl_ addy,vram_map		@
 	ldr r4,[addy,r4,lsl#2]	@load base address from vram map
 	and r0,r0,#0x3F			@mask tile number to 0-63
 	add r4,r4,r0,lsl#4		@multiply tile number by 16 bytes
@@ -2165,7 +2165,7 @@ sprite_zero_handler_2:
 	add r5,r3,r5,lsr#3
 	
 	@r1 = Y, r2 = X
-	adr_ addy,vram_map+8*4  @nametables
+	adrl_ addy,vram_map+8*4  @nametables
 	mov r3,r4,lsr#10
 	ldr r3,[addy,r3,lsl#2]
 	bic r4,r4,#0xFC00
@@ -2180,7 +2180,7 @@ sprite_zero_handler_2:
 	addne r4,r4,#0x100
 	addne r5,r5,#0x100
 	
-	adr_ addy,vram_map  @nametables
+	adrl_ addy,vram_map  @nametables
 	mov r3,r4,lsr#6
 	ldr r3,[addy,r3,lsl#2]
 	and r4,r4,#0x3F
@@ -2281,7 +2281,7 @@ store_palette:
 	ldrb_ r12,ppuctrl1
 	strb r12,[r2,#4]
 	add r0,r1,r0,lsl#5
-	adr_ r1,nes_palette
+	adrl_ r1,nes_palette
 	mov r2,#32
 	bl_long memcpy32
 	ldmfd sp!,{r0,r1,r2,r12,pc}
@@ -2584,7 +2584,7 @@ catchups2:
 	bl_long chrfinish2
 1:
 @--------------------------
-	adr_ r2,bankbuffer_last
+	adrl_ r2,bankbuffer_last
 	ldmia r2,{r3,r5}
 
 	ldrb_ r1,bankbuffer_line
@@ -3315,7 +3315,7 @@ newframe_nes_vblank: 	@called at line 242
 @@--------------------------
 @	bl chrfinish
 @@------------------------
-@	adr_ r2,bankbuffer_last
+@	adrl_ r2,bankbuffer_last
 @	ldmia r2,{r4,r5}
 @	mov r0,#30
 @	bl bankbuffer_finish
@@ -3605,7 +3605,7 @@ dma_W_unaligned:
 @	tst r0,#0x08			@CHR base? (0000/1000)
 @	ldrb r0,[addy,#1]		@sprite tile#
 @	
-@	adr_ r1,vram_map
+@	adrl_ r1,vram_map
 @	addne r1,r1,#16
 @	mov r2,r0,lsr#6
 @	ldr r1,[r1,r2,lsl#2]
@@ -3649,7 +3649,7 @@ dma_W_unaligned:
 @@- - - - - - - - - - - - - 8x16 size
 @	ldrb r0,[addy,#1]		@sprite tile#
 @	tst r0,#0x01
-@	adr_ r1,vram_map
+@	adrl_ r1,vram_map
 @	addne r1,r1,#16
 @	mov r2,r0,lsr#6
 @	ldr r1,[r1,r2,lsl#2]
@@ -4213,7 +4213,7 @@ newX2:			@vmaddr_W jumps here
 	ldmfd sp!,{lr}
 
 newX2_entry:
-	adr_ r1,scrollXold
+	adrl_ r1,scrollXold
 	swp r0,r0,[r1]		@r0=lastval
 
 	@get the real scanline
@@ -4516,7 +4516,7 @@ vramaddrinc_modify2:
 	bic r0,r0,#0xfc000
 
 	and r1,r0,#0x3c00
-	adr_ r2,vram_map
+	adrl_ r2,vram_map
 	ldr r1,[r2,r1,lsr#8]
 	bic r2,r0,#0xfc00
 
@@ -4534,7 +4534,7 @@ palread:
 	strb_ r1,readtemp
 	
 	and r0,r0,#0x1f
-	adr_ r1,nes_palette
+	adrl_ r1,nes_palette
 	ldrb r0,[r1,r0]
 	mov pc,lr
 	.popsection
@@ -4550,7 +4550,7 @@ vramaddrinc_modify1:
 
 vram_write_direct:
 	ands r1,addy,#0x3c00
-	adr_ r2,vram_write_tbl
+	adrl_ r2,vram_write_tbl
 vram_write_modify:
 	ldr pc,[r2,r1,lsr#8]	@self modify code, this is changed to ldrne when using CHR-RAM
 	@this will fall thru for VRAM_chr 0000-03FF
@@ -4574,7 +4574,7 @@ VRAM_chr_entry:
 	ldrb r1,[r2,#8]		@read 2nd plane
 
 	ldr r2,=CHR_DECODE
-@	adr_ r2,chr_decode	
+@	adrl_ r2,chr_decode	
 	
 	ldr r0,[r2,r0,lsl#2]
 	ldr r1,[r2,r1,lsl#2]
@@ -4600,7 +4600,7 @@ VRAM_chr_entry:
 VRAM_chr3:@	0000-1fff
 @----------------------------------------------------------------------------
 	mov r2,addy,lsr#10
-	adr_ r1,vram_map
+	adrl_ r1,vram_map
 	ldr r1,[r1,r2,lsl#2]	@r1 = physical address of the memory block, one of +(000,400,800,c00,1000,1400,1800,1c00)
 	ldr_ r2,nes_vram		@r2 = "nes_vram", physical address of memory start
 	@want to see if (r1-r2) is between 0 and 2000
@@ -4831,7 +4831,7 @@ VRAM_pal:	@write to VRAM palette area ($3F00-$3F1F)
 	strb_ r1,palette_dirty
 	
 	and r0,r0,#0x3f		@(only colors 0-63 are valid)
-	adr_ r1,nes_palette
+	adrl_ r1,nes_palette
 	and addy,addy,#0x1f
 	strb r0,[r1,addy]	@store in nes palette
 		tst addy,#0x03

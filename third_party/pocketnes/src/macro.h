@@ -53,7 +53,7 @@
 	.macro ldreqb_ reg,label
 	ldreqb \reg,[globalptr,#\label]
 	.endm
-	
+
 	.macro streq_ reg,label
 	streq \reg,[globalptr,#\label]
 	.endm

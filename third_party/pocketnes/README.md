@@ -97,6 +97,8 @@ Additions:
   - Direct $4011 playback drops excess writes when its queue is full instead of overwriting unread ones.
   - builder.py reads and validates all ROMs (iNES magic, header-declared size, 32MB total) before writing anything, so a bad path no longer leaves a truncated multicart.
 
+- NES 2.0 headers are now fully decoded for sizes and timing: PRG/CHR sizes use the 12-bit fields in byte 9 (including the exponent-multiplier form when a nibble is $F), `rompages`/`vrompages` are 16-bit, mapper bits 8-11 are read into `nes_mapper_full` (the asm dispatch still uses the low byte, so boards over mapper 255 such as 268 COOLBOY remain unsupported), and byte 12 timing selects PAL (1) or Dendy (3) unless the user already picked a region in the menu. Sizes are clamped to what a 32MB cartridge image can contain. `builder.py` validates ROMs with the same NES 2.0 size decoding.
+
 To-do: mappers not implemented yet. Board names and example games come from each mapper's page on the NESdev wiki.
 
 | Mapper | Board / chip | Example games | Notes |

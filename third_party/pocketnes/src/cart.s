@@ -370,7 +370,7 @@ loadcart_asm: @called from C
 1:
 	ldr r0,=vram_write_modify+3
 	strb r2,[r0]
-	adr_ r0,vram_write_tbl
+	adrl_ r0,vram_write_tbl
 	mov r2,#8*4
 	bl memset32_
 	
@@ -618,7 +618,7 @@ loadstate_gfx:
 	
 	adrl_ r2,nes_chr_map
 	ldmia r2,{r0,r1}
-	adr_ r2,bankbuffer_last
+	adrl_ r2,bankbuffer_last
 	ldmia r2,{r0,r1}
 
 
@@ -635,7 +635,7 @@ loadstate_gfx:
 @	blt ls3
 	
 	
-@	ldrb_ r0,vrompages
+@	ldrh_ r0,vrompages
 @	cmp r0,#0
 @	bne ls5
 @	
@@ -743,10 +743,10 @@ mirrorchange:
 	ldr r3,[r0],#4
 	str_ r3,BGmirror
 
-	adr_ r1,vram_map+32
+	adrl_ r1,vram_map+32
 	ldmia r0!,{r2-r5}
 	stmia r1,{r2-r5}
-	adr_ r1,vram_write_tbl+8*4
+	adrl_ r1,vram_write_tbl+8*4
 	ldmia r0!,{r2-r5}
 	stmia r1!,{r2-r5}
 	stmia r1,{r2-r4}
@@ -2534,13 +2534,14 @@ _mapper_number:
 	.byte 0 @mapper_number
 
 _rompages:
-	.byte 0 @rompages
+	.hword 0 @rompages (16-bit: NES 2.0 extended sizes)
 _vrompages:
-	.byte 0 @vrompages
+	.hword 0 @vrompages
 _fourscreen:
 	.byte 0 @fourscreen
 _singlescreen:
 	.byte 0 @singlescreen
+	.hword 0 @alignment padding (CRITICAL-1: keep word globals 4-aligned)
 
 	.word 0 @chrold
 

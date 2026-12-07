@@ -103,7 +103,7 @@ run:	@r0=0 to return after frame
 
 prerender_line_handler:
 line0:
-	adr_ r2,cpuregs
+	adrl_ r2,cpuregs
 	stmia r2,{m6502_nz-m6502_pc}	@save 6502 state
 	
 	mov r0,#1
@@ -278,7 +278,7 @@ line0x:
 	add r0,r0,#1
 	str_ r0,fpsvalue
 
-	adr_ r0,cpuregs
+	adrl_ r0,cpuregs
 	ldmia r0,{m6502_nz-m6502_pc}	@restore 6502 state
 
 @	mov r2,#1
@@ -960,7 +960,7 @@ timeout_reset:
 	
 	@don't need this because the entry point covers this
 	
-@	adr_ r12,prerender_line_timeout
+@	adrl_ r12,prerender_line_timeout
 @	ldr r0,=prerender_line_handler
 @	mov r1,#0
 @	b_long install_timeout_2
@@ -1027,7 +1027,11 @@ decode_timeouts:
 	cmp r0,#HandlersTableSize
 	ldrlt r0,[r2,r0,lsl#2]
 	blt 2f
-	mov r11,r11  @not found
+	@Not a table index: keep real handler pointers (>= 0x02000000 from
+	@find_forgotten_timeout), but a small unknown index must not be
+	@stored as a wild code pointer - use the dummy handler (LOW-8).
+	cmp r0,#0x02000000
+	ldrlo r0,=queue_dummy_handler
 2:	
 	str r0,[r4],#12
 	cmp r4,r5

@@ -121,7 +121,6 @@ void depack(u8 *source, u8 *destination);
 
 //boot.s
 extern u8 font_lz77[];				//from boot.s
-extern u8 fontpal_bin[];				//from boot.s
 
 //cart.s
 
