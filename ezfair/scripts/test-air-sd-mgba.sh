@@ -195,6 +195,26 @@ print("AIR mGBA Favorites: browser add, persisted path reload and launch navigat
 PY
 cd ..
 
+python3 scripts/build-air-mgba.py --plugin-launch "$@"
+cd build-mgba
+rm -f air-sd-fixture.sav
+xvfb-run -a bash -euc '
+"${MGBA_BIN:-/usr/games/mgba}" -1 air-sd-fixture.gba >mgba.log 2>&1 &
+pid=$!
+trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
+timeout 10 xdotool search --sync --limit 1 --pid "$pid" --onlyvisible >/dev/null
+sleep 10
+'
+python3 - <<'PY'
+from pathlib import Path
+
+trace = Path("air-sd-fixture.sav").read_bytes()
+if len(trace) <= 36 or trace[36] != 0x66:
+    raise SystemExit(f"AIR mGBA plugin launch failed: SRAM trace {trace[:40].hex()}")
+print("AIR mGBA plugin launch: PogoShell IWRAM arguments for a PLUG-resolved file passed")
+PY
+cd ..
+
 for appearance in start-screen start-screen-saved interface-settings; do
     python3 scripts/build-air-mgba.py "--$appearance" "$@"
     cd build-mgba

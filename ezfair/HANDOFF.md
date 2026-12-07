@@ -72,6 +72,14 @@
   Art border (Off/Accent/Black/Grey/White) outlines carousel
   thumbnails and Rounded corners (Off/Full/No Start) masks their
   corners like DE (no border on Start; rounded there only in Full).
+- Third-party PogoShell plugins work like DE: extensions resolve through
+  `/SYSTEM/PLUG/<ext>.bin|.gba|.mb|.mbz` (types 4-7, ahead of built-ins),
+  launch streams plugin + target file + the 0x58-byte argument header into
+  a NOR catalog entry, and the IWRAM argument block (magic 0xFAB0BABE,
+  argc/argv, sizes) is rebuilt at boot from the entry (target size is
+  carried in `have_RTS`/`reserved2`). The mGBA fixture scenario 21 launches
+  PROBE.NES through PLUG/nes.bin and probes the IWRAM block; NOR flash
+  writes themselves remain unqualified without AIR hardware.
 - Settings panes use DE's exact row geometry (rows at y=24 with 14px
   pitch, nine visible rows, labels at x=23, values at x=119, the
   selection highlight `Clear(112,y,112,13)` aligned to the baked right

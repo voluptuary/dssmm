@@ -167,6 +167,7 @@ def main():
     mode.add_argument("--start-screen", action="store_true", help="verify Start navigation and runtime appearance")
     mode.add_argument("--start-screen-saved", action="store_true", help="restore a saved Light/Pale Blue appearance")
     mode.add_argument("--interface-settings", action="store_true", help="exercise Interface preview, cancel and save")
+    mode.add_argument("--plugin-launch", action="store_true", help="verify PogoShell plugin launch arguments")
     parser.add_argument("--favorites", action="store_true", help="seed and replay a Favorites selection")
     parser.add_argument("--favorites-write", action="store_true",
                         help="remove a Favorite through the writable SD fixture")
@@ -194,6 +195,7 @@ def main():
                           args.start_screen_saved)
     output = BUILD / "air-sd-fixture.gba"
     scenario = args.scenario if args.scenario is not None else (0 if args.sd_image else (
+        21 if args.plugin_launch else
         16 if args.interface_settings else 15 if args.start_screen_saved else 14 if args.start_screen else
         13 if args.nor_list_box else 12 if args.nor_list_title else
         11 if args.carousel_motion else
