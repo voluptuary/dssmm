@@ -273,6 +273,9 @@ int main(void) {
 #if TEST_ARTPOS>=0
   VAR8(NATIVE_art_position)=TEST_ARTPOS;
 #endif
+#if TEST_LISTFOLDERS>=0
+  VAR8(NATIVE_list_folders)=TEST_LISTFOLDERS;
+#endif
   unsigned previous=0,seeded_pages=0;
 #if !TEST_REFERENCE
   unsigned scene_start=VAR32(NATIVE_frame_count);

@@ -16,6 +16,10 @@ first; this file replaces the pre-compaction chronological handoff.
   placement (shared persisted `Art position` key, default Bottom like DE);
   the SD list preview honors it and the native preview builder gained
   `--art-position`. Full `make verify-superfw` passes.
+- List folders parity: Settings > Interface gained the persisted shared
+  `List folders` toggle (default Off like DE); with it on, an SD folder
+  holding no launchable files renders as a list even when a carousel view
+  is selected. Full `make verify-superfw` passes.
 - Development feedback checkpoint: the GBA load popup uses wider outward
   arrows with inverse L/R glyphs fully inside them, and centered titles for all
   three tabs. The segmented circle is reverted. An A-key selection shows the

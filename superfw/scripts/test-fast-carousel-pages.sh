@@ -30,6 +30,7 @@ static unsigned browser_fast_view[2],browser_fast_mode[2];
 static int browser_motion_offset;
 static unsigned framen,browser_view=1,artwork_mode=1;
 static struct {unsigned menu_tab;struct {int selector;} browser,fbrowser,recent;} smenu={.menu_tab=1};
+#define browser_folders_only() false
 static struct {struct {bool message;} qpop;struct {bool callback;} rtcpop;bool pop_num,alert_msg;} spop;
 '''+helpers+'''static bool begin(void) {
 '''+source[a:b]+'''return fast_carousel;}

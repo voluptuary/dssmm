@@ -147,8 +147,9 @@ enum {
   UiSetClock,
   UiSetWrap,
   UiSetArtPos,
+  UiSetListFolders,
   UiSetSave, /* retired sentinel; no selectable Save action */
-  UiSetMAX = UiSetArtPos,
+  UiSetMAX = UiSetListFolders,
 };
 
 enum {
@@ -1960,8 +1961,34 @@ static void render_browser_carousel(volatile uint8_t *frame, bool vertical) {
   draw_rightj_text(selinfo, frame, SCREEN_WIDTH - 1, 1);
 }
 
+/* DE parity: with List folders on, an SD folder holding no launchable
+   files renders as a list even when a carousel view is selected. */
+static bool browser_entry_launchable(const char *fname)
+{
+  const char *ext = strrchr(fname, '.');
+  if(!ext)
+    return false;
+  ext++;
+  return !strcasecmp(ext, "gba") || get_emu_info(ext) != NULL ||
+         pogo_plugin_extension(fname) != NULL;
+}
+
+static bool browser_folders_only(void)
+{
+  if(!list_folders || !browser_view || smenu.menu_tab != MENUTAB_ROMBROWSE ||
+     smenu.browser.dispentries <= 0)
+    return false;
+  for(int i = 0; i < smenu.browser.dispentries; i++)
+  {
+    const t_centry *entry = sdr_state->filefilter[i];
+    if(entry && !entry->isdir && browser_entry_launchable(entry->fname))
+      return false;
+  }
+  return true;
+}
+
 void render_browser(volatile uint8_t *frame) {
-  if (browser_view == 1 || browser_view == 2)
+  if ((browser_view == 1 || browser_view == 2) && !browser_folders_only())
     render_browser_carousel(frame, browser_view == 2);
   else
     render_browser_list(frame);
@@ -2599,7 +2626,7 @@ void render_ui_settings(volatile uint8_t *frame) {
   char tmpbuf[64];
   const char * const labels[UiSetSave] = {
     msgs[lang_id][MSG_UIS_THEME], "Font", "Artwork", "Browser view", msgs[lang_id][MSG_UIS_LANG],
-    msgs[lang_id][MSG_UIS_RECNT], msgs[lang_id][MSG_UIS_ANSPD], msgs[lang_id][MSG_UIS_BHID], "Accent", "Top bar color", "Clean list", "Clock format", "Wrap around", "Art position"
+    msgs[lang_id][MSG_UIS_RECNT], msgs[lang_id][MSG_UIS_ANSPD], msgs[lang_id][MSG_UIS_BHID], "Accent", "Top bar color", "Clean list", "Clock format", "Wrap around", "Art position", "List folders"
   };
   for (unsigned row = 0; row < rows; ++row) {
     unsigned option = smenu.uiset.seloff + row;
@@ -2617,6 +2644,7 @@ void render_ui_settings(volatile uint8_t *frame) {
     case UiSetHid: value = msgs[lang_id][hide_hidden ? MSG_KNOB_DISABLED : MSG_KNOB_ENABLED]; break;
     case UiSetWrap: value=carousel_wrap?"On":"Off";break;
     case UiSetArtPos: value = artpos_names[art_position < 3 ? art_position : 2]; break;
+    case UiSetListFolders: value = msgs[lang_id][list_folders ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED]; break;
     case UiSetClock: value=menu_clock_24?"24 hour":"12 hour";break;
     case UiSetClean: value=msgs[lang_id][clean_list?MSG_KNOB_ENABLED:MSG_KNOB_DISABLED];break;
     case UiSetTopBar: value=topbar_names[menu_topbar<TOPBAR_COUNT?menu_topbar:0];break;
@@ -3146,7 +3174,7 @@ void menu_render(unsigned fcnt) {
   if(!(launcher && launcher_page==1 && launcher_valid[framen]))
     render_topbar_background(frame);
 
-  bool fast_carousel = !launcher && carousel_source_active() && browser_view &&
+  bool fast_carousel = !launcher && carousel_source_active() && browser_view && !browser_folders_only() &&
       browser_motion_offset == 0 && !spop.qpop.message && !spop.rtcpop.callback &&
       !spop.pop_num && !spop.alert_msg;
   if (!fast_carousel) browser_fast_valid[0] = browser_fast_valid[1] = false;
@@ -3165,7 +3193,7 @@ void menu_render(unsigned fcnt) {
         )
         dssmm_background_clear(frame,menu_theme==THEME_DSSMM_DARK,0,16,240,144);
       else {
-        unsigned kind=carousel_source_active()?(browser_view==2?DSSMM_BG_VERTICAL:DSSMM_BG_HORIZONTAL):
+        unsigned kind=(carousel_source_active() && !browser_folders_only())?(browser_view==2?DSSMM_BG_VERTICAL:DSSMM_BG_HORIZONTAL):
                       DSSMM_BG_GRID;
         dssmm_background_draw(frame,menu_theme==THEME_DSSMM_DARK,kind);
         render_topbar_background(frame);
@@ -4402,6 +4430,8 @@ static void keypress_menu_uisettings(unsigned newkeys) {
       carousel_wrap ^= 1, browser_invalidate_artwork();
     else if (smenu.uiset.selector == UiSetArtPos)
       art_position = (art_position + 2) % 3;
+    else if (smenu.uiset.selector == UiSetListFolders)
+      list_folders ^= 1;
     else if (smenu.uiset.selector == UiSetClock)
       menu_clock_24 ^= 1;
     else if (smenu.uiset.selector == UiSetClean)
@@ -4436,6 +4466,8 @@ static void keypress_menu_uisettings(unsigned newkeys) {
       carousel_wrap ^= 1, browser_invalidate_artwork();
     else if (smenu.uiset.selector == UiSetArtPos)
       art_position = (art_position + 1) % 3;
+    else if (smenu.uiset.selector == UiSetListFolders)
+      list_folders ^= 1;
     else if (smenu.uiset.selector == UiSetClock)
       menu_clock_24 ^= 1;
     else if (smenu.uiset.selector == UiSetClean)
