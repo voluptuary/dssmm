@@ -262,7 +262,7 @@ int main(void) {
   select_option(2);
   ((void(*)(unsigned))(NATIVE_reload_theme|1u))(VAR8(NATIVE_menu_theme));
 #if TEST_REFERENCE
-  const char reference_name[]="Test User";
+  const char reference_name[]="User";
   for(unsigned i=0;i<sizeof(reference_name);++i)VAR8(NATIVE_menu_username+i)=reference_name[i];
 #endif
   if(TEST_SHOWCASE)VAR8(NATIVE_clean_list)=1;
@@ -308,7 +308,7 @@ int main(void) {
     }
 #endif
 #if TEST_REFERENCE
-    VAR32(NATIVE_clock_seconds)=TEST_CLOCK12?15*3600+34*60+56:12*3600+34*60+56;
+    VAR32(NATIVE_clock_seconds)=TEST_CLOCK12?22*3600+47*60+23:10*3600+47*60+23;
     VAR32(NATIVE_clock_frame)=VAR32(NATIVE_frame_count);
     VAR8(NATIVE_menu_clock_24)=TEST_CLOCK12?0:1;
 #endif
