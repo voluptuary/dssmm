@@ -243,6 +243,14 @@ const t_emu_loader gbc_loaders[] = {
   { NULL, NULL },
 };
 
+const t_emu_loader a26_loaders[] = {
+  { NULL, NULL },
+};
+
+const t_emu_loader agv_loaders[] = {
+  { NULL, NULL },
+};
+
 const t_emu_loader pogo_plugin_loader = { "pogo:", NULL };
 
 // Emulator loader table. Add entries here!
@@ -258,6 +266,8 @@ const t_emu_platform emu_platforms[] = {
   {"ngp", ngc_loaders},
   {"ngc", ngc_loaders},
   {"pce", pce_loaders},
+  {"a26", a26_loaders},
+  {"agv", agv_loaders},
   {NULL, NULL},        // End marker!
 };
 

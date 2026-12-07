@@ -829,6 +829,24 @@ assets_start:
   .balign 4
   #endif
 
+  #ifdef BUNDLE_A26
+  .ascii "A260"
+  .word (a26_emu_end - a26_emu_start)
+  a26_emu_start:
+    .incbin "build/a26.gba.comp"
+  a26_emu_end:
+  .balign 4
+  #endif
+
+  #ifdef BUNDLE_GBAVID
+  .ascii "GBAV"
+  .word (gbavid_emu_end - gbavid_emu_start)
+  gbavid_emu_start:
+    .incbin "build/agv.gba.comp"
+  gbavid_emu_end:
+  .balign 4
+  #endif
+
   #ifdef BUNDLE_OTHER_EMULATOR
   .ascii "WASA"
   .word (wasabi_emu_end - wasabi_emu_start)

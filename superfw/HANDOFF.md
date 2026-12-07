@@ -30,6 +30,13 @@ first; this file replaces the pre-compaction chronological handoff.
   pinned v0.5.7 blob; the `RomHeader` ABI is unchanged so the existing
   loader applies. Native-plugin harness pack run passes for the new
   build; full `make verify-superfw` passes.
+- Bundled A26 (Atari 2600, pogo.gba v0.3.14 source) and GBAvid (.agv
+  video player, pogo.gba plugin + gbaSD) assets added on all boards
+  (`A260`/`GBAV` tags) and routed through the PogoShell loader with a
+  bundled-asset fallback when no `/SYSTEM/PLUG` file exists for the
+  extension. Native harness pack runs pass for both; full
+  `make verify-superfw` passes. Images: SD/Lite 380,416 bytes, Chis
+  1,982,976 bytes.
 - Development feedback checkpoint: the GBA load popup uses wider outward
   arrows with inverse L/R glyphs fully inside them, and centered titles for all
   three tabs. The segmented circle is reverted. An A-key selection shows the

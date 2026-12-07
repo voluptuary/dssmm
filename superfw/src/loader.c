@@ -564,8 +564,29 @@ static unsigned load_pogo_plugin(const char *fn, uint32_t fs, progress_fn progre
     if(r==FR_OK){found=true;mode=i<2?0:i-1;break;}
     if(r!=FR_NO_FILE && r!=FR_NO_PATH)return pogo_fail(PogoOpen,r,path,0,fs);
   }
+  const void *bundled_payload=NULL;
+  if(!found) {
+    /* Bundled PogoShell plugins (GBAviad/A26 assets) when no PLUG file
+       exists for the extension. */
+    const char *tag = !strcasecmp(ext,"agv") ? "GBAV" : !strcasecmp(ext,"a26") ? "A260" : NULL;
+    if(tag) {
+      set_supercard_mode(MAPPED_SDRAM,true,false);
+      bundled_payload = get_vfile_ptr(tag);
+      set_supercard_mode(MAPPED_SDRAM,true,true);
+      if(bundled_payload)found=true;
+    }
+  }
   if(!found)return ERR_LOAD_NOEMU;
-  uint32_t ps=f_size(&file),logical=ps,fo,to;
+  uint32_t ps,logical,fo,to;
+  if(bundled_payload) {
+    set_supercard_mode(MAPPED_SDRAM,true,false);
+    ps = upkr_unpack16(GBA_ROM_ADDR,bundled_payload);
+    set_supercard_mode(MAPPED_SDRAM,true,true);
+    if(!ps)return pogo_fail(PogoFormat,0,path,0,fs);
+    logical=ps;
+  } else {
+    ps=f_size(&file);logical=ps;
+  }
   if(mode==2) {
     uint8_t header[4];UINT count=0;
     FRESULT result=f_read(&file,header,4,&count);
@@ -584,6 +605,10 @@ static unsigned load_pogo_plugin(const char *fn, uint32_t fs, progress_fn progre
    * deterministic and all writes use aligned halfwords, including short tails. */
   for(unsigned part=0;part<2;part++) {
     current_pogo_stage=part?PogoReadGame:PogoReadPlugin;
+    if(!part && bundled_payload) {
+      if(progress)progress(ps,ps+fs);
+      continue;
+    }
     uint32_t size=part?fs:ps,base=part?fo:0;
     if(part){FRESULT result=f_open(&file,fn,FA_READ);if(result!=FR_OK)return pogo_fail(PogoGameOpen,result,path,ps,fs);}
     if(f_size(&file)!=size){unsigned actual=f_size(&file);f_close(&file);return pogo_fail(PogoSizeChanged,actual,path,ps,fs);}

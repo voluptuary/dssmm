@@ -33,6 +33,8 @@ ifeq ($(BOARD),lite)
   DROP_LANGS := zh
   BUNDLE_GBC_EMULATOR = 1
   BUNDLE_POCKETNES = 1
+  BUNDLE_A26 = 1
+  BUNDLE_GBAVID = 1
   COMPRESS_FIRMWARE = 1
   MAXFSIZE = 496
   FWFLAVOUR = "Lite"
@@ -43,6 +45,8 @@ else ifeq ($(BOARD),sd)
   GLOBAL_DEFINES += -DSUPERCARD_FLASH_ADDRPERM
   BUNDLE_GBC_EMULATOR = 1
   BUNDLE_POCKETNES = 1
+  BUNDLE_A26 = 1
+  BUNDLE_GBAVID = 1
   COMPRESS_FIRMWARE = 1
   MAXFSIZE = 512
   FWFLAVOUR = "SD"
@@ -50,6 +54,8 @@ else ifeq ($(BOARD),chis)
   GLOBAL_DEFINES += -DSUPPORT_NORGAMES -DSUPERCHIS_IO -DFONTS_EXT
   BUNDLE_GBC_EMULATOR = 1
   BUNDLE_POCKETNES = 1
+  BUNDLE_A26 = 1
+  BUNDLE_GBAVID = 1
   BUNDLE_OTHER_EMULATORS = 1
   # Can't be over 2MiB (hardlimit)
   MAXFSIZE = 2048
@@ -86,6 +92,16 @@ endif
 ifeq ($(BUNDLE_POCKETNES),1)
   GLOBAL_DEFINES += -DBUNDLE_POCKETNES
   BIEMUFILES += build/pocketnes.gba.comp
+endif
+
+ifeq ($(BUNDLE_A26),1)
+  GLOBAL_DEFINES += -DBUNDLE_A26
+  BIEMUFILES += build/a26.gba.comp
+endif
+
+ifeq ($(BUNDLE_GBAVID),1)
+  GLOBAL_DEFINES += -DBUNDLE_GBAVID
+  BIEMUFILES += build/agv.gba.comp
 endif
 
 ifeq ($(BUNDLE_OTHER_EMULATORS),1)
@@ -265,6 +281,20 @@ build/ngpgba.gba: scripts/build-ngpgba.sh
 	bash "$<" "$@"
 
 build/ngpgba.gba.comp: build/ngpgba.gba ./upkr.elf scripts/compress-resource.py
+	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) $< $@
+
+build/a26.gba: scripts/build-a26.sh
+	mkdir -p build
+	bash "$<" "$@"
+
+build/a26.gba.comp: build/a26.gba ./upkr.elf scripts/compress-resource.py
+	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) $< $@
+
+build/agv.gba: scripts/build-gbavid.sh
+	mkdir -p build
+	bash "$<" "$@"
+
+build/agv.gba.comp: build/agv.gba ./upkr.elf scripts/compress-resource.py
 	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) $< $@
 
 build/pocketnes.gba.comp: build/pocketnes.gba ./upkr.elf scripts/compress-resource.py

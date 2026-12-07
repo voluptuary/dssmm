@@ -61,6 +61,8 @@ static void rom_copy_write16(void *dst,const void *src,unsigned n) {
 }
 static void memcpy32(void *dst,const void *src,unsigned n){assert(dst==(void*)0x0203fbf8);assert(n==96);memcpy(abi,src,n);}
 void launch_pogo_reset(bool fast,unsigned mode,unsigned size,bool returning){assert(!returning);assert(!fast && mode==expected_mode && size==(expected_size?expected_size:mode==1?(ps+3)&~3u:ps));longjmp(launched,1);}
+static const void *get_vfile_ptr(const char *tag){(void)tag;return NULL;}
+static unsigned upkr_unpack16(void *dst,const void *src){(void)dst;(void)src;return 0;}
 #include "pogo-loader-under-test.h"
 static unsigned seen_progress;
 static void trace_progress(unsigned done,unsigned total){assert(done<=total);seen_progress|=plugin_loading_game()?2:1;}
