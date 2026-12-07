@@ -354,7 +354,7 @@ const SAVE_MODE_  __attribute__((aligned(4))) saveMODE_table[] = {
 {"ABPE",0x11},//0357 - Baseball Advance(US).zip
 {"AR6P",0x22},//0358 - Tom Clancy's Rainbow Six - Rogue Spear(EU).zip
 {"AKCE",0x00},//0359 - Konami Collector's Series - Arcade Advanced(US).zip
-{"AMRE",0x22},//0360 - Motocross Maniacs Advance(US).zip
+{"AMRE",0x11},//0360 - Mario Kart: Super Circuit (SRAM 32K; was mislabelled EEPROM)
 {"AAMJ",0x11},//0361 - Akumajou Dracula - Circle of the Moon(CN).zip
 {"ABJP",0x22},//0362 - Broken Sword - The Shadow of the Templars(EU).zip
 {"ARVJ",0x11},//0363 - Groove Adventure Rave - Hikari to Yami no Daikessen(JP).zip

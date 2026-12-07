@@ -72,6 +72,18 @@
   Art border (Off/Accent/Black/Grey/White) outlines carousel
   thumbnails and Rounded corners (Off/Full/No Start) masks their
   corners like DE (no border on Start; rounded there only in Full).
+- Forum-pass audit (stock AIR kernel fixes checked against this lane):
+  save writes are staged+verified with backup-replace and failures are
+  now propagated (pending-save flag kept); the browser clock/cart save
+  loads report failure instead of booting on; cheat selections reset per
+  game; discarding a save at the prompt now warns first (START confirms);
+  a failed NOR scan no longer wipes a populated catalog; NOR installs
+  verify the catalog entry persisted; AMRE (Mario Kart) save type is
+  SRAM 32K (was mislabelled EEPROM 8K); the SD delete prompt wraps the
+  full filename. Stock-only features with no DE equivalent (save
+  history, game search, tools menu, per-game emulator settings,
+  Snezziboy, diagnostics page) were not adopted; GB/GBC/NES runtime
+  payload fixes are binary-bound and unchanged.
 - Third-party PogoShell plugins work like DE: extensions resolve through
   `/SYSTEM/PLUG/<ext>.bin|.gba|.mb|.mbz` (types 4-7, ahead of built-ins),
   launch streams plugin + target file + the 0x58-byte argument header into
