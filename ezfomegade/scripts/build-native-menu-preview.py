@@ -3,7 +3,7 @@
 from pathlib import Path
 import argparse,os,subprocess,struct,json,hashlib
 root=Path(__file__).resolve().parents[1]
-p=argparse.ArgumentParser();p.add_argument('--scene',type=int,default=0,choices=range(11));p.add_argument('--art-dir',type=Path);p.add_argument('--art-style',choices=('title','box'),default='title');p.add_argument('--folder-art-archive',type=Path);a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--scene',type=int,default=0,choices=range(11));p.add_argument('--art-dir',type=Path);p.add_argument('--art-style',choices=('title','box'),default='title');p.add_argument('--folder-art-archive',type=Path);p.add_argument('--theme',type=int,default=0);p.add_argument('--dark',action='store_true');a=p.parse_args()
 preview=root/'build-preview';preview.mkdir(exist_ok=True)
 art='#define PREVIEW_EXTERNAL_ART '+str(int(bool(a.art_dir)))+'\n'
 art+='#define PREVIEW_ART_STYLE '+('LAUNCHER_THUMB_STYLE_BOX' if a.art_style=='box' else 'LAUNCHER_THUMB_STYLE_TITLE')+'\n'
@@ -25,7 +25,7 @@ files.append('native-menu-preview.c')
 (root/'build').mkdir(exist_ok=True)
 obj=root/'build-preview/native-menu-preview.o'
 if obj.exists():obj.unlink()
-subprocess.run(['make','-j2','BUILD=build-preview','TARGET=native-preview','SOURCES=source source/ff15 tests','CFILES='+' '.join(files),'PREVIEW_SCENE='+str(a.scene)],cwd=root,check=True)
+subprocess.run(['make','-j2','BUILD=build-preview','TARGET=native-preview','SOURCES=source source/ff15 tests','CFILES='+' '.join(files),'PREVIEW_SCENE='+str(a.scene),'PREVIEW_THEME_INDEX='+str(a.theme),'PREVIEW_DARK='+str(int(a.dark))],cwd=root,check=True)
 import shutil
 for suffix in ('elf','gba'):
  shutil.copy2(root/('native-preview.'+suffix),root/'build'/('native-preview.'+suffix))

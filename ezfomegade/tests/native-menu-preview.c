@@ -4,6 +4,9 @@
 #define rtc_disenable preview_rtc_disable
 #define rtc_gettime preview_rtc_gettime
 #define f_open preview_f_open
+#define f_opendir preview_f_opendir
+#define f_readdir preview_f_readdir
+#define f_closedir preview_f_closedir
 #define f_stat preview_f_stat
 #define f_chdir preview_f_chdir
 #define f_getcwd preview_f_getcwd
@@ -12,12 +15,40 @@
 
 void preview_rtc_enable(void) {}
 void preview_rtc_disable(void) {}
-int preview_rtc_gettime(u8 *time) {time[0]=0x12;time[1]=0x34;time[2]=0x56;return 0;}
+int preview_rtc_gettime(u8 *time) {time[0]=0x10;time[1]=0x47;time[2]=0x23;return 0;}
 FRESULT preview_f_open(FIL *file,const TCHAR *path,BYTE mode) {(void)file;(void)path;(void)mode;return FR_NO_FILE;}
 FRESULT preview_f_stat(const TCHAR *path,FILINFO *info) {(void)path;(void)info;return FR_NO_FILE;}
 FRESULT preview_f_chdir(const TCHAR *path) {(void)path;return FR_NO_PATH;}
 FRESULT preview_f_getcwd(TCHAR *path,UINT size) {if(size>1){path[0]='/';path[1]=0;}return FR_OK;}
 #include "../build-preview/preview-artwork.h"
+/* Directory seam names match the builder's demo-art set (the seeded
+ * Start favourite below); scenes 7-10 preset their cache indices and do
+ * not enumerate, so the names only matter for path resolution here. */
+static const char *const preview_dir_names[]={"Moonlit Trail (USA).gba","Sunset Circuit (USA).gba","Skybound Courier (USA).gba","Starlight Cartographer (USA).nes","Mossy Clockwork (USA).gbc"};
+static unsigned preview_dir_cursor;
+FRESULT preview_f_opendir(DIR *dir,const TCHAR *path){(void)dir;(void)path;preview_dir_cursor=0;return FR_OK;}
+FRESULT preview_f_readdir(DIR *dir,FILINFO *info){(void)dir;memset(info,0,sizeof(*info));if(preview_dir_cursor<5){strcpy(info->fname,preview_dir_names[preview_dir_cursor++]);info->fsize=32768;}return FR_OK;}
+FRESULT preview_f_closedir(DIR *dir){(void)dir;return FR_OK;}
+/* Seed the Start screen's last-played entry (favourite 0) and its preview
+ * cache slot with the first demo game's artwork, scaled like the real
+ * thumbnail path. The favourites cache-valid flag stops the loader from
+ * wiping the seeded buffer when the FAT seams miss. */
+static void preview_seed_start_game(void) {
+    strcpy(Launcher_FavouritesBuffer()[0],"/Moonlit Trail (USA).gba");
+    launcher_favourite_count=1;
+    launcher_favourites_cache_valid=1;
+    launcher_start_uses_favourites=1;
+    launcher_favourite_index=0;
+    launcher_start_preview_valid[0]=1;
+    launcher_start_preview_mode[0]=1;
+    launcher_start_preview_index[0]=0;
+    strcpy(launcher_start_preview_path[0],"/Moonlit Trail (USA).gba");
+#if PREVIEW_EXTERNAL_ART
+    Launcher_ScaleThumbToBox(preview_artwork_pixels[0],PREVIEW_ART_STYLE==LAUNCHER_THUMB_STYLE_BOX?80:120,80,launcher_start_preview_cache[0],LAUNCHER_START_THUMB_W,LAUNCHER_START_THUMB_H);
+#else
+    for(unsigned y=0;y<LAUNCHER_START_THUMB_H;++y)for(unsigned x=0;x<LAUNCHER_START_THUMB_W;++x)launcher_start_preview_cache[0][y*LAUNCHER_START_THUMB_W+x]=RGB((x/8)%32,(y/6)%32,(x/12+y/8)%32);
+#endif
+}
 #ifndef PREVIEW_SCENE
 #define PREVIEW_SCENE 0
 #endif
@@ -94,8 +125,15 @@ int main(void) {
     SetMode(MODE_3|BG2_ON);
     REG_BG2PA=REG_BG2PD=256;REG_BG2PB=REG_BG2PC=0;REG_BG2X=REG_BG2Y=0;
     LoadEnglish();
-    strcpy(launcher_system_name,"Test User");
-    launcher_theme_index=0;
+    strcpy(launcher_system_name,"User");
+#ifndef PREVIEW_THEME_INDEX
+#define PREVIEW_THEME_INDEX 0
+#endif
+    launcher_theme_index=PREVIEW_THEME_INDEX;
+#ifdef PREVIEW_DARK
+    launcher_dark_mode=PREVIEW_DARK;
+#endif
+    preview_seed_start_game();
     unsigned scene=PREVIEW_SCENE,selected=PREVIEW_SCENE==9?0:(PREVIEW_SCENE==10?3:(PREVIEW_SCENE>=7?1:0));
     const volatile u8 *request=(const volatile u8*)0x0e000000;
     if(request[0]==0xd6 && request[1]<11 && request[2]==0xaa)scene=request[1];

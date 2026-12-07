@@ -48,6 +48,13 @@ Output is log-first: the full transcript is in repository-root
   buffer on Help entry; pixels identical). Kernel 2,042,224 bytes,
   54,928 below the 2 MiB limit. `pocketnes-plugin` launch-fixture case
   passes with `f_stat` always missing (see `docs/plugins/POCKETNES.md`).
+- 2026-12-07 Native menu preview fixture now seeds the Start screen's
+  last-played favourite (Moonlit Trail + scaled demo artwork via the
+  start-preview cache) so showcase captures show a populated Start panel;
+  capture name is `User` and the mock clock reads 10:47:23. Builder gained
+  `--theme`/`--dark` preview variants for theme/accent showcase clips.
+  Recaptured `docs/media/ezflash-carousels.gif` and `ezflash-menus.gif`
+  (see `docs/plugins/POCKETNES.md` for the built-in PocketNES fixture).
 - `docs/sd-launch-validation.json` — SD-launch and native cases.
 - `docs/native-menu-preview-validation.json` — menu preview captures.
 - Root `docs/current-builds.md` — validated checkpoints.
