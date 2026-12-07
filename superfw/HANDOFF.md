@@ -229,6 +229,11 @@ the former level. The root harness documents the seven-card timing sweep.
   264,704/507,904, Chis 1,907,200/2,097,152 bytes. Rejected alternatives
   (PocketNES is Chis-only; procedural backgrounds save ~1.2 KB; `-Oz` gains
   nothing) are recorded in `docs/BOOT-RESOURCE-COMPRESSION.md`.
+- 2026-12-07 PocketNES bundled on SD/Lite too (`BUNDLE_POCKETNES`
+  asset, from updated pogo.gba `main` source in `third_party/pocketnes`),
+  not loaded from `/SYSTEM/PLUG`. Clean images: SD 328,192/524,288, Lite
+  328,704/507,904, Chis 1,917,440/2,097,152 bytes. Wasabi/NGPGBA/
+  PCEAdvance/SMSAdvance remain Chis-only.
 - `docs/upstream-023-validation.json` — upstream 0.23 source integration at `62340db`, with clean all-board software verification and linked size limits. Current local hardware-test artifacts live under ignored root `hardware-test/superfw/` with a per-build `README.md`.
 - Pre-compaction journals:
   `docs/history/journal-pre-compaction-2026-11-26/`.
