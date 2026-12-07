@@ -28,3 +28,4 @@ desktop.ini
 !third_party/satoru/src/*.bin
 
 !third_party/pocketnes/src/fontpal.bin
+!third_party/a26/font/goomba-fontpal.bin
