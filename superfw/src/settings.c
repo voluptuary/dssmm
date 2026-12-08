@@ -67,7 +67,7 @@ uint8_t carousel_wrap = 1;
 char menu_username[LAUNCHER_NAME_BYTES];
 uint32_t menu_clock_seed=UINT32_MAX;
 uint8_t menu_font = FONT_STYLE_NATIVE;
-uint8_t clean_list=0,hide_system_files=1,menu_clock_24=1,art_position=2,list_folders=0,side_size=0,art_border_mode=0,art_rounded_corners=0,menu_boot_to=0,wrap_list_mode=1,start_screen_enabled=1,vertical_side_align=2,horizontal_side_align=2;
+uint8_t clean_list=0,hide_system_files=1,menu_clock_24=1,art_position=2,list_folders=0,side_size=0,art_border_mode=0,art_rounded_corners=0,menu_boot_to=0,wrap_list_mode=1,start_screen_enabled=1,vertical_side_align=2,horizontal_side_align=2,menu_sounds=1;
 static uint8_t thumbnail_preference=1;
 static bool artwork_disabled;
 uint8_t artwork_mode = 1;
@@ -143,8 +143,8 @@ uint8_t rtcspeed_default = 3;
 uint32_t rtcvalue_default = 45568800U;
 
 /* DE-compatible keys precede kernel-specific values in one portable file. */
-enum {SharedTheme,SharedColour,SharedHidden,SharedClean,SharedView,SharedArt,SharedLanguage,SharedClock,SharedArtPos,SharedListFolders,SharedSideSize,SharedArtBorder,SharedRounded,SharedBootTo,SharedWrapList,SharedAnimations,SharedStartScreen,SharedInGameRtc,SharedVertSide,SharedHorizSide,SharedCount};
-static const char * const shared_keys[]={"Theme","Colour","Hide system files","Clean list","View mode","Thumbnails","Language","Clock format","Art position","List folders","Side size","Art border","Rounded corners","Boot to","Wrap list","Animations","Start screen","In-game RTC","Vertical side","Horizontal side"};
+enum {SharedTheme,SharedColour,SharedHidden,SharedClean,SharedView,SharedArt,SharedLanguage,SharedClock,SharedArtPos,SharedListFolders,SharedSideSize,SharedArtBorder,SharedRounded,SharedBootTo,SharedWrapList,SharedAnimations,SharedStartScreen,SharedInGameRtc,SharedVertSide,SharedHorizSide,SharedSounds,SharedCount};
+static const char * const shared_keys[]={"Theme","Colour","Hide system files","Clean list","View mode","Thumbnails","Language","Clock format","Art position","List folders","Side size","Art border","Rounded corners","Boot to","Wrap list","Animations","Start screen","In-game RTC","Vertical side","Horizontal side","Sounds"};
 /* Cold text cache belongs in EWRAM; retain IWRAM for rendering and stack. */
 static struct {char value[15];uint8_t packed;} shared_values[SharedCount] /* packed: baseline<128 | long_value<<7 */
   __attribute__((section(".sbss"),aligned(4)));
@@ -173,6 +173,7 @@ static unsigned shared_current(unsigned id) {
     case SharedInGameRtc:return rtcpatch_default;
     case SharedVertSide:return vertical_side_align;
     case SharedHorizSide:return horizontal_side_align;
+    case SharedSounds:return menu_sounds;
     default:return menu_clock_24;
   }
 }
@@ -203,7 +204,7 @@ static uint32_t saved_signature;
 static bool saved_signature_valid;
 static uint32_t settings_signature(void) {
   const uint32_t values[]={menu_theme,menu_accent,menu_topbar,carousel_wrap,wrap_list_mode,menu_font,artwork_mode,thumbnail_preference,browser_view,
-    lang_id,recent_menu,anim_speed,menu_animations,start_screen_enabled,hide_hidden,hide_system_files,clean_list,menu_clock_24,menu_clock_seed,
+    lang_id,recent_menu,anim_speed,menu_animations,menu_sounds,start_screen_enabled,hide_hidden,hide_system_files,clean_list,menu_clock_24,menu_clock_seed,
     hotkey_combo,boot_bios_splash,backup_sram_default,enable_cheats,use_slowld,use_fastew,use_verify_nor,
     patcher_default,ingamemenu_default,rtcpatch_default,rtcspeed_default,autoload_default,autosave_default,
     autosave_prefer_ds,rtcvalue_default};
@@ -241,7 +242,7 @@ static bool save_settings_mode(bool background) {
 
   const char *values[]={menu_theme==THEME_DSSMM_DARK || menu_theme==5?"Dark":"Light",colors[menu_accent<ACCENT_COUNT?menu_accent:0],
     hide_system_files?"On":"Off",clean_list?"On":"Off",views[shared_current(SharedView)],
-    shared_current(SharedArt)==2?"Box":"Title",language_name(),menu_clock_24?"24 hour":"12 hour",artpos_names[shared_current(SharedArtPos)<3?shared_current(SharedArtPos):2],list_folders?"On":"Off",side_size?"Equal":"Small",art_border_names[shared_current(SharedArtBorder)<5?shared_current(SharedArtBorder):0],art_rounded_names[shared_current(SharedRounded)<4?shared_current(SharedRounded):0],boot_to_names[shared_current(SharedBootTo)<6?shared_current(SharedBootTo):0],wrap_names[shared_current(SharedWrapList)<3?shared_current(SharedWrapList):1],menu_animations?"On":"Off",start_screen_enabled?"On":"Off",rtcpatch_default?"On":"Off",vertical_side_names[shared_current(SharedVertSide)<4?shared_current(SharedVertSide):2],horizontal_side_names[shared_current(SharedHorizSide)<4?shared_current(SharedHorizSide):2]};
+    shared_current(SharedArt)==2?"Box":"Title",language_name(),menu_clock_24?"24 hour":"12 hour",artpos_names[shared_current(SharedArtPos)<3?shared_current(SharedArtPos):2],list_folders?"On":"Off",side_size?"Equal":"Small",art_border_names[shared_current(SharedArtBorder)<5?shared_current(SharedArtBorder):0],art_rounded_names[shared_current(SharedRounded)<4?shared_current(SharedRounded):0],boot_to_names[shared_current(SharedBootTo)<6?shared_current(SharedBootTo):0],wrap_names[shared_current(SharedWrapList)<3?shared_current(SharedWrapList):1],menu_animations?"On":"Off",start_screen_enabled?"On":"Off",rtcpatch_default?"On":"Off",vertical_side_names[shared_current(SharedVertSide)<4?shared_current(SharedVertSide):2],horizontal_side_names[shared_current(SharedHorizSide)<4?shared_current(SharedHorizSide):2],menu_sounds?"On":"Off"};
   char common[1536];unsigned used=0;
   for(unsigned i=0;i<SharedCount;++i) {
     if((shared_values[i].packed&0x80) && shared_current(i)==(shared_values[i].packed&0x7F))continue;
@@ -448,6 +449,7 @@ static void read_setting(const char *key,const char *value) {
       case SharedHorizSide:{
         for(unsigned i=0;i<4;i++)if(!strcasecmp(value,horizontal_side_names[i]))horizontal_side_align=i;
         break;}
+      case SharedSounds:menu_sounds=setting_on(value);break;
       case SharedLanguage:for(unsigned l=0;l<sizeof(language_names)/sizeof(*language_names);++l)if(!strcasecmp(value,language_names[l].name)){lang_id=lang_lookup((uint8_t)language_names[l].code[0]|((uint8_t)language_names[l].code[1]<<8));break;}break;
     }
     return;

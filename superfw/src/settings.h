@@ -96,6 +96,7 @@ extern uint8_t recent_menu;
 extern uint8_t hide_hidden;
 extern uint8_t anim_speed;
 extern uint8_t menu_animations;
+extern uint8_t menu_sounds;
 extern uint8_t start_screen_enabled;
 extern uint8_t vertical_side_align,horizontal_side_align;
 

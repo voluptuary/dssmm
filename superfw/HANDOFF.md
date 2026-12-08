@@ -48,6 +48,10 @@ first; this file replaces the pre-compaction chronological handoff.
   with ABI game size 0 — instead of failing the whole launch. Fits within
   the bound are unchanged. Verified by `make verify-superfw`; physical
   SuperCard behavior remains UNVERIFIED pending owner testing.
+- Sounds parity: shared persisted `Sounds` (On/Off, default On) plus an
+  Interface toggle row. Menu navigation/accept/back play short procedural
+  square-wave beeps on GBA sound channel 1 (no sample data); the length
+  counter stops playback and host builds compile the beep out.
 - Vertical/Horizontal side parity: shared persisted `Vertical side`
   (Left/Right/Center/Custom) and `Horizontal side`
   (Top/Bottom/Center/Custom) keys (defaults Center) align carousel side

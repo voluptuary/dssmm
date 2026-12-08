@@ -156,8 +156,9 @@ enum {
   UiSetStartScreen,
   UiSetVertSide,
   UiSetHorizSide,
+  UiSetSounds,
   UiSetSave, /* retired sentinel; no selectable Save action */
-  UiSetMAX = UiSetHorizSide,
+  UiSetMAX = UiSetSounds,
 };
 
 enum {
@@ -2736,7 +2737,7 @@ void render_ui_settings(volatile uint8_t *frame) {
   char tmpbuf[64];
   const char * const labels[UiSetSave] = {
     msgs[lang_id][MSG_UIS_THEME], "Font", "Artwork", "Browser view", msgs[lang_id][MSG_UIS_LANG],
-    msgs[lang_id][MSG_UIS_RECNT], msgs[lang_id][MSG_UIS_ANSPD], msgs[lang_id][MSG_UIS_BHID], "Accent", "Top bar color", "Clean list", "Clock format", "Wrap around", "Art position", "List folders", "Side size", "Art border", "Rounded corners", "Boot to", "Animations", "Start screen", "Vertical side", "Horizontal side"
+    msgs[lang_id][MSG_UIS_RECNT], msgs[lang_id][MSG_UIS_ANSPD], msgs[lang_id][MSG_UIS_BHID], "Accent", "Top bar color", "Clean list", "Clock format", "Wrap around", "Art position", "List folders", "Side size", "Art border", "Rounded corners", "Boot to", "Animations", "Start screen", "Vertical side", "Horizontal side", "Sounds"
   };
   for (unsigned row = 0; row < rows; ++row) {
     unsigned option = smenu.uiset.seloff + row;
@@ -2763,6 +2764,7 @@ void render_ui_settings(volatile uint8_t *frame) {
     case UiSetStartScreen: value = msgs[lang_id][start_screen_enabled ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED]; break;
     case UiSetVertSide: value = vertical_side_names[vertical_side_align < 4 ? vertical_side_align : 2]; break;
     case UiSetHorizSide: value = horizontal_side_names[horizontal_side_align < 4 ? horizontal_side_align : 2]; break;
+    case UiSetSounds: value = msgs[lang_id][menu_sounds ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED]; break;
     case UiSetClock: value=menu_clock_24?"24 hour":"12 hour";break;
     case UiSetClean: value=msgs[lang_id][clean_list?MSG_KNOB_ENABLED:MSG_KNOB_DISABLED];break;
     case UiSetTopBar: value=topbar_names[menu_topbar<TOPBAR_COUNT?menu_topbar:0];break;
@@ -4621,6 +4623,8 @@ static void keypress_menu_uisettings(unsigned newkeys) {
       vertical_side_align = (vertical_side_align + 3) % 4;
     else if (smenu.uiset.selector == UiSetHorizSide)
       horizontal_side_align = (horizontal_side_align + 3) % 4;
+    else if (smenu.uiset.selector == UiSetSounds)
+      menu_sounds ^= 1;
 
     else if (smenu.uiset.selector == UiSetClock)
       menu_clock_24 ^= 1;
@@ -4674,6 +4678,8 @@ static void keypress_menu_uisettings(unsigned newkeys) {
       vertical_side_align = (vertical_side_align + 1) % 4;
     else if (smenu.uiset.selector == UiSetHorizSide)
       horizontal_side_align = (horizontal_side_align + 1) % 4;
+    else if (smenu.uiset.selector == UiSetSounds)
+      menu_sounds ^= 1;
 
     else if (smenu.uiset.selector == UiSetClock)
       menu_clock_24 ^= 1;
@@ -4850,7 +4856,30 @@ static void launcher_settings_move(unsigned newkeys) {
   }
 }
 
+/* Procedural menu beeps (DE Sounds parity): short square blips on GBA
+   sound channel 1; the length counter stops playback on its own. */
+static void menu_beep(unsigned short freq_reg, unsigned short length_load)
+{
+#ifdef __GBA__
+	volatile uint16_t *snd1cntl = (volatile uint16_t *)0x04000060;
+	volatile uint16_t *snd1cntx = (volatile uint16_t *)0x04000068;
+	volatile uint16_t *sndcntx = (volatile uint16_t *)0x04000080;
+	*snd1cntx = 0;
+	*sndcntx = 0x037F; /* master on, PSG1 full volume both sides */
+	*snd1cntl = (unsigned short)(0x2000 | (length_load << 8) | 0x0C);
+	*snd1cntx = (unsigned short)(0x8000 | freq_reg);
+#else
+	(void)freq_reg;
+	(void)length_load;
+#endif
+}
+
 void menu_keypress(unsigned newkeys) {
+	if(menu_sounds){
+		if(newkeys&(KEY_BUTTUP|KEY_BUTTDOWN|KEY_BUTTLEFT|KEY_BUTTRIGHT))menu_beep(1849,54);
+		else if(newkeys&KEY_BUTTA)menu_beep(1916,46);
+		else if(newkeys&KEY_BUTTB)menu_beep(1750,49);
+	}
   /* Finish the pending transaction before actions can remap cartridge memory. */
   if((newkeys&KEY_BUTTA) && settings_save_pending() &&
       (spop.pop_num || (!launcher_page &&
