@@ -114,6 +114,15 @@
   required upstream). Kernel image 795,872 bytes; the SD-mGBA fixture
   suite passes, including GB (scenario 24) and NES (scenario 25) launches
   into the new payloads.
+- 2026-12-08: built-in payloads refreshed from pogo.gba `main`
+  (`3afa421`): Satoru `ezflash` (167,988 bytes; third-audit sram fix
+  on rc3) and PocketNES (179,824 bytes; third-audit SRAM chain
+  bounds). Our RTCSUPPORT=0 guards were reapplied. The PogoShell
+  argument builder now also appends the selected file's full path as
+  a bounded third ABI string (AIR port of SuperFW PR #34) for
+  SD-origin launches; NOR-catalog boots pass no third string (the
+  catalog stores only the basename). Older plugins stop at the
+  second string. Verifier passes.
 - 2026-12-07 showcase recapture: the scenario-20 fixture now shows the
   generic `User` topbar name and a 10:47:23 clock in capture builds
   (gated `__wrap_rtc_gettime`/`__wrap_DrawHZText12` in
