@@ -60,12 +60,13 @@ int main(void)
 	u8 buffer[9 * 512];
 	memset(buffer, 0x7e, sizeof(buffer));
 
-	const unsigned read_failure[] = {0, 1, 1};
-	setup(read_failure, 3);
+	const unsigned read_failure[] = {0, 1, 1, 1, 1};
+	setup(read_failure, 5);
 	assert(Read_SD_sectors(0xfffd, 9, buffer) == 1);
-	assert(mode == 0 && copies == 1 && next_response == 3);
+	assert(mode == 0 && copies == 1 && next_response == 5);
 	assert(requested_sector[0] == 0xfffd && requested_sector[1] == 0x10001 &&
-	       requested_sector[2] == 0x10001);
+	       requested_sector[2] == 0x10001 && requested_sector[3] == 0x10001 &&
+	       requested_sector[4] == 0x10001);
 	assert(buffer[0] == 0x42 && buffer[4 * 512] == 0x7e && buffer[8 * 512] == 0x7e);
 
 	const unsigned recovered[] = {1, 0, 1, 0, 0};
@@ -75,11 +76,13 @@ int main(void)
 	assert(requested_blocks[0] == 4 && requested_blocks[3] == 4 && requested_blocks[4] == 1);
 	assert(requested_sector[4] == 0x10005 && buffer[sizeof(buffer) - 1] == 0x42);
 
-	const unsigned write_failure[] = {0, 1};
-	setup(write_failure, 2);
+	const unsigned write_failure[] = {0, 1, 1, 1, 1};
+	setup(write_failure, 5);
 	assert(Write_SD_sectors(20, 9, buffer) == 1);
-	assert(mode == 0 && copies == 2 && next_response == 2);
-	assert(requested_sector[1] == 24 && requested_blocks[1] == 0x8004);
+	assert(mode == 0 && copies == 5 && next_response == 5);
+	assert(requested_sector[1] == 24 && requested_blocks[1] == 0x8004 &&
+	       requested_sector[2] == 24 && requested_sector[3] == 24 &&
+	       requested_sector[4] == 24);
 
 	const unsigned written[] = {0, 0, 0};
 	setup(written, 3);

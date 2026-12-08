@@ -75,7 +75,12 @@
 - Forum-pass audit (stock AIR kernel fixes checked against this lane):
   save writes are staged+verified with backup-replace and failures are
   now propagated (pending-save flag kept); the browser clock/cart save
-  loads report failure instead of booting on; cheat selections reset per
+  loads report failure instead of booting on, after retrying the staged
+  read (stock ignored read errors and its SD driver copied the window
+  anyway after a timeout, so our strictness alone turned transient SD
+  timeouts into the spurious "File error"/"Load failed" aborts now fixed
+  by the loader retry, read-only close tolerance and four-attempt SD
+  read/write burst budgets); cheat selections reset per
   game; discarding a save at the prompt now warns first (START confirms);
   a failed NOR scan no longer wipes a populated catalog; NOR installs
   verify the catalog entry persisted; AMRE (Mario Kart) save type is

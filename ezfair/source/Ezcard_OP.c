@@ -87,7 +87,10 @@ u32 IWRAM_CODE Read_SD_sectors(u32 address,u16 count,u8* SDbuffer)
 	for(u32 i = 0; i < count; i += 4)
 	{
 		u16 blocks = count - i > 4 ? 4 : count - i;
-		u32 times = 2;
+		/* Attempts for this burst before reporting failure. Stock AIR
+		   copied the window anyway after two tries; four tries ride out
+		   transient AIR SD timeouts without exposing stale data. */
+		u32 times = 4;
 			
 	read_again:
 		*(vu16 *)0x9fe0000 = 0xd200;
@@ -125,7 +128,11 @@ u32 IWRAM_CODE Write_SD_sectors(u32 address,u16 count, const u8* SDbuffer)
 	for(u32 i = 0; i < count; i += 4)
 	{
 		u16 blocks = count - i > 4 ? 4 : count - i;
-			
+		/* Attempts for this burst before reporting failure, matching the
+		   read path; stock reported success after the first timeout. */
+		u32 times = 4;
+
+	write_again:
 		dmaCopy( SDbuffer+i*512,(void*)0x9E00000, blocks*512);	
 		*(vu16 *)0x9fe0000 = 0xd200;
 		*(vu16 *)0x8000000 = 0x1500;
@@ -138,6 +145,11 @@ u32 IWRAM_CODE Write_SD_sectors(u32 address,u16 count, const u8* SDbuffer)
 				
 		if(Wait_SD_Response() != 0)
 		{
+			if(--times)
+			{
+				delay(5000);
+				goto write_again;
+			}
 			SD_Disable();
 			return 1;
 		}

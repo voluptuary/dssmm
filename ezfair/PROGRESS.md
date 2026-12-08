@@ -1,6 +1,39 @@
 # ezfair progress log
 
 
+## 2026-12-08 — Root-cause the spurious save-load failures vs stock
+
+- Line-by-line diff against upstream `ceab997` and the stock FW4/Kernel
+  1.05 binary: stock `Loadsavefile` ignores `f_read` errors/short counts
+  and always returns success, `Process_savefile` ignores its result, and
+  stock `Read_SD_sectors` retries once then copies the SRAM window anyway
+  and returns success. Our lane returned failure on any short/errored
+  read or close error, propagated SD timeouts as errors, and aborted the
+  boot ("File error") or showed "Load failed" — so a transient SD timeout
+  that stock tolerated became a hard load failure. The stock payload has
+  no "Load failed"/"Save failed" strings; both messages are ours.
+- Fix keeps genuine-failure reporting without the spurious aborts:
+  `Loadsavefile` retries the staged read up to three attempts and ignores
+  a close error after a complete read-only read (staged bytes are already
+  in RAM); `Read_SD_sectors` allows four attempts per four-sector burst
+  before reporting failure (still never copies stale window data).
+  Persistent read/short failures still return failure with no SRAM
+  mutation. Host tests updated for the retry/close contract and the
+  four-attempt budget; both pass. No hardware qualification claimed.
+- Same audit, save-write side: stock `Save_savefile`/`SavefileWrite`
+  ignored write/close results and always reported success. Ours reports
+  failure (and keeps the pending-save flag), so `Write_SD_sectors` now
+  also allows four attempts per burst (re-staging the burst each time)
+  before reporting failure. The NOR-install catalog readback checks
+  (`Loadfile2NOR`, plugin/Satoru/PocketNES loaders) were kept: they only
+  fire when the persisted catalog entry genuinely differs, and their
+  save/readback paths and page-mode handling are unchanged from stock.
+  Full file-by-file diff vs upstream `ceab997` re-checked: FatFs
+  (`ff.c`/`ffconf.h`/`diskio.c`) byte-identical, `GBApatch.c` identical,
+  `Check_game_RTS_FAT`/`Get_saveMODE`/`Get_savefilesize`/
+  `Wait_SD_Response` identical; remaining diffs are UI strings, the AMRE
+  save-type fix and declarations.
+
 ## 2026-12-05 — Use the DE-compatible SD settings file on AIR
 
 - Start and Interface update `/SYSTEM/SETTINGS.TXT`, creating `/SYSTEM`

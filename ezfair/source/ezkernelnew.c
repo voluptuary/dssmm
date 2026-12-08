@@ -1175,21 +1175,31 @@ u32 IWRAM_CODE Loadsavefile(TCHAR *filename)
 	UINT filesize;
 	FSIZE_t full_size;
 	FIL file;
-
-	if(f_open(&file, filename, FA_READ) != FR_OK)
-		return false;
-
-	full_size = f_size(&file);
-	filesize = full_size > 128*1024 ? 128*1024 : (UINT)full_size;
+	unsigned attempt;
 
 	/* Stage the complete save before changing cartridge SRAM so a short or
-	   failed SD read cannot copy stale or partial data into the save chip. */
-	if(f_read(&file, pReadCache, filesize, &ret) != FR_OK || ret != filesize)
+	   failed SD read cannot copy stale or partial data into the save chip.
+	   Stock AIR ignored read errors here and booted anyway; a transient SD
+	   timeout must not become a hard load failure, so retry the staged
+	   read before giving up. A close error on this read-only file cannot
+	   affect the bytes already staged in RAM, so it is not a failure. */
+	for(attempt=0; attempt<3; attempt++)
 	{
+		if(f_open(&file, filename, FA_READ) != FR_OK)
+			continue;
+
+		full_size = f_size(&file);
+		filesize = full_size > 128*1024 ? 128*1024 : (UINT)full_size;
+
+		if(f_read(&file, pReadCache, filesize, &ret) != FR_OK || ret != filesize)
+		{
+			f_close(&file);
+			continue;
+		}
 		f_close(&file);
-		return 0;
+		break;
 	}
-	if(f_close(&file) != FR_OK)
+	if(attempt == 3)
 		return 0;
 
 	SetRampage(0x0);

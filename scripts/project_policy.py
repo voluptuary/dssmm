@@ -12,6 +12,7 @@ UNIVERSAL = {'.devcontainer', '.editorconfig', '.git-blame-ignore-revs', '.gitat
              'Makefile', 'PROGRESS.md', 'README.md', 'docs', 'harnesses', 'media', 'projects.json', 'scripts', 'src', 'tests',
              'third_party'}
 SHARED_TOOLS = {'scripts/project.py', 'scripts/project_policy.py',
+                'scripts/boot_harness_common.py',
                 'scripts/agent-flow.py', 'scripts/check-doc-pointers.py',
                 'scripts/build-site.py', 'scripts/check-snapshots.py',
                 'scripts/prepare-folder-art.py', 'scripts/compare-menu-captures.py',
