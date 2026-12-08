@@ -48,6 +48,9 @@ first; this file replaces the pre-compaction chronological handoff.
   with ABI game size 0 — instead of failing the whole launch. Fits within
   the bound are unchanged. Verified by `make verify-superfw`; physical
   SuperCard behavior remains UNVERIFIED pending owner testing.
+- In-game RTC parity: shared persisted `In-game RTC` (On/Off) maps onto
+  the existing RTC patch default (`rtcpatch_default`), so DE-written
+  settings files carry the hardware RTC patch choice across lanes.
 - Start screen parity: shared persisted `Start screen` (On/Off, default
   On) gates the Start panel at boot (Boot to Start falls back to the SD
   browser when off) and the START-key shortcut to it; Interface row added.
