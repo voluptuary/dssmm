@@ -101,6 +101,7 @@ int main(void) {
   assert(ram[0]==8193&&ram[1]==0x08000104&&ram[2]==0xfab0babe&&ram[3]==2);
   assert(!strcmp((char*)&ram[4],"/nes.bin"));
   assert(!strcmp((char*)&ram[4]+9,"/A game (USA).nes"));
+  { const char *third=(char*)&ram[4]+9; third+=strlen(third)+1; assert(!strcmp(third,"/Games/A game (USA).nes")); }
   assert(table[0]==ram[2]&&table[1]==0x80000050&&table[10]==260);
   assert(!strcmp((char*)(table+2),"nes.bin")&&!strcmp((char*)(table+12),"A game (USA).nes"));
   assert(table[11]+0x08008008==0x08000000&&table[21]+0x08008008==ram[1]);

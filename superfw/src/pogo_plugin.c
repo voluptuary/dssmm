@@ -55,6 +55,20 @@ void pogo_arguments(uint32_t ram[24],uint32_t table[22],const char *plugin,
   ram[0]=fs;ram[1]=ROM_BASE+fo;ram[2]=0xfab0babe;ram[3]=2;
   char *p=(char*)&ram[4];*p++='/';memcpy(p,cmd,strlen(cmd)+1);p+=strlen(cmd)+1;
   *p++='/';memcpy(p,file,strlen(file)+1);
+  /* Third string: the selected file's full path (bounded by the 96-byte
+   * block). Plugins launched without an appended game (the oversize
+   * fallback) open this path directly instead of searching the card;
+   * older plugins stop at the second string and are unaffected. */
+  p+=strlen(file)+1;
+  {
+    char *end=(char*)&ram[24];
+    size_t room=(size_t)(end-p);
+    if(room>1){
+      size_t n=strlen(filename);
+      if(n>room-1)n=room-1;
+      memcpy(p,filename,n);p[n]=0;
+    }
+  }
   table[0]=0xfab0babe;table[1]=0x80000050;
   memcpy(table+2,cmd,32);table[10]=fo;table[11]=0u-(to+8);
   memcpy(table+12,file,32);table[20]=fs;table[21]=fo-(to+8);

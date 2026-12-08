@@ -124,3 +124,17 @@ appended ROM simply see no game loaded instead of a loader error.
 Fits within the payload's 14 MiB bound are unaffected. Verified in the
 pogo.gba mGBA harness (15 MiB `.agv` streamed from SD after menu
 selection; small appended files unchanged); physical testing pending.
+
+## 2026-12-08: full selected path in the PogoShell arguments
+
+When a plugin launches without an appended game (the oversize
+fallback above), it previously had to search the card for the
+selected file by name. `pogo_arguments` now appends the selected
+file's full path as a third NUL-terminated string after the existing
+plugin/file short-name strings in the 96-byte argument block at
+0x0203FBF8 (bounded by the block; long paths truncate). The first
+two strings and all table fields are byte-identical to before, so
+existing plugins are unaffected; storage-capable plugins (gbavid)
+open the passed path directly and skip any card scan. Covered by
+`tests/pogo-plugin-test.c` (third-string assertion) and the
+oversize plugin-only launch case.

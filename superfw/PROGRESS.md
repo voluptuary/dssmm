@@ -713,3 +713,15 @@ In the pogo.gba mGBA harness with a source-built Chis firmware, a
 15 MiB `.agv` selected in the menu launches gbavid, which streams it
 from SD (`load_failures=0`); a small appended `.agv` still plays.
 Physical SuperCard behavior remains UNVERIFIED pending owner testing.
+
+## 2026-12-08 — Full selected path in PogoShell arguments
+
+`pogo_arguments` appends the selected file's full path as a third
+string in the 96-byte ABI block (after the unchanged plugin/file
+short names). Oversize plugin-only launches (gbavid) open that path
+directly instead of scanning the card by name; older plugins stop
+at the second string and are unaffected. Host ABI test updated with
+a third-string assertion and passes on sd/lite/chis; Chis firmware
+builds and the gbavid harness plays an oversize /VIDEOS file via
+the passed path with the new firmware and via direct-path/BFS
+fallback with the previous firmware. Physical testing pending.
