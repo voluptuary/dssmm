@@ -44,13 +44,24 @@ void IWRAM_CODE Chip_Reset()
     REG_IME = saved_ime;
 }
 //---------------------------------------------------------------
+static int NorPollStable(volatile u16 *addr)
+{
+	u32 tries = 0;
+	vu16 v1, v2;
+	do
+	{
+		v1 = *addr;
+		v2 = *addr;
+	}while(v1!=v2 && ++tries < 0x100000);
+	return v1 == v2;
+}
 void IWRAM_CODE BlueVendor_Block_Erase(u32 blockAdd) //0x20000 BYTE pre block
 {
     Blue_PrepareFlashAccess();
     u16 saved_ime = REG_IME;
     REG_IME = 0;
 
-	vu16 page,v1,v2;
+	vu16 page;
 	u32 Address;
 	u32 loop;
 
@@ -66,7 +77,6 @@ void IWRAM_CODE BlueVendor_Block_Erase(u32 blockAdd) //0x20000 BYTE pre block
 	SetRompage_MODE(page,SYSTEM_MODE_OS);
 	//u16 norid = Read_S98NOR_ID();
 
-	v1=0;v2=1;
 	if((blockAdd==0) || (blockAdd==0x3FE0000)   || (blockAdd==0x4000000) || (blockAdd==0x7FE0000) )
 	{
 		//Address=blockAdd;
@@ -78,11 +88,7 @@ void IWRAM_CODE BlueVendor_Block_Erase(u32 blockAdd) //0x20000 BYTE pre block
 			*((vu16 *)(FlashBase_S98+0x555*2)) = 0xAA ;
 			*((vu16 *)(FlashBase_S98+0x2AA*2)) = 0x55 ;
 			*((vu16 *)(FlashBase_S98+Address+loop)) = 0x30 ;
-			do
-			{
-				v1 = *((vu16 *)(FlashBase_S98+Address+loop)) ;
-				v2 = *((vu16 *)(FlashBase_S98+Address+loop)) ;
-			}while(v1!=v2);
+			if(!NorPollStable((volatile u16 *)(FlashBase_S98+Address+loop))) { SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS); return; }
 		}
 	}
 	else
@@ -95,11 +101,7 @@ void IWRAM_CODE BlueVendor_Block_Erase(u32 blockAdd) //0x20000 BYTE pre block
 		*((vu16 *)(FlashBase_S98+0x555*2)) = 0xAA ;
 		*((vu16 *)(FlashBase_S98+0x2AA*2)) = 0x55 ;
 		*((vu16 *)(FlashBase_S98+loop)) = 0x30 ;
-		do
-		{
-			v1 = *((vu16 *)(FlashBase_S98+loop)) ;
-			v2 = *((vu16 *)(FlashBase_S98+loop)) ;
-		}while(v1!=v2);
+		if(!NorPollStable((volatile u16 *)(FlashBase_S98+loop))) { SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS); return; }
 	}
 	SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS);
 
@@ -132,7 +134,7 @@ void IWRAM_CODE BlueVendor_Block_Erase(u32 blockAdd) //0x20000 BYTE pre block
 		VBlankIntrWait();
 		v1 = *((vu16 *)(FlashBase_S98)) ;
 		v2 = *((vu16 *)(FlashBase_S98)) ;		
-	}while(v1!=v2);
+	}while(v1!=v2 && count < 0x10000);
 	REG_IME = 1 ;
 }
 */
@@ -143,7 +145,7 @@ void IWRAM_CODE WriteFlash_with64word(u32 address,u8 *buffer,u32 size)
     u16 saved_ime = REG_IME;
     REG_IME = 0;
 
-	vu16 page,v1,v2;
+	vu16 page;
 	register u32 loopwrite ;
 	vu16* buf = (vu16*)buffer ;
 	u32 i;
@@ -158,7 +160,6 @@ void IWRAM_CODE WriteFlash_with64word(u32 address,u8 *buffer,u32 size)
 	SetRompage_MODE(page,SYSTEM_MODE_OS);
 
 	//
-	v1=0;v2=1;
 	for(loopwrite=0;loopwrite<(size/64);loopwrite++)
 	{
 		*((vu16 *)(FlashBase_S98+0x555*2)) = 0xAA ;
@@ -170,11 +171,7 @@ void IWRAM_CODE WriteFlash_with64word(u32 address,u8 *buffer,u32 size)
 			*((vu16 *)(FlashBase_S98+address+loopwrite*64 +2*i )) = buf[loopwrite*32+i];
 		}	
 		*((vu16 *)(FlashBase_S98+address+loopwrite*64)) = 0x29;
-		do
-		{
-			v1 = *((vu16 *)(FlashBase_S98+address+loopwrite*64)) ;
-			v2 = *((vu16 *)(FlashBase_S98+address+loopwrite*64)) ;
-		}while(v1!=v2);
+		if(!NorPollStable((volatile u16 *)(FlashBase_S98+address+loopwrite*64))) { SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS); return; }
 		
 		//DelayMicroseconds(50);
 		
@@ -191,7 +188,7 @@ void IWRAM_CODE BlueVendor_WriteFlash_with32word(u32 address,u8 *buffer,u32 size
     u16 saved_ime = REG_IME;
     REG_IME = 0;
 
-	vu16 page,v1,v2;
+	vu16 page;
 	register u32 loopwrite ;
 	vu16* buf = (vu16*)buffer ;
 	u32 i;
@@ -205,7 +202,6 @@ void IWRAM_CODE BlueVendor_WriteFlash_with32word(u32 address,u8 *buffer,u32 size
 	SetRompage_MODE(page,SYSTEM_MODE_OS);
 
 	//Chip_Reset();
-	v1=0;v2=1;
 	for(loopwrite=0;loopwrite<(size/32);loopwrite++)
 	{
 		*((vu16 *)(FlashBase_S98+0x555*2)) = 0xAA ;
@@ -218,11 +214,7 @@ void IWRAM_CODE BlueVendor_WriteFlash_with32word(u32 address,u8 *buffer,u32 size
 		}	
 		*((vu16 *)(FlashBase_S98+address+loopwrite*32)) = 0x29;
 		
-		do
-		{
-			v1 = *((vu16 *)(FlashBase_S98+address+loopwrite*32+0xF*2)) ;
-			v2 = *((vu16 *)(FlashBase_S98+address+loopwrite*32+0xF*2)) ;
-		}while(v1!=v2);
+		if(!NorPollStable((volatile u16 *)(FlashBase_S98+address+loopwrite*32+0xF*2))) { SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS); return; }
 	}
 	SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS);
 
@@ -235,7 +227,7 @@ void IWRAM_CODE BlueVendor_WriteFlash(u32 address,u8 *buffer,u32 size)
     u16 saved_ime = REG_IME;
     REG_IME = 0;
 
-	vu16 page,v1,v2;
+	vu16 page;
 	register u32 loopwrite ;
 	vu16* buf = (vu16*)buffer ;
 
@@ -248,18 +240,13 @@ void IWRAM_CODE BlueVendor_WriteFlash(u32 address,u8 *buffer,u32 size)
 	SetRompage_MODE(page,SYSTEM_MODE_OS);
 
 	//Chip_Reset();
-	v1=0;v2=1;
 	for(loopwrite=0;loopwrite<(size/2);loopwrite++)
 	{
 		*((vu16 *)(FlashBase_S98+0x555*2)) = 0xAA ;
 		*((vu16 *)(FlashBase_S98+0x2AA*2)) = 0x55 ;
 		*((vu16 *)(FlashBase_S98+0x555*2)) = 0xA0 ;
 		*((vu16 *)(FlashBase_S98+address+loopwrite*2)) = buf[loopwrite];
-		do
-		{
-			v1 = *((vu16 *)(FlashBase_S98+address+loopwrite*2)) ;
-			v2 = *((vu16 *)(FlashBase_S98+address+loopwrite*2)) ;
-		}while(v1!=v2);
+		if(!NorPollStable((volatile u16 *)(FlashBase_S98+address+loopwrite*2))) { SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS); return; }
 	}
 	SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS);
 

@@ -237,20 +237,15 @@ void IWRAM_CODE Send_FATbuffer(u32*buffer,u32 mode)
 		return;
 	}
 			
-	u16 res;
-	while(1)
+	u32 tries = 0;
+	while(SD_Response() == 0x0000 && ++tries < 0x100000) {}
+	if(tries >= 0x100000)
 	{
-		res = SD_Response();
-		if(res != 0x0000)
-			break;
+		SetbufferControl(0);
+		return;
 	}
-	
-	while(1)
-	{
-		res = SD_Response();	
-		if(res != 0x0001)
-			break;
-	}
+	tries = 0;
+	while(SD_Response() != 0x0001 && ++tries < 0x100000) {}
 	SetbufferControl(0);		
 }
 // --------------------------------------------------------------------
@@ -301,6 +296,17 @@ void IWRAM_CODE Bank_Switching(u8 bank)
 	*((vu8 *)(SAVE_sram_base+0x0000)) = bank ;	
 }
 // --------------------------------------------------------------------
+static int NorPollStable(volatile u16 *addr)
+{
+	u32 tries = 0;
+	vu16 v1, v2;
+	do
+	{
+		v1 = *addr;
+		v2 = *addr;
+	}while(v1!=v2 && ++tries < 0x100000);
+	return v1 == v2;
+}
 u8 IWRAM_CODE Save_info_2_NOR(u32 info_offset, const void * info_buffer,u32 buffersize)
 {
     if(!info_buffer || !buffersize || (buffersize & 1) || buffersize > 0x20000 ||
@@ -313,7 +319,6 @@ u8 IWRAM_CODE Save_info_2_NOR(u32 info_offset, const void * info_buffer,u32 buff
 	u32 offset;
 	const vu16* buf = (const vu16*)info_buffer ;
 	register u32 loopwrite ;
-	vu16 v1,v2;
 	SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS);
 	
 	*((vu16 *)(FlashBase_S98)) = 0xF0 ;	
@@ -326,11 +331,7 @@ u8 IWRAM_CODE Save_info_2_NOR(u32 info_offset, const void * info_buffer,u32 buff
 	*((vu16 *)(FlashBase_S98+0x555*2)) = 0xAA ;
 	*((vu16 *)(FlashBase_S98+0x2AA*2)) = 0x55 ;	
 	*((vu16 *)(FlashBase_S98+offset)) = 0x30 ;//erase
-	do
-	{
-		v1 = *((vu16 *)(FlashBase_S98+offset)) ;
-		v2 = *((vu16 *)(FlashBase_S98+offset)) ;
-	}while(v1!=v2);		
+	if(!NorPollStable((volatile u16 *)(FlashBase_S98+offset))) { *((vu16 *)(FlashBase_S98)) = 0xF0; REG_IME = saved_ime; return 0; }		
 	//erase finish
 
 	for(loopwrite=0;loopwrite<buffersize/2;loopwrite++)
@@ -339,11 +340,7 @@ u8 IWRAM_CODE Save_info_2_NOR(u32 info_offset, const void * info_buffer,u32 buff
 		*((vu16 *)(FlashBase_S98+0x2AA*2)) = 0x55 ;
 		*((vu16 *)(FlashBase_S98+0x555*2)) = 0xA0 ;
 		*((vu16 *)(FlashBase_S98+offset+loopwrite*2)) = buf[loopwrite];
-		do
-		{
-			v1 = *((vu16 *)(FlashBase_S98+offset+loopwrite*2)) ;
-			v2 = *((vu16 *)(FlashBase_S98+offset+loopwrite*2)) ;
-		}while(v1!=v2);
+		if(!NorPollStable((volatile u16 *)(FlashBase_S98+offset+loopwrite*2))) { *((vu16 *)(FlashBase_S98)) = 0xF0; REG_IME = saved_ime; return 0; }
 	}			
 
 	*((vu16 *)(FlashBase_S98)) = 0xF0;	
