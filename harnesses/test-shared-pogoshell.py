@@ -106,6 +106,10 @@ def validate_manifest(manifest):
         expected_type = case.get("type", case.get("builtin_type", 255))
         if not isinstance(expected_type, int) or not 0 <= expected_type <= 255:
             raise AssertionError(f"Invalid resolver type for {filename}")
+        for key in ("ez_type", "ez_builtin_type"):
+            if key in case and (not isinstance(case[key], int)
+                                or not 0 <= case[key] <= 255):
+                raise AssertionError(f"Invalid resolver {key} for {filename}")
 
     vector = manifest.get("abi_vector")
     if not isinstance(vector, dict):
@@ -379,13 +383,20 @@ int main(int argc, char **argv) {{
         raise AssertionError(f"{name}: resolver returned an incomplete result")
     for case, line in zip(cases, lines):
         returned_type, returned_path = line.split("\t", 1)
-        expected_type = case.get("type", case.get("builtin_type", 255))
+        # EZ lanes resolve .nes to the built-in PocketNES (type 8) with no
+        # PLUG lookup; SuperFW keeps the fixture PLUG expectation above.
+        ez_builtin = "ez_builtin_type" in case or "ez_type" in case
+        expected_type = case.get(
+            "ez_type", case.get("ez_builtin_type",
+                                case.get("type", case.get("builtin_type", 255)))
+        )
         if int(returned_type) != expected_type:
             raise AssertionError(
                 f"{name}: {case['filename']} returned type {returned_type}, "
                 f"expected {expected_type}"
             )
-        if "plugin" in case and returned_path.casefold() != case["plugin"].casefold():
+        if ("plugin" in case and not ez_builtin
+                and returned_path.casefold() != case["plugin"].casefold()):
             raise AssertionError(
                 f"{name}: {case['filename']} chose {returned_path}, "
                 f"expected {case['plugin']}"
