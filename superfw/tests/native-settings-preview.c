@@ -294,6 +294,9 @@ int main(void) {
 #if TEST_ANIMATIONS>=0
   VAR8(NATIVE_menu_animations)=TEST_ANIMATIONS;
 #endif
+#if TEST_STARTSCREEN>=0
+  VAR8(NATIVE_start_screen_enabled)=TEST_STARTSCREEN;
+#endif
   unsigned previous=0,seeded_pages=0;
 #if !TEST_REFERENCE
   unsigned scene_start=VAR32(NATIVE_frame_count);

@@ -153,8 +153,9 @@ enum {
   UiSetRounded,
   UiSetBootTo,
   UiSetAnimations,
+  UiSetStartScreen,
   UiSetSave, /* retired sentinel; no selectable Save action */
-  UiSetMAX = UiSetAnimations,
+  UiSetMAX = UiSetStartScreen,
 };
 
 enum {
@@ -2733,7 +2734,7 @@ void render_ui_settings(volatile uint8_t *frame) {
   char tmpbuf[64];
   const char * const labels[UiSetSave] = {
     msgs[lang_id][MSG_UIS_THEME], "Font", "Artwork", "Browser view", msgs[lang_id][MSG_UIS_LANG],
-    msgs[lang_id][MSG_UIS_RECNT], msgs[lang_id][MSG_UIS_ANSPD], msgs[lang_id][MSG_UIS_BHID], "Accent", "Top bar color", "Clean list", "Clock format", "Wrap around", "Art position", "List folders", "Side size", "Art border", "Rounded corners", "Boot to", "Animations"
+    msgs[lang_id][MSG_UIS_RECNT], msgs[lang_id][MSG_UIS_ANSPD], msgs[lang_id][MSG_UIS_BHID], "Accent", "Top bar color", "Clean list", "Clock format", "Wrap around", "Art position", "List folders", "Side size", "Art border", "Rounded corners", "Boot to", "Animations", "Start screen"
   };
   for (unsigned row = 0; row < rows; ++row) {
     unsigned option = smenu.uiset.seloff + row;
@@ -2757,6 +2758,7 @@ void render_ui_settings(volatile uint8_t *frame) {
     case UiSetRounded: value = art_rounded_names[art_rounded_corners < 4 ? art_rounded_corners : 0]; break;
     case UiSetBootTo: value = boot_to_names[menu_boot_to < 6 ? menu_boot_to : 0]; break;
     case UiSetAnimations: value = msgs[lang_id][menu_animations ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED]; break;
+    case UiSetStartScreen: value = msgs[lang_id][start_screen_enabled ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED]; break;
     case UiSetClock: value=menu_clock_24?"24 hour":"12 hour";break;
     case UiSetClean: value=msgs[lang_id][clean_list?MSG_KNOB_ENABLED:MSG_KNOB_DISABLED];break;
     case UiSetTopBar: value=topbar_names[menu_topbar<TOPBAR_COUNT?menu_topbar:0];break;
@@ -3477,6 +3479,7 @@ void menu_init(int sram_testres) {
       if(smenu.recent.maxentries)smenu.menu_tab=MENUTAB_RECENT;
       break;
     default: /* Start: keep launcher_page/tab defaults above */
+      if(!start_screen_enabled){launcher_page=0;smenu.menu_tab=MENUTAB_ROMBROWSE;}
       break;
   }
 
@@ -4608,6 +4611,8 @@ static void keypress_menu_uisettings(unsigned newkeys) {
       menu_boot_to = (menu_boot_to + 5) % 6;
     else if (smenu.uiset.selector == UiSetAnimations)
       menu_animations ^= 1;
+    else if (smenu.uiset.selector == UiSetStartScreen)
+      start_screen_enabled ^= 1;
 
     else if (smenu.uiset.selector == UiSetClock)
       menu_clock_24 ^= 1;
@@ -4655,6 +4660,8 @@ static void keypress_menu_uisettings(unsigned newkeys) {
       menu_boot_to = (menu_boot_to + 1) % 6;
     else if (smenu.uiset.selector == UiSetAnimations)
       menu_animations ^= 1;
+    else if (smenu.uiset.selector == UiSetStartScreen)
+      start_screen_enabled ^= 1;
 
     else if (smenu.uiset.selector == UiSetClock)
       menu_clock_24 ^= 1;
@@ -4921,7 +4928,7 @@ void menu_keypress(unsigned newkeys) {
     }
     if(menu_theme>=THEME_DSSMM_LIGHT) {
       if(newkeys)launcher_invalidate();
-      if((newkeys&KEY_BUTTSTA) && launcher_page!=1) {launcher_page=1;browser_invalidate_artwork();return;}
+      if((newkeys&KEY_BUTTSTA) && launcher_page!=1 && start_screen_enabled) {launcher_page=1;browser_invalidate_artwork();return;}
       if((newkeys&KEY_BUTTSTA) && launcher_page==1)newkeys=(newkeys&~KEY_BUTTSTA)|KEY_BUTTA;
       if(launcher_page==1) {
         launcher_move(newkeys);

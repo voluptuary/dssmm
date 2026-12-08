@@ -48,6 +48,11 @@ first; this file replaces the pre-compaction chronological handoff.
   with ABI game size 0 — instead of failing the whole launch. Fits within
   the bound are unchanged. Verified by `make verify-superfw`; physical
   SuperCard behavior remains UNVERIFIED pending owner testing.
+- Start screen parity: shared persisted `Start screen` (On/Off, default
+  On) gates the Start panel at boot (Boot to Start falls back to the SD
+  browser when off) and the START-key shortcut to it; Interface row added.
+  The shared parser also accepts DE's `List art` spelling for `Art
+  position`.
 - Animations parity: shared persisted `Animations` (On/Off, default On)
   plus an Interface toggle row. Off snaps carousel motion to target and
   disables launcher/interface/settings slide motions; the existing anim
