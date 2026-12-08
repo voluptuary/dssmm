@@ -5790,7 +5790,7 @@ void ShowTime(u32 page_num ,u32 page_mode)
 		last_recent_favourites = 0xFFFFFFFF;
 }
 //---------------------------------------------------------------
-void IWRAM_CODE make_pogoshell_arguments(TCHAR *cmdname, TCHAR *filename, u32 cmdsize, u32 filesize, u32 Address, u32 offset)
+void IWRAM_CODE make_pogoshell_arguments(TCHAR *cmdname, TCHAR *filename, const TCHAR *fullpath, u32 cmdsize, u32 filesize, u32 Address, u32 offset)
 {
 	u32 *p, addr;
 	char *ptr, *cmdptr, *fileptr;
@@ -5848,7 +5848,23 @@ void IWRAM_CODE make_pogoshell_arguments(TCHAR *cmdname, TCHAR *filename, u32 cm
 
 	ptr += (strlen(ptr)+1);
 
-	*ptr++ = '\0';
+	/* Third string: the selected file's full path, bounded by the
+	   96-byte ABI block at 0x0203FBF8. Storage plugins launched
+	   without an appended game (oversize fallback) open it directly
+	   instead of scanning the card; older plugins stop at the
+	   second string and are unaffected. */
+	{
+		char *end = (char*)p + 88;
+		if(fullpath && ptr < end)
+		{
+			size_t room = (size_t)(end - ptr - 1);
+			size_t n = strlen(fullpath);
+			if(n > room) n = room;
+			memcpy(ptr, fullpath, n);
+			ptr += n;
+		}
+		if(ptr < end) *ptr = '\0';
+	}
 
 	p[1] = 2; // argc
 
@@ -6033,7 +6049,14 @@ u32 IWRAM_CODE LoadEMU2PSRAM(TCHAR *filename,u32 is_EMU)
 				plan.size != 0x58)
 				goto load_failed;
 			SetPSRampage(plan.page);
-			make_pogoshell_arguments(strrchr(plugin, '/') ? strrchr(plugin, '/') + 1 : plugin, filename, rom_start_address, filesize,
+			char fullpath[256];
+			if(filename[0] == '/')
+				snprintf(fullpath, sizeof(fullpath), "%s", filename);
+			else if(currentpath[0] && strcmp(currentpath, "/"))
+				snprintf(fullpath, sizeof(fullpath), "%s/%s", currentpath, filename);
+			else
+				snprintf(fullpath, sizeof(fullpath), "/%s", filename);
+			make_pogoshell_arguments(strrchr(plugin, '/') ? strrchr(plugin, '/') + 1 : plugin, filename, fullpath, rom_start_address, filesize,
 				plan.window_offset, offset);
 		}
 

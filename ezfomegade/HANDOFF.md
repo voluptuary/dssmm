@@ -34,6 +34,14 @@ Output is log-first: the full transcript is in repository-root
 
 ## Evidence
 
+- 2026-12-08 Built-ins refreshed from pogo.gba `main` (`3afa421`):
+  Satoru `ezflash` (167,988 bytes; third-audit sram fix `5ac91cb` on
+  rc3) and PocketNES (179,824 bytes; third-audit SRAM chain bounds
+  `4717f1e`). `make_pogoshell_arguments` also appends the selected
+  file's full path as a bounded third ABI string (DE port of SuperFW
+  PR #34) so the refreshed GBAvid plays oversize files directly by
+  path; older plugins stop at the second string. `make
+  verify-ezfomegade` passes.
 - 2026-12-07 `pocketnes-plugin` case added to `test-native-launch-mgba.sh`:
   stages a `.nes` file with PLUG `f_stat`/`f_open` seams and drives the real
   menu -> `Check_file_type` -> `LoadEMU2PSRAM` -> `make_pogoshell_arguments`
