@@ -248,6 +248,7 @@ int main(void) {
     VAR8(NATIVE_menu_theme)=6;VAR8(NATIVE_menu_font)=1;
     VAR8(NATIVE_menu_accent)=0;VAR8(NATIVE_browser_view)=0;VAR8(NATIVE_artwork_mode)=1;
     select_option(0);key(16);key(32); /* Theme Dark then Light. */
+    VAR8(NATIVE_browser_view)=1; /* Carousel view: DE filtering shows every View options row. */
     select_option(3);key(1); /* Enter View options (UiSetViewOptions enum 3). */
     key(128);key(128);key(128); /* Down x3 to Thumbnails (Artwork). */
     key(16); /* Title to Box. */
@@ -260,6 +261,7 @@ int main(void) {
     key(16);bool accent_order_ok=VAR8(NATIVE_menu_accent)==5;
     key(16);accent_order_ok=accent_order_ok&&VAR8(NATIVE_menu_accent)==1;
     key(16);accent_order_ok=accent_order_ok&&VAR8(NATIVE_menu_accent)==2;
+    VAR8(NATIVE_browser_view)=0;
     VAR32(NATIVE_smenu+OFFSET_uiset_selector)=2;VAR32(NATIVE_smenu+OFFSET_uiset_seloff)=0; /* Browser view enum 2. */
     key(16); /* Horizontal browser. */
     key(2); /* Real menu exit invokes the real settings save transaction. */

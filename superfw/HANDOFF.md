@@ -6,6 +6,23 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
+- Menu audio FIXED: menu_beep wrote duty/envelope to the sweep register
+  (0x60), frequency to channel 2 (0x68), enabled only the right output and
+  never set master-enable (0x84) — silent on hardware. Rewritten to the
+  GBATEK PSG1 map (60 sweep off, 62 duty/length/full constant envelope,
+  64 trigger+freq, 80 vol 7/7 both outputs, 84 master on, 88 bias) with
+  DE-style move/accept/back/tab/menu pitches plus a startup blip
+  (`menu_startup_sound`). Register-level regression: test-menu-beep.
+- Interface gained DE "Time settings" (>) and "Load style" rows in DE
+  order (Time, Clock format, Language, Sounds, Theme, Colour, Load
+  style, View mode, View options, ...); Time opens the clock editor,
+  Load style toggles Fast/Slow load. View options now uses DE context
+  filtering (carousel-only rows, art-position/border conditions).
+  Settings home shoulders L/R cycle categories. Scored scene-by-scene
+  audit: docs/PARITY-AUDIT-2026-12-08.md (~84% adjusted parity; panel
+  frame geometry ~99% identical, remaining gaps: Help pages,
+  Favourites/Start source, NOR carousel, list-art rail). Full
+  `make verify-superfw` passes (software evidence only).
 - Menu standardization pass: submenu rows show a bare `>` indicator
   (View options in Interface; Settings home rows already did). DS
   settings label column shifted 4px left (x=23 -> 19, 93px to the
