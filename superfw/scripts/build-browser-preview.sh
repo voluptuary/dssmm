@@ -23,7 +23,7 @@ for signature in ("static void draw_text_ovf_color(", "static void draw_text_ovf
  start=source.index(signature);end=source.index("\n}",start)+2
  text+=source[start:end]+"\n"
 text+='#include "messages.h"\nstatic unsigned lang_id;\nstatic struct { unsigned anim_state; struct {unsigned selector;} info; struct {unsigned selector;} tools; struct {unsigned selector;} set; unsigned menu_tab; struct {int selector,seloff,maxentries;} recent; struct {int selector,seloff;} uiset; struct {char cpath[256];} browser; } smenu;\n#define ToolsMAX 5\nstatic void render_icon_trans(unsigned x,unsigned y,unsigned icon) {(void)x;(void)y;(void)icon;}\n'
-text+='extern volatile unsigned frame_count;\nstatic struct { int16_t from_y,to_y; unsigned start; bool active; } interface_motion;\nstatic unsigned ui_return_selector;\nstatic struct { int16_t from_y,to_y; unsigned start; bool active; } set_motion,tools_motion;\nstatic int set_motion_y(void){return 18;} static int tools_motion_y(void){return 18;}\n'
+text+='extern volatile unsigned frame_count;\nstatic struct { int16_t from_y,to_y; unsigned start; bool active; } interface_motion;\nstatic unsigned ui_return_selector;\nstatic unsigned use_slowld;\nstatic void open_menu_clock(void);\nstatic struct { int16_t from_y,to_y; unsigned start; bool active; } set_motion,tools_motion;\nstatic int set_motion_y(void){return 18;} static int tools_motion_y(void){return 18;}\n'
 text+="extern void dma_memset16(volatile void *, uint16_t, uint16_t);\n#define dup8(x) ((x)|((x)<<8))\n#define npf_snprintf snprintf\n#define THEME_COUNT 8\n#define ACCENT_COUNT 7\n#define THEME_DSSMM_LIGHT 6\n#define THEME_DSSMM_DARK 7\n"
 
 text+='static void render_dssmm_settings_background(volatile uint8_t *,const char *);\n'
@@ -41,7 +41,7 @@ text+=source[a:b]+"\n"
 for signature in ("static const uint8_t ui_interface_items[]","static const uint8_t ui_view_options_items[]"):
  a=source.index(signature);b=source.index(";\n",a)+2
  text+=source[a:b]+"\n"
-for signature in ('static unsigned ui_option_count(','static unsigned ui_option_at(','static unsigned ui_option_position('):
+for signature in ('static bool ui_view_item_visible(','static unsigned ui_option_count(','static unsigned ui_option_at(','static unsigned ui_option_position('):
  a=source.index(signature,source.index('static const uint8_t ui_interface_items[]'));b=source.index("\n}",a)+2
  text+=source[a:b]+'\n'
 a=source.index('static void ds_value_copy(');b=source.index("\n}",a)+2
@@ -101,7 +101,7 @@ utilities=Path(sys.argv[1]).with_name("util.c").read_text()
 text+=utilities[utilities.index("void clean_display_name("):]+"\n"
 text+='static uint8_t launcher_page=1,launcher_selected=1,launcher_category,launcher_browser_panel=1;\nstatic void launcher_invalidate(void) {}\nstatic char menu_username[LAUNCHER_NAME_BYTES]="Test User";\n'
 text+='typedef struct { int16_t x,y,w,h; } t_start_rect;\nstatic struct { t_start_rect from,to; unsigned start; bool active; } launcher_motion;\nstatic struct { int16_t from_y,to_y; unsigned start; bool active; } settings_motion;\n'
-text+='#define KEY_BUTTB 2\n#define KEY_BUTTSTA 8\n'
+text+='#define KEY_BUTTB 2\n#define KEY_BUTTSTA 8\n#define KEY_BUTTL 512\n#define KEY_BUTTR 256\n'
 text+='static struct {t_rentry rentries[1];uint16_t artwork_pixels[ARTWORK_MAX_PIXELS/2];uint8_t artwork_bmp_buffer[ARTWORK_BMP_MAX_SIZE];} preview_sdram __attribute__((section(".ewram"),aligned(4)));\n#define sdr_state (&preview_sdram)\nstatic bool artwork_cached,artwork_valid;\nstatic unsigned artwork_cached_mode;\nstatic char artwork_rom[256];\nstatic artwork_info preview_info;\n'
 text+='static bool preview_load_art(const char *,unsigned,uint8_t *,size_t,uint8_t *,size_t,artwork_info *);\n#define artwork_load preview_load_art\n'
 text+='static bool recent_artwork_load(const t_rentry *entry) {return preview_load_art(entry->fpath,artwork_mode-1,(uint8_t *)sdr_state->artwork_pixels,ARTWORK_MAX_PIXELS,sdr_state->artwork_bmp_buffer,sizeof(sdr_state->artwork_bmp_buffer),&preview_info);}\n'

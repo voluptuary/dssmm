@@ -162,8 +162,10 @@ enum {
   UiSetBootMode,
   UiSetQuickStart,
   UiSetLastLaunch,
+  UiSetTimeSettings,
+  UiSetLoadStyle,
   UiSetSave, /* retired sentinel; no selectable Save action */
-  UiSetMAX = UiSetLastLaunch,
+  UiSetMAX = UiSetLoadStyle,
 };
 
 enum {
@@ -2635,7 +2637,7 @@ void render_settings(volatile uint8_t *frame) {
 
   if (settings_row_visible(optnum++,baseopt) && optcnt < maxrows) {
     npf_snprintf(tmp, sizeof(tmp), ds_style?"%s":"< %s >", hotkey_list[hotkey_combo].cname);
-    draw_text_ovf_rotate(msgs[lang_id][MSG_SETT_HOTK], frame, ds_style?19:8, offy + rowh*optcnt, ds_style?93:116, &smenu.anim_state);
+    draw_text_ovf_rotate(ds_style?"Addon hotkey":msgs[lang_id][MSG_SETT_HOTK], frame, ds_style?19:8, offy + rowh*optcnt, ds_style?93:116, &smenu.anim_state);
     draw_text_ovf_color(tmp, frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
   }
 
@@ -2763,17 +2765,42 @@ static int interface_motion_y(void) {
 
 /* DE-ordered Interface pane (SF-only rows trail the DE block) and
    the View options sub-pane, mirroring ezfomegade's categories. */
-static const uint8_t ui_interface_items[]={UiSetTheme,UiSetAccent,UiSetClock,UiSetLang,UiSetSounds,UiSetView,UiSetViewOptions,UiSetWrap,UiSetStartScreen,UiSetBootTo,UiSetRect,UiSetASpd,UiSetTopBar,UiSetBootMode,UiSetQuickStart,UiSetLastLaunch};
+static const uint8_t ui_interface_items[]={UiSetTimeSettings,UiSetClock,UiSetLang,UiSetSounds,UiSetTheme,UiSetAccent,UiSetLoadStyle,UiSetView,UiSetViewOptions,UiSetWrap,UiSetStartScreen,UiSetBootTo,UiSetRect,UiSetASpd,UiSetTopBar,UiSetBootMode,UiSetQuickStart,UiSetLastLaunch};
 static const uint8_t ui_view_options_items[]={UiSetHid,UiSetClean,UiSetListFolders,UiSetArtwork,UiSetArtPos,UiSetSideSize,UiSetVertSide,UiSetHorizSide,UiSetArtBorder,UiSetRounded,UiSetAnimations};
+/* DE View options filtering: carousel-only rows, art-position rows only
+   with side art, art border hidden in plain list view. */
+static bool ui_view_item_visible(unsigned option) {
+  bool carousel = browser_view!=0;
+  switch(option) {
+    case UiSetListFolders: case UiSetAnimations: case UiSetSideSize:
+      return carousel;
+    case UiSetArtPos: case UiSetVertSide: case UiSetHorizSide:
+      return (browser_view==0 && artwork_mode!=0) || (carousel && !side_size);
+    case UiSetArtBorder:
+      return !(browser_view==0 && artwork_mode==0);
+    default: return true;
+  }
+}
 static unsigned ui_option_count(void) {
   if(menu_theme<THEME_DSSMM_LIGHT)return UiSetMAX+1;
-  return smenu.menu_tab==MENUTAB_VIEWOPTS?
-    sizeof(ui_view_options_items)/sizeof(ui_view_options_items[0]):
-    sizeof(ui_interface_items)/sizeof(ui_interface_items[0]);
+  if(smenu.menu_tab==MENUTAB_VIEWOPTS) {
+    unsigned count=0;
+    for(unsigned i=0;i<sizeof(ui_view_options_items)/sizeof(ui_view_options_items[0]);++i)
+      if(ui_view_item_visible(ui_view_options_items[i]))++count;
+    return count;
+  }
+  return sizeof(ui_interface_items)/sizeof(ui_interface_items[0]);
 }
 static unsigned ui_option_at(unsigned index) {
   if(menu_theme<THEME_DSSMM_LIGHT)return index;
-  return smenu.menu_tab==MENUTAB_VIEWOPTS?ui_view_options_items[index]:ui_interface_items[index];
+  if(smenu.menu_tab==MENUTAB_VIEWOPTS) {
+    for(unsigned i=0;i<sizeof(ui_view_options_items)/sizeof(ui_view_options_items[0]);++i) {
+      unsigned option=ui_view_options_items[i];
+      if(ui_view_item_visible(option) && !index--)return option;
+    }
+    return ui_view_options_items[0];
+  }
+  return ui_interface_items[index];
 }
 static unsigned ui_option_position(unsigned option) {
   for(unsigned i=0;i<ui_option_count();++i)if(ui_option_at(i)==option)return i;
@@ -2801,7 +2828,7 @@ void render_ui_settings(volatile uint8_t *frame) {
   char tmpbuf[64];
   const char * const labels[UiSetSave] = {
     msgs[lang_id][MSG_UIS_THEME], "Thumbnails", "View mode", "View options", msgs[lang_id][MSG_UIS_LANG],
-    msgs[lang_id][MSG_UIS_RECNT], msgs[lang_id][MSG_UIS_ANSPD], msgs[lang_id][MSG_UIS_BHID], "Accent", "Top bar color", "Clean list", "Clock format", "Wrap around", "Art position", "List folders", "Side size", "Art border", "Rounded corners", "Boot to", "Animations", "Start screen", "Vertical side", "Horizontal side", "Sounds", "Boot mode", "Quick start", "Last launch"
+    msgs[lang_id][MSG_UIS_RECNT], msgs[lang_id][MSG_UIS_ANSPD], msgs[lang_id][MSG_UIS_BHID], "Accent", "Top bar color", "Clean list", "Clock format", "Wrap around", "Art position", "List folders", "Side size", "Art border", "Rounded corners", "Boot to", "Animations", "Start screen", "Vertical side", "Horizontal side", "Sounds", "Boot mode", "Quick start", "Last launch", "Time settings", "Load style"
   };
   for (unsigned row = 0; row < rows; ++row) {
     if(smenu.uiset.seloff + row >= opt_count)break;
@@ -2832,6 +2859,8 @@ void render_ui_settings(volatile uint8_t *frame) {
     case UiSetBootMode: value = boot_mode_names[menu_boot_mode < 3 ? menu_boot_mode : 0]; break;
     case UiSetQuickStart: value = quick_start_names[quick_start_hotkey < 11 ? quick_start_hotkey : 0]; break;
     case UiSetLastLaunch: value = last_launch_names[last_launch_mode < 2 ? last_launch_mode : 0]; break;
+    case UiSetTimeSettings: value = ">"; break;
+    case UiSetLoadStyle: value = use_slowld ? "Slow" : "Fast"; break;
     case UiSetClock: value=menu_clock_24?"24 hour":"12 hour";break;
     case UiSetClean: value=msgs[lang_id][clean_list?MSG_KNOB_ENABLED:MSG_KNOB_DISABLED];break;
     case UiSetTopBar: value=topbar_names[menu_topbar<TOPBAR_COUNT?menu_topbar:0];break;
@@ -2840,7 +2869,7 @@ void render_ui_settings(volatile uint8_t *frame) {
     draw_text_ovf(option==UiSetTheme&&ds_style?"Theme":option==UiSetAccent&&ds_style?"Colour":option==UiSetHid&&ds_style?"Hide system":labels[option],frame,ds_style?19:8,y,ds_style?93:116);
     /* DE parity: DS-style values carry no < > arrows (native themes keep them);
        the View options row keeps its bare ">" submenu indicator. */
-    if(option==UiSetViewOptions) memcpy(tmpbuf,">",2);
+    if(option==UiSetViewOptions || option==UiSetTimeSettings) memcpy(tmpbuf,">",2);
     else if(ds_style)
       ds_value_copy(tmpbuf, sizeof(tmpbuf), value);
     else
@@ -3290,7 +3319,7 @@ static void render_dssmm_settings_background(volatile uint8_t *frame,const char 
 }
 
 static void render_settings_home(volatile uint8_t *frame) {
-  static const char * const labels[]={"Interface","Games","Hardware","System","Info"};
+  static const char * const labels[]={"Interface","Games","Hardware","Open SYSTEM","Info"};
   render_dssmm_settings_background(frame,"Settings");
   int line_h=menu_theme>=THEME_DSSMM_LIGHT?14:18;
   unsigned step=settings_motion.active?MIN(frame_count-settings_motion.start,8):8;
@@ -4673,6 +4702,17 @@ static uint8_t step_color_choice(uint8_t current, int direction, uint8_t count) 
   return order[position];
 }
 
+static void accept_menu_clock(void) {
+  menu_clock_seed=(unsigned)spop.rtcpop.val.hour*3600+(unsigned)spop.rtcpop.val.min*60;
+  launcher_clock_set(menu_clock_seed);launcher_invalidate();
+  settings_save_request();
+}
+static void open_menu_clock(void) {
+  uint32_t seconds=launcher_clock_get();if(seconds==UINT32_MAX)seconds=12*3600;
+  spop.rtcpop.val=(t_dec_date){.year=0,.month=1,.day=1,.hour=seconds/3600,.min=seconds/60%60};
+  spop.rtcpop.selector=3;spop.rtcpop.menu_clock=true;spop.rtcpop.callback=accept_menu_clock;
+}
+
 static void keypress_menu_uisettings(unsigned newkeys) {
   int previous=smenu.uiset.selector,previous_off=smenu.uiset.seloff;
   int from=interface_motion_y();
@@ -4724,6 +4764,8 @@ static void keypress_menu_uisettings(unsigned newkeys) {
       horizontal_side_align = (horizontal_side_align + 3) % 4;
     else if (smenu.uiset.selector == UiSetSounds)
       menu_sounds ^= 1;
+    else if (smenu.uiset.selector == UiSetLoadStyle)
+      use_slowld ^= 1;
     else if (smenu.uiset.selector == UiSetBootMode)
       menu_boot_mode = (menu_boot_mode + 2) % 3;
     else if (smenu.uiset.selector == UiSetQuickStart)
@@ -4783,6 +4825,8 @@ static void keypress_menu_uisettings(unsigned newkeys) {
       horizontal_side_align = (horizontal_side_align + 1) % 4;
     else if (smenu.uiset.selector == UiSetSounds)
       menu_sounds ^= 1;
+    else if (smenu.uiset.selector == UiSetLoadStyle)
+      use_slowld ^= 1;
     else if (smenu.uiset.selector == UiSetBootMode)
       menu_boot_mode = (menu_boot_mode + 1) % 3;
     else if (smenu.uiset.selector == UiSetQuickStart)
@@ -4819,6 +4863,7 @@ static void keypress_menu_uisettings(unsigned newkeys) {
   } else if(previous_off!=smenu.uiset.seloff || previous_font!=menu_font ||
             menu_theme<THEME_DSSMM_LIGHT)interface_motion.active=false;
 
+  if((newkeys & KEY_BUTTA) && smenu.uiset.selector == UiSetTimeSettings) { open_menu_clock(); return; }
   if((newkeys & KEY_BUTTA) && smenu.uiset.selector == UiSetViewOptions &&
      smenu.menu_tab!=MENUTAB_VIEWOPTS) {
     ui_return_selector=smenu.uiset.selector;
@@ -4930,16 +4975,7 @@ static void keypress_menu_info(unsigned newkeys) {
 }
 
 
-static void accept_menu_clock(void) {
-  menu_clock_seed=(unsigned)spop.rtcpop.val.hour*3600+(unsigned)spop.rtcpop.val.min*60;
-  launcher_clock_set(menu_clock_seed);launcher_invalidate();
-  settings_save_request();
-}
-static void open_menu_clock(void) {
-  uint32_t seconds=launcher_clock_get();if(seconds==UINT32_MAX)seconds=12*3600;
-  spop.rtcpop.val=(t_dec_date){.year=0,.month=1,.day=1,.hour=seconds/3600,.min=seconds/60%60};
-  spop.rtcpop.selector=3;spop.rtcpop.menu_clock=true;spop.rtcpop.callback=accept_menu_clock;
-}
+
 static void launcher_move(unsigned newkeys) {
   unsigned previous=launcher_selected;
   t_start_rect from=launcher_motion_rect();
@@ -4966,6 +5002,8 @@ static void launcher_settings_move(unsigned newkeys) {
     24+(int)previous*line_h;
   if(newkeys&KEY_BUTTUP)launcher_category=launcher_category?launcher_category-1:0;
   if(newkeys&KEY_BUTTDOWN)launcher_category=MIN(4,launcher_category+1);
+  if(newkeys&KEY_BUTTL)launcher_category=launcher_category?launcher_category-1:4;
+  if(newkeys&KEY_BUTTR)launcher_category=(launcher_category+1)%5;
   if(launcher_category!=previous) {
     settings_motion.from_y=from;
     settings_motion.to_y=24+launcher_category*line_h;
@@ -4975,16 +5013,24 @@ static void launcher_settings_move(unsigned newkeys) {
 }
 
 /* Procedural menu beeps (DE Sounds parity): short square blips on GBA
-   sound channel 1; the length counter stops playback on its own. */
+   sound channel 1; the length counter stops playback on its own.
+   GBATEK layout: 60h sweep, 62h duty/length/envelope, 64h frequency/
+   control, 80h PSG volume/output enables, 84h sound on/off, 88h bias. */
 static void menu_beep(unsigned short freq_reg, unsigned short length_load)
 {
 #ifdef __GBA__
 	volatile uint16_t *snd1cntl = (volatile uint16_t *)0x04000060;
-	volatile uint16_t *snd1cntx = (volatile uint16_t *)0x04000068;
-	volatile uint16_t *sndcntx = (volatile uint16_t *)0x04000080;
-	*snd1cntx = 0;
-	*sndcntx = 0x037F; /* master on, PSG1 full volume both sides */
-	*snd1cntl = (unsigned short)(0x2000 | (length_load << 8) | 0x0C);
+	volatile uint16_t *snd1cnth = (volatile uint16_t *)0x04000062;
+	volatile uint16_t *snd1cntx = (volatile uint16_t *)0x04000064;
+	volatile uint16_t *sndcntl = (volatile uint16_t *)0x04000080;
+	volatile uint16_t *sndcntx = (volatile uint16_t *)0x04000084;
+	volatile uint16_t *sndbias = (volatile uint16_t *)0x04000088;
+	*snd1cntl = 0; /* sweep off */
+	*sndcntl = 0x1177; /* PSG volume 7/7, channel 1 to both outputs */
+	*sndcntx = 0x0080; /* master sound on */
+	*sndbias = 0x0200; /* recommended sound bias level */
+	/* Constant envelope at full volume, 50% duty, length (64-n). */
+	*snd1cnth = (unsigned short)(0xF000 | (length_load & 63) | 0x80);
 	*snd1cntx = (unsigned short)(0x8000 | freq_reg);
 #else
 	(void)freq_reg;
@@ -4992,11 +5038,19 @@ static void menu_beep(unsigned short freq_reg, unsigned short length_load)
 #endif
 }
 
+/* DE startup-sound parity: one accept blip when the menu opens. */
+void menu_startup_sound(void)
+{
+	if(menu_sounds)menu_beep(1916,40);
+}
+
 void menu_keypress(unsigned newkeys) {
 	if(menu_sounds){
 		if(newkeys&(KEY_BUTTUP|KEY_BUTTDOWN|KEY_BUTTLEFT|KEY_BUTTRIGHT))menu_beep(1849,54);
 		else if(newkeys&KEY_BUTTA)menu_beep(1916,46);
 		else if(newkeys&KEY_BUTTB)menu_beep(1750,49);
+		else if(newkeys&(KEY_BUTTL|KEY_BUTTR))menu_beep(1950,36); /* tab (DE UIAudio tab sfx) */
+		else if(newkeys&(KEY_BUTTSTA|KEY_BUTTSEL))menu_beep(1650,50); /* menu (DE UIAudio menu sfx) */
 	}
   /* Finish the pending transaction before actions can remap cartridge memory. */
   if((newkeys&KEY_BUTTA) && settings_save_pending() &&

@@ -6,6 +6,40 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-08 — Menu audio fix, DE Interface completion, parity audit
+
+- Audio root cause: menu_beep used wrong PSG1 registers (envelope to
+  sweep 0x60, frequency to channel-2 duty 0x68, SOUNDCNT_L 0x037F
+  right-only outputs, master-enable 0x84 never written, envelope
+  initial volume 2 decaying) — inaudible on hardware despite the
+  Sounds setting. Rewritten per GBATEK: sweep off, full constant
+  envelope 50% duty, trigger+frequency at 0x64, volume 7/7 both
+  outputs (0x1177), master on (0x84=0x80), bias 0x0200 at 0x88.
+  Added DE sfx mapping (tab pitch on L/R, menu pitch on START/SELECT)
+  and a startup blip via menu_startup_sound() after menu_init
+  (gated by persisted Sounds). New test-menu-beep register test
+  queued in verify.sh.
+- Interface completed to DE order: new Time settings (>) opens the
+  clock editor (open_menu_clock moved above the uisettings keypress);
+  new Load style row toggles the existing Fast/Slow load setting.
+  New UiSet ids appended (existing ids stable; UiSetMAX retargeted).
+- View options DE filtering: List folders/Animations/Side size only
+  in carousel views; Art position/Vertical/Horizontal side only with
+  side art; Art border hidden in plain list. Fixture presets carousel
+  view for its View-options flow; screenshots verify both filtered
+  and unfiltered panes.
+- Settings home: L/R shoulders cycle categories; "System" renamed to
+  DE "Open SYSTEM"; Games pane hotkey row renamed to DE "Addon
+  hotkey" in DS themes. Standalone menu-visuals DE-mask reference
+  updated for the owner-directed -4px label shift (window x19).
+- docs/PARITY-AUDIT-2026-12-08.md: measured scene-by-scene comparison
+  (matched DE/SF mGBA captures, pixel + frame-column metrics, element
+  scores; intentional additions and hardware-bound items exempt).
+  Adjusted parity ~84%; remaining gaps: Help pages, Favourites/Start
+  source, NOR carousel, list-art rail placement, IGM beeps.
+- Evidence: full `make verify-superfw` passes; standalone
+  test-native-menu-visuals-mgba.sh passes. Software evidence only.
+
 ## 2026-12-08 — Menu standardization pass + GBAvid 5d371d9
 
 - Submenu indicator: Interface "View options" row now shows `>` in
