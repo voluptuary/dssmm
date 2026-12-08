@@ -62,6 +62,8 @@ extern const char * const art_border_names[5];
 extern const char * const art_rounded_names[4];
 extern const char * const boot_to_names[6];
 extern const char * const boot_mode_names[3];
+extern const char * const quick_start_names[11];
+extern const char * const last_launch_names[2];
 extern const char * const vertical_side_names[4];
 extern const char * const horizontal_side_names[4];
 extern const char * const wrap_names[3];
@@ -99,6 +101,7 @@ extern uint8_t anim_speed;
 extern uint8_t menu_animations;
 extern uint8_t menu_sounds;
 extern uint8_t menu_boot_mode;
+extern uint8_t quick_start_hotkey,last_launch_mode;
 extern uint8_t start_screen_enabled;
 extern uint8_t vertical_side_align,horizontal_side_align;
 

@@ -309,6 +309,12 @@ int main(void) {
 #if TEST_BOOTMODE>=0
   VAR8(NATIVE_menu_boot_mode)=TEST_BOOTMODE;
 #endif
+#if TEST_QUICKSTART>=0
+  VAR8(NATIVE_quick_start_hotkey)=TEST_QUICKSTART;
+#endif
+#if TEST_LASTLAUNCH>=0
+  VAR8(NATIVE_last_launch_mode)=TEST_LASTLAUNCH;
+#endif
   unsigned previous=0,seeded_pages=0;
 #if !TEST_REFERENCE
   unsigned scene_start=VAR32(NATIVE_frame_count);

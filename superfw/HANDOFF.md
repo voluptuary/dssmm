@@ -66,6 +66,13 @@ first; this file replaces the pre-compaction chronological handoff.
   browser when off) and the START-key shortcut to it; Interface row added.
   The shared parser also accepts DE's `List art` spelling for `Art
   position`.
+- Quick start parity: shared persisted `Quick start hotkey`
+  (None/A/B/Select/Start/Right/Left/Up/Down/R/L, default None) and
+  `Last launch mode` (Clean/Addon). Holding the hotkey at boot opens the
+  last SD game's folder selected and auto-launches it in the recorded
+  mode (temporary Boot mode override through the popup auto-confirm);
+  every SD/NOR launch records its effective mode and flushes settings
+  before loading. NOR recents are not quick-launched.
 - Boot mode parity: shared persisted `Boot mode` (Menu/Clean/Addon,
   default Menu) plus an Interface row. Clean/Addon skip the load popup
   by auto-confirming it after preparation; Clean forces cheats, patch

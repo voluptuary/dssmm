@@ -158,8 +158,10 @@ enum {
   UiSetHorizSide,
   UiSetSounds,
   UiSetBootMode,
+  UiSetQuickStart,
+  UiSetLastLaunch,
   UiSetSave, /* retired sentinel; no selectable Save action */
-  UiSetMAX = UiSetBootMode,
+  UiSetMAX = UiSetLastLaunch,
 };
 
 enum {
@@ -2756,7 +2758,7 @@ void render_ui_settings(volatile uint8_t *frame) {
   char tmpbuf[64];
   const char * const labels[UiSetSave] = {
     msgs[lang_id][MSG_UIS_THEME], "Font", "Artwork", "Browser view", msgs[lang_id][MSG_UIS_LANG],
-    msgs[lang_id][MSG_UIS_RECNT], msgs[lang_id][MSG_UIS_ANSPD], msgs[lang_id][MSG_UIS_BHID], "Accent", "Top bar color", "Clean list", "Clock format", "Wrap around", "Art position", "List folders", "Side size", "Art border", "Rounded corners", "Boot to", "Animations", "Start screen", "Vertical side", "Horizontal side", "Sounds", "Boot mode"
+    msgs[lang_id][MSG_UIS_RECNT], msgs[lang_id][MSG_UIS_ANSPD], msgs[lang_id][MSG_UIS_BHID], "Accent", "Top bar color", "Clean list", "Clock format", "Wrap around", "Art position", "List folders", "Side size", "Art border", "Rounded corners", "Boot to", "Animations", "Start screen", "Vertical side", "Horizontal side", "Sounds", "Boot mode", "Quick start", "Last launch"
   };
   for (unsigned row = 0; row < rows; ++row) {
     unsigned option = smenu.uiset.seloff + row;
@@ -2785,6 +2787,8 @@ void render_ui_settings(volatile uint8_t *frame) {
     case UiSetHorizSide: value = horizontal_side_names[horizontal_side_align < 4 ? horizontal_side_align : 2]; break;
     case UiSetSounds: value = msgs[lang_id][menu_sounds ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED]; break;
     case UiSetBootMode: value = boot_mode_names[menu_boot_mode < 3 ? menu_boot_mode : 0]; break;
+    case UiSetQuickStart: value = quick_start_names[quick_start_hotkey < 11 ? quick_start_hotkey : 0]; break;
+    case UiSetLastLaunch: value = last_launch_names[last_launch_mode < 2 ? last_launch_mode : 0]; break;
     case UiSetClock: value=menu_clock_24?"24 hour":"12 hour";break;
     case UiSetClean: value=msgs[lang_id][clean_list?MSG_KNOB_ENABLED:MSG_KNOB_DISABLED];break;
     case UiSetTopBar: value=topbar_names[menu_topbar<TOPBAR_COUNT?menu_topbar:0];break;
@@ -3444,6 +3448,25 @@ void menu_flip() {
 /* Cold setup/action paths favor size; rendering above retains -O2. */
 #pragma GCC optimize ("Os")
 
+static void boot_select_last_game(void)
+{
+  launcher_page=0;
+  smenu.menu_tab=MENUTAB_ROMBROWSE;
+  if(!smenu.recent.maxentries) return;
+  const t_rentry *last=&sdr_state->rentries[0];
+  if(last->flags & FLAG_RECENT_NOR) return;
+  if(!last->fname_offset) return;
+  memcpy(smenu.browser.cpath,last->fpath,last->fname_offset);
+  smenu.browser.cpath[last->fname_offset]=0;
+  browser_reload();
+  for(unsigned i=0;i<smenu.browser.dispentries;i++)
+    if(!strcmp(sdr_state->filefilter[i]->fname,last->fpath+last->fname_offset)){
+      smenu.browser.selector=i;
+      smenu.browser.seloff=MAX(0,(int)i-BROWSER_ROWS/2);
+      break;
+    }
+}
+
 void menu_init(int sram_testres) {
   restart_required=false;
   save_notice=(launcher_notice){0};
@@ -3482,22 +3505,7 @@ void menu_init(int sram_testres) {
 #endif
       break;
     case 3: /* Last game */
-      launcher_page=0;
-      smenu.menu_tab=MENUTAB_ROMBROWSE;
-      if(smenu.recent.maxentries){
-        const t_rentry *last=&sdr_state->rentries[0];
-        if(last->fname_offset){
-          memcpy(smenu.browser.cpath,last->fpath,last->fname_offset);
-          smenu.browser.cpath[last->fname_offset]=0;
-          browser_reload();
-          for(unsigned i=0;i<smenu.browser.dispentries;i++)
-            if(!strcmp(sdr_state->filefilter[i]->fname,last->fpath+last->fname_offset)){
-              smenu.browser.selector=i;
-              smenu.browser.seloff=MAX(0,(int)i-BROWSER_ROWS/2);
-              break;
-            }
-        }
-      }
+      boot_select_last_game();
       break;
     case 4: /* Recents */
     case 5: /* Favourites (no favourites page on SuperFW; Recents substitute) */
@@ -3507,6 +3515,24 @@ void menu_init(int sram_testres) {
     default: /* Start: keep launcher_page/tab defaults above */
       if(!start_screen_enabled){launcher_page=0;smenu.menu_tab=MENUTAB_ROMBROWSE;}
       break;
+  }
+
+  if(quick_start_hotkey && smenu.recent.maxentries &&
+     !(sdr_state->rentries[0].flags & FLAG_RECENT_NOR)){
+    static const uint16_t masks[]={0,KEY_BUTTA,KEY_BUTTB,KEY_BUTTSEL,KEY_BUTTSTA,KEY_BUTTRIGHT,KEY_BUTTLEFT,KEY_BUTTUP,KEY_BUTTDOWN,KEY_BUTTR,KEY_BUTTL};
+    if(quick_start_hotkey < sizeof(masks)/sizeof(masks[0]) && (~REG_KEYINPUT & masks[quick_start_hotkey])){
+      boot_select_last_game();
+      if(smenu.browser.dispentries && smenu.browser.selector<smenu.browser.dispentries){
+        char path[512];
+        unsigned qidx=smenu.browser.selector;
+        if(carousel_entry_path(qidx,path,sizeof(path))){
+          uint8_t saved_mode=menu_boot_mode;
+          menu_boot_mode=last_launch_mode?2:1;
+          browser_open_gba(path,sdr_state->filefilter[qidx]->filesize,true);
+          menu_boot_mode=saved_mode;
+        }
+      }
+    }
   }
 
   // One read-only tile stream; extended cards reuse the native palette.
@@ -3848,6 +3874,8 @@ static void keypress_popup_loadgba(unsigned newkeys) {
       };
 
       progress_action=ProgressGame;
+      last_launch_mode = (spop.p.load.i.patch_type!=PatchNone || spop.p.load.i.ingame_menu_enabled || spop.p.load.i.rtc_patch_enabled || spop.p.load.l.use_cheats) ? 1 : 0;
+      settings_save_request();settings_save_flush();
       unsigned err = load_gba_rom(
         spop.p.load.i.romfn, spop.p.load.i.romfs,
         spop.p.load.l.sram_save_type == SaveDisable ? NULL : spop.p.load.l.savefn, p,
@@ -4176,6 +4204,8 @@ static void keypress_popup_norload(unsigned newkeys) {
       };
 
 
+      last_launch_mode = spop.p.norld.l.use_cheats ? 1 : 0;
+      settings_save_request();settings_save_flush();
       unsigned err = launch_gba_nor(
         e->game_name,
         spop.p.norld.l.sram_save_type == SaveDisable ? NULL : spop.p.norld.l.savefn,
@@ -4647,6 +4677,10 @@ static void keypress_menu_uisettings(unsigned newkeys) {
       menu_sounds ^= 1;
     else if (smenu.uiset.selector == UiSetBootMode)
       menu_boot_mode = (menu_boot_mode + 2) % 3;
+    else if (smenu.uiset.selector == UiSetQuickStart)
+      quick_start_hotkey = (quick_start_hotkey + 10) % 11;
+    else if (smenu.uiset.selector == UiSetLastLaunch)
+      last_launch_mode ^= 1;
 
     else if (smenu.uiset.selector == UiSetClock)
       menu_clock_24 ^= 1;
@@ -4704,6 +4738,10 @@ static void keypress_menu_uisettings(unsigned newkeys) {
       menu_sounds ^= 1;
     else if (smenu.uiset.selector == UiSetBootMode)
       menu_boot_mode = (menu_boot_mode + 1) % 3;
+    else if (smenu.uiset.selector == UiSetQuickStart)
+      quick_start_hotkey = (quick_start_hotkey + 1) % 11;
+    else if (smenu.uiset.selector == UiSetLastLaunch)
+      last_launch_mode ^= 1;
 
     else if (smenu.uiset.selector == UiSetClock)
       menu_clock_24 ^= 1;

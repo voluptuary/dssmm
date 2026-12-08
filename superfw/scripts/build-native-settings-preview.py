@@ -39,6 +39,8 @@ p.add_argument('--vertical-side',type=int,choices=(0,1,2,3),default=None,help='O
 p.add_argument('--horizontal-side',type=int,choices=(0,1,2,3),default=None,help='Override Horizontal side: 0 top, 1 bottom, 2 center, 3 custom')
 p.add_argument('--sounds',type=int,choices=(0,1),default=None,help='Override Sounds: 0 off, 1 on')
 p.add_argument('--boot-mode',type=int,choices=(0,1,2),default=None,help='Override Boot mode: 0 menu, 1 clean, 2 addon')
+p.add_argument('--quick-start',type=int,choices=range(0,11),default=None,help='Override Quick start hotkey index')
+p.add_argument('--last-launch',type=int,choices=(0,1),default=None,help='Override Last launch mode: 0 clean, 1 addon')
 p.add_argument('--sd-folders',action='store_true',help="Scene24: per-system folder art instead of game art")
 p.add_argument('--folder-art-mode',choices=('title','box'),default='box',help="Folder art size/title-or-box source")
 a=p.parse_args()
@@ -100,7 +102,7 @@ for i in range(count):
 text+='static const struct {uint32_t address,filesz,memsz;const uint8_t *source;} native_segments[]={\n'
 for address,filesz,memsz,source in segments:text+=f'{{0x{address:x},{filesz},{memsz},{source}}},\n'
 text+='};\n'
-for name in ['FatFs','sdfs','load_settings','settings_save_flush','settings_save_request','settings_save_pending','settings_save_poll','launcher_page','launcher_selected','launcher_category','f_mkdir','f_stat','sdcard_read_blocks','sdcard_write_blocks','menu_keypress','menu_render','menu_render_pending_save','menu_flip','reload_theme','smenu','spop','menu_theme','clean_list','menu_accent','browser_view','artwork_mode','art_position','list_folders','side_size','art_border_mode','art_rounded_corners','menu_boot_to','wrap_list_mode','menu_animations','start_screen_enabled','vertical_side_align','horizontal_side_align','menu_sounds','menu_boot_mode','menu_font','frame_count','framen','menu_topbar','font_base_addr','menu_username','progress_action','loadrom_progress']:
+for name in ['FatFs','sdfs','load_settings','settings_save_flush','settings_save_request','settings_save_pending','settings_save_poll','launcher_page','launcher_selected','launcher_category','f_mkdir','f_stat','sdcard_read_blocks','sdcard_write_blocks','menu_keypress','menu_render','menu_render_pending_save','menu_flip','reload_theme','smenu','spop','menu_theme','clean_list','menu_accent','browser_view','artwork_mode','art_position','list_folders','side_size','art_border_mode','art_rounded_corners','menu_boot_to','wrap_list_mode','menu_animations','start_screen_enabled','vertical_side_align','horizontal_side_align','menu_sounds','menu_boot_mode','quick_start_hotkey','last_launch_mode','menu_font','frame_count','framen','menu_topbar','font_base_addr','menu_username','progress_action','loadrom_progress']:
  text+='#define NATIVE_'+name+f' 0x{syms[name]:08x}u\n'
 if a.save_during_carousel:
  for name in ['settings_busy','menu_clock_24','browser_fast_valid']:
@@ -178,6 +180,8 @@ text+='#define TEST_VERTSIDE '+str(a.vertical_side if a.vertical_side is not Non
 text+='#define TEST_HORZSIDE '+str(a.horizontal_side if a.horizontal_side is not None else -1)+'\n'
 text+='#define TEST_SOUNDS '+str(a.sounds if a.sounds is not None else -1)+'\n'
 text+='#define TEST_BOOTMODE '+str(a.boot_mode if a.boot_mode is not None else -1)+'\n'
+text+='#define TEST_QUICKSTART '+str(a.quick_start if a.quick_start is not None else -1)+'\n'
+text+='#define TEST_LASTLAUNCH '+str(a.last_launch if a.last_launch is not None else -1)+'\n'
 text+='#define TEST_SD_FOLDERS '+str(int(a.sd_folders))+'\n'
 text+='#define TEST_FOLDER_ART_MODE '+str(1 if a.folder_art_mode=='title' else 2)+'\n'
 text+='#define TEST_UI_TAB '+('4' if 'nor_write_progress' in syms else '3')+'\n'
