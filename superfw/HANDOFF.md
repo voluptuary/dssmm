@@ -37,6 +37,14 @@ first; this file replaces the pre-compaction chronological handoff.
   extension. Native harness pack runs pass for both; full
   `make verify-superfw` passes. Images: SD/Lite 380,416 bytes, Chis
   1,982,976 bytes.
+- WASA pruned: the bundled WasabiGBA core (`WASA`, Chis only) is removed
+  from the Makefile bundle list, the rom_boot asset table, and the emu.c
+  loader dispatch (`.sv` extension no longer routes to a bundled core;
+  external PLUG launch is unaffected). Saves 17,901 packed flash bytes
+  (~18,432 in the Chis image) plus its loader glue. The vendored payload
+  files remain in `emu/` unused. Also: Chis now builds at `-Os` like
+  SD/Lite (Makefile default), recovering ~17.5 KB EWRAM (239,384/257,024
+  after both changes) that further parity slices need.
 - Boot to parity (backend): shared persisted `Boot to` key
   (Start/SD/NOR/Last game/Recents/Favourites, default Start = today's
   behavior) now selects the initial page/tab in `menu_init`, incl. Last

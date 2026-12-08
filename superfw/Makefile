@@ -108,8 +108,7 @@ endif
 
 ifeq ($(BUNDLE_OTHER_EMULATORS),1)
   GLOBAL_DEFINES += -DBUNDLE_OTHER_EMULATOR
-  BIEMUFILES += emu/wasabigba_v0.2.4.gba.comp \
-                build/ngpgba.gba.comp \
+  BIEMUFILES +=                 build/ngpgba.gba.comp \
                 emu/pceadvance-v7.5-scptch.gba.comp \
                 emu/smsadvance-v2.5-scptch.gba.comp
 endif
