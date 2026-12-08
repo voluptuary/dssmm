@@ -1,0 +1,171 @@
+/* Boot-pipeline harness bridge: emulate only the cartridge boundary
+   (SD sectors, RTC, keys) so the unmodified kernel and FatFs run exactly
+   as built. Metadata layout matches scripts/boot_harness_common.py:
+   24-byte SAIR header at ROM+0x3FFFE8, SD image at ROM+0x400000.
+     u32[3] packed: rtc_mode<<16 (lane keys/setinfo bits unused here)
+     u32[4] key script (0 none, 1 A@180, 2 B@180, 3 A@600) */
+#include <gba_base.h>
+#include <gba_input.h>
+#include <string.h>
+#include "ff.h"
+#include "diskio.h"
+#include "../source/ez_define.h"
+
+#define CARD_BASE ((const BYTE *)0x08400000)
+#define CARD_META ((const volatile u32 *)0x083FFFE8)
+#define META_RTC_MODE ((CARD_META[3] >> 16) & 0xFF)
+#define META_KEY_SCRIPT CARD_META[4]
+#define CARD_MAGIC 0x52494153
+
+static const volatile char save_type[] = "SRAM_V113";
+
+DSTATUS __wrap_disk_initialize(BYTE drive)
+{
+	if(drive != 0 || CARD_META[0] != CARD_MAGIC)
+		return STA_NOINIT;
+	return 0;
+}
+
+DSTATUS __wrap_disk_status(BYTE drive)
+{
+	return __wrap_disk_initialize(drive);
+}
+
+DRESULT __wrap_disk_read(BYTE drive, BYTE *buffer, LBA_t sector, UINT count)
+{
+	if(drive != 0 || !count || sector >= CARD_META[1] ||
+	   count > CARD_META[1] - sector)
+		return RES_PARERR;
+	while(count--)
+	{
+		if(sector < CARD_META[2])
+			memcpy(buffer, CARD_BASE + sector * 512, 512);
+		else
+			memset(buffer, 0, 512);
+		buffer += 512;
+		sector++;
+	}
+	return RES_OK;
+}
+
+DRESULT __wrap_disk_write(BYTE drive, const BYTE *buffer, LBA_t sector, UINT count)
+{
+	(void)buffer;
+	if(drive != 0 || !count || sector >= CARD_META[1] ||
+	   count > CARD_META[1] - sector)
+		return RES_PARERR;
+	return RES_OK;
+}
+
+void __wrap_SD_Disable(void) {}
+
+void __wrap_Set_RTC_status(u16 status) { (void)status; }
+
+u16 __wrap_SD_Response(void) { return 0; }
+
+/* Packed metadata word 3 also carries the emulated FPGA version for the
+   firmware-update gate: bits0-7 version, bits8-15 revision nibble. */
+u16 __wrap_Read_FPGA_ver(void)
+{
+	return (u16)((CARD_META[3] & 0xFF) | (((CARD_META[3] >> 8) & 0xFF) << 12));
+}
+
+/* Read_FPGA_ver is inlined into the real Check_FW_update in its own
+   translation unit, so wrap that entry point instead: preserve its
+   ASC_DATA side effect, skip only when the emulated FPGA is current,
+   and otherwise run the stock prompt (its version text then shows the
+   emulated-hardware readback of 0 in mGBA). */
+extern unsigned char *ASC_DATA;
+extern unsigned char ASC_DATA_OLD[];
+extern void __real_Check_FW_update(void);
+
+void __wrap_Check_FW_update(void)
+{
+	unsigned fw = CARD_META[3] & 0xFF;
+	unsigned rev = (CARD_META[3] >> 8) & 0xFF;
+	int outdated = (rev == 0xA || rev == 0xB) ? fw < LX16_FW_built_in_ver
+						  : fw < LX9_FW_built_in_ver;
+	ASC_DATA = ASC_DATA_OLD;
+	if(outdated)
+		__real_Check_FW_update();
+}
+
+/* NOR SET/sav info: zeroed words are clamped by the kernel's own checks
+   (language falls back to English, no pending save recovery). */
+u16 __wrap_Read_SET_info(u32 offset)
+{
+	(void)offset;
+	return 0;
+}
+
+void __wrap_Save_SET_info(u16 *buffer, u32 size)
+{
+	(void)buffer;
+	(void)size;
+}
+
+u16 __wrap_Read_sav_info(u32 offset)
+{
+	(void)offset;
+	return 0;
+}
+
+u8 __wrap_Save_sav_info(u16 *buffer, u32 size)
+{
+	(void)buffer;
+	(void)size;
+	return 1;
+}
+
+/* Note: Read_sav_info is inlined into Check_save_flag (same TU), so the
+   emulated cart may show the stock save-error wait at boot; the harness
+   default key script (B) dismisses it exactly as a user would. */
+
+void __wrap_rtc_enable(void) {}
+void __wrap_rtc_disenable(void) {}
+
+int __wrap_rtc_gettime(u8 *time)
+{
+	switch(META_RTC_MODE)
+	{
+		case 1:
+			time[0] = 0x10; time[1] = 0x47; time[2] = 0x23;
+			break;
+		case 2:
+			time[0] = 0xFF; time[1] = 0xFF; time[2] = 0xFF;
+			break;
+		case 3:
+			time[0] = 0x23; time[1] = 0x59; time[2] = 0x58;
+			break;
+		default:
+			time[0] = time[1] = time[2] = 0;
+			break;
+	}
+	return 0;
+}
+
+static u32 key_scan_count;
+static u16 key_prev_held, key_down_edge, key_up_edge;
+
+static u16 key_script_held(void)
+{
+	unsigned start = META_KEY_SCRIPT == 3 ? 600 : 180;
+	unsigned button = META_KEY_SCRIPT == 2 ? KEY_B : KEY_A;
+	if(META_KEY_SCRIPT == 0)
+		return 0;
+	return key_scan_count >= start && key_scan_count < start + 40 ? button : 0;
+}
+
+void __wrap_scanKeys(void)
+{
+	u16 held = key_script_held();
+	key_down_edge = held & ~key_prev_held;
+	key_up_edge = key_prev_held & ~held;
+	key_prev_held = held;
+	key_scan_count++;
+}
+
+u16 __wrap_keysDown(void) { return key_down_edge; }
+u16 __wrap_keysUp(void) { return key_up_edge; }
+u16 __wrap_keysDownRepeat(void) { return key_down_edge; }
+u16 __wrap_keysHeld(void) { return key_prev_held; }

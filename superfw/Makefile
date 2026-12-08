@@ -214,6 +214,10 @@ INFILES=src/gba_ewram_crt0.S \
         src/fonts/font_render.c \
         ${FATFSFILES}
 
+# Optional boot-pipeline harness bridge (empty in production builds).
+INFILES += $(BOOT_HARNESS_BRIDGE)
+CFLAGS += $(BOOT_HARNESS_EXTRA)
+
 all:	$(FWBINFILES) $(BIEMUFILES) directsave.payload ingame_trampoline.payload
 	# Wrap the firmware around a ROM->EWRAM loader
 	$(CC) $(CFLAGS) -o firmware.elf rom_boot.S -T ldscripts/gba_romboot.ld -nostartfiles -nostdlib -Wl,--defsym,MAX_FLASH_SIZE=$(MAXFSIZE)K

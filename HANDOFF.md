@@ -257,6 +257,26 @@ portable and not required; do not rely on their absolute paths.
 Newest first. Detailed entries are in `PROGRESS.md`; this is the short takeover
 log.
 
+### 2026-12-07 — Repository-wide boot-pipeline harness
+
+- Added `scripts/boot_harness_common.py` (host bootloader model: FAT12/16/32
+  and exFAT chain-following extraction incl. fragmented files, SD image
+  creation, SAIR-metadata ROM assembly, mGBA window capture) and per-lane
+  boot-harness builders and bridges for ezfair,
+  ezfomegade, ezfomega, ezfblue and superfw. Stage 2 wraps only cart-boundary
+  symbols (SD sectors, RTC, FPGA-version gate, NOR SET/sav info, keys);
+  FatFs, settings parsing, menu drawing and update prompts are stock code.
+- Fragmented FAT16/FAT32/exFAT extractions match packaged kernels byte-for-
+  byte on every EZ lane; FW-current boots reach each lane's Start screen in
+  mGBA (DE/OMEGA/BLUE dismiss the emulated-cart save-error wait with the
+  harness B script; AIR FW3 update/cancel paths verified). SuperFW reaches
+  the ROM-loader logo; menu boot still needs cart SDRAM-window emulation
+  (existing preview harness remains its menu coverage).
+- Verification after the change: `make verify-ezfomegade`, `verify-ezfomega`,
+  `verify-ezfblue`, `verify-ezfair` and `verify-superfw` all PASS, plus
+  `check-isolation`, `check-doc-pointers` and project-isolation tests.
+  Software-only evidence; no hardware qualification implied.
+
 ### 2026-12-03 — Adversarial offline harness audit
 
 - `make verify-harnesses` passed clean at `2eb4cf6`; details are in
