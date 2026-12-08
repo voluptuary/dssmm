@@ -59,6 +59,69 @@ static const volatile char save_type[] = "SRAM_V113";
 extern u32 game_total_NOR;
 extern u32 gl_norOffset;
 
+/* Strict memory canaries (fixture only, mirrors air-boot-bridge.c):
+   fill the free EWRAM heap and unused IWRAM stack gap with patterns;
+   a violation paints BG palette 0 magenta and sets TRACE[63]=0xEE so
+   pixel/TRACE assertions in the Python driver can spot overflows that
+   mGBA's RAM mirroring would otherwise hide. */
+extern char __eheap_start;
+extern char __iwram_overlay_start;
+static int memory_canary_ready;
+static int memory_canary_violated;
+static u32 iwram_canary_end;
+
+static u32 fixture_current_sp(void)
+{
+	u32 sp;
+	asm volatile("mov %0, sp" : "=r"(sp));
+	return sp;
+}
+
+static void memory_canary_init(void)
+{
+	volatile u8 *p;
+	u32 heap_start = (u32)&__eheap_start;
+	u32 static_end = (u32)&__iwram_overlay_start;
+	u32 sp = fixture_current_sp();
+	u32 end = sp > 0x200 ? sp - 0x200 : static_end;
+	if(memory_canary_ready)
+		return;
+	for(p = (volatile u8 *)heap_start; p < (volatile u8 *)0x02040000; p++)
+		*p = 0xA5;
+	if(end > 0x03007fa0)
+		end = 0x03007fa0;
+	if(end < static_end)
+		end = static_end;
+	iwram_canary_end = end;
+	for(p = (volatile u8 *)static_end; p < (volatile u8 *)end; p++)
+		*p = 0x5A;
+	memory_canary_ready = 1;
+}
+
+static void memory_canary_check(void)
+{
+	volatile u8 *p;
+	u32 sp, end;
+	int bad = 0;
+	if(!memory_canary_ready || memory_canary_violated)
+		return;
+	for(p = (volatile u8 *)&__eheap_start; p < (volatile u8 *)0x02040000; p++)
+		if(*p != 0xA5) { bad = 1; break; }
+	if(!bad) {
+		sp = fixture_current_sp();
+		end = iwram_canary_end;
+		if(sp > 0x200 && end > sp - 0x200)
+			end = sp - 0x200;
+		for(p = (volatile u8 *)&__iwram_overlay_start; p < (volatile u8 *)end; p++)
+			if(*p != 0x5A) { bad = 1; break; }
+	}
+	if(bad) {
+		memory_canary_violated = 1;
+		*(volatile u16 *)0x06000000 = 0x7C1F;
+		TRACE[63] = 0xEE;
+	}
+}
+
 static int writable_fixture(void)
 {
 	return CARD_META[3] == 5 || CARD_META[3] == 6 || CARD_META[3] == 14 ||
@@ -80,6 +143,7 @@ DSTATUS __wrap_disk_status(BYTE drive)
 
 DRESULT __wrap_disk_read(BYTE drive, BYTE *buffer, LBA_t sector, UINT count)
 {
+	memory_canary_init();
 	/* Scenario 24: the Satoru load streams without polling keys, so
 	   watch the RAM catalog from here while it is populated. */
 	if(CARD_META[3] == 24)
@@ -768,6 +832,7 @@ static int header_matches(const volatile u16 *pixels, const u16 *background)
 
 void __wrap_scanKeys(void)
 {
+	memory_canary_check();
 	__real_scanKeys();
 	if(CARD_META[3] == 20)
 	{

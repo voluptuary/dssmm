@@ -1,6 +1,26 @@
 # ezfair progress log
 
 
+## 2026-12-08 — Strict-memory canaries stress the boot sequence
+
+- Added canary checks to both harnesses: the free EWRAM heap
+  (7,156 bytes past `__eheap_start`) and the unused IWRAM stack gap
+  (static end `0x03007578` to the IRQ-stack reserve) are pattern-filled
+  at first SD init and re-verified on every key scan; violations paint
+  BG palette 0 magenta (boot harness) or set `TRACE[63]` (SD fixture).
+- Audit: assets are DMA-drawn directly from ROM and never unpacked
+  wholesale into RAM; emulator payloads LZ-stream through the 128 KiB
+  `pReadCache` in blocks; thumbnails reuse its halves; FatFs LFN uses a
+  static buffer and the kernel calls no `malloc`, so heap writes would
+  indicate overflow. Tightest budget is IWRAM stack (~2.6 KiB gap).
+- Stress: populated fragmented FAT32 card (150 ROMs, artwork, full
+  Recents/Favourites, Boot-to-SD Box view) boots clean with no canary
+  violation; the full SD-mGBA fixture suite (carousel/artwork, GB/NES
+  full load paths, scene walk, settings) passes with canaries active.
+  No memory overflow reproduced in emulation; remaining hardware-only
+  variables are FPGA firmware pairing (see the FW5/K1.06 note in
+  `hardware-test/ezfair/`) and IRQ/SD timing.
+
 ## 2026-12-08 — Root-cause the spurious save-load failures vs stock
 
 - Line-by-line diff against upstream `ceab997` and the stock FW4/Kernel

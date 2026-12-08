@@ -296,14 +296,18 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
   fixture for burst retries, DMA bounds and state restoration.
   See [the pinned gbaSD review](docs/gbasd-review.md).
 - The boot-pipeline harness (`scripts/build-air-boot-harness.py`,
-  `tests/air-boot-bridge.c`) now enforces strict memory limits: at
-  first SD init it fills the free EWRAM heap (7,156 bytes past
+  `tests/air-boot-bridge.c`) and the SD-mGBA fixture
+  (`tests/air-sd-mgba.c`) now enforce strict memory limits: at first
+  SD init they fill the free EWRAM heap (7,156 bytes past
   `__eheap_start`) and the unused IWRAM stack gap with canary patterns
-  and re-checks them on every key scan; an overflow paints BG palette
+  and re-check them on every key scan; an overflow paints BG palette
   0 magenta in captures (the build script fails on >100 magenta
   pixels). Assets are never unpacked wholesale into RAM — they are
   DMA-drawn directly from ROM, emulator payloads stream through the
   128 KiB `pReadCache` in blocks, and thumbnails reuse its halves.
+  Stress runs (populated fragmented FAT32 card with 150 ROMs/artwork,
+  Boot-to-SD Box view; full SD-mGBA fixture suite incl. GB/NES launch
+  paths) show no canary violation.
 - NOR deletion now bounds the selected index and its page/FAT range before
   erase, then compacts within the 64-entry catalog and clears the trailing
   slot. Do not copy another kernel's NOR allocation or erase protocol.
