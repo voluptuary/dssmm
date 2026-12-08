@@ -6,6 +6,45 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-08 — Menu standardization pass + GBAvid 5d371d9
+
+- Submenu indicator: Interface "View options" row now shows `>` in
+  its value column (ds_value_copy previously stripped the bare
+  indicator to blank). Settings home rows already showed `>`.
+- Label column: DS settings panes draw first-column text at x=19
+  (was 23) truncated to 93px at the divider, so long labels such as
+  "Rounded corners" (90px) fit inside the panel frame. Settings
+  home labels aligned to x=19/y=24 as well.
+- View options order: Side size moved directly above Vertical side.
+  Dispatch is by stable UiSet enum, so functions stay tied to the
+  correct settings; native-settings fixture now toggles Side size at
+  its new position and asserts side_size flips.
+- B from View options restores ui_return_selector (the Interface row
+  selected on entry) in both DS and native key paths; seloff clamped
+  to keep the restored row visible.
+- Arrow standardization: localized messages carry `< ... >` (knob,
+  boot type, patch type, load/save policy); DS draws now strip them
+  via ds_maybe_strip in render_settings (Games/Hardware panes) and
+  the GBA load popups (render_gbarom_patching/render_gbarom_loading).
+  render_gba_action drops flanking < > in DS themes (selection bar
+  remains). Removed copy-pasted View-options activation from
+  keypress_menu_settings where UiSetViewOptions==3 collided with
+  SettFastSD on A.
+- GBAvid vendored source refreshed pogo.gba `0bd5dbe` -> `5d371d9`
+  (plugin/main.c + README; gbaSD unchanged): File Browser controls
+  moved to Controls page 3. Rebuilt agv.gba: 35,184 bytes, sha256
+  efbbd4a7545e469a2f886b35eda8da1d62f5bf040f31536bbc08acb3d82ba538.
+  Upstream tip at integration time is `57589f6` (A26 candidate
+  staging only; zero gbavid diff, vendored subset verified identical).
+- Fixtures updated: browser-preview builder (ds_maybe_strip +
+  ui_return_selector stubs), launcher-navigation stubs, native-
+  settings Side size assertion, new preview scene 35 (View options
+  pane; builder scene range extended to 35).
+- Evidence: full `make verify-superfw` passes. Screenshots: Interface
+  shows `>` on View options; Games/Hardware panes arrow-free;
+  View options shows Side size above Vertical side with "Rounded
+  corners" fully inside the panel. Software evidence only.
+
 ## 2026-12-08 — DE-parity settings panes, GBAvid 0bd5dbe, .agv video icon
 
 - Settings > Interface reordered/renamed to DE (Theme, Colour, Clock

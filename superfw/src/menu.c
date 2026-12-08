@@ -361,6 +361,7 @@ typedef struct { int16_t x,y,w,h; } t_start_rect;
 static struct { t_start_rect from,to; unsigned start; bool active; } launcher_motion;
 static struct { int16_t from_y,to_y; unsigned start; bool active; } settings_motion;
 static struct { int16_t from_y,to_y; unsigned start; bool active; } interface_motion;
+static unsigned ui_return_selector;
 static struct { int16_t from_y,to_y; unsigned start; bool active; } set_motion;
 static struct { int16_t from_y,to_y; unsigned start; bool active; } tools_motion;
 static bool restart_required;
@@ -1433,6 +1434,23 @@ static unsigned guessicon(const char *path) {
   return ICON_BINFILE;
 }
 
+/* DE parity: DS-style values carry no < > arrows. Localized knob/boot/
+   patch messages embed them ("< Enabled >"); strip only in DS themes. */
+static void ds_value_copy(char *dst, size_t size, const char *value) {
+  size_t len;
+  if(value[0] == '<') value += 2;
+  len = strlen(value);
+  while(len && (value[len - 1] == '>' || value[len - 1] == ' ')) --len;
+  if(len >= size) len = size - 1;
+  memcpy(dst, value, len);
+  dst[len] = 0;
+}
+static const char *ds_maybe_strip(bool ds_style, const char *value, char *buf, size_t size) {
+  if(!ds_style) return value;
+  ds_value_copy(buf, size, value);
+  return buf;
+}
+
 // Draws text adding some support for overflow.
 #define THREEDOTS_WIDTH  (menu_theme>=THEME_DSSMM_LIGHT?18:9)
 #pragma GCC optimize ("Os")
@@ -2229,6 +2247,7 @@ static void render_gbarom_info(volatile uint8_t *frame, const char *dispname,
 }
 
 static const char *render_gbarom_patching(volatile uint8_t *frame, const t_load_gba_info *info, int selector) {
+  char tmp[64];
   if (menu_theme >= THEME_DSSMM_LIGHT)
     draw_menu_selection(frame, 44 + 18*selector, 8, 232);
   if(menu_theme>=THEME_DSSMM_LIGHT)
@@ -2236,13 +2255,13 @@ static const char *render_gbarom_patching(volatile uint8_t *frame, const t_load_
   else
     draw_text_ovf(msgs[lang_id][MSG_GBALOAD_MPATCH],frame,24,23,192);
   draw_text_ovf(msgs[lang_id][MSG_DEFS_PATCH], frame, 12, 44, 116);
-  draw_text_ovf(msgs[lang_id][MSG_PATCH_TYPE0 + info->patch_type], frame, 132, 44, 96);
+  draw_text_ovf(ds_maybe_strip(menu_theme>=THEME_DSSMM_LIGHT,msgs[lang_id][MSG_PATCH_TYPE0 + info->patch_type],tmp,sizeof(tmp)), frame, 132, 44, 96);
   draw_text_ovf(msgs[lang_id][MSG_LOADER_SAVET], frame, 12, 62, 116);
-  draw_text_ovf(msgs[lang_id][MSG_LOADER_ST0 + (info->use_dsaving ? 0 : 1)], frame, 132, 62, 96);
+  draw_text_ovf(ds_maybe_strip(menu_theme>=THEME_DSSMM_LIGHT,msgs[lang_id][MSG_LOADER_ST0 + (info->use_dsaving ? 0 : 1)],tmp,sizeof(tmp)), frame, 132, 62, 96);
   draw_text_ovf(msgs[lang_id][MSG_LOADER_MENU], frame, 12, 80, 116);
-  draw_text_ovf(msgs[lang_id][info->ingame_menu_enabled ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED], frame, 132, 80, 96);
+  draw_text_ovf(ds_maybe_strip(menu_theme>=THEME_DSSMM_LIGHT,msgs[lang_id][info->ingame_menu_enabled ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED],tmp,sizeof(tmp)), frame, 132, 80, 96);
   draw_text_ovf(msgs[lang_id][MSG_LOADER_RTCE], frame, 12, 98, 116);
-  draw_text_ovf(msgs[lang_id][info->rtc_patch_enabled ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED], frame, 132, 98, 96);
+  draw_text_ovf(ds_maybe_strip(menu_theme>=THEME_DSSMM_LIGHT,msgs[lang_id][info->rtc_patch_enabled ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED],tmp,sizeof(tmp)), frame, 132, 98, 96);
 
   draw_text_ovf(msgs[lang_id][MSG_LOADER_PTCH], frame, 12, 116, 116);
   if(menu_theme<THEME_DSSMM_LIGHT)draw_box_outline(frame, 170 - 20, 170 + 20, 115, 133, FG_COLOR);
@@ -2264,9 +2283,9 @@ static const char *render_gbarom_loading(volatile uint8_t *frame, const t_load_g
   else
     draw_text_ovf(msgs[lang_id][MSG_GBALOAD_OPTS],frame,24,23,192);
   draw_text_ovf(msgs[lang_id][MSG_LOADER_LOADP], frame, 12, 44, 116);
-  draw_text_ovf(msgs[lang_id][MSG_LOADER_LOADP0 + data->sram_load_type], frame, 132, 44, 96);
+  draw_text_ovf(ds_maybe_strip(menu_theme>=THEME_DSSMM_LIGHT,msgs[lang_id][MSG_LOADER_LOADP0 + data->sram_load_type],tmp,sizeof(tmp)), frame, 132, 44, 96);
   draw_text_ovf(msgs[lang_id][MSG_LOADER_SAVEP], frame, 12, 62, 116);
-  draw_text_ovf(msgs[lang_id][MSG_LOADER_SAVEP0 + data->sram_save_type], frame, 132, 62, 96);
+  draw_text_ovf(ds_maybe_strip(menu_theme>=THEME_DSSMM_LIGHT,msgs[lang_id][MSG_LOADER_SAVEP0 + data->sram_save_type],tmp,sizeof(tmp)), frame, 132, 62, 96);
   draw_text_ovf(msgs[lang_id][MSG_DEF_RTCVAL], frame, 12, 80, 116);
   if (rtc_patching) {
     t_dec_date d;
@@ -2278,7 +2297,7 @@ static const char *render_gbarom_loading(volatile uint8_t *frame, const t_load_g
   else
     draw_text_ovf("-", frame, 132, 80, 96);
   draw_text_ovf(msgs[lang_id][MSG_SETT_LDCHT], frame, 12, 98, 116);
-  draw_text_ovf(msgs[lang_id][data->use_cheats ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED], frame, 132, 98, 96);
+  draw_text_ovf(ds_maybe_strip(menu_theme>=THEME_DSSMM_LIGHT,msgs[lang_id][data->use_cheats ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED],tmp,sizeof(tmp)), frame, 132, 98, 96);
 
   if(menu_theme<THEME_DSSMM_LIGHT)draw_box_outline(frame, 170 - 20, 170 + 20, 115, 133, FG_COLOR);
   draw_text_ovf(msgs[lang_id][MSG_SETT_REMEMB], frame, 12, 116, 116);
@@ -2292,10 +2311,10 @@ static const char *render_gbarom_loading(volatile uint8_t *frame, const t_load_g
 }
 
 static void render_gba_action(volatile uint8_t *frame, const char *label, bool selectable) {
-  unsigned y=menu_theme>=THEME_DSSMM_LIGHT && menu_font!=FONT_STYLE_DSSMM?132:134;
+  unsigned y=134;
   if(menu_theme>=THEME_DSSMM_LIGHT)draw_menu_selection(frame,y,8,232);
   draw_central_text_ovf(label, frame, 120, y, 192);
-  if (selectable) {
+  if (selectable && menu_theme<THEME_DSSMM_LIGHT) {
     draw_text_ovf("<", frame, 12, y, 16);
     draw_rightj_text(">", frame, 228, y);
   }
@@ -2612,63 +2631,63 @@ void render_settings(volatile uint8_t *frame) {
   if(set_motion.active && motion_step==8)set_motion.active=false;
 
   if (settings_row_visible(optnum++,baseopt) && optcnt < maxrows)
-    draw_text_ovf_rotate(msgs[lang_id][MSG_SET_TITL1], frame, ds_style?23:8, offy + rowh*optcnt++, ds_style?88:224, &smenu.anim_state);
+    draw_text_ovf_rotate(msgs[lang_id][MSG_SET_TITL1], frame, ds_style?19:8, offy + rowh*optcnt++, ds_style?93:224, &smenu.anim_state);
 
   if (settings_row_visible(optnum++,baseopt) && optcnt < maxrows) {
     npf_snprintf(tmp, sizeof(tmp), ds_style?"%s":"< %s >", hotkey_list[hotkey_combo].cname);
-    draw_text_ovf_rotate(msgs[lang_id][MSG_SETT_HOTK], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?96:116, &smenu.anim_state);
+    draw_text_ovf_rotate(msgs[lang_id][MSG_SETT_HOTK], frame, ds_style?19:8, offy + rowh*optcnt, ds_style?93:116, &smenu.anim_state);
     draw_text_ovf_color(tmp, frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
   }
 
   if (settings_row_visible(optnum++,baseopt) && optcnt < maxrows) {
-    draw_text_ovf_rotate(msgs[lang_id][MSG_SETT_BOOT], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?96:116, &smenu.anim_state);
-    draw_text_ovf_color(msgs[lang_id][MSG_BOOT_TYPE0 + boot_bios_splash], frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
+    draw_text_ovf_rotate(msgs[lang_id][MSG_SETT_BOOT], frame, ds_style?19:8, offy + rowh*optcnt, ds_style?93:116, &smenu.anim_state);
+    draw_text_ovf_color(ds_maybe_strip(ds_style,msgs[lang_id][MSG_BOOT_TYPE0 + boot_bios_splash],tmp,sizeof(tmp)), frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
   }
 
   if (settings_row_visible(optnum++,baseopt) && optcnt < maxrows) {
-    draw_text_ovf_rotate(msgs[lang_id][MSG_SETT_FASTSD], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?96:116, &smenu.anim_state);
-    draw_text_ovf_color(msgs[lang_id][use_slowld ? MSG_KNOB_DISABLED : MSG_KNOB_ENABLED], frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
+    draw_text_ovf_rotate(msgs[lang_id][MSG_SETT_FASTSD], frame, ds_style?19:8, offy + rowh*optcnt, ds_style?93:116, &smenu.anim_state);
+    draw_text_ovf_color(ds_maybe_strip(ds_style,msgs[lang_id][use_slowld ? MSG_KNOB_DISABLED : MSG_KNOB_ENABLED],tmp,sizeof(tmp)), frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
   }
 
   #ifdef SUPPORT_NORGAMES
   if (settings_row_visible(optnum++,baseopt) && optcnt < maxrows) {
-    draw_text_ovf_rotate(msgs[lang_id][MSG_SETT_VERNOR], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?96:116, &smenu.anim_state);
-    draw_text_ovf_color(msgs[lang_id][use_verify_nor ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED], frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
+    draw_text_ovf_rotate(msgs[lang_id][MSG_SETT_VERNOR], frame, ds_style?19:8, offy + rowh*optcnt, ds_style?93:116, &smenu.anim_state);
+    draw_text_ovf_color(ds_maybe_strip(ds_style,msgs[lang_id][use_verify_nor ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED],tmp,sizeof(tmp)), frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
   }
   #endif
 
   if (settings_row_visible(optnum++,baseopt) && optcnt < maxrows) {
-    draw_text_ovf_rotate(msgs[lang_id][MSG_SETT_FASTEW], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?96:116, &smenu.anim_state);
-    draw_text_ovf_color(msgs[lang_id][use_fastew ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED], frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
+    draw_text_ovf_rotate(msgs[lang_id][MSG_SETT_FASTEW], frame, ds_style?19:8, offy + rowh*optcnt, ds_style?93:116, &smenu.anim_state);
+    draw_text_ovf_color(ds_maybe_strip(ds_style,msgs[lang_id][use_fastew ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED],tmp,sizeof(tmp)), frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
   }
 
   if (settings_row_visible(optnum++,baseopt) && optcnt < maxrows) {
     npf_snprintf(tmp, sizeof(tmp), ds_style?"%u":"< %u >", backup_sram_default);
-    draw_text_ovf_rotate(msgs[lang_id][MSG_SETT_SAVEBK], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?96:116, &smenu.anim_state);
+    draw_text_ovf_rotate(msgs[lang_id][MSG_SETT_SAVEBK], frame, ds_style?19:8, offy + rowh*optcnt, ds_style?93:116, &smenu.anim_state);
     draw_text_ovf_color(tmp, frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
   }
 
   if (settings_row_visible(optnum++,baseopt) && optcnt < maxrows) {
-    draw_text_ovf_rotate(msgs[lang_id][MSG_SETT_CHTEN], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?96:116, &smenu.anim_state);
-    draw_text_ovf_color(msgs[lang_id][enable_cheats ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED], frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
+    draw_text_ovf_rotate(msgs[lang_id][MSG_SETT_CHTEN], frame, ds_style?19:8, offy + rowh*optcnt, ds_style?93:116, &smenu.anim_state);
+    draw_text_ovf_color(ds_maybe_strip(ds_style,msgs[lang_id][enable_cheats ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED],tmp,sizeof(tmp)), frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
   }
 
   if (settings_row_visible(optnum++,baseopt) && optcnt < maxrows)
-    draw_text_ovf_rotate(msgs[lang_id][MSG_SET_TITL2], frame, ds_style?23:8, offy + rowh*optcnt++, ds_style?88:224, &smenu.anim_state);
+    draw_text_ovf_rotate(msgs[lang_id][MSG_SET_TITL2], frame, ds_style?19:8, offy + rowh*optcnt++, ds_style?93:224, &smenu.anim_state);
 
   if (settings_row_visible(optnum++,baseopt) && optcnt < maxrows) {
-    draw_text_ovf_rotate(msgs[lang_id][MSG_DEFS_PATCH], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?96:116, &smenu.anim_state);
-    draw_text_ovf_color(msgs[lang_id][MSG_PATCH_TYPE0 + patcher_default], frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
+    draw_text_ovf_rotate(msgs[lang_id][MSG_DEFS_PATCH], frame, ds_style?19:8, offy + rowh*optcnt, ds_style?93:116, &smenu.anim_state);
+    draw_text_ovf_color(ds_maybe_strip(ds_style,msgs[lang_id][MSG_PATCH_TYPE0 + patcher_default],tmp,sizeof(tmp)), frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
   }
 
   if (settings_row_visible(optnum++,baseopt) && optcnt < maxrows) {
-    draw_text_ovf_rotate(msgs[lang_id][MSG_LOADER_MENU], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?96:116, &smenu.anim_state);
-    draw_text_ovf_color(msgs[lang_id][MSG_KNOB_DISABLED + ingamemenu_default], frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
+    draw_text_ovf_rotate(msgs[lang_id][MSG_LOADER_MENU], frame, ds_style?19:8, offy + rowh*optcnt, ds_style?93:116, &smenu.anim_state);
+    draw_text_ovf_color(ds_maybe_strip(ds_style,msgs[lang_id][MSG_KNOB_DISABLED + ingamemenu_default],tmp,sizeof(tmp)), frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
   }
 
   if (settings_row_visible(optnum++,baseopt) && optcnt < maxrows) {
-    draw_text_ovf_rotate(msgs[lang_id][MSG_LOADER_RTCE], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?96:116, &smenu.anim_state);
-    draw_text_ovf_color(msgs[lang_id][MSG_KNOB_DISABLED + rtcpatch_default], frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
+    draw_text_ovf_rotate(msgs[lang_id][MSG_LOADER_RTCE], frame, ds_style?19:8, offy + rowh*optcnt, ds_style?93:116, &smenu.anim_state);
+    draw_text_ovf_color(ds_maybe_strip(ds_style,msgs[lang_id][MSG_KNOB_DISABLED + rtcpatch_default],tmp,sizeof(tmp)), frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
   }
 
   if (settings_row_visible(optnum++,baseopt) && optcnt < maxrows) {
@@ -2676,7 +2695,7 @@ void render_settings(volatile uint8_t *frame) {
     timestamp2date(rtcvalue_default, &d);
     npf_snprintf(tmp, sizeof(tmp), "%02d/%02d/%02d %02d:%02d",
       d.year, d.month, d.day, d.hour, d.min);
-    draw_text_ovf_rotate(msgs[lang_id][MSG_DEF_RTCVAL], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?96:116, &smenu.anim_state);
+    draw_text_ovf_rotate(msgs[lang_id][MSG_DEF_RTCVAL], frame, ds_style?19:8, offy + rowh*optcnt, ds_style?93:116, &smenu.anim_state);
     draw_text_ovf_color(tmp, frame, ds_style?119:112, offy + rowh*optcnt, ds_style?104:120, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
   }
 
@@ -2684,23 +2703,23 @@ void render_settings(volatile uint8_t *frame) {
     unsigned spdmsg = rtcspeed_default ? (MSG_UIS_SPD0 + rtcspeed_default - 1) :
                                           MSG_STILLRTC;
     npf_snprintf(tmp, sizeof(tmp), ds_style?"%s":"< %s >", msgs[lang_id][spdmsg]);
-    draw_text_ovf_rotate(msgs[lang_id][MSG_DEF_SPEED], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?96:116, &smenu.anim_state);
+    draw_text_ovf_rotate(msgs[lang_id][MSG_DEF_SPEED], frame, ds_style?19:8, offy + rowh*optcnt, ds_style?93:116, &smenu.anim_state);
     draw_text_ovf_color(tmp, frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
   }
 
   if (settings_row_visible(optnum++,baseopt) && optcnt < maxrows) {
-    draw_text_ovf_rotate(msgs[lang_id][MSG_LOADER_LOADP], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?96:116, &smenu.anim_state);
-    draw_text_ovf_color(msgs[lang_id][MSG_DEF_LOADP0 + (autoload_default ^ 1)], frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
+    draw_text_ovf_rotate(msgs[lang_id][MSG_LOADER_LOADP], frame, ds_style?19:8, offy + rowh*optcnt, ds_style?93:116, &smenu.anim_state);
+    draw_text_ovf_color(ds_maybe_strip(ds_style,msgs[lang_id][MSG_DEF_LOADP0 + (autoload_default ^ 1)],tmp,sizeof(tmp)), frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
   }
 
   if (settings_row_visible(optnum++,baseopt) && optcnt < maxrows) {
-    draw_text_ovf_rotate(msgs[lang_id][MSG_LOADER_SAVEP], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?96:116, &smenu.anim_state);
-    draw_text_ovf_color(msgs[lang_id][autosave_default ? MSG_DEF_SAVEP0 : MSG_DEF_SAVEP1], frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
+    draw_text_ovf_rotate(msgs[lang_id][MSG_LOADER_SAVEP], frame, ds_style?19:8, offy + rowh*optcnt, ds_style?93:116, &smenu.anim_state);
+    draw_text_ovf_color(ds_maybe_strip(ds_style,msgs[lang_id][autosave_default ? MSG_DEF_SAVEP0 : MSG_DEF_SAVEP1],tmp,sizeof(tmp)), frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
   }
 
   if (settings_row_visible(optnum++,baseopt) && optcnt < maxrows) {
-    draw_text_ovf_rotate(msgs[lang_id][MSG_LOADER_PREFDS], frame, ds_style?23:8, offy + rowh*optcnt, ds_style?96:116, &smenu.anim_state);
-    draw_text_ovf_color(msgs[lang_id][autosave_prefer_ds ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED], frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
+    draw_text_ovf_rotate(msgs[lang_id][MSG_LOADER_PREFDS], frame, ds_style?19:8, offy + rowh*optcnt, ds_style?93:116, &smenu.anim_state);
+    draw_text_ovf_color(ds_maybe_strip(ds_style,msgs[lang_id][autosave_prefer_ds ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED],tmp,sizeof(tmp)), frame, value_x, offy + rowh*optcnt, 104, ds_style && baseopt+optcnt==position?SELECTED_TEXT:FT_COLOR); ++optcnt;
   }
 
   if(!ds_style) {
@@ -2741,20 +2760,11 @@ static int interface_motion_y(void) {
     (menu_theme>=THEME_DSSMM_LIGHT?14:18);
 }
 
-static void ds_value_copy(char *dst, size_t size, const char *value) {
-  size_t len;
-  if(value[0] == '<') value += 2;
-  len = strlen(value);
-  while(len && (value[len - 1] == '>' || value[len - 1] == ' ')) --len;
-  if(len >= size) len = size - 1;
-  memcpy(dst, value, len);
-  dst[len] = 0;
-}
 
 /* DE-ordered Interface pane (SF-only rows trail the DE block) and
    the View options sub-pane, mirroring ezfomegade's categories. */
 static const uint8_t ui_interface_items[]={UiSetTheme,UiSetAccent,UiSetClock,UiSetLang,UiSetSounds,UiSetView,UiSetViewOptions,UiSetWrap,UiSetStartScreen,UiSetBootTo,UiSetRect,UiSetASpd,UiSetTopBar,UiSetBootMode,UiSetQuickStart,UiSetLastLaunch};
-static const uint8_t ui_view_options_items[]={UiSetHid,UiSetClean,UiSetListFolders,UiSetArtwork,UiSetArtPos,UiSetVertSide,UiSetHorizSide,UiSetArtBorder,UiSetRounded,UiSetAnimations,UiSetSideSize};
+static const uint8_t ui_view_options_items[]={UiSetHid,UiSetClean,UiSetListFolders,UiSetArtwork,UiSetArtPos,UiSetSideSize,UiSetVertSide,UiSetHorizSide,UiSetArtBorder,UiSetRounded,UiSetAnimations};
 static unsigned ui_option_count(void) {
   if(menu_theme<THEME_DSSMM_LIGHT)return UiSetMAX+1;
   return smenu.menu_tab==MENUTAB_VIEWOPTS?
@@ -2827,9 +2837,11 @@ void render_ui_settings(volatile uint8_t *frame) {
     case UiSetTopBar: value=topbar_names[menu_topbar<TOPBAR_COUNT?menu_topbar:0];break;
     case UiSetAccent: value = accent_names[menu_accent < ACCENT_COUNT ? menu_accent : 0]; break;
     }
-    draw_text_ovf(option==UiSetTheme&&ds_style?"Theme":option==UiSetAccent&&ds_style?"Colour":option==UiSetHid&&ds_style?"Hide system":labels[option],frame,ds_style?23:8,y,ds_style?96:116);
-    /* DE parity: DS-style values carry no < > arrows (native themes keep them). */
-    if(ds_style)
+    draw_text_ovf(option==UiSetTheme&&ds_style?"Theme":option==UiSetAccent&&ds_style?"Colour":option==UiSetHid&&ds_style?"Hide system":labels[option],frame,ds_style?19:8,y,ds_style?93:116);
+    /* DE parity: DS-style values carry no < > arrows (native themes keep them);
+       the View options row keeps its bare ">" submenu indicator. */
+    if(option==UiSetViewOptions) memcpy(tmpbuf,">",2);
+    else if(ds_style)
       ds_value_copy(tmpbuf, sizeof(tmpbuf), value);
     else
       npf_snprintf(tmpbuf, sizeof(tmpbuf), value[0] == '<' ? "%s" : "< %s >", value);
@@ -3288,8 +3300,8 @@ static void render_settings_home(volatile uint8_t *frame) {
   draw_menu_selection(frame,highlight_y,112,224);
   if(settings_motion.active && step==8)settings_motion.active=false;
   for(unsigned i=0;i<5;++i) {
-    unsigned y=(menu_font==FONT_STYLE_DSSMM?22:24)+i*line_h;
-    draw_text_ovf(labels[i],frame,23,y,88);
+    unsigned y=(menu_theme>=THEME_DSSMM_LIGHT?24:menu_font==FONT_STYLE_DSSMM?22:24)+i*line_h;
+    draw_text_ovf(labels[i],frame,19,y,93);
     draw_text_ovf_color(">",frame,119,y,104,i==launcher_category?SELECTED_TEXT:FT_COLOR);
   }
 
@@ -4639,11 +4651,6 @@ static void keypress_menu_settings(unsigned newkeys) {
     #endif
   }
 
-  if (newkeys & KEY_BUTTA && smenu.set.selector == UiSetViewOptions) {
-    smenu.menu_tab=MENUTAB_VIEWOPTS;
-    smenu.uiset.selector=ui_option_at(0);smenu.uiset.seloff=0;
-    return;
-  }
   if (newkeys & KEY_BUTTA && smenu.set.selector == DefsRTCVal) {
     void accept_rtc() {
       rtcvalue_default = date2timestamp(&spop.rtcpop.val);
@@ -4814,6 +4821,7 @@ static void keypress_menu_uisettings(unsigned newkeys) {
 
   if((newkeys & KEY_BUTTA) && smenu.uiset.selector == UiSetViewOptions &&
      smenu.menu_tab!=MENUTAB_VIEWOPTS) {
+    ui_return_selector=smenu.uiset.selector;
     smenu.menu_tab=MENUTAB_VIEWOPTS;
     smenu.uiset.selector=ui_option_at(0);smenu.uiset.seloff=0;
     interface_motion.active=false;
@@ -5075,7 +5083,10 @@ void menu_keypress(unsigned newkeys) {
     bool settings_tab=!launcher_page && (smenu.menu_tab==MENUTAB_SETTINGS || smenu.menu_tab==MENUTAB_UILANG || smenu.menu_tab==MENUTAB_VIEWOPTS);
     if(settings_tab && (newkeys&(KEY_BUTTB|KEY_BUTTSTA|KEY_BUTTL|KEY_BUTTR))) {
       settings_save_request();
-      if((newkeys&KEY_BUTTB) && smenu.menu_tab==MENUTAB_VIEWOPTS){smenu.menu_tab=MENUTAB_UILANG;return;}
+      if((newkeys&KEY_BUTTB) && smenu.menu_tab==MENUTAB_VIEWOPTS){
+        smenu.menu_tab=MENUTAB_UILANG;smenu.uiset.selector=ui_return_selector;
+        {unsigned pos=ui_option_position(ui_return_selector);if((int)pos<smenu.uiset.seloff)smenu.uiset.seloff=pos;}
+        return;}
       if(menu_theme<THEME_DSSMM_LIGHT && (newkeys&KEY_BUTTB)){smenu.menu_tab=MENUTAB_ROMBROWSE;return;}
     }
     if(menu_theme>=THEME_DSSMM_LIGHT) {
@@ -5117,7 +5128,10 @@ void menu_keypress(unsigned newkeys) {
 #endif
       if((newkeys&KEY_BUTTB) && smenu.menu_tab==MENUTAB_RECENT){launcher_page=1;launcher_selected=0;return;}
       if((newkeys&KEY_BUTTB) && smenu.menu_tab==MENUTAB_ROMBROWSE && !strcmp(smenu.browser.cpath,"/")){launcher_page=1;launcher_selected=launcher_browser_panel=1;return;}
-      if((newkeys&KEY_BUTTB) && smenu.menu_tab==MENUTAB_VIEWOPTS){smenu.menu_tab=MENUTAB_UILANG;return;}
+      if((newkeys&KEY_BUTTB) && smenu.menu_tab==MENUTAB_VIEWOPTS){
+        smenu.menu_tab=MENUTAB_UILANG;smenu.uiset.selector=ui_return_selector;
+        {unsigned pos=ui_option_position(ui_return_selector);if((int)pos<smenu.uiset.seloff)smenu.uiset.seloff=pos;}
+        return;}
       if((newkeys&KEY_BUTTB) && smenu.menu_tab>=MENUTAB_SETTINGS){launcher_page=2;return;}
     }
     // Menu change via trigger buttons

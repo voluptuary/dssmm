@@ -30,7 +30,9 @@ static unsigned frame_count;
 typedef struct { int16_t x,y,w,h; } t_start_rect;
 static struct { t_start_rect from,to; unsigned start; bool active; } launcher_motion;
 static struct { int16_t from_y,to_y; unsigned start; bool active; } settings_motion;
-static struct {unsigned menu_tab;struct {int selector,seloff,maxentries;} recent;struct {unsigned selector;} set;struct {char cpath[256];} browser;} smenu;
+static struct {unsigned menu_tab;struct {int selector,seloff,maxentries;} recent;struct {unsigned selector;} set;struct {int selector,seloff;} uiset;struct {char cpath[256];} browser;} smenu;
+static unsigned ui_return_selector;
+static unsigned ui_option_position(unsigned option){return option;}
 static unsigned recent_actions,invalidations,clock_opens,saves;
 static void settings_save_request(void){++saves;}
 static void open_menu_clock(void){++clock_opens;}

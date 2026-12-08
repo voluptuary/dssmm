@@ -111,6 +111,14 @@ static void visual_scene(void) {
     return;
   }
 #endif
+  if (TEST_SCENE==35) {
+    /* View options sub-pane: Side size above Vertical side; Rounded corners row visible. */
+    VAR8(NATIVE_smenu+OFFSET_menu_tab)=TEST_UI_TAB+1;
+    VAR32(NATIVE_smenu+OFFSET_uiset_selector)=17; /* UiSetRounded */
+    VAR32(NATIVE_smenu+OFFSET_uiset_seloff)=2;
+    ((void(*)(unsigned))(NATIVE_reload_theme|1u))(VAR8(NATIVE_menu_theme));
+    return;
+  }
   if(TEST_SCENE>=20) {
     VAR8(NATIVE_launcher_page)=2;
     VAR8(NATIVE_launcher_category)=0;
@@ -243,6 +251,8 @@ int main(void) {
     select_option(3);key(1); /* Enter View options (UiSetViewOptions enum 3). */
     key(128);key(128);key(128); /* Down x3 to Thumbnails (Artwork). */
     key(16); /* Title to Box. */
+    key(128);key(128); /* Down x2: Artwork -> Art position -> Side size. */
+    key(16);bool sidesize_ok=VAR8(NATIVE_side_size)==1; /* Side size sits above Vertical side and still toggles side_size. */
     key(2); /* B back to Interface (DS themes intercept in menu_keypress). */
     VAR8(NATIVE_smenu+OFFSET_menu_tab)=TEST_UI_TAB; /* Flow continues in Interface (B may have queued a save). */
     VAR32(NATIVE_smenu+OFFSET_uiset_selector)=0;VAR32(NATIVE_smenu+OFFSET_uiset_seloff)=0;
@@ -253,7 +263,7 @@ int main(void) {
     VAR32(NATIVE_smenu+OFFSET_uiset_selector)=2;VAR32(NATIVE_smenu+OFFSET_uiset_seloff)=0; /* Browser view enum 2. */
     key(16); /* Horizontal browser. */
     key(2); /* Real menu exit invokes the real settings save transaction. */
-    ok=accent_order_ok&&((bool(*)(void))(NATIVE_settings_save_poll|1u))();
+    ok=accent_order_ok&&sidesize_ok&&((bool(*)(void))(NATIVE_settings_save_poll|1u))();
     ok=ok&&((bool(*)(void))(NATIVE_settings_save_pending|1u))();
     VAR8(NATIVE_launcher_page)=0;select_option(2);key(128); /* Down from Browser view -> View options row (position 3). */
     ok=ok&&(VAR32(NATIVE_smenu+OFFSET_uiset_selector)==3||VAR32(NATIVE_smenu+OFFSET_uiset_selector)==4); /* Down lands on position 3 = UiSetViewOptions(3) */

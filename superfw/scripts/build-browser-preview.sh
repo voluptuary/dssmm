@@ -23,7 +23,7 @@ for signature in ("static void draw_text_ovf_color(", "static void draw_text_ovf
  start=source.index(signature);end=source.index("\n}",start)+2
  text+=source[start:end]+"\n"
 text+='#include "messages.h"\nstatic unsigned lang_id;\nstatic struct { unsigned anim_state; struct {unsigned selector;} info; struct {unsigned selector;} tools; struct {unsigned selector;} set; unsigned menu_tab; struct {int selector,seloff,maxentries;} recent; struct {int selector,seloff;} uiset; struct {char cpath[256];} browser; } smenu;\n#define ToolsMAX 5\nstatic void render_icon_trans(unsigned x,unsigned y,unsigned icon) {(void)x;(void)y;(void)icon;}\n'
-text+='extern volatile unsigned frame_count;\nstatic struct { int16_t from_y,to_y; unsigned start; bool active; } interface_motion;\nstatic struct { int16_t from_y,to_y; unsigned start; bool active; } set_motion,tools_motion;\nstatic int set_motion_y(void){return 18;} static int tools_motion_y(void){return 18;}\n'
+text+='extern volatile unsigned frame_count;\nstatic struct { int16_t from_y,to_y; unsigned start; bool active; } interface_motion;\nstatic unsigned ui_return_selector;\nstatic struct { int16_t from_y,to_y; unsigned start; bool active; } set_motion,tools_motion;\nstatic int set_motion_y(void){return 18;} static int tools_motion_y(void){return 18;}\n'
 text+="extern void dma_memset16(volatile void *, uint16_t, uint16_t);\n#define dup8(x) ((x)|((x)<<8))\n#define npf_snprintf snprintf\n#define THEME_COUNT 8\n#define ACCENT_COUNT 7\n#define THEME_DSSMM_LIGHT 6\n#define THEME_DSSMM_DARK 7\n"
 
 text+='static void render_dssmm_settings_background(volatile uint8_t *,const char *);\n'
@@ -45,6 +45,8 @@ for signature in ('static unsigned ui_option_count(','static unsigned ui_option_
  a=source.index(signature,source.index('static const uint8_t ui_interface_items[]'));b=source.index("\n}",a)+2
  text+=source[a:b]+'\n'
 a=source.index('static void ds_value_copy(');b=source.index("\n}",a)+2
+text+=source[a:b]+'\n'
+a=source.index('static const char *ds_maybe_strip(');b=source.index("\n}",a)+2
 text+=source[a:b]+'\n'
 for signature in ("static void draw_box_outline(","static void draw_box_full(","static void draw_lined_panel(","static void draw_menu_selection(","static int interface_motion_y(","void render_ui_settings(","static void render_restart_required("):
  start=source.index(signature);end=source.index("\n}",start)+2
