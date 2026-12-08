@@ -28,6 +28,10 @@
 #define META_RTC_MODE ((CARD_META[3] >> 16) & 0xFF)
 #define META_SETINFO_MODE ((CARD_META[3] >> 24) & 0xFF)
 #define META_KEY_SCRIPT CARD_META[4]
+#define META_FAULT CARD_META[5]
+#define FAULT_SD_MODE (META_FAULT & 0xF)
+#define FAULT_SD_PARAM ((META_FAULT >> 4) & 0xFFF)
+#define FAULT_FLAGS ((META_FAULT >> 16) & 0xFF)
 #define CARD_MAGIC 0x52494153 /* 'SAIR' */
 
 /* Keep mGBA save autodetection on SRAM without requiring a BIOS. */
@@ -74,6 +78,13 @@ static void memory_canary_init(void)
 	iwram_canary_end = end;
 	for(p = (volatile u8 *)static_end; p < (volatile u8 *)end; p++)
 		*p = 0x5A;
+	if(FAULT_FLAGS & 4)
+	{
+		/* Optional power-on garbage: uninitialized VRAM contents. */
+		volatile u8 *vram = (volatile u8 *)0x06000000;
+		for(u32 i = 0; i < 0x18000; i++)
+			vram[i] = (u8)(i * 37 + 11);
+	}
 	memory_canary_ready = 1;
 }
 
@@ -102,6 +113,31 @@ static void memory_canary_check(void)
 }
 
 /* ------------------------------------------------------------------ */
+/* SD fault injection (fault word: mode 1 periodic, 2 startup        */
+/* failures, 3 bad sector window [param, param+63])                  */
+
+static u32 sd_fault_calls;
+static int spi_busy_polls;
+
+static int sd_fault_injected(u32 sector, u32 count)
+{
+	sd_fault_calls++;
+	switch(FAULT_SD_MODE)
+	{
+		case 1:
+			return FAULT_SD_PARAM && (sd_fault_calls % FAULT_SD_PARAM) == 0;
+		case 2:
+			return sd_fault_calls <= FAULT_SD_PARAM;
+		case 3: {
+			u32 lo = FAULT_SD_PARAM, hi = lo + 64;
+			return sector < hi && sector + count > lo;
+		}
+		default:
+			return 0;
+	}
+}
+
+/* ------------------------------------------------------------------ */
 /* SD sector transport (the only FatFs boundary the harness replaces)  */
 
 DSTATUS __wrap_disk_initialize(BYTE drive)
@@ -122,6 +158,8 @@ DRESULT __wrap_disk_read(BYTE drive, BYTE *buffer, LBA_t sector, UINT count)
 	if(drive != 0 || !count || sector >= META_TOTAL_SECTORS ||
 	   count > META_TOTAL_SECTORS - sector)
 		return RES_PARERR;
+	if(sd_fault_injected(sector, count))
+		return RES_ERROR;
 	while(count--)
 	{
 		if(sector < META_IMAGE_SECTORS)
@@ -141,6 +179,8 @@ DRESULT __wrap_disk_write(BYTE drive, const BYTE *buffer, LBA_t sector, UINT cou
 	if(drive != 0 || !count || sector >= META_TOTAL_SECTORS ||
 	   count > META_TOTAL_SECTORS - sector)
 		return RES_PARERR;
+	if(sd_fault_injected(sector, count))
+		return RES_ERROR;
 	return RES_OK;
 }
 
@@ -151,7 +191,25 @@ void __wrap_SD_Disable(void) {}
 
 void __wrap_Set_RTC_status(u16 status) { (void)status; }
 
-u16 __wrap_SD_Response(void) { return 0; } /* never busy */
+u16 __wrap_SD_Response(void)
+{
+	/* Optional SPI busy model (flag 1): report busy for a bounded
+	   number of polls after each SPI_Write_Enable, like real flash. */
+	if((FAULT_FLAGS & 1) && spi_busy_polls > 0)
+	{
+		spi_busy_polls--;
+		return 0xEEE1;
+	}
+	return 0; /* never busy */
+}
+
+void __wrap_SPI_Write_Enable(void)
+{
+	if(FAULT_FLAGS & 1)
+		spi_busy_polls = 20;
+}
+
+void __wrap_SPI_Write_Disable(void) {}
 
 u16 __wrap_Read_FPGA_ver(void)
 {
@@ -182,6 +240,27 @@ void __wrap_rtc_disenable(void) {}
 
 int __wrap_rtc_gettime(u8 *time)
 {
+	static u32 rtc_calls;
+	static u32 drift_total_seconds = 10 * 3600 + 47 * 60 + 23;
+	rtc_calls++;
+	if(META_RTC_MODE == 4)
+	{
+		/* Alternating NACK: every second read times out. */
+		if(rtc_calls & 1)
+			return 1;
+		time[0] = 0x10; time[1] = 0x47; time[2] = 0x23;
+		return 0;
+	}
+	if(META_RTC_MODE == 5)
+	{
+		/* Drifting clock: advances one second per read. */
+		u32 t = drift_total_seconds++;
+		u32 h = (t / 3600) % 24, m = (t / 60) % 60, s = t % 60;
+		time[0] = (u8)(((h / 10) << 4) | (h % 10));
+		time[1] = (u8)(((m / 10) << 4) | (m % 10));
+		time[2] = (u8)(((s / 10) << 4) | (s % 10));
+		return 0;
+	}
 	switch(META_RTC_MODE)
 	{
 		case 1: /* plausible BCD 10:47:23 */
@@ -242,17 +321,79 @@ void __wrap_Save_SET_info(u16 *buffer, u32 size)
 	memcpy(set_info_shadow, buffer, count * sizeof(u16));
 }
 
+/* NOR catalog + sav-info shadow storage in the SRAM window (the
+   harness ROM is not writable). Flag 2 corrupts one catalog byte on
+   save, modeling a failed persist that readback verification catches. */
+#define NOR_SHADOW ((volatile u8 *)0x0E001000)
+static u16 sav_info_shadow[0x200];
+
+void __wrap_Save_sav_info(u16 *buffer, u32 size)
+{
+	unsigned count = size < sizeof(sav_info_shadow) ? size : sizeof(sav_info_shadow);
+	memcpy(sav_info_shadow, buffer, count);
+}
+
 u16 __wrap_Read_sav_info(u32 offset)
 {
-	(void)offset;
-	return 0;
+	return offset < 0x200 ? sav_info_shadow[offset] : 0;
+}
+
+void __wrap_Save_NORgame_info(u16 *buffer, u32 size)
+{
+	u32 bytes = size < 0x8000 ? size : 0x8000;
+	memcpy((void *)NOR_SHADOW, buffer, bytes);
+	if((FAULT_FLAGS & 2) && bytes > 0x100)
+		((volatile u8 *)NOR_SHADOW)[0x100] ^= 0xFF;
+}
+
+void __wrap_Read_NORgame_info(void)
+{
+	memcpy(pNorFS, (const void *)NOR_SHADOW, sizeof(FM_NOR_FS) * MAX_NOR);
 }
 
 void __wrap_Check_NOR_flash(void)
 {
-	memset(pNorFS, 0, sizeof(FM_NOR_FS) * MAX_NOR);
+	__wrap_Read_NORgame_info();
 	game_total_NOR = 0;
-	gl_norOffset = 0;
+	for(unsigned i = 0; i < MAX_NOR; i++)
+		if(pNorFS[i].filename[0])
+			game_total_NOR++;
+	gl_norOffset = First_game_address;
+}
+
+/* SRAM banking model: track SetRampage page state and offset
+   WriteSram/ReadSram into the corresponding 64 KiB SRAM bank. */
+static u32 sram_page;
+void __real_SetRampage(u16 page);
+void __real_Bank_Switching(u8 bank);
+void __real_WriteSram(u32 address, u8 *data, u32 size);
+void __real_ReadSram(u32 address, u8 *data, u32 size);
+
+void __wrap_SetRampage(u16 page)
+{
+	sram_page = page;
+	__real_SetRampage(page);
+}
+
+void __wrap_Bank_Switching(u8 bank)
+{
+	__real_Bank_Switching(bank);
+}
+
+void __wrap_WriteSram(u32 address, u8 *data, u32 size)
+{
+	u32 offset = address - 0x0E000000;
+	if(sram_page == 0x10)
+		offset += 0x10000;
+	__real_WriteSram(0x0E000000 + offset, data, size);
+}
+
+void __wrap_ReadSram(u32 address, u8 *data, u32 size)
+{
+	u32 offset = address - 0x0E000000;
+	if(sram_page == 0x10)
+		offset += 0x10000;
+	__real_ReadSram(0x0E000000 + offset, data, size);
 }
 
 /* ------------------------------------------------------------------ */
@@ -263,10 +404,27 @@ static u16 key_prev_held, key_down_edge, key_up_edge;
 
 static u16 key_script_held(void)
 {
-	unsigned start = META_KEY_SCRIPT == 3 ? 600 : 180;
-	unsigned button = META_KEY_SCRIPT == 2 ? KEY_B : KEY_A;
+	unsigned start, button;
 	if(META_KEY_SCRIPT == 0)
 		return 0;
+	if(META_KEY_SCRIPT == 4)
+	{
+		/* Contact bounce: A toggles every 3 scans for 300 scans. */
+		if(key_scan_count < 180 || key_scan_count >= 480)
+			return 0;
+		return ((key_scan_count / 3) & 1) ? KEY_A : 0;
+	}
+	if(META_KEY_SCRIPT == 5)
+	{
+		/* R held at boot (update interface), then A. */
+		if(key_scan_count < 400)
+			return KEY_R;
+		if(key_scan_count < 440)
+			return KEY_A;
+		return 0;
+	}
+	start = META_KEY_SCRIPT == 3 ? 600 : 180;
+	button = META_KEY_SCRIPT == 2 ? KEY_B : KEY_A;
 	return key_scan_count >= start && key_scan_count < start + 40 ? button : 0;
 }
 

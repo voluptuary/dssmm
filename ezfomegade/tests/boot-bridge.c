@@ -15,6 +15,29 @@
 #define CARD_META ((const volatile u32 *)0x083FFFE8)
 #define META_RTC_MODE ((CARD_META[3] >> 16) & 0xFF)
 #define META_KEY_SCRIPT CARD_META[4]
+
+#define META_FAULT CARD_META[5]
+#define FAULT_SD_MODE (META_FAULT & 0xF)
+#define FAULT_SD_PARAM ((META_FAULT >> 4) & 0xFFF)
+static u32 sd_fault_calls;
+static int sd_fault_injected(u32 sector, u32 count)
+{
+	sd_fault_calls++;
+	switch(FAULT_SD_MODE)
+	{
+		case 1:
+			return FAULT_SD_PARAM && (sd_fault_calls % FAULT_SD_PARAM) == 0;
+		case 2:
+			return sd_fault_calls <= FAULT_SD_PARAM;
+		case 3: {
+			u32 lo = FAULT_SD_PARAM, hi = lo + 64;
+			return sector < hi && sector + count > lo;
+		}
+		default:
+			return 0;
+	}
+}
+
 #define CARD_MAGIC 0x52494153
 
 static const volatile char save_type[] = "SRAM_V113";
@@ -36,6 +59,8 @@ DRESULT __wrap_disk_read(BYTE drive, BYTE *buffer, LBA_t sector, UINT count)
 	if(drive != 0 || !count || sector >= CARD_META[1] ||
 	   count > CARD_META[1] - sector)
 		return RES_PARERR;
+	if(sd_fault_injected(sector, count))
+		return RES_ERROR;
 	while(count--)
 	{
 		if(sector < CARD_META[2])
@@ -126,6 +151,25 @@ void __wrap_rtc_disenable(void) {}
 
 int __wrap_rtc_gettime(u8 *time)
 {
+	static u32 rtc_calls;
+	static u32 drift_total_seconds = 10 * 3600 + 47 * 60 + 23;
+	rtc_calls++;
+	if(META_RTC_MODE == 4)
+	{
+		if(rtc_calls & 1)
+			return 1;
+		time[0] = 0x10; time[1] = 0x47; time[2] = 0x23;
+		return 0;
+	}
+	if(META_RTC_MODE == 5)
+	{
+		u32 tt = drift_total_seconds++;
+		u32 h = (tt / 3600) % 24, m = (tt / 60) % 60, s = tt % 60;
+		time[0] = (u8)(((h / 10) << 4) | (h % 10));
+		time[1] = (u8)(((m / 10) << 4) | (m % 10));
+		time[2] = (u8)(((s / 10) << 4) | (s % 10));
+		return 0;
+	}
 	switch(META_RTC_MODE)
 	{
 		case 1:
@@ -149,10 +193,25 @@ static u16 key_prev_held, key_down_edge, key_up_edge;
 
 static u16 key_script_held(void)
 {
-	unsigned start = META_KEY_SCRIPT == 3 ? 600 : 180;
-	unsigned button = META_KEY_SCRIPT == 2 ? KEY_B : KEY_A;
+	unsigned start, button;
 	if(META_KEY_SCRIPT == 0)
 		return 0;
+	if(META_KEY_SCRIPT == 4)
+	{
+		if(key_scan_count < 180 || key_scan_count >= 480)
+			return 0;
+		return ((key_scan_count / 3) & 1) ? KEY_A : 0;
+	}
+	if(META_KEY_SCRIPT == 5)
+	{
+		if(key_scan_count < 400)
+			return KEY_R;
+		if(key_scan_count < 440)
+			return KEY_A;
+		return 0;
+	}
+	start = META_KEY_SCRIPT == 3 ? 600 : 180;
+	button = META_KEY_SCRIPT == 2 ? KEY_B : KEY_A;
 	return key_scan_count >= start && key_scan_count < start + 40 ? button : 0;
 }
 

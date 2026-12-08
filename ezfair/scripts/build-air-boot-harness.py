@@ -16,7 +16,8 @@ REPO_ROOT = ROOT.parent
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
 from boot_harness_common import (assemble_boot_rom, bootloader_extract,
-                                 capture_rom, make_sd_image)
+                                 canary_magenta_count, capture_rom,
+                                 make_sd_image, pack_fault_word)
 from package_air import ASSET_SIZE
 from verify_air_payload import ASSET_OFFSET, validate
 
@@ -27,6 +28,9 @@ WRAPS = (
     "disk_initialize disk_status disk_read disk_write SD_Disable "
     "Set_RTC_status SD_Response Read_FPGA_ver Check_FW_update rtc_enable "
     "rtc_disenable rtc_gettime Read_SET_info Save_SET_info Read_sav_info "
+    "Save_sav_info Save_NORgame_info Read_NORgame_info "
+    "SetRampage Bank_Switching WriteSram ReadSram "
+    "SPI_Write_Enable SPI_Write_Disable "
     "Check_NOR_flash scanKeys keysDown keysUp keysDownRepeat keysHeld"
 ).split()
 
@@ -60,12 +64,22 @@ def main():
                         help="fragment the package file's cluster chain")
     parser.add_argument("--fpga-fw", type=int, default=5)
     parser.add_argument("--fpga-rev", type=int, default=0)
-    parser.add_argument("--rtc-mode", type=int, choices=(0, 1, 2, 3), default=1,
-                        help="0 zero time, 1 BCD 10:47:23, 2 garbage, 3 BCD 23:59:58")
+    parser.add_argument("--rtc-mode", type=int, choices=(0, 1, 2, 3, 4, 5), default=1,
+                        help="0 zero time, 1 BCD 10:47:23, 2 garbage, 3 BCD 23:59:58, "
+                             "4 alternating NACK, 5 drifting clock")
     parser.add_argument("--setinfo-mode", type=int, choices=(0, 1, 2), default=0,
                         help="0 stock-like words, 1 all 0xFFFF, 2 all zero")
-    parser.add_argument("--key-script", type=int, choices=(0, 1, 2, 3), default=0,
-                        help="0 none, 1 A@180, 2 B@180, 3 A@600 (scan counts)")
+    parser.add_argument("--key-script", type=int, choices=(0, 1, 2, 3, 4, 5), default=0,
+                        help="0 none, 1 A@180, 2 B@180, 3 A@600, 4 bounce, "
+                             "5 R-held-at-boot then A (scan counts)")
+    parser.add_argument("--sd-fault-mode", type=int, choices=(0, 1, 2, 3), default=0,
+                        help="0 none, 1 periodic failure, 2 startup failures, "
+                             "3 bad sector window")
+    parser.add_argument("--sd-fault-param", type=int, default=0,
+                        help="fault period / startup fail count / window start sector")
+    parser.add_argument("--fault-flags", type=int, default=0,
+                        help="bit flags: 1 SPI busy model, 2 NOR corrupt-on-save, "
+                             "4 VRAM garbage fill")
     parser.add_argument("--out", type=Path, default=BUILD / "air-boot-harness.gba")
     parser.add_argument("--capture", type=Path, help="PNG path for the settled screen")
     parser.add_argument("--settle", type=float, default=5.0)
@@ -97,7 +111,10 @@ def main():
     packed = ((args.fpga_fw & 0xFF) | ((args.fpga_rev & 0xFF) << 8)
               | ((args.rtc_mode & 0xFF) << 16) | ((args.setinfo_mode & 0xFF) << 24))
     rom_bytes = payload.ljust(ASSET_OFFSET, b"\0") + assets
-    rom = assemble_boot_rom(rom_bytes, sd_image, packed, args.key_script)
+    fault_word = pack_fault_word(args.sd_fault_mode, args.sd_fault_param,
+                                 args.fault_flags)
+    rom = assemble_boot_rom(rom_bytes, sd_image, packed, args.key_script,
+                            fault_word=fault_word)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_bytes(rom)
     print(f"{args.out}: {len(rom)} bytes, SHA-256 {hashlib.sha256(rom).hexdigest()}")
@@ -106,9 +123,7 @@ def main():
         capture_rom(args.out, args.capture, args.settle)
         # Strict-memory canaries (air-boot-bridge.c) paint BG palette 0
         # magenta (255,0,255) on any EWRAM-heap / IWRAM-stack overflow.
-        from PIL import Image
-        pixels = Image.open(args.capture).convert('RGB')
-        magenta = sum(1 for px in pixels.getdata() if px == (255, 0, 255))
+        magenta = canary_magenta_count(args.capture)
         print(f"memory canary: magenta_pixels={magenta}")
         if magenta > 100:
             raise SystemExit("memory canary violation: "

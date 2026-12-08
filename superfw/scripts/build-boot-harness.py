@@ -61,6 +61,9 @@ def main():
     parser.add_argument("--size-mb", type=int, default=64)
     parser.add_argument("--fragment", action="store_true",
                         help="fragment the package file's cluster chain")
+    parser.add_argument("--sd-fault-mode", type=int, choices=(0, 1, 2, 3), default=0)
+    parser.add_argument("--sd-fault-param", type=int, default=0)
+    parser.add_argument("--fault-flags", type=int, default=0)
     parser.add_argument("--out", type=Path, default=BUILD / "superfw-boot-harness.gba")
     parser.add_argument("--capture", type=Path, help="PNG path for the settled screen")
     parser.add_argument("--settle", type=float, default=6.0)
@@ -87,7 +90,10 @@ def main():
     if not matches:
         raise SystemExit("bootloader extraction does not match the packaged file")
 
-    rom = assemble_boot_rom(package, sd_image, 0, 0)
+    fault_word = ((args.sd_fault_mode & 0xF)
+                  | ((args.sd_fault_param & 0xFFF) << 4)
+                  | ((args.fault_flags & 0xFF) << 16))
+    rom = assemble_boot_rom(package, sd_image, 0, 0, fault_word=fault_word)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_bytes(rom)
     print(f"{args.out}: {len(rom)} bytes, SHA-256 {hashlib.sha256(rom).hexdigest()}")

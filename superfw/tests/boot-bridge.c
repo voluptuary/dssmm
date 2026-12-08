@@ -12,6 +12,27 @@
 #define CARD_BASE ((const BYTE *)0x08400000)
 #define CARD_META ((const volatile uint32_t *)0x083FFFE8)
 #define CARD_MAGIC 0x52494153
+#define META_FAULT CARD_META[5]
+#define FAULT_SD_MODE (META_FAULT & 0xF)
+#define FAULT_SD_PARAM ((META_FAULT >> 4) & 0xFFF)
+static uint32_t sd_fault_calls;
+static int sd_fault_injected(uint32_t sector, unsigned count)
+{
+	sd_fault_calls++;
+	switch(FAULT_SD_MODE)
+	{
+		case 1:
+			return FAULT_SD_PARAM && (sd_fault_calls % FAULT_SD_PARAM) == 0;
+		case 2:
+			return sd_fault_calls <= FAULT_SD_PARAM;
+		case 3: {
+			uint32_t lo = FAULT_SD_PARAM, hi = lo + 64;
+			return sector < hi && sector + count > lo;
+		}
+		default:
+			return 0;
+	}
+}
 
 unsigned __wrap_sdcard_read_blocks(uint8_t *buffer, uint32_t blocknum, unsigned blkcnt);
 
@@ -77,6 +98,8 @@ unsigned __wrap_sdcard_read_blocks(uint8_t *buffer, uint32_t blocknum, unsigned 
 {
 	if(!card_bounded(blocknum, blkcnt))
 		return 1;
+	if(sd_fault_injected(blocknum, blkcnt))
+		return 1;
 	while(blkcnt--)
 	{
 		if(blocknum < CARD_META[2])
@@ -93,5 +116,7 @@ unsigned __wrap_sdcard_write_blocks(const uint8_t *buffer, uint32_t blocknum,
 				    unsigned blkcnt)
 {
 	(void)buffer;
+	if(sd_fault_injected(blocknum, blkcnt))
+		return 1;
 	return card_bounded(blocknum, blkcnt) ? 0 : 1;
 }

@@ -11,6 +11,44 @@ image at CARD_OFFSET with the 24-byte SAIR metadata header consumed by
 the bridge. FatFs, settings parsing, menu drawing and any firmware
 update prompt are the stock implementations. The stock bootloader's own
 FAT reader and FPGA/supercard SPI paths remain modeled, not silicon.
+
+Hardware gaps and harness coverage (analyzed 2026-12-08):
+
+============================  ===================================  ==========================
+Boundary                      Modeled here                         Not modeled (residual risk)
+============================  ===================================  ==========================
+SD transport                  Sector image incl. fragmentation;  Real card latency, busy
+                                fault injection via fault word     states, init, CRC errors
+FPGA/cart registers           Write-sinks; page state tracked    Actual ROM remapping on
+                                where a lane bridge models it      page switches (mGBA ROM
+                                (ezfair SRAM banking wraps)        is fixed)
+NOR flash                     Shadow catalog/sav-info storage    Erase/program timing,
+                                (ezfair), corrupt-on-save fault    toggle polling, wear
+Save SRAM banking             ezfair: SetRampage/WriteSram/        FPGA unlock-sequence
+                                ReadSram wrapped with bank         timing subtleties
+                                offset over the SRAM window
+RTC                           Modes: valid, garbage, zero,       Real chip NACK patterns
+                                alternating-timeout (4), drift (5) beyond alternating pattern
+Keys                          Scripts incl. bounce (4) and       Contact bounce duration,
+                                R-held-at-boot (5) where the       held-at-boot combinations
+                                lane bridge implements them        beyond scripted forms
+Memory limits                 Canary fills of free EWRAM heap    Hardware-only IRQ/DMA
+                                and IWRAM stack gap; magenta       timing races (ROM
+                                palette violation marker           waitstates, LCD timing)
+Power-on state                Canaries double as garbage fill;   BIOS logo path, RAM
+                                optional VRAM garbage (flag 4)     retention/power glitches
+FPGA firmware update (SPI)    Prompt logic runs; optional busy   Real SPI bitstream write
+                                polling model (flag 1)             to FPGA, brick risk
+============================  ===================================  ==========================
+
+Fault word (SAIR metadata u32[5], see pack_fault_word):
+  bits 0-3   SD fault mode: 0 none, 1 periodic (every param-th call
+             fails), 2 startup (first param calls fail),
+             3 bad window (reads touching sectors
+             [param, param+63] fail)
+  bits 4-15  SD fault parameter (period / count / window start)
+  bits 16+   flags: 1 = SPI busy model, 2 = NOR corrupt-on-save,
+             4 = VRAM garbage fill at first SD init
 """
 import hashlib
 import struct
@@ -510,7 +548,63 @@ def fragment_file_in_place(image_path, target=DEFAULT_TARGET):
     image_path.write_bytes(bytes(img))
 
 
-def assemble_boot_rom(rom_bytes, sd_image, packed_meta, key_script):
+def pack_fault_word(sd_mode=0, sd_param=0, flags=0):
+    """Pack the SAIR fault-configuration word (metadata u32[5])."""
+    return (sd_mode & 0xF) | ((sd_param & 0xFFF) << 4) | ((flags & 0xFF) << 16)
+
+
+def canary_magenta_count(png_path):
+    """Count pure-magenta pixels in a capture (canary violation marker)."""
+    from PIL import Image
+    pixels = Image.open(png_path).convert('RGB')
+    return sum(1 for px in pixels.getdata() if px == (255, 0, 255))
+
+
+def make_populated_sd_image(fs, size_mb, package_path, target, fragment,
+                            out_path, *, rom_count=150, settings=None,
+                            recent=None, favourite=None, artwork_files=(),
+                            rom_seed=b'', work_dir=None):
+    """SD image with the kernel package plus a populated ROM/artwork tree.
+
+    Dummy ROMs carry varied sizes/extensions so directory listing,
+    artwork lookup, fragmentation and boot-time browser loading are
+    exercised under the harness memory canaries. ``artwork_files`` is an
+    iterable of (source_path, card_destination) pairs copied with mcopy
+    (FAT volumes; exFAT uses the single-file writer fallback only for
+    the package itself, so populated images are FAT12/16/32)."""
+    make_sd_image(fs, size_mb, package_path, target, fragment, out_path)
+    work = Path(work_dir) if work_dir else out_path.with_suffix('.work')
+    work.mkdir(parents=True, exist_ok=True)
+    for directory in ('::/SYSTEM', '::/ROMS', '::/SAVER'):
+        subprocess.run(['mmd', '-o', '-i', str(out_path), directory],
+                       check=False, capture_output=True)
+    seed = rom_seed or package_path.read_bytes()[:512]
+    for i in range(rom_count):
+        size = 8192 + (i * 997) % 49152
+        data = bytes(seed[:512]).ljust(512, b'\0')
+        filler = bytes((i + j) & 0xFF for j in range(max(0, size - 512)))
+        path = work / f'GAME{i:03d}.GBA'
+        path.write_bytes((data + filler)[:size])
+        subprocess.run(['mcopy', '-o', '-i', str(out_path), str(path),
+                        f'::/ROMS/{path.name}'], check=True,
+                       capture_output=True)
+    for name, content in (('SETTINGS.TXT', settings),
+                          ('RECENT.TXT', recent),
+                          ('FAVOURITE.TXT', favourite)):
+        if content is not None:
+            staged = work / name
+            staged.write_bytes(content)
+            subprocess.run(['mcopy', '-o', '-i', str(out_path), str(staged),
+                            f'::/SYSTEM/{name}'], check=True,
+                           capture_output=True)
+    for src, dest in artwork_files:
+        subprocess.run(['mcopy', '-o', '-i', str(out_path), str(src), dest],
+                       check=True, capture_output=True)
+    return out_path
+
+
+def assemble_boot_rom(rom_bytes, sd_image, packed_meta, key_script,
+                      fault_word=0):
     """Pad a payload(+assets) ROM image and append SAIR metadata + SD image."""
     if len(rom_bytes) > CARD_OFFSET - 24:
         raise ValueError("ROM image overlaps the embedded SD image")
@@ -524,7 +618,7 @@ def assemble_boot_rom(rom_bytes, sd_image, packed_meta, key_script):
         raise ValueError("nonzero SD image data exceeds the fixture ROM window")
     image_sectors = (len(embedded.rstrip(b"\0")) + SECTOR - 1) // SECTOR
     metadata = struct.pack("<4s5I", b"SAIR", total_sectors, image_sectors,
-                           packed_meta, key_script, 0)
+                           packed_meta, key_script, fault_word)
     rom = rom_bytes.ljust(CARD_OFFSET - len(metadata), b"\0") + metadata
     rom += embedded[:image_sectors * SECTOR]
     return rom

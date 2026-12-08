@@ -60,11 +60,14 @@ def main():
     parser.add_argument("--size-mb", type=int, default=64)
     parser.add_argument("--fragment", action="store_true",
                         help="fragment the package file's cluster chain")
-    parser.add_argument("--rtc-mode", type=int, choices=(0, 1, 2, 3), default=1,
+    parser.add_argument("--rtc-mode", type=int, choices=(0, 1, 2, 3, 4, 5), default=1,
                         help="0 zero time, 1 BCD 10:47:23, 2 garbage, 3 BCD 23:59:58")
-    parser.add_argument("--key-script", type=int, choices=(0, 1, 2, 3), default=2,
+    parser.add_argument("--key-script", type=int, choices=(0, 1, 2, 3, 4, 5), default=2,
                         help="0 none, 1 A@180, 2 B@180 (default: dismisses the "
                              "emulated-cart save-error wait at boot), 3 A@600")
+    parser.add_argument("--sd-fault-mode", type=int, choices=(0, 1, 2, 3), default=0)
+    parser.add_argument("--sd-fault-param", type=int, default=0)
+    parser.add_argument("--fault-flags", type=int, default=0)
     parser.add_argument("--out", type=Path, default=BUILD / "ezbluekernel-boot-harness.gba")
     parser.add_argument("--capture", type=Path, help="PNG path for the settled screen")
     parser.add_argument("--settle", type=float, default=5.0)
@@ -93,7 +96,11 @@ def main():
 
     payload = build_payload()
     packed = (args.rtc_mode & 0xFF) << 16
-    rom = assemble_boot_rom(payload, sd_image, packed, args.key_script)
+    fault_word = ((args.sd_fault_mode & 0xF)
+                | ((args.sd_fault_param & 0xFFF) << 4)
+                | ((args.fault_flags & 0xFF) << 16))
+    rom = assemble_boot_rom(payload, sd_image, packed, args.key_script,
+                            fault_word=fault_word)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_bytes(rom)
     print(f"{args.out}: {len(rom)} bytes, SHA-256 {hashlib.sha256(rom).hexdigest()}")
