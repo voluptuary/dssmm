@@ -37,6 +37,11 @@ first; this file replaces the pre-compaction chronological handoff.
   extension. Native harness pack runs pass for both; full
   `make verify-superfw` passes. Images: SD/Lite 380,416 bytes, Chis
   1,982,976 bytes.
+- GBAvid updated to pogo.gba `7fa3526`: menu font glyph fix (wrong
+  glyphs from `.` onward), About spacing, and oversize named-file
+  autoplay pairing with the plugin-only launch fallback below. Vendored
+  `third_party/gbavid` refreshed (plugin/main.c + README; gbaSD unchanged)
+  and `build-gbavid.sh` pin bumped; bundled `GBAV` payload rebuilt.
 - Oversize plugin launch (PR #33): selecting a game larger than the
   14 MiB appended SDRAM layout (e.g. >14 MiB `.agv` for streaming gbavid)
   now falls back to `pogo_layout_plugin_only` — plugin copied and launched

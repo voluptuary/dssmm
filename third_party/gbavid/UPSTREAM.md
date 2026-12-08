@@ -2,7 +2,9 @@
 
 This directory contains the build inputs from
 [voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba) `main` at
-commit `d0bbdaf4ba5924dcfc168bfb940e2b13375bf433`, directory `gbavid/`:
+commit `7fa352640443aeb89509915a3d0160b15514941b` (adds the menu
+font glyph fix from `.` onward, About spacing, and oversize
+named-file autoplay that pairs with the plugin-only launch fallback), directory `gbavid/`:
 the AGV video player PogoShell plugin (`plugin/`, DSSMM entry
 preserving the kernel argument block, appended-file autoplay and SD
 streaming) plus the `gbaSD` SD-access layer it builds against

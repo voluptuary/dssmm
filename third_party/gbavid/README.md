@@ -36,13 +36,19 @@ large files (up to 2 GiB) from the card.
 - Selecting a `.agv` in the kernel menu launches the plugin with the file
   appended in the ROM window (DSSMM ABI at `0x0203FBF8`); valid AGV files
   autoplay from there. This covers small files on every kernel.
-- Files too large to append (kernel-dependent, well below 2 GiB) are
-  reached through the plugin's own SD browser: launch the plugin itself
-  (or any non-AGV selection), then pick a `.agv` under `/` or `/ROMS`.
-  With exactly one `.agv` on the card it autoplays. Files stream
-  sector-by-sector through FatFs — no preload — so the practical limit
-  is the filesystem (FAT32/exFAT; the cart sector ABI is 32-bit, so
-  volumes must stay under 2 TiB; verified with an 82 MiB test file).
+- Files too large to append are reached through the plugin's own SD
+  browser: launch the plugin itself (or any non-AGV selection), then
+  pick a `.agv` under `/` or `/ROMS`; with exactly one `.agv` on the
+  card it autoplays. On SuperFW, selecting an oversize `.agv` directly
+  in the kernel menu now launches the plugin alone (kernel passes the
+  file name with game size 0 — DSSMM PR voluptuary/dssmm#33) and the
+  plugin plays the same-named SD entry; older SuperFW firmware instead
+  rejects it with "Invalid plugin/game size." (the 14 MiB appended
+  SDRAM payload bound) — use the browser path until the firmware is
+  updated. Files stream sector-by-sector through FatFs — no preload —
+  so the practical limit is the filesystem (FAT32/exFAT; the cart
+  sector ABI is 32-bit, so volumes must stay under 2 TiB; verified
+  with an 82 MiB test file).
 - SuperCard data-path selection is runtime-probed (`plugin/sc_disk.c`):
   gbaSD compiles one data port per build, but SD vs Lite/Chis boards use
   different ports (0x09110000 vs 0x09200000), so the plugin probes
@@ -118,6 +124,17 @@ Verified in the mGBA harness (2026-12-07):
 - A file encoded with upstream's own `agv_batch_encode.py` (144 frames,
   24 fps, 21024 Hz audio) plays both appended and SD-streamed on Chis,
   confirming format compatibility beyond the synthetic encoder.
+- Menu text fixed (2026-12-07): the 5×7 font table had been
+  mistranscribed from upstream from glyph 14 onward, so the L+R menu
+  rendered wrong glyphs ("KFB^SH" for GBAVID); the table now matches
+  upstream `player_sd.c` verbatim, and the About page lines no longer
+  reach the footer. Verified by harness captures of the MENU,
+  CONTROLS and ABOUT pages (L+R tap during appended playback).
+- Oversize direct launch (2026-12-07): with source-built patched
+  Chis firmware (pogo_layout plugin-only fallback above), a 15 MiB
+  `.agv` selected in the kernel menu launches the plugin and streams
+  from SD (`load_failures=0`); small appended playback unchanged on
+  the same firmware. Physical SuperChis behavior UNVERIFIED.
 - EZ exFAT launch abort fixed in the kernel source: the bundled
   v8.4.3 EZ kernels abort launches on exFAT in `Process_savefile`
   because FatFs `f_getcwd` returns `/` on exFAT and the save-file
