@@ -1006,7 +1006,7 @@ void Show_MENU(u32 menu_select,PAGE_NUM page,u32 havecht,u32 Save_num,u32 is_men
 		{
 			if(line == MAXline)//cheat
 			{
-				sprintf(msg,"%s(%ld)",gl_rom_menu[line],gl_cheat_count);
+				sprintf(msg,"%s(%lu)",gl_rom_menu[line],gl_cheat_count);
 				DrawHZText12(msg, 32, 47, y_offset + line*14, name_color,1);
 			}
 			else{
@@ -1780,6 +1780,7 @@ u32 IWRAM_CODE LoadEMU2NOR(TCHAR *filename, u32 NORaddress,u32 is_EMU)
 	else 
 		return 1;
 		
+	if(filesize > 0x07C00000) return 2;
 	fileneedsize = ((((fileneedsize+filesize+0x3FFFF)/0x40000)*0x40000));
 
 

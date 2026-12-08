@@ -168,6 +168,7 @@ void IWRAM_CODE CheckNes(u32 *Data)
   if((jump&0xff000000)==0xea000000)
   {
 		Nes_index=(jump&0xffffff)+2;
+		if(Nes_index+10 >= 0x8000){ is_Nes = 0; return; }
 		if((Data[Nes_index]&0xffffff00)==0xe28f5000&& \
 		   Data[Nes_index+1]==0xe8b503d3&&\
 		   Data[Nes_index+2]==0xe129f007&&\
@@ -202,8 +203,10 @@ bool PatchNes(u32 *Data)
       if(windows_offset == 0)
     	  Nes_index_17_patch=Data[Nes_index+17+is_Nes-1];
       Write(0xff840,(u8*)&Nes_index_17_patch,sizeof(patch));
-      u32 index2=(Nes_index_17_patch-0x08000000)/4; 
-      if(Data[index2-1-windows_offset/4]==0x3032)
+      u32 index2=(Nes_index_17_patch-0x08000000)/4;
+      u32 woff = windows_offset/4;
+      if(Nes_index_17_patch>=0x08000000 && index2>=1+woff && index2-1-woff < 0x8000 &&
+         Data[index2-1-woff]==0x3032)
       {
         patch=0x060000f8;
         Write(0xff86c,(u8*)&patch,sizeof(patch));

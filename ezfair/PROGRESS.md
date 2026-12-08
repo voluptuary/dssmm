@@ -37,6 +37,16 @@
   covers it).
 - `make verify-ezfair` PASS; boot harness on the populated stress
   card clean with canaries. No hardware qualification implied.
+- Residual-risk follow-up (same day): bounded all NOR toggle-bit polls
+  (new `NorPollStable`, 0x100000 tries, safe abort with chip reset /
+  page-mode restore), `Send_FATbuffer` waits, and the FW-update SPI
+  busy poll (timeout now reports and halts instead of hanging);
+  GBK glyph index now clamped to `sizeof(acHZK12)` before drawing;
+  `CheckNes`/`PatchNes` ROM-data indexes bounded to the 128 KiB block;
+  `fileneedsize` rounding guarded against >124 MiB files. Remaining
+  cppcheck hits are libgba-header noise, proven FatFs false positives
+  (vendor file left untouched), and same-width-on-ARM-EABI format
+  mismatches (one `%ld` fixed).
 
 ## 2026-12-08 — Strict-memory canaries stress the boot sequence
 

@@ -370,6 +370,7 @@ void DrawHZText12(char *str, u16 len, u16 x, u16 y, u16 c, u8 isDrawDirect)
     		else{
     			location = (9*94+(c1-0xb0)*94+(c2-0xa1))*24;
     		}
+    		if(location + 24 > sizeof(acHZK12)){ x+=12; continue; }
 
 			yy = 240*y;
 			for(i=0;i<12;i++)
