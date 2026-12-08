@@ -6,6 +6,22 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
+- Menu standardization pass: submenu rows show a bare `>` indicator
+  (View options in Interface; Settings home rows already did). DS
+  settings label column shifted 4px left (x=23 -> 19, 93px to the
+  divider) so "Rounded corners" fits fully inside the panel. View
+  options order now puts Side size directly above Vertical side
+  (enum-keyed handlers unchanged). B from View options restores the
+  Interface row selected on entry. All DS menus standardized: no
+  `< ... >` values anywhere (localized messages embed arrows; DS
+  draws strip them in Interface, Games/Hardware settings, and the
+  GBA load popups; load-popup action row drops its flanking arrows
+  in DS themes). Removed a stray View-options activation in the
+  generic Settings handler that collided with SettFastSD.
+- GBAvid refreshed to pogo.gba `5d371d9` (File Browser controls moved
+  to Controls page 3; 35,184 bytes, sha256 `efbbd4a7...538`). Upstream
+  tip `57589f6` touches only A26 candidate staging, no GBAvid change.
+  Full `make verify-superfw` passes (software evidence only).
 - DE-parity settings: Interface pane now uses DE order/names (Theme,
   Colour, Clock format, Language, Sounds, View mode, View options, Wrap
   around, Start screen, Boot to; SuperFW-only rows trail). New View

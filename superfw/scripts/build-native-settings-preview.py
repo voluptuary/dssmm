@@ -10,7 +10,7 @@ RECENT_GAMES=('Moonlit Trail (USA).gba','Sunset Circuit (USA).gba','Skybound Cou
 p=argparse.ArgumentParser()
 p.add_argument('--elf',type=Path,default=root/'firmware.ewram.elf')
 p.add_argument('--out',type=Path,default=root/'build/native-settings')
-p.add_argument('--scene',type=int,choices=tuple(n for n in range(35) if n not in (25,26)),default=0,help='Preview scene (25/26 removed: firmware Help category replaced by Info in f56880b)')
+p.add_argument('--scene',type=int,choices=tuple(n for n in range(36) if n not in (25,26)),default=0,help='Preview scene (25/26 removed: firmware Help category replaced by Info in f56880b)')
 p.add_argument('--font',type=int,choices=(0,1),default=None,help='Override font: 0 native, 1 DSSMM (default: DSSMM in DS themes)')
 p.add_argument("--reference",action="store_true")
 p.add_argument('--clock-format',type=str,choices=('24','12'),default='24',help="Reference-mode clock format; 12 shows AM/PM")
