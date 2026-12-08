@@ -154,8 +154,10 @@ enum {
   UiSetBootTo,
   UiSetAnimations,
   UiSetStartScreen,
+  UiSetVertSide,
+  UiSetHorizSide,
   UiSetSave, /* retired sentinel; no selectable Save action */
-  UiSetMAX = UiSetStartScreen,
+  UiSetMAX = UiSetHorizSide,
 };
 
 enum {
@@ -1980,7 +1982,7 @@ static void render_browser_carousel(volatile uint8_t *frame, bool vertical) {
     bool wrap = wrap_enabled_for(carousel_source_recent() || carousel_source_nor() ? NULL : smenu.browser.cpath);
     browser_carousel_item items[3];
     unsigned item_count = browser_carousel_layout(vertical, selected,
-        count, browser_motion_offset, wrap, side_size, items);
+        count, browser_motion_offset, wrap, side_size, vertical_side_align, horizontal_side_align, items);
     /* Populate one missing slot per settled frame, selected entry first. */
     int candidates[ARTWORK_CACHE_SLOTS] = {selected, selected-1, selected+1, selected-2, selected+2};
     for(unsigned c=0;c<ARTWORK_CACHE_SLOTS;++c)
@@ -2734,7 +2736,7 @@ void render_ui_settings(volatile uint8_t *frame) {
   char tmpbuf[64];
   const char * const labels[UiSetSave] = {
     msgs[lang_id][MSG_UIS_THEME], "Font", "Artwork", "Browser view", msgs[lang_id][MSG_UIS_LANG],
-    msgs[lang_id][MSG_UIS_RECNT], msgs[lang_id][MSG_UIS_ANSPD], msgs[lang_id][MSG_UIS_BHID], "Accent", "Top bar color", "Clean list", "Clock format", "Wrap around", "Art position", "List folders", "Side size", "Art border", "Rounded corners", "Boot to", "Animations", "Start screen"
+    msgs[lang_id][MSG_UIS_RECNT], msgs[lang_id][MSG_UIS_ANSPD], msgs[lang_id][MSG_UIS_BHID], "Accent", "Top bar color", "Clean list", "Clock format", "Wrap around", "Art position", "List folders", "Side size", "Art border", "Rounded corners", "Boot to", "Animations", "Start screen", "Vertical side", "Horizontal side"
   };
   for (unsigned row = 0; row < rows; ++row) {
     unsigned option = smenu.uiset.seloff + row;
@@ -2759,6 +2761,8 @@ void render_ui_settings(volatile uint8_t *frame) {
     case UiSetBootTo: value = boot_to_names[menu_boot_to < 6 ? menu_boot_to : 0]; break;
     case UiSetAnimations: value = msgs[lang_id][menu_animations ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED]; break;
     case UiSetStartScreen: value = msgs[lang_id][start_screen_enabled ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED]; break;
+    case UiSetVertSide: value = vertical_side_names[vertical_side_align < 4 ? vertical_side_align : 2]; break;
+    case UiSetHorizSide: value = horizontal_side_names[horizontal_side_align < 4 ? horizontal_side_align : 2]; break;
     case UiSetClock: value=menu_clock_24?"24 hour":"12 hour";break;
     case UiSetClean: value=msgs[lang_id][clean_list?MSG_KNOB_ENABLED:MSG_KNOB_DISABLED];break;
     case UiSetTopBar: value=topbar_names[menu_topbar<TOPBAR_COUNT?menu_topbar:0];break;
@@ -4613,6 +4617,10 @@ static void keypress_menu_uisettings(unsigned newkeys) {
       menu_animations ^= 1;
     else if (smenu.uiset.selector == UiSetStartScreen)
       start_screen_enabled ^= 1;
+    else if (smenu.uiset.selector == UiSetVertSide)
+      vertical_side_align = (vertical_side_align + 3) % 4;
+    else if (smenu.uiset.selector == UiSetHorizSide)
+      horizontal_side_align = (horizontal_side_align + 3) % 4;
 
     else if (smenu.uiset.selector == UiSetClock)
       menu_clock_24 ^= 1;
@@ -4662,6 +4670,10 @@ static void keypress_menu_uisettings(unsigned newkeys) {
       menu_animations ^= 1;
     else if (smenu.uiset.selector == UiSetStartScreen)
       start_screen_enabled ^= 1;
+    else if (smenu.uiset.selector == UiSetVertSide)
+      vertical_side_align = (vertical_side_align + 1) % 4;
+    else if (smenu.uiset.selector == UiSetHorizSide)
+      horizontal_side_align = (horizontal_side_align + 1) % 4;
 
     else if (smenu.uiset.selector == UiSetClock)
       menu_clock_24 ^= 1;

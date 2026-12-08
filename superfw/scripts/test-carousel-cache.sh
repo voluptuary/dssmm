@@ -47,6 +47,7 @@ static void thumb_draw_border(volatile uint8_t *f,int x,int y,int w,int h,uint8_
 static bool thumb_rounded_applies(bool s){(void)s;return false;}
 static unsigned wrap_list_mode=1;
 static bool wrap_enabled_for(const char*p){(void)p;return wrap_list_mode!=0;}
+static unsigned vertical_side_align=2,horizontal_side_align=2;
 static unsigned carousel_wrap;
 #define dssmm_background_clear(...) ((void)0)
 #define SCREEN_HEIGHT 160

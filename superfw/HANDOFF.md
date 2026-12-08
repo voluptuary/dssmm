@@ -48,6 +48,12 @@ first; this file replaces the pre-compaction chronological handoff.
   with ABI game size 0 — instead of failing the whole launch. Fits within
   the bound are unchanged. Verified by `make verify-superfw`; physical
   SuperCard behavior remains UNVERIFIED pending owner testing.
+- Vertical/Horizontal side parity: shared persisted `Vertical side`
+  (Left/Right/Center/Custom) and `Horizontal side`
+  (Top/Bottom/Center/Custom) keys (defaults Center) align carousel side
+  art to the focused card's edges in `browser_carousel_layout`; Custom
+  keeps the layout's computed position (Center-equivalent on SuperFW).
+  Interface rows added; host motion test asserts all four alignments.
 - In-game RTC parity: shared persisted `In-game RTC` (On/Off) maps onto
   the existing RTC patch default (`rtcpatch_default`), so DE-written
   settings files carry the hardware RTC patch choice across lanes.

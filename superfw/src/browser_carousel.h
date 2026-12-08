@@ -18,8 +18,17 @@ static inline int browser_carousel_step(int selected,int count,int direction,boo
   int index=browser_carousel_index(selected+direction,count,wrap);
   return index<0?selected:index;
 }
+/* Side-alignment values shared by the Vertical/Horizontal side settings. */
+#define BROWSER_SIDE_ALIGN_LEFT 0
+#define BROWSER_SIDE_ALIGN_RIGHT 1
+#define BROWSER_SIDE_ALIGN_CENTER 2
+#define BROWSER_SIDE_ALIGN_CUSTOM 3
+#define BROWSER_SIDE_ALIGN_TOP 0
+#define BROWSER_SIDE_ALIGN_BOTTOM 1
+
 /* Produces the visible neighbors in back-to-front order. */
 unsigned browser_carousel_layout(bool vertical, int selected, int count, int offset, bool wrap,
-                                 bool equal_sides, browser_carousel_item items[3]);
+                                 bool equal_sides, int vertical_align, int horizontal_align,
+                                 browser_carousel_item items[3]);
 
 #endif

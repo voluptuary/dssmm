@@ -297,6 +297,12 @@ int main(void) {
 #if TEST_STARTSCREEN>=0
   VAR8(NATIVE_start_screen_enabled)=TEST_STARTSCREEN;
 #endif
+#if TEST_VERTSIDE>=0
+  VAR8(NATIVE_vertical_side_align)=TEST_VERTSIDE;
+#endif
+#if TEST_HORZSIDE>=0
+  VAR8(NATIVE_horizontal_side_align)=TEST_HORZSIDE;
+#endif
   unsigned previous=0,seeded_pages=0;
 #if !TEST_REFERENCE
   unsigned scene_start=VAR32(NATIVE_frame_count);

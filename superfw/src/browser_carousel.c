@@ -1,8 +1,10 @@
+#include <stddef.h>
 #include "browser_carousel.h"
 #include "browser_motion.h"
 
 unsigned browser_carousel_layout(bool vertical, int selected, int count, int offset, bool wrap,
-                                 bool equal_sides, browser_carousel_item items[3]) {
+                                 bool equal_sides, int vertical_align, int horizontal_align,
+                                 browser_carousel_item items[3]) {
   if (!items || count <= 0 || selected < 0 || selected >= count) return 0;
   unsigned total = 0;
   int focused_slot = 0, focused_distance = 0x7fffffff;
@@ -41,6 +43,22 @@ unsigned browser_carousel_layout(bool vertical, int selected, int count, int off
     items[total++] = (browser_carousel_item){
       index, x, y, w, h, distance, slot == focused_slot
     };
+  }
+  {
+    browser_carousel_item *focus = NULL;
+    for (unsigned i = 0; i < total; ++i) if (items[i].focused) focus = &items[i];
+    if (focus) {
+      for (unsigned i = 0; i < total; ++i) {
+        if (items[i].focused) continue;
+        if (vertical) {
+          if (vertical_align == BROWSER_SIDE_ALIGN_LEFT) items[i].x = focus->x;
+          else if (vertical_align == BROWSER_SIDE_ALIGN_RIGHT) items[i].x = focus->x + focus->w - items[i].w;
+        } else {
+          if (horizontal_align == BROWSER_SIDE_ALIGN_TOP) items[i].y = focus->y;
+          else if (horizontal_align == BROWSER_SIDE_ALIGN_BOTTOM) items[i].y = focus->y + focus->h - items[i].h;
+        }
+      }
+    }
   }
   /* Neighbor rectangles can overlap the focused card, especially vertically. */
   for (unsigned i = 0; i + 1 < total; ++i) {
