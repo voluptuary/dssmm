@@ -39,7 +39,7 @@ in the integration worktree and hosted CI.
 | DE Rev.A/B | 8.4.3, source `dcc53bc` | Full local/hosted verification and downloaded asset match |
 | Original OMEGA | 8.4.3, source `dcc53bc` | Full local/hosted verification and downloaded asset match; hardware untested |
 | BLUE | 8.4.3, source `dcc53bc` | Sealed stock-size image, full local/hosted verification and downloaded asset match; hardware untested |
-| AIR | 8.4.3, source `5a19872` | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.4.3-air); experimental DSSMM-themed update, first AIR release; hardware untested |
+| AIR | 8.4.3-fix1, source `8d81406` | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.4.3-air-fix1); experimental DSSMM-themed update (8.4.3 first AIR release at `5a19872`); hardware untested |
 | SuperFW SD/Lite/Chis | 8.4.3 Build 1259, firmware source `db2fff9`; tag remains `dcc53bc` | Release binaries updated in place (1096 → 1255 → 1259); local all-board verification passed and downloaded firmware hashes match; owner reports the Recents save issue fixed, but board/save settings/test sequence were not recorded; only earlier Build 822 has board-identified Chis observations; SD/Lite unqualified; 8.4.2 Build 928 `4093e38` is historical |
 
 To reproduce a checkpoint's exact build stamp, make a detached worktree at the
