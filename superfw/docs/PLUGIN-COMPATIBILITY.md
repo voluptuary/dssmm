@@ -108,3 +108,19 @@ to the repository. Scripts `test-pogo-boot-arm.py`, `test-pogo-return-arm.py`,
 `test-native-plugins-arm.py` and `test-plugin-preview-mgba.sh` retain these checks.
 Physical Chis Exit, the owner's PCE load error, saves and SD/Lite operation still
 require hardware retesting; emulator success is not that qualification.
+
+## 2026-12-07: oversize games launch the plugin without the appended copy
+
+`pogo_layout` bounds the appended plugin+game payload to 14 MiB of
+SDRAM, so selecting a larger game (for example a >14 MiB `.agv` for the
+streaming gbavid plugin, whose files run to 2 GiB) used to fail the
+launch with "Invalid plugin/game size." `load_pogo_plugin` now falls
+back to `pogo_layout_plugin_only` for such files: only the plugin is
+copied, and the ABI game size passed to the plugin is 0 while the
+plugin/file name strings are preserved. Storage-capable plugins (such
+as gbavid, which matches the named file in its SD browser and streams
+it sector-by-sector) then work unchanged; plugins that rely on the
+appended ROM simply see no game loaded instead of a loader error.
+Fits within the payload's 14 MiB bound are unaffected. Verified in the
+pogo.gba mGBA harness (15 MiB `.agv` streamed from SD after menu
+selection; small appended files unchanged); physical testing pending.

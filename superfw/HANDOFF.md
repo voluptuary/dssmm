@@ -37,6 +37,12 @@ first; this file replaces the pre-compaction chronological handoff.
   extension. Native harness pack runs pass for both; full
   `make verify-superfw` passes. Images: SD/Lite 380,416 bytes, Chis
   1,982,976 bytes.
+- Oversize plugin launch (PR #33): selecting a game larger than the
+  14 MiB appended SDRAM layout (e.g. >14 MiB `.agv` for streaming gbavid)
+  now falls back to `pogo_layout_plugin_only` — plugin copied and launched
+  with ABI game size 0 — instead of failing the whole launch. Fits within
+  the bound are unchanged. Verified by `make verify-superfw`; physical
+  SuperCard behavior remains UNVERIFIED pending owner testing.
 - Wrap list parity: shared persisted `Wrap list` (Off/On/On, Not SYSTEM,
   default On) now drives browser/carousel wrapping through
   `wrap_enabled_for()`, honoring the /SYSTEM exception for SD browsing.

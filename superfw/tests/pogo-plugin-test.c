@@ -139,6 +139,9 @@ int main(void) {
   fail_read=2;assert(load_pogo_plugin("/Game.nes",fs,NULL)==ERR_LOAD_BADROM);assert(logged_stage==PogoReadGame && !strcmp(plugin_load_error(),"Could not read game."));fail_read=0;
   short_read=1;assert(load_pogo_plugin("/Game.nes",fs,NULL)==ERR_LOAD_BADROM);short_read=0;
   close_error=1;assert(load_pogo_plugin("/Game.nes",fs,NULL)==ERR_LOAD_BADROM);close_error=0;
-  assert(load_pogo_plugin("/Game.nes",0xffffffff,NULL)==ERR_LOAD_BADROM);
+  /* Oversize games now launch the plugin alone (ABI game size 0) instead
+     of failing with PogoLayout; the plugin name/file strings remain. */
+  if(!setjmp(launched)){load_pogo_plugin("/Game.nes",0xffffffff,NULL);assert(0);}
+  assert(abi[0]==0&&abi[1]==0x08000104);
   puts("Pogoshell layout, arguments, exact/tail cartridge transfers and read/close failures passed.");
 }

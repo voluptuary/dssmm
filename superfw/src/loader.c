@@ -600,10 +600,20 @@ static unsigned load_pogo_plugin(const char *fn, uint32_t fs, progress_fn progre
     if(!logical || logical>0x3fbf8){f_close(&file);return pogo_fail(PogoFormat,logical,path,ps,fs);}
     if(logical<ps)logical=ps;
   }
-  if(!pogo_layout(logical,fs,&fo,&to)){f_close(&file);return pogo_fail(PogoLayout,logical,path,ps,fs);}
+  bool omit_game=false;
+  if(!pogo_layout(logical,fs,&fo,&to)){
+    /* The game does not fit the appended SDRAM layout (e.g. a large
+     * .agv for the streaming gbavid plugin). Launch the plugin alone
+     * with ABI game size 0; storage-capable plugins open the named
+     * file from SD themselves. Plugins without storage show their own
+     * no-game screen instead of this loader failing the launch. */
+    if(!pogo_layout_plugin_only(logical,&fo,&to)){f_close(&file);return pogo_fail(PogoLayout,logical,path,ps,fs);}
+    omit_game=true;
+  }
   /* Internal buffers only: cartridge SDRAM rejects byte stores. Padding is
    * deterministic and all writes use aligned halfwords, including short tails. */
   for(unsigned part=0;part<2;part++) {
+    if(part&&omit_game)break;
     current_pogo_stage=part?PogoReadGame:PogoReadPlugin;
     if(!part && bundled_payload) {
       if(progress)progress(ps,ps+fs);
@@ -646,7 +656,7 @@ static unsigned load_pogo_plugin(const char *fn, uint32_t fs, progress_fn progre
                                        VERSION_SLUG_WORD,FW_MAX_SIZE_KB*1024u);
   unsigned exit_hooks=pogo_adapt_image((uint32_t*)GBA_ROM_ADDR,mode?launch_size:ps,returning?POGO_RETURN_STUB:0);
   set_supercard_mode(MAPPED_SDRAM,true,true);
-  uint32_t ram[24],table[22];pogo_arguments(ram,table,path,fn,fo,fs,to);
+  uint32_t ram[24],table[22];pogo_arguments(ram,table,path,fn,fo,omit_game?0u:fs,to);
   set_supercard_mode(MAPPED_SDRAM,true,false);
   rom_write16_exact(GBA_ROM_ADDR+to,table,sizeof(table));
   set_supercard_mode(MAPPED_SDRAM,false,false);
