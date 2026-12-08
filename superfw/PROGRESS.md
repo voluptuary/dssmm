@@ -6,6 +6,18 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-08 — Plugin refresh from pogo.gba 3afa421
+
+- Satoru `supercard` (167,688 bytes), PocketNES (179,824 bytes) and
+  GBAvid (35,272 bytes) refreshed from pogo.gba `main` `3afa421`:
+  third-audit SRAM bounds in Satoru/PocketNES; GBAvid gains the
+  PocketNES-font menu, B-exit removal, anywhere/BFS large-file
+  streaming, robust SuperCard exit, shaded font, and direct play by
+  the full path passed as the third ABI string (PR #34, already on
+  this lane). Lane build-script pins bumped; `third_party` notes
+  updated (NGPGba license text refreshed, sources unchanged).
+- Full `make verify-superfw` re-run after the refresh.
+
 ## 2026-12-08 — Adversarial audit: path-buffer bounds
 
 - Bounded every SD-path concatenation that could overrun its

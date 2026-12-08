@@ -42,6 +42,12 @@ first; this file replaces the pre-compaction chronological handoff.
   autoplay pairing with the plugin-only launch fallback below. Vendored
   `third_party/gbavid` refreshed (plugin/main.c + README; gbaSD unchanged)
   and `build-gbavid.sh` pin bumped; bundled `GBAV` payload rebuilt.
+- Bundled plugins refreshed from pogo.gba `main` (`3afa421`): Satoru
+  `supercard` (167,688 bytes) and PocketNES (179,824 bytes) gain the
+  third-audit SRAM chain bounds; GBAvid (35,272 bytes) gains the
+  PocketNES-font menu, B-exit removal, anywhere/BFS streaming, robust
+  SuperCard exit fallback, and direct play by the kernel-passed full
+  path (third ABI string, PR #34). Build-script pins bumped.
 - Oversize plugin launch (PR #33): selecting a game larger than the
   14 MiB appended SDRAM layout (e.g. >14 MiB `.agv` for streaming gbavid)
   now falls back to `pogo_layout_plugin_only` — plugin copied and launched
