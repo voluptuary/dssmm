@@ -6,6 +6,11 @@ this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
+- Video icon: new film-strip `images/icon_video.png/.h` is the
+  default file icon for `.agv` files (`Launcher_GetFileIcon`).
+  `.agv` playback itself still launches a user `/SYSTEM/PLUG/agv.*`
+  plugin (no built-in GBAvid on this lane; SuperFW bundles it).
+  `make verify-ezfomegade` passes (software only).
 - Release: **8.4.2, stable/latest** (`v8.4.2`, source `0667532b`); the tagged image passed local and hosted software gates.
 - All downloaded release assets matched staged bytes; publication evidence: `docs/releases/v8.4.2-publication.json`.
 - Hardware: Affected-card Recent-artwork and SD-launch confirmation is pending.
