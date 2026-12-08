@@ -466,7 +466,9 @@ static void DrawHZText12Surface(char *str, u16 len, u16 x, u16 y, u16 c, u16 *v)
 
 	l=strlen(str);
 
-	if((u16)(len*6)>(u16)(240-x))
+	if(x>=240 || y>=160)
+		return;
+	if(len==0 || len>(240-x)/6)
 		len=(240-x)/6;
     while((hi<l) && ((len == 0) || (shown < len)))
     {
@@ -550,12 +552,15 @@ static void DrawHZText12Surface(char *str, u16 len, u16 x, u16 y, u16 c, u16 *v)
 
     		c2 = str[hi];
     		hi++;
+    		if(c1<0xA1 || c2<0xA1 || c2>0xFE){ x+=12; shown+=2; continue; }
+    		if(x>224) break;
     		if(c1<0xb0){   		
     			location = ((c1-0xa1)*94+(c2-0xa1))*24;
     		}
     		else{
     			location = (9*94+(c1-0xb0)*94+(c2-0xa1))*24;
     		}
+    			if(location + 24 > sizeof(acHZK12)){ x+=12; shown+=2; continue; }
 
 			yy = 240*y;
 			for(i=0;i<12;i++)

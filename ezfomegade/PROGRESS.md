@@ -6,6 +6,23 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-08 — Adversarial audit residuals
+
+- Bounded the legacy NOR toggle-bit polls in `Save_info`, both
+  `Send_FATbuffer` waits, and the firmware-update SPI poll (bounded
+  retries with safe abort instead of hangs on faulty hardware).
+- `DrawHZText12Surface`: effective-length clamp now applies when
+  `len==0` too (long strings previously drew past the right edge),
+  GBK lead/trail ranges validated, glyph index bounded by
+  `sizeof(acHZK12)`.
+- `GBApatch`: `make_pat_name`/`make_mde_name` terminate bounded
+  copies and reject short names; `Check_mde_file` rejects oversized
+  `.mde` files instead of overflowing `pReadCache` and no longer
+  treats short reads as found.
+- Cppcheck clean apart from libgba DMA macro noise and dead
+  feature-flag branches. `make verify-ezfomegade` PASS. Software
+  evidence only; no hardware qualification implied.
+
 ## 2026-12-03 — Remove duplicate IWRAM placement test
 
 - The verifier now relies on `run-host-test-suite.sh` to run

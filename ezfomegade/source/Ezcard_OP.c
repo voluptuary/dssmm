@@ -329,20 +329,15 @@ void IWRAM_CODE Send_FATbuffer(u32*buffer,u32 mode)
 		return;
 	}
 
-	u16 res;
-	while(1)
+	u32 tries = 0;
+	while(SD_Response() == 0x0000 && ++tries < 0x100000) {}
+	if(tries >= 0x100000)
 	{
-		res = SD_Response();
-		if(res != 0x0000)
-			break;
+		SetbufferControl(0);
+		return;
 	}
-
-	while(1)
-	{
-		res = SD_Response();
-		if(res != 0x0001)
-			break;
-	}
+	tries = 0;
+	while(SD_Response() != 0x0001 && ++tries < 0x100000) {}
 	SetbufferControl(0);
 }
 // --------------------------------------------------------------------
@@ -402,6 +397,7 @@ u8 IWRAM_CODE Save_info(u32 info_offset, u16 * info_buffer,u32 buffersize, u8 le
 	register u32 loopwrite ;
 	u16 old_ie = REG_IE;
 	vu16 v1,v2;
+	u32 poll_tries;
 	u8 succeeded = 0;
 
 	/* The default VBlank handler is in S71 ROM, which is busy during these commands. */
@@ -419,11 +415,13 @@ u8 IWRAM_CODE Save_info(u32 info_offset, u16 * info_buffer,u32 buffersize, u8 le
 	*((vu16 *)(FlashBase_S71+offset)) = 0x30 ;//erase
 	if(legacy_polling)
 	{
+		poll_tries = 0;
 		do
 		{
 			v1 = *((vu16 *)(FlashBase_S71+offset)) ;
 			v2 = *((vu16 *)(FlashBase_S71+offset)) ;
-		}while(v1!=v2);
+		}while(v1!=v2 && ++poll_tries < 0x100000);
+		if(v1!=v2) goto save_info_done;
 	}
 	else
 	{
@@ -444,11 +442,13 @@ u8 IWRAM_CODE Save_info(u32 info_offset, u16 * info_buffer,u32 buffersize, u8 le
 			*((vu16 *)(FlashBase_S71+offset+loopwrite*2)) = buf[loopwrite];
 			if(legacy_polling)
 			{
+				poll_tries = 0;
 				do
 				{
-					v1 = *((vu16 *)(FlashBase_S71+offset+loopwrite*2));
-					v2 = *((vu16 *)(FlashBase_S71+offset+loopwrite*2));
-				}while(v1!=v2);
+					v1 = *((vu16 *)(FlashBase_S71+offset+loopwrite*2)) ;
+					v2 = *((vu16 *)(FlashBase_S71+offset+loopwrite*2)) ;
+				}while(v1!=v2 && ++poll_tries < 0x100000);
+				if(v1!=v2) goto save_info_done;
 			}
 			else if(!Wait_Flash_Operation((vu16*)FlashBase_S71,
 				(vu16*)(FlashBase_S71+offset+loopwrite*2), buf[loopwrite], 0, 0, 0))
@@ -470,11 +470,13 @@ u8 IWRAM_CODE Save_info(u32 info_offset, u16 * info_buffer,u32 buffersize, u8 le
 			*((vu16 *)(FlashBase_S71+offset+loopwrite*32)) = 0x29;
 			if(legacy_polling)
 			{
+				poll_tries = 0;
 				do
 				{
-					v1 = *((vu16 *)(FlashBase_S71+offset+loopwrite*32));
-					v2 = *((vu16 *)(FlashBase_S71+offset+loopwrite*32));
-				}while(v1!=v2);
+					v1 = *((vu16 *)(FlashBase_S71+offset+loopwrite*32)) ;
+					v2 = *((vu16 *)(FlashBase_S71+offset+loopwrite*32)) ;
+				}while(v1!=v2 && ++poll_tries < 0x100000);
+				if(v1!=v2) goto save_info_done;
 			}
 			else
 			{
@@ -762,11 +764,15 @@ void IWRAM_CODE Check_FW_update()
 					Send_FATbuffer(FAT_table_buffer,2);
 
 					SPI_Write_Enable();
-					while(1)
-					{
-						busy = SD_Response();
-						if(busy==0) break;
-					}
+					{ u32 tries = 0;
+					  while((busy = SD_Response()) != 0 && ++tries < 0x100000) {}
+					  if(busy != 0)
+					  {
+						SPI_Write_Disable();
+						sprintf(msg,"SPI timeout, power off manual");
+						DrawHZText12(msg,0,2,offset_Y+8*line_x, 0x7FFF,1);
+						while(1);
+					  } }
 					SPI_Write_Disable();
 					//DEBUG_printf("count %x ",count);
 					//break;
