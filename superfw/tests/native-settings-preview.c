@@ -291,6 +291,9 @@ int main(void) {
 #if TEST_WRAPLIST>=0
   VAR8(NATIVE_wrap_list_mode)=TEST_WRAPLIST;
 #endif
+#if TEST_ANIMATIONS>=0
+  VAR8(NATIVE_menu_animations)=TEST_ANIMATIONS;
+#endif
   unsigned previous=0,seeded_pages=0;
 #if !TEST_REFERENCE
   unsigned scene_start=VAR32(NATIVE_frame_count);

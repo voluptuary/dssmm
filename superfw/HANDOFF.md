@@ -48,6 +48,10 @@ first; this file replaces the pre-compaction chronological handoff.
   with ABI game size 0 — instead of failing the whole launch. Fits within
   the bound are unchanged. Verified by `make verify-superfw`; physical
   SuperCard behavior remains UNVERIFIED pending owner testing.
+- Animations parity: shared persisted `Animations` (On/Off, default On)
+  plus an Interface toggle row. Off snaps carousel motion to target and
+  disables launcher/interface/settings slide motions; the existing anim
+  speed row remains the rate control when animations are on.
 - Wrap list parity: shared persisted `Wrap list` (Off/On/On, Not SYSTEM,
   default On) now drives browser/carousel wrapping through
   `wrap_enabled_for()`, honoring the /SYSTEM exception for SD browsing.

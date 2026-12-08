@@ -152,8 +152,9 @@ enum {
   UiSetArtBorder,
   UiSetRounded,
   UiSetBootTo,
+  UiSetAnimations,
   UiSetSave, /* retired sentinel; no selectable Save action */
-  UiSetMAX = UiSetBootTo,
+  UiSetMAX = UiSetAnimations,
 };
 
 enum {
@@ -2732,7 +2733,7 @@ void render_ui_settings(volatile uint8_t *frame) {
   char tmpbuf[64];
   const char * const labels[UiSetSave] = {
     msgs[lang_id][MSG_UIS_THEME], "Font", "Artwork", "Browser view", msgs[lang_id][MSG_UIS_LANG],
-    msgs[lang_id][MSG_UIS_RECNT], msgs[lang_id][MSG_UIS_ANSPD], msgs[lang_id][MSG_UIS_BHID], "Accent", "Top bar color", "Clean list", "Clock format", "Wrap around", "Art position", "List folders", "Side size", "Art border", "Rounded corners", "Boot to"
+    msgs[lang_id][MSG_UIS_RECNT], msgs[lang_id][MSG_UIS_ANSPD], msgs[lang_id][MSG_UIS_BHID], "Accent", "Top bar color", "Clean list", "Clock format", "Wrap around", "Art position", "List folders", "Side size", "Art border", "Rounded corners", "Boot to", "Animations"
   };
   for (unsigned row = 0; row < rows; ++row) {
     unsigned option = smenu.uiset.seloff + row;
@@ -2755,6 +2756,7 @@ void render_ui_settings(volatile uint8_t *frame) {
     case UiSetArtBorder: value = art_border_names[art_border_mode < 5 ? art_border_mode : 0]; break;
     case UiSetRounded: value = art_rounded_names[art_rounded_corners < 4 ? art_rounded_corners : 0]; break;
     case UiSetBootTo: value = boot_to_names[menu_boot_to < 6 ? menu_boot_to : 0]; break;
+    case UiSetAnimations: value = msgs[lang_id][menu_animations ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED]; break;
     case UiSetClock: value=menu_clock_24?"24 hour":"12 hour";break;
     case UiSetClean: value=msgs[lang_id][clean_list?MSG_KNOB_ENABLED:MSG_KNOB_DISABLED];break;
     case UiSetTopBar: value=topbar_names[menu_topbar<TOPBAR_COUNT?menu_topbar:0];break;
@@ -3275,10 +3277,15 @@ void menu_render(unsigned fcnt) {
     render_restart_required(frame);
     return;
   }
-  if (carousel_source_active() && browser_view)
+  if (carousel_source_active() && browser_view && menu_animations)
     browser_motion_offset = browser_motion_advance(browser_motion_offset, fcnt);
   else
     browser_motion_offset = 0;
+  if(!menu_animations){
+    interface_motion.active=false;
+    launcher_motion.active=false;
+    settings_motion.active=false;
+  }
 
   bool ds_style=menu_theme>=THEME_DSSMM_LIGHT;
   bool launcher=ds_style && launcher_page && !spop.pop_num &&
@@ -4599,6 +4606,8 @@ static void keypress_menu_uisettings(unsigned newkeys) {
       art_rounded_corners = (art_rounded_corners + 3) % 4;
     else if (smenu.uiset.selector == UiSetBootTo)
       menu_boot_to = (menu_boot_to + 5) % 6;
+    else if (smenu.uiset.selector == UiSetAnimations)
+      menu_animations ^= 1;
 
     else if (smenu.uiset.selector == UiSetClock)
       menu_clock_24 ^= 1;
@@ -4644,6 +4653,8 @@ static void keypress_menu_uisettings(unsigned newkeys) {
       art_rounded_corners = (art_rounded_corners + 1) % 4;
     else if (smenu.uiset.selector == UiSetBootTo)
       menu_boot_to = (menu_boot_to + 1) % 6;
+    else if (smenu.uiset.selector == UiSetAnimations)
+      menu_animations ^= 1;
 
     else if (smenu.uiset.selector == UiSetClock)
       menu_clock_24 ^= 1;
