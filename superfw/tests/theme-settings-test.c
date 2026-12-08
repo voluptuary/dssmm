@@ -23,7 +23,7 @@ int main(void) {
   parse_ui_settings(0,"clock_seconds","86399");assert(menu_clock_seed==86399);
   parse_ui_settings(0,"clock_seconds","86400");assert(menu_clock_seed==UINT32_MAX);
   parse_ui_settings(0,"carousel_animation","0"); /* Retired key is ignored. */
-  assert(menu_font==FONT_STYLE_NATIVE);
+  assert(menu_font==FONT_STYLE_DSSMM); /* Default: DS themes use the exact DE glyphs. */
   parse_ui_settings(0,"font","1");assert(menu_font==FONT_STYLE_DSSMM);
   parse_ui_settings(0,"font","99");assert(menu_font==FONT_STYLE_NATIVE);
   assert(menu_theme == THEME_DSSMM_LIGHT);

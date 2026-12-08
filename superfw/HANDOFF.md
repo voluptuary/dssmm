@@ -6,6 +6,24 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
+- DE-parity settings: Interface pane now uses DE order/names (Theme,
+  Colour, Clock format, Language, Sounds, View mode, View options, Wrap
+  around, Start screen, Boot to; SuperFW-only rows trail). New View
+  options sub-pane holds Hide system, Clean list, List folders,
+  Thumbnails, Art position, Vertical/Horizontal side, Art border,
+  Rounded corners, Animations, Side size. DS themes force the exact DE
+  DSSMM glyphs (Font row removed; persisted `font` key retained for
+  native themes). DS-style values carry no `< >` arrows; rows are DE
+  geometry (y=24, 14px pitch, labels x=23/96px, values x=119), so
+  "Rounded corners" fits inside the panel. Persisted shared keys and
+  values are unchanged. Tilde keeps its documented 7px advance so no
+  source pixel is dropped (all other glyphs advance 6px like DE).
+- GBAvid refreshed to pogo.gba `0bd5dbe` (35,184 bytes, sha256
+  `d4c9fa8d...830`): PocketNES palette-ramp menu text at full
+  brightness, tidied Controls/About text, 1.0.2 version string.
+- New film-strip video icon (`ICON_VIDEO`) is the default for `.agv`
+  files in the file browser. Full `make verify-superfw` passes
+  (software evidence only; no hardware qualification claimed).
 - Bundled emulators updated: Satoru is now the pogo.gba Merkin's Mix
   v0.99-rc1 `supercard` build (vendored `third_party/satoru`, no DSSMM
   patch; `SLOW_ROM_CART=1` per the new variant), and PocketNES is built

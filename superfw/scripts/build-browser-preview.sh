@@ -30,16 +30,26 @@ text+='static void render_dssmm_settings_background(volatile uint8_t *,const cha
 for signature in ('static unsigned settings_visible_rows(', 'static unsigned ui_visible_rows('):
  a=source.index(signature);b=source.index('\n}',a)+2
  text+=source[a:b]+'\n'
+a=source.index("enum {\n  MENUTAB_RECENT");b=source.index("\n};",a)+3
+text+=source[a:b]+"\n"  # MENUTAB_VIEWOPTS must precede the ui_option helpers
 settings=Path(sys.argv[1]).with_name("settings.c").read_text()
 for signature in ('const char * const accent_names[','const char * const topbar_names[','const char * const artpos_names[','const char * const art_border_names[','const char * const art_rounded_names[','const char * const boot_to_names[','const char * const wrap_names[','const char * const vertical_side_names[','const char * const horizontal_side_names[','const char * const boot_mode_names[','const char * const quick_start_names[','const char * const last_launch_names['):
  a=settings.index(signature);b=settings.index('\n};',a)+3
  text+=settings[a:b]+'\n'
 a=source.index("enum {\n  UiSetTheme");b=source.index("\n};",a)+3
 text+=source[a:b]+"\n"
+for signature in ("static const uint8_t ui_interface_items[]","static const uint8_t ui_view_options_items[]"):
+ a=source.index(signature);b=source.index(";\n",a)+2
+ text+=source[a:b]+"\n"
+for signature in ('static unsigned ui_option_count(','static unsigned ui_option_at(','static unsigned ui_option_position('):
+ a=source.index(signature,source.index('static const uint8_t ui_interface_items[]'));b=source.index("\n}",a)+2
+ text+=source[a:b]+'\n'
+a=source.index('static void ds_value_copy(');b=source.index("\n}",a)+2
+text+=source[a:b]+'\n'
 for signature in ("static void draw_box_outline(","static void draw_box_full(","static void draw_lined_panel(","static void draw_menu_selection(","static int interface_motion_y(","void render_ui_settings(","static void render_restart_required("):
  start=source.index(signature);end=source.index("\n}",start)+2
  text+=source[start:end]+"\n"
-a=source.index("  if (smenu.uiset.selector < smenu.uiset.seloff)",source.index("static void keypress_menu_uisettings("))
+a=source.index("  { unsigned pos=ui_option_position(smenu.uiset.selector);",source.index("static void keypress_menu_uisettings("))
 b=source.index("  if(menu_theme>=THEME_DSSMM_LIGHT && previous!=smenu.uiset.selector",a)
 text+="static void preview_select_ui(unsigned option) {\nunsigned rows=ui_visible_rows();\nsmenu.uiset.selector=option>UiSetMAX?UiSetMAX:option;\n"+source[a:b]+"}\n"
 header=Path(sys.argv[1]).with_name("settings.h").read_text()
@@ -89,8 +99,6 @@ utilities=Path(sys.argv[1]).with_name("util.c").read_text()
 text+=utilities[utilities.index("void clean_display_name("):]+"\n"
 text+='static uint8_t launcher_page=1,launcher_selected=1,launcher_category,launcher_browser_panel=1;\nstatic void launcher_invalidate(void) {}\nstatic char menu_username[LAUNCHER_NAME_BYTES]="Test User";\n'
 text+='typedef struct { int16_t x,y,w,h; } t_start_rect;\nstatic struct { t_start_rect from,to; unsigned start; bool active; } launcher_motion;\nstatic struct { int16_t from_y,to_y; unsigned start; bool active; } settings_motion;\n'
-a=source.index("enum {\n  MENUTAB_RECENT");b=source.index("\n};",a)+3
-text+=source[a:b]+"\n"
 text+='#define KEY_BUTTB 2\n#define KEY_BUTTSTA 8\n'
 text+='static struct {t_rentry rentries[1];uint16_t artwork_pixels[ARTWORK_MAX_PIXELS/2];uint8_t artwork_bmp_buffer[ARTWORK_BMP_MAX_SIZE];} preview_sdram __attribute__((section(".ewram"),aligned(4)));\n#define sdr_state (&preview_sdram)\nstatic bool artwork_cached,artwork_valid;\nstatic unsigned artwork_cached_mode;\nstatic char artwork_rom[256];\nstatic artwork_info preview_info;\n'
 text+='static bool preview_load_art(const char *,unsigned,uint8_t *,size_t,uint8_t *,size_t,artwork_info *);\n#define artwork_load preview_load_art\n'

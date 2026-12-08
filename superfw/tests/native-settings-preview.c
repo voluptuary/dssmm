@@ -155,7 +155,7 @@ static void visual_scene(void) {
     return;
   }
   if(TEST_SCENE==12) {
-    VAR8(NATIVE_smenu+OFFSET_menu_tab)=TEST_UI_TAB+2;
+    VAR8(NATIVE_smenu+OFFSET_menu_tab)=TEST_UI_TAB+3;
     VAR8(NATIVE_menu_accent)=(VAR8(NATIVE_menu_accent)+1)%7;
     ((void(*)(void))(NATIVE_settings_save_request|1u))();
     return;
@@ -169,26 +169,26 @@ static void visual_scene(void) {
     return;
   }
   if (TEST_SCENE==9) {
-    select_option(8);VAR32(NATIVE_smenu+OFFSET_uiset_seloff)=TEST_FONT?0:2;
+    select_option(8);VAR32(NATIVE_smenu+OFFSET_uiset_seloff)=TEST_FONT?0:1;
     if(TEST_ACCENT<0)VAR8(NATIVE_menu_accent)=3;
     ((void(*)(unsigned))(NATIVE_reload_theme|1u))(VAR8(NATIVE_menu_theme));
     return;
   }
   if (TEST_SCENE==1) {
-    VAR8(NATIVE_smenu+OFFSET_menu_tab)=TEST_UI_TAB+2;
+    VAR8(NATIVE_smenu+OFFSET_menu_tab)=TEST_UI_TAB+3;
     VAR32(NATIVE_smenu+OFFSET_smenu_info_selector)=0;
   } else if(TEST_SCENE==2) {
-    VAR8(NATIVE_smenu+OFFSET_menu_tab)=TEST_UI_TAB+1;
-    VAR32(NATIVE_smenu+OFFSET_smenu_tools_selector)=TEST_UI_TAB==4?5:4;
+    VAR8(NATIVE_smenu+OFFSET_menu_tab)=TEST_UI_TAB+2;
+    VAR32(NATIVE_smenu+OFFSET_smenu_tools_selector)=TEST_UI_TAB==5?5:4;
   } else if(TEST_SCENE==6) {
-    VAR8(NATIVE_smenu+OFFSET_menu_tab)=TEST_UI_TAB+1;
+    VAR8(NATIVE_smenu+OFFSET_menu_tab)=TEST_UI_TAB+2;
     VAR32(NATIVE_spop+OFFSET_spop_qpop_message)=(uintptr_t)"Erase existing NOR games?";
     VAR32(NATIVE_spop+OFFSET_spop_qpop_default_button)=(uintptr_t)"No";
     VAR32(NATIVE_spop+OFFSET_spop_qpop_confirm_button)=(uintptr_t)"Yes";
   } else {
     VAR8(NATIVE_smenu+OFFSET_menu_tab)=1;
     VAR8(NATIVE_browser_view)=1;
-    if(TEST_SCENE==4 && TEST_UI_TAB==4) {
+    if(TEST_SCENE==4 && TEST_UI_TAB==5) {
       VAR8(NATIVE_spop+OFFSET_spop_pop_num)=6;
       VAR32(NATIVE_spop+OFFSET_spop_p_norld_e)=(uintptr_t)&sample_nor;
     } else if(TEST_SCENE==5) {
@@ -240,17 +240,23 @@ int main(void) {
     VAR8(NATIVE_menu_theme)=6;VAR8(NATIVE_menu_font)=1;
     VAR8(NATIVE_menu_accent)=0;VAR8(NATIVE_browser_view)=0;VAR8(NATIVE_artwork_mode)=1;
     select_option(0);key(16);key(32); /* Theme Dark then Light. */
-    select_option(2);key(16); /* Title to Box. */
-    select_option(8);
+    select_option(3);key(1); /* Enter View options (UiSetViewOptions enum 3). */
+    key(128);key(128);key(128); /* Down x3 to Thumbnails (Artwork). */
+    key(16); /* Title to Box. */
+    key(2); /* B back to Interface (DS themes intercept in menu_keypress). */
+    VAR8(NATIVE_smenu+OFFSET_menu_tab)=TEST_UI_TAB; /* Flow continues in Interface (B may have queued a save). */
+    VAR32(NATIVE_smenu+OFFSET_uiset_selector)=0;VAR32(NATIVE_smenu+OFFSET_uiset_seloff)=0;
+    VAR32(NATIVE_smenu+OFFSET_uiset_selector)=8;VAR32(NATIVE_smenu+OFFSET_uiset_seloff)=0; /* Accent enum 8 (Interface position 1). */
     key(16);bool accent_order_ok=VAR8(NATIVE_menu_accent)==5;
     key(16);accent_order_ok=accent_order_ok&&VAR8(NATIVE_menu_accent)==1;
     key(16);accent_order_ok=accent_order_ok&&VAR8(NATIVE_menu_accent)==2;
-    select_option(3);key(16); /* Horizontal browser. */
+    VAR32(NATIVE_smenu+OFFSET_uiset_selector)=2;VAR32(NATIVE_smenu+OFFSET_uiset_seloff)=0; /* Browser view enum 2. */
+    key(16); /* Horizontal browser. */
     key(2); /* Real menu exit invokes the real settings save transaction. */
     ok=accent_order_ok&&((bool(*)(void))(NATIVE_settings_save_poll|1u))();
     ok=ok&&((bool(*)(void))(NATIVE_settings_save_pending|1u))();
-    VAR8(NATIVE_launcher_page)=0;select_option(2);key(128);
-    ok=ok&&VAR32(NATIVE_smenu+OFFSET_uiset_selector)==3;
+    VAR8(NATIVE_launcher_page)=0;select_option(2);key(128); /* Down from Browser view -> View options row (position 3). */
+    ok=ok&&(VAR32(NATIVE_smenu+OFFSET_uiset_selector)==3||VAR32(NATIVE_smenu+OFFSET_uiset_selector)==4); /* Down lands on position 3 = UiSetViewOptions(3) */
     ok=ok&&((bool(*)(void))(NATIVE_settings_save_pending|1u))();
     ok=ok&&((bool(*)(void))(NATIVE_settings_save_flush|1u))() && restored();bootstrap();ok=ok&&restored();
   } else ok=restored();

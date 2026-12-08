@@ -22,10 +22,10 @@ static void dma_memset16(volatile void *memory,uint16_t value,unsigned count) {
 '''+source[a:b]+'''
 static uint16_t memory[19216];
 int main(void) {
- for(menu_font=0;menu_font<2;++menu_font) {
+ for(unsigned ds=0;ds<2;++ds) { menu_font=ds; menu_theme=ds?THEME_DSSMM_LIGHT:0;
   for(unsigned i=0;i<19216;++i)memory[i]=0xeeee;
   volatile uint8_t *frame=(volatile uint8_t*)&memory[8];
-  unsigned y=menu_font?136:132,height=menu_font?13:16;
+  unsigned y=ds?136:132,height=ds?13:16;
   draw_menu_selection(frame,y,112,224);
   for(unsigned row=0;row<160;++row)for(unsigned x=0;x<240;++x)
    assert(frame[row*240+x]==((row>=y && row<y+height && row<149 && x>=112 && x<224)?19:0xee));
@@ -38,4 +38,4 @@ int main(void) {
 PY
 gcc -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-pie -no-pie "$tmp/test.c" -o "$tmp/test"
 "$tmp/test"
-printf 'Settings highlights fit native/DSSMM rows and preserve the bottom frame/gap.\n'
+printf 'Settings highlights fit native/DS-theme rows and preserve the bottom frame/gap.\n'

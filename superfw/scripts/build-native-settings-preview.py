@@ -11,7 +11,7 @@ p=argparse.ArgumentParser()
 p.add_argument('--elf',type=Path,default=root/'firmware.ewram.elf')
 p.add_argument('--out',type=Path,default=root/'build/native-settings')
 p.add_argument('--scene',type=int,choices=tuple(n for n in range(35) if n not in (25,26)),default=0,help='Preview scene (25/26 removed: firmware Help category replaced by Info in f56880b)')
-p.add_argument('--font',type=int,choices=(0,1),default=1)
+p.add_argument('--font',type=int,choices=(0,1),default=None,help='Override font: 0 native, 1 DSSMM (default: DSSMM in DS themes)')
 p.add_argument("--reference",action="store_true")
 p.add_argument('--clock-format',type=str,choices=('24','12'),default='24',help="Reference-mode clock format; 12 shows AM/PM")
 p.add_argument("--art-dir",type=Path,help="Optional original showcase PNGs")
@@ -164,7 +164,7 @@ text+='#define TEST_RECENT '+str(int(bool(a.recent_title)))+'\n'
 text+='#define TEST_PENDING_ART_MODE '+str({'list':0,'title':1,'box':2}.get(a.pending_art,0))+'\n'
 text+='#define TEST_WORKSPACE_SAVE '+str(int(a.save_during_carousel))+'\n'
 text+='#define TEST_SHOWCASE '+str(int(a.showcase))+'\n'
-text+='#define TEST_REFERENCE '+str(int(a.reference))+'\n#define TEST_CLOCK12 '+str(int(a.clock_format=='12'))+'\n#define TEST_SCENE '+str(a.scene)+'\n#define TEST_FONT '+str(a.font)+'\n'
+text+='#define TEST_REFERENCE '+str(int(a.reference))+'\n#define TEST_CLOCK12 '+str(int(a.clock_format=='12'))+'\n#define TEST_SCENE '+str(a.scene)+'\n#define TEST_FONT '+str(a.font if a.font is not None else (1 if a.theme>=6 else 0))+'\n'
 text+='#define TEST_ACCENT '+str(a.accent if a.accent is not None else -1)+'\n'
 text+='#define TEST_VIEW '+str(a.view)+'\n'
 text+='#define TEST_ARTPOS '+str(a.art_position if a.art_position is not None else -1)+'\n'
@@ -184,7 +184,7 @@ text+='#define TEST_QUICKSTART '+str(a.quick_start if a.quick_start is not None 
 text+='#define TEST_LASTLAUNCH '+str(a.last_launch if a.last_launch is not None else -1)+'\n'
 text+='#define TEST_SD_FOLDERS '+str(int(a.sd_folders))+'\n'
 text+='#define TEST_FOLDER_ART_MODE '+str(1 if a.folder_art_mode=='title' else 2)+'\n'
-text+='#define TEST_UI_TAB '+('4' if 'nor_write_progress' in syms else '3')+'\n'
+text+='#define TEST_UI_TAB '+('4' if 'nor_write_progress' in syms else '3')+'\n'  # MENUTAB_UILANG (VIEWOPTS inserted after it)
 text+='#define TEST_NOR_CAROUSEL '+str(int(16<=a.scene<20))+'\n'
 text+='#define TEST_SD_CAROUSEL '+str(int(a.scene in (23,24)))+'\n'
 text+='#define TEST_RECENT_CAROUSEL '+str(int(a.scene in recent_carousel_scenes))+'\n'

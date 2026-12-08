@@ -14,7 +14,6 @@ out='''#include <assert.h>
 #include <stdbool.h>
 #define THEME_DSSMM_LIGHT 6
 #define FONT_STYLE_DSSMM 1
-static unsigned menu_font=1;
 #define KEY_BUTTA 1
 #define KEY_BUTTB 2
 #define KEY_BUTTSTA 8

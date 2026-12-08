@@ -11,6 +11,7 @@
 #include "res/icon-ngp.h"
 #include "res/icon-ngpc.h"
 #include "res/icon-a26.h"
+#include "res/icon-video.h"
 #include "icon-lookup-under-test.h"
 static void check_icon(const char *path,const uint16_t *tiles,unsigned height) {
  FILE *file=fopen(path,"rb");assert(file);uint16_t raw[256];
@@ -30,10 +31,11 @@ static void check_icon(const char *path,const uint16_t *tiles,unsigned height) {
  if(strstr(path,"/pce."))assert(right-left+1==9 && bottom-top_pixel+1==14);
  if(strstr(path,"/ngp.")||strstr(path,"/ngpc."))assert(right-left+1==14 && bottom-top_pixel+1==12);
  if(strstr(path,"/a26."))assert(right-left+1==12 && bottom-top_pixel+1==14);
+ if(strstr(path,"/video."))assert(right-left+1==14 && bottom-top_pixel+1==13);
 }
 int main(int argc,char **argv) {
- assert(argc==6);assert(sizeof(icons_pal)/2+sizeof(gamegear_palette)/2<255);
- assert(sizeof(icons_img)+sizeof(gamegear_pixels)+sizeof(pce_pixels)+sizeof(ngp_pixels)+sizeof(ngpc_pixels)+sizeof(a26_pixels)<=63*256);
+ assert(argc==7);assert(sizeof(icons_pal)/2+sizeof(gamegear_palette)/2<255);
+ assert(sizeof(icons_img)+sizeof(gamegear_pixels)+sizeof(pce_pixels)+sizeof(ngp_pixels)+sizeof(ngpc_pixels)+sizeof(a26_pixels)+sizeof(video_pixels)<=63*256);
  assert(ICON_PCECARD*256==sizeof(icons_img)+sizeof(gamegear_pixels));
  assert(guessicon("/Game Gear/Sonic (USA).GG")==ICON_GGCART);
  assert(guessicon("/SMS/Sonic (USA).sms")==ICON_SMSCART);
@@ -45,7 +47,9 @@ int main(int argc,char **argv) {
  assert(guessicon("Game.NGPC")==ICON_NGPCCART);
  assert(ICON_A26CART==ICON_NGPCCART+1);
  assert(guessicon("/Atari 2600/Game.A26")==ICON_A26CART);
+ assert(ICON_VIDEO==ICON_A26CART+1);
+ assert(guessicon("/VIDEOS/Movie.AGV")==ICON_VIDEO);
  check_icon(argv[1],gamegear_pixels,14);check_icon(argv[2],pce_pixels,16);
- check_icon(argv[3],ngp_pixels,16);check_icon(argv[4],ngpc_pixels,16);check_icon(argv[5],a26_pixels,16);
+ check_icon(argv[3],ngp_pixels,16);check_icon(argv[4],ngpc_pixels,16);check_icon(argv[5],a26_pixels,16);check_icon(argv[6],video_pixels,16);
  puts("Cartridge icon pixels, transparency, shared palettes, sprite bounds and extension routing passed.");
 }
