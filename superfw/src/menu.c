@@ -157,8 +157,9 @@ enum {
   UiSetVertSide,
   UiSetHorizSide,
   UiSetSounds,
+  UiSetBootMode,
   UiSetSave, /* retired sentinel; no selectable Save action */
-  UiSetMAX = UiSetSounds,
+  UiSetMAX = UiSetBootMode,
 };
 
 enum {
@@ -888,6 +889,11 @@ static void prepare_gba_settings(t_load_gba_lcfg *data, bool uses_dsaving, uint3
 
 
 static bool insert_recent_flush(const char *fn,unsigned flags);
+static void keypress_popup_loadgba(unsigned newkeys);
+#ifdef SUPPORT_NORGAMES
+static void keypress_popup_norload(unsigned newkeys);
+#endif
+
 static void browser_open_gba(const char *fn, uint32_t fs, bool prompt_patchgen) {
   /* Recents may be reordered below; keep fn valid for save/cheat path lookup. */
   char stable_filename[MAX_FN_LEN];
@@ -958,6 +964,15 @@ static void browser_open_gba(const char *fn, uint32_t fs, bool prompt_patchgen) 
       spop.anim = 0;
       spop.submenu = GbaLoadPopInfo;
       spop.selector = GBALoadButt;
+      if(menu_boot_mode){
+        if(menu_boot_mode==1){
+          spop.p.load.l.use_cheats=false;
+          spop.p.load.i.patch_type=PatchNone;
+          spop.p.load.i.ingame_menu_enabled=false;
+          spop.p.load.i.rtc_patch_enabled=false;
+        }
+        keypress_popup_loadgba(KEY_BUTTA);
+      }
       #ifdef SUPPORT_NORGAMES
       gba_write_nor = false;
       #endif
@@ -997,6 +1012,10 @@ static void browser_open_nor(const t_flash_game_entry * e) {
   spop.pop_num = POPUP_GBA_NORLOAD;
   spop.submenu = GbaLoadPopInfo;
   spop.selector = 0;
+  if(menu_boot_mode){
+    if(menu_boot_mode==1)spop.p.norld.l.use_cheats=false;
+    keypress_popup_norload(KEY_BUTTA);
+  }
 }
 #endif
 
@@ -2737,7 +2756,7 @@ void render_ui_settings(volatile uint8_t *frame) {
   char tmpbuf[64];
   const char * const labels[UiSetSave] = {
     msgs[lang_id][MSG_UIS_THEME], "Font", "Artwork", "Browser view", msgs[lang_id][MSG_UIS_LANG],
-    msgs[lang_id][MSG_UIS_RECNT], msgs[lang_id][MSG_UIS_ANSPD], msgs[lang_id][MSG_UIS_BHID], "Accent", "Top bar color", "Clean list", "Clock format", "Wrap around", "Art position", "List folders", "Side size", "Art border", "Rounded corners", "Boot to", "Animations", "Start screen", "Vertical side", "Horizontal side", "Sounds"
+    msgs[lang_id][MSG_UIS_RECNT], msgs[lang_id][MSG_UIS_ANSPD], msgs[lang_id][MSG_UIS_BHID], "Accent", "Top bar color", "Clean list", "Clock format", "Wrap around", "Art position", "List folders", "Side size", "Art border", "Rounded corners", "Boot to", "Animations", "Start screen", "Vertical side", "Horizontal side", "Sounds", "Boot mode"
   };
   for (unsigned row = 0; row < rows; ++row) {
     unsigned option = smenu.uiset.seloff + row;
@@ -2765,6 +2784,7 @@ void render_ui_settings(volatile uint8_t *frame) {
     case UiSetVertSide: value = vertical_side_names[vertical_side_align < 4 ? vertical_side_align : 2]; break;
     case UiSetHorizSide: value = horizontal_side_names[horizontal_side_align < 4 ? horizontal_side_align : 2]; break;
     case UiSetSounds: value = msgs[lang_id][menu_sounds ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED]; break;
+    case UiSetBootMode: value = boot_mode_names[menu_boot_mode < 3 ? menu_boot_mode : 0]; break;
     case UiSetClock: value=menu_clock_24?"24 hour":"12 hour";break;
     case UiSetClean: value=msgs[lang_id][clean_list?MSG_KNOB_ENABLED:MSG_KNOB_DISABLED];break;
     case UiSetTopBar: value=topbar_names[menu_topbar<TOPBAR_COUNT?menu_topbar:0];break;
@@ -4625,6 +4645,8 @@ static void keypress_menu_uisettings(unsigned newkeys) {
       horizontal_side_align = (horizontal_side_align + 3) % 4;
     else if (smenu.uiset.selector == UiSetSounds)
       menu_sounds ^= 1;
+    else if (smenu.uiset.selector == UiSetBootMode)
+      menu_boot_mode = (menu_boot_mode + 2) % 3;
 
     else if (smenu.uiset.selector == UiSetClock)
       menu_clock_24 ^= 1;
@@ -4680,6 +4702,8 @@ static void keypress_menu_uisettings(unsigned newkeys) {
       horizontal_side_align = (horizontal_side_align + 1) % 4;
     else if (smenu.uiset.selector == UiSetSounds)
       menu_sounds ^= 1;
+    else if (smenu.uiset.selector == UiSetBootMode)
+      menu_boot_mode = (menu_boot_mode + 1) % 3;
 
     else if (smenu.uiset.selector == UiSetClock)
       menu_clock_24 ^= 1;

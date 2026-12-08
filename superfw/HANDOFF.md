@@ -66,6 +66,11 @@ first; this file replaces the pre-compaction chronological handoff.
   browser when off) and the START-key shortcut to it; Interface row added.
   The shared parser also accepts DE's `List art` spelling for `Art
   position`.
+- Boot mode parity: shared persisted `Boot mode` (Menu/Clean/Addon,
+  default Menu) plus an Interface row. Clean/Addon skip the load popup
+  by auto-confirming it after preparation; Clean forces cheats, patch
+  engine, in-game menu and RTC patch off (NOR: cheats off), Addon keeps
+  the prepared defaults.
 - Animations parity: shared persisted `Animations` (On/Off, default On)
   plus an Interface toggle row. Off snaps carousel motion to target and
   disables launcher/interface/settings slide motions; the existing anim

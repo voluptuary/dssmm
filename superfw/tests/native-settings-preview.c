@@ -306,6 +306,9 @@ int main(void) {
 #if TEST_SOUNDS>=0
   VAR8(NATIVE_menu_sounds)=TEST_SOUNDS;
 #endif
+#if TEST_BOOTMODE>=0
+  VAR8(NATIVE_menu_boot_mode)=TEST_BOOTMODE;
+#endif
   unsigned previous=0,seeded_pages=0;
 #if !TEST_REFERENCE
   unsigned scene_start=VAR32(NATIVE_frame_count);
