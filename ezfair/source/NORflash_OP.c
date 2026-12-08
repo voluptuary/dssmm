@@ -379,6 +379,7 @@ u32 IWRAM_CODE Loadfile2NOR(TCHAR *filename, u32 NORaddress,u16 have_patch,u8 SA
 		Check_NOR_flash();
 		u32 Write2Addr = Find_NOR_space(fileneedsize);
 		if(Write2Addr==0)return 2;
+		if(game_total_NOR>=MAX_NOR)return 2;
 				
 		/*if(	fileneedsize > (0x8000000-NORaddress)){ //1Gbit flash
 			return 2; //Not enough NOR space 
@@ -564,6 +565,7 @@ u32 IWRAM_CODE GetFileListFromNor(void)
 							gl_norOffset += pNorFS[index_i].filesize;																					
 							StartAddress -= 0x20000;		
 							StartAddress += pNorFS[index_i].filesize;																									
+							if(count>=MAX_NOR) break;
 							if(index_i != count){
 								dmaCopy(&pNorFS[count],&tmpNorFS, sizeof(FM_NOR_FS));
 								dmaCopy(&pNorFS[index_i],&pNorFS[count], sizeof(FM_NOR_FS));

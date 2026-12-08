@@ -1,6 +1,43 @@
 # ezfair progress log
 
 
+## 2026-12-08 — Deep adversarial audit of the ezfair tree
+
+- Fixed catalog-full overflow: every NOR loader now refuses to write
+  `pNorFS[game_total_NOR]` at/after `MAX_NOR` (returns NOR-full), and
+  `GetFileListFromNor` caps its entry count during the catalog rebuild
+  swap. A 64-entry catalog with free flash space previously wrote past
+  the array into adjacent EWRAM.
+- Fixed unterminated/short NOR filename handling in `Process_savefile`
+  and `FRAM_save_op` (bounded copy + force NUL at [99], length guard,
+  GB-name cap at 98 so the `.esv` rewrite stays in bounds), and the
+  same class in `make_pat_name`/`make_mde_name`/`Check_cht_file`/
+  `Open_cht_file` (force NUL, require length >= 4 before the
+  extension-rewrite writes).
+- Fixed unbounded cheat-parser writes in `showcht.c`: section names
+  now stop at `MAX_KEY_LEN-1` in all three parsers, and
+  `Get_all_Section_val` caps line entries at the `pCHTbuffer`
+  capacity instead of overrunning `pReadCache` on crafted `.cht`
+  files with thousands of sections.
+- Fixed unbounded `f_read` in `Check_mde_file`: oversized `.mde`
+  files (>128 KiB) are rejected instead of overflowing `pReadCache`;
+  short reads are no longer treated as found.
+- Fixed `DrawPic` clipped copy length (`w` -> clipped `ww`) and
+  `DrawHZText12` right-edge handling: the width clamp now applies to
+  the effective length variable (it previously adjusted an unused
+  one, so long filenames drew past the edge and wrapped), per-glyph
+  edge guards added, GBK lead/trail ranges validated before index
+  computation. `DEBUG_printf` now uses `vsnprintf`.
+- Reviewed and left as-is (documented residuals): unbounded NOR
+  toggle-bit polls and `Send_FATbuffer` waits (upstream-identical;
+  hang vs. corrupt trade-off on faulty hardware), GBK glyph index
+  reads bounded by ROM window (garbage glyph only), `PatchInternal`
+  ROM-data index compare (garbage-in only), multi-GB size overflow
+  in `fileneedsize` (unreachable with real cards; NOR-full guard
+  covers it).
+- `make verify-ezfair` PASS; boot harness on the populated stress
+  card clean with canaries. No hardware qualification implied.
+
 ## 2026-12-08 — Strict-memory canaries stress the boot sequence
 
 - Added canary checks to both harnesses: the free EWRAM heap

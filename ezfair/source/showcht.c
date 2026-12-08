@@ -109,7 +109,7 @@ void Get_KEY_val(FIL* file,char*KEY_section,char*KEY_secval,char getbuff[])
 
 			if(is_section == 1 && buf[i] != ']')
 			{
-				section[section_len++] = buf[i];
+				if(section_len < MAX_KEY_LEN - 1) section[section_len++] = buf[i];
 				continue;
 			}
       else if (buf[i] == ']')
@@ -229,7 +229,7 @@ u32 Get_CHT_val(FIL* file,char*KEY_section,char*KEY_secval/*,char getbuff[]*/)
 
 			if(is_section == 1 && buf[i] != ']')
 			{
-				section[section_len++] = buf[i];
+				if(section_len < MAX_KEY_LEN - 1) section[section_len++] = buf[i];
 				continue;
 			}
       else if (buf[i] == ']')
@@ -401,7 +401,7 @@ u32 Get_all_Section_val(FIL* file)
 
 			if(is_section == 1 && buf[i] != ']')
 			{
-				section[section_len++] = buf[i];
+				if(section_len < MAX_KEY_LEN - 1) section[section_len++] = buf[i];
 				continue;
 			}
       else if (buf[i] == ']')
@@ -411,6 +411,7 @@ u32 Get_all_Section_val(FIL* file)
       	tmpCHTFS.len = section_len;
       	tmpCHTFS.select =0;
       	
+      	if(Line >= (MAX_pReadCache_size - 0x2000) / sizeof(FM_CHT_LINE)) return Line;
       	dmaCopy(&tmpCHTFS,&((FM_CHT_LINE*)pCHTbuffer)[Line], sizeof(FM_CHT_LINE));
       	
       	Line++;
@@ -458,6 +459,7 @@ u32 Get_all_Section_val(FIL* file)
 		{	
 			tmpCHTFS.len = _vlen;
 			//memcpy(tmpCHTFS.KEY_val,_paramv,_vlen);    
+			if(Line >= (MAX_pReadCache_size - 0x2000) / sizeof(FM_CHT_LINE)) return Line;
 			dmaCopy(&tmpCHTFS,&((FM_CHT_LINE*)pCHTbuffer)[Line], sizeof(FM_CHT_LINE));
 			Line++;
 		}
@@ -767,7 +769,9 @@ u32 Check_cheat_file(TCHAR *gamefilename)
 	}
 	
 	memcpy(chtnamebuf,gamefilename,100);
+	chtnamebuf[99] = 0;
 	u32 len=strlen(chtnamebuf);
+	if(len < 4) return 0;
 	chtnamebuf[len-3] = 'c';
 	chtnamebuf[len-2] = 'h';
 	chtnamebuf[len-1] = 't';	
@@ -848,8 +852,10 @@ void Open_cht_file(TCHAR *gamefilename,u32 havecht)
 		if(res != FR_OK){
 			return;
 		}	
-		memcpy(chtnamebuf,gamefilename,100);	
+		memcpy(chtnamebuf,gamefilename,100);
+	chtnamebuf[99] = 0;	
 		u32 len=strlen(chtnamebuf);
+		if(len < 4) return;
 		chtnamebuf[len-3] = 'c';
 		chtnamebuf[len-2] = 'h';
 		chtnamebuf[len-1] = 't';			

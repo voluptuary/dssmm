@@ -1610,6 +1610,8 @@ static u32 Air_LoadBuiltinPlugin2NOR(TCHAR *filename, u32 is_EMU,
 	u32 Write2Addr = Find_NOR_space(need);
 	if(Write2Addr == 0)
 		return 2;
+	if(game_total_NOR >= MAX_NOR)
+		return 2;
 	memset(&tmpNorFS, 0, sizeof(tmpNorFS));
 	tmpNorFS.rompage = Write2Addr >> 17;
 	tmpNorFS.filesize = need;
@@ -1691,6 +1693,8 @@ static u32 Air_LoadSatoru2NOR(TCHAR *filename, u32 is_EMU)
 	Check_NOR_flash();
 	u32 Write2Addr = Find_NOR_space(need);
 	if(Write2Addr == 0)
+		return 2;
+	if(game_total_NOR >= MAX_NOR)
 		return 2;
 	memset(&tmpNorFS, 0, sizeof(tmpNorFS));
 	tmpNorFS.rompage = Write2Addr >> 17;
@@ -1782,6 +1786,8 @@ u32 IWRAM_CODE LoadEMU2NOR(TCHAR *filename, u32 NORaddress,u32 is_EMU)
 	Check_NOR_flash();		
 	u32 Write2Addr = Find_NOR_space(fileneedsize);
 	if(Write2Addr==0)return 2;
+	if(game_total_NOR >= MAX_NOR)
+		return 2;
 			
 	switch(is_EMU)
 	{
@@ -1945,6 +1951,8 @@ u32 IWRAM_CODE LoadPlugin2NOR(TCHAR *filename, u32 is_EMU)
 	Check_NOR_flash();
 	u32 Write2Addr = Find_NOR_space(need);
 	if(Write2Addr == 0)
+		return 2;
+	if(game_total_NOR >= MAX_NOR)
 		return 2;
 	memset(&tmpNorFS, 0, sizeof(tmpNorFS));
 	tmpNorFS.rompage = Write2Addr >> 17;
@@ -3782,7 +3790,14 @@ u8 Process_savefile(u32 is_EMU,TCHAR *pfilename,u32 gamefilesize,BYTE saveMODE)
 	}
 	
 	memcpy(savfilename,pfilename,100);
-	strlen8 = strlen(savfilename);		
+	savfilename[99] = 0;
+	strlen8 = strlen(savfilename);
+	if(strlen8 < 4) return 2;		
+	if(is_EMU == 2 && strlen8 > 98)
+	{
+		strlen8 = 98;
+		savfilename[strlen8] = 0;
+	}
 	if(is_EMU){
 		if(is_EMU ==2){//gb
 			(savfilename)[strlen8-2] = 'e';
@@ -6341,7 +6356,9 @@ u8 FRAM_save_op(u8 OP)
 	SAVEMODE = pNorFS[0].savemode;	
 	
 	memcpy(savfilename,pfilename,100);
-	strlen8 = strlen(savfilename);			
+	savfilename[99] = 0;
+	strlen8 = strlen(savfilename);
+	if(strlen8 < 4) return 2;			
 	(savfilename)[strlen8-3] = 's';
 	(savfilename)[strlen8-2] = 'a';
 	(savfilename)[strlen8-1] = 'v';

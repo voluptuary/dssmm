@@ -106,7 +106,7 @@ void IWRAM_CODE DrawPic(u16 *GFX, u16 x, u16 y, u16 w, u16 h, u8 isTrans, u16 tc
 	else
 	{
 		for(yi=y; yi < hh; yi++)
-			dmaCopy(GFX+(yi-y)*w,p+yi*240+x,w*2); 
+			dmaCopy(GFX+(yi-y)*w,p+yi*240+x,ww*2); 
 	}
 }
 //---------------------------------------------------------------------------------
@@ -305,14 +305,17 @@ void DrawHZText12(char *str, u16 len, u16 x, u16 y, u16 c, u8 isDrawDirect)
 		else
 			l=len;
 
-	if((u16)(len*6)>(u16)(240-x))
-		len=(240-x)/6;
+	if(x>=240 || y>=160)
+		return;
+	if(l > (240-x)/6)
+		l = (240-x)/6;
     while(hi<l)
     {
 		c1 = str[hi];
     	hi++;
     	if(c1<0x80)  //ASCII
     	{
+			if(x>232) break;
 			yy = 240*y;
     		location = c1*12;
     		for(i=0;i<12;i++)
@@ -350,6 +353,7 @@ void DrawHZText12(char *str, u16 len, u16 x, u16 y, u16 c, u8 isDrawDirect)
 					latin_index = Air_MapLatinGlyph12(codepoint);
 				if(latin_index >= 0)
 				{
+					if(x>232) break;
 					Air_DrawCustomGlyph12(v, x, y, c, LAUNCHER_EXTENDED_LATIN[latin_index]);
 					x += 6;
 					continue;
@@ -358,6 +362,8 @@ void DrawHZText12(char *str, u16 len, u16 x, u16 y, u16 c, u8 isDrawDirect)
 			}
     		c2 = str[hi];
     		hi++;
+    		if(c1<0xA1 || c2<0xA1 || c2>0xFE){ x+=6; continue; }
+    		if(x>224) break;
     		if(c1<0xb0){   		
     			location = ((c1-0xa1)*94+(c2-0xa1))*24;
     		}
@@ -416,7 +422,7 @@ void DEBUG_printf(const char *format, ...)
     va_list va;
     va_start(va, format);
     //vasprintf(str, format, va);
-    vsprintf(str, format, va);
+    vsnprintf(str, sizeof(str), format, va);
     va_end(va);
 
 		if(current_y==1)
