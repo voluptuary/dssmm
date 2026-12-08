@@ -332,6 +332,7 @@ u32 Check_file_type(TCHAR *pfilename);
 #include "icon_sc3000.h"
 #include "icon_EXE.h"
 #include "icon_mod.h"
+#include "icon_video.h"
 #include "icon_other.h"
 #include "Chinese_manual.h"
 #include "English_manual.h"
@@ -8032,6 +8033,8 @@ static const u16 *Launcher_GetFileIcon(const TCHAR *pfilename)
 		return (u16*)gImage_icon_IMG;
 	else if ((strlen8 >= 3) && !strcasecmp(&(pfilename[strlen8 - 3]), "bmp"))
 		return (u16*)gImage_icon_IMG;
+	else if ((strlen8 >= 3) && !strcasecmp(&(pfilename[strlen8 - 3]), "agv"))
+		return (u16*)gImage_icon_video;
 	else if ((strlen8 >= 3) && !strcasecmp(&(pfilename[strlen8 - 3]), "txt"))
 		return (u16*)gImage_icon_TXT;
 	else if ((strlen8 >= 3) && !strcasecmp(&(pfilename[strlen8 - 3]), "esv"))

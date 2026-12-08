@@ -6,6 +6,18 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-08 — .agv video file icon
+
+- Added original film-strip video icon (`images/icon_video.png` +
+  generated RGB555 bitmap header `icon_video.h`, 16x14 @16bpp in
+  the existing `gImage_icon_*` layout) and mapped extension
+  `agv` to it in `Launcher_GetFileIcon`, matching the EXE/IMG icon
+  palette (grey frame, white body, blue play triangle). This is
+  the same default icon added on SuperFW for its bundled GBAvid;
+  this lane has no built-in GBAvid, so playback still uses a user
+  `/SYSTEM/PLUG/agv.*` plugin when present.
+- Evidence: lane verifier passes; no hardware claim.
+
 ## 2026-12-08 — PogoShell full-path ABI + plugin refresh (pogo.gba 3afa421)
 
 - `make_pogoshell_arguments` now appends the selected file's full
