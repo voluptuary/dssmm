@@ -745,7 +745,9 @@ void GBApatch_NOR(u32* address,int filesize,u32 offset)
 void make_pat_name(TCHAR*patnamebuf,TCHAR* gamefilename)
 {
 	memcpy(patnamebuf,gamefilename,100);
+	patnamebuf[99] = 0;
 	u32 len=strlen(patnamebuf);
+	if(len < 4){patnamebuf[0] = 0;return;}
 	patnamebuf[len-3] = 'p';
 	patnamebuf[len-2] = 'a';
 	patnamebuf[len-1] = 't';
@@ -885,7 +887,9 @@ void Make_pat_file(TCHAR* gamefilename)
 void make_mde_name(TCHAR*mdenamebuf,TCHAR* gamefilename)
 {
 	memcpy(mdenamebuf,gamefilename,100);
+	mdenamebuf[99] = 0;
 	u32 len=strlen(mdenamebuf);
+	if(len < 4){mdenamebuf[0] = 0;return;}
 	mdenamebuf[len-3] = 'm';
 	mdenamebuf[len-2] = 'd';
 	mdenamebuf[len-1] = 'e';
@@ -910,9 +914,10 @@ u8 Check_mde_file(TCHAR* gamefilename)
 		{
 			f_open(&gfile,mdenamebuf, FA_READ);
 			mdefilesize = f_size(&gfile);
-			f_read(&gfile, pReadCache, mdefilesize, &ret);
+			if(mdefilesize <= MAX_pReadCache_size &&
+			   f_read(&gfile, pReadCache, mdefilesize, &ret) == FR_OK && ret == mdefilesize)
+				find_the_mdefile = 1;
 			f_close(&gfile);
-			find_the_mdefile = 1;
 		}
 		else
 		{

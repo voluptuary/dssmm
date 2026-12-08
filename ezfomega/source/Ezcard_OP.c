@@ -229,19 +229,15 @@ void IWRAM_CODE Send_FATbuffer(u32*buffer,u32 mode)
         SetbufferControl(0);
         return;
     }
-    u16 res;
-    while(1) {
-        res = SD_Response();
-        if(res != 0x0000) {
-            break;
-        }
+    u32 tries = 0;
+    while(SD_Response() == 0x0000 && ++tries < 0x100000) {}
+    if(tries >= 0x100000)
+    {
+        SetbufferControl(0);
+        return;
     }
-    while(1) {
-        res = SD_Response();
-        if(res != 0x0001) {
-            break;
-        }
-    }
+    tries = 0;
+    while(SD_Response() != 0x0001 && ++tries < 0x100000) {}
     SetbufferControl(0);
 }
 // --------------------------------------------------------------------
@@ -332,6 +328,17 @@ void IWRAM_CODE Bank_Switching(u8 bank)
     *((vu8 *)(SAVE_sram_base+0x0000)) = bank ;
 }
 // --------------------------------------------------------------------
+static int NorPollStable(volatile u16 *addr)
+{
+	u32 tries = 0;
+	vu16 v1, v2;
+	do
+	{
+		v1 = *addr;
+		v2 = *addr;
+	}while(v1!=v2 && ++tries < 0x100000);
+	return v1 == v2;
+}
 void IWRAM_CODE Save_info(u32 info_offset, u16 * info_buffer,u32 buffersize)
 {
     u32 offset;
@@ -350,11 +357,7 @@ void IWRAM_CODE Save_info(u32 info_offset, u16 * info_buffer,u32 buffersize)
 	*((vu16 *)(FlashBase_S71+0x555*2)) = 0xAA ;
 	*((vu16 *)(FlashBase_S71+0x2AA*2)) = 0x55 ;
 	*((vu16 *)(FlashBase_S71+offset)) = 0x30 ;//erase
-	do
-	{
-		v1 = *((vu16 *)(FlashBase_S71+offset)) ;
-		v2 = *((vu16 *)(FlashBase_S71+offset)) ;
-	}while(v1!=v2);
+	if(!NorPollStable((volatile u16 *)(FlashBase_S71+offset))) { *((vu16 *)(FlashBase_S71)) = 0xF0; return; }
 	//erase finish
 	if(S71id == 0x2202) //PL064
 	{
@@ -364,11 +367,7 @@ void IWRAM_CODE Save_info(u32 info_offset, u16 * info_buffer,u32 buffersize)
 			*((vu16 *)(FlashBase_S71+0x2AA*2)) = 0x55 ;
 			*((vu16 *)(FlashBase_S71+0x555*2)) = 0xA0 ;
 			*((vu16 *)(FlashBase_S71+offset+loopwrite*2)) = buf[loopwrite];
-			do
-			{
-				v1 = *((vu16 *)(FlashBase_S71+offset+loopwrite*2)) ;
-				v2 = *((vu16 *)(FlashBase_S71+offset+loopwrite*2)) ;
-			}while(v1!=v2);
+			if(!NorPollStable((volatile u16 *)(FlashBase_S71+offset+loopwrite*2))) { *((vu16 *)(FlashBase_S71)) = 0xF0; return; }
 		}
 	}
 	else {
@@ -385,11 +384,7 @@ void IWRAM_CODE Save_info(u32 info_offset, u16 * info_buffer,u32 buffersize)
 			}
 			*((vu16 *)(FlashBase_S71+offset+loopwrite*32)) = 0x29;
 
-			do
-			{
-				v1 = *((vu16 *)(FlashBase_S71+offset+loopwrite*32));
-				v2 = *((vu16 *)(FlashBase_S71+offset+loopwrite*32));
-			}while(v1!=v2);
+			if(!NorPollStable((volatile u16 *)(FlashBase_S71+offset+loopwrite*32))) { *((vu16 *)(FlashBase_S71)) = 0xF0; return; }
 		}
 	}
 

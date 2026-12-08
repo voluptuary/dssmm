@@ -6,6 +6,23 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-08 — Adversarial audit residuals
+
+- Bounded NOR toggle-bit polls in `Save_info`/`Block_Erase`/
+  `WriteFlash*` (safe abort instead of hangs), the `Chip_Erase`
+  completion loop, and both `Send_FATbuffer` waits.
+- `DrawHZText12Surface`: effective-length clamp now applies when
+  `len==0` too (long strings previously drew past the right edge),
+  GBK lead/trail ranges validated, glyph index bounded by
+  `sizeof(acHZK12)`.
+- `GBApatch`: `make_pat_name`/`make_mde_name` terminate bounded
+  copies and reject short names; `Check_mde_file` rejects oversized
+  `.mde` files instead of overflowing `pReadCache`.
+- `showcht`: section-name copies bounded in all three parsers.
+  NOR loader entry already guards catalog-full and file size.
+- `make verify-ezfomega` PASS. Software evidence only; Original
+  OMEGA remains physically untested.
+
 ## 2026-12-01 — Built-in Satoru patch application
 
 - Firmware builds now apply the Satoru patch in an isolated scratch Git tree. The previous nested build could silently skip the patch and cache the stock core. Incorporated the display startup and Palette back-out fixes from pogo.gba `bee3304`.

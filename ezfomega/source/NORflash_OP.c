@@ -33,6 +33,17 @@ void Chip_Reset()
     *((vu16 *)(FlashBase_S98)) = 0xF0 ;
 }
 //---------------------------------------------------------------
+static int NorPollStable(volatile u16 *addr)
+{
+	u32 tries = 0;
+	vu16 v1, v2;
+	do
+	{
+		v1 = *addr;
+		v2 = *addr;
+	}while(v1!=v2 && ++tries < 0x100000);
+	return v1 == v2;
+}
 void Block_Erase(u32 blockAdd) //0x20000 BYTE pre block
 {
     vu16 page,v1,v2;
@@ -59,11 +70,7 @@ void Block_Erase(u32 blockAdd) //0x20000 BYTE pre block
             *((vu16 *)(FlashBase_S98+0x555*2)) = 0xAA ;
             *((vu16 *)(FlashBase_S98+0x2AA*2)) = 0x55 ;
             *((vu16 *)(FlashBase_S98+Address+loop)) = 0x30 ;
-            do {
-                v1 = *((vu16 *)(FlashBase_S98+Address+loop)) ;
-                v2 = *((vu16 *)(FlashBase_S98+Address+loop)) ;
-            }
-            while(v1!=v2);
+            if(!NorPollStable((volatile u16 *)(FlashBase_S98+Address+loop))) { SetRompage(gl_currentpage); return; }
         }
     }
     else {
@@ -74,11 +81,7 @@ void Block_Erase(u32 blockAdd) //0x20000 BYTE pre block
         *((vu16 *)(FlashBase_S98+0x555*2)) = 0xAA ;
         *((vu16 *)(FlashBase_S98+0x2AA*2)) = 0x55 ;
         *((vu16 *)(FlashBase_S98+loop)) = 0x30 ;
-        do {
-            v1 = *((vu16 *)(FlashBase_S98+loop)) ;
-            v2 = *((vu16 *)(FlashBase_S98+loop)) ;
-        }
-        while(v1!=v2);
+        if(!NorPollStable((volatile u16 *)(FlashBase_S98+loop))) { SetRompage(gl_currentpage); return; }
     }
     SetRompage(gl_currentpage);
 }
@@ -107,7 +110,7 @@ void Chip_Erase()
         v1 = *((vu16 *)(FlashBase_S98)) ;
         v2 = *((vu16 *)(FlashBase_S98)) ;
     }
-    while(v1!=v2);
+    while(v1!=v2 && count < 0x10000);
     REG_IME = 1 ;
 }
 
@@ -153,11 +156,7 @@ void WriteFlash(u32 address,u8 *buffer,u32 size)
         *((vu16 *)(FlashBase_S98+0x2AA*2)) = 0x55 ;
         *((vu16 *)(FlashBase_S98+0x555*2)) = 0xA0 ;
         *((vu16 *)(FlashBase_S98+address+loopwrite*2)) = buf[loopwrite];
-        do {
-            v1 = *((vu16 *)(FlashBase_S98+address+loopwrite*2)) ;
-            v2 = *((vu16 *)(FlashBase_S98+address+loopwrite*2)) ;
-        }
-        while(v1!=v2);
+        if(!NorPollStable((volatile u16 *)(FlashBase_S98+address+loopwrite*2))) { SetRompage(gl_currentpage); return; }
     }
     SetRompage(gl_currentpage);
 }
@@ -186,11 +185,7 @@ void IWRAM_CODE WriteFlash_with32word(u32 address,u8 *buffer,u32 size)
             *((vu16 *)(FlashBase_S98+address+loopwrite*32 +2*i )) = buf[loopwrite*16+i];
         }
         *((vu16 *)(FlashBase_S98+address+loopwrite*32)) = 0x29;
-        do {
-            v1 = *((vu16 *)(FlashBase_S98+address+loopwrite*32+0xF*2)) ;
-            v2 = *((vu16 *)(FlashBase_S98+address+loopwrite*32+0xF*2)) ;
-        }
-        while(v1!=v2);
+        if(!NorPollStable((volatile u16 *)(FlashBase_S98+address+loopwrite*32+0xF*2))) { SetRompage(gl_currentpage); return; }
     }
     SetRompage(gl_currentpage);
 }
