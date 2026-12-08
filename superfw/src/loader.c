@@ -25,6 +25,7 @@
 
 #include "gbahw.h"
 #include "compiler.h"
+#include "nanoprintf.h"
 #include "save.h"
 #include "patchengine.h"
 #include "loader_layout.h"
@@ -188,7 +189,7 @@ bool load_ingame_menu(
   // Only used if saving is enabled and DirSav is disabled.
   if (savefn && !useds) {
     char save_basename[MAX_FN_LEN];
-    strcpy(save_basename, savefn);
+    npf_snprintf(save_basename, sizeof(save_basename), "%s", savefn);
     replace_extension(save_basename, "");
     memcpy32(igm->savefile_pattern, save_basename, sizeof(igm->savefile_pattern));
   }

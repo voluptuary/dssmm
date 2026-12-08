@@ -1474,12 +1474,11 @@ static void draw_text_ovf_rotate(const char *t, volatile uint8_t *frame, unsigne
 
     // Wrap around once the text end reaches the mid point aprox.
     char tmpbuf[540];
-    strcpy(tmpbuf, t);
-    strcat(tmpbuf, "      ");
+    { size_t tl = strlen(t); if(tl > sizeof(tmpbuf) - 8) tl = sizeof(tmpbuf) - 8; memcpy(tmpbuf, t, tl); memcpy(tmpbuf + tl, "      ", 7); tmpbuf[tl + 7] = 0; }
     unsigned pixw = font_width(tmpbuf);
     if (anim > pixw)
       *franim = ANIM_INITIAL_WAIT + ((anim - pixw) << 4);
-    strcat(tmpbuf, t);
+    { size_t cur = strlen(tmpbuf), room = sizeof(tmpbuf) - 1 - cur, add = strlen(t); if(add > room) add = room; memcpy(tmpbuf + cur, t, add); tmpbuf[cur + add] = 0; }
 
     draw_text_idx8_bus16_range(tmpbuf, basept, anim, maxw, SCREEN_WIDTH, (y<19 && menu_theme>=THEME_DSSMM_LIGHT?TOP_TEXT:FT_COLOR));
   }
@@ -4261,8 +4260,7 @@ static void keypress_popup_filemgr(unsigned newkeys) {
       {
         void remove_file_action(bool confirm) {
           char tmpfn[MAX_FN_LEN];
-          strcpy(tmpfn, smenu.browser.cpath);
-          strcat(tmpfn, sdr_state->filefilter[smenu.browser.selector]->fname);
+          npf_snprintf(tmpfn, sizeof(tmpfn), "%s%s", smenu.browser.cpath, sdr_state->filefilter[smenu.browser.selector]->fname);
 
           if (confirm) {
             if (FR_OK != f_unlink(tmpfn))
@@ -4284,8 +4282,7 @@ static void keypress_popup_filemgr(unsigned newkeys) {
     case FiMgrHide:
       {
         char tmpfn[MAX_FN_LEN];
-        strcpy(tmpfn, smenu.browser.cpath);
-        strcat(tmpfn, sdr_state->filefilter[smenu.browser.selector]->fname);
+        npf_snprintf(tmpfn, sizeof(tmpfn), "%s%s", smenu.browser.cpath, sdr_state->filefilter[smenu.browser.selector]->fname);
 
         if (FR_OK == f_chmod(tmpfn, e->attr ^ AM_HID, AM_HID))
           e->attr ^= AM_HID;
@@ -4301,8 +4298,7 @@ static void keypress_popup_filemgr(unsigned newkeys) {
         spop.alert_msg = msgs[lang_id][MSG_ERR_TOOBIG];
       else {
         char path[MAX_FN_LEN];
-        strcpy(path, smenu.browser.cpath);
-        strcat(path, e->fname);
+        npf_snprintf(path, sizeof(path), "%s%s", smenu.browser.cpath, e->fname);
 
         // Load default loading settings if any.
         t_rom_load_settings ld_sett = {
@@ -4440,6 +4436,8 @@ static void keypress_menu_browse(unsigned newkeys) {
     if (newkeys & KEY_BUTTA) {
       t_centry *e = sdr_state->filefilter[smenu.browser.selector];
       if (e->isdir) {
+        if(strlen(smenu.browser.cpath) + strlen(e->fname) + 2 < MAX_FN_LEN)
+        {
         strcat(smenu.browser.cpath, e->fname);
         strcat(smenu.browser.cpath, "/");
         // Push selector history and reset it in the new dir
@@ -4448,11 +4446,11 @@ static void keypress_menu_browse(unsigned newkeys) {
         smenu.browser.selhist[0] = smenu.browser.selector;
         smenu.browser.selector = 0;
         browser_reload();
+        }
       } else {
         show_game_selection_feedback();
         char path[MAX_FN_LEN];
-        strcpy(path, smenu.browser.cpath);
-        strcat(path, e->fname);
+        npf_snprintf(path, sizeof(path), "%s%s", smenu.browser.cpath, e->fname);
         browser_open(path, e->filesize);
       }
     }

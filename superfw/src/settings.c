@@ -611,8 +611,7 @@ bool load_rom_settings(const char *fn, t_rom_load_settings *rld, t_rom_launch_se
   FIL fd;
   {
     char path[MAX_FN_LEN];
-    strcpy(path, ROMCONFIG_PATH);
-    strcat(path, file_basename(fn));
+    npf_snprintf(path, sizeof(path), "%s%s", ROMCONFIG_PATH, file_basename(fn));
     replace_extension(path, ".config");
 
     // Attempt to open and read the file.
@@ -645,8 +644,7 @@ bool save_rom_settings(const char *fn, const t_rom_load_settings *rld, const t_r
   FIL fd;
   {
     char path[MAX_FN_LEN];
-    strcpy(path, ROMCONFIG_PATH);
-    strcat(path, file_basename(fn));
+    npf_snprintf(path, sizeof(path), "%s%s", ROMCONFIG_PATH, file_basename(fn));
     replace_extension(path, ".config");
 
     if (FR_OK != f_open(&fd, path, FA_WRITE | FA_CREATE_ALWAYS))

@@ -562,12 +562,11 @@ static void draw_text_ovf_rotate(const char *t, volatile uint8_t *frame, unsigne
 
     // Wrap around once the text end reaches the mid point aprox.
     char tmpbuf[540];
-    strcpy(tmpbuf, t);
-    strcat(tmpbuf, "      ");
+    { size_t tl = strlen(t); if(tl > sizeof(tmpbuf) - 8) tl = sizeof(tmpbuf) - 8; memcpy(tmpbuf, t, tl); memcpy(tmpbuf + tl, "      ", 7); tmpbuf[tl + 7] = 0; }
     unsigned pixw = font_width(tmpbuf);
     if (anim > pixw)
       franim = ANIM_INITIAL_WAIT + ((anim - pixw) << 4);
-    strcat(tmpbuf, t);
+    { size_t cur = strlen(tmpbuf), room = sizeof(tmpbuf) - 1 - cur, add = strlen(t); if(add > room) add = room; memcpy(tmpbuf + cur, t, add); tmpbuf[cur + add] = 0; }
 
     draw_text_idx8_bus16_range(tmpbuf, basept, anim, maxw, SCREEN_WIDTH, color);
   }

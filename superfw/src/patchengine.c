@@ -33,6 +33,7 @@
 #include <string.h>
 
 #include "compiler.h"
+#include "nanoprintf.h"
 #include "common.h"
 #include "util.h"
 #include "fatfs/ff.h"
@@ -621,8 +622,7 @@ bool load_rom_patches(const char *romfn, t_patch *patches) {
 bool load_cached_patches(const char *romfn, t_patch *patches) {
   char tmp[MAX_FN_LEN];
   const char *p = file_basename(romfn);
-  strcpy(tmp, PATCHDB_PATH);
-  strcat(tmp, p);
+  npf_snprintf(tmp, sizeof(tmp), "%s%s", PATCHDB_PATH, p);
 
   // Replace the extension of the ROM with something more fitting.
   replace_extension(tmp, ".patch");
@@ -643,8 +643,7 @@ bool load_cached_patches(const char *romfn, t_patch *patches) {
 bool write_patches_cache(const char *romfn, const t_patch *patches) {
   char tmp[MAX_FN_LEN];
   const char *p = file_basename(romfn);
-  strcpy(tmp, PATCHDB_PATH);
-  strcat(tmp, p);
+  npf_snprintf(tmp, sizeof(tmp), "%s%s", PATCHDB_PATH, p);
 
   // Replace the extension of the ROM with something more fitting.
   replace_extension(tmp, ".patch");

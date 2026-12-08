@@ -21,6 +21,7 @@
 #include <string.h>
 
 #include "util.h"
+#include "config.h"
 #include "utf_util.h"
 #include "nanoprintf.h"
 
@@ -38,7 +39,10 @@ const char *file_basename(const char *fullpath) {
 }
 
 void file_dirname(const char *fullpath, char *dirname) {
-  strcpy(dirname, fullpath);
+  size_t len = strlen(fullpath);
+  if(len >= MAX_FN_LEN) len = MAX_FN_LEN - 1;
+  memcpy(dirname, fullpath, len);
+  dirname[len] = 0;
   char *p = strrchr(dirname, '/');
   if (p)
     *p = 0;
@@ -58,13 +62,21 @@ const char *find_extension(const char *s) {
 }
 
 void replace_extension(char *fn, const char *newext) {
-  // Change or append the extension (if it has none)
+  // Change or append the extension (if it has none). Callers pass
+  // MAX_FN_LEN buffers; never write past that bound.
   const char *p = find_extension(fn);
+  size_t len, elen, room;
   if (p)
     fn[p - fn - 1] = 0;   // Truncate file at extension
 
-  // Just append .sav since we could not replace the extension.
-  strcat(fn, newext);
+  len = strlen(fn);
+  if(len >= MAX_FN_LEN) len = MAX_FN_LEN - 1;
+  fn[len] = 0;
+  elen = strlen(newext);
+  room = (MAX_FN_LEN - 1) - len;
+  if(elen > room) elen = room;
+  memcpy(fn + len, newext, elen);
+  fn[len + elen] = 0;
 }
 
 unsigned parseuint(const char *s) {

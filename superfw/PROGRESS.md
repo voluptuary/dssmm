@@ -6,6 +6,21 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-08 — Adversarial audit: path-buffer bounds
+
+- Bounded every SD-path concatenation that could overrun its
+  `MAX_FN_LEN` buffer: browser directory descent now checks length
+  before appending to `cpath`; file-manager/open path builds use
+  `npf_snprintf`; save-template suffix appends length-check first;
+  patch-cache and ROM-config paths are built bounded.
+- Hardened `replace_extension`/`file_dirname` in `util.c` to never
+  write past `MAX_FN_LEN` (all callers pass such buffers), and the
+  scrolling-text buffers in menu/ingame menu to bounded copies.
+- Verified: `bash superfw/scripts/verify.sh chis` PASS (board build,
+  native suites, mGBA previews) on the dirty-tree candidate; SD/Lite
+  board builds also passed inside the same run. No hardware
+  qualification implied.
+
 ## 2026-12-04 — Per-board verification and update audit
 
 - `a74dbf2` added independent board verifiers, sealed package checks and

@@ -426,6 +426,7 @@ bool rotate_savefile(const char *templ_fn, unsigned max_backups) {
 // Performs a write to SD and rotates (renames) files as backup goes (see above).
 bool write_save_sram_rotate(const char *templ_fn, unsigned max_backups) {
   char tmpfn[MAX_FN_LEN];
+  if(strlen(templ_fn) + 8 >= MAX_FN_LEN) return false;
   strcpy(tmpfn, templ_fn);
   strcat(tmpfn, ".tmp.sav");
   if (!write_save_sram(tmpfn))
@@ -436,6 +437,7 @@ bool write_save_sram_rotate(const char *templ_fn, unsigned max_backups) {
 
 bool write_save_sram_safe_overwrite(const char *templ_fn) {
   char tmpfn[MAX_FN_LEN], finalfn[MAX_FN_LEN];
+  if(strlen(templ_fn) + 8 >= MAX_FN_LEN) return false;
   strcpy(tmpfn, templ_fn);
   strcat(tmpfn, ".tmp.sav");
   if (!write_save_sram(tmpfn))
@@ -498,6 +500,7 @@ unsigned flush_pending_sram() {
   // Check if the save file exists and contains the same data.
   {
     char tmpfn[MAX_FN_LEN];
+    if(strlen(savefn) + 4 >= MAX_FN_LEN) return ERR_SAVE_CANTWRITE;
     strcpy(tmpfn, savefn);
     strcat(tmpfn, ".sav");
     // Do not write nor rotate backups if the SRAM did not change!
