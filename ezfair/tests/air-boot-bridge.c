@@ -36,11 +36,77 @@ static const volatile char save_type[] = "SRAM_V113";
 extern u32 game_total_NOR;
 extern u32 gl_norOffset;
 
+/* Strict memory canaries (harness only): fill the free EWRAM heap and
+   the unused IWRAM stack gap with patterns at first SD init, then
+   verify them on every key scan. mGBA mirrors RAM, so an overflow
+   would otherwise wrap silently; a violation paints BG palette 0
+   magenta (and marks SRAM[0]=0xEE) so captures reveal it. The kernel
+   uses no malloc (FatFs LFN buffer is static), so heap writes are
+   genuine overflows. */
+extern char __eheap_start;
+extern char __iwram_overlay_start;
+static int memory_canary_ready;
+static int memory_canary_violated;
+static u32 iwram_canary_end;
+
+static u32 current_sp(void)
+{
+	u32 sp;
+	asm volatile("mov %0, sp" : "=r"(sp));
+	return sp;
+}
+
+static void memory_canary_init(void)
+{
+	volatile u8 *p;
+	u32 heap_start = (u32)&__eheap_start;
+	u32 static_end = (u32)&__iwram_overlay_start;
+	u32 sp = current_sp();
+	u32 end = sp > 0x200 ? sp - 0x200 : static_end;
+	if(memory_canary_ready)
+		return;
+	for(p = (volatile u8 *)heap_start; p < (volatile u8 *)0x02040000; p++)
+		*p = 0xA5;
+	if(end > 0x03007fa0)
+		end = 0x03007fa0;
+	if(end < static_end)
+		end = static_end;
+	iwram_canary_end = end;
+	for(p = (volatile u8 *)static_end; p < (volatile u8 *)end; p++)
+		*p = 0x5A;
+	memory_canary_ready = 1;
+}
+
+static void memory_canary_check(void)
+{
+	volatile u8 *p;
+	u32 sp, end;
+	int bad = 0;
+	if(!memory_canary_ready || memory_canary_violated)
+		return;
+	for(p = (volatile u8 *)&__eheap_start; p < (volatile u8 *)0x02040000; p++)
+		if(*p != 0xA5) { bad = 1; break; }
+	if(!bad) {
+		sp = current_sp();
+		end = iwram_canary_end;
+		if(sp > 0x200 && end > sp - 0x200)
+			end = sp - 0x200;
+		for(p = (volatile u8 *)&__iwram_overlay_start; p < (volatile u8 *)end; p++)
+			if(*p != 0x5A) { bad = 1; break; }
+	}
+	if(bad) {
+		memory_canary_violated = 1;
+		*(volatile u16 *)0x06000000 = 0x7C1F;
+		*(volatile u8 *)0x0E000000 = 0xEE;
+	}
+}
+
 /* ------------------------------------------------------------------ */
 /* SD sector transport (the only FatFs boundary the harness replaces)  */
 
 DSTATUS __wrap_disk_initialize(BYTE drive)
 {
+	memory_canary_init();
 	if(drive != 0 || CARD_META[0] != CARD_MAGIC)
 		return STA_NOINIT;
 	return 0;
@@ -206,7 +272,9 @@ static u16 key_script_held(void)
 
 void __wrap_scanKeys(void)
 {
-	u16 held = key_script_held();
+	u16 held;
+	memory_canary_check();
+	held = key_script_held();
 	key_down_edge = held & ~key_prev_held;
 	key_up_edge = key_prev_held & ~held;
 	key_prev_held = held;

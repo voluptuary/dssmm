@@ -104,6 +104,15 @@ def main():
 
     if args.capture:
         capture_rom(args.out, args.capture, args.settle)
+        # Strict-memory canaries (air-boot-bridge.c) paint BG palette 0
+        # magenta (255,0,255) on any EWRAM-heap / IWRAM-stack overflow.
+        from PIL import Image
+        pixels = Image.open(args.capture).convert('RGB')
+        magenta = sum(1 for px in pixels.getdata() if px == (255, 0, 255))
+        print(f"memory canary: magenta_pixels={magenta}")
+        if magenta > 100:
+            raise SystemExit("memory canary violation: "
+                             "EWRAM heap or IWRAM stack overflow detected")
 
 
 if __name__ == "__main__":
