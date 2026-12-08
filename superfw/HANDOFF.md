@@ -49,9 +49,9 @@ first; this file replaces the pre-compaction chronological handoff.
   (Start/SD/NOR/Last game/Recents/Favourites, default Start = today's
   behavior) now selects the initial page/tab in `menu_init`, incl. Last
   game opening its folder with the file selected; Favourites falls back
-  to Recents (no favourites page on SuperFW). No Interface row yet: the
-  Chis EWRAM budget has only ~24 bytes headroom after this slice, so a
-  UI row waits for space recovery. Shared-values storage shrank to
+  to Recents (no favourites page on SuperFW). The Interface row was
+  added once the `-Os` rebuild recovered ~17.5 KB of EWRAM headroom.
+  Shared-values storage shrank to
   15-byte values with a packed baseline/long flag (longest accepted
   value is 14 chars). Full `make verify-superfw` passes.
 - Art border / Rounded corners parity: Settings > Interface gained the
