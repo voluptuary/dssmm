@@ -67,7 +67,7 @@ uint8_t carousel_wrap = 1;
 char menu_username[LAUNCHER_NAME_BYTES];
 uint32_t menu_clock_seed=UINT32_MAX;
 uint8_t menu_font = FONT_STYLE_NATIVE;
-uint8_t clean_list=0,hide_system_files=1,menu_clock_24=1,art_position=2,list_folders=0,side_size=0,art_border_mode=0,art_rounded_corners=0,menu_boot_to=0;
+uint8_t clean_list=0,hide_system_files=1,menu_clock_24=1,art_position=2,list_folders=0,side_size=0,art_border_mode=0,art_rounded_corners=0,menu_boot_to=0,wrap_list_mode=1;
 static uint8_t thumbnail_preference=1;
 static bool artwork_disabled;
 uint8_t artwork_mode = 1;
@@ -142,8 +142,8 @@ uint8_t rtcspeed_default = 3;
 uint32_t rtcvalue_default = 45568800U;
 
 /* DE-compatible keys precede kernel-specific values in one portable file. */
-enum {SharedTheme,SharedColour,SharedHidden,SharedClean,SharedView,SharedArt,SharedLanguage,SharedClock,SharedArtPos,SharedListFolders,SharedSideSize,SharedArtBorder,SharedRounded,SharedBootTo,SharedCount};
-static const char * const shared_keys[]={"Theme","Colour","Hide system files","Clean list","View mode","Thumbnails","Language","Clock format","Art position","List folders","Side size","Art border","Rounded corners","Boot to"};
+enum {SharedTheme,SharedColour,SharedHidden,SharedClean,SharedView,SharedArt,SharedLanguage,SharedClock,SharedArtPos,SharedListFolders,SharedSideSize,SharedArtBorder,SharedRounded,SharedBootTo,SharedWrapList,SharedCount};
+static const char * const shared_keys[]={"Theme","Colour","Hide system files","Clean list","View mode","Thumbnails","Language","Clock format","Art position","List folders","Side size","Art border","Rounded corners","Boot to","Wrap list"};
 /* Cold text cache belongs in EWRAM; retain IWRAM for rendering and stack. */
 static struct {char value[15];uint8_t packed;} shared_values[SharedCount] /* packed: baseline<128 | long_value<<7 */
   __attribute__((section(".sbss"),aligned(4)));
@@ -166,6 +166,7 @@ static unsigned shared_current(unsigned id) {
     case SharedArtBorder:return art_border_mode;
     case SharedRounded:return art_rounded_corners;
     case SharedBootTo:return menu_boot_to;
+    case SharedWrapList:return wrap_list_mode;
     default:return menu_clock_24;
   }
 }
@@ -195,7 +196,7 @@ static bool settings_owned(const char *key) {
 static uint32_t saved_signature;
 static bool saved_signature_valid;
 static uint32_t settings_signature(void) {
-  const uint32_t values[]={menu_theme,menu_accent,menu_topbar,carousel_wrap,menu_font,artwork_mode,thumbnail_preference,browser_view,
+  const uint32_t values[]={menu_theme,menu_accent,menu_topbar,carousel_wrap,wrap_list_mode,menu_font,artwork_mode,thumbnail_preference,browser_view,
     lang_id,recent_menu,anim_speed,hide_hidden,hide_system_files,clean_list,menu_clock_24,menu_clock_seed,
     hotkey_combo,boot_bios_splash,backup_sram_default,enable_cheats,use_slowld,use_fastew,use_verify_nor,
     patcher_default,ingamemenu_default,rtcpatch_default,rtcspeed_default,autoload_default,autosave_default,
@@ -216,6 +217,9 @@ const char * const art_rounded_names[]={
 const char * const boot_to_names[]={
 "Start","SD","NOR","Last game","Recents","Favourites"
 };
+const char * const wrap_names[]={
+"Off","On","On, Not SYSTEM"
+};
 static bool save_settings_mode(bool background) {
   if (!settings_read_ok) return false;
   if(saved_signature_valid && saved_signature==settings_signature())return true;
@@ -225,7 +229,7 @@ static bool save_settings_mode(bool background) {
 
   const char *values[]={menu_theme==THEME_DSSMM_DARK || menu_theme==5?"Dark":"Light",colors[menu_accent<ACCENT_COUNT?menu_accent:0],
     hide_system_files?"On":"Off",clean_list?"On":"Off",views[shared_current(SharedView)],
-    shared_current(SharedArt)==2?"Box":"Title",language_name(),menu_clock_24?"24 hour":"12 hour",artpos_names[shared_current(SharedArtPos)<3?shared_current(SharedArtPos):2],list_folders?"On":"Off",side_size?"Equal":"Small",art_border_names[shared_current(SharedArtBorder)<5?shared_current(SharedArtBorder):0],art_rounded_names[shared_current(SharedRounded)<4?shared_current(SharedRounded):0],boot_to_names[shared_current(SharedBootTo)<6?shared_current(SharedBootTo):0]};
+    shared_current(SharedArt)==2?"Box":"Title",language_name(),menu_clock_24?"24 hour":"12 hour",artpos_names[shared_current(SharedArtPos)<3?shared_current(SharedArtPos):2],list_folders?"On":"Off",side_size?"Equal":"Small",art_border_names[shared_current(SharedArtBorder)<5?shared_current(SharedArtBorder):0],art_rounded_names[shared_current(SharedRounded)<4?shared_current(SharedRounded):0],boot_to_names[shared_current(SharedBootTo)<6?shared_current(SharedBootTo):0],wrap_names[shared_current(SharedWrapList)<3?shared_current(SharedWrapList):1]};
   char common[1536];unsigned used=0;
   for(unsigned i=0;i<SharedCount;++i) {
     if((shared_values[i].packed&0x80) && shared_current(i)==(shared_values[i].packed&0x7F))continue;
@@ -420,6 +424,9 @@ static void read_setting(const char *key,const char *value) {
       case SharedBootTo:{
         for(unsigned i=0;i<6;i++)if(!strcasecmp(value,boot_to_names[i]))menu_boot_to=i;
         break;}
+      case SharedWrapList:{
+        for(unsigned i=0;i<3;i++)if(!strcasecmp(value,wrap_names[i]))wrap_list_mode=i;
+        break;}
       case SharedLanguage:for(unsigned l=0;l<sizeof(language_names)/sizeof(*language_names);++l)if(!strcasecmp(value,language_names[l].name)){lang_id=lang_lookup((uint8_t)language_names[l].code[0]|((uint8_t)language_names[l].code[1]<<8));break;}break;
     }
     return;
@@ -436,6 +443,8 @@ void load_settings(void) {
   else if(artwork_mode)thumbnail_preference=artwork_mode;
   if(artwork_disabled)artwork_mode=0;
   if(shared_seen)ui_settings_version=UI_SETTINGS_VERSION;else migrate_ui_settings();
+  if(shared_values[SharedWrapList].value[0])carousel_wrap=wrap_list_mode!=0;
+  else wrap_list_mode=carousel_wrap?1:0;
   for(unsigned i=0;i<SharedCount;++i)shared_values[i].packed=(shared_values[i].packed&0x80)|shared_current(i);
   if(settings_read_ok && exists){saved_signature=settings_signature();saved_signature_valid=true;}
   menu_username[0]=0;FIL fd;UINT size;char name[64];

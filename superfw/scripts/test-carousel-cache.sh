@@ -45,6 +45,8 @@ static void thumb_corner_transfer(volatile uint8_t *f,int x,int y,int w,int h,ui
 static uint8_t art_border_color(bool s){(void)s;return 0;}
 static void thumb_draw_border(volatile uint8_t *f,int x,int y,int w,int h,uint8_t c,bool r){(void)f;(void)x;(void)y;(void)w;(void)h;(void)c;(void)r;}
 static bool thumb_rounded_applies(bool s){(void)s;return false;}
+static unsigned wrap_list_mode=1;
+static bool wrap_enabled_for(const char*p){(void)p;return wrap_list_mode!=0;}
 static unsigned carousel_wrap;
 #define dssmm_background_clear(...) ((void)0)
 #define SCREEN_HEIGHT 160

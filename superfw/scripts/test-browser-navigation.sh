@@ -18,7 +18,8 @@ Path(sys.argv[2]).write_text('''#include <assert.h>
 #define BROWSER_ROWS 7
 static int browser_view;
 static int carousel_wrap;
-static struct {struct {int selector,seloff,dispentries;} browser;} smenu;
+static struct {struct {int selector,seloff,dispentries;char cpath[64];} browser;} smenu;
+static bool wrap_enabled_for(const char *path) {(void)path;return carousel_wrap!=0;}
 static void navigate(unsigned newkeys) {
 if(smenu.browser.dispentries) {
 '''+s[start:end]+'''}}

@@ -1652,6 +1652,13 @@ void render_flashbrowser(volatile uint8_t *frame) {
 /* DE-parity thumbnail decoration: rounded-corner masking (corner pixels
    restored from a pre-blit framebuffer snapshot) and a one-pixel art
    border. Applied on custom-art blit paths only. */
+static bool wrap_enabled_for(const char *path)
+{
+	if(wrap_list_mode == 1) return true;
+	if(wrap_list_mode != 2) return false;
+	return !(path && !strncasecmp(path, "/SYSTEM", 7) && (path[7] == '/' || path[7] == 0));
+}
+
 __attribute__((optimize("Os")))
 static bool thumb_pixel_visible(int dx, int dy, int w, int h, bool rounded)
 {
@@ -1968,13 +1975,14 @@ static void render_browser_carousel(volatile uint8_t *frame, bool vertical) {
   if (!count) {
     draw_central_text(msgs[lang_id][MSG_BROW_EMPTY], frame, 120, 72);
   } else {
+    bool wrap = wrap_enabled_for(carousel_source_recent() || carousel_source_nor() ? NULL : smenu.browser.cpath);
     browser_carousel_item items[3];
     unsigned item_count = browser_carousel_layout(vertical, selected,
-        count, browser_motion_offset, carousel_wrap, side_size, items);
+        count, browser_motion_offset, wrap, side_size, items);
     /* Populate one missing slot per settled frame, selected entry first. */
     int candidates[ARTWORK_CACHE_SLOTS] = {selected, selected-1, selected+1, selected-2, selected+2};
     for(unsigned c=0;c<ARTWORK_CACHE_SLOTS;++c)
-      candidates[c]=browser_carousel_index(candidates[c],count,carousel_wrap);
+      candidates[c]=browser_carousel_index(candidates[c],count,wrap);
     if(artwork_mode && browser_motion_offset==0)browser_cache_prepare(candidates);
     int focus_index = selected;
     for (unsigned i = 0; i < item_count; ++i) {
@@ -2740,7 +2748,7 @@ void render_ui_settings(volatile uint8_t *frame) {
     case UiSetRect: value = msgs[lang_id][recent_menu ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED]; break;
     case UiSetASpd: value = msgs[lang_id][MSG_UIS_SPD0 + anim_speed]; break;
     case UiSetHid: value = msgs[lang_id][hide_hidden ? MSG_KNOB_DISABLED : MSG_KNOB_ENABLED]; break;
-    case UiSetWrap: value=carousel_wrap?"On":"Off";break;
+    case UiSetWrap: value = wrap_names[wrap_list_mode < 3 ? wrap_list_mode : 1]; break;
     case UiSetArtPos: value = artpos_names[art_position < 3 ? art_position : 2]; break;
     case UiSetListFolders: value = msgs[lang_id][list_folders ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED]; break;
     case UiSetSideSize: value = side_size ? "Equal" : "Small"; break;
@@ -4349,17 +4357,17 @@ static void keypress_menu_browse(unsigned newkeys) {
   if (smenu.browser.dispentries) {
     // Move menu up and down
     if (newkeys & KEY_BUTTUP)
-      smenu.browser.selector=browser_carousel_step(smenu.browser.selector,smenu.browser.dispentries,-1,browser_view && carousel_wrap);
+      smenu.browser.selector=browser_carousel_step(smenu.browser.selector,smenu.browser.dispentries,-1,browser_view && wrap_enabled_for(smenu.browser.cpath));
     if (newkeys & KEY_BUTTDOWN)
-      smenu.browser.selector=browser_carousel_step(smenu.browser.selector,smenu.browser.dispentries,1,browser_view && carousel_wrap);
+      smenu.browser.selector=browser_carousel_step(smenu.browser.selector,smenu.browser.dispentries,1,browser_view && wrap_enabled_for(smenu.browser.cpath));
     if (newkeys & KEY_BUTTLEFT) {
       int step = browser_view ? 1 : BROWSER_ROWS;
-      smenu.browser.selector=browser_view?browser_carousel_step(smenu.browser.selector,smenu.browser.dispentries,-1,carousel_wrap):MAX(0,smenu.browser.selector-step);
+      smenu.browser.selector=browser_view?browser_carousel_step(smenu.browser.selector,smenu.browser.dispentries,-1,wrap_enabled_for(smenu.browser.cpath)):MAX(0,smenu.browser.selector-step);
       smenu.browser.seloff   = MAX(0, smenu.browser.seloff - step);
     }
     if (newkeys & KEY_BUTTRIGHT) {
       int step = browser_view ? 1 : BROWSER_ROWS;
-      smenu.browser.selector=browser_view?browser_carousel_step(smenu.browser.selector,smenu.browser.dispentries,1,carousel_wrap):MIN(smenu.browser.dispentries-1,smenu.browser.selector+step);
+      smenu.browser.selector=browser_view?browser_carousel_step(smenu.browser.selector,smenu.browser.dispentries,1,wrap_enabled_for(smenu.browser.cpath)):MIN(smenu.browser.dispentries-1,smenu.browser.selector+step);
       smenu.browser.seloff   = MIN(smenu.browser.dispentries - 1, smenu.browser.seloff   + step);
     }
     // Move into a new dir and/or open a file
@@ -4420,15 +4428,15 @@ static void keypress_menu_norbrowse(unsigned newkeys) {
   int old_selector=smenu.fbrowser.selector;
   if (smenu.fbrowser.maxentries) {
     if (newkeys & KEY_BUTTUP)
-      smenu.fbrowser.selector = browser_carousel_step(smenu.fbrowser.selector,smenu.fbrowser.maxentries,-1,browser_view && carousel_wrap);
+      smenu.fbrowser.selector = browser_carousel_step(smenu.fbrowser.selector,smenu.fbrowser.maxentries,-1,browser_view && wrap_enabled_for(NULL));
     if (newkeys & KEY_BUTTDOWN)
-      smenu.fbrowser.selector = browser_carousel_step(smenu.fbrowser.selector,smenu.fbrowser.maxentries,1,browser_view && carousel_wrap);
+      smenu.fbrowser.selector = browser_carousel_step(smenu.fbrowser.selector,smenu.fbrowser.maxentries,1,browser_view && wrap_enabled_for(NULL));
     if (newkeys & KEY_BUTTLEFT) {
-      smenu.fbrowser.selector = browser_view?browser_carousel_step(smenu.fbrowser.selector,smenu.fbrowser.maxentries,-1,carousel_wrap):MAX(0,smenu.fbrowser.selector-NORGAMES_ROWS);
+      smenu.fbrowser.selector = browser_view?browser_carousel_step(smenu.fbrowser.selector,smenu.fbrowser.maxentries,-1,wrap_enabled_for(NULL)):MAX(0,smenu.fbrowser.selector-NORGAMES_ROWS);
       smenu.fbrowser.seloff   = MAX(0, smenu.fbrowser.seloff - NORGAMES_ROWS);
     }
     if (newkeys & KEY_BUTTRIGHT) {
-      smenu.fbrowser.selector = browser_view?browser_carousel_step(smenu.fbrowser.selector,smenu.fbrowser.maxentries,1,carousel_wrap):MIN(smenu.fbrowser.maxentries-1,smenu.fbrowser.selector+NORGAMES_ROWS);
+      smenu.fbrowser.selector = browser_view?browser_carousel_step(smenu.fbrowser.selector,smenu.fbrowser.maxentries,1,wrap_enabled_for(NULL)):MIN(smenu.fbrowser.maxentries-1,smenu.fbrowser.selector+NORGAMES_ROWS);
       smenu.fbrowser.seloff   = MIN(smenu.fbrowser.maxentries - 1, smenu.fbrowser.seloff   + NORGAMES_ROWS);
     }
 
@@ -4578,7 +4586,7 @@ static void keypress_menu_uisettings(unsigned newkeys) {
     else if (smenu.uiset.selector == UiSetASpd)
       anim_speed = anim_speed ? anim_speed - 1 : 0;
     else if (smenu.uiset.selector == UiSetWrap)
-      carousel_wrap ^= 1, browser_invalidate_artwork();
+      wrap_list_mode = (wrap_list_mode + 2) % 3, carousel_wrap = wrap_list_mode != 0, browser_invalidate_artwork();
     else if (smenu.uiset.selector == UiSetArtPos)
       art_position = (art_position + 2) % 3;
     else if (smenu.uiset.selector == UiSetListFolders)
@@ -4623,7 +4631,7 @@ static void keypress_menu_uisettings(unsigned newkeys) {
     else if (smenu.uiset.selector == UiSetASpd)
       anim_speed = MIN(animspd_cnt - 1, anim_speed + 1);
     else if (smenu.uiset.selector == UiSetWrap)
-      carousel_wrap ^= 1, browser_invalidate_artwork();
+      wrap_list_mode = (wrap_list_mode + 1) % 3, carousel_wrap = wrap_list_mode != 0, browser_invalidate_artwork();
     else if (smenu.uiset.selector == UiSetArtPos)
       art_position = (art_position + 1) % 3;
     else if (smenu.uiset.selector == UiSetListFolders)

@@ -288,6 +288,9 @@ int main(void) {
 #if TEST_BOOTTO>=0
   VAR8(NATIVE_menu_boot_to)=TEST_BOOTTO;
 #endif
+#if TEST_WRAPLIST>=0
+  VAR8(NATIVE_wrap_list_mode)=TEST_WRAPLIST;
+#endif
   unsigned previous=0,seeded_pages=0;
 #if !TEST_REFERENCE
   unsigned scene_start=VAR32(NATIVE_frame_count);

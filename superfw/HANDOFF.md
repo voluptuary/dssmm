@@ -37,6 +37,11 @@ first; this file replaces the pre-compaction chronological handoff.
   extension. Native harness pack runs pass for both; full
   `make verify-superfw` passes. Images: SD/Lite 380,416 bytes, Chis
   1,982,976 bytes.
+- Wrap list parity: shared persisted `Wrap list` (Off/On/On, Not SYSTEM,
+  default On) now drives browser/carousel wrapping through
+  `wrap_enabled_for()`, honoring the /SYSTEM exception for SD browsing.
+  Legacy native `carousel_wrap` migrates in both directions at load.
+  The Interface "Wrap around" row cycles all three states.
 - WASA pruned: the bundled WasabiGBA core (`WASA`, Chis only) is removed
   from the Makefile bundle list, the rom_boot asset table, and the emu.c
   loader dispatch (`.sv` extension no longer routes to a bundled core;
