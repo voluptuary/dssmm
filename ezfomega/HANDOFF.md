@@ -37,6 +37,14 @@ Output is log-first: the full transcript is in repository-root
   menu -> `Check_file_type` -> `LoadEMU2PSRAM` -> `make_pogoshell_arguments`
   -> bootmode-3 handoff in stock mGBA (see `docs/plugins/POCKETNES.md`).
   All six launch cases pass; no kernel code changed.
+- 2026-12-08 Built-ins refreshed from pogo.gba `main` (`3afa421`):
+  Satoru `ezflash` (167,988 bytes; third-audit sram fix `5ac91cb` on
+  rc3) and PocketNES (179,824 bytes; third-audit SRAM chain bounds
+  `4717f1e`). `make_pogoshell_arguments` also appends the selected
+  file's full path as a bounded third ABI string (OMEGA port of
+  SuperFW PR #34) so the refreshed GBAvid plays oversize files
+  directly by path; older plugins stop at the second string.
+  `make verify-ezfomega` passes; hardware remains untested.
 - 2026-12-07 PocketNES is now built into the kernel (LZ77 payload from
   `third_party/pocketnes` via `scripts/build-pocketnes.sh`; `.nes` files
   type as built-in plugin 8 in `Check_file_type()`, no `/SYSTEM/PLUG`

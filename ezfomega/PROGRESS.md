@@ -6,6 +6,21 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-08 — PogoShell full-path ABI + plugin refresh (pogo.gba 3afa421)
+
+- `make_pogoshell_arguments` now appends the selected file's full
+  path as a third string in the 96-byte ABI block (bounded), after
+  the unchanged plugin/file short-name strings and table fields —
+  the OMEGA port of SuperFW PR #34. Older/external plugins stop at
+  the second string and are unaffected; storage plugins (new
+  GBAvid) open the passed path directly instead of scanning the card.
+- Built-in Satoru/PocketNES refreshed from pogo.gba `3afa421`
+  (third-audit SRAM chain bounds in both; sizes 167,988 / 179,824
+  bytes). Lane build-script pins bumped accordingly. Development
+  image 2,069,040 bytes, 28,112 bytes below the 2 MiB limit.
+- `make verify-ezfomega` PASS. Software evidence only; Original
+  OMEGA remains physically untested.
+
 ## 2026-12-08 — Adversarial audit residuals
 
 - Bounded NOR toggle-bit polls in `Save_info`/`Block_Erase`/
