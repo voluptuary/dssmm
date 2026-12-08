@@ -26,6 +26,7 @@ static unsigned menu_font=1;
 #define KEY_BUTTDOWN 128
 #define MIN(a,b) ((a)<(b)?(a):(b))
 static unsigned menu_theme=6,launcher_page=1,launcher_selected=1,launcher_category,launcher_settings_group,launcher_browser_panel=1;
+static unsigned start_screen_enabled=1;
 static unsigned frame_count;
 typedef struct { int16_t x,y,w,h; } t_start_rect;
 static struct { t_start_rect from,to; unsigned start; bool active; } launcher_motion;

@@ -680,3 +680,21 @@ staged in `hardware-test/superfw/build1029/`; SHA-256 sums are verified.
 Superseded local packages 1026, 1008, 1017, 1021 and 1022 were removed;
 Build 1027 was preserved unchanged. This is software evidence only; Build 1029
 awaits physical testing.
+
+## 2026-12-07 — Oversize plugin games launch plugin-only instead of failing
+
+Selecting a game larger than the appended SDRAM layout (14 MiB payload
+bound in `pogo_layout`) failed the whole PogoShell launch with "Invalid
+plugin/game size." Large `.agv` videos for the streaming gbavid plugin
+(up to 2 GiB) hit this on SuperChis. `load_pogo_plugin` now falls back
+to `pogo_layout_plugin_only`: the plugin is copied and launched with
+ABI game size 0 (file-name strings preserved), so storage-capable
+plugins open the named file from SD themselves; plugins without storage
+show their own no-game screen rather than a loader error. Normal
+appended launches are unchanged.
+
+Evidence: all three boards build (`make superfw BOARD=chis|sd|lite`).
+In the pogo.gba mGBA harness with a source-built Chis firmware, a
+15 MiB `.agv` selected in the menu launches gbavid, which streams it
+from SD (`load_failures=0`); a small appended `.agv` still plays.
+Physical SuperCard behavior remains UNVERIFIED pending owner testing.

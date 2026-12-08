@@ -137,36 +137,6 @@ const t_emu_loader sg_loaders[] = {
   { NULL, NULL },
 };
 
-typedef struct {
-  uint32_t ident;
-  uint32_t romsize;
-  uint32_t flags;
-  uint32_t undef;
-  uint32_t isbios;
-  uint32_t padding[3];
-  char title[32];
-} t_wasabigba_header;
-_Static_assert(sizeof(t_wasabigba_header)<=EMU_HEADER_MAX_BYTES,"Native emulator header exceeds RAM staging");
-
-unsigned wasabigba_header(uint8_t *buffer, const char *fn, unsigned fs) {
-  // Copy the base filename into the name buffer
-  t_wasabigba_header hdr;
-  const char *bname = file_basename(fn);
-
-  memset(&hdr, 0, sizeof(hdr));
-  strbcpy(hdr.title,bname,sizeof(hdr.title));
-  hdr.romsize = fs;
-  hdr.ident = 0x1A565357;   // WSV + 0x1A (little endian)
-  memcpy32(buffer, &hdr, sizeof(hdr));
-
-  return sizeof(hdr);
-}
-
-const t_emu_loader sv_loaders[] = {
-  { "wasabigba", wasabigba_header },
-  { "vfs:WASA", wasabigba_header },
-  { NULL, NULL },
-};
 
 typedef struct {
   uint32_t ident;
@@ -262,7 +232,6 @@ const t_emu_platform emu_platforms[] = {
   {"sms", sms_loaders},
   {"gg",  gg_loaders},
   {"sg",  sg_loaders},
-  {"sv",  sv_loaders},
   {"ngp", ngc_loaders},
   {"ngc", ngc_loaders},
   {"pce", pce_loaders},

@@ -16,7 +16,9 @@ OBJCOPY		:= $(PREFIX)objcopy
 COMPRESSION_RATIO ?= $(if $(filter sd lite,$(BOARD)),9,4)
 # Firmware bytes change with each source build; keep the tight fonts and shared packs at level 9.
 FIRMWARE_COMPRESSION_RATIO ?= $(if $(filter file,$(origin COMPRESSION_RATIO)),6,$(COMPRESSION_RATIO))
-FIRMWARE_OPT := -O2
+# -Os for every board (SD/Lite already used it): the Chis EWRAM image
+# (text+rodata+sbss) reached 257,000/257,024 bytes at -O2; -Os frees ~17.5KB.
+FIRMWARE_OPT := -Os
 COMPRESSED_FONTS := res/fonts-dssmm.pack.upkr
 # SD/Lite images cannot carry the CJK glyph block; see tools/zero-cjk-glyphs.py and res/messages.py.
 DROP_LANGS :=
@@ -106,8 +108,7 @@ endif
 
 ifeq ($(BUNDLE_OTHER_EMULATORS),1)
   GLOBAL_DEFINES += -DBUNDLE_OTHER_EMULATOR
-  BIEMUFILES += emu/wasabigba_v0.2.4.gba.comp \
-                build/ngpgba.gba.comp \
+  BIEMUFILES +=                 build/ngpgba.gba.comp \
                 emu/pceadvance-v7.5-scptch.gba.comp \
                 emu/smsadvance-v2.5-scptch.gba.comp
 endif

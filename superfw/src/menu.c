@@ -149,8 +149,19 @@ enum {
   UiSetArtPos,
   UiSetListFolders,
   UiSetSideSize,
+  UiSetArtBorder,
+  UiSetRounded,
+  UiSetBootTo,
+  UiSetAnimations,
+  UiSetStartScreen,
+  UiSetVertSide,
+  UiSetHorizSide,
+  UiSetSounds,
+  UiSetBootMode,
+  UiSetQuickStart,
+  UiSetLastLaunch,
   UiSetSave, /* retired sentinel; no selectable Save action */
-  UiSetMAX = UiSetSideSize,
+  UiSetMAX = UiSetLastLaunch,
 };
 
 enum {
@@ -880,6 +891,11 @@ static void prepare_gba_settings(t_load_gba_lcfg *data, bool uses_dsaving, uint3
 
 
 static bool insert_recent_flush(const char *fn,unsigned flags);
+static void keypress_popup_loadgba(unsigned newkeys);
+#ifdef SUPPORT_NORGAMES
+static void keypress_popup_norload(unsigned newkeys);
+#endif
+
 static void browser_open_gba(const char *fn, uint32_t fs, bool prompt_patchgen) {
   /* Recents may be reordered below; keep fn valid for save/cheat path lookup. */
   char stable_filename[MAX_FN_LEN];
@@ -950,6 +966,15 @@ static void browser_open_gba(const char *fn, uint32_t fs, bool prompt_patchgen) 
       spop.anim = 0;
       spop.submenu = GbaLoadPopInfo;
       spop.selector = GBALoadButt;
+      if(menu_boot_mode){
+        if(menu_boot_mode==1){
+          spop.p.load.l.use_cheats=false;
+          spop.p.load.i.patch_type=PatchNone;
+          spop.p.load.i.ingame_menu_enabled=false;
+          spop.p.load.i.rtc_patch_enabled=false;
+        }
+        keypress_popup_loadgba(KEY_BUTTA);
+      }
       #ifdef SUPPORT_NORGAMES
       gba_write_nor = false;
       #endif
@@ -989,6 +1014,10 @@ static void browser_open_nor(const t_flash_game_entry * e) {
   spop.pop_num = POPUP_GBA_NORLOAD;
   spop.submenu = GbaLoadPopInfo;
   spop.selector = 0;
+  if(menu_boot_mode){
+    if(menu_boot_mode==1)spop.p.norld.l.use_cheats=false;
+    keypress_popup_norload(KEY_BUTTA);
+  }
 }
 #endif
 
@@ -1646,6 +1675,89 @@ void render_flashbrowser(volatile uint8_t *frame) {
 }
 #endif
 
+/* DE-parity thumbnail decoration: rounded-corner masking (corner pixels
+   restored from a pre-blit framebuffer snapshot) and a one-pixel art
+   border. Applied on custom-art blit paths only. */
+static bool wrap_enabled_for(const char *path)
+{
+	if(wrap_list_mode == 1) return true;
+	if(wrap_list_mode != 2) return false;
+	return !(path && !strncasecmp(path, "/SYSTEM", 7) && (path[7] == '/' || path[7] == 0));
+}
+
+__attribute__((optimize("Os")))
+static bool thumb_pixel_visible(int dx, int dy, int w, int h, bool rounded)
+{
+	if((unsigned)dx >= (unsigned)w || (unsigned)dy >= (unsigned)h) return false;
+	if(!rounded) return true;
+	static const uint8_t insets[] = {5, 3, 2, 1, 1};
+	int by = dy < h / 2 ? dy : h - 1 - dy;
+	int inset = by < 5 ? insets[by] : 0;
+	return dx >= inset && dx < w - inset;
+}
+
+__attribute__((optimize("Os")))
+static void thumb_corner_transfer(volatile uint8_t *frame, int x, int y, int w, int h, uint8_t *saved, bool restore)
+{
+  unsigned n = 0;
+  int dx0 = x < 0 ? -x : 0, dy0 = y < 0 ? -y : 0;
+  int dx1 = w < 240 - x ? w : 240 - x, dy1 = h < 160 - y ? h : 160 - y;
+  for(int dy = dy0; dy < dy1; dy++)
+  {
+    if(dy >= 5 && dy < h - 5) continue; /* middle rows are fully visible */
+    for(int dx = dx0; dx < dx1; dx++)
+      if(!thumb_pixel_visible(dx, dy, w, h, true))
+      {
+        int sx = x + dx, sy = y + dy;
+        if(restore) {
+          uint8_t px = saved[n++];
+          frame[sy * 240 + sx] = px;
+        } else {
+          saved[n++] = frame[sy * 240 + sx];
+        }
+      }
+  }
+}
+
+__attribute__((optimize("Os"), unused))
+static uint8_t art_border_color(bool selected)
+{
+  switch(art_border_mode)
+  {
+    case 1: return selected ? HI_COLOR : FT_COLOR;
+    case 2: return 0;
+    case 3: return FT_COLOR;
+    case 4: return SELECTED_TEXT;
+    default: return 0;
+  }
+}
+
+__attribute__((optimize("Os"), unused))
+static void thumb_draw_border(volatile uint8_t *frame, int x, int y, int w, int h, uint8_t color, bool rounded)
+{
+	/* Border pixels are the ring just outside the visible thumb area:
+	   the full rectangle outline when square, or the rounded contour
+	   (including corner steps) when rounded corners are active. */
+	for(int dy = -1; dy <= h; dy++)
+	{
+		int sy = y + dy;
+		if((unsigned)sy >= 160) continue;
+		volatile uint8_t *row = frame + sy * 240;
+		for(int dx = -1; dx <= w; dx++)
+		{
+			int sx = x + dx;
+			if((unsigned)sx >= 240) continue;
+			if(thumb_pixel_visible(dx, dy, w, h, rounded)) continue;
+			if(thumb_pixel_visible(dx - 1, dy, w, h, rounded) ||
+			   thumb_pixel_visible(dx + 1, dy, w, h, rounded) ||
+			   thumb_pixel_visible(dx, dy - 1, w, h, rounded) ||
+			   thumb_pixel_visible(dx, dy + 1, w, h, rounded))
+				row[sx] = color;
+		}
+	}
+}
+
+
 static void render_browser_list(volatile uint8_t *frame) {
   unsigned list_width = artwork_mode ? 112 : SCREEN_WIDTH;
   // Render bar below to show path URI
@@ -1707,8 +1819,16 @@ static void render_browser_list(volatile uint8_t *frame) {
         unsigned ay = 40;
         if(preview_info.height < 92)
           ay = art_position == 0 ? 40 : art_position == 1 ? 40 + (92 - preview_info.height) / 2 : 40 + 92 - preview_info.height;
-        artwork_blit_frame((volatile uint16_t *)frame, sdr_state->artwork_pixels,
-                           &preview_info, xoff, ay);
+        {
+          bool rounded = art_rounded_corners != 0;
+          uint8_t corner_saved[48];
+          if(rounded) thumb_corner_transfer(frame, xoff, ay, preview_info.width, preview_info.height, corner_saved, false);
+          if(artwork_blit_frame((volatile uint16_t *)frame, sdr_state->artwork_pixels,
+                                &preview_info, xoff, ay)) {
+            if(rounded) thumb_corner_transfer(frame, xoff, ay, preview_info.width, preview_info.height, corner_saved, true);
+            if(art_border_mode) thumb_draw_border(frame, xoff, ay, preview_info.width, preview_info.height, art_border_color(true), rounded);
+          }
+        }
       }
     }
   }
@@ -1881,13 +2001,14 @@ static void render_browser_carousel(volatile uint8_t *frame, bool vertical) {
   if (!count) {
     draw_central_text(msgs[lang_id][MSG_BROW_EMPTY], frame, 120, 72);
   } else {
+    bool wrap = wrap_enabled_for(carousel_source_recent() || carousel_source_nor() ? NULL : smenu.browser.cpath);
     browser_carousel_item items[3];
     unsigned item_count = browser_carousel_layout(vertical, selected,
-        count, browser_motion_offset, carousel_wrap, side_size, items);
+        count, browser_motion_offset, wrap, side_size, vertical_side_align, horizontal_side_align, items);
     /* Populate one missing slot per settled frame, selected entry first. */
     int candidates[ARTWORK_CACHE_SLOTS] = {selected, selected-1, selected+1, selected-2, selected+2};
     for(unsigned c=0;c<ARTWORK_CACHE_SLOTS;++c)
-      candidates[c]=browser_carousel_index(candidates[c],count,carousel_wrap);
+      candidates[c]=browser_carousel_index(candidates[c],count,wrap);
     if(artwork_mode && browser_motion_offset==0)browser_cache_prepare(candidates);
     int focus_index = selected;
     for (unsigned i = 0; i < item_count; ++i) {
@@ -1923,6 +2044,13 @@ static void render_browser_carousel(volatile uint8_t *frame, bool vertical) {
 
         x &= ~1u;
         width &= ~1u;
+        bool rounded = art_rounded_corners != 0;
+        uint8_t corner_saved[48];
+        bool corner_saved_on = false;
+        if(!browser_fast_reuse && rounded) {
+          thumb_corner_transfer(frame, x, item->y, width, height, corner_saved, false);
+          corner_saved_on = true;
+        }
         if (browser_fast_reuse) drawn = true;
         else if (width == info->width && height == info->height && x >= 0 && x+(int)width <= 240 && item->y >= 16 && item->y+(int)height <= 160)
           drawn = artwork_blit_frame((volatile uint16_t *)frame,
@@ -1931,6 +2059,10 @@ static void render_browser_carousel(volatile uint8_t *frame, bool vertical) {
         else
           drawn = artwork_blit_scaled_cropped((volatile uint16_t *)frame,
               pixels, info, x, item->y, width, height);
+        if (drawn && !browser_fast_reuse) {
+          if (corner_saved_on) thumb_corner_transfer(frame, x, item->y, width, height, corner_saved, true);
+          if (art_border_mode) thumb_draw_border(frame, x, item->y, width, height, art_border_color(item->focused), rounded);
+        }
       }
       if (!drawn) {
         unsigned icon_x = MAX(0, MIN(224, item->x + item->w/2 - 8));
@@ -2613,7 +2745,6 @@ void render_ui_settings(volatile uint8_t *frame) {
   static const char * const font_names[] = {"SuperFW", "DSSMM"};
   static const char * const artwork_names[] = { "List", "Title", "Box" };
   static const char * const view_names[] = { "List", "Horizontal", "Vertical" };
-  static const char * const artpos_names[] = { "Top", "Center", "Bottom" };
   bool ds_style=menu_theme>=THEME_DSSMM_LIGHT;
   if(ds_style)render_dssmm_settings_background(frame,"Interface");
   const unsigned value_x=ds_style?119:128;
@@ -2627,7 +2758,7 @@ void render_ui_settings(volatile uint8_t *frame) {
   char tmpbuf[64];
   const char * const labels[UiSetSave] = {
     msgs[lang_id][MSG_UIS_THEME], "Font", "Artwork", "Browser view", msgs[lang_id][MSG_UIS_LANG],
-    msgs[lang_id][MSG_UIS_RECNT], msgs[lang_id][MSG_UIS_ANSPD], msgs[lang_id][MSG_UIS_BHID], "Accent", "Top bar color", "Clean list", "Clock format", "Wrap around", "Art position", "List folders", "Side size"
+    msgs[lang_id][MSG_UIS_RECNT], msgs[lang_id][MSG_UIS_ANSPD], msgs[lang_id][MSG_UIS_BHID], "Accent", "Top bar color", "Clean list", "Clock format", "Wrap around", "Art position", "List folders", "Side size", "Art border", "Rounded corners", "Boot to", "Animations", "Start screen", "Vertical side", "Horizontal side", "Sounds", "Boot mode", "Quick start", "Last launch"
   };
   for (unsigned row = 0; row < rows; ++row) {
     unsigned option = smenu.uiset.seloff + row;
@@ -2643,10 +2774,21 @@ void render_ui_settings(volatile uint8_t *frame) {
     case UiSetRect: value = msgs[lang_id][recent_menu ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED]; break;
     case UiSetASpd: value = msgs[lang_id][MSG_UIS_SPD0 + anim_speed]; break;
     case UiSetHid: value = msgs[lang_id][hide_hidden ? MSG_KNOB_DISABLED : MSG_KNOB_ENABLED]; break;
-    case UiSetWrap: value=carousel_wrap?"On":"Off";break;
+    case UiSetWrap: value = wrap_names[wrap_list_mode < 3 ? wrap_list_mode : 1]; break;
     case UiSetArtPos: value = artpos_names[art_position < 3 ? art_position : 2]; break;
     case UiSetListFolders: value = msgs[lang_id][list_folders ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED]; break;
     case UiSetSideSize: value = side_size ? "Equal" : "Small"; break;
+    case UiSetArtBorder: value = art_border_names[art_border_mode < 5 ? art_border_mode : 0]; break;
+    case UiSetRounded: value = art_rounded_names[art_rounded_corners < 4 ? art_rounded_corners : 0]; break;
+    case UiSetBootTo: value = boot_to_names[menu_boot_to < 6 ? menu_boot_to : 0]; break;
+    case UiSetAnimations: value = msgs[lang_id][menu_animations ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED]; break;
+    case UiSetStartScreen: value = msgs[lang_id][start_screen_enabled ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED]; break;
+    case UiSetVertSide: value = vertical_side_names[vertical_side_align < 4 ? vertical_side_align : 2]; break;
+    case UiSetHorizSide: value = horizontal_side_names[horizontal_side_align < 4 ? horizontal_side_align : 2]; break;
+    case UiSetSounds: value = msgs[lang_id][menu_sounds ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED]; break;
+    case UiSetBootMode: value = boot_mode_names[menu_boot_mode < 3 ? menu_boot_mode : 0]; break;
+    case UiSetQuickStart: value = quick_start_names[quick_start_hotkey < 11 ? quick_start_hotkey : 0]; break;
+    case UiSetLastLaunch: value = last_launch_names[last_launch_mode < 2 ? last_launch_mode : 0]; break;
     case UiSetClock: value=menu_clock_24?"24 hour":"12 hour";break;
     case UiSetClean: value=msgs[lang_id][clean_list?MSG_KNOB_ENABLED:MSG_KNOB_DISABLED];break;
     case UiSetTopBar: value=topbar_names[menu_topbar<TOPBAR_COUNT?menu_topbar:0];break;
@@ -2913,8 +3055,16 @@ static void render_start(volatile uint8_t *frame) {
         artwork_valid=recent_artwork_load(entry);
         artwork_cached=true;
       }
-      if(artwork_valid)artwork_blit_scaled_cropped((volatile uint16_t *)frame,
-          sdr_state->artwork_pixels,&preview_info,preview_info.width==80?39:30,48,preview_info.width==80?37:56,37);
+      if(artwork_valid) {
+        bool srounded = art_rounded_corners == 1;
+        uint8_t corner_saved[48];
+        int sx = preview_info.width == 80 ? 39 : 30;
+        int sw = preview_info.width == 80 ? 37 : 56;
+        if(srounded) thumb_corner_transfer(frame, sx, 48, sw, 37, corner_saved, false);
+        if(artwork_blit_scaled_cropped((volatile uint16_t *)frame,
+            sdr_state->artwork_pixels, &preview_info, sx, 48, sw, 37) && srounded)
+          thumb_corner_transfer(frame, sx, 48, sw, 37, corner_saved, true);
+      }
       else draw_central_text("GBA",frame,60,60);
     } else draw_central_text("GBA",frame,60,60);
   } else if(artwork_mode) {
@@ -3159,10 +3309,15 @@ void menu_render(unsigned fcnt) {
     render_restart_required(frame);
     return;
   }
-  if (carousel_source_active() && browser_view)
+  if (carousel_source_active() && browser_view && menu_animations)
     browser_motion_offset = browser_motion_advance(browser_motion_offset, fcnt);
   else
     browser_motion_offset = 0;
+  if(!menu_animations){
+    interface_motion.active=false;
+    launcher_motion.active=false;
+    settings_motion.active=false;
+  }
 
   bool ds_style=menu_theme>=THEME_DSSMM_LIGHT;
   bool launcher=ds_style && launcher_page && !spop.pop_num &&
@@ -3293,6 +3448,25 @@ void menu_flip() {
 /* Cold setup/action paths favor size; rendering above retains -O2. */
 #pragma GCC optimize ("Os")
 
+static void boot_select_last_game(void)
+{
+  launcher_page=0;
+  smenu.menu_tab=MENUTAB_ROMBROWSE;
+  if(!smenu.recent.maxentries) return;
+  const t_rentry *last=&sdr_state->rentries[0];
+  if(last->flags & FLAG_RECENT_NOR) return;
+  if(!last->fname_offset) return;
+  memcpy(smenu.browser.cpath,last->fpath,last->fname_offset);
+  smenu.browser.cpath[last->fname_offset]=0;
+  browser_reload();
+  for(unsigned i=0;i<smenu.browser.dispentries;i++)
+    if(!strcmp(sdr_state->filefilter[i]->fname,last->fpath+last->fname_offset)){
+      smenu.browser.selector=i;
+      smenu.browser.seloff=MAX(0,(int)i-BROWSER_ROWS/2);
+      break;
+    }
+}
+
 void menu_init(int sram_testres) {
   restart_required=false;
   save_notice=(launcher_notice){0};
@@ -3315,6 +3489,51 @@ void menu_init(int sram_testres) {
   launcher_clock_set(menu_clock_seed);
 
   smenu.menu_tab = (recent_menu && smenu.recent.maxentries) ? MENUTAB_RECENT : MENUTAB_ROMBROWSE;
+
+  /* DE-parity Boot to destination (shared persisted menu_boot_to). */
+  switch(menu_boot_to) {
+    case 1: /* SD */
+      launcher_page=0;
+      smenu.menu_tab=MENUTAB_ROMBROWSE;
+      break;
+    case 2: /* NOR (Recents substitute where unsupported) */
+      launcher_page=0;
+#ifdef SUPPORT_NORGAMES
+      smenu.menu_tab=MENUTAB_NORBROWSE;
+#else
+      if(smenu.recent.maxentries)smenu.menu_tab=MENUTAB_RECENT;
+#endif
+      break;
+    case 3: /* Last game */
+      boot_select_last_game();
+      break;
+    case 4: /* Recents */
+    case 5: /* Favourites (no favourites page on SuperFW; Recents substitute) */
+      launcher_page=0;
+      if(smenu.recent.maxentries)smenu.menu_tab=MENUTAB_RECENT;
+      break;
+    default: /* Start: keep launcher_page/tab defaults above */
+      if(!start_screen_enabled){launcher_page=0;smenu.menu_tab=MENUTAB_ROMBROWSE;}
+      break;
+  }
+
+  if(quick_start_hotkey && smenu.recent.maxentries &&
+     !(sdr_state->rentries[0].flags & FLAG_RECENT_NOR)){
+    static const uint16_t masks[]={0,KEY_BUTTA,KEY_BUTTB,KEY_BUTTSEL,KEY_BUTTSTA,KEY_BUTTRIGHT,KEY_BUTTLEFT,KEY_BUTTUP,KEY_BUTTDOWN,KEY_BUTTR,KEY_BUTTL};
+    if(quick_start_hotkey < sizeof(masks)/sizeof(masks[0]) && (~REG_KEYINPUT & masks[quick_start_hotkey])){
+      boot_select_last_game();
+      if(smenu.browser.dispentries && smenu.browser.selector<smenu.browser.dispentries){
+        char path[512];
+        unsigned qidx=smenu.browser.selector;
+        if(carousel_entry_path(qidx,path,sizeof(path))){
+          uint8_t saved_mode=menu_boot_mode;
+          menu_boot_mode=last_launch_mode?2:1;
+          browser_open_gba(path,sdr_state->filefilter[qidx]->filesize,true);
+          menu_boot_mode=saved_mode;
+        }
+      }
+    }
+  }
 
   // One read-only tile stream; extended cards reuse the native palette.
   enum { MenuIconBytes=sizeof(icons_img)+sizeof(gamegear_pixels)+sizeof(pce_pixels)+sizeof(ngp_pixels)+sizeof(ngpc_pixels)+sizeof(a26_pixels) };
@@ -3655,6 +3874,8 @@ static void keypress_popup_loadgba(unsigned newkeys) {
       };
 
       progress_action=ProgressGame;
+      last_launch_mode = (spop.p.load.i.patch_type!=PatchNone || spop.p.load.i.ingame_menu_enabled || spop.p.load.i.rtc_patch_enabled || spop.p.load.l.use_cheats) ? 1 : 0;
+      settings_save_request();settings_save_flush();
       unsigned err = load_gba_rom(
         spop.p.load.i.romfn, spop.p.load.i.romfs,
         spop.p.load.l.sram_save_type == SaveDisable ? NULL : spop.p.load.l.savefn, p,
@@ -3983,6 +4204,8 @@ static void keypress_popup_norload(unsigned newkeys) {
       };
 
 
+      last_launch_mode = spop.p.norld.l.use_cheats ? 1 : 0;
+      settings_save_request();settings_save_flush();
       unsigned err = launch_gba_nor(
         e->game_name,
         spop.p.norld.l.sram_save_type == SaveDisable ? NULL : spop.p.norld.l.savefn,
@@ -4200,17 +4423,17 @@ static void keypress_menu_browse(unsigned newkeys) {
   if (smenu.browser.dispentries) {
     // Move menu up and down
     if (newkeys & KEY_BUTTUP)
-      smenu.browser.selector=browser_carousel_step(smenu.browser.selector,smenu.browser.dispentries,-1,browser_view && carousel_wrap);
+      smenu.browser.selector=browser_carousel_step(smenu.browser.selector,smenu.browser.dispentries,-1,browser_view && wrap_enabled_for(smenu.browser.cpath));
     if (newkeys & KEY_BUTTDOWN)
-      smenu.browser.selector=browser_carousel_step(smenu.browser.selector,smenu.browser.dispentries,1,browser_view && carousel_wrap);
+      smenu.browser.selector=browser_carousel_step(smenu.browser.selector,smenu.browser.dispentries,1,browser_view && wrap_enabled_for(smenu.browser.cpath));
     if (newkeys & KEY_BUTTLEFT) {
       int step = browser_view ? 1 : BROWSER_ROWS;
-      smenu.browser.selector=browser_view?browser_carousel_step(smenu.browser.selector,smenu.browser.dispentries,-1,carousel_wrap):MAX(0,smenu.browser.selector-step);
+      smenu.browser.selector=browser_view?browser_carousel_step(smenu.browser.selector,smenu.browser.dispentries,-1,wrap_enabled_for(smenu.browser.cpath)):MAX(0,smenu.browser.selector-step);
       smenu.browser.seloff   = MAX(0, smenu.browser.seloff - step);
     }
     if (newkeys & KEY_BUTTRIGHT) {
       int step = browser_view ? 1 : BROWSER_ROWS;
-      smenu.browser.selector=browser_view?browser_carousel_step(smenu.browser.selector,smenu.browser.dispentries,1,carousel_wrap):MIN(smenu.browser.dispentries-1,smenu.browser.selector+step);
+      smenu.browser.selector=browser_view?browser_carousel_step(smenu.browser.selector,smenu.browser.dispentries,1,wrap_enabled_for(smenu.browser.cpath)):MIN(smenu.browser.dispentries-1,smenu.browser.selector+step);
       smenu.browser.seloff   = MIN(smenu.browser.dispentries - 1, smenu.browser.seloff   + step);
     }
     // Move into a new dir and/or open a file
@@ -4271,15 +4494,15 @@ static void keypress_menu_norbrowse(unsigned newkeys) {
   int old_selector=smenu.fbrowser.selector;
   if (smenu.fbrowser.maxentries) {
     if (newkeys & KEY_BUTTUP)
-      smenu.fbrowser.selector = browser_carousel_step(smenu.fbrowser.selector,smenu.fbrowser.maxentries,-1,browser_view && carousel_wrap);
+      smenu.fbrowser.selector = browser_carousel_step(smenu.fbrowser.selector,smenu.fbrowser.maxentries,-1,browser_view && wrap_enabled_for(NULL));
     if (newkeys & KEY_BUTTDOWN)
-      smenu.fbrowser.selector = browser_carousel_step(smenu.fbrowser.selector,smenu.fbrowser.maxentries,1,browser_view && carousel_wrap);
+      smenu.fbrowser.selector = browser_carousel_step(smenu.fbrowser.selector,smenu.fbrowser.maxentries,1,browser_view && wrap_enabled_for(NULL));
     if (newkeys & KEY_BUTTLEFT) {
-      smenu.fbrowser.selector = browser_view?browser_carousel_step(smenu.fbrowser.selector,smenu.fbrowser.maxentries,-1,carousel_wrap):MAX(0,smenu.fbrowser.selector-NORGAMES_ROWS);
+      smenu.fbrowser.selector = browser_view?browser_carousel_step(smenu.fbrowser.selector,smenu.fbrowser.maxentries,-1,wrap_enabled_for(NULL)):MAX(0,smenu.fbrowser.selector-NORGAMES_ROWS);
       smenu.fbrowser.seloff   = MAX(0, smenu.fbrowser.seloff - NORGAMES_ROWS);
     }
     if (newkeys & KEY_BUTTRIGHT) {
-      smenu.fbrowser.selector = browser_view?browser_carousel_step(smenu.fbrowser.selector,smenu.fbrowser.maxentries,1,carousel_wrap):MIN(smenu.fbrowser.maxentries-1,smenu.fbrowser.selector+NORGAMES_ROWS);
+      smenu.fbrowser.selector = browser_view?browser_carousel_step(smenu.fbrowser.selector,smenu.fbrowser.maxentries,1,wrap_enabled_for(NULL)):MIN(smenu.fbrowser.maxentries-1,smenu.fbrowser.selector+NORGAMES_ROWS);
       smenu.fbrowser.seloff   = MIN(smenu.fbrowser.maxentries - 1, smenu.fbrowser.seloff   + NORGAMES_ROWS);
     }
 
@@ -4429,15 +4652,36 @@ static void keypress_menu_uisettings(unsigned newkeys) {
     else if (smenu.uiset.selector == UiSetASpd)
       anim_speed = anim_speed ? anim_speed - 1 : 0;
     else if (smenu.uiset.selector == UiSetWrap)
-      carousel_wrap ^= 1, browser_invalidate_artwork();
+      wrap_list_mode = (wrap_list_mode + 2) % 3, carousel_wrap = wrap_list_mode != 0, browser_invalidate_artwork();
     else if (smenu.uiset.selector == UiSetArtPos)
       art_position = (art_position + 2) % 3;
     else if (smenu.uiset.selector == UiSetListFolders)
       list_folders ^= 1;
     else if (smenu.uiset.selector == UiSetSideSize)
       side_size ^= 1;
-    else if (smenu.uiset.selector == UiSetSideSize)
-      side_size ^= 1;
+    else if (smenu.uiset.selector == UiSetArtBorder)
+      art_border_mode = (art_border_mode + 4) % 5;
+    else if (smenu.uiset.selector == UiSetRounded)
+      art_rounded_corners = (art_rounded_corners + 3) % 4;
+    else if (smenu.uiset.selector == UiSetBootTo)
+      menu_boot_to = (menu_boot_to + 5) % 6;
+    else if (smenu.uiset.selector == UiSetAnimations)
+      menu_animations ^= 1;
+    else if (smenu.uiset.selector == UiSetStartScreen)
+      start_screen_enabled ^= 1;
+    else if (smenu.uiset.selector == UiSetVertSide)
+      vertical_side_align = (vertical_side_align + 3) % 4;
+    else if (smenu.uiset.selector == UiSetHorizSide)
+      horizontal_side_align = (horizontal_side_align + 3) % 4;
+    else if (smenu.uiset.selector == UiSetSounds)
+      menu_sounds ^= 1;
+    else if (smenu.uiset.selector == UiSetBootMode)
+      menu_boot_mode = (menu_boot_mode + 2) % 3;
+    else if (smenu.uiset.selector == UiSetQuickStart)
+      quick_start_hotkey = (quick_start_hotkey + 10) % 11;
+    else if (smenu.uiset.selector == UiSetLastLaunch)
+      last_launch_mode ^= 1;
+
     else if (smenu.uiset.selector == UiSetClock)
       menu_clock_24 ^= 1;
     else if (smenu.uiset.selector == UiSetClean)
@@ -4469,11 +4713,36 @@ static void keypress_menu_uisettings(unsigned newkeys) {
     else if (smenu.uiset.selector == UiSetASpd)
       anim_speed = MIN(animspd_cnt - 1, anim_speed + 1);
     else if (smenu.uiset.selector == UiSetWrap)
-      carousel_wrap ^= 1, browser_invalidate_artwork();
+      wrap_list_mode = (wrap_list_mode + 1) % 3, carousel_wrap = wrap_list_mode != 0, browser_invalidate_artwork();
     else if (smenu.uiset.selector == UiSetArtPos)
       art_position = (art_position + 1) % 3;
     else if (smenu.uiset.selector == UiSetListFolders)
       list_folders ^= 1;
+    else if (smenu.uiset.selector == UiSetSideSize)
+      side_size ^= 1;
+    else if (smenu.uiset.selector == UiSetArtBorder)
+      art_border_mode = (art_border_mode + 1) % 5;
+    else if (smenu.uiset.selector == UiSetRounded)
+      art_rounded_corners = (art_rounded_corners + 1) % 4;
+    else if (smenu.uiset.selector == UiSetBootTo)
+      menu_boot_to = (menu_boot_to + 1) % 6;
+    else if (smenu.uiset.selector == UiSetAnimations)
+      menu_animations ^= 1;
+    else if (smenu.uiset.selector == UiSetStartScreen)
+      start_screen_enabled ^= 1;
+    else if (smenu.uiset.selector == UiSetVertSide)
+      vertical_side_align = (vertical_side_align + 1) % 4;
+    else if (smenu.uiset.selector == UiSetHorizSide)
+      horizontal_side_align = (horizontal_side_align + 1) % 4;
+    else if (smenu.uiset.selector == UiSetSounds)
+      menu_sounds ^= 1;
+    else if (smenu.uiset.selector == UiSetBootMode)
+      menu_boot_mode = (menu_boot_mode + 1) % 3;
+    else if (smenu.uiset.selector == UiSetQuickStart)
+      quick_start_hotkey = (quick_start_hotkey + 1) % 11;
+    else if (smenu.uiset.selector == UiSetLastLaunch)
+      last_launch_mode ^= 1;
+
     else if (smenu.uiset.selector == UiSetClock)
       menu_clock_24 ^= 1;
     else if (smenu.uiset.selector == UiSetClean)
@@ -4649,7 +4918,30 @@ static void launcher_settings_move(unsigned newkeys) {
   }
 }
 
+/* Procedural menu beeps (DE Sounds parity): short square blips on GBA
+   sound channel 1; the length counter stops playback on its own. */
+static void menu_beep(unsigned short freq_reg, unsigned short length_load)
+{
+#ifdef __GBA__
+	volatile uint16_t *snd1cntl = (volatile uint16_t *)0x04000060;
+	volatile uint16_t *snd1cntx = (volatile uint16_t *)0x04000068;
+	volatile uint16_t *sndcntx = (volatile uint16_t *)0x04000080;
+	*snd1cntx = 0;
+	*sndcntx = 0x037F; /* master on, PSG1 full volume both sides */
+	*snd1cntl = (unsigned short)(0x2000 | (length_load << 8) | 0x0C);
+	*snd1cntx = (unsigned short)(0x8000 | freq_reg);
+#else
+	(void)freq_reg;
+	(void)length_load;
+#endif
+}
+
 void menu_keypress(unsigned newkeys) {
+	if(menu_sounds){
+		if(newkeys&(KEY_BUTTUP|KEY_BUTTDOWN|KEY_BUTTLEFT|KEY_BUTTRIGHT))menu_beep(1849,54);
+		else if(newkeys&KEY_BUTTA)menu_beep(1916,46);
+		else if(newkeys&KEY_BUTTB)menu_beep(1750,49);
+	}
   /* Finish the pending transaction before actions can remap cartridge memory. */
   if((newkeys&KEY_BUTTA) && settings_save_pending() &&
       (spop.pop_num || (!launcher_page &&
@@ -4739,7 +5031,7 @@ void menu_keypress(unsigned newkeys) {
     }
     if(menu_theme>=THEME_DSSMM_LIGHT) {
       if(newkeys)launcher_invalidate();
-      if((newkeys&KEY_BUTTSTA) && launcher_page!=1) {launcher_page=1;browser_invalidate_artwork();return;}
+      if((newkeys&KEY_BUTTSTA) && launcher_page!=1 && start_screen_enabled) {launcher_page=1;browser_invalidate_artwork();return;}
       if((newkeys&KEY_BUTTSTA) && launcher_page==1)newkeys=(newkeys&~KEY_BUTTSTA)|KEY_BUTTA;
       if(launcher_page==1) {
         launcher_move(newkeys);

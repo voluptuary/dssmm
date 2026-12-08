@@ -848,12 +848,6 @@ assets_start:
   #endif
 
   #ifdef BUNDLE_OTHER_EMULATOR
-  .ascii "WASA"
-  .word (wasabi_emu_end - wasabi_emu_start)
-  wasabi_emu_start:
-    .incbin "emu/wasabigba_v0.2.4.gba.comp"
-  wasabi_emu_end:
-  .balign 4
 
   .ascii "NGPG"
   .word (ngpgba_emu_end - ngpgba_emu_start)

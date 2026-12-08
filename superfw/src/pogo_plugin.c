@@ -14,6 +14,13 @@ bool pogo_layout(uint32_t ps,uint32_t fs,uint32_t *fo,uint32_t *to) {
   if (table>PAYLOAD_LIMIT-88) return false;
   *fo=start;*to=table;return true;
 }
+bool pogo_layout_plugin_only(uint32_t ps,uint32_t *fo,uint32_t *to) {
+  if (!ps || ps>PAYLOAD_LIMIT) return false;
+  uint32_t start=(ps+3)&~3u;
+  uint32_t table=(start+32767)&~32767u;
+  if (table>PAYLOAD_LIMIT-88) return false;
+  *fo=start;*to=table;return true;
+}
 /* SMSAdvance/PCEAdvance write WAITCNT=0x14 on entry, which makes cartridge
  * reads too fast for SuperCard SDRAM. Match the complete ARM instruction chain
  * and its in-block literal; change only the MOV value, never the register or a

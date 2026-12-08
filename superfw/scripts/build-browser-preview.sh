@@ -17,7 +17,7 @@ import sys
 source=Path(sys.argv[1]).read_text()
 start=source.index("static void draw_text_ovf_rotate(")
 end=source.index("\n}",start)+2
-text='#define THEME_DSSMM_LIGHT 6\nstatic uint8_t menu_theme=6,artwork_mode=1,browser_view=1,recent_menu=1,anim_speed=1,hide_hidden=1,menu_accent,menu_topbar,carousel_wrap=1,menu_font,clean_list,menu_clock_24=1,art_position=2,list_folders=0,side_size=0;\n#include "dssmm_background.h"\n#include "res/dssmm-panel.h"\n'+"#define MAX(a,b) ((a)>(b)?(a):(b))\n#define KEY_BUTTUP 64\n#define KEY_BUTTDOWN 128\n#define MIN(a,b) ((a)<(b)?(a):(b))\n#define SCREEN_WIDTH 240\n#define FT_COLOR 18\n#define FG_COLOR 16\n#define BG_COLOR 17\n#define HI_COLOR 19\n#define SELECTED_TEXT 236\n#define TOP_BG 246\n#define TOP_TEXT 247\n#define MEM_PALETTE ((volatile uint16_t *)0x05000000)\n#define ANIM_INITIAL_WAIT 128\n#define THREEDOTS_WIDTH 9\n"+source[start:end]+"\n"
+text='#define THEME_DSSMM_LIGHT 6\nstatic uint8_t menu_theme=6,artwork_mode=1,browser_view=1,recent_menu=1,anim_speed=1,hide_hidden=1,menu_accent,menu_topbar,carousel_wrap=1,menu_font,clean_list,menu_clock_24=1,art_position=2,list_folders=0,side_size=0,art_border_mode=0,art_rounded_corners=0,menu_boot_to=0,wrap_list_mode=1,menu_animations=1,start_screen_enabled=1,vertical_side_align=2,horizontal_side_align=2,menu_sounds=1,menu_boot_mode=0,quick_start_hotkey=0,last_launch_mode=0;\n#include "dssmm_background.h"\n#include "res/dssmm-panel.h"\n'+"#define MAX(a,b) ((a)>(b)?(a):(b))\n#define KEY_BUTTUP 64\n#define KEY_BUTTDOWN 128\n#define MIN(a,b) ((a)<(b)?(a):(b))\n#define SCREEN_WIDTH 240\n#define FT_COLOR 18\n#define FG_COLOR 16\n#define BG_COLOR 17\n#define HI_COLOR 19\n#define SELECTED_TEXT 236\n#define TOP_BG 246\n#define TOP_TEXT 247\n#define MEM_PALETTE ((volatile uint16_t *)0x05000000)\n#define ANIM_INITIAL_WAIT 128\n#define THREEDOTS_WIDTH 9\n"+source[start:end]+"\n"
 text+='#define TOP_SELECT 255\n#define TOPBAR_COUNT 7\n'
 for signature in ("static void draw_text_ovf_color(", "static void draw_text_ovf(", "static void draw_central_text(", "static void draw_central_text_ovf(", "static void draw_rightj_text("):
  start=source.index(signature);end=source.index("\n}",start)+2
@@ -31,7 +31,7 @@ for signature in ('static unsigned settings_visible_rows(', 'static unsigned ui_
  a=source.index(signature);b=source.index('\n}',a)+2
  text+=source[a:b]+'\n'
 settings=Path(sys.argv[1]).with_name("settings.c").read_text()
-for signature in ('const char * const accent_names[','const char * const topbar_names['):
+for signature in ('const char * const accent_names[','const char * const topbar_names[','const char * const artpos_names[','const char * const art_border_names[','const char * const art_rounded_names[','const char * const boot_to_names[','const char * const wrap_names[','const char * const vertical_side_names[','const char * const horizontal_side_names[','const char * const boot_mode_names[','const char * const quick_start_names[','const char * const last_launch_names['):
  a=settings.index(signature);b=settings.index('\n};',a)+3
  text+=settings[a:b]+'\n'
 a=source.index("enum {\n  UiSetTheme");b=source.index("\n};",a)+3
@@ -95,6 +95,9 @@ text+='#define KEY_BUTTB 2\n#define KEY_BUTTSTA 8\n'
 text+='static struct {t_rentry rentries[1];uint16_t artwork_pixels[ARTWORK_MAX_PIXELS/2];uint8_t artwork_bmp_buffer[ARTWORK_BMP_MAX_SIZE];} preview_sdram __attribute__((section(".ewram"),aligned(4)));\n#define sdr_state (&preview_sdram)\nstatic bool artwork_cached,artwork_valid;\nstatic unsigned artwork_cached_mode;\nstatic char artwork_rom[256];\nstatic artwork_info preview_info;\n'
 text+='static bool preview_load_art(const char *,unsigned,uint8_t *,size_t,uint8_t *,size_t,artwork_info *);\n#define artwork_load preview_load_art\n'
 text+='static bool recent_artwork_load(const t_rentry *entry) {return preview_load_art(entry->fpath,artwork_mode-1,(uint8_t *)sdr_state->artwork_pixels,ARTWORK_MAX_PIXELS,sdr_state->artwork_bmp_buffer,sizeof(sdr_state->artwork_bmp_buffer),&preview_info);}\n'
+for signature in ("static bool wrap_enabled_for(","static bool thumb_pixel_visible(","static void thumb_corner_transfer(","static uint8_t art_border_color(","static void thumb_draw_border(",):
+ a=source.index(signature);b=source.index("\n}",a)+2
+ text+=source[a:b]+'\n'
 for signature in ("static unsigned topbar_index(","static void render_topbar_styled(","static void render_topbar_background(","static void format_menu_clock(","static void launcher_corner_span(","static void launcher_corners(","static t_start_rect launcher_selection_rect(","static t_start_rect launcher_motion_rect(","static void launcher_draw_selection(","static void render_start(","static void render_start_bar(","static void render_dssmm_settings_header(","static void render_dssmm_settings_background(","static void render_settings_home(","static void draw_frame_pixel(","static void draw_arrow_row(","static void draw_tab_letter(","static void render_gba_tab_hints(","void render_rtcpop("):
  a=source.index(signature)
  while ';' in source[a:source.index('{',a)]:a=source.index(signature,a+len(signature))
@@ -114,7 +117,7 @@ b=source.index('    // Menu change via trigger buttons',a)
 text+='static void preview_launcher_keypress(unsigned newkeys) {\n'+source[a:b]+'}\n'
 Path(sys.argv[2]).write_text(text)
 PY
-arm-none-eabi-gcc -O2 -Wall -Wextra -Werror -Wno-old-style-declaration -Wno-unused-parameter -mcpu=arm7tdmi -mthumb \
+arm-none-eabi-gcc -O2 -Wall -Wextra -Werror -Wno-old-style-declaration -Wno-unused-parameter -Wno-unused-function -mcpu=arm7tdmi -mthumb \
   -D__GBA__ -DDSSMM_BG_DMA_THRESHOLD="${DSSMM_BG_DMA_THRESHOLD:-32}" -DPREVIEW_FONT="${PREVIEW_FONT:-0}" -DPREVIEW_MAKEPERS="${PREVIEW_MAKEPERS:--1}" -DPREVIEW_STATE_SLOT="${PREVIEW_STATE_SLOT:-0}" ${PREVIEW_CHIS:+-DSUPPORT_NORGAMES} -I "$project_root/tests" -DPREVIEW_THEME="${PREVIEW_THEME:--1}" -DPREVIEW_OPTION="${PREVIEW_OPTION:-0}" -DPREVIEW_TIMING="${PREVIEW_TIMING:-0}" -DPREVIEW_SCREEN="${PREVIEW_SCREEN:-0}" -DPREVIEW_VERTICAL="${PREVIEW_VERTICAL:-0}" -DPREVIEW_BOX="${PREVIEW_BOX:-0}" -DPREVIEW_OFFSET="${PREVIEW_OFFSET:-0}" -DPREVIEW_AUTOMOVE="${PREVIEW_AUTOMOVE:-0}" -I "$project_root/src" -I "$out" -specs=gba.specs \
   "$project_root/tests/browser-preview-rom.c" "$project_root/src/browser_carousel.c" \
   "$project_root/src/artwork.c" "$project_root/src/launcher_profile.c" "$project_root/src/dssmm_background.c" "$project_root/src/gbahw.c" \

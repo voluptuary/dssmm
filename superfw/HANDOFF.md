@@ -37,6 +37,82 @@ first; this file replaces the pre-compaction chronological handoff.
   extension. Native harness pack runs pass for both; full
   `make verify-superfw` passes. Images: SD/Lite 380,416 bytes, Chis
   1,982,976 bytes.
+- GBAvid updated to pogo.gba `7fa3526`: menu font glyph fix (wrong
+  glyphs from `.` onward), About spacing, and oversize named-file
+  autoplay pairing with the plugin-only launch fallback below. Vendored
+  `third_party/gbavid` refreshed (plugin/main.c + README; gbaSD unchanged)
+  and `build-gbavid.sh` pin bumped; bundled `GBAV` payload rebuilt.
+- Oversize plugin launch (PR #33): selecting a game larger than the
+  14 MiB appended SDRAM layout (e.g. >14 MiB `.agv` for streaming gbavid)
+  now falls back to `pogo_layout_plugin_only` — plugin copied and launched
+  with ABI game size 0 — instead of failing the whole launch. Fits within
+  the bound are unchanged. Verified by `make verify-superfw`; physical
+  SuperCard behavior remains UNVERIFIED pending owner testing.
+- Sounds parity: shared persisted `Sounds` (On/Off, default On) plus an
+  Interface toggle row. Menu navigation/accept/back play short procedural
+  square-wave beeps on GBA sound channel 1 (no sample data); the length
+  counter stops playback and host builds compile the beep out.
+- Vertical/Horizontal side parity: shared persisted `Vertical side`
+  (Left/Right/Center/Custom) and `Horizontal side`
+  (Top/Bottom/Center/Custom) keys (defaults Center) align carousel side
+  art to the focused card's edges in `browser_carousel_layout`; Custom
+  keeps the layout's computed position (Center-equivalent on SuperFW).
+  Interface rows added; host motion test asserts all four alignments.
+- In-game RTC parity: shared persisted `In-game RTC` (On/Off) maps onto
+  the existing RTC patch default (`rtcpatch_default`), so DE-written
+  settings files carry the hardware RTC patch choice across lanes.
+- Start screen parity: shared persisted `Start screen` (On/Off, default
+  On) gates the Start panel at boot (Boot to Start falls back to the SD
+  browser when off) and the START-key shortcut to it; Interface row added.
+  The shared parser also accepts DE's `List art` spelling for `Art
+  position`.
+- Quick start parity: shared persisted `Quick start hotkey`
+  (None/A/B/Select/Start/Right/Left/Up/Down/R/L, default None) and
+  `Last launch mode` (Clean/Addon). Holding the hotkey at boot opens the
+  last SD game's folder selected and auto-launches it in the recorded
+  mode (temporary Boot mode override through the popup auto-confirm);
+  every SD/NOR launch records its effective mode and flushes settings
+  before loading. NOR recents are not quick-launched.
+- Boot mode parity: shared persisted `Boot mode` (Menu/Clean/Addon,
+  default Menu) plus an Interface row. Clean/Addon skip the load popup
+  by auto-confirming it after preparation; Clean forces cheats, patch
+  engine, in-game menu and RTC patch off (NOR: cheats off), Addon keeps
+  the prepared defaults.
+- Animations parity: shared persisted `Animations` (On/Off, default On)
+  plus an Interface toggle row. Off snaps carousel motion to target and
+  disables launcher/interface/settings slide motions; the existing anim
+  speed row remains the rate control when animations are on.
+- Wrap list parity: shared persisted `Wrap list` (Off/On/On, Not SYSTEM,
+  default On) now drives browser/carousel wrapping through
+  `wrap_enabled_for()`, honoring the /SYSTEM exception for SD browsing.
+  Legacy native `carousel_wrap` migrates in both directions at load.
+  The Interface "Wrap around" row cycles all three states.
+- WASA pruned: the bundled WasabiGBA core (`WASA`, Chis only) is removed
+  from the Makefile bundle list, the rom_boot asset table, and the emu.c
+  loader dispatch (`.sv` extension no longer routes to a bundled core;
+  external PLUG launch is unaffected). Saves 17,901 packed flash bytes
+  (~18,432 in the Chis image) plus its loader glue. The vendored payload
+  files remain in `emu/` unused. Also: Chis now builds at `-Os` like
+  SD/Lite (Makefile default), recovering ~17.5 KB EWRAM (239,384/257,024
+  after both changes) that further parity slices need.
+- Boot to parity (backend): shared persisted `Boot to` key
+  (Start/SD/NOR/Last game/Recents/Favourites, default Start = today's
+  behavior) now selects the initial page/tab in `menu_init`, incl. Last
+  game opening its folder with the file selected; Favourites falls back
+  to Recents (no favourites page on SuperFW). The Interface row was
+  added once the `-Os` rebuild recovered ~17.5 KB of EWRAM headroom.
+  Shared-values storage shrank to
+  15-byte values with a packed baseline/long flag (longest accepted
+  value is 14 chars). Full `make verify-superfw` passes.
+- Art border / Rounded corners parity: Settings > Interface gained the
+  persisted shared `Art border` (Off/Accent/Black/Grey/White) and
+  `Rounded corners` (Off/Full/No Start/CUSTOM Only) keys, defaults Off.
+  Custom-art blits (carousel, SD list preview, Start last-played) restore
+  masked corner pixels on rounded modes and draw the one-pixel DE border
+  contour. EWRAM was recovered by sharing the name tables with settings.c,
+  shrinking the shared-values buffer to 24 bytes, corner-row-only masking
+  and trimming non-canonical rounded aliases. Full `make verify-superfw`
+  passes.
 - Side size parity: Settings > Interface gained the persisted shared
   `Side size` toggle (Small/Equal, default Small); Equal keeps SD/NOR/
   Recents carousel side art at center size like DE. The layout function

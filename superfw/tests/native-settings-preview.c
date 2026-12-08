@@ -279,6 +279,42 @@ int main(void) {
 #if TEST_SIDESIZE>=0
   VAR8(NATIVE_side_size)=TEST_SIDESIZE;
 #endif
+#if TEST_ARTBORDER>=0
+  VAR8(NATIVE_art_border_mode)=TEST_ARTBORDER;
+#endif
+#if TEST_ROUNDED>=0
+  VAR8(NATIVE_art_rounded_corners)=TEST_ROUNDED;
+#endif
+#if TEST_BOOTTO>=0
+  VAR8(NATIVE_menu_boot_to)=TEST_BOOTTO;
+#endif
+#if TEST_WRAPLIST>=0
+  VAR8(NATIVE_wrap_list_mode)=TEST_WRAPLIST;
+#endif
+#if TEST_ANIMATIONS>=0
+  VAR8(NATIVE_menu_animations)=TEST_ANIMATIONS;
+#endif
+#if TEST_STARTSCREEN>=0
+  VAR8(NATIVE_start_screen_enabled)=TEST_STARTSCREEN;
+#endif
+#if TEST_VERTSIDE>=0
+  VAR8(NATIVE_vertical_side_align)=TEST_VERTSIDE;
+#endif
+#if TEST_HORZSIDE>=0
+  VAR8(NATIVE_horizontal_side_align)=TEST_HORZSIDE;
+#endif
+#if TEST_SOUNDS>=0
+  VAR8(NATIVE_menu_sounds)=TEST_SOUNDS;
+#endif
+#if TEST_BOOTMODE>=0
+  VAR8(NATIVE_menu_boot_mode)=TEST_BOOTMODE;
+#endif
+#if TEST_QUICKSTART>=0
+  VAR8(NATIVE_quick_start_hotkey)=TEST_QUICKSTART;
+#endif
+#if TEST_LASTLAUNCH>=0
+  VAR8(NATIVE_last_launch_mode)=TEST_LASTLAUNCH;
+#endif
   unsigned previous=0,seeded_pages=0;
 #if !TEST_REFERENCE
   unsigned scene_start=VAR32(NATIVE_frame_count);
