@@ -44,6 +44,14 @@ Output is log-first: the full transcript is in repository-root
   buffer on Help entry; pixels identical). Development kernel image
   2,062,984 bytes. `pocketnes-plugin` launch-fixture case passes with
   `f_stat` always missing (see `docs/plugins/POCKETNES.md`).
+- 2026-12-08 Built-ins refreshed from pogo.gba `main` (`3afa421`):
+  Satoru `ezflash` (167,988 bytes; third-audit sram fix `5ac91cb` on
+  rc3) and PocketNES (179,824 bytes; third-audit SRAM chain bounds
+  `4717f1e`). `make_pogoshell_arguments` also appends the selected
+  file's full path as a bounded third ABI string (BLUE port of
+  SuperFW PR #34) so the refreshed GBAvid plays oversize files
+  directly by path; older plugins stop at the second string.
+  `make verify-ezfblue` passes; hardware remains untested.
 - 2026-12-07 Built-in payloads refreshed from pogo.gba `main`
   (`d0bbdaf`): Satoru v0.99-rc3 `ezflash` (167,972 bytes, SHA-256
   `7cfdefce…`) and PocketNES (179,752 bytes). Our RTCSUPPORT=0 guards were
