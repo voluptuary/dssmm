@@ -599,12 +599,6 @@ static void draw_controls_page(int page)
         "L+R      OPEN MENU",
     };
     static const char *const cp2[] = {
-        "UP/DOWN  SELECT VIDEO",
-        "L/R      PAGE BY 11",
-        "A        PLAY",
-        "B        EXIT",
-    };
-    static const char *const cp3[] = {
         "UP/DOWN  SELECT",
         "A        CONFIRM",
         "B OR L+R BACK / CLOSE",
@@ -613,13 +607,19 @@ static void draw_controls_page(int page)
         "LEFT/RIGHT SEEK -/+15 SEC",
         "L/R        SEEK -/+30 SEC",
     };
+    static const char *const cp3[] = {
+        "UP/DOWN  SELECT VIDEO",
+        "L/R      PAGE BY 11",
+        "A        PLAY",
+        "B        EXIT",
+    };
     static const char *const *const pages[3] = { cp1, cp2, cp3 };
     static const char *const heads[3] = {
         "WHILE PLAYING:",
-        "FILE BROWSER:",
         "MENU / PAUSED:",
+        "FILE BROWSER:",
     };
-    static const int counts[3] = { 7, 4, 7 };
+    static const int counts[3] = { 7, 7, 4 };
     char pb[9];
     int i;
     menu_frame("CONTROLS");

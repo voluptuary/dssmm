@@ -117,7 +117,7 @@ PLUGIN_ROM=work/gbavid/sample.agv SIX_PROFILE_INCLUDE_CONTROL=0 \
 
 Verified in the mGBA harness (2026-12-08):
 
-- Shipped plugin SHA-256 `c10a4374…` (35216 bytes, build 1387; the
+- Shipped plugin SHA-256 `292732a2…` (35216 bytes, build 1388; the
   build number is the repo commit count at build time, so the SHA
   changes per commit). Appended autoplay of
   the synthetic sample plays on SuperFW SD/Lite/Chis (six-profile exFAT
@@ -158,7 +158,8 @@ Verified in the mGBA harness (2026-12-08):
 - Menu text tidy (2026-12-08): Controls page 1 no longer lists the
   confusing "MENU EXIT VIA MENU" line, page 2 no longer lists the
   autoplay/streaming notes, and each Controls page is now headed
-  (WHILE PLAYING / FILE BROWSER / MENU-PAUSED) so browser keys read
+  in the order WHILE PLAYING / MENU-PAUSED / FILE BROWSER (the
+  file-browser controls are on page 3) so browser keys read
   as file-browser controls. About reads "PLAYER BASE: ARGIE
   GBAVIDEO" (one line replacing the old player-base and AGV-sources
   lines) and "PLUGIN PORT: MERKIN", and its VERSION line now shows

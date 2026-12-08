@@ -2,7 +2,9 @@
 
 This directory contains the build inputs from
 [voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba) `main` at
-commit `0bd5dbe1ef11106a70e7ef0fd56d32b1ce39719a` (on top of
+commit `5d371d9d6888fe79c22f0c41625db53098604dba` (File Browser
+controls moved to Controls page 3; on top of
+`0bd5dbe1ef11106a70e7ef0fd56d32b1ce39719a`
 `3afa421`: PocketNES palette-ramp menu text at full brightness
 (`d40ee52`) and tidied Controls/About text with the 1.0.2 version
 string (`0bd5dbe`); earlier `7fa3526` menu-font/About/oversize-
@@ -32,7 +34,7 @@ locally (`superfw/scripts/build-gbavid.sh`, driving
 `plugin/Makefile` in a scratch copy) and bundles the resulting
 `agv.gba` as the `GBAV` firmware asset for `.agv` files (verified
 2026-12-08: 35,184 bytes, sha256
-d4c9fa8df901a1faa17160929dd0017fc6d5e202784542b86d356b5a7b0dc830,
+efbbd4a7545e469a2f886b35eda8da1d62f5bf040f31536bbc08acb3d82ba538,
 with the documented devkitARM toolchain).
 Generated outputs are never committed. Vendor history is a squashed
 copy from the pinned upstream tree; this note is the provenance
