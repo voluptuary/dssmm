@@ -1,6 +1,21 @@
 # ezfair progress log
 
 
+## 2026-12-08 — PogoShell full-path ABI + plugin refresh (pogo.gba 3afa421)
+
+- `Air_PogoShellArguments` now appends the selected file's full path
+  as a third string in the 96-byte ABI block (bounded), after the
+  unchanged plugin/file short-name strings and table fields — the
+  AIR port of SuperFW PR #34. SD-origin plugin/built-in launches pass
+  `currentpath`-joined paths; NOR-catalog boots pass NULL (the
+  catalog records only the basename) and keep prior behavior. Older
+  external plugins stop at the second string and are unaffected.
+- Built-in Satoru/PocketNES refreshed from pogo.gba `3afa421`
+  (third-audit SRAM chain bounds in both; sizes 167,988 / 179,824
+  bytes via the lane build scripts, pins bumped).
+- `make verify-ezfair` PASS. Software evidence only; no AIR hardware
+  qualification implied.
+
 ## 2026-12-08 — Deep adversarial audit of the ezfair tree
 
 - Fixed catalog-full overflow: every NOR loader now refuses to write

@@ -1578,11 +1578,21 @@ static void Air_LzStreamWrite(const u32 *lz, u8 *block, u32 *pos_io, u32 *nor_ad
 }
 
 static u32 Air_AlignUp(u32 value, u32 alignment);
-static void Air_PogoShellArguments(const char *cmdname, const char *filename,
+static void Air_PogoShellArguments(const char *cmdname, const char *filename, const char *fullpath,
 	u32 cmdsize, u32 filesize, u32 args_offset, u32 *rom_block);
 /* Built-in plugin loader: an embedded LZ77 plugin payload plus the
    game file and the PogoShell argument header, streamed to NOR
    (same layout as LoadPlugin2NOR, payload from ROM instead of SD). */
+static void Air_BuildSelectedFullPath(const char *filename, char *out, size_t out_size)
+{
+	if(filename[0] == '/')
+		snprintf(out, out_size, "%s", filename);
+	else if(currentpath[0] && strcmp(currentpath, "/"))
+		snprintf(out, out_size, "%s/%s", currentpath, filename);
+	else
+		snprintf(out, out_size, "/%s", filename);
+}
+
 static u32 Air_LoadBuiltinPlugin2NOR(TCHAR *filename, u32 is_EMU,
 	const u32 *lz, const char *cmdname, const char *gamename)
 {
@@ -1623,8 +1633,12 @@ static u32 Air_LoadBuiltinPlugin2NOR(TCHAR *filename, u32 is_EMU,
 	tmpNorFS.reserved2 = (u16)(filesize >> 16);
 	sprintf(tmpNorFS.filename, "%s", filename);
 	memcpy(tmpNorFS.gamename, gamename, 16);
-	Air_PogoShellArguments(cmdname, filename, rom_start, filesize,
-		args_offset, args_block);
+	{
+		char fullpath[256];
+		Air_BuildSelectedFullPath(filename, fullpath, sizeof(fullpath));
+		Air_PogoShellArguments(cmdname, filename, fullpath, rom_start, filesize,
+			args_offset, args_block);
+	}
 	dmaCopy(&tmpNorFS, &pNorFS[game_total_NOR], sizeof(FM_NOR_FS));
 	memset(block, 0xFF, 0x20000);
 	nor_addr = Write2Addr;
@@ -1850,7 +1864,7 @@ static u32 Air_AlignUp(u32 value, u32 alignment)
 	return (value + alignment - 1) & ~(alignment - 1);
 }
 
-static void Air_PogoShellArguments(const char *cmdname, const char *filename,
+static void Air_PogoShellArguments(const char *cmdname, const char *filename, const char *fullpath,
 	u32 cmdsize, u32 filesize, u32 args_offset, u32 *rom_block)
 {
 	u32 *p, addr;
@@ -1898,7 +1912,25 @@ static void Air_PogoShellArguments(const char *cmdname, const char *filename,
 	else
 		strcpy(ptr, filename);
 	ptr += (strlen(ptr) + 1);
-	*ptr++ = '\0';
+
+	/* Third string: the selected file's full path, bounded by the
+	   96-byte ABI block at 0x0203FBF8 (AIR port of SuperFW PR #34).
+	   Storage plugins launched without an appended game open it
+	   directly; older plugins stop at the second string. NULL
+	   (NOR-catalog boots, path unknown) leaves it empty. */
+	{
+		char *end = (char*)p + 88;
+		if(fullpath && ptr < end)
+		{
+			size_t room = (size_t)(end - ptr - 1);
+			size_t n = strlen(fullpath);
+			if(n > room) n = room;
+			memcpy(ptr, fullpath, n);
+			ptr += n;
+		}
+		if(ptr < end) *ptr = '\0';
+	}
+
 	p[1] = 2;
 	p[-1] = addr;
 	p[-2] = filesize;
@@ -1970,8 +2002,12 @@ u32 IWRAM_CODE LoadPlugin2NOR(TCHAR *filename, u32 is_EMU)
 		base = base ? base + 1 : air_plugin;
 		strncpy(tmpNorFS.gamename, base, 15);
 		tmpNorFS.gamename[15] = 0;
-		Air_PogoShellArguments(base, filename, rom_start, filesize,
-			args_offset, args_block);
+		{
+			char fullpath[256];
+			Air_BuildSelectedFullPath(filename, fullpath, sizeof(fullpath));
+			Air_PogoShellArguments(base, filename, fullpath, rom_start, filesize,
+				args_offset, args_block);
+		}
 	}
 	dmaCopy(&tmpNorFS, &pNorFS[game_total_NOR], sizeof(FM_NOR_FS));
 	memset(block, 0xFF, 0x20000);
@@ -6312,7 +6348,7 @@ void Boot_NOR_game(u32 show_offset,	u32 file_select,u32 key_L)
 			if((pocketnes_lz[0] & 0xFF) == 0x10)
 			{
 				u32 cmdsize = Air_AlignUp(pocketnes_lz[0] >> 8, 4);
-				Air_PogoShellArguments("nes.gba", pfilename, cmdsize, target_size,
+				Air_PogoShellArguments("nes.gba", pfilename, NULL, cmdsize, target_size,
 					Air_AlignUp(cmdsize + target_size, 0x8000), NULL);
 			}
 		}
@@ -6320,7 +6356,7 @@ void Boot_NOR_game(u32 show_offset,	u32 file_select,u32 key_L)
 		{
 			u32 cmdsize = Air_AlignUp(pinfo.fsize, 4);
 			const char *cmdname = strrchr(air_plugin, '/');
-			Air_PogoShellArguments(cmdname ? cmdname + 1 : air_plugin, pfilename,
+			Air_PogoShellArguments(cmdname ? cmdname + 1 : air_plugin, pfilename, NULL,
 				cmdsize, target_size,
 				Air_AlignUp(cmdsize + target_size, 0x8000), NULL);
 		}
