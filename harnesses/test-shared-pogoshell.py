@@ -488,6 +488,15 @@ def expected_abi(vector):
     struct.pack_into("<4I", ram, 0, game_size, game_address, 0xFAB0BABE, 2)
     arguments = b"/" + command + b"\0/" + filename + b"\0\0"
     ram[16:16 + len(arguments)] = arguments
+    # Third ABI string (DSSMM PR #34, all lanes): the selected file's
+    # full path, bounded by the 96-byte block. The first two strings,
+    # argc and every table field are byte-identical to the legacy ABI,
+    # so older plugins that stop at the second string are unaffected.
+    third_start = 16 + len(arguments) - 1
+    room = 96 - third_start
+    if room > 1:
+        full = vector["game"].encode("ascii")
+        ram[third_start:third_start + min(len(full), room - 1)] = full[:room - 1]
 
     table = bytearray(88)
     struct.pack_into("<II", table, 0, 0xFAB0BABE, 0x80000050)
@@ -548,7 +557,7 @@ int main(int argc, char **argv) {{
     const char *game_base = strrchr(argv[2], '/');
     plugin_base = plugin_base ? plugin_base + 1 : argv[1];
     game_base = game_base ? game_base + 1 : argv[2];
-    make_pogoshell_arguments((TCHAR *)plugin_base, (TCHAR *)game_base,
+    make_pogoshell_arguments((TCHAR *)plugin_base, (TCHAR *)game_base, (TCHAR *)argv[2],
         {plugin_offset}, {vector["game_size"]}, {table_offset}, {table_offset});
     if (fwrite((void *)0x0203fbf8, 1, 96, stdout) != 96) return 4;
     if (fwrite(cartridge + {table_offset}, 1, 88, stdout) != 88) return 5;
