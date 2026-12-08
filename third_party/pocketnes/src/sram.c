@@ -301,10 +301,13 @@ int updatestates(int index,int erase,int type) {
 	int total=totalstatesize;
 	u8 *dst=BUFFER1;
 	u8 *src=BUFFER2;
+	u8 *srclimit=BUFFER2+0x10000;
+	u8 *dstlimit=BUFFER1+0x10000;
 	stateheader *newdata=(stateheader*)BUFFER3;
 	
 	getsram();
 
+	if(total>0x10000) total=0x10000;	//BUFFER2 capacity (audit)
 	memcpy(src,dst,total);			//copy buffer1 to buffer2
 						//(buffer1=new, buffer2=old)
 	src+=4;//skip STATEID
@@ -315,14 +318,18 @@ int updatestates(int index,int erase,int type) {
 	srctype=((stateheader*)src)->type;
 	
 	i=(srctype==type || (type==-1 && srctype!=CONFIGSAVE)  )?0:-1;
-	while(i<index && srcsize) {	//while (looking for state) && (not out of data)
+	//Bounded walk (audit): a corrupt size field must not run dst/src
+	//through EWRAM; the corrupt tail is truncated like findstate.
+	while(i<index && srcsize>=(int)sizeof(stateheader) && src+srcsize<=srclimit) {
 		dst+=srcsize;
 		src+=srcsize;
+		if(src+(int)sizeof(stateheader)>srclimit) { srcsize=0; break; }
 		srcsize=((stateheader*)src)->size;
 		srctype=((stateheader*)src)->type;
 		if(srctype==type || (type==-1 && srctype!=CONFIGSAVE))
 			i++;
 	}
+	if(srcsize<(int)sizeof(stateheader) || src+srcsize>srclimit) srcsize=0;
 
 	//write new data
 
@@ -338,9 +345,10 @@ int updatestates(int index,int erase,int type) {
 	src+=srcsize;
 	srcsize=((stateheader*)src)->size;
 
-	//get trailing data
+	//get trailing data (bounded like the skip walk, audit)
 
 	while(srcsize) {
+		if(srcsize<(int)sizeof(stateheader) || src+srcsize>srclimit || dst+srcsize>dstlimit) break;
 		memcpy(dst,src,srcsize);
 		dst+=srcsize;
 		src+=srcsize;
@@ -415,9 +423,10 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 	int freespace;
 	char *s=str;
 //	char s[30];
-	stateheader *selectedstate;
-	int time;
-	int selectedstatesize;
+	stateheader *selectedstate=NULL;
+	int time=0;
+	int selectedstatesize=0;
+	const u8 *limit=BUFFER1+0x10000;
 	stateheader *sh=(stateheader*)(BUFFER1+4);
 
 	type=(menutype==SRAMMENU)?SRAMSAVE:STATESAVE;
@@ -439,8 +448,10 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 	cls(2);
 	statecount=0;
 	total=8;	//header+null terminator
-	while(sh->size) {
+	while((u8*)sh+sizeof(stateheader)<=limit && sh->size) {
 		size=sh->size;
+		//Bounded walk (audit): corrupt size ends the walk like findstate.
+		if(size<(int)sizeof(stateheader) || (u8*)sh+size>limit) break;
 		if(sh->type==type || (menutype==DELETEMENU && sh->type!=CONFIGSAVE)  ) {
 			if(startline+statecount>=FIRSTLINE && startline+statecount<=LASTLINE) {
 				drawtext(32+startline+statecount,sh->title,sel==statecount);
@@ -507,8 +518,13 @@ void compressstate(lzo_uint size,u16 type,u8 *src,void *workspace) {
 	lzo_uint compressedsize;
 	stateheader *sh;
 
-	//workspace needs to be 64k
-	lzo1x_1_compress(src,size,BUFFER3+sizeof(stateheader),&compressedsize,workspace);
+	//workspace needs to be 64k. LZO worst-case output is size+size/16+
+	//small constant and lzo1x_1_compress has no output bound: refuse
+	//inputs whose bound exceeds BUFFER3's 64K region (audit).
+	if(size+(size>>4)+256 > 0x10000-sizeof(stateheader))
+		compressedsize=0;
+	else
+		lzo1x_1_compress(src,size,BUFFER3+sizeof(stateheader),&compressedsize,workspace);
 
 	//setup header:
 	sh=(stateheader*)BUFFER3;
@@ -552,7 +568,7 @@ void managesram() {
 			j=findstate(sum,SRAMEXTRA,NULL);	//and the game's MMC5 RAM banks 1-3
 			if(j>=0)
 				updatestates(j,1,SRAMEXTRA);
-			if(selected==menuitems-1) selected--;	//deleted last entry.. move up one
+			if(selected==menuitems-1 && selected>0) selected--;	//deleted last entry.. move up one
 		}
 		if(i&(SELECT+UP+DOWN+LEFT+RIGHT))
 			sh=drawstates(SRAMMENU,&menuitems,&offset,0);
@@ -1147,7 +1163,7 @@ void loadstatemenu() {
 			}
 		} else if(key&SELECT) {
 			updatestates(selected,1,STATESAVE);
-			if(selected==menuitems-1) selected--;	//deleted last entry? move up one
+			if(selected==menuitems-1 && selected>0) selected--;	//deleted last entry? move up one
 		}
 		if(key&(SELECT+UP+DOWN+LEFT+RIGHT))
 			sh=drawstates(LOADMENU,&menuitems,&offset,0);
@@ -1165,7 +1181,7 @@ const configdata configtemplate={
 void writeconfig()
 {
 	configdata *cfg = &CachedConfig;
-	configdata *cfg2;
+	configdata *cfg2=NULL;
 	int i,j;
 	int configdirty=0;
 
@@ -1209,7 +1225,7 @@ void writeconfig()
 	}
 	if (configdirty)
 	{
-		if (config_position>=4 && config_position<save_start)
+		if (config_position>=4 && config_position+(int)sizeof(configdata)<=save_start)
 		{
 			//config already exists, update sram directly (faster)
 //			breakpoint();
@@ -1234,7 +1250,7 @@ void writeconfig()
 				//create new config
 				updatestates(0,0,CONFIGSAVE);
 				i=findstate(0,CONFIGSAVE,(stateheader**)&cfg2);
-				config_position=((u8*)cfg2)-((u8*)BUFFER1);
+				config_position=(i>=0)?(int)(((u8*)cfg2)-((u8*)BUFFER1)):-1;
 			}
 		}
 	}
@@ -1243,7 +1259,7 @@ void writeconfig()
 void findconfig()
 {
 	int i;
-	configdata *cfg2;
+	configdata *cfg2=NULL;
 	i=findstate(0,CONFIGSAVE,(stateheader**)&cfg2);
 	if (i>=0)
 	{
@@ -1260,7 +1276,7 @@ void readconfig() {
 	int i;
 //	configdata *cfg;
 	configdata *cfg = &CachedConfig;
-	configdata *cfg2;
+	configdata *cfg2=NULL;
 
 	if(!using_flashcart())
 		return;

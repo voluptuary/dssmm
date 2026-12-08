@@ -1,0 +1,33 @@
+FluBBa-authored components of NGPGBA (NGPGBA itself and the TLCS900H,
+ARMZ80, GBA_Shared/Shared, K2GE, NGPFlash and SN76496 submodules) are
+MIT-licensed. The upstream repositories carry no LICENSE file except
+GBA_Shared (source/Shared/LICENSE.txt, retained verbatim in-tree); the
+author confirmed the license directly on FluBBaOfWard/NGPGBA#6
+(2026-12-07): "Please don't use GPL for my work, you can't change the
+license of the Shared library from MIT." The ECL library inside
+GBA_Shared is by Evgeniy Evstratov under its own COPYING
+(source/Shared/ECL/COPYING, retained) and is not covered by this text.
+
+The upstream GBA_Shared license text (source/Shared/LICENSE.txt):
+
+The MIT License (MIT)
+
+Copyright (c) 2021-2026 Fredrik Ahlström
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -36,10 +36,13 @@ large files (up to 2 GiB) from the card.
 - Selecting a `.agv` in the kernel menu launches the plugin with the file
   appended in the ROM window (DSSMM ABI at `0x0203FBF8`); valid AGV files
   autoplay from there. This covers small files on every kernel.
-- Files too large to append are reached through the plugin's own SD
-  browser: launch the plugin itself (or any non-AGV selection), then
-  pick a `.agv` under `/` or `/ROMS`; with exactly one `.agv` on the
-  card it autoplays. On SuperFW, selecting an oversize `.agv` directly
+- Files too large to append play through the plugin's own SD
+  streaming: selecting the file in the kernel menu (with the
+  plugin-only launch fallback above) passes its name to the plugin,
+  which searches the whole card recursively (depth 3) and streams the
+  same-named file — it can live in any folder, no `/ROMS` (or
+  `/VIDEOS`) requirement. Launching the plugin itself opens the same
+  recursive browser; with exactly one `.agv` on the card it autoplays. On SuperFW, selecting an oversize `.agv` directly
   in the kernel menu now launches the plugin alone (kernel passes the
   file name with game size 0 — DSSMM PR voluptuary/dssmm#33) and the
   plugin plays the same-named SD entry; older SuperFW firmware instead
@@ -56,12 +59,16 @@ large files (up to 2 GiB) from the card.
   signature, and falls back to the Lite/Chis port. EZ-Flash paths use
   gbaSD's Omega driver unchanged.
 - Controls while playing: START/A pause, SELECT HUD, D-pad ←/→ seek
-  ∓15 s, L/R seek ∓30 s, B exit, and L+R opens a PocketNES-style text
+  ∓15 s, L/R seek ∓30 s, and L+R opens a PocketNES-style text
   menu (Resume / Controls / About / Exit; Controls is a 3-page list of
-  the playback, browser and menu keys). Exit returns to the kernel:
-  SuperCard via the firmware return stub, EZ-Flash via an IWRAM
-  trampoline that pages the kernel back in (`ez_return_to_kernel`);
-  the kernel's save prompt may follow on EZ. Physical behavior
+  the playback, browser and menu keys). B no longer exits during
+  playback. Exit returns to the kernel: SuperCard via the DSSMM
+  firmware return stub, falling back to remapping the firmware NOR
+  (`sc_return_via_firmware_map`) when the stub checks fail;
+  EZ-Flash via an IWRAM trampoline that pages the kernel back in
+  (`ez_return_to_kernel`); the kernel's save prompt may follow on EZ.
+  Menu text uses the PocketNES font (extracted from
+  `pocketnes/src/font2.lz77`). Physical behavior
   remains `UNVERIFIED`.
 
 ## Upstream sources and licenses
@@ -130,6 +137,12 @@ Verified in the mGBA harness (2026-12-07):
   upstream `player_sd.c` verbatim, and the About page lines no longer
   reach the footer. Verified by harness captures of the MENU,
   CONTROLS and ABOUT pages (L+R tap during appended playback).
+- Font/exit/large-file polish (2026-12-08): menu text now uses the
+  PocketNES 8x8 font; B no longer exits during playback/pause;
+  SuperCard exit falls back to firmware-NOR remapping when the
+  return-stub checks fail. A 15 MiB `.agv` present only under
+  `/VIDEOS/` streams immediately after kernel-menu selection with
+  the patched firmware (`load_failures=0`, harness verified).
 - Oversize direct launch (2026-12-07): with source-built patched
   Chis firmware (pogo_layout plugin-only fallback above), a 15 MiB
   `.agv` selected in the kernel menu launches the plugin and streams

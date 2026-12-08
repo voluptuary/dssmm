@@ -13,6 +13,9 @@ Included:
 - `Makefile`, `gba_cart.ld`, `gba_cart.specs`, `gba_mb.ld`,
   `gba_mb.specs`, `patch-crt0.py`, `ngp.header`
 - `README.md`, `History.txt`
+- `LICENSE-FLUBBA-MIT.txt` (refreshed from upstream `3afa421`; the
+  third-audit FluBBa MIT correction — sources/build inputs unchanged
+  from the pin below)
 - `source/` (including `source/Shared/LICENSE.txt` and the ECL
   component's `COPYING` notice)
 - `graphics/` (grit inputs)

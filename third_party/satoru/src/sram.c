@@ -1,7 +1,7 @@
-/* DSSMM modification (2026-12-07) on Satoru v0.99-rc3 from voluptuary/pogo.gba
- * (GPLv2, see UPSTREAM.md): guard `rtc` uses that were outside RTCSUPPORT so
- * RTCSUPPORT=0 builds link (upstream rc1 link error). Default-config output
- * is byte-identical. */
+/* DSSMM modification (2026-12-08) on Satoru from voluptuary/pogo.gba
+ * at 3afa421 (post-v0.99-rc3 third-audit sram fix 5ac91cb; GPLv2, see
+ * UPSTREAM.md): guard `rtc` uses that were outside RTCSUPPORT so
+ * RTCSUPPORT=0 builds link. Default-config output is unchanged. */
 #include "includes.h"
 
 //findstate() only sets its out-pointer when it returns >=0, and callers check that;
@@ -991,9 +991,9 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 	int freespace;
 	char *s=str;
 	//char s[30];
-	stateheader *selectedstate;
-	int time;
-	int selectedstatesize;
+	stateheader *selectedstate=NULL;
+	int time=0;
+	int selectedstatesize=0;
 	stateheader *sh=(stateheader*)(sram_copy + 4);
 
 	type=(menutype==SRAMMENU)?SRAMSAVE:STATESAVE;
@@ -1144,7 +1144,7 @@ void managesram() {
 		i=getmenuinput(menuitems);
 		if(i&SELECT) {
 			updatestates(selected,1,SRAMSAVE);
-			if(selected==menuitems-1) selected--;	//deleted last entry.. move up one
+			if(selected==menuitems-1 && selected>0) selected--;	//deleted last entry.. move up one
 		}
 		if(i&(SELECT+UP+DOWN+LEFT+RIGHT))
 			drawstates(SRAMMENU,&menuitems,&offset,0);
@@ -1182,7 +1182,7 @@ void deletemenu(int statesize)
 		if(i&SELECT)
 		{
 			updatestates(selected,1,-1);
-			if (selected==menuitems-1) selected--;
+			if (selected==menuitems-1 && selected>0) selected--;
 		}
 		if(i&(SELECT+UP+DOWN+LEFT+RIGHT))
 			drawstates(DELETEMENU,&menuitems,&offset,statesize);
@@ -1879,7 +1879,7 @@ void loadstatemenu() {
 			}
 		} else if(key&SELECT) {
 			updatestates(selected,1,STATESAVE);
-			if(selected==menuitems-1) selected--;	//deleted last entry? move up one
+			if(selected==menuitems-1 && selected>0) selected--;	//deleted last entry? move up one
 		}
 		if(key&(SELECT+UP+DOWN+LEFT+RIGHT))
 			sh=drawstates(LOADMENU,&menuitems,&offset,0);
@@ -1975,7 +1975,7 @@ void readconfig() {
 		fs_rate = cfg->reserved4[4 + RTC_SLOTS_SIZE];	//full screen frame rate
 		if (fs_rate > 4) fs_rate = 0;
 		fs_linepal_off = cfg->reserved4[5 + RTC_SLOTS_SIZE] & 1;
-#if RTCSUPPORT
+		#if RTCSUPPORT
 		rtc = (rtc & 1) | (cfg->reserved4[5 + RTC_SLOTS_SIZE] & 2);
 #endif	//GBA clock switched off (rtc.c rtc_present)
 		g_satoru_border = (g_satoru_border & 2) | ((cfg->reserved4[5 + RTC_SLOTS_SIZE] >> 2) & 1) | (cfg->reserved4[5 + RTC_SLOTS_SIZE] & 0x78);	//and the menu design (ui.c design_colours: one it does not have is 0)

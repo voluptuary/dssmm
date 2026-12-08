@@ -1,8 +1,9 @@
 # Satoru vendored source
 
 This directory contains the build inputs from
-[voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba) at `main` commit `d0bbdaf4ba5924dcfc168bfb940e2b13375bf433`
-(release v0.99-rc3, `eb84e4f`), directory `satoru/`:
+[voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba) at `main` commit `3afa42193804be30d2451f8dc179f2174a5a47c7`
+(post-v0.99-rc3; includes the third-audit `src/sram.c` fix `5ac91cb`
+on top of release v0.99-rc3, `eb84e4f`), directory `satoru/`:
 
 - `Makefile`
 - `src/`
@@ -18,14 +19,16 @@ files are already merged in this tree, so lanes now build it unpatched
 with `VARIANT=ezflash` (EZ-Flash family: DE/Original OMEGA/BLUE/AIR) or
 `VARIANT=supercard` (SuperCard family, defines `SLOW_ROM_CART=1`).
 
-Local modification (2026-12-07, DSSMM): `src/ui.c` and `src/sram.c` guard
+Local modification (2026-12-08, DSSMM): `src/ui.c` and `src/sram.c` guard
 their remaining unguarded `rtc` uses with `#if RTCSUPPORT`. Upstream
-v0.99-rc3 still fails to link with `RTCSUPPORT 0` (undefined `rtc` from
+still fails to link with `RTCSUPPORT 0` (undefined `rtc` from
 the clock menu and config save/restore). The guards do not change the
 default (`RTCSUPPORT 1`) output for either variant. Each modified file
 carries a dated header comment per repository policy. This supersedes the
 previous v0.99-rc1 import (commit `92bfc8e`); rc3 also drops
-`src/fontpal.bin` upstream (DATA2 is now `designs.bin` only).
+`src/fontpal.bin` upstream (DATA2 is now `designs.bin` only). Verified
+2026-12-08 builds: `ezflash` 167,988 bytes and `supercard` 167,688
+bytes with the documented devkitARM toolchain.
 
 DSSMM does not fetch Satoru during a build. Each kernel lane's
 `scripts/build-satoru.sh` copies this tree to a temporary directory and

@@ -2,11 +2,13 @@
 
 This directory contains the build inputs from
 [voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba) `main` at
-commit `e4e1b82ebd275043fc46423a9b2fa4541ab311c9`, directory `pocketnes/`
-(renamed from `PocketNES/` in `05dde13`). The PocketNES-relevant change on
-top of the previous snapshot is `23a223e` ("pocketnes: adversarial-audit
-fixes for savestate SRMX, mapper r4 clobbers, big-CHR setup"); the pinned
-tree also carries the following docs-only commit. This supersedes the
+commit `3afa42193804be30d2451f8dc179f2174a5a47c7`, directory `pocketnes/`
+(renamed from `PocketNES/` in `05dde13`). The tree carries the
+`d0bbdaf` snapshot (including `23a223e` "pocketnes: adversarial-audit
+fixes for savestate SRMX, mapper r4 clobbers, big-CHR setup") plus the
+third-audit `src/sram.c` bounds fix `4717f1e` (bounded SRAM chain
+walks in updatestates/drawstates and safe compressstate sizing). This
+supersedes the
 previous import from the pogo.gba offline source bundle (Dwedit PocketNES
 commit `9c07f3d1d2a26b957769c5cde942060cc9ea6e64`, "Add MMC5 mirroring mode
 for Nametable #3 only"), which already carried the PogoShell plugin
@@ -31,9 +33,9 @@ upstream Dwedit/PocketNES repository likewise has none at its root), so
 no license text is asserted here beyond the component notices inside the
 tree. DSSMM already ships PocketNES binaries through the upstream AIR
 kernel and SuperFW bundles; this import records the exact source the
-replacement builds are produced from (verified to build a 179,752-byte
-`pocketnes.gba` with the documented devkitARM toolchain, versus 144,392
-bytes for the original offline-bundle snapshot).
+replacement builds are produced from (verified 2026-12-08 to build a
+179,824-byte `pocketnes.gba` with the documented devkitARM toolchain,
+versus 144,392 bytes for the original offline-bundle snapshot).
 
 DSSMM does not fetch PocketNES during a build. Kernel lanes that embed a
 built-in NES emulator build this tree locally (see each lane's
