@@ -6,6 +6,43 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-08 — DE-parity settings panes, GBAvid 0bd5dbe, .agv video icon
+
+- Settings > Interface reordered/renamed to DE (Theme, Colour, Clock
+  format, Language, Sounds, View mode, View options >, Wrap around,
+  Start screen, Boot to, then SuperFW-only Recent ROMs, Animation
+  speed, Top bar color, Boot mode, Quick start, Last launch). New
+  MENUTAB_VIEWOPTS sub-pane mirrors DE View options (Hide system,
+  Clean list, List folders, Thumbnails, Art position, Vertical side,
+  Horizontal side, Art border, Rounded corners, Animations, Side
+  size); position<->enum mapping keeps stable UiSet ids and all
+  persisted shared keys/values.
+- DS themes force FONT_STYLE_DSSMM (exact DE glyph bytes; Font row
+  removed, persisted font parsing/signature kept for native themes).
+  DS-style values strip `< >` in Interface and generic Settings
+  panes. DE row geometry: y=24, 14px pitch, labels x=23 truncated to
+  96px, values x=119, 9 visible rows. "Rounded corners" (90px) now
+  fits the 96px label column instead of overflowing the divider.
+  Settings panel assets were verified pixel-identical to DE SET.bmp
+  after RGB555 quantization; overflow was text metrics, not panels.
+- GBAvid vendored source refreshed pogo.gba `3afa421` -> `0bd5dbe`
+  (plugin/main.c + README; gbaSD unchanged): palette-ramp menu text
+  (d40ee52) and Controls/About tidy + 1.0.2 string (0bd5dbe).
+  Rebuilt agv.gba: 35,184 bytes, sha256
+  d4c9fa8df901a1faa17160929dd0017fc6d5e202784542b86d356b5a7b0dc830.
+- New generated video icon (assets/icons/video.* -> ICON_VIDEO) is
+  the default .agv browser icon; icon-resource tests updated for the
+  5632/5888-byte packs. Fixture/script anchors updated for the new
+  enum/pane and theme-keyed row metrics (theme-settings,
+  settings-highlight, launcher-navigation, cartridge-icons,
+  icon-resources-arm, browser-preview builder,
+  native-settings-preview).
+- Evidence: full `make verify-superfw` passes (SD/Lite/Chis builds,
+  native settings mGBA boot1/boot2, load-popup visuals, plugin
+  previews). Software/emulation evidence only — not hardware
+  qualification. Screenshot: Interface pane matches DE order/names
+  with no `< >` values.
+
 ## 2026-12-08 — Plugin refresh from pogo.gba 3afa421
 
 - Satoru `supercard` (167,688 bytes), PocketNES (179,824 bytes) and

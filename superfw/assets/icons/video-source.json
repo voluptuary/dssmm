@@ -1,0 +1,39 @@
+{
+  "credit": "Original DSSMM video-file icon in the native SuperFW style: film strip with sprocket holes and a play triangle, drawn for .agv files. No third-party artwork is used.",
+  "license": "GPL-3.0-or-later",
+  "dimensions": [
+    16,
+    16
+  ],
+  "sprite_canvas": [
+    16,
+    16
+  ],
+  "placement": "16x16 film-frame icon; transparent canvas, dark film bands with white sprocket holes, white picture area, blue play triangle. Default icon for .agv video files.",
+  "references": [],
+  "pixels_sha256": "c03d4cbe01f5161a46d8d86f4b8882b73f85bcfc487f9a1042d114a92fe4a96d",
+  "pixel_rows": [
+    "................",
+    "................",
+    ".dddddddddddddd.",
+    ".ddwwddwwddwwdd.",
+    ".dddddddddddddd.",
+    ".dwwwwwwwwwwwwd.",
+    ".dwwbbbwwwwwwwd.",
+    ".dwwbbbbwwwwwwd.",
+    ".dwwbbbbbwwwwwd.",
+    ".dwwbbbbwwwwwwd.",
+    ".dwwbbbwwwwwwwd.",
+    ".dwwwwwwwwwwwwd.",
+    ".dddddddddddddd.",
+    ".ddwwddwwddwwdd.",
+    ".dddddddddddddd.",
+    "................"
+  ],
+  "rgb555_palette": {
+    ".": "0000",
+    "d": "2108",
+    "w": "7fff",
+    "b": "40e3"
+  }
+}
