@@ -68,7 +68,8 @@ large files (up to 2 GiB) from the card.
   EZ-Flash via an IWRAM trampoline that pages the kernel back in
   (`ez_return_to_kernel`); the kernel's save prompt may follow on EZ.
   Menu text uses the PocketNES font (extracted from
-  `pocketnes/src/font2.lz77`). Physical behavior
+  `pocketnes/src/font2.lz77`) with the PocketNES palette-4/5 colours,
+  matching `a26.gba` and PocketNES. Physical behavior
   remains `UNVERIFIED`.
 
 ## Upstream sources and licenses
@@ -114,9 +115,9 @@ PLUGIN_ROM=work/gbavid/sample.agv SIX_PROFILE_INCLUDE_CONTROL=0 \
   bash scripts/verify-six-profile-image.sh
 ```
 
-Verified in the mGBA harness (2026-12-07):
+Verified in the mGBA harness (2026-12-08):
 
-- Shipped plugin SHA-256 `7a762479…` (29816 bytes, build 1327; the
+- Shipped plugin SHA-256 `c10a4374…` (35216 bytes, build 1387; the
   build number is the repo commit count at build time, so the SHA
   changes per commit). Appended autoplay of
   the synthetic sample plays on SuperFW SD/Lite/Chis (six-profile exFAT
@@ -143,6 +144,27 @@ Verified in the mGBA harness (2026-12-07):
   return-stub checks fail. A 15 MiB `.agv` present only under
   `/VIDEOS/` streams immediately after kernel-menu selection with
   the patched firmware (`load_failures=0`, harness verified).
+- Menu colour fix (2026-12-08): the glyph shading scaled the text
+  colour across the full 4-bit nibble range, but the PocketNES tiles
+  only use levels 1–8, so text rendered at about half brightness and
+  the menu's bluish-grey colours looked dark grey-green. Shading now
+  follows the PocketNES palette-4 luminance ramp, and the menu uses
+  the same palette-4 normal and palette-5 highlight colours as
+  `a26.gba` and PocketNES. The glyph bytes were verified identical to
+  the decompressed `pocketnes/src/font2.lz77` for all 64 ASCII
+  glyphs, and a harness capture shows normal text in the exact
+  palette-4 neutral greys (123/148/181/206/231/247/255) with palette-5
+  selection highlight (`load_failures=0`).
+- Menu text tidy (2026-12-08): Controls page 1 no longer lists the
+  confusing "MENU EXIT VIA MENU" line, page 2 no longer lists the
+  autoplay/streaming notes, and each Controls page is now headed
+  (WHILE PLAYING / FILE BROWSER / MENU-PAUSED) so browser keys read
+  as file-browser controls. About reads "PLAYER BASE: ARGIE
+  GBAVIDEO" (one line replacing the old player-base and AGV-sources
+  lines) and "PLUGIN PORT: MERKIN", and its VERSION line now shows
+  1.0.2 matching the release tag (was the stale 1.0 fallback).
+  Verified by harness captures of all three Controls pages and the
+  About page (`load_failures=0`).
 - Oversize direct launch (2026-12-07): with source-built patched
   Chis firmware (pogo_layout plugin-only fallback above), a 15 MiB
   `.agv` selected in the kernel menu launches the plugin and streams

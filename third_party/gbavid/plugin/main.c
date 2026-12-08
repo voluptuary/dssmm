@@ -15,7 +15,9 @@
 #include "cart_io.h"
 
 #ifndef GBAVID_VERSION_STRING
-#define GBAVID_VERSION_STRING "1.0"
+/* Keep in sync with the gbavid-v<version> release tag so the About
+ * screen never lags the published build. */
+#define GBAVID_VERSION_STRING "1.0.2"
 #endif
 #ifndef GBAVID_BUILD_NUMBER
 #define GBAVID_BUILD_NUMBER 0
@@ -51,6 +53,10 @@
 #define KEY_R      (1 << 8)
 #define KEY_L      (1 << 9)
 #define RGB15(r, g, b) ((uint16_t)((r) | ((g) << 5) | ((b) << 10)))
+/* PocketNES palette 4 normal and palette 5 highlight (0x7fff/0x7ff7),
+ * the exact text colours the verified a26 and PocketNES menus use. */
+#define TEXT_NORMAL RGB15(31, 31, 31)
+#define TEXT_HILITE RGB15(23, 31, 31)
 
 /* Freestanding memory/string helpers (same pattern as upstream player). */
 void *memcpy(void *dst, const void *src, size_t n)
@@ -222,10 +228,20 @@ static const uint8_t font8x8n[64][32] = {
     {0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x55,0x55,0x55,0x14,0x11,0x11,0x11,0x11},
 };
 
+/* Luminance ramp of PocketNES palette 4 (pocketnes/src/fontpal.bin,
+ * identical to a26/font/goomba-fontpal.bin), the palette the verified
+ * a26 and PocketNES menus use: 1 is the black anti-alias edge and
+ * 2..8 step up to white. Scaling by 15 (the nibble type's range) rather
+ * than 8 made every glyph render at ~half brightness, which read as a
+ * dark grey-green against the menu background. */
 static uint16_t shade15(uint16_t c, unsigned n)
 {
-    return RGB15(((c & 31) * n) / 15, (((c >> 5) & 31) * n) / 15,
-                 (((c >> 10) & 31) * n) / 15);
+    static const uint8_t ramp[16] = {
+        0, 0, 15, 18, 22, 25, 28, 30, 31, 31, 31, 31, 31, 31, 31, 31
+    };
+    unsigned k = ramp[n & 15];
+    return RGB15(((c & 31) * k) / 31, (((c >> 5) & 31) * k) / 31,
+                 (((c >> 10) & 31) * k) / 31);
 }
 
 static void draw_char(int x, int y, char c, uint16_t fg, int scale)
@@ -501,7 +517,7 @@ static void draw_hud(Player *p, uint32_t cur_frame)
     for (const char *s = b; *s; s++) line[o++] = *s;
     line[o] = 0;
     draw_str(9, 9, line, RGB15(0, 0, 0), 1);
-    draw_str(8, 8, line, RGB15(31, 31, 31), 1);
+    draw_str(8, 8, line, TEXT_NORMAL, 1);
 }
 
 /* Silent-decode frames [from, to) without pacing (seek/pause restore). */
@@ -562,13 +578,13 @@ static void menu_draw_u32(int x, int y, uint32_t v, uint16_t fg)
 static void menu_frame(const char *title)
 {
     fill_rect(0, 0, 240, 160, RGB15(1, 2, 6));
-    draw_str(8, 6, "GBAVID", RGB15(31, 28, 10), 2);
-    draw_str(8, 26, title, RGB15(18, 24, 24), 1);
+    draw_str(8, 6, "GBAVID", TEXT_NORMAL, 2);
+    draw_str(8, 26, title, TEXT_NORMAL, 1);
 }
 
 static void menu_footer(const char *s)
 {
-    draw_str(8, 150, s, RGB15(14, 14, 14), 1);
+    draw_str(8, 150, s, TEXT_NORMAL, 1);
 }
 
 static void draw_controls_page(int page)
@@ -580,7 +596,6 @@ static void draw_controls_page(int page)
         "RIGHT    SEEK +15 SEC",
         "L        SEEK -30 SEC",
         "R        SEEK +30 SEC",
-        "MENU     EXIT VIA MENU",
         "L+R      OPEN MENU",
     };
     static const char *const cp2[] = {
@@ -588,9 +603,6 @@ static void draw_controls_page(int page)
         "L/R      PAGE BY 11",
         "A        PLAY",
         "B        EXIT",
-        "",
-        "ONE .AGV ON CARD AUTO-PLAYS",
-        "LARGE FILES STREAM FROM SD",
     };
     static const char *const cp3[] = {
         "UP/DOWN  SELECT",
@@ -602,15 +614,21 @@ static void draw_controls_page(int page)
         "L/R        SEEK -/+30 SEC",
     };
     static const char *const *const pages[3] = { cp1, cp2, cp3 };
-    static const int counts[3] = { 8, 7, 7 };
+    static const char *const heads[3] = {
+        "WHILE PLAYING:",
+        "FILE BROWSER:",
+        "MENU / PAUSED:",
+    };
+    static const int counts[3] = { 7, 4, 7 };
     char pb[9];
     int i;
     menu_frame("CONTROLS");
     pb[0] = 'P'; pb[1] = 'A'; pb[2] = 'G'; pb[3] = 'E'; pb[4] = ' ';
     pb[5] = (char)('1' + page); pb[6] = '/'; pb[7] = '3'; pb[8] = 0;
-    draw_str(172, 26, pb, RGB15(14, 14, 14), 1);
+    draw_str(172, 26, pb, TEXT_NORMAL, 1);
+    draw_str(16, 38, heads[page], TEXT_HILITE, 1);
     for (i = 0; i < counts[page]; i++)
-        draw_str(16, 48 + i * 11, pages[page][i], RGB15(22, 22, 22), 1);
+        draw_str(16, 54 + i * 11, pages[page][i], TEXT_NORMAL, 1);
     menu_footer("L/R/A NEXT  B BACK");
 }
 
@@ -642,20 +660,19 @@ static void run_about_menu(void)
     int y = 44;
     uint16_t prev;
     menu_frame("ABOUT");
-    draw_str(16, y, "VERSION ", RGB15(22, 22, 22), 1);
-    draw_str(16 + 8 * 8, y, GBAVID_VERSION_STRING, RGB15(31, 31, 31), 1);
+    draw_str(16, y, "VERSION ", TEXT_NORMAL, 1);
+    draw_str(16 + 8 * 8, y, GBAVID_VERSION_STRING, TEXT_HILITE, 1);
     y += 10;
-    draw_str(16, y, "BUILD ", RGB15(22, 22, 22), 1);
-    menu_draw_u32(16 + 6 * 8, y, (uint32_t)GBAVID_BUILD_NUMBER, RGB15(31, 31, 31));
+    draw_str(16, y, "BUILD ", TEXT_NORMAL, 1);
+    menu_draw_u32(16 + 6 * 8, y, (uint32_t)GBAVID_BUILD_NUMBER, TEXT_HILITE);
     y += 14;
-    draw_str(16, y, "AGV PLAYER FOR DSSMM KERNELS", RGB15(22, 22, 22), 1); y += 10;
-    draw_str(16, y, "PLAYER BASE: ARGIE EZ-FLASH", RGB15(22, 22, 22), 1); y += 10;
-    draw_str(16, y, "AGV SOURCES (GBAVIDEO)", RGB15(22, 22, 22), 1); y += 10;
-    draw_str(16, y, "SD CORE: GBASD BY XINON232", RGB15(22, 22, 22), 1); y += 10;
-    draw_str(16, y, "EZ DRIVER: JARRAR", RGB15(22, 22, 22), 1); y += 10;
-    draw_str(16, y, "SC DRIVER: GUILLEN FANDOS", RGB15(22, 22, 22), 1); y += 10;
-    draw_str(16, y, "FATFS: CHAN", RGB15(22, 22, 22), 1); y += 10;
-    draw_str(16, y, "PLUGIN PORT: THIS REPO", RGB15(22, 22, 22), 1);
+    draw_str(16, y, "AGV PLAYER FOR DSSMM KERNELS", TEXT_NORMAL, 1); y += 10;
+    draw_str(16, y, "PLAYER BASE: ARGIE GBAVIDEO", TEXT_NORMAL, 1); y += 10;
+    draw_str(16, y, "SD CORE: GBASD BY XINON232", TEXT_NORMAL, 1); y += 10;
+    draw_str(16, y, "EZ DRIVER: JARRAR", TEXT_NORMAL, 1); y += 10;
+    draw_str(16, y, "SC DRIVER: GUILLEN FANDOS", TEXT_NORMAL, 1); y += 10;
+    draw_str(16, y, "FATFS: CHAN", TEXT_NORMAL, 1); y += 10;
+    draw_str(16, y, "PLUGIN PORT: MERKIN", TEXT_NORMAL, 1);
     menu_footer("B OR L+R BACK");
     prev = keys_now();
     for (;;) {
@@ -682,10 +699,10 @@ static int run_gbavid_menu(void)
             int y = 54 + i * 16;
             if (i == sel) {
                 fill_rect(50, y - 2, 140, 11, RGB15(10, 16, 28));
-                draw_str(52, y, ">", RGB15(31, 31, 10), 1);
+                draw_str(52, y, ">", TEXT_HILITE, 1);
             }
             draw_str(64, y, items[i],
-                     (i == sel) ? RGB15(31, 31, 10) : RGB15(22, 22, 22), 1);
+                     (i == sel) ? TEXT_HILITE : TEXT_NORMAL, 1);
         }
         menu_footer("UP/DN SELECT  A OK  B BACK");
         while (!done) {
@@ -788,8 +805,8 @@ static void play_stream(Player *p, uint32_t init_frame)
         pause_now:
             stop_audio();
             fill_rect(52, 66, 136, 26, RGB15(3, 3, 4));
-            draw_str(60, 71, "PAUSED (A:PLAY)", RGB15(30, 30, 28), 1);
-            draw_str(60, 81, "L+R: MENU", RGB15(18, 28, 18), 1);
+            draw_str(60, 71, "PAUSED (A:PLAY)", TEXT_NORMAL, 1);
+            draw_str(60, 81, "L+R: MENU", TEXT_HILITE, 1);
             for (;;) {
                 wait_vblank();
                 uint16_t pk = keys_now();
@@ -1002,7 +1019,7 @@ static void gbavid_exit(void)
         (cart_kind == CART_UNKNOWN && cart_detect() == CART_SUPERCARD))
         sc_return_via_firmware_map();
     fill_rect(0, 0, 240, 160, RGB15(0, 0, 0));
-    draw_str(44, 76, "POWER OFF TO RETURN", RGB15(31, 31, 31), 1);
+    draw_str(44, 76, "POWER OFF TO RETURN", TEXT_NORMAL, 1);
     for (;;) wait_vblank();
 }
 /* ---------------- SD browser ---------------- */
@@ -1115,7 +1132,7 @@ static int scan_bfs(const char *want)
         while (qh < level_end) {
             const char *dir = scan_queue[qh++];
             fill_rect(8, 84, 224, 10, RGB15(2, 2, 6));
-            draw_str(8, 84, dir, RGB15(14, 14, 14), 1);
+            draw_str(8, 84, dir, TEXT_NORMAL, 1);
             DIR d;
             if (f_opendir(&d, dir) != FR_OK) continue;
             FILINFO fno; /* gbaSD FatFs: fname[] holds the LFN when FF_USE_LFN > 0 */
@@ -1176,17 +1193,17 @@ static int scan_card(const char *want)
 static void draw_scanning(void)
 {
     fill_rect(0, 0, 240, 160, RGB15(2, 2, 6));
-    draw_str(8, 6, "GBAVID", RGB15(31, 28, 10), 2);
-    draw_str(8, 26, "SCANNING SD CARD...", RGB15(18, 24, 18), 1);
+    draw_str(8, 6, "GBAVID", TEXT_NORMAL, 2);
+    draw_str(8, 26, "SCANNING SD CARD...", TEXT_NORMAL, 1);
 }
 static void draw_browser(int sel, int top)
 {
     fill_rect(0, 0, 240, 160, RGB15(2, 2, 6));
-    draw_str(8, 6, "GBAVID", RGB15(31, 28, 10), 2);
-    draw_str(8, 26, "SELECT VIDEO", RGB15(18, 24, 18), 1);
+    draw_str(8, 6, "GBAVID", TEXT_NORMAL, 2);
+    draw_str(8, 26, "SELECT VIDEO", TEXT_NORMAL, 1);
     if (entry_count == 0) {
         draw_str(8, 48, "NO .AGV FILES FOUND", RGB15(31, 18, 18), 1);
-        draw_str(8, 60, "PUT .AGV FILES ON THE CARD", RGB15(20, 20, 20), 1);
+        draw_str(8, 60, "PUT .AGV FILES ON THE CARD", TEXT_NORMAL, 1);
     }
     for (int i = 0; i < 11 && top + i < entry_count; i++) {
         int idx = top + i;
@@ -1198,10 +1215,10 @@ static void draw_browser(int sel, int top)
         while (n[o] && o < 26) { buf[o] = n[o]; o++; }
         buf[o] = 0;
         draw_str(idx == sel ? 16 : 8, y, buf,
-                 idx == sel ? RGB15(31, 31, 31) : RGB15(20, 22, 20), 1);
-        if (idx == sel) draw_str(6, y, ">", RGB15(31, 31, 10), 1);
+                 idx == sel ? TEXT_HILITE : TEXT_NORMAL, 1);
+        if (idx == sel) draw_str(6, y, ">", TEXT_HILITE, 1);
     }
-    draw_str(8, 150, "A PLAY  B EXIT  L+R MENU", RGB15(16, 16, 16), 1);
+    draw_str(8, 150, "A PLAY  B EXIT  L+R MENU", TEXT_NORMAL, 1);
 }
 
 /* Play one SD file through the streaming backend (FatFs + gbaSD).
@@ -1382,7 +1399,7 @@ int main(void)
 
     fill_rect(0, 0, 240, 160, RGB15(0, 0, 0));
     draw_str(48, 70, "NO SD CARD", RGB15(31, 18, 18), 2);
-    draw_str(56, 92, "B TO EXIT", RGB15(20, 20, 20), 1);
+    draw_str(56, 92, "B TO EXIT", TEXT_NORMAL, 1);
     {
         uint16_t prev = keys_now();
         for (;;) {
