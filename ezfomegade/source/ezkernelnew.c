@@ -344,6 +344,8 @@ extern const u32 image_lz[];	//built-in image viewer (image_payload.s)
 extern const u32 gbavid_lz[];	//built-in GBAvid player (gbavid_payload.s)
 extern const u32 a26_lz[];	//built-in Atari 2600 player (a26_payload.s)
 extern const u32 pceadvance_lz[];	//built-in PCEAdvance player (pceadvance_payload.s)
+extern const u32 s8gba_lz[];	//built-in S8GBA player (s8gba_payload.s)
+extern const u32 ngpgba_lz[];	//built-in NGPGBA player (ngpgba_payload.s)
 
 #include "accept_raw.h"
 #include "back_raw.h"
@@ -5970,12 +5972,16 @@ u32 IWRAM_CODE LoadEMU2PSRAM(TCHAR *filename,u32 is_EMU)
 		case 10://agv (built-in GBAvid player)
 		case 11://a26 (built-in Atari 2600 player)
 		case 12://pce (built-in PCEAdvance player)
+		case 13://sms/gg/sg/sc/col (built-in S8GBA player)
+		case 14://ngp/ngc (built-in NGPGBA player)
 		{
 			const u32 *emu_lz = is_EMU == 8 ? pocketnes_lz :
 				is_EMU == 9 ? image_lz :
 				is_EMU == 10 ? gbavid_lz :
 				is_EMU == 11 ? a26_lz :
-				is_EMU == 12 ? pceadvance_lz : satoru_lz;
+				is_EMU == 12 ? pceadvance_lz :
+				is_EMU == 13 ? s8gba_lz :
+				is_EMU == 14 ? ngpgba_lz : satoru_lz;
 			rom_start_address = emu_lz[0] >> 8;
 			if((emu_lz[0] & 0xff) != 0x10 || !rom_start_address ||
 				(rom_start_address & 3) || rom_start_address > PSRAM_PLUGIN_WINDOW_BYTES ||
@@ -9755,6 +9761,22 @@ u32 Check_file_type(TCHAR *pfilename)
 		   wrap-load; see third_party/pceadvance/UPSTREAM.md). */
 		snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/pce.gba");
 		return 12;
+	}
+
+	if(!strcasecmp(ext, "sms") || !strcasecmp(ext, "gg") ||
+		!strcasecmp(ext, "sg") || !strcasecmp(ext, "sc") ||
+		!strcasecmp(ext, "col"))
+	{
+		/* Built-in S8GBA payload (s8gba_lz); no /SYSTEM/PLUG lookup. */
+		snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/s8gba.gba");
+		return 13;
+	}
+
+	if(!strcasecmp(ext, "ngp") || !strcasecmp(ext, "ngc"))
+	{
+		/* Built-in NGPGBA payload (ngpgba_lz); no /SYSTEM/PLUG lookup. */
+		snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/ngpgba.gba");
+		return 14;
 	}
 
 	snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/%s.bin", ext);
@@ -17739,7 +17761,7 @@ load_file:
 			Show_error_num(1);
 			return 1;
 		}
-			int bootmode = ((is_EMU > 3) && (is_EMU < 13)) ?
+			int bootmode = ((is_EMU > 3) && (is_EMU < 15)) ?
 				((is_EMU == 6) ? 2
 					: (is_EMU == 7) ? 4
 					: 3) : gl_toggle_reset;

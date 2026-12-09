@@ -16,6 +16,29 @@ commit/build, and the evidence file. Do not paste full logs or release bodies.
   error. Mirrors the ezfair fix from the same day.
 - `make verify-ezfomegade` PASS. Software evidence only; no hardware claim.
 
+## 2026-12-09 — Built-in S8GBA + NGPGBA; Satoru pin refresh
+
+- S8GBA (FluBBa, MIT) vendored from voluptuary/pogo.gba `sdt-opt`
+  (`third_party/s8gba`, new) and embedded as plugin type 13 for
+  `.sms/.gg/.sg/.sc/.col`; NGPGBA (vendored `third_party/ngpgba`)
+  embedded as type 14 for `.ngp/.ngc`. Existing system icons reused
+  (SMS/GG/SG/SC-3000/CV/NG). Bootmode range extended to types < 15.
+- Satoru vendoring refreshed to pogo.gba `main` `4e24e7f` (upstream
+  merge `0cf8c9b`): ezflash 172,424 B / supercard 172,124 B, both
+  link RTCSUPPORT=0 without local guards now (upstream adopted two
+  of the three guard sites; verified by builds).
+- PCEAdvance binary verified byte-identical to the pinned vendored
+  copy across pogo.gba main/sdt-opt (single blob in repo history);
+  no change. PocketNES/A26/Image/GBAviad plugin sources likewise
+  unchanged since pins (GBAviad encoder-only commit excluded).
+- Verification: `test-native-launch-mgba.sh` extended with
+  `s8gba-plugin`/`ngpgba-plugin` cases (PASS, bootmode-3 handoff);
+  `test-s8gba-payload.py`/`test-ngpgba-payload.py` added (exact
+  linked payloads, loader bounds); existing payload tests updated
+  for the new symbols/bootmode range. Kernel 1,983,088 B
+  (114,064 below the 2 MiB limit). `make verify-ezfomegade` PASS.
+  Software evidence only; no hardware claim.
+
 ## 2026-12-09 — Adversarial audit fixes (cheat parser, folder sort, save-mode bound)
 
 - showcht.c: Get_CHT_val now NUL-terminates the global value buffer after

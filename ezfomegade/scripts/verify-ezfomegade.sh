@@ -9,6 +9,8 @@ python3 tests/test-image-payload.py source/ezkernelnew.c ezfomegade.gba build
 python3 tests/test-gbavid-payload.py source/ezkernelnew.c ezfomegade.gba build
 python3 tests/test-a26-payload.py source/ezkernelnew.c ezfomegade.gba build
 python3 tests/test-pceadvance-payload.py source/ezkernelnew.c ezfomegade.gba build
+python3 tests/test-s8gba-payload.py source/ezkernelnew.c ezfomegade.gba build
+python3 tests/test-ngpgba-payload.py source/ezkernelnew.c ezfomegade.gba build
 bash scripts/run-host-test-suite.sh
 node tests/browser-installer.mjs
 for file in docs/manager/js/*.js; do node --check "$file"; done

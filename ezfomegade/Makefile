@@ -214,6 +214,22 @@ pceadvance.gba.lz: pceadvance.gba
 
 pceadvance_payload.o: pceadvance.gba.lz
 
+s8gba.gba: $(dir $(OUTPUT))scripts/build-s8gba.sh
+	bash "$<" "$@"
+
+s8gba.gba.lz: s8gba.gba
+	gbalzss --vram e "$<" "$@"
+
+s8gba_payload.o: s8gba.gba.lz
+
+ngpgba.gba: $(dir $(OUTPUT))scripts/build-ngpgba.sh
+	bash "$<" "$@"
+
+ngpgba.gba.lz: ngpgba.gba
+	gbalzss --vram e "$<" "$@"
+
+ngpgba_payload.o: ngpgba.gba.lz
+
 # Keep launcher size bounded; hot animation routines select their own optimisation.
 ezkernelnew.o: CFLAGS += -Os
 
