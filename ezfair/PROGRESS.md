@@ -1,6 +1,41 @@
 # ezfair progress log
 
 
+## 2026-12-09 — Package-bytes harness + current/FW4 hybrid rows
+
+- New `scripts/build-air-package-harness.py`: runs a shipped
+  `ezairkernel.bin` in mGBA as the cartridge leaves it -- host
+  bootloader-model extraction from a FAT32 SD image, then the exact
+  package bytes (payload padding + image.bin segment) mapped at
+  0x08000000. Only cartridge-boundary entries are redirected to the
+  boot bridge linked into the ROM padding zone (direct entry
+  sequences, or BL/B call-site retargets for tiny clustered stubs);
+  no payload rebuild, so shipped code layout/addresses/assets are
+  what executes. `tests/air-package-bridge-shim.c` supplies the
+  standalone link (string ops + `__real_` SRAM sinks); the bridge
+  gained an `AIR_PACKAGE_BRIDGE` guard for its mode-5 RTC seed.
+  Existing harnesses are unchanged.
+- Hybrid matrix (owner hardware-test rows J/K added locally under
+  `hardware-test/ezfair/`, gitignored): J = current payload +
+  themed assets (ver-5 LX16); K = current payload with FW4
+  ver/CRC constants + themed UI + stock FW4 LX16 tail. A fix1
+  payload rebuilt at `3849b37` is byte-identical to the published
+  fix1 package, and the themed image.bin is unchanged since fix1
+  (sha256 `3215b7e7...`), so fix1-payload + current-image hybrid
+  equals row A byte-for-byte.
+- Harness captures (populated SD, Boot-to-Start settings): A/J/K
+  and the fix1 hybrid are pixel-identical clean Start screens and
+  match the rebuild boot harness exactly (0 differing pixels);
+  current payload + stock assets differs only in the baked
+  backgrounds. The Start panel's no-recent placeholder (scaled
+  NOTFOUND asset) renders as a tiny mushy icon in every variant --
+  kernel-drawn, present since long before fix1, not caused by the
+  themed image or recent payload changes. On-cartridge NOR/FPGA
+  garbling is not reproducible in mGBA (NOR is an empty shadow,
+  FPGA/SPI are function-level models); hosted stock binaries
+  without symbol maps still cannot run in the harness.
+- `make verify-ezfair` PASS. Software evidence only.
+
 ## 2026-12-08 — PogoShell full-path ABI + plugin refresh (pogo.gba 3afa421)
 
 - `Air_PogoShellArguments` now appends the selected file's full path

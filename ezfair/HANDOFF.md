@@ -2,6 +2,16 @@
 
 ## Current state
 
+- Package-bytes harness (2026-12-09): `scripts/build-air-package-harness.py`
+  executes a shipped `ezairkernel.bin`'s exact bytes in mGBA (host
+  bootloader-model extraction, payload+assets verbatim at 0x08000000,
+  only cartridge-boundary entries redirected to the boot bridge in the
+  ROM padding zone) -- unlike the SD fixture/boot harness, which
+  rebuild with wraps and cannot run stock binaries at all. Current
+  (J) and FW4-LX16 (K) payload+themed hybrids added to the local
+  `hardware-test/ezfair/` matrix match fix1-era rows pixel-for-pixel
+  on the Start screen in this harness; on-cartridge NOR/FPGA garbling
+  remains hardware-only evidence. See `PROGRESS.md` 2026-12-09.
 - Built-in Atari 2600 (2026-12-08): `.a26` files launch the embedded
   pogo.gba A26 v0.3.14 player as AIR type 9 through the NOR builtin-plugin
   loader, with an embedded DSSMM `icon_a26` system icon; a user

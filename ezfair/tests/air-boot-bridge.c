@@ -253,7 +253,13 @@ int __wrap_rtc_gettime(u8 *time)
 	}
 	if(META_RTC_MODE == 5)
 	{
-		/* Drifting clock: advances one second per read. */
+		/* Drifting clock: advances one second per read. Package-bytes
+		 * mode links .data in the SRAM window (zero-filled there), so
+		 * re-seed the base on the first mode-5 read. */
+#ifdef AIR_PACKAGE_BRIDGE
+		if(rtc_calls == 1)
+			drift_total_seconds = 10 * 3600 + 47 * 60 + 23;
+#endif
 		u32 t = drift_total_seconds++;
 		u32 h = (t / 3600) % 24, m = (t / 60) % 60, s = t % 60;
 		time[0] = (u8)(((h / 10) << 4) | (h % 10));
