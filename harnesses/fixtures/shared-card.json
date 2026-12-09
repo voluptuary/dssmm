@@ -36,6 +36,11 @@
     { "filename": "Probe.NSF", "plugin": "/SYSTEM/PLUG/nsf.mbz", "type": 7 },
     { "filename": "Probe.GBC", "builtin_type": 1 },
     { "filename": "Probe.GB", "builtin_type": 2 },
+    { "filename": "Probe.JPG", "ez_builtin_type": 9 },
+    { "filename": "Probe.JPEG", "ez_builtin_type": 9 },
+    { "filename": "Probe.PNG", "ez_builtin_type": 9 },
+    { "filename": "Probe.GIF", "ez_builtin_type": 9 },
+    { "filename": "Probe.BMP", "ez_builtin_type": 9 },
     { "filename": "Probe.Q", "missing": true }
   ],
   "abi_vector": {

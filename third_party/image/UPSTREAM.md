@@ -1,0 +1,34 @@
+# Image viewer vendored source
+
+This directory contains the build inputs from
+[voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba) `main` at
+commit `c2579386d0954f079413082676dc61c6fe3eb0ab` ("docs: record GBA
+Image Viewer v1.0 release in PROGRESS", 2026-12-08), directory
+`image/`: the JPG/BMP/GIF/PNG viewer PogoShell plugin
+(`plugin/`, GPL-2.0-or-later per the SPDX headers in its sources, with
+TJpgDec under ChaN's terms in `plugin/tjpgd-LICENSE.txt`), its host
+decoder/view tests (`tests/`, 160 checks) and the synthetic
+test-image generator (`make-test-images.py`). The upstream
+`README.md` is retained verbatim as the plugin description; its
+build/test section refers to that repository's harness scripts, while
+in DSSMM the plugin is built by each lane's
+`scripts/build-image.sh` (see a lane's `docs/plugins/IMAGE.md`) and
+verified with the DSSMM harnesses.
+
+The plugin builds against the gbaSD SD-access layer via the relative
+path `../../gbavid/gbaSD`, which resolves to the already-vendored
+`third_party/gbavid/gbaSD` tree (Xinon232's gbaSD with ChaN's FatFs;
+see `third_party/gbavid/UPSTREAM.md`). That tree is byte-identical to
+the `gbavid/gbaSD` tree at the pinned commit above (the upstream
+commit range adds only `image/`), so no second copy is vendored
+here. `plugin/sc_disk.c` (GPL-3.0-or-later) is the plugin's own
+runtime cart-detect diskio adaptation, as in the GBAvid plugin.
+
+Each kernel build copies `third_party/image` next to a copy of
+`third_party/gbavid` in a scratch directory and builds
+`image/plugin/Makefile` there with devkitARM; no network is used and
+generated images are never committed. Vendor history is a squashed
+copy from the pinned upstream tree; this note is the provenance
+record. DSSMM does not modify the vendored files; any future DSSMM
+change to a vendored file must carry the modification header the
+root charter requires.

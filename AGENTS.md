@@ -55,6 +55,22 @@ only.
   documentation-only changes.
 - Verify before claiming. Running or interrupted jobs are not passes. If a
   command was lost, rerun it; never convert a missing log into evidence.
+- **Closest-to-hardware verification (repo-wide rule).** Every behavior
+  change must be verified with the closest-to-real-hardware harness
+  configuration available for that lane and feature — never substitute a
+  weaker check when a closer one exists. In practice: prefer the actual
+  linked kernel/plugin running under the stock mGBA SD/native fixtures
+  with real FatFs images and production entry points (e.g. AIR's SD-mGBA
+  fixture, the EZ native-launch seams driven through the real menu), the
+  actual linked loader under Unicorn ARM replay (SuperFW native-plugin
+  tests), and the lane's full verifier; use host/source-level checks only
+  to complement those, or where no closer harness exists for the behavior
+  (then record that gap). Keep mocks confined to explicitly documented
+  seams (card protocols the emulator cannot model), use the pinned
+  emulator version/settings from the lane docs, and record in the lane
+  evidence which harness was closest and what it still cannot prove.
+  A pass from a weaker harness never upgrades evidence obtained — or
+  obtainable — from a closer one.
 - Build and verify only projects whose own directory changed. A shared change
   requires the full five-project sweep only when it can alter a project build
   outcome (`Makefile`, `.devcontainer/`, `projects.json`, `scripts/project.py`);

@@ -14,6 +14,11 @@ Development GB/GBC builds bundle [Satoru](https://github.com/Excalica/Satoru)
 by **Excalica**, configured per card. Its GPL-2.0 corresponding source is
 vendored under `third_party/satoru` together with each project's
 `scripts/satoru-dssmm.patch`; see the project's `docs/plugins/SATORU.md`.
+Development builds also bundle the JPG/BMP/GIF/PNG image viewer plugin from
+[voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba) (`image/`,
+Merkin), built against Xinon232's gbaSD/FatFs (ChaN) with TJpgDec by ChaN
+for JPEG; its corresponding source is vendored under `third_party/image`;
+see each project's IMAGE plugin notes.
 Earlier development builds bundled [MiGoomba](https://github.com/michyprima/migoomba)
 by **michyprima**, based on **Jaga / EvilJagaGenius**, **Dwedit** and **FluBBa**;
 its historical provenance remains in `docs/plugins/MIGOOMBA.md`.
