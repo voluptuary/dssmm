@@ -180,6 +180,14 @@ a26.gba.lz: a26.gba
 
 a26_payload.o: a26.gba.lz
 
+pceadvance.gba: $(dir $(OUTPUT))../../scripts/build-pceadvance.sh
+	bash "$<" "$@"
+
+pceadvance.gba.lz: pceadvance.gba
+	gbalzss --vram e "$<" "$@"
+
+pceadvance_payload.o: pceadvance.gba.lz
+
 # Preserve the vendor hardware/bit-bang optimization policy; software/UI uses
 # the same production optimization flags as the current DSSMM donor.
 Ezcard_OP.o GBApatch.o NORflash_OP.o RTC.o diskio.o: CFLAGS += -Os
