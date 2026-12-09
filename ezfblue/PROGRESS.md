@@ -6,6 +6,26 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-09 — Built-in GBAvid + S8GBA + NGPGBA; Satoru pin refresh
+
+- GBAvid (type 10), S8GBA (type 13, SEGA 8-bit systems) and NGPGBA
+  (type 14) embedded from the shared vendored sources
+  (`third_party/gbavid`, `third_party/s8gba`,
+  `third_party/ngpgba`), joining Satoru/PocketNES/Image/A26/PCE.
+  Folder Shell sort and NOR policy bounds were already in place
+  (verified in the audit pass; no change).
+- Satoru pin refreshed via the shared `third_party/satoru` update
+  to pogo.gba `main` `4e24e7f` (lane script revision bumped).
+- Verification: boot-harness fault capture (banded error), folder
+  capture, explicit native-launch mGBA cases
+  (`gbavid-plugin`/`s8gba-plugin`/`ngpgba-plugin`, bootmode-3
+  handoff), menu-preview fixture, payload tests for types
+  10/13/14, and `make verify-ezfblue` PASS. Folder names render
+  blank in the boot-harness SD image on this lane (pre-existing
+  harness-environment behavior; name path untouched here).
+  Kernel 2,003,680 B (93,472 below the 2 MiB limit). Software
+  evidence only; no hardware claim.
+
 ## 2026-12-09 — Adversarial audit fixes
 
 - Check_saveMODE loop bound is now
