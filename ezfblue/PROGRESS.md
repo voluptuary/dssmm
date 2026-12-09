@@ -6,6 +6,23 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-09 — Adversarial audit fixes
+
+- Check_saveMODE loop bound is now
+  sizeof(saveMODE_table)/sizeof(SAVE_MODE_) instead of a hardcoded 3000.
+- showcht.c: Get_CHT_val now NUL-terminates the global value buffer after
+  stripping the CR (single-line and multi-line paths) and clears it per
+  line; dead Get_KEY_val guard widened to leave room for the terminator.
+- draw.c DEBUG_printf: vsprintf -> vsnprintf (no live callers).
+- Verified already-correct (no change): Shell-sort folders with
+  MAX_folder clamp, NOR filename copy (entry length guard), NOR policy
+  span/allocation bounds, artwork-record validation (size/magic/hash).
+  Note: folder names render blank in the boot harness SD image on this
+  lane (pre-existing harness-environment behavior; name path untouched
+  by this change, verifier mGBA fixtures pass).
+- Boot fault capture + `make verify-ezfblue` + explicit menu-preview
+  mGBA fixture PASS. Software evidence only; no hardware claim.
+
 ## 2026-12-09 — Boot SD-init error band
 
 - `f_mount` failure now clears a white band before drawing the

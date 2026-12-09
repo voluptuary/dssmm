@@ -5324,7 +5324,7 @@ u8 Check_saveMODE(u8 gamecode[])
 	u32 i;
 	BYTE savemode = 0x10;
 	dmaCopy((void*)saveMODE_table, (void*)pReadCache, sizeof(saveMODE_table));
-	for(i=0;i<3000;i++)
+	for(i=0;i<sizeof(saveMODE_table)/sizeof(SAVE_MODE_);i++)
 	{
 		if( memcmp( ((SAVE_MODE_*)pReadCache)[i].gamecode,"FFFF",4) ==0)
 		{
