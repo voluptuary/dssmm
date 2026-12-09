@@ -345,6 +345,8 @@ u32 Check_file_type(TCHAR *pfilename);
 
 extern const u32 satoru_lz[];
 extern const u32 pocketnes_lz[];	//built-in PocketNES (pocketnes_payload.s)
+extern const u32 image_lz[];	//built-in image viewer (image_payload.s)
+extern const u32 a26_lz[];	//built-in Atari 2600 player (a26_payload.s)
 
 #include "accept_raw.h"
 #include "back_raw.h"
@@ -1158,19 +1160,47 @@ static const char *Launcher_ThemeName(void)
 	return Launcher_ActiveTheme()->name;
 }
 
-/* Compressed Help backgrounds (HELP_lz.h) materialize into the file-cache
-   buffer. The Help page is static (no file IO or settings saves while it
-   is shown); the thumbnail cache is invalidated so browser art rebuilds
-   afterwards. Pixels are identical to the raw grit arrays. */
-static int launcher_help_materialized = -1;
-static const u16 *Launcher_HelpBuffer(void)
+/* Interaction-only backgrounds (Help, launch-menu popup, Settings and
+   Start menu) are stored LZ77-compressed and materialized into the
+   file-cache buffer on demand; boot-path SD browser backgrounds stay
+   raw in ROM. The materialized copy is keyed by kind/variant plus a
+   generation counter bumped by every other pReadCache consumer
+   (chunk reads, thumbnail scratch loads, thumb-cache resets, list-row
+   fill, shared audio buffer), so a clobbered buffer is re-decoded
+   before reuse. Pixels are identical to the raw grit arrays. */
+enum {
+	LAUNCHER_BG_NONE = 0,
+	LAUNCHER_BG_HELP,
+	LAUNCHER_BG_MENU,
+	LAUNCHER_BG_SET,
+	LAUNCHER_BG_START,
+};
+static int launcher_bg_kind = LAUNCHER_BG_NONE;
+static int launcher_bg_dark = -1;
+static u32 launcher_bg_generation = 0;
+static u32 launcher_bg_cached_generation = 0xFFFFFFFF;
+static void Launcher_InvalidateMaterializedBG(void)
+{
+	launcher_bg_generation++;
+}
+static const u16 *Launcher_MaterializeBG(int kind, const void *blank_lz, const void *dark_lz)
 {
 	int want = launcher_dark_mode ? 1 : 0;
-	if(launcher_help_materialized != want)
+	if(launcher_bg_kind != kind || launcher_bg_dark != want ||
+		launcher_bg_cached_generation != launcher_bg_generation)
 	{
 		Launcher_ResetThumbCache();
-		LZ77UnCompWram(want ? gImage_HELP_DARK_LZ : gImage_HELP_BLANK_LZ, pReadCache);
-		launcher_help_materialized = want;
+		/* Destination is WRAM: use BIOS SWI 0x11 directly. This lane's
+		   legacy LZ77UnCompWram symbol is SWI 0x12 (halfword/cart
+		   variant, correct for PSRAM payloads but wrong here). */
+		{
+			register const void *source asm("r0") = want ? dark_lz : blank_lz;
+			register void *destination asm("r1") = pReadCache;
+			asm volatile("swi 0x11" : "+r"(source), "+r"(destination) : : "r2", "r3", "memory");
+		}
+		launcher_bg_kind = kind;
+		launcher_bg_dark = want;
+		launcher_bg_cached_generation = launcher_bg_generation;
 	}
 	return (const u16*)pReadCache;
 }
@@ -1180,14 +1210,17 @@ const unsigned char *Launcher_ImageHELP(void) {
 	if(launcher_custom_theme_mode)
 		return gImage_HELP_CUSTOM_THEME;
 #endif
-	return (const unsigned char*)Launcher_HelpBuffer();
+	return (const unsigned char*)Launcher_MaterializeBG(LAUNCHER_BG_HELP,
+		gImage_HELP_BLANK_LZ, gImage_HELP_DARK_LZ);
 }
 const unsigned char *Launcher_ImageMENU(void) {
 #if LAUNCHER_CUSTOM_THEME_ENABLED
 	if(launcher_custom_theme_mode)
 		return gImage_MENU_CUSTOM_THEME;
 #endif
-	return launcher_dark_mode ? gImage_MENU_DARK : Launcher_ActiveTheme()->menu;
+	/* All light themes share the blank popup; dark mode uses its own. */
+	return (const unsigned char*)Launcher_MaterializeBG(LAUNCHER_BG_MENU,
+		gImage_MENU_BLANK_LZ, gImage_MENU_DARK_LZ);
 }
 const unsigned char *Launcher_ImageSDList(void) {
 #if LAUNCHER_CUSTOM_THEME_ENABLED
@@ -1215,14 +1248,18 @@ const unsigned char *Launcher_ImageSET(void) {
 	if(launcher_custom_theme_mode)
 		return gImage_SET_CUSTOM_THEME;
 #endif
-	return launcher_dark_mode ? gImage_SET_DARK : Launcher_ActiveTheme()->set;
+	/* All light themes share the blank Settings background. */
+	return (const unsigned char*)Launcher_MaterializeBG(LAUNCHER_BG_SET,
+		gImage_SET_BLANK_LZ, gImage_SET_DARK_LZ);
 }
 const unsigned char *Launcher_ImageSTART(void) {
 #if LAUNCHER_CUSTOM_THEME_ENABLED
 	if(launcher_custom_theme_mode)
 		return gImage_START_CUSTOM_THEME;
 #endif
-	return launcher_dark_mode ? gImage_START_DARK : Launcher_ActiveTheme()->start;
+	/* All light themes share the blank Start background. */
+	return (const unsigned char*)Launcher_MaterializeBG(LAUNCHER_BG_START,
+		gImage_START_BLANK_LZ, gImage_START_DARK_LZ);
 }
 const unsigned short *Launcher_ImageIconGBA(void) { return Launcher_ActiveTheme()->icon_gba; }
 const unsigned short *Launcher_ImageIconFolder(void) { return Launcher_ActiveTheme()->icon_folder; }
@@ -1255,6 +1292,18 @@ static const u16 *Launcher_GetThemeTopForBase(const u16 *base)
 			return (const u16*)theme->help_top;
 	}
 #endif
+	/* Interaction backgrounds share the file-cache buffer; the
+	   materialized kind (not the pointer) distinguishes them. */
+	if(base == (const u16*)pReadCache)
+	{
+		if(launcher_bg_kind == LAUNCHER_BG_SET)
+			return (const u16*)theme->set_top;
+		if(launcher_bg_kind == LAUNCHER_BG_START)
+			return (const u16*)theme->start_top;
+		if(launcher_bg_kind == LAUNCHER_BG_HELP)
+			return (const u16*)theme->help_top;
+		return 0;
+	}
 	if(launcher_dark_mode)
 	{
 		if(base == (const u16*)gImage_SD_LIST_DARK)
@@ -1263,20 +1312,10 @@ static const u16 *Launcher_GetThemeTopForBase(const u16 *base)
 			return (const u16*)theme->sd_top;
 		if(base == (const u16*)gImage_SD_VERTICAL_DARK)
 			return (const u16*)theme->sd_top;
-		if(base == (const u16*)gImage_SET_DARK)
-			return (const u16*)theme->set_top;
-		if(base == (const u16*)gImage_START_DARK)
-			return (const u16*)theme->start_top;
 		}
 	if((base == (const u16*)theme->sd_list) || (base == (const u16*)theme->sd_horizontal) ||
 	(base == (const u16*)theme->sd_vertical))
 		return (const u16*)theme->sd_top;
-	if(base == (const u16*)theme->set)
-		return (const u16*)theme->set_top;
-	if(base == (const u16*)theme->start)
-		return (const u16*)theme->start_top;
-	if(base == (const u16*)pReadCache)
-		return (const u16*)theme->help_top;
 	return 0;
 #endif
 }
@@ -1537,6 +1576,7 @@ static s8 *UIAudio_GetBuffer(void)
 
 static s8 *UIAudio_GetSharedLongClipBuffer(void)
 {
+	Launcher_InvalidateMaterializedBG();
     return (s8*)pReadCache;
 }
 
@@ -2605,6 +2645,7 @@ static void Launcher_FillListRowSelection(u16 *row_buffer, u32 width, u16 colour
 	u32 x;
 	u32 y;
 
+	Launcher_InvalidateMaterializedBG();
 	if(width > 223)
 		width = 223;
 	if(row_buffer == fill_line)
@@ -5911,8 +5952,12 @@ u32 LoadEMU2PSRAM(TCHAR *filename,u32 is_EMU)
 		case 1://gbc
 		case 2://gb
 		case 8://nes (built-in PocketNES)
+		case 9://jpg/jpeg/png/gif/bmp (built-in image viewer)
+		case 11://a26 (built-in Atari 2600 player)
 		{
-			const u32 *emu_lz = is_EMU == 8 ? pocketnes_lz : satoru_lz;
+			const u32 *emu_lz = is_EMU == 8 ? pocketnes_lz :
+				is_EMU == 9 ? image_lz :
+				is_EMU == 11 ? a26_lz : satoru_lz;
 			rom_start_address = emu_lz[0] >> 8;
 			if((emu_lz[0] & 0xff) != 0x10 || !rom_start_address ||
 				(rom_start_address & 3) || rom_start_address > PSRAM_PLUGIN_WINDOW_BYTES ||
@@ -5945,6 +5990,7 @@ u32 LoadEMU2PSRAM(TCHAR *filename,u32 is_EMU)
 					Clear(0, 130, 240, 15, gl_color_cheat_black, 1);
 					DrawHZText12(msg, 0, (240 - str_len * 6) / 2, 160 - 30, 0x7fff, 1);
 				}
+				Launcher_InvalidateMaterializedBG();
 				if(!PSRAM_ReadFileChunk(&gfile, pReadCache, filesize - blocknum, 0, &read_size))
 					goto close_failed;
 				chunk_offset = 0;
@@ -6010,6 +6056,7 @@ u32 LoadEMU2PSRAM(TCHAR *filename,u32 is_EMU)
                 Clear(0, 130, 240, 15, gl_color_cheat_black, 1);
                 DrawHZText12(msg, 0, (240 - str_len * 6) / 2, 160 - 30, 0x7fff, 1);
             }
+			Launcher_InvalidateMaterializedBG();
 			if(!PSRAM_ReadFileChunk(&gfile, pReadCache, filesize - blocknum, 0, &read_size))
 				goto close_failed;
 			chunk_offset = 0;
@@ -6773,6 +6820,8 @@ u32 Load_ThumbnailEx(TCHAR *pfilename_pic, u8 *dst)
 	const TCHAR *filename = pfilename_pic;
 	if(!pfilename_pic || !dst)
 		return 0;
+	if(dst == pReadCache + 0x10000)
+		Launcher_InvalidateMaterializedBG();
 	memset(rom_dir, 0, sizeof(rom_dir));
 	if(pfilename_pic[0] == '/' &&
 	Launcher_SplitFullPath(pfilename_pic, rom_dir, sizeof(rom_dir), rom_name, sizeof(rom_name)))
@@ -8033,6 +8082,10 @@ static const u16 *Launcher_GetFileIcon(const TCHAR *pfilename)
 		return (u16*)gImage_icon_IMG;
 	else if ((strlen8 >= 3) && !strcasecmp(&(pfilename[strlen8 - 3]), "bmp"))
 		return (u16*)gImage_icon_IMG;
+	else if ((strlen8 >= 3) && !strcasecmp(&(pfilename[strlen8 - 3]), "png"))
+		return (u16*)gImage_icon_IMG;
+	else if ((strlen8 >= 3) && !strcasecmp(&(pfilename[strlen8 - 3]), "gif"))
+		return (u16*)gImage_icon_IMG;
 	else if ((strlen8 >= 3) && !strcasecmp(&(pfilename[strlen8 - 3]), "agv"))
 		return (u16*)gImage_icon_video;
 	else if ((strlen8 >= 3) && !strcasecmp(&(pfilename[strlen8 - 3]), "txt"))
@@ -8138,6 +8191,7 @@ static void Launcher_GetEntryInfo(u32 absolute_index, LauncherEntryInfo *info)
 
 static void Launcher_ResetThumbCache(void)
 {
+	Launcher_InvalidateMaterializedBG();
     launcher_motion_finished = 0xFFFFFFFF;
     launcher_motion_incoming_ready = 0;
 	Launcher_SetThumbCachePointers();
@@ -9626,6 +9680,25 @@ u32 Check_file_type(TCHAR *pfilename)
 
 	if(!strcasecmp(ext, "nes"))
 		return 8;	//built-in PocketNES payload (pocketnes_lz); no /SYSTEM/PLUG lookup
+
+	if(!strcasecmp(ext, "jpg") || !strcasecmp(ext, "jpeg") ||
+		!strcasecmp(ext, "png") || !strcasecmp(ext, "gif") ||
+		!strcasecmp(ext, "bmp"))
+	{
+		/* Built-in image viewer payload (image_lz); no /SYSTEM/PLUG
+		   lookup. The plugin name only fills the PogoShell command
+		   string in the argument block. */
+		snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/image.gba");
+		return 9;
+	}
+
+	if(!strcasecmp(ext, "a26"))
+	{
+		/* Built-in Atari 2600 payload (a26_lz), as bundled on SuperFW;
+		   no /SYSTEM/PLUG lookup. */
+		snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/a26.gba");
+		return 11;
+	}
 
 	snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/%s.bin", ext);
 	res = f_stat(plugin, NULL);
@@ -17551,7 +17624,7 @@ load_file:
 			Show_error_num(1);
 			return 1; /* PSRAM directory records may have been overwritten: rebuild. */
 		}
-			int bootmode = ((is_EMU > 3) && (is_EMU < 9)) ?
+			int bootmode = ((is_EMU > 3) && (is_EMU < 12)) ?
 				((is_EMU == 6) ? 2
 					: (is_EMU == 7) ? 4
 					: 3) : gl_toggle_reset;

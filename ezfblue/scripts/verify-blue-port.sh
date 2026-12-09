@@ -6,6 +6,10 @@ python3 tests/test-blue-launch-paths.py
 make
 python3 tests/test-satoru-payload.py targets/blue/source/ezbluekernel.c \
     targets/blue/ezbluekernel-development.gba targets/blue/build
+python3 tests/test-image-payload.py targets/blue/source/ezbluekernel.c \
+    targets/blue/ezbluekernel-development.gba targets/blue/build
+python3 tests/test-a26-payload.py targets/blue/source/ezbluekernel.c \
+    targets/blue/ezbluekernel-development.gba targets/blue/build
 make check
 bash scripts/test-blue-ui.sh
 bash scripts/test-marked-artwork-host.sh
