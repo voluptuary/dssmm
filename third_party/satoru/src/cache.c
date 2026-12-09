@@ -23,7 +23,7 @@ u8 *make_instant_pages(u8* rom_base)
 	u8 *page0_rom;
 //	u8 cartsizebyte;
 	int i;
-	
+
 #if MOVIEPLAYER
 	if (usingcache)
 	{
@@ -140,17 +140,17 @@ void init_cache()
 {
 	int i;
 	u8* dest=ewram_start;
-	
+
 #if RESIZABLE
 	u8 *end_of_cache=END_of_exram;
 #else
 	u8 *end_of_cache=(u8*)(&END_OF_EXRAM);
 #endif
 	if (!usingcache) return;
-	
+
 //	g_banks[0]=0;
 //	g_banks[1]=1;
-	
+
 	cachebase=dest;
 	cachepages=(end_of_cache-cachebase)/page_size_2;
 	//set up cache locations, first few are sequential
@@ -161,7 +161,7 @@ void init_cache()
 	//extra page in VRAM to accelerate games
 	cache_location[0]=bank_1;
 	cachepages++;
-	
+
 	clear_instant_prg();
 	flushcache();
 //	usingcompcache=0;
@@ -231,7 +231,7 @@ void getbank(int kilobyte)
 //	u8 *src, *dest;
 	u32 *banks=g_banks;
 	bank=kilobyte/page_size;
-	
+
 	//page is in cache?
 	for (i=0;i<cachepages;i++)
 	{
@@ -240,7 +240,7 @@ void getbank(int kilobyte)
 			return;
 		}
 	}
-	
+
 slot_is_locked:
 	i=cache_queue_cursor;
 	cache_queue_cursor++;

@@ -6,9 +6,9 @@
 line0:
 	adr_ r2,cpuregs
 	stmia r2,{gb_flg-gb_pc,gb_sp}	@save gbz80 state
-	
+
 	bl_long line0_work		@in ROM: the window's WY flag, frame_work when it has work
-	
+
 
 
 @waitformulti
@@ -58,6 +58,11 @@ shoulder_done:
 	ldreq r1,=ui
 	bxeq r1
 no_menu_chord:
+	tst r1,#0x204		@if L or SELECT was pressed
+	tstne r0,#0x200
+	tstne r0,#0x004		@and both L+SELECT are held..
+	ldrne r1,=ui
+	bxne r1			@do menu
 
 	tst r1,#0x20		@LEFT pressed while L is held:
 	tstne r0,#0x200
@@ -70,7 +75,7 @@ no_menu_chord:
 	eornes r3,r3,#0x300
 	bicne r0,r0,#0x0c		@	hide sel,start from NES
 	str_ r0,XGBjoypad
-	bxeq lr		@skip ahead if neither or both are pressed
+	beq line0x		@skip ahead if neither or both are pressed
 
 @	tst r0,#0x200
 @	tstne r1,#4		;L+SEL for BG adjust
@@ -95,9 +100,6 @@ no_menu_chord:
 	tstne r1,#4		@SELECT:
 	ldrne r1,=quicksave
 	bxne r1
-	bx lr
-	.ltorg
-	.popsection
 line0x:
 	bl_long refreshNESjoypads	@Z=1 if communication ok
 
@@ -172,11 +174,11 @@ mode3_hook_a:	mov r0,r0		@gamespecific.s: bl mode3_band_hook (Pocket Love 2)
 
 	ldrb_ r0,lcdctrl
 	strb_ r0,lcdctrl0midframe		@Chase HQ likes this
-	
+
 	ldrb_ r0,sgb_mask
 	movs r0,r0
 	bleq_long copy_gbc_palette
-	
+
 	@@@
 	@@@bl gbc_chr_update
 	@@@
@@ -203,13 +205,13 @@ mode3_hook_b:	mov r0,r0		@gamespecific.s: bl mode3_band_hook (Pocket Love 2)
 line144: @------------------------
 #if SPEEDHACKS_NEW
 	@quick hack finder code
-	
+
 	ldrb_ r0,quickhackcounter	@every 3rd or 4th frame: quickhack_frame (ROM)
 	add r0,r0,#1
 	strb_ r0,quickhackcounter
 	tst r0,#3
 	bleq_long quickhack_frame
-#endif	
+#endif
 	ldrb_ r0,doubletimer_
 	tst r0,#1
 	blne_long updatespeed
@@ -279,7 +281,7 @@ line145_to_end: @------------------------
 	strb_ r1,scanline
 	cmp r1,#153				@last scanline
 	ldrmi_ pc,scanlinehook
-	
+
 #if !EARLY_LINE_0
 	ldr addy,=line0
 	str_ addy,nexttimeout
@@ -288,18 +290,18 @@ line145_to_end: @------------------------
 	sub cycles,cycles,r0
 toLineZero_modify1:
 	adds cycles,cycles,#16*CYCLE  @8 for non-double speed mode
-	
+
 	@bmi toLineZero
 	adr addy,toLineZero
 	str_ addy,nexttimeout
 	ldr_ pc,scanlinehook
-	
+
 toLineZero:
 	@line 0, but still in Vblank state
 	mov r0,#0
 	strb_ r0,scanline
 @	bl_long newframe	@display update
-	
+
 	ldr_ r0,cyclesperscanline
 toLineZero_modify2:
 	sub r0,r0,#16*CYCLE  @8 for non-double speed mode
@@ -348,6 +350,7 @@ vbl_irq:	@line144, LCD on: STAT reads mode 1, raise VBlank. Line 143's HBlank ST
 	ldr pc,=vbl_irq_ret
 
 lyc_changed:	@from checkScanlineIRQ: the LY=LYC bit changed (twice a frame at most)
+	ldr r1,=lcdstat
 	strb r2,[r1]
 	strb r2,[r1,#-12] @FIXME
 	@has it turned on, and interrupts are enabled?
@@ -379,12 +382,7 @@ stat_line_irq:	@from checkScanlineIRQ at a visible line's start, HBlank or mode 
 	strneb_ r0,gb_if
 	movne r2,#1			@r2=1: a STAT interrupt is due now
 	moveq r2,#0
-	ldr r0,=FF41_modify1		@cmp cycles,#T: STAT reads mode 0 below T
-	ldr r0,[r0]
-	and addy,r0,#0xF00
-	and r0,r0,#0xFF
-	mov addy,addy,lsr#7
-	mov r0,r0,ror addy		@T
+	ldr r0,mode0_start		@T: STAT reads mode 0 below T
 	cmp r2,#0
 	bne hblank_split		@a CPU in HALT wakes now: split the line
 	ldrb r2,[gb_pc]
@@ -438,12 +436,8 @@ hblank_split_now:	@from FF41_W_: HBlank STAT turned on during a visible line. r1
 	ldrne r3,=line144
 	cmpne r0,r3
 	bxne lr
-	ldr r0,=FF41_modify1		@T, as in stat_line_irq
+	ldr r0,=mode0_start		@T, as in stat_line_irq
 	ldr r0,[r0]
-	and r3,r0,#0xF00
-	and r0,r0,#0xFF
-	mov r3,r3,lsr#7
-	mov r0,r0,ror r3
 	cmp cycles,r0			@HBlank already?
 	bxlt lr
 	sub cycles,cycles,r0
@@ -493,12 +487,7 @@ FF41_R_split:	@STAT before HBlank on a split line: mode 2, then mode 3 (never mo
 
 	.pushsection .iwram.3, "ax", %progbits
 hblank_irq:	@the split line's HBlank: back to the line's timing, raise STAT
-	ldr r0,=FF41_modify1
-	ldr r0,[r0]
-	and r2,r0,#0xF00
-	and r0,r0,#0xFF
-	mov r2,r2,lsr#7
-	mov r0,r0,ror r2		@T
+	ldr r0,mode0_start		@T
 	add cycles,cycles,r0
 	ldrb_ r1,scanline		@the next line's handler, as the line handlers chain them
 	cmp r1,#75
@@ -527,6 +516,7 @@ hblank_irq:	@the split line's HBlank: back to the line's timing, raise STAT
 	orr r0,r0,#0x02		@2=LCD STAT
 	strb_ r0,gb_if
 	ldr pc,=checkMasterIRQ
+mode0_start:	.word 204*CYCLE		@cycles left in a line when mode 0 starts: FF41_modify1's threshold (updatespeed, mode3_sprites)
 	.ltorg
 	.popsection
 	.ltorg
@@ -552,7 +542,7 @@ immediate_check_irq_2:
 	cmp r0,r1
 	bxeq lr
 	sub cycles,cycles,#1024*CYCLE  @this just makes it go somewhere else instead of the next instruction
-	
+
 	str_ r0,nexttimeout_alt
 	ldr r1,=no_more_irq_hack
 	str_ r1,nexttimeout
@@ -576,13 +566,12 @@ default_scanlinehook_nohblank:
 _checkScanlineIRQ:
 	tst cycles,#CYC_LCD_ENABLED
 	beq noScanlineIRQ
-	
+
 	@do LC==LYC test
 	ldrb_ r1,scanline
 	ldrb_ r0,lcdyc
 	cmp r0,r1
-	adrl r1,lcdstat
-	ldrb r0,[r1]
+	ldrb r0,lcdstat
 	@LY==LYC bit must change from 0 to 1 to trigger an LY==LYC interrupt
 	orreq r2,r0,#4
 	bicne r2,r0,#4
@@ -602,7 +591,7 @@ noScanlineIRQ:
 @------------------
 checkTimerIRQ:
 	ldr_ r2,timercyclesperscanline
-	
+
 	ldr_ r0,dividereg
 	add r0,r0,r2,lsl#12		@256th cycles.
 	str_ r0,dividereg
@@ -639,7 +628,7 @@ checkIRQDelayed:
 	ldrb_ r1,gb_if
 	ands r0,r0,r1
 	beq _GO
-	
+
 	tst cycles,#CYC_HALTED		@halted (the flag), or a HALT at PC: Satoru sees interrupts due at a
 	bne 1f				@line's start or split only after the instruction that ran past it,
 	ldrb r2,[gb_pc]			@so one due as a HALT is reached counts as due in it: it runs and
@@ -656,11 +645,11 @@ halt_at_pc_cmp:				@wakes at once (Thunderbirds' hi-colour HALT per line)
 	subs r12,cycles,r12
 	bmi irqGBZ80_nothalt
 	mov cycles,r12
-	
+
 	ldrb r0,lcdstat
 	orr r0,r0,#2
 	strb r0,lcdstat
-	
+
 	ldr_ r0,nexttimeout
 	str_ r0,nexttimeout_alt
 	adr r0,checkMasterIRQ_minus12
@@ -689,20 +678,20 @@ tick_hdma:
     ldrb r2,[r1]
     sub r2,r2,#1
     strb r2,[r1]
-    
+
     @ If _dma_blocks_remaining == 0, call DoDma
     cmp r2,#0
     ldrne pc,=_checkScanlineIRQ
     @ Fall through to call_dodma
 call_dodma:
     @ Call DoDma
-    
+
     stmfd sp!,{r0-r12,lr}
     ldrb_ r0,dma_blocks_total
     lsl r0,r0,#4
     bl_long DoDma_hdma  @ Call DoDma if we're doing HDMA (ROM banks as it started)
     ldmfd sp!,{r0-r12,lr}
-    
+
     @ Set _dma_blocks_remaining and _dma_blocks_total to 0
     mov r2,#0
     ldr r1,=_dma_blocks_remaining
@@ -724,7 +713,7 @@ checkMasterIRQ_minus12:
 	ldr_ r0,nexttimeout_alt
 	str_ r0,nexttimeout
 	@proceed to checkMasterIRQ
-	
+
 @----------------------------------------------------------
 checkMasterIRQ:
 @----------------------------------------------------------
@@ -859,7 +848,7 @@ frame_work:	@from line0, once per frame while autoborderstate is 1 or autosave_w
 	bne 0f
 	ldrb_ r0,dontstop_		@the game runs (not the ROM menu's preview):
 	cmp r0,#0
-	blxne_long autoborder_frame	@dry run: no sound, unthrottled (main.c)
+	blxne_long autoborder_frame	@loading screen, no sound, unthrottled (main.c)
 	ldr_ r0,frame
 	ldr_ r1,auto_border_reboot_frame
 	cmp r0,r1

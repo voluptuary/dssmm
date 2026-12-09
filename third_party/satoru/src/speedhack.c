@@ -35,7 +35,7 @@ typedef enum
 //0B = reads from (bc)
 //0C = reads from (hl)
 //0D = reads from (de)
-//0E = 
+//0E =
 //0F = reject
 //00 = length 0  (never happens)
 //10 = length 1
@@ -179,7 +179,7 @@ call_quickhackfinder:
 	ldr   r1,[addy,#4]
 	tst   r1,#0x0000FF00 @test hack was used
 	beq 0f
-	
+
 	bic r1,r1,#0x00FF0000 @clear frames_hack_not_used
 	bic r1,r1,#0x0000FF00 @clear hack was used
 	str r1,[addy,#4]
@@ -195,9 +195,9 @@ call_quickhackfinder:
 	mov r2,r0
 	mov r0,m6502_pc
 	ldr_ r1,lastbank
-	
+
 	blx_long speedhack_manager
-	
+
 	ldmfd sp!,{r3,pc}
 */
 
@@ -322,7 +322,7 @@ static const u8 *find_first_instruction(const u8 *initpc, const u8 *lastbank, co
 		int len=(ins>>4)&3;
 		int action=ins&0x0F;
 		int targetPc = -1;
-		
+
 		if (*pc == 0x2A || *pc == 0x3A || *pc == 0x23 || *pc == 0x2B)
 		{
 			//ld a,(hl+), ld a,(hl-), inc hl, dec hl: find_hack takes them where the loop loads HL
@@ -344,7 +344,7 @@ static const u8 *find_first_instruction(const u8 *initpc, const u8 *lastbank, co
 				{
 					int branchLength = gets8(pc,1);
 					targetPc = pc + 1 - lastbank + branchLength;
-					
+
 					//conditional branch backwards:
 					//  to satisfy the loop rules:
 					//	  must be <= to initial PC
@@ -352,7 +352,7 @@ static const u8 *find_first_instruction(const u8 *initpc, const u8 *lastbank, co
 					//  otherwise treat it as a non-looping branch
 					//conditional branch forwards:
 					//	there must be a later branch that satisfies the rules
-					
+
 					if (targetPc <= init_pc_16 && branchLength >= -LOOKBACK)
 					{
 						//accept it as a loop, then it needs further analysis
@@ -368,7 +368,7 @@ static const u8 *find_first_instruction(const u8 *initpc, const u8 *lastbank, co
 					targetPc = getu16(pc,1);
 					int pc16 = pc - lastbank;
 					int branchLength = targetPc - (pc16 + 3);
-					
+
 					if (targetPc <= init_pc_16 && branchLength >= -LOOKBACK)
 					{
 						//(this was the target + 1: the loop was read from its second byte, and
@@ -480,9 +480,9 @@ static const u8 *find_hack(const u8 *start_pc, const u8 *branchpc, const u8 *las
 		{
 			return NULL;
 		}
-		
+
 		int addressOfRead = -1;
-		
+
 		switch (action)
 		{
 			case Nothing:
@@ -555,7 +555,7 @@ static const u8 *find_hack(const u8 *start_pc, const u8 *branchpc, const u8 *las
 		{
 			aDirty = 2;
 		}
-		
+
 		//check if we are rejecting an IO read
 		if (addressOfRead >= 0xFF00)
 		{
@@ -573,7 +573,7 @@ static const u8 *find_hack(const u8 *start_pc, const u8 *branchpc, const u8 *las
 				}
 			}
 		}
-		
+
 		//rules for branches (TODO)
 		pc += len;
 	}
@@ -649,11 +649,11 @@ static const u8 *find_hack(const u8 *start_pc, const u8 *branchpc, const u8 *las
 	const int MAX_READS=16;
 	const int MAX_WRITES=16;
 	const int MAX_INCS=16;
-	
+
 	u16 *const incs= &SPEEDHACK_TEMP_BUF[0];
 	u16 *const reads= &SPEEDHACK_TEMP_BUF[16];
 	u16 *const writes= &SPEEDHACK_TEMP_BUF[32];
-	
+
 	int num_reads=0;
 	int num_writes=0;
 	int num_incs=0;
@@ -663,7 +663,7 @@ static const u8 *find_hack(const u8 *start_pc, const u8 *branchpc, const u8 *las
 
 	int math_a_okay=0;
 	int last_instruction_was_increment=0;
-	
+
 	const u8 *pc=start_pc;
 	if (start_pc==NULL) return NULL;
 	while (pc<branchpc)
@@ -743,7 +743,7 @@ static const u8 *find_hack(const u8 *start_pc, const u8 *branchpc, const u8 *las
 	}
 out_loop:
 	if (pc!=branchpc) return NULL;
-	
+
 	if ((*pc & 0x1F)==0x10) //if it's a branch
 	{
 		if (last_instruction_was_increment)
@@ -761,8 +761,8 @@ out_loop:
 	{
 		total_cycles+=3;
 	}
-	
-	
+
+
 	//check read and write list for collisions
 	if (num_reads!=0 && num_writes!=0)
 	{
@@ -1242,7 +1242,7 @@ int quickhackfinder(const u8 *initpc, const u8 *lastbank, u32 uses1, u32 uses2)
 void speedhack_manager(const u8* initpc, const u8* lastbank, int hacknum)
 {
 	int hack_to_install;
-	
+
 	speedhack_T *sh=&speedhacks[hacknum];
 
 	hack_to_install=0;
@@ -1251,7 +1251,7 @@ void speedhack_manager(const u8* initpc, const u8* lastbank, int hacknum)
 		hack_to_install=1;
 	}
 
-	
+
 //	if (sh->hack_was_used)   //this check was moved to ASM
 //	{
 //		sh->frames_hack_not_used=0;

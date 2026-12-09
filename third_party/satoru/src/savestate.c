@@ -81,7 +81,7 @@ const loadFuncPtr loadFunc[] =
 	LoadSgb
 };
 
-typedef enum 
+typedef enum
 {
 	_Success,
 	_OutOfBoundsTag,
@@ -145,7 +145,7 @@ LoadStateError LoadState(u8 *source, int maxLength)
 			return _OutOfBoundsTag;
 		}
 		u8 *nextPtr = ptr + (size_t)advance;
-		
+
 		int tagId = GetTagId(tagName);
 		if (tagId == -1)
 		{

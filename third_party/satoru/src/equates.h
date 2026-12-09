@@ -66,7 +66,7 @@ RECENT_TILENUM_SIZE = 128
 
 
 
-  
+
 
 @VRAM areas:
 @0x600 bytes at 06006200
@@ -576,18 +576,18 @@ RECENT_TILENUM_SIZE = 128
  _m_ speedhack_uses2,4
  _m_ speedhack_pattern2,4
  _m_ FF41_handler_6,4
- 
+
  _m_ FF44_PC,4
  _m_ FF44_handler,4
  _m_ FF44_PC_2,4
  _m_ FF44_handler_2,4
- _m_ ,48 @jr_wrap (lcd.s) and 8 free bytes: keeps xgb_ram/xgb_hram's offsets valid immediates
+ _m_ ,48 @free (lcd.s globals_gap): keeps xgb_ram/xgb_hram's offsets valid immediates
 
 			@gbz80.s (wram_globals7)
 	_m_ xgb_ram,0x2000
  _m_ xgb_hram,0x80
 
- 
+
 
 @----------------------------------------------------------------------------
 @IRQ_VECTOR EQU 0xfffe ; IRQ/BRK interrupt vector address

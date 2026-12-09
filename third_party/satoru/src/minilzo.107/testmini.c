@@ -86,7 +86,7 @@ int main(int argc, char *argv[])
 		return 0;
 
 	printf("\nLZO real-time data compression library (v%s, %s).\n",
-	        lzo_version_string(), lzo_version_date());
+		lzo_version_string(), lzo_version_date());
 	printf("Copyright (C) 1996-2000 Markus Franz Xaver Johannes Oberhumer\n\n");
 
 

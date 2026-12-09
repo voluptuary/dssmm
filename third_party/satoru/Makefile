@@ -1,4 +1,4 @@
-MAKEFILE	:=	Makefile 
+MAKEFILE	:=	Makefile
 
 #---------------------------------------------------------------------------------
 # Clear the implicit built in rules
@@ -74,7 +74,7 @@ ARCH	:=	-mthumb -mthumb-interwork
 
 CFLAGS	:=	-g -Wall -Os\
 			-mcpu=arm7tdmi -mtune=arm7tdmi\
- 			-fomit-frame-pointer\
+			-fomit-frame-pointer\
 			-ffast-math \
 			-std=c99 \
 			$(ARCH)
@@ -82,7 +82,7 @@ CFLAGS	:=	-g -Wall -Os\
 CFLAGS	+=	$(INCLUDE)
 
 CXXFLAGS := $(CFLAGS) \
- 			-fno-rtti -fno-exceptions
+			-fno-rtti -fno-exceptions
 
 ASFLAGS	:=	$(ARCH)
 LDFLAGS	=	-g $(ARCH) -Wl,-Map,$(notdir $@).map -Wl,--no-warn-rwx-segments

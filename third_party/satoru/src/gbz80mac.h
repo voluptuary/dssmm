@@ -18,17 +18,7 @@
 	add gb_pc,gb_pc,r0
 	.endm
 
-	.macro jr_wrapcheck cc		@JR past $0000/$FFFF (e.g. $0048 -> HRAM -> $00xx) leaves gb_pc
-	ldr\cc r1,[globalptr,#lastbank]	@outside the mapped 64K; re-encode it if so
-	sub\cc r1,gb_pc,r1		@cc = the branch-taken condition. When it fails, C is still clear
-	cmp\cc r1,#0x10000		@from tst gb_flg,#PSR_x (bit 31 of the immediate is 0)
-	blhs jr_wrap
-#if PERF_COUNTER
-	bl perf_count_jr
-#endif
-	.endm		@r1=?
-
-	.macro encodePC_afterpush16		@push16 already does "adr r2,memmap_tbl"
+	.macro encodePC_afterpush16		@push16 (and pop16) already does "adr r2,memmap_tbl"
 	and r1,gb_pc,#0xF000
 @	adr r2,memmap_tbl
 	ldr r0,[r2,r1,lsr#10]
@@ -314,12 +304,11 @@
 @---------------------------------------
 
 	.macro opDEC8 x
-	and gb_flg,gb_flg,#PSR_C	@save carry
-	orr gb_flg,gb_flg,#PSR_n	@set n
+	orr gb_flg,gb_flg,#PSR_n+PSR_Z+PSR_h	@carry stays, n is set, Z and h unless...
 	tst \x,#0x0f000000			@h
-	orreq gb_flg,gb_flg,#PSR_h
+	bicne gb_flg,gb_flg,#PSR_h
 	subs \x,\x,#0x01000000
-	orreq gb_flg,gb_flg,#PSR_Z
+	bicne gb_flg,gb_flg,#PSR_Z
 	.endm
 
 	.macro opDEC8A
@@ -328,13 +317,12 @@
 	.endm
 
 	.macro opDEC8H x
-	and gb_flg,gb_flg,#PSR_C	@save carry
-	orr gb_flg,gb_flg,#PSR_n	@set n
+	orr gb_flg,gb_flg,#PSR_n+PSR_Z+PSR_h	@carry stays, n is set, Z and h unless...
 	tst \x,#0x0f000000			@h
-	orreq gb_flg,gb_flg,#PSR_h
+	bicne gb_flg,gb_flg,#PSR_h
 	sub \x,\x,#0x01000000
 	tst \x,#0xff000000			@Z
-	orreq gb_flg,gb_flg,#PSR_Z
+	bicne gb_flg,gb_flg,#PSR_Z
 	fetch 4
 	.endm
 
@@ -347,13 +335,12 @@
 	.endm
 
 	.macro opDEC8b
-	and gb_flg,gb_flg,#PSR_C	@save carry
-	orr gb_flg,gb_flg,#PSR_n	@set n
+	orr gb_flg,gb_flg,#PSR_n+PSR_Z+PSR_h	@carry stays, n is set, Z and h unless...
 	tst r0,#0x0f				@h
-	orreq gb_flg,gb_flg,#PSR_h
+	bicne gb_flg,gb_flg,#PSR_h
 	subs r0,r0,#0x01
 @	ands r0,r0,#0xff			;Not needed!?!
-	orreq gb_flg,gb_flg,#PSR_Z	@Z
+	bicne gb_flg,gb_flg,#PSR_Z	@Z
 	.endm
 
 	.macro opDEC16 x

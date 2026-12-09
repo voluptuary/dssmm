@@ -17,9 +17,9 @@
 	.global GLOBAL_PTR_BASE
 
 	.global dontstop
-	
+
 	.global immediate_check_irq
-	
+
 	.global CHR_DECODE
 	.global XGB_RAM
 	.global XGB_HRAM
@@ -29,7 +29,7 @@
 	.global GBC_EXRAM
  .endif
 	global_func update_doublespeed_ui
-	
+
 	global_func emu_reset
 	global_func run
 	.global op_table
@@ -46,10 +46,10 @@
 	global_func checkIRQ
 	global_func _00
 	.global gbc_mode
-	
+
 	.global g_hackflags
 	.global doubletimer
-	
+
 	.global g_readmem_tbl
 	.global g_writemem_tbl
 
@@ -111,10 +111,26 @@ _lockup:	@D3 DB DD E3 E4 EB EC ED F4 FC FD are no instructions: real hardware ha
 	@op_table lists these opcodes as _xx and _ED (no-ops): game_specific_hacks_reset
 	@points them here at every reset
 @----------------------------------------------------------------------------
+	ldr_ r1,lastbank
+	sub r1,gb_pc,r1
+	sub r1,r1,#1			@this opcode's GB address
+	cmp r1,#0x10000
+	bhs jr_wrapped
 	bic cycles,cycles,#CYC_IE
 	sub gb_pc,gb_pc,#1
 	and cycles,cycles,#CYC_MASK
 	fetch 4
+jr_wrapped:	@not in the 64K: a JR in $0000-$007D went back past $0000 (Polished Crystal's LCD vector:
+	@$0048 push af / $0049 jr -84 -> $FFF7 in HRAM) and met the sled, 128 bytes of $FD that the
+	@linker script puts at the end of .vram1, right in front of the bank 0 copy (cache.c bank_1).
+	@Its place in the 64K: r1's low 16 bits. The JR handlers do not look for this themselves
+	mov r1,r1,lsl#16
+	mov gb_pc,r1,lsr#16
+	encodePC
+	fetch 0
+	.popsection
+	.pushsection .vramsled, "a", %progbits
+	.fill 128,1,0xFD
 	.popsection
 @----------------------------------------------------------------------------
 _xx:@	???					;invalid opcode
@@ -271,7 +287,6 @@ _18:@	JR *	relative jump
 	add gb_pc,gb_pc,r0
 	cmn r0,#2			@jr $ waits for an interrupt (Deadly Skies' main loop): the rest of
 	andeq cycles,cycles,#CYC_MASK	@the line goes by at once, as in HALT
-	jr_wrapcheck
 	fetch 8
 #if SPEEDHACKS_NEW
 @----------------------------------------------------------------------------
@@ -281,7 +296,6 @@ _18x:@	JR *	relative jump
 	add gb_pc,gb_pc,r0
 	cmn r0,#2			@jr $, as in _18
 	andeq cycles,cycles,#CYC_MASK
-	jr_wrapcheck
 _18x_modify:
 	cmp r0,#-4
 	bleq speedhack_check
@@ -341,9 +355,9 @@ _20:@	JR NZ,*	jump if not zero
 @----------------------------------------------------------------------------
 	tst gb_flg,#PSR_Z
 	ldrsb r0,[gb_pc],#1
-	addeq gb_pc,gb_pc,r0
-	subeq cycles,cycles,#4*CYCLE
-	jr_wrapcheck eq
+	bne nobranch
+	add gb_pc,gb_pc,r0
+	fetch 12
 nobranch:
 	fetch 8
 #if SPEEDHACKS_NEW
@@ -354,7 +368,6 @@ _20x:@	JR NZ,*	jump if not zero - speedhack version
 	ldrsb r0,[gb_pc],#1
 	bne nobranch
 	add gb_pc,gb_pc,r0
-	jr_wrapcheck
 _20x_modify:
 	cmp r0,#-4
 	bleq speedhack_check
@@ -434,14 +447,9 @@ _28:@	JR Z,*	jump if zero
 @----------------------------------------------------------------------------
 	tst gb_flg,#PSR_Z
 	ldrsb r0,[gb_pc],#1
-@	beq _28_
-	addne gb_pc,gb_pc,r0
-	subne cycles,cycles,#4*CYCLE
-	jr_wrapcheck ne
-@	cmp r0,#-4
-@	andeq cycles,cycles,#CYC_MASK
-_28_:
-	fetch 8
+	beq nobranch
+	add gb_pc,gb_pc,r0
+	fetch 12
 
 #if SPEEDHACKS_NEW
 @----------------------------------------------------------------------------
@@ -451,7 +459,6 @@ _28x:@	JR Z,*	jump if zero - speedhack version
 	ldrsb r0,[gb_pc],#1
 	beq nobranch
 	add gb_pc,gb_pc,r0
-	jr_wrapcheck
 _28x_modify:
 	cmp r0,#-4
 	bleq speedhack_check
@@ -606,10 +613,9 @@ _30:@	JR NC,*	jump if no carry
 @----------------------------------------------------------------------------
 	tst gb_flg,#PSR_C
 	ldrsb r0,[gb_pc],#1
-	addeq gb_pc,gb_pc,r0
-	subeq cycles,cycles,#4*CYCLE
-	jr_wrapcheck eq
-	fetch 8
+	bne nobranch
+	add gb_pc,gb_pc,r0
+	fetch 12
 #if SPEEDHACKS_NEW
 @----------------------------------------------------------------------------
 _30x:@	JR NC,*	jump if no carry - speedhack version
@@ -618,7 +624,6 @@ _30x:@	JR NC,*	jump if no carry - speedhack version
 	ldrsb r0,[gb_pc],#1
 	bne nobranch
 	add gb_pc,gb_pc,r0
-	jr_wrapcheck
 _30x_modify:
 	cmp r0,#-4
 	bleq speedhack_check
@@ -678,10 +683,9 @@ _38:@	JR C,*	jump if carry
 @----------------------------------------------------------------------------
 	tst gb_flg,#PSR_C
 	ldrsb r0,[gb_pc],#1
-	addne gb_pc,gb_pc,r0
-	subne cycles,cycles,#4*CYCLE
-	jr_wrapcheck ne
-	fetch 8
+	beq nobranch
+	add gb_pc,gb_pc,r0
+	fetch 12
 #if SPEEDHACKS_NEW
 @----------------------------------------------------------------------------
 _38x:@	JR C,*	jump if carry - speedhack version
@@ -690,7 +694,6 @@ _38x:@	JR C,*	jump if carry - speedhack version
 	ldrsb r0,[gb_pc],#1
 	beq nobranch
 	add gb_pc,gb_pc,r0
-	jr_wrapcheck
 _38x_modify:
 	cmp r0,#-4
 	bleq speedhack_check
@@ -1500,7 +1503,7 @@ _C9_:@
 _C9:@	RET
 @----------------------------------------------------------------------------
 	pop16 gb_pc
-	encodePC
+	encodePC_afterpush16
 	fetch 16
 @----------------------------------------------------------------------------
 _CA:@	JP Z,$nnnn
@@ -1675,8 +1678,17 @@ _EA:@	LD (nnnn),A	write A to (nnnn)
 	ldrb addy,[gb_pc],#1
 	ldrb r0,[gb_pc],#1
 	orr addy,addy,r0,lsl#8
+	sub r1,addy,#0xC000		@WRAM, where most of these go, without the table:
+	cmp r1,#0x2000
 	mov r0,gb_a,lsr#24
-	writemem
+	bhs 1f
+	cmp r1,#0x1000
+	addlo r2,globalptr,#xgb_ram		@$C000-$CFFF is always xgb_ram (wram_W)
+	strlob r0,[r2,r1]
+	ldrhs r2,[globalptr,#memmap_tbl+52]	@$D000-$DFFF: the bank (wram_W_2; wram_W when it is bank 1)
+	strhsb r0,[r2,addy]
+	fetch 16
+1:	writemem
 	fetch 16
 @----------------------------------------------------------------------------
 _EE:@	XOR #nn
@@ -1806,14 +1818,24 @@ _FA:@	LD A,(nnnn)	load A from (nnnn)
 	ldrb addy,[gb_pc],#1
 	ldrb r0,[gb_pc],#1
 	orr addy,addy,r0,lsl#8
-	readmem
+	sub r1,addy,#0xC000		@WRAM, where most of these go, without the table:
+	cmp r1,#0x2000
+	bhs 1f
+	cmp r1,#0x1000
+	addlo r2,globalptr,#xgb_ram		@$C000-$CFFF is always xgb_ram (mem_RC0)
+	ldrlob r0,[r2,r1]
+	ldrhs r2,[globalptr,#memmap_tbl+52]	@$D000-$DFFF: the bank (mem_RC0_2)
+	ldrhsb r0,[r2,addy]
+	mov gb_a,r0,lsl#24
+	fetch 16
+1:	readmem
 	mov gb_a,r0,lsl#24
 	fetch 16
 @----------------------------------------------------------------------------
 _D9:@	RETI, return and enable interrupt
 @----------------------------------------------------------------------------
 	pop16 gb_pc
-	encodePC
+	encodePC_afterpush16
 	sub cycles,cycles,#12*CYCLE		@total of 16 cycles
 	orr cycles,cycles,#CYC_IE		@unlike EI, takes effect immediately
 	sub cycles,cycles,#4*CYCLE
@@ -1969,7 +1991,7 @@ _10:@	STOP	stops the processor until an (joypad) interrupt.
 	ldrb_ r0,doublespeed
 	tst r0,#1
 	blne_long speedswitch
-	
+
 @	b _noStop
 @@	b _76 ;halt instead?
 @	ldrb r1,gb_ime
@@ -2139,7 +2161,7 @@ _CB11:@		RL C
 	opRLL gb_bc
 	.popsection
 
-	.pushsection .vram1, "ax", %progbits
+	.pushsection .iwram.0
 @----------------------------------------------------------------------------
 _CB15:@		RL L
 @----------------------------------------------------------------------------
@@ -2306,7 +2328,7 @@ _CB38:@		SRL B
 @----------------------------------------------------------------------------
 	opSRLH gb_bc
 	.popsection
-	
+
 	.pushsection .vram1, "ax", %progbits
 @----------------------------------------------------------------------------
 _CB3A:@		SRL D
@@ -2464,7 +2486,7 @@ _CBC5:@		SET x,L		, actually CB-C5,CD,D5,DD,E5,ED,F5 & FD
 	opSETL gb_hl
 	fetch 8
 
-	.pushsection .vram1, "ax", %progbits
+	.pushsection .iwram.0
 @----------------------------------------------------------------------------
 _CBC6:@		SET x,(HL)	, actually CB-C6,CE,D6,DE,E6,EE,F6 & FE
 @----------------------------------------------------------------------------
@@ -2508,6 +2530,12 @@ updatespeed:
 	ldr r12,=FF41_modify1
 	ldr r0,FF41_modifydata
 	str r0,[r12]
+	and r12,r0,#0xF00		@its threshold, for the HBlank STAT code (timeout.s)
+	and r0,r0,#0xFF
+	mov r12,r12,lsr#7
+	mov r0,r0,ror r12
+	ldr r12,=mode0_start
+	str r0,[r12]
 	ldr r12,=FF41_modify2
 	ldr r0,FF41_modifydata+4
 	str r0,[r12]
@@ -2532,9 +2560,9 @@ updatespeed:
 	ldr r12,=toLineZero_modify2
 	str r0,[r12]
 #endif
-	
+
 	ldr r0,FF41_modifydata
-	
+
 	ldrb_ r0,doublespeed
 	tst r0,#0x80
 	bxeq lr
@@ -2552,6 +2580,12 @@ updatespeed:
 	ldr r12,=FF41_modify1
 	ldr r0,FF41_modifydata+8
 	str r0,[r12]
+	and r12,r0,#0xF00		@its threshold, for the HBlank STAT code (timeout.s)
+	and r0,r0,#0xFF
+	mov r12,r12,lsr#7
+	mov r0,r0,ror r12
+	ldr r12,=mode0_start
+	str r0,[r12]
 	ldr r12,=FF41_modify2
 	ldr r0,FF41_modifydata+12
 	str r0,[r12]
@@ -2567,7 +2601,7 @@ updatespeed:
 	ldr r12,=FF41_hack_setmode0
 	str r0,[r12]
 #endif
-	
+
 #endif
 #if EARLY_LINE_0
 	ldr r0,FF41_modifydata+28
@@ -2599,13 +2633,13 @@ fetch_profile:
 	ldrplb r0,[gb_pc],#1
 	ldrpl pc,[gb_optbl,r0,lsl#2]
 	ldr_ pc,nexttimeout
-	
+
 profile_it:
 	ldr_ r0,lastbank
 	sub r0,gb_pc,r0
 @	sub r0,r0,#1
 	bic r0,r0,#0x8000
-	
+
 	mov r0,r0,lsl#2
 	ldr r1,=0x02008000
 	ldr r2,[r1,r0]
@@ -2624,7 +2658,7 @@ pr_loop:
  .endif
 
 sram_W2_instruction_save32:
- 	sub r1,r1,#0x4000   @32k sram: A000>>6000
+	sub r1,r1,#0x4000   @32k sram: A000>>6000
 sram_W2_instruction_save64:
 	add r1,r1,#0x4000   @64k sram: A000>>E000
 
@@ -2647,7 +2681,7 @@ cpu_reset:
 	ldr r0,=save_start
 	ldr r0,[r0]
 	cmp r0,#0x6000			@32K GBA SRAM (any other save_start is a 64K layout)
-	
+
 	ldrne r0,sram_W2_instruction_save64
 	ldreq r0,sram_W2_instruction_save32
 	ldr r1,=sram_W2_modify
@@ -2655,7 +2689,7 @@ cpu_reset:
 
 	bl_long ff41_cache_clear	@no STAT polling loops known
 
-	
+
 @---cpu reset
 #if SPEEDHACKS_NEW
 	bl speedhack_reset
@@ -2760,11 +2794,11 @@ speedhack_unhook:	@the opcode handlers as they are without hacks. r0-r3 = ?
 	mvn r1,#0			@no patterns
 	str_ r1,speedhack_ram_address
 	str_ r1,speedhack_pattern2
-	
+
 	ldr r2,=speedhack_modify
 	ldr r0,speedhack_modify_values+0
 	str r0,[r2]
-	
+
 	ldr r0,=_18
 	str r0,[r10,#0x18 * 4]
 	ldr r0,=_20
@@ -2801,7 +2835,7 @@ speedhack_swap:	@the two hacks change places: the first is the one counted then 
 	str r1,[r3,#speedhack_ram_address]
 	str r0,[r3,#speedhack_pattern2]
 	bx lr
-	
+
 install_speedhack:
 	mov r11,r11
 	@r0 = PC after the loop's branch (or after a jump's opcode), r1 = bit 0: it is a jump, bit 1:
@@ -3085,6 +3119,8 @@ SGB_attributes:	.word 0
  .section .iwram.end.107, "ax", %progbits
 XGB_RAM: .skip 0x2000
 XGB_HRAM: .skip 0x80
+	.fill 4,1,0xFD		@GB code running on past $FFFF, where it would meet whatever follows HRAM here:
+				@$FD is _lockup, which sees the address and goes on at $0000 (jr_wrapped)
  .section .bss.end
  .align
 joy_live_at:	.skip 4		@joy0_W: GB frame and line/16 of the last live button read

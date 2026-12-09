@@ -1,0 +1,31 @@
+#ifndef GUI_HEADER
+#define GUI_HEADER
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define ALLOW_SPEED_HACKS	(1<<17)
+
+void setupGUI(void);
+void enterGUI(void);
+void exitGUI(void);
+void quickSelectGame(void);
+void nullUINormal(int key);
+void nullUIDebug(int key);
+
+void uiNullNormal(void);
+void ui12(void);
+void ui13(void);
+
+void sdscHandler(const unsigned char sdscChar);
+void debugIOUnimplR(u16 port);
+void debugIOUnimplW(u8 val, u16 port);
+void debugUndefinedInstruction(void);
+void debugCrashInstruction(void);
+
+#ifdef __cplusplus
+} // extern "C"
+#endif
+
+#endif // GUI_HEADER

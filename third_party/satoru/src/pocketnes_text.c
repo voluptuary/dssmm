@@ -60,7 +60,7 @@ void swap_column(int col)
 {
 	int row;
 	if (col>=30) return;
-	
+
 	for (row=0;row<21;row++)
 	{
 		u16 from_vram=(SCREENBASE)[row*32+col];
@@ -79,7 +79,7 @@ void move_ui_expose()
 		u32 current_col=(old_ui_x/8)&0x3F;
 		u32 new_col=(ui_x/8)&0x3F;
 		u32 col;
-		
+
 		if (current_col!=new_col)
 		{
 			int delta=(new_col-current_col)&0x3F;
@@ -208,9 +208,9 @@ void cls(int chrmap)
 	//1 = left, 2 = right, 4 = whichever is off the screen, 8 = whichever is on the screen
 	int i=0,len=0x200;
 	u32 *scr=(u32*)SCREENBASE;
-	
+
 	const u32 FILL_PATTERN = (FONT_MEM_FIRSTCHAR + FONT_PALETTE_NUMBER*0x1000)*0x10001;
-	
+
 	if ( (chrmap & 8) || ((chrmap & 1) && !(ui_x & 256)) || ((chrmap & 2) && (ui_x & 256)) )
 	{
 		len=0x540/4;
@@ -402,14 +402,14 @@ void drawtextl(int row,const char *str,int hilite, int len)
 		space = lookup_character(' ');
 		inner_space = main_ui_selection >= 0 ? lookup_character(BLACK_SPACE_CHAR) + 0x1000 * FONT_PALETTE_NUMBER : space;
 		asterisk = lookup_character('>') + map_add;
-		
+
 		if (marker)
 		{
 			//leading marker
 			*here = hilite ? asterisk : space;
 			here++;
 		}
-		
+
 		while(str[i]>=' ' && i<29 && i <len)
 		{
 			here[i]=(u16)(str[i] == ' ' ? inner_space : lookup_character(str[i])+map_add);

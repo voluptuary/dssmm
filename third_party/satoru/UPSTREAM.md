@@ -1,13 +1,15 @@
 # Satoru vendored source
 
 This directory contains the build inputs from
-[voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba) at `main` commit `3afa42193804be30d2451f8dc179f2174a5a47c7`
-(post-v0.99-rc3; includes the third-audit `src/sram.c` fix `5ac91cb`
-on top of release v0.99-rc3, `eb84e4f`), directory `satoru/`:
+[voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba) at `main` commit `4e24e7f14210224c95efea0c975d89bebdcdaba9`
+(satoru-upstream merge `0cf8c9b` on top of the previous pin
+`3afa42193804be30d2451f8dc179f2174a5a47c7`, post-v0.99-rc3),
+directory `satoru/`:
 
 - `Makefile`
 - `src/`
 - `LICENSE` (GNU GPL v2)
+- `PERMISSIONS.md`
 
 That tree is Merkin's Mix of Excalica's Satoru v0.99-rc1 (upstream credits
 to FluBBa, Dwedit, and others are in the pogo.gba release notes and
@@ -29,6 +31,14 @@ previous v0.99-rc1 import (commit `92bfc8e`); rc3 also drops
 `src/fontpal.bin` upstream (DATA2 is now `designs.bin` only). Verified
 2026-12-08 builds: `ezflash` 167,988 bytes and `supercard` 167,688
 bytes with the documented devkitARM toolchain.
+
+Update (2026-12-09): refreshed to pogo.gba `main` `4e24e7f` (upstream
+merge `0cf8c9b`). The refreshed `src/ui.c` carries upstream
+`#if RTCSUPPORT` guards at two of the three former DSSMM sites and
+the lane builds now link RTCSUPPORT=0 without local source edits, so
+no DSSMM modification is carried in this import. Verified 2026-12-09
+builds: `ezflash` 172,424 bytes (LZ77 109,712) and `supercard`
+172,124 bytes (LZ77 109,432) with the documented devkitARM toolchain.
 
 DSSMM does not fetch Satoru during a build. Each kernel lane's
 `scripts/build-satoru.sh` copies this tree to a temporary directory and
