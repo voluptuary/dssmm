@@ -230,3 +230,14 @@ destinations). Compact payload 1,819,664 bytes (305,900 below the
 stock-size seal). Evidence: `make verify-ezfblue` PASS incl. payload
 test and native-launch `a26-plugin` case. Software only, lane
 hardware-untested. Detail: `docs/plugins/A26.md`.
+
+## 2026-12-09 — .mb wrap-load cap fix (PCEAdvance pce.mb)
+
+Same regression as DE: the mode-2 payload gate (261,624 bytes)
+rejects wrap-designed FluBBa MB images such as the 310,044-byte
+`pce.mb` ("File error" on stock 8.4.3). Blue's handoff copy loop
+was already unbounded; raised the gate to 0x80000 (2x EWRAM) in
+`kernel_boot_policy.h`. Evidence: `test-blue-boot.py` linked
+handoff gains a 310,044-byte wrap case (mirror modelled),
+native-launch `pce-plugin`/`pce-mb-plugin` cases pass, full
+`make verify-ezfblue` PASS. Detail: `docs/plugins/MB-PLUGINS.md`.
