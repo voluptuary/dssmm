@@ -569,7 +569,9 @@ static unsigned load_pogo_plugin(const char *fn, uint32_t fs, progress_fn progre
   if(!found) {
     /* Bundled PogoShell plugins (GBAviad/A26 assets) when no PLUG file
        exists for the extension. */
-    const char *tag = !strcasecmp(ext,"agv") ? "GBAV" : !strcasecmp(ext,"a26") ? "A260" : NULL;
+    const char *tag = !strcasecmp(ext,"agv") ? "GBAV" : !strcasecmp(ext,"a26") ? "A260" :
+      (!strcasecmp(ext,"jpg") || !strcasecmp(ext,"jpeg") || !strcasecmp(ext,"png") ||
+       !strcasecmp(ext,"gif") || !strcasecmp(ext,"bmp")) ? "IMGV" : NULL;
     if(tag) {
       set_supercard_mode(MAPPED_SDRAM,true,false);
       bundled_payload = get_vfile_ptr(tag);

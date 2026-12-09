@@ -244,7 +244,7 @@ queue_check test-cartridge-icons bash "$project_root/scripts/test-cartridge-icon
 queue_check test-start-corners bash "$project_root/scripts/test-start-corners.sh"
 queue_check test-topbar bash "$project_root/scripts/test-topbar.sh"
 queue_check test-settings-highlight bash "$project_root/scripts/test-settings-highlight.sh"
-queue_check test-menu-beep bash "$project_root/scripts/test-menu-beep.sh"
+queue_check test-sfx-de bash "$project_root/scripts/test-sfx-de.sh"
 queue_check test-update-unlock bash "$project_root/scripts/test-update-unlock.sh"
 queue_check test-flash-update bash "$project_root/scripts/test-flash-update.sh"
 queue_check test-system-layout bash "$project_root/scripts/test-system-layout.sh"

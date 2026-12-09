@@ -220,6 +220,7 @@ void menu_render(unsigned fcnt);     // Renders the menu to the backframe
 void menu_render_pending_save(const char *rom_path, bool is_nor, const char *error_message);
 void menu_keypress(unsigned newkeys);
 void menu_startup_sound(void);   // Notifies key press
+void menu_sfx_poll(void);
 void menu_flip();       // Swaps front and back buffer to show the last rendered frame.
 uint16_t get_keypress();
 

@@ -67,7 +67,7 @@ uint8_t carousel_wrap = 1;
 char menu_username[LAUNCHER_NAME_BYTES];
 uint32_t menu_clock_seed=UINT32_MAX;
 uint8_t menu_font = FONT_STYLE_DSSMM; /* DE parity: DS themes always use the exact DE glyphs */
-uint8_t clean_list=0,hide_system_files=1,menu_clock_24=1,art_position=2,list_folders=0,side_size=0,art_border_mode=0,art_rounded_corners=0,menu_boot_to=0,wrap_list_mode=1,start_screen_enabled=1,vertical_side_align=2,horizontal_side_align=2,menu_sounds=1,menu_boot_mode=0,quick_start_hotkey=0,last_launch_mode=0;
+uint8_t clean_list=0,hide_system_files=1,menu_clock_24=1,art_position=2,list_folders=0,side_size=0,art_border_mode=0,art_rounded_corners=0,menu_boot_to=0,wrap_list_mode=1,start_screen_enabled=1,vertical_side_align=2,horizontal_side_align=2,menu_sounds=0,menu_boot_mode=0,quick_start_hotkey=0,last_launch_mode=0;
 static uint8_t thumbnail_preference=1;
 static bool artwork_disabled;
 uint8_t artwork_mode = 1;

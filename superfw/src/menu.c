@@ -65,6 +65,8 @@
 #include "res/icon-ngpc.h"
 #include "res/icon-a26.h"
 #include "res/icon-video.h"
+#include "res/icon-image.h"
+#include "res/sfx-de.h"
 #include "res/logo.h"
 #include "res/dssmm-panel.h"
 
@@ -1426,6 +1428,11 @@ static unsigned guessicon(const char *path) {
       {"ngpc", ICON_NGPCCART},
       {"a26", ICON_A26CART},
       {"agv", ICON_VIDEO},
+      {"jpg", ICON_IMAGE},
+      {"jpeg", ICON_IMAGE},
+      {"png", ICON_IMAGE},
+      {"gif", ICON_IMAGE},
+      {"bmp", ICON_IMAGE},
       {"fw",  ICON_UPDFILE},
     };
     for (unsigned i = 0; i < sizeof(exticon)/sizeof(exticon[0]); i++)
@@ -2828,7 +2835,7 @@ void render_ui_settings(volatile uint8_t *frame) {
   char tmpbuf[64];
   const char * const labels[UiSetSave] = {
     msgs[lang_id][MSG_UIS_THEME], "Thumbnails", "View mode", "View options", msgs[lang_id][MSG_UIS_LANG],
-    msgs[lang_id][MSG_UIS_RECNT], msgs[lang_id][MSG_UIS_ANSPD], msgs[lang_id][MSG_UIS_BHID], "Accent", "Top bar color", "Clean list", "Clock format", "Wrap around", "Art position", "List folders", "Side size", "Art border", "Rounded corners", "Boot to", "Animations", "Start screen", "Vertical side", "Horizontal side", "Sounds", "Boot mode", "Quick start", "Last launch", "Time settings", "Load style"
+    msgs[lang_id][MSG_UIS_RECNT], msgs[lang_id][MSG_UIS_ANSPD], msgs[lang_id][MSG_UIS_BHID], "Accent", "Top bar color", "Clean list", "Clock format", "Wrap around", "Art position", "List folders", "Side size", "Art border", "Rounded corners", "Boot to", "Animations", "Start screen", "Vertical side", "Horizontal side", "Sound effects", "Boot mode", "Quick start", "Last launch", "Time settings", "Load style"
   };
   for (unsigned row = 0; row < rows; ++row) {
     if(smenu.uiset.seloff + row >= opt_count)break;
@@ -3614,7 +3621,7 @@ void menu_init(int sram_testres) {
   }
 
   // One read-only tile stream; extended cards reuse the native palette.
-  enum { MenuIconBytes=sizeof(icons_img)+sizeof(gamegear_pixels)+sizeof(pce_pixels)+sizeof(ngp_pixels)+sizeof(ngpc_pixels)+sizeof(a26_pixels)+sizeof(video_pixels) };
+  enum { MenuIconBytes=sizeof(icons_img)+sizeof(gamegear_pixels)+sizeof(pce_pixels)+sizeof(ngp_pixels)+sizeof(ngpc_pixels)+sizeof(a26_pixels)+sizeof(video_pixels)+sizeof(image_pixels) };
 #ifdef DSSMM_EXTERNAL_BACKGROUNDS
   const uint8_t *icon_pixels=dssmm_icon_pixels(MenuIconBytes);
   if(icon_pixels)dma_memcpy16(MEM_VRAM_OBJS,icon_pixels,MenuIconBytes/2);
@@ -3627,6 +3634,7 @@ void menu_init(int sram_testres) {
   dma_memcpy16(MEM_VRAM_OBJS+sizeof(icons_img)+sizeof(gamegear_pixels)+sizeof(pce_pixels)+sizeof(ngp_pixels),ngpc_pixels,sizeof(ngpc_pixels)/2);
   dma_memcpy16(MEM_VRAM_OBJS+sizeof(icons_img)+sizeof(gamegear_pixels)+sizeof(pce_pixels)+sizeof(ngp_pixels)+sizeof(ngpc_pixels),a26_pixels,sizeof(a26_pixels)/2);
   dma_memcpy16(MEM_VRAM_OBJS+sizeof(icons_img)+sizeof(gamegear_pixels)+sizeof(pce_pixels)+sizeof(ngp_pixels)+sizeof(ngpc_pixels)+sizeof(a26_pixels),video_pixels,sizeof(video_pixels)/2);
+  dma_memcpy16(MEM_VRAM_OBJS+sizeof(icons_img)+sizeof(gamegear_pixels)+sizeof(pce_pixels)+sizeof(ngp_pixels)+sizeof(ngpc_pixels)+sizeof(a26_pixels)+sizeof(video_pixels),image_pixels,sizeof(image_pixels)/2);
 #endif
   dma_memcpy16(&MEM_PALETTE[256], icons_pal, sizeof(icons_pal) / 2);
   dma_memcpy16(&MEM_PALETTE[256+sizeof(icons_pal)/2],gamegear_palette,sizeof(gamegear_palette)/2);
@@ -5012,45 +5020,71 @@ static void launcher_settings_move(unsigned newkeys) {
   }
 }
 
-/* Procedural menu beeps (DE Sounds parity): short square blips on GBA
-   sound channel 1; the length counter stops playback on its own.
-   GBATEK layout: 60h sweep, 62h duty/length/envelope, 64h frequency/
-   control, 80h PSG volume/output enables, 84h sound on/off, 88h bias. */
-static void menu_beep(unsigned short freq_reg, unsigned short length_load)
+/* Menu sound effects: DE (ezfomegade) UIAudio samples converted
+   byte-exact by tools/convert-de-sfx.py into the raw SFXD ROM-tail
+   asset, played through the GBA sound FIFO (DMA1 + timer 0) with
+   DE's routing values. Trigger pairing mirrors DE UIAudio:
+   startup/move(D-pad)/accept(A)/back(B)/tab(L/R)/menu(START/SELECT).
+   The DE launch clip has no SuperFW trigger and is not converted. */
+enum {
+	MENU_SFX_STARTUP = 0,
+	MENU_SFX_MOVE,
+	MENU_SFX_ACCEPT,
+	MENU_SFX_BACK,
+	MENU_SFX_TAB,
+	MENU_SFX_MENU,
+};
+static int menu_sfx_playing;
+static void menu_sfx_stop_hw(void)
 {
-#ifdef __GBA__
-	volatile uint16_t *snd1cntl = (volatile uint16_t *)0x04000060;
-	volatile uint16_t *snd1cnth = (volatile uint16_t *)0x04000062;
-	volatile uint16_t *snd1cntx = (volatile uint16_t *)0x04000064;
-	volatile uint16_t *sndcntl = (volatile uint16_t *)0x04000080;
-	volatile uint16_t *sndcntx = (volatile uint16_t *)0x04000084;
-	volatile uint16_t *sndbias = (volatile uint16_t *)0x04000088;
-	*snd1cntl = 0; /* sweep off */
-	*sndcntl = 0x1177; /* PSG volume 7/7, channel 1 to both outputs */
-	*sndcntx = 0x0080; /* master sound on */
-	*sndbias = 0x0200; /* recommended sound bias level */
-	/* Constant envelope at full volume, 50% duty, length (64-n). */
-	*snd1cnth = (unsigned short)(0xF000 | (length_load & 63) | 0x80);
-	*snd1cntx = (unsigned short)(0x8000 | freq_reg);
-#else
-	(void)freq_reg;
-	(void)length_load;
-#endif
+	*(volatile uint32_t *)0x040000C4 = 0; /* DMA1CNT off */
+	*(volatile uint16_t *)0x04000102 = 0; /* TM0CNT_H off */
+	*(volatile uint32_t *)0x040000BC = 0; /* DMA1SAD */
+	*(volatile uint32_t *)0x040000C0 = 0; /* DMA1DAD */
+	*(volatile uint16_t *)0x04000082 |= 0x0800; /* SOUNDCNT_H FIFO-A reset (DE parity) */
+	menu_sfx_playing = 0;
+}
+void menu_sfx_poll(void)
+{
+	if(menu_sfx_playing && !*(volatile uint16_t *)0x040000C4) menu_sfx_stop_hw();
+}
+static void menu_sfx_play(unsigned id)
+{
+	const uint8_t *base;
+	const menu_sfx_entry *e;
+	if(!menu_sounds || id >= MENU_SFX_COUNT) return;
+	base = (const uint8_t *)get_vfile_ptr("SFXD");
+	if(!base) return;
+	e = &menu_sfx_table[id];
+	menu_sfx_stop_hw();
+	*(volatile uint16_t *)0x04000084 = 0;      /* SOUNDCNT_X off while reconfiguring */
+	*(volatile uint16_t *)0x04000080 = 0;      /* SOUNDCNT_L */
+	*(volatile uint16_t *)0x04000082 = 0;      /* SOUNDCNT_H */
+	*(volatile uint16_t *)0x04000088 = 0x0200; /* bias (DE parity) */
+	*(volatile uint16_t *)0x04000084 = 0x0080; /* master sound on */
+	*(volatile uint16_t *)0x04000082 = 0x0B04; /* DE FIFO-A routing/volume */
+	*(volatile uint32_t *)0x040000BC = (uint32_t)(base + e->offset); /* DMA1SAD */
+	*(volatile uint32_t *)0x040000C0 = 0x040000A0; /* DMA1DAD: FIFO A */
+	*(volatile uint16_t *)0x04000100 = (uint16_t)(65536 - 16777216 / e->rate); /* TM0D */
+	*(volatile uint32_t *)0x040000C4 = ((e->length + 3) / 4) |
+		0x80000000u | 0x30000000u | 0x04000000u | 0x00400000u; /* DMA1CNT: enable, FIFO timing, 32-bit, dst fixed */
+	*(volatile uint16_t *)0x04000102 = 0x0080; /* TM0 enable, F/1 */
+	menu_sfx_playing = 1;
 }
 
-/* DE startup-sound parity: one accept blip when the menu opens. */
+/* DE startup-sound parity: the startup clip when the menu opens. */
 void menu_startup_sound(void)
 {
-	if(menu_sounds)menu_beep(1916,40);
+	menu_sfx_play(MENU_SFX_STARTUP);
 }
 
 void menu_keypress(unsigned newkeys) {
 	if(menu_sounds){
-		if(newkeys&(KEY_BUTTUP|KEY_BUTTDOWN|KEY_BUTTLEFT|KEY_BUTTRIGHT))menu_beep(1849,54);
-		else if(newkeys&KEY_BUTTA)menu_beep(1916,46);
-		else if(newkeys&KEY_BUTTB)menu_beep(1750,49);
-		else if(newkeys&(KEY_BUTTL|KEY_BUTTR))menu_beep(1950,36); /* tab (DE UIAudio tab sfx) */
-		else if(newkeys&(KEY_BUTTSTA|KEY_BUTTSEL))menu_beep(1650,50); /* menu (DE UIAudio menu sfx) */
+		if(newkeys&(KEY_BUTTUP|KEY_BUTTDOWN|KEY_BUTTLEFT|KEY_BUTTRIGHT))menu_sfx_play(MENU_SFX_MOVE);
+		else if(newkeys&KEY_BUTTA)menu_sfx_play(MENU_SFX_ACCEPT);
+		else if(newkeys&KEY_BUTTB)menu_sfx_play(MENU_SFX_BACK);
+		else if(newkeys&(KEY_BUTTL|KEY_BUTTR))menu_sfx_play(MENU_SFX_TAB);
+		else if(newkeys&(KEY_BUTTSTA|KEY_BUTTSEL))menu_sfx_play(MENU_SFX_MENU);
 	}
   /* Finish the pending transaction before actions can remap cartridge memory. */
   if((newkeys&KEY_BUTTA) && settings_save_pending() &&

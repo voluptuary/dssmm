@@ -7,7 +7,7 @@ p=argparse.ArgumentParser();p.add_argument('--check',action='store_true');p.add_
 body=re.search(r'icons_pal\[\d+\] = \{(.*?)\};',(root/'src/res/icons.h').read_text(),re.S)[1]
 palette=[int(x,16) for x in re.findall('0x[0-9a-fA-F]+',body)];native=len(palette)
 previous=None
-for name,label,define in [('gamegear','Game Gear cartridge','ICON_GGCART'),('pce','PC Engine HuCard','ICON_PCECARD'),('ngp','Neo Geo Pocket cartridge','ICON_NGPCART'),('ngpc','Neo Geo Pocket Color cartridge','ICON_NGPCCART'),('a26','Atari2600 cartridge','ICON_A26CART'),('video','Video file','ICON_VIDEO')]:
+for name,label,define in [('gamegear','Game Gear cartridge','ICON_GGCART'),('pce','PC Engine HuCard','ICON_PCECARD'),('ngp','Neo Geo Pocket cartridge','ICON_NGPCART'),('ngpc','Neo Geo Pocket Color cartridge','ICON_NGPCCART'),('a26','Atari2600 cartridge','ICON_A26CART'),('video','Video file','ICON_VIDEO'),('image','Image file','ICON_IMAGE')]:
  meta=json.loads((root/f'assets/icons/{name}-source.json').read_text());raw=(root/f'assets/icons/{name}.rgb555').read_bytes();width,height=meta['dimensions']
  assert width==16 and height<=16 and len(raw)==width*height*2
  assert hashlib.sha256(raw).hexdigest()==meta['pixels_sha256']

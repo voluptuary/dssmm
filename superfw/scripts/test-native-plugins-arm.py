@@ -4,7 +4,7 @@ from pathlib import Path
 import argparse,struct,subprocess,tempfile,ctypes,os
 from unicorn import Uc,UC_ARCH_ARM,UC_MODE_ARM,UC_HOOK_BLOCK,UC_HOOK_CODE,UC_HOOK_MEM_WRITE
 from unicorn.arm_const import *
-root=Path(__file__).resolve().parents[1];p=argparse.ArgumentParser();p.add_argument('--native-gbc',action='store_true');p.add_argument('--native-pce',action='store_true');p.add_argument('--pack',type=Path);p.add_argument('--extension');p.add_argument('--game-bytes',type=int,default=32768)
+root=Path(__file__).resolve().parents[1];p=argparse.ArgumentParser();p.add_argument('--native-gbc',action='store_true');p.add_argument('--native-pce',action='store_true');p.add_argument('--native-image',action='store_true');p.add_argument('--pack',type=Path);p.add_argument('--extension');p.add_argument('--game-bytes',type=int,default=32768)
 p.add_argument('--game-rom',type=Path,help='Use a GB/GBC ROM instead of the generated test file')
 p.add_argument('--output-rom',type=Path,help='Save the ROM assembled by the native loader for emulator testing')
 a=p.parse_args();assert 0<a.game_bytes<=3*1024*1024
@@ -18,13 +18,14 @@ syms={r.split()[-1]:int(r.split()[0],16) for r in subprocess.check_output(['arm-
 entry=next(v for k,v in syms.items() if k.startswith('load_extemu_rom'))
 sms=(root/'emu/smsadvance-v2.5-scptch.gba.bin').read_bytes();pce=(root/'emu/pceadvance-v7.5-scptch.gba.bin').read_bytes()
 cases=[('sms','mb',sms),('gg','mb',sms),('pce','mb',pce),('nsf','mbz',bytes([0x10,64,0,0,0x78,0x42,0xf0,0,0xf0,0,0xf0,0,0x60,0])),('txt','bin',struct.pack('<I',0xea00002e)+bytes(252)),('jpg','gba',struct.pack('<I',0xea00002e)+bytes(252))]
-if a.native_gbc or a.native_pce:
+if a.native_gbc or a.native_pce or a.native_image:
  assert not(a.native_gbc and a.native_pce),'Select one native core'
- assert not a.pack,'Native GB/GBC uses the pinned built-in payload'
- payload=(root/('build/satoru.gba' if a.native_gbc else 'emu/pceadvance-v7.5-scptch.gba.bin')).read_bytes()
+ assert not(a.native_image and (a.native_gbc or a.native_pce)),'Select one native core'
+ assert not a.pack,'Native cores use the pinned built-in payloads'
+ payload=(root/('build/satoru.gba' if a.native_gbc else 'build/image.gba' if a.native_image else 'emu/pceadvance-v7.5-scptch.gba.bin')).read_bytes()
  if a.native_gbc:
   assert len(payload)%4==0 and payload[0xac:0xb0]==b'SATR'
- cases=[('gb','gba',payload),('gbc','gba',payload)] if a.native_gbc else [('pce','gba',payload)]
+ cases=[('gb','gba',payload),('gbc','gba',payload)] if a.native_gbc else [(ext,'gba',payload) for ext in ('jpg','jpeg','png','gif','bmp')] if a.native_image else [('pce','gba',payload)]
  boot_syms={r.split()[-1]:int(r.split()[0],16) for r in subprocess.check_output(['arm-none-eabi-nm',str(root/'firmware.elf')],text=True).splitlines() if len(r.split())==3}
  boot=(root/'superfw.gba').read_bytes()
  assets=boot[boot_syms['assets_start']-0x08000000:boot_syms['assets_end']-0x08000000]
@@ -35,6 +36,8 @@ if a.native_gbc or a.native_pce:
   tags.add(tag);position+=8+((size+3)&~3)
  if a.native_pce and b'PCEA' not in tags:
   print('Native PCE core is not bundled on this board; portable plugin tests remain mandatory.');raise SystemExit(0)
+ if a.native_image and b'IMGV' not in tags:
+  print('Bundled image viewer is not present on this board.');raise SystemExit(0)
 if a.pack:
  cases=[(path.stem,path.suffix[1:],path.read_bytes()) for path in sorted(a.pack.iterdir()) if path.suffix in ('.mb','.mbz','.gba','.bin') and path.stat().st_size<0x40000]
 if a.extension:cases=[case for case in cases if case[0]==a.extension]
@@ -67,9 +70,26 @@ for extension,suffix,payload in cases:
  game=a.game_rom.read_bytes() if a.game_rom else bytes((i*31)&255 for i in range(a.game_bytes))
  assert 0<len(game)<=3*1024*1024
  system=allocate(bytes(512));plug=allocate(bytes(512));gc=allocate(game);pc=allocate(payload)
- disk[65*512:65*512+32]=record('SYSTEM',16,system,0);disk[65*512+32:65*512+64]=record('SMOKE.'+extension,32,gc,len(game))
+ disk[65*512:65*512+32]=record('SYSTEM',16,system,0)
+ game_record=record('SMOKE.'+extension,32,gc,len(game))
+ if len(extension)>3:
+  # FatFs resolves a lossy SFN (SMOKE.JPEG) only through its LFN entry.
+  sfn=game_record[:11];ck=0
+  for byte in sfn:ck=(((ck&1)<<7)+(ck>>1)+byte)&255
+  chars=[ord(c) for c in 'Smoke.'+extension]+[0]
+  while len(chars)%13:chars.append(0xffff)
+  chunks=[chars[i:i+13] for i in range(0,len(chars),13)];lfn=b''
+  for index in reversed(range(len(chunks))):
+   lfn_entry=bytearray(32);lfn_entry[0]=(index+1)|(64 if index==len(chunks)-1 else 0);lfn_entry[11]=15;lfn_entry[13]=ck
+   for slot,pos in enumerate((1,3,5,7,9,14,16,18,20,22,24,28,30)):struct.pack_into('<H',lfn_entry,pos,chunks[index][slot])
+   lfn+=bytes(lfn_entry)
+  disk[65*512+32:65*512+32+len(lfn)]=lfn
+  disk[65*512+32+len(lfn):65*512+64+len(lfn)]=game_record
+ else:
+  disk[65*512+32:65*512+64]=game_record
  system_sector=(97+system-2)*512;disk[system_sector:system_sector+32]=record('PLUG',16,plug,0)
- plug_sector=(97+plug-2)*512;disk[plug_sector:plug_sector+32]=record(plugin_key+'.'+suffix,32,pc,len(payload))
+ plug_sector=(97+plug-2)*512
+ if not a.native_image:disk[plug_sector:plug_sector+32]=record(plugin_key+'.'+suffix,32,pc,len(payload))
  cpu=Uc(UC_ARCH_ARM,UC_MODE_ARM)
  for address,size in [(0x02000000,0x40000),(0x027c0000,0x40000),(0x03000000,0x8000),(0x04000000,0x1000),(0x05000000,0x1000),(0x06000000,0x20000),(0x08000000,0x2000000),(0x01000000,0x1000)]:cpu.mem_map(address,size)
  phoff=struct.unpack_from('<I',elf,28)[0];phsize,n=struct.unpack_from('<HH',elf,42)
@@ -80,8 +100,9 @@ for extension,suffix,payload in cases:
  cpu.mem_write(0x098000a0,b'SUPERFW\0');cpu.mem_write(0x098000c8,version+struct.pack('<I',512));cpu.mem_write(0x09a00004,b'DSRT')
  name=('/Smoke.'+extension).encode()+b'\0';cpu.mem_write(0x0203ff00,name)
  cpu.reg_write(UC_ARM_REG_R0,0x0203ff00);cpu.reg_write(UC_ARM_REG_R1,len(game));cpu.reg_write(UC_ARM_REG_R2,syms['pogo_plugin_loader']);cpu.reg_write(UC_ARM_REG_R3,syms['loadpogo_progress']|1)
- if a.native_gbc or a.native_pce:
+ if a.native_gbc or a.native_pce or a.native_image:
   cpu.mem_write(0x09e00000,assets)
+ if a.native_gbc or a.native_pce:
   cpu.mem_write(0x0203fe80,struct.pack('<II',0x0203fea0,syms['pceadvance_header']|1 if a.native_pce else 0));cpu.mem_write(0x0203fea0,b'vfs:PCEA\0' if a.native_pce else b'vfs:GCEM\0')
   cpu.mem_write(syms['use_slowld'],b'\1')
   cpu.reg_write(UC_ARM_REG_R2,0x0203fe80);cpu.reg_write(UC_ARM_REG_R3,syms['loadrom_progress']|1)
@@ -113,6 +134,11 @@ for extension,suffix,payload in cases:
    assert uc.reg_read(UC_ARM_REG_R3)==int(not patched),'Known hooks must preserve the ROM entry; unknown RAM plugins keep the fallback'
    abi=struct.unpack('<4I',uc.mem_read(0x0203fbf8,16));assert abi[0]==len(game) and abi[2:]==(0xfab0babe,2)
    assert uc.mem_read(abi[1],len(game))==game
+   if a.native_image:
+    written=bytes(uc.mem_read(0x08000000,size))
+    if written!=payload:
+     diffs=[i for i in range(0,len(payload)-3,4) if written[i:i+4]!=payload[i:i+4]]
+     assert len(diffs)==1 and payload[diffs[0]:diffs[0]+4]==struct.pack('<I',0xe3a00014) and written[diffs[0]:diffs[0]+4]==struct.pack('<I',0xe3a00901),'Bundled image payload changed beyond the WAITCNT adaptation'
    state['launched']=True;uc.emu_stop();return
   if address==syms.get('loadrom_progress'):
    state['phases'].add(cpu.mem_read(syms['progress_action'],1)[0])
@@ -143,7 +169,7 @@ for extension,suffix,payload in cases:
  except Exception:
   print(f'{extension}: PC={cpu.reg_read(UC_ARM_REG_PC):08x} LR={cpu.reg_read(UC_ARM_REG_LR):08x} SP={cpu.reg_read(UC_ARM_REG_SP):08x}')
   raise
- assert state['phases']==({0} if (a.native_gbc or a.native_pce) else {0,1}),'Plugin/game progress phases missing'
+ assert state['phases']==({0} if (a.native_gbc or a.native_pce) else {0,1}),('Plugin/game progress phases missing',extension,sorted(state['phases']))
  assert state['launched'],(extension,suffix,'Native loader returned',cpu.reg_read(UC_ARM_REG_R0))
  assert state['minimum']>=syms['__IWRAM_END__']+128,'Native plugin stack crossed live globals'
  metric='instruction-level' if exact_stack else 'basic-block sampled'
