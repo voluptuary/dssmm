@@ -12,6 +12,14 @@ this file replaces the pre-compaction chronological handoff.
   and unreadable. Verified with the boot harness under startup SD faults
   (`--sd-fault-mode 2`): error lines legible. Mirrors the ezfair fix.
   See `PROGRESS.md`.
+- Built-in GBAvid + S8GBA + NGPGBA (2026-12-09): GBAvid (type 10,
+  `.agv`), SEGA 8-bit (type 13, `.sms/.gg/.sg/.sc/.col`) and NeoGeo
+  Pocket (type 14, `.ngp/.ngc`) embedded from the shared vendored
+  sources, joining Satoru/PocketNES/Image/A26/PCE. Satoru pin refreshed
+  to pogo.gba `main` `4e24e7f`. Existing per-extension system icons
+  reused. Kernel 2,003,680 bytes. Native-launch mGBA cases +
+  payload tests + verifier PASS. See `docs/plugins/GBAVID.md`,
+  `S8GBA.md` and `NGPGBA.md`.
 - Adversarial audit fixes (2026-12-09): compile-time saveMODE table bound,
   cheat value-buffer NUL termination in showcht.c (+ dead Get_KEY_val
   guard), vsnprintf in DEBUG_printf. Folder Shell sort and NOR policy
