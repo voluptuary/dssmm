@@ -13,6 +13,8 @@ static const char *const test_name=(const char *)0x08fff010;
 /* Built-in plugin scenarios: the staged file is a .nes ROM (PocketNES
  * type 8) or an image (image viewer type 9). The kernel types both
  * without any /SYSTEM/PLUG lookup: f_stat below always misses, on purpose. */
+static volatile unsigned fixture_frames;
+static void fixture_vblank(void) { fixture_frames++; }
 static int ext_eq_ci(const char *e,const char *x){while(*x){char a=*e++,b=*x++;if(a>='a'&&a<='z')a-=32;if(b>='a'&&b<='z')b-=32;if(a!=b)return 0;}return !*e;}
 static int plugin_scene(void){const char *e=strrchr(test_name,'.');if(!e)return 0;e++;return ext_eq_ci(e,"nes")||ext_eq_ci(e,"jpg")||ext_eq_ci(e,"jpeg")||ext_eq_ci(e,"png")||ext_eq_ci(e,"gif")||ext_eq_ci(e,"bmp")||ext_eq_ci(e,"agv")||ext_eq_ci(e,"a26");}
 /* Replay the popup's single A edge at the real input polling boundary. */
@@ -57,12 +59,12 @@ void Make_recently_play_file(TCHAR *path,TCHAR *name){(void)path;(void)name;}
 static void Save_last_launch_mode(u32 mode){(void)mode;}
 void __wrap_SetRompageWithHardReset(u16 page,u32 hard_reset){
  if(page==0x200&&hard_reset==0)phase(128);
- TRACE[2]=0xaa;TRACE[3]=(u8)hard_reset;
+ TRACE[2]=0xaa;TRACE[3]=(u8)hard_reset;TRACE[6]=(u8)fixture_frames;TRACE[7]=(u8)(fixture_frames>>8);
  for(unsigned i=0;i<240*160;++i)((volatile u16*)VideoBuffer)[i]=TRACE[1]==(PREVIEW_SCENE_VALUE==2?191:255)?RGB(0,31,0):RGB(31,0,0);
  for(;;)VBlankIntrWait();
 }
 int main(void){
- (void)save_marker[0];irqInit();irqEnable(IRQ_VBLANK);SetMode(MODE_3|BG2_ON);
+ (void)save_marker[0];irqInit();irqEnable(IRQ_VBLANK);irqSet(IRQ_VBLANK, fixture_vblank);SetMode(MODE_3|BG2_ON);
  REG_BG2PA=REG_BG2PD=256;REG_BG2PB=REG_BG2PC=0;REG_BG2X=REG_BG2Y=0;
  LoadEnglish();launcher_theme_index=0;Launcher_ApplyThemeColours();
  strcpy(launcher_system_name,"Launch test");strcpy(currentpath,"/");
