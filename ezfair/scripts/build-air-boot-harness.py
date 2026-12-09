@@ -79,7 +79,7 @@ def main():
                         help="fault period / startup fail count / window start sector")
     parser.add_argument("--fault-flags", type=int, default=0,
                         help="bit flags: 1 SPI busy model, 2 NOR corrupt-on-save, "
-                             "4 VRAM garbage fill")
+                             "4 VRAM garbage fill, 8 seed synthetic NOR catalog")
     parser.add_argument("--out", type=Path, default=BUILD / "air-boot-harness.gba")
     parser.add_argument("--capture", type=Path, help="PNG path for the settled screen")
     parser.add_argument("--settle", type=float, default=5.0)

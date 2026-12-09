@@ -132,9 +132,18 @@
 #define address_max 65
 
 
+#ifndef LX16_FW_built_in_ver
 #define LX16_FW_built_in_ver 5
-
+#endif
+#ifndef LX16_newomega_top_bin_address
 #define LX16_newomega_top_bin_address (void*)0x08195000
+#endif
+#ifndef LX16_newomega_top_bin_size
 #define LX16_newomega_top_bin_size  0x716A0
+#endif
+#ifndef LX16_write_address
 #define LX16_write_address 0x100000
+#endif
+#ifndef LX16_FW_crc32
 #define LX16_FW_crc32 0xA6AAFD98
+#endif
