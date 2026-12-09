@@ -6,6 +6,16 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-09 — Boot SD-init error band
+
+- `f_mount` failure now clears a white band before drawing the
+  init-error/power-off lines; the packed splash (health-warning
+  layout, identical across lanes) previously drew through the same
+  band. Before: overlapping garbled text (boot-harness capture with
+  `--sd-fault-mode 2 --sd-fault-param 200`). After: legible banded
+  error. Mirrors the ezfair fix from the same day.
+- `make verify-ezfomega` PASS. Software evidence only; no hardware claim.
+
 ## 2026-12-08 — .agv video file icon
 
 - Added original film-strip video icon (`images/icon_video.png` +

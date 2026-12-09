@@ -6,6 +6,12 @@ this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
+- Boot error band (2026-12-09): SD-init failure text now draws on a cleared
+  band (`Clear(0, 16, 240, 34, 0x7FFF, 1)`) instead of over the packed splash
+  health-warning text in the same y=20/33 band, which rendered overlapping
+  and unreadable. Verified with the boot harness under startup SD faults
+  (`--sd-fault-mode 2`): error lines legible. Mirrors the ezfair fix.
+  See `PROGRESS.md`.
 - Built-in PCEAdvance (2026-12-09): `.pce` files launch the embedded
   FluBBa PCEAdvance ROM (pce.gba, 47,836 bytes, vendored in
   `third_party/pceadvance`, sha256-pinned by
