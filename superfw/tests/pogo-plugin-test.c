@@ -112,7 +112,8 @@ int main(void) {
   assert(!pogo_ram_valid(lz,sizeof(lz)-1,2));
   lz[4]=0x80;assert(!pogo_ram_valid(lz,sizeof(lz),2));
   assert(pogo_ram_valid(lz,4,1));assert(!pogo_ram_valid(lz,3,1));
-  assert(!pogo_ram_valid(lz,0x3fbfc,1));
+  assert(pogo_ram_valid(lz,0x3fbfc,1));assert(pogo_ram_valid(lz,0x80000,1));
+  assert(!pogo_ram_valid(lz,0x80001,1));
   memset(cartridge,0xcc,sizeof(cartridge));
   if(!setjmp(launched)){load_pogo_plugin("/Game.NES",fs,trace_progress);assert(0);}
   assert(seen_progress==3);

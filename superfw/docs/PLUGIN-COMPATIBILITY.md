@@ -28,7 +28,10 @@ The four formats use the Pogoshell argument block and synthetic ROM directory:
 `.bin`/`.gba` execute from cartridge SDRAM; `.mb` runs from internal GBA RAM;
 `.mbz` uses the GBA BIOS LZ77 decompressor before RAM entry. The selected game
 remains in cartridge SDRAM. RAM payloads must fit below the preserved argument
-block. Loading checks total space, complete reads, compressed-stream bounds and
+block, except `.mb` images which wrap-load through the EWRAM mirror by
+design (FluBBa MB convention, cap twice EWRAM; restored 2026-12-09 after
+the EZ lanes' 261,624-byte gate rejected the 310,044-byte PCEAdvance
+`pce.mb`). Loading checks total space, complete reads, compressed-stream bounds and
 aligned cartridge writes. No plugin binaries are redistributed by this change.
 The old `SYSTEM/emulators` directory is migrated to `SYSTEM/PLUG` without
 replacing existing files; resolve conflicting copies manually if startup reports
