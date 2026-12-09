@@ -12,6 +12,11 @@ this file replaces the pre-compaction chronological handoff.
   and unreadable. Verified with the boot harness under startup SD faults
   (`--sd-fault-mode 2`): error lines legible. Mirrors the ezfair fix.
   See `PROGRESS.md`.
+- Adversarial audit fixes (2026-12-09): cheat value-buffer NUL termination
+  in showcht.c (+ dead Get_KEY_val guard), Shell sort for folders
+  (mirroring Sort_file), compile-time saveMODE table bound, vsnprintf in
+  DEBUG_printf. NOR/SD copy and poll paths verified guarded/bounded (no
+  change). Boot fault/folder captures + verifier PASS; see `PROGRESS.md`.
 - Built-in PCEAdvance (2026-12-09): `.pce` files launch the embedded
   FluBBa PCEAdvance ROM (pce.gba, 47,836 bytes, vendored in
   `third_party/pceadvance`, sha256-pinned by
