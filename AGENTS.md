@@ -71,6 +71,21 @@ only.
   evidence which harness was closest and what it still cannot prove.
   A pass from a weaker harness never upgrades evidence obtained — or
   obtainable — from a closer one.
+- **Hardware floor is immutable (Game Boy Micro / Nintendo DS class).**
+  Every lane targets stock GBA-class hardware at its lowest common
+  denominator: ARM7TDMI at 16.78 MHz (no overclock or turbo
+  assumptions), 256 KiB EWRAM + 32 KiB IWRAM total including stacks,
+  heaps and statics, stock cartridge-bus WAITCNT timing, 240x160
+  display, and the 14 MiB plugin ROM aperture
+  (`0x08000000`-`0x08E00000`). These are hard ceilings, not goals:
+  lane caps in `tests/test-hardware-budgets.py` (kernel/flash sizes,
+  RAM headroom floors, artifact sizes, mGBA no-speedup lint) are
+  enforced by `make check-agent` and the CI policy job, and timing
+  budgets are measured in emulated frames (native-launch fixtures
+  assert a frame budget at handoff), never by emulator speedups
+  (frameskip/turbo/speed config are forbidden in harnesses) and
+  never by wall-clock sleeps as pass criteria. If a feature cannot
+  fit the floor with recorded headroom, it does not ship.
 - Build and verify only projects whose own directory changed. A shared change
   requires the full five-project sweep only when it can alter a project build
   outcome (`Makefile`, `.devcontainer/`, `projects.json`, `scripts/project.py`);

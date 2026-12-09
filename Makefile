@@ -27,6 +27,7 @@ check-agent: check-doc-pointers check-isolation
 	python3 tests/test-project-merges.py
 	python3 tests/test-doc-pointers.py
 	python3 tests/test-agent-flow.py
+	python3 tests/test-hardware-budgets.py
 	python3 tests/test-context-cost.py
 	python3 tests/test-harness-runner.py
 	python3 harnesses/test-shared-pogoshell.py
