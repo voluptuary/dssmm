@@ -36,6 +36,7 @@ CFLAGS	:=	-g -Wall -O\
 		-mcpu=arm7tdmi -mtune=arm7tdmi\
  		-fomit-frame-pointer\
 		-ffast-math \
+		-ffunction-sections -fdata-sections \
 		$(ARCH)
 
 CFLAGS	+=	$(INCLUDE)
@@ -48,7 +49,8 @@ endif
 CXXFLAGS	:=	$(CFLAGS) -fno-rtti -fno-exceptions
 
 ASFLAGS	:=	-g $(ARCH)
-LDFLAGS	=	-g $(ARCH) -Wl,-Map,$(notdir $*.map) $(PREVIEW_EXTRA_LDFLAGS)
+LDFLAGS	=	-g $(ARCH) -Wl,-Map,$(notdir $*.map) \
+	-Wl,--gc-sections $(PREVIEW_EXTRA_LDFLAGS)
 
 #---------------------------------------------------------------------------------
 # any extra libraries we wish to link with the project
@@ -171,6 +173,22 @@ pocketnes.gba.lz: pocketnes.gba
 	gbalzss --vram e "$<" "$@"
 
 pocketnes_payload.o: pocketnes.gba.lz
+
+image.gba: $(dir $(OUTPUT))scripts/build-image.sh
+	bash "$<" "$@"
+
+image.gba.lz: image.gba
+	gbalzss --vram e "$<" "$@"
+
+image_payload.o: image.gba.lz
+
+a26.gba: $(dir $(OUTPUT))scripts/build-a26.sh
+	bash "$<" "$@"
+
+a26.gba.lz: a26.gba
+	gbalzss --vram e "$<" "$@"
+
+a26_payload.o: a26.gba.lz
 
 # Size-optimise the launcher unit so the Original Omega stays below 2 MiB.
 # The animation pixel loop explicitly uses O2 in IWRAM.

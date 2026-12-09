@@ -28,6 +28,7 @@ scenarios=(
  ('fat-sfn',0,False,False), ('exfat',0,True,False),
  ('exfat-long',0,True,True), ('quick-clean',1,True,False),
  ('quick-addon',2,True,False), ('pocketnes-plugin',0,True,False),
+  ('image-plugin',0,True,False), ('a26-plugin',0,True,False),
 )
 commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip()
 source_hash=hashlib.sha256((kernel/'source/ezkernelnew.c').read_bytes()).hexdigest()
@@ -37,7 +38,7 @@ for case, mode, no_alias, long_name in scenarios if a.matrix else ((None,a.mode,
  target=out/case if case else out
  target.mkdir(parents=True,exist_ok=True)
  shutil.copy2(kernel/'native-launch.elf',target/'native-launch.elf')
- name='PocketNES probe (USA).nes' if case=='pocketnes-plugin' else ('Native long filename '+('A'*130)+' (USA).gba') if long_name else 'Native launch test (USA).gba'
+ name='PocketNES probe (USA).nes' if case=='pocketnes-plugin' else 'Image probe (USA).png' if case=='image-plugin' else 'Atari probe (USA).a26' if case=='a26-plugin' else ('Native long filename '+('A'*130)+' (USA).gba') if long_name else 'Native launch test (USA).gba'
  data=bytearray(base.ljust(0xff0000,b'\xff'))
  data+=struct.pack('<100sI13sB2x',name.encode()[:99],32768,b'' if no_alias else b'NATIVE~1.GBA',int(len(name)>=99))
  data=data.ljust(0xfff000,b'\xff')
