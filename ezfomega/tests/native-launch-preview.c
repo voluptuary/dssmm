@@ -17,7 +17,7 @@ static const char *const test_name=(const char *)0x08fff010;
 static volatile unsigned fixture_frames;
 static void fixture_vblank(void) { fixture_frames++; }
 static int ext_eq_ci(const char *e,const char *x){while(*x){char a=*e++,b=*x++;if(a>='a'&&a<='z')a-=32;if(b>='a'&&b<='z')b-=32;if(a!=b)return 0;}return !*e;}
-static int plugin_scene(void){const char *e=strrchr(test_name,'.');if(!e)return 0;e++;return ext_eq_ci(e,"nes")||ext_eq_ci(e,"jpg")||ext_eq_ci(e,"jpeg")||ext_eq_ci(e,"png")||ext_eq_ci(e,"gif")||ext_eq_ci(e,"bmp")||ext_eq_ci(e,"a26")||ext_eq_ci(e,"pce");}
+static int plugin_scene(void){const char *e=strrchr(test_name,'.');if(!e)return 0;e++;return ext_eq_ci(e,"nes")||ext_eq_ci(e,"jpg")||ext_eq_ci(e,"jpeg")||ext_eq_ci(e,"png")||ext_eq_ci(e,"gif")||ext_eq_ci(e,"bmp")||ext_eq_ci(e,"a26")||ext_eq_ci(e,"pce")||ext_eq_ci(e,"agv")||ext_eq_ci(e,"sms")||ext_eq_ci(e,"gg")||ext_eq_ci(e,"sg")||ext_eq_ci(e,"sc")||ext_eq_ci(e,"col")||ext_eq_ci(e,"ngp")||ext_eq_ci(e,"ngc");}
 /* Replay the popup's single A edge at the real input polling boundary. */
 u16 __wrap_keysDown(void)
 {
