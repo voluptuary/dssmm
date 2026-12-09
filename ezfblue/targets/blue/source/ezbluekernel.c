@@ -15057,6 +15057,9 @@ int main(void) {
 	res = f_mount(&EZcardFs, "", 1);
 	if( res != FR_OK)
 	{
+		/* DSSMM (2026-12-09): clear a band so boot error text stays readable
+		   over the splash health text. */
+		Clear(0, 16, 240, 34, 0x7FFF, 1);
 		DrawHZText12(gl_init_error,0,2,20, gl_color_cheat_black,1);
 		DrawHZText12(gl_power_off,0,2,33, gl_color_cheat_black,1);
 		while(1);
