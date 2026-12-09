@@ -48,4 +48,12 @@ core. Preserve 64KiB `.esv` handling and keep SWI 11h for EWRAM distinct
 from SWI 12h for the halfword bus. Published 8.4.2 used MiGoomba v0.1; 8.4.3 uses Satoru;
 see `docs/plugins/MIGOOMBA.md`.
 
+## Image viewer integration
+
+The development kernel embeds the pogo.gba JPG/BMP/GIF/PNG viewer as
+built-in plugin type 9 for `.jpg/.jpeg/.png/.gif/.bmp` files.
+See `docs/plugins/IMAGE.md` for the source pin, launch policy and
+the `icon_IMG` system icon. Run the linked payload test and project
+verifier after changing the core.
+
 current normal release: v8.4.3-omega, source `dcc53bc` (8.4.2 `v8.4.2-omega` historical), including the clipped alias-free SD-launch fix. Full local/source/native mGBA checks passed; physical hardware untested. Evidence under docs/releases/. Keep Original OMEGA drivers and hardware limits isolated.

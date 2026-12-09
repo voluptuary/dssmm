@@ -34,13 +34,15 @@ typedef uint32_t u32;
 #define PSRAM_PLUGIN_WINDOW_BYTES 0x00400000u
 static u32 satoru_lz[1];
 static u32 pocketnes_lz[1];
+static u32 image_lz[1];
+static u32 a26_lz[1];
 static u32 psram, calls;
 #define PSRAMBase_S98 (&psram)
 static int fits(u32 offset, u32 bytes) { return !offset && bytes <= PSRAM_PLUGIN_WINDOW_BYTES; }
 #define PSRAM_LoadRangeFits fits
 #define KernelPluginRangeFits fits
 static void LZ77UnCompWram(const void *src, void *dst) {
-    assert((src == satoru_lz || src == pocketnes_lz) && dst == PSRAMBase_S98);
+    assert((src == satoru_lz || src == pocketnes_lz || src == image_lz || src == a26_lz) && dst == PSRAMBase_S98);
     ++calls;
 }
 static u32 load(u32 is_EMU) {

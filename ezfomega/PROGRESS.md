@@ -185,3 +185,31 @@ No production behavior/driver changes or hardware qualification.
 - **Build milestone:** created isolated worktree/branch `release/v7.4.4-untested` at `70f6040`, changed only `source/launcher_version.h` and the top of `CHANGELOG.md`, and ran `make` successfully. Output is `omega-kernel-release-v7.4.4-untested.gba`, 2,094,112 bytes, SHA-256 `00b8ec49270aee11c8b42474f617ff4a4adedb766ab4233dcd77675116f5414d`. Binary scan confirms the `v7.4.4` version text; `git diff --check` passes. This was build-only validation, with no hardware/runtime testing.
 - **Commit/publication status:** release metadata remains uncommitted; branch and tag have not been pushed; no GitHub release exists yet. The original feature worktree remains untouched apart from the audit ledger checkpoint. No source/runtime tests were added or run.
 - **At that checkpoint, planned next steps were:** commit the two release metadata files, package a byte-identical `ezkernelnew.bin`, verify its digest, push the branch/tag, publish a clearly marked prerelease, and verify remote state. The later 8.0.0 entry below records the completed stable release.
+
+## 2026-12-08 — Built-in image viewer (plugin type 9); gc-sections restored
+
+Embedded the pogo.gba JPG/BMP/GIF/PNG viewer (`third_party/image`,
+pinned `c257938`; 64,608-byte plugin, 50,280-byte LZ77 payload) like
+Satoru/PocketNES: `.jpg/.jpeg/.png/.gif/.bmp` return type 9 in
+`Check_file_type()` before the PLUG lookup, bootmode 3, `icon_IMG`
+system icon extended to png/gif. Fitting it restored the historical
+production `-ffunction-sections -fdata-sections` / `--gc-sections`
+flags (30,328 bytes reclaimed; dead sections only). Kernel 2,089,640
+bytes (7,512 below the 2 MiB limit). Evidence: `make verify-ezfomega`
+PASS (incl. payload test and native-launch `image-plugin` mGBA case),
+`make verify-all` PASS. Software evidence only; lane remains
+hardware-untested. Detail: `docs/plugins/IMAGE.md`.
+
+## 2026-12-08 — Interaction-background reclaim + built-in Atari 2600 (type 11)
+
+Applied the DE interaction-only background compression (MENU/SET/START
+blank+dark LZ77, boot SD backgrounds raw) to reclaim ROM space, and
+embedded the pogo.gba A26 v0.3.14 player as built-in plugin type 11
+for `.a26`. Materialization uses BIOS SWI 0x11 directly: this lane's
+legacy `LZ77UnCompWram` symbol is SWI 0x12 (halfword/cart variant),
+which stalls on EWRAM destinations under mGBA (found via the
+native-launch fixture hanging at the popup draw; SWI 0x11 trace
+completes). Kernel 1,793,232 bytes (303,920 below the 2 MiB limit).
+Evidence: `make verify-ezfomega` PASS incl. payload test, native-
+launch `a26-plugin` case and menu-preview scenes. Software only.
+Detail: `docs/plugins/A26.md`.
