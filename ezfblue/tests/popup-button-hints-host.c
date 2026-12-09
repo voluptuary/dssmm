@@ -9,6 +9,7 @@ typedef unsigned int u32;
 
 static const u16 gImage_MENU[1] = {0};
 static const u16 gImage_MENU_BLANK[1] = {1};
+static unsigned short launcher_custom_theme_mode = 0;
 static const u16 gImage_MENU_DARK[1] = {2};
 static char *gl_menu_btn;
 static u16 gl_color_selectBG_sd = 0x1234;

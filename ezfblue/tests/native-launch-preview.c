@@ -10,10 +10,11 @@ static unsigned directory_cursor;
 #define PREVIEW_NO_ALIAS (*(const volatile u32 *)0x08fff008)
 #define PREVIEW_TEST_LONG (*(const volatile u32 *)0x08fff00c)
 static const char *const test_name=(const char *)0x08fff010;
-/* PocketNES plugin scenario: the staged file is a .nes ROM. The kernel
- * types it as the built-in PocketNES plugin (type 8) without any
- * /SYSTEM/PLUG lookup: f_stat below always misses, on purpose. */
-static int plugin_scene(void){const char *e=strrchr(test_name,'.');return e&&(e[1]=='n'||e[1]=='N')&&(e[2]=='e'||e[2]=='E')&&(e[3]=='s'||e[3]=='S')&&!e[4];}
+/* Built-in plugin scenarios: the staged file is a .nes ROM (PocketNES
+ * type 8) or an image (image viewer type 9). The kernel types both
+ * without any /SYSTEM/PLUG lookup: f_stat below always misses, on purpose. */
+static int ext_eq_ci(const char *e,const char *x){while(*x){char a=*e++,b=*x++;if(a>='a'&&a<='z')a-=32;if(b>='a'&&b<='z')b-=32;if(a!=b)return 0;}return !*e;}
+static int plugin_scene(void){const char *e=strrchr(test_name,'.');if(!e)return 0;e++;return ext_eq_ci(e,"nes")||ext_eq_ci(e,"jpg")||ext_eq_ci(e,"jpeg")||ext_eq_ci(e,"png")||ext_eq_ci(e,"gif")||ext_eq_ci(e,"bmp")||ext_eq_ci(e,"a26");}
 /* Replay the popup's single A edge at the real input polling boundary. */
 u16 __wrap_keysDown(void)
 {

@@ -164,6 +164,22 @@ pocketnes.gba.lz: pocketnes.gba
 
 pocketnes_payload.o: pocketnes.gba.lz
 
+image.gba: $(dir $(OUTPUT))../../scripts/build-image.sh
+	bash "$<" "$@"
+
+image.gba.lz: image.gba
+	gbalzss --vram e "$<" "$@"
+
+image_payload.o: image.gba.lz
+
+a26.gba: $(dir $(OUTPUT))../../scripts/build-a26.sh
+	bash "$<" "$@"
+
+a26.gba.lz: a26.gba
+	gbalzss --vram e "$<" "$@"
+
+a26_payload.o: a26.gba.lz
+
 # Preserve the vendor hardware/bit-bang optimization policy; software/UI uses
 # the same production optimization flags as the current DSSMM donor.
 Ezcard_OP.o GBApatch.o NORflash_OP.o RTC.o diskio.o: CFLAGS += -Os

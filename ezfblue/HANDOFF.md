@@ -6,6 +6,21 @@ this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
+- Built-in image viewer (2026-12-08): pogo.gba JPG/BMP/GIF/PNG plugin
+  (`third_party/image`, pinned `c257938`) embedded like Satoru/PocketNES;
+  `.jpg/.jpeg/.png/.gif/.bmp` are plugin type 9 with the `icon_IMG` system
+  icon (png/gif added). Compact payload 2,116,136 bytes (9,428 below the
+  stock-size seal). `make verify-ezfblue` passes incl. the payload and
+  native-launch `image-plugin` cases; software only, lane hardware-untested.
+  See `docs/plugins/IMAGE.md`.
+- Interaction-background reclaim + built-in Atari 2600 (2026-12-08):
+  MENU/SET/START backgrounds LZ-compressed like DE (boot SD backgrounds
+  raw; SWI 0x11 materialization -- this lane's legacy LZ77UnCompWram is
+  the SWI 0x12 cart variant), funding built-in A26 v0.3.14 as plugin
+  type 11. Compact payload 1,819,664 bytes (305,900 below the
+  stock-size seal). `make verify-ezfblue` passes incl.
+  `tests/test-a26-payload.py` and native-launch `a26-plugin`;
+  software only, lane hardware-untested. See `docs/plugins/A26.md`.
 - Video icon: new film-strip `images/icon_video.png/.h` is the
   default file icon for `.agv` files (`Launcher_GetFileIcon`).
   `.agv` playback itself still launches a user `/SYSTEM/PLUG/agv.*`
