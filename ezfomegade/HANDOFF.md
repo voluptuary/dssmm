@@ -6,11 +6,28 @@ this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
-- Video icon: new film-strip `images/icon_video.png/.h` is the
-  default file icon for `.agv` files (`Launcher_GetFileIcon`).
-  `.agv` playback itself still launches a user `/SYSTEM/PLUG/agv.*`
-  plugin (no built-in GBAvid on this lane; SuperFW bundles it).
-  `make verify-ezfomegade` passes (software only).
+- Built-in image viewer (2026-12-08): pogo.gba JPG/BMP/GIF/PNG plugin
+  (`third_party/image`, pinned `c257938`) embedded like Satoru/PocketNES;
+  `.jpg/.jpeg/.png/.gif/.bmp` are plugin type 9 with the `icon_IMG` system
+  icon (png/gif added).
+  `make verify-ezfomegade` passes incl. `tests/test-image-payload.py` and the
+  native-launch `image-plugin` mGBA case; software only, no hardware claim.
+  See `docs/plugins/IMAGE.md`.
+- Built-in Atari 2600 (2026-12-08): `.a26` files launch the embedded
+  pogo.gba A26 v0.3.14 player as plugin type 11 (`a26_lz`), like
+  SuperFW's bundled `A260`. Kernel 1,828,752 bytes (268,400 below the
+  2 MiB limit). `make verify-ezfomegade` passes incl.
+  `tests/test-a26-payload.py` and native-launch `a26-plugin`; software
+  only. See `docs/plugins/A26.md`.
+- Built-in GBAvid + ROM reclaim (2026-12-08): `.agv` playback is now
+  built in like SuperFW-Chis — plugin type 10 (`gbavid_lz`, oversize
+  files stream plugin-only by full path), film-strip `icon_video`
+  unchanged. Space came from LZ77-compressing the interaction-only
+  MENU/SET/START backgrounds (boot SD backgrounds stay raw; see
+  `scripts/generate-interaction-backgrounds.py`). Kernel 1,789,840
+  bytes (307,312 below the 2 MiB limit). `make verify-ezfomegade`
+  passes incl. payload/native-launch gbavid cases; software only.
+  See `docs/plugins/GBAVID.md`.
 - Release: **8.4.2, stable/latest** (`v8.4.2`, source `0667532b`); the tagged image passed local and hosted software gates.
 - All downloaded release assets matched staged bytes; publication evidence: `docs/releases/v8.4.2-publication.json`.
 - Hardware: Affected-card Recent-artwork and SD-launch confirmation is pending.
