@@ -316,7 +316,8 @@ u32 Check_file_type(TCHAR *pfilename);
 extern const u32 satoru_lz[];
 extern const u32 pocketnes_lz[];	//built-in PocketNES (pocketnes_payload.s)
 extern const u32 image_lz[];	//built-in image viewer (image_payload.s)
-extern const u32 a26_lz[];	//built-in Atari 2600 player (a26_payload.s)
+extern const u32 a26_lz[];
+extern const u32 pceadvance_lz[];	//built-in Atari 2600 player (a26_payload.s)
 
 #include "accept_raw.h"
 #include "back_raw.h"
@@ -5854,10 +5855,12 @@ u32 IWRAM_CODE LoadEMU2PSRAM(TCHAR *filename,u32 is_EMU)
 		case 8://nes (built-in PocketNES)
 		case 9://jpg/jpeg/png/gif/bmp (built-in image viewer)
 		case 11://a26 (built-in Atari 2600 player)
+		case 12://pce (built-in PCEAdvance player)
 		{
 			const u32 *emu_lz = is_EMU == 8 ? pocketnes_lz :
 				is_EMU == 9 ? image_lz :
-				is_EMU == 11 ? a26_lz : satoru_lz;
+				is_EMU == 11 ? a26_lz :
+				is_EMU == 12 ? pceadvance_lz : satoru_lz;
 			rom_start_address = emu_lz[0] >> 8;
 			if((emu_lz[0] & 0xff) != 0x10 || !rom_start_address ||
 				(rom_start_address & 3) || rom_start_address > PSRAM_PLUGIN_WINDOW_BYTES ||
@@ -9778,6 +9781,16 @@ u32 Check_file_type(TCHAR *pfilename)
 		   no /SYSTEM/PLUG lookup. */
 		snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/a26.gba");
 		return 11;
+	}
+
+	if(!strcasecmp(ext, "pce"))
+	{
+		/* Built-in PCEAdvance ROM payload (pceadvance_lz), as bundled
+		   on SuperFW; no /SYSTEM/PLUG lookup. Bootmode 3 ROM entry:
+		   boot.s self-copies RO/RW to RAM (the .mb build hangs under
+		   wrap-load; see third_party/pceadvance/UPSTREAM.md). */
+		snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/pce.gba");
+		return 12;
 	}
 
 	snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/%s.bin", ext);
@@ -17484,7 +17497,7 @@ load_file:
 
 		res=LoadEMU2PSRAM(pfilename,is_EMU);
 		if(res != 0) { Show_error_num(1); return 1; } /* PSRAM index needs rebuilding. */
-			int bootmode = ((is_EMU > 3) && (is_EMU < 12)) ?
+			int bootmode = ((is_EMU > 3) && (is_EMU < 13)) ?
 				((is_EMU == 6) ? 2
 					: (is_EMU == 7) ? 4
 					: 3) : gl_toggle_reset;

@@ -44,6 +44,7 @@ make BUILD=build-omega TARGET=omega-port
 python3 tests/test-satoru-payload.py source/ezkernelnew.c omega-port.gba build-omega
 python3 tests/test-image-payload.py source/ezkernelnew.c omega-port.gba build-omega
 python3 tests/test-a26-payload.py source/ezkernelnew.c omega-port.gba build-omega
+python3 tests/test-pceadvance-payload.py source/ezkernelnew.c omega-port.gba build-omega
 bash scripts/test-omega-layout.sh
 python3 tests/test-omega-plugin-policy.py
 python3 - <<'PY'
