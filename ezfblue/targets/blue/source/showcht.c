@@ -468,7 +468,7 @@ void Get_KEY_val(FIL* file,char*KEY_section,char*KEY_secval,char getbuff[])
         }
 
 	      // scan param key value
-	      if (_vlen >= MAX_KEY_LEN || buf[i] == '#')
+	      if (_vlen >= MAX_KEY_LEN - 1 || buf[i] == '#')
 					break;
 
 	      _paramv[_vlen++] = buf[i];
@@ -538,6 +538,7 @@ u32 Get_CHT_val(FIL* file,char*KEY_section,char*KEY_secval/*,char getbuff[]*/)
 		//char _paramv[/*MAX_VAL_LEN*/MAX_KEY_LEN] = {0};
 
     int _kv=0, _klen=0, _vlen=0;
+    _paramv[0] = '\0'; /* global buffer: drop stale tail from prior line/call */
     int i = 0;
 
     int is_section=0;
@@ -598,6 +599,7 @@ u32 Get_CHT_val(FIL* file,char*KEY_section,char*KEY_secval/*,char getbuff[]*/)
 	  }
 	  if(_vlen > 0)
 		_vlen--; //remove 0xd
+		_paramv[_vlen] = '\0';
 
      //DEBUG_printf("KEY_section %s, section %s",KEY_section,section);
 		if( strcmp(KEY_section,section)== 0)
@@ -647,6 +649,7 @@ u32 Get_CHT_val(FIL* file,char*KEY_section,char*KEY_secval/*,char getbuff[]*/)
 						_paramv[_vlen++] = buf[i];
 		      }
 		       _vlen--; //remove 0xd
+		       _paramv[_vlen] = '\0';
 		      //DEBUG_printf("%x %x %x %x %x %x %x %x", buf[0],buf[1], buf[2],buf[3], buf[4],buf[5], buf[6],buf[7]);
 		      //wait_btn();
 
