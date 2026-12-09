@@ -206,6 +206,14 @@ a26.gba.lz: a26.gba
 
 a26_payload.o: a26.gba.lz
 
+pceadvance.gba: $(dir $(OUTPUT))scripts/build-pceadvance.sh
+	bash "$<" "$@"
+
+pceadvance.gba.lz: pceadvance.gba
+	gbalzss --vram e "$<" "$@"
+
+pceadvance_payload.o: pceadvance.gba.lz
+
 # Keep launcher size bounded; hot animation routines select their own optimisation.
 ezkernelnew.o: CFLAGS += -Os
 

@@ -343,6 +343,7 @@ extern const u32 pocketnes_lz[];	//built-in PocketNES (pocketnes_payload.s)
 extern const u32 image_lz[];	//built-in image viewer (image_payload.s)
 extern const u32 gbavid_lz[];	//built-in GBAvid player (gbavid_payload.s)
 extern const u32 a26_lz[];	//built-in Atari 2600 player (a26_payload.s)
+extern const u32 pceadvance_lz[];	//built-in PCEAdvance player (pceadvance_payload.s)
 
 #include "accept_raw.h"
 #include "back_raw.h"
@@ -4748,6 +4749,11 @@ static u32 Launcher_StartPreviewEnsureCached(u32 index)
 		launcher_start_preview_mode[slot] = 2;
 	}
 
+	/* The load above wrote the shared thumbnail slot at
+	   pReadCache + 0x10000, inside the materialized background
+	   buffer; the thumb is scaled out by now, so force the next
+	   background draw to re-decode instead of reusing the tail. */
+	Launcher_InvalidateMaterializedBG();
 	launcher_start_preview_valid[slot] = 1;
 	return 1;
 }
@@ -5963,11 +5969,13 @@ u32 IWRAM_CODE LoadEMU2PSRAM(TCHAR *filename,u32 is_EMU)
 		case 9://jpg/jpeg/png/gif/bmp (built-in image viewer)
 		case 10://agv (built-in GBAvid player)
 		case 11://a26 (built-in Atari 2600 player)
+		case 12://pce (built-in PCEAdvance player)
 		{
 			const u32 *emu_lz = is_EMU == 8 ? pocketnes_lz :
 				is_EMU == 9 ? image_lz :
 				is_EMU == 10 ? gbavid_lz :
-				is_EMU == 11 ? a26_lz : satoru_lz;
+				is_EMU == 11 ? a26_lz :
+				is_EMU == 12 ? pceadvance_lz : satoru_lz;
 			rom_start_address = emu_lz[0] >> 8;
 			if((emu_lz[0] & 0xff) != 0x10 || !rom_start_address ||
 				(rom_start_address & 3) || rom_start_address > PSRAM_PLUGIN_WINDOW_BYTES ||
@@ -8363,6 +8371,10 @@ static void Launcher_LoadThumbCacheForIndex(LauncherThumbCache *cache, u32 absol
 	cache->absolute_index = absolute_index;
 	cache->has_thumbnail = Launcher_LoadThumbDataForIndex(absolute_index, cache->thumb_data,
 		&cache->custom_thumbnail);
+	/* Thumb-cache slots live inside pReadCache (offsets 0x10036+),
+	   over the materialized background tail; force re-decode on the
+	   next background draw. The slot contents are untouched. */
+	Launcher_InvalidateMaterializedBG();
 }
 
 static void Launcher_CopyThumbCacheImage(LauncherThumbCache *dst, const LauncherThumbCache *src)
@@ -9731,6 +9743,16 @@ u32 Check_file_type(TCHAR *pfilename)
 		   no /SYSTEM/PLUG lookup. */
 		snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/a26.gba");
 		return 11;
+	}
+
+	if(!strcasecmp(ext, "pce"))
+	{
+		/* Built-in PCEAdvance ROM payload (pceadvance_lz), as bundled
+		   on SuperFW; no /SYSTEM/PLUG lookup. Bootmode 3 ROM entry:
+		   boot.s self-copies RO/RW to RAM (the .mb build hangs under
+		   wrap-load; see third_party/pceadvance/UPSTREAM.md). */
+		snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/pce.gba");
+		return 12;
 	}
 
 	snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/%s.bin", ext);
@@ -13896,6 +13918,14 @@ static void Launcher_DrawStartLastThumb(int x, int y)
         Launcher_RestoreStartThumbCorners(x + 9, y, 37, thumb_h);
     else
         Launcher_RestoreStartThumbCorners(x, y, thumb_w, thumb_h);
+
+    /* LoadThumbnailAtPath wrote pReadCache + 0x10000 (inside the
+       materialized START background) and RestoreBGClip above read
+       only rows above the clobbered tail. Now that the thumb is
+       drawn, invalidate so the next start-screen draw re-decodes
+       the background instead of copying the thumbnail tail into
+       its bottom rows (button corners / settings icon area). */
+    Launcher_InvalidateMaterializedBG();
 }
 
 static int Launcher_StartAlignedTextX(const char *msg, int x, int w, int align)
@@ -17704,7 +17734,7 @@ load_file:
 			Show_error_num(1);
 			return 1;
 		}
-			int bootmode = ((is_EMU > 3) && (is_EMU < 12)) ?
+			int bootmode = ((is_EMU > 3) && (is_EMU < 13)) ?
 				((is_EMU == 6) ? 2
 					: (is_EMU == 7) ? 4
 					: 3) : gl_toggle_reset;
