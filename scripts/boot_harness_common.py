@@ -48,7 +48,9 @@ Fault word (SAIR metadata u32[5], see pack_fault_word):
              [param, param+63] fail)
   bits 4-15  SD fault parameter (period / count / window start)
   bits 16+   flags: 1 = SPI busy model, 2 = NOR corrupt-on-save,
-             4 = VRAM garbage fill at first SD init
+             4 = VRAM garbage fill at first SD init,
+             8 = seed synthetic NOR catalog when shadow is empty/erased
+             (ezfair bridge)
 """
 import hashlib
 import struct
