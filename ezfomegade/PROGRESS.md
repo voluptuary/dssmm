@@ -205,3 +205,46 @@ No production behavior/driver changes or hardware qualification.
 - **Build milestone:** created isolated worktree/branch `release/v7.4.4-untested` at `70f6040`, changed only `source/launcher_version.h` and the top of `CHANGELOG.md`, and ran `make` successfully. Output is `omega-kernel-release-v7.4.4-untested.gba`, 2,094,112 bytes, SHA-256 `00b8ec49270aee11c8b42474f617ff4a4adedb766ab4233dcd77675116f5414d`. Binary scan confirms the `v7.4.4` version text; `git diff --check` passes. This was build-only validation, with no hardware/runtime testing.
 - **Commit/publication status:** release metadata remains uncommitted; branch and tag have not been pushed; no GitHub release exists yet. The original feature worktree remains untouched apart from the audit ledger checkpoint. No source/runtime tests were added or run.
 - **At that checkpoint, planned next steps were:** commit the two release metadata files, package a byte-identical `ezkernelnew.bin`, verify its digest, push the branch/tag, publish a clearly marked prerelease, and verify remote state. The later 8.0.0 entry below records the completed stable release.
+
+## 2026-12-08 — Built-in image viewer (plugin type 9)
+
+Embedded the pogo.gba JPG/BMP/GIF/PNG viewer (`third_party/image`,
+pinned `c257938`; 64,608-byte plugin, 50,280-byte LZ77 payload) like
+Satoru/PocketNES: `.jpg/.jpeg/.png/.gif/.bmp` return type 9 in
+`Check_file_type()` before the PLUG lookup, bootmode 3, `icon_IMG`
+system icon extended to png/gif. Kernel 2,095,408 bytes (1,744 below
+the 2 MiB limit). Evidence: `make verify-ezfomegade` PASS (incl.
+`tests/test-image-payload.py` exact-payload/bounds checks and the
+native-launch `image-plugin` mGBA case), vendored decoder host tests
+160/160, `make verify-all` PASS. Software evidence only; no physical
+cartridge qualification. Detail: `docs/plugins/IMAGE.md`.
+
+## 2026-12-08 — Interaction-background compression + built-in GBAvid (type 10)
+
+Reclaimed ROM space by LZ77-compressing the user-initiated MENU popup,
+Settings (SET) and Start (START) backgrounds (blank+dark: 381,120 raw
+bytes to 45,684 packed; generator/checker
+`scripts/generate-interaction-backgrounds.py`, raw grit headers remain
+canonical, round-trip exact). They materialize into `pReadCache` like
+HELP, unified under a kind/generation scheme invalidated by chunk
+reads, thumbnail scratch loads, thumb-cache resets, list-row fill,
+shared audio buffer and save-table staging; boot-path SD backgrounds
+stay raw. With the freed space, GBAvid (`third_party/gbavid`, pinned
+`5d371d9`; 35,184-byte plugin) is now built in as plugin type 10 for
+`.agv` (oversize files launch plugin-only and stream by full path,
+SuperFW parity; built-in preempts PLUG lookup on this lane). Kernel
+1,789,840 bytes (307,312 below the 2 MiB limit). Evidence:
+`make verify-ezfomegade` PASS incl. `tests/test-gbavid-payload.py`,
+native-launch `gbavid-plugin` mGBA case and the interaction-background
+round-trip checker; menu-preview scene captures pass on materialized
+backgrounds. Software evidence only. Detail: `docs/plugins/GBAVID.md`.
+
+## 2026-12-08 — Built-in Atari 2600 (plugin type 11)
+
+Embedded the pogo.gba A26 v0.3.14 player (`third_party/a26`, pinned
+`d0bbdaf`; 57,376-byte plugin) as built-in plugin type 11 for `.a26`,
+matching SuperFW's bundled `A260`; `icon_a26` already existed. Kernel
+1,828,752 bytes (268,400 below the 2 MiB limit). Evidence:
+`make verify-ezfomegade` PASS incl. `tests/test-a26-payload.py` and
+native-launch `a26-plugin` mGBA case. Software evidence only.
+Detail: `docs/plugins/A26.md`.

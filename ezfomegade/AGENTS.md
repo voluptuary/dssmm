@@ -48,4 +48,12 @@ Run the linked payload/loader test and project verifier after changing the
 core. Preserve 64KiB `.esv` handling and the card's PSRAM window bounds.
 Published 8.4.2 used MiGoomba v0.1; see `docs/plugins/MIGOOMBA.md`.
 
+## Image viewer integration
+
+The development kernel embeds the pogo.gba JPG/BMP/GIF/PNG viewer as
+built-in plugin type 9 for `.jpg/.jpeg/.png/.gif/.bmp` files.
+See `docs/plugins/IMAGE.md` for the source pin, launch policy and
+the `icon_IMG` system icon. Run the linked payload test and project
+verifier after changing the core.
+
 2026-11-29 current stable: v8.4.2, source `0667532b`, includes the alias-free/clipped-name SD-launch fix and MiGoomba. Full local/source/native mGBA checks passed; no affected physical-card confirmation claimed. Preserve card-specific hardware protocols and release evidence under docs/releases/.

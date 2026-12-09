@@ -37,3 +37,12 @@ file-cache buffer by `Launcher_ImageHELP()` with thumbnail-cache
 invalidation. Decompression is lossless — pixels are byte-identical to
 the raw grit arrays kept in `HELP.h`/`HELP.bmp`. The boot-path SD_LIST
 backgrounds remain raw.
+The same treatment was later applied to the other interaction-only
+backgrounds — launch-menu popup (MENU), Settings (SET) and Start
+menu (START), blank and dark — via
+`scripts/generate-interaction-backgrounds.py` (381,120 raw bytes to
+45,684 packed), materialized by the same file-cache scheme with a
+generation counter invalidated by every other `pReadCache`
+consumer. That reclaimed ROM space funds the built-in image
+viewer and GBAvid payloads. Boot-path SD_LIST/SD_HORIZONTAL/
+SD_VERTICAL backgrounds deliberately remain raw.

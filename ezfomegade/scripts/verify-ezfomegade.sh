@@ -5,6 +5,9 @@ cd "$root"
 python3 tests/test-de-launch-paths.py
 make
 python3 tests/test-satoru-payload.py source/ezkernelnew.c ezfomegade.gba build
+python3 tests/test-image-payload.py source/ezkernelnew.c ezfomegade.gba build
+python3 tests/test-gbavid-payload.py source/ezkernelnew.c ezfomegade.gba build
+python3 tests/test-a26-payload.py source/ezkernelnew.c ezfomegade.gba build
 bash scripts/run-host-test-suite.sh
 node tests/browser-installer.mjs
 for file in docs/manager/js/*.js; do node --check "$file"; done

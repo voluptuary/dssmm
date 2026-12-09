@@ -182,6 +182,30 @@ pocketnes.gba.lz: pocketnes.gba
 
 pocketnes_payload.o: pocketnes.gba.lz
 
+image.gba: $(dir $(OUTPUT))scripts/build-image.sh
+	bash "$<" "$@"
+
+image.gba.lz: image.gba
+	gbalzss --vram e "$<" "$@"
+
+image_payload.o: image.gba.lz
+
+gbavid.gba: $(dir $(OUTPUT))scripts/build-gbavid.sh
+	bash "$<" "$@"
+
+gbavid.gba.lz: gbavid.gba
+	gbalzss --vram e "$<" "$@"
+
+gbavid_payload.o: gbavid.gba.lz
+
+a26.gba: $(dir $(OUTPUT))scripts/build-a26.sh
+	bash "$<" "$@"
+
+a26.gba.lz: a26.gba
+	gbalzss --vram e "$<" "$@"
+
+a26_payload.o: a26.gba.lz
+
 # Keep launcher size bounded; hot animation routines select their own optimisation.
 ezkernelnew.o: CFLAGS += -Os
 
