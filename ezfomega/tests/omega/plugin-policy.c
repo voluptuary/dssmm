@@ -11,7 +11,8 @@ int main(void) {
     assert(!KernelPluginRangeFits(0x2000000,0x58));
     unsigned char raw[32]={0};
     assert(KernelPluginPayloadValid(raw,0x3FBF8,2));
-    assert(!KernelPluginPayloadValid(raw,0x3FBF9,2));
+    assert(KernelPluginPayloadValid(raw,0x80000,2));
+    assert(!KernelPluginPayloadValid(raw,0x80001,2));
     assert(!KernelPluginPayloadValid(raw,0,2));
     unsigned char literal[]={0x10,4,0,0,0,1,2,3,4};
     assert(KernelPluginPayloadValid(literal,sizeof literal,4));

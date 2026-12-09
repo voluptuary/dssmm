@@ -213,3 +213,14 @@ completes). Kernel 1,793,232 bytes (303,920 below the 2 MiB limit).
 Evidence: `make verify-ezfomega` PASS incl. payload test, native-
 launch `a26-plugin` case and menu-preview scenes. Software only.
 Detail: `docs/plugins/A26.md`.
+
+## 2026-12-09 — .mb wrap-load cap fix (PCEAdvance pce.mb)
+
+Same regression as DE: the mode-2 payload gate (261,624 bytes)
+rejects wrap-designed FluBBa MB images such as the 310,044-byte
+`pce.mb` ("File error" on stock 8.4.3). Omega's handoff copy was
+already unbounded wrap-copy; raised the gate to 0x80000 (2x
+EWRAM) in `kernel_boot_policy.h`. Evidence: plugin-policy host
+boundary updated, native-launch `pce-plugin`/`pce-mb-plugin`
+cases pass at bootmode 3/2, full `make verify-ezfomega` PASS.
+Detail: `docs/plugins/MB-PLUGINS.md`.
