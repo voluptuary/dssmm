@@ -5209,7 +5209,7 @@ u8 Check_saveMODE(u8 gamecode[])
 	u32 i;
 	BYTE savemode = 0x10;
 	dmaCopy((void*)saveMODE_table, (void*)pReadCache, sizeof(saveMODE_table));
-	for(i=0;i<3000;i++)
+	for(i=0;i<sizeof(saveMODE_table)/sizeof(SAVE_MODE_);i++)
 	{
 		if( memcmp( ((SAVE_MODE_*)pReadCache)[i].gamecode,"FFFF",4) ==0)
 		{
@@ -6038,30 +6038,33 @@ void save_set_info_SELECT(void)
 //Sort folder
 void Sort_folder(u32 folder_total)
 {
-	u32 ret;
+	u32 gap;
 	u32 i;
-	int get;
-	if(folder_total>1)
+	u32 j;
+
+	/* Shell sort, mirroring Sort_file: the old bubble sort is O(n^2)
+	   comparisons with three DMA copies per swap. */
+	for(gap = folder_total / 2; gap > 0; gap /= 2)
 	{
-		for(ret=0;ret<folder_total-1;ret++)
+		for(i = gap; i < folder_total; i++)
 		{
-			for(i=0;i<folder_total-ret-1;i++)
+			dmaCopy(&pFolder[i], &launcher_folder_sort_temp, sizeof(FM_Folder_FS));
+			for(j = i; j >= gap; j -= gap)
 			{
-				get = strcmp(pFolder[i].filename,pFolder[i+1].filename);
+				int get = strcmp(pFolder[j - gap].filename, launcher_folder_sort_temp.filename);
 				if(get == 0)
-					get = strcmp(pFolder[i].altname,pFolder[i+1].altname);
-				if(get>0)
-				{
-					dmaCopy(&pFolder[i+1],&launcher_folder_sort_temp,sizeof(FM_Folder_FS));
-					dmaCopy(&pFolder[i],&pFolder[i+1],sizeof(FM_Folder_FS));
-					dmaCopy(&launcher_folder_sort_temp,&pFolder[i],sizeof(FM_Folder_FS));
-				}
+					get = strcmp(pFolder[j - gap].altname, launcher_folder_sort_temp.altname);
+				if(get <= 0)
+					break;
+				dmaCopy(&pFolder[j - gap], &pFolder[j], sizeof(FM_Folder_FS));
 			}
+			dmaCopy(&launcher_folder_sort_temp, &pFolder[j], sizeof(FM_Folder_FS));
 		}
 	}
 }
 //---------------------------------------------------------------------------------
 //Sort file
+
 void Sort_file(u32 game_total_SD)
 {
 	u32 gap;

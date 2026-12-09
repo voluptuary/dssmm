@@ -6,6 +6,24 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-09 — Adversarial audit fixes
+
+- showcht.c: Get_CHT_val now NUL-terminates the global value buffer after
+  stripping the CR (single-line and multi-line paths) and clears it per
+  line, so stale tails from a previous longer value cannot leak into
+  key/value compares; dead Get_KEY_val guard widened to leave room for
+  the terminator (MAX_KEY_LEN-1).
+- Sort_folder: bubble sort replaced with the Shell sort used by
+  Sort_file (same ordering: filename, then altname).
+- Check_saveMODE loop bound is now
+  sizeof(saveMODE_table)/sizeof(SAVE_MODE_) instead of a hardcoded 3000.
+- draw.c DEBUG_printf: vsprintf -> vsnprintf (no live callers).
+- Audited clean (no change): NOR write-path filename copy (guarded at
+  Loadfile2NOR entry), SD/NOR polling loops (all bounded), indexed-name
+  copying. Boot fault/folder captures, explicit native-launch +
+  menu-preview mGBA fixtures, and `make verify-ezfomega` PASS.
+  Software evidence only; no hardware claim.
+
 ## 2026-12-09 — Boot SD-init error band
 
 - `f_mount` failure now clears a white band before drawing the
