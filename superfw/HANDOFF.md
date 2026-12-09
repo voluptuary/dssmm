@@ -6,6 +6,14 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
+- Adversarial audit hardening (2026-12-09): `load_rom_patches` now
+  length-guards the ROM path before copying it into the 256-byte
+  stack buffer (callers were already bounded by construction; this
+  makes the callee safe for any caller). Audit-verified clean: recent
+  flush buffer invariant (coff < 772 of 1024), recent insert/delete
+  count math, settings/artwork bounded reads, plugin path/id guards.
+  Chis build + SFX/boot-resources ARM tests + full verifier PASS;
+  see `PROGRESS.md`.
 - PCE stays the original bundled scptch ROM (2026-12-09): the
   `PCEA` asset is again the committed
   `emu/pceadvance-v7.5-scptch.gba.bin` on the native loader path
