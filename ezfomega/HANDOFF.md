@@ -6,6 +6,17 @@ this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
+- Built-in PCEAdvance (2026-12-09): `.pce` files launch the embedded
+  FluBBa PCEAdvance ROM (pce.gba, 47,836 bytes, vendored in
+  `third_party/pceadvance`, sha256-pinned by
+  `scripts/build-pceadvance.sh`) as plugin type 12 with bootmode 3
+  ROM entry (boot.s self-copies RO/RW to RAM). The upstream
+  `pce.mb` RAM image was tried first and white-screened/hung on
+  hardware. Kernel 1,822,296 bytes (274,856 below the 2 MiB limit).
+  `make verify-ezfomega` passes incl.
+  `tests/test-pceadvance-payload.py` and the native-launch
+  `pce-plugin` case; software only, no hardware claim.
+  See `docs/plugins/PCEADVANCE.md`.
 - Built-in image viewer (2026-12-08): pogo.gba JPG/BMP/GIF/PNG plugin
   (`third_party/image`, pinned `c257938`) embedded like Satoru/PocketNES;
   `.jpg/.jpeg/.png/.gif/.bmp` are plugin type 9 with the `icon_IMG` system

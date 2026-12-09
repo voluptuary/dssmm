@@ -190,6 +190,14 @@ a26.gba.lz: a26.gba
 
 a26_payload.o: a26.gba.lz
 
+pceadvance.gba: $(dir $(OUTPUT))scripts/build-pceadvance.sh
+	bash "$<" "$@"
+
+pceadvance.gba.lz: pceadvance.gba
+	gbalzss --vram e "$<" "$@"
+
+pceadvance_payload.o: pceadvance.gba.lz
+
 # Size-optimise the launcher unit so the Original Omega stays below 2 MiB.
 # The animation pixel loop explicitly uses O2 in IWRAM.
 ezkernelnew.o: CFLAGS += -Os
