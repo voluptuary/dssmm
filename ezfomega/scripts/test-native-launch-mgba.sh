@@ -40,6 +40,8 @@ import sys,json,hashlib
 out=Path(sys.argv[1]);case=sys.argv[2];saved=(out/'native-launch.sav').read_bytes()
 expected=190 if case=='quick-addon' else 46 if case in ('pocketnes-plugin','image-plugin','a26-plugin') else 255 if case=='exfat-long' else 254
 assert saved[:3]==bytes([0xd7,expected,0xaa]),f'{case}: launch stage trace {saved[:8].hex()}'
+frames=saved[6]|(saved[7]<<8)
+assert 0 < frames < 600, f'{case}: emulated launch took {frames} frames (budget 600)'
 if case in ('pocketnes-plugin','image-plugin','a26-plugin'):
  assert saved[3]==3,f'{case}: bootmode {saved[3]} != 3 (plugin handoff)'
 record=json.loads((out/'fixture.json').read_text());record.update(status='all launch stages reached handoff',trace=saved[:8].hex(),emulator='stock SDL mGBA0.10.1, Xvfb, no BIOS')
