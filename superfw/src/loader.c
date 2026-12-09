@@ -552,6 +552,9 @@ const char *plugin_load_error(void) {
   return "Could not read plugin.";
 }
 static unsigned load_pogo_plugin(const char *fn, uint32_t fs, progress_fn progress) {
+  /* SFX is not stopped here: the accept clip finishes naturally via
+   * its Timer1 IRQ stop during unpack (owner-reported garble when
+   * loader entry truncated it on 1547+). DMA source is internal RAM. */
   current_pogo_stage=0;
   const char *ext=pogo_plugin_extension(fn);
   if(!ext || strlen(ext)>16)return ERR_LOAD_NOEMU;

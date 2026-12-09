@@ -894,3 +894,199 @@ mirror like the EZ lanes (e.g. the 310,044-byte PCEAdvance
 copy loop was already unbounded; `.mbz` decompressed bound
 unchanged. Evidence: `test-pogo-plugins.sh` boundary updated,
 full `make verify-superfw` PASS.
+
+## 2026-12-09 — Built-in PCEAdvance: bundled PCEA is now FluBBa pce.mb
+
+Replaced the bundled scptch PCEAdvance native ROM with FluBBa's
+`pce.mb` RAM image (310,044 bytes; UPKR at level 9 = 153,181
+bytes) under the same `PCEA` vfile tag, launched via the Pogo
+loader at mode 1 (wrap-load, cap 0x80000). `.pce` resolution
+order is unchanged (PLUG file first, bundled fallback). The
+scptch `.gba.bin` stays in `emu/` for portable-plugin tests.
+
+Chis flash did not fit the swap in the post-trampoline assets
+region, so compression is now per-resource: Chis enables
+firmware and patch UPKR compression (fonts stay raw FONTS_EXT;
+SD/Lite sets unchanged), and the PCEA chunk lives in the slack
+before the fixed direct-save offset 0x190000. Boot copies PCEA
+to SDRAM ahead of the post-trampoline assets, preserving the
+vfile directory order; fixed NOR offsets verified unchanged.
+
+Evidence: full `make verify-superfw` PASS; new `--bundled-pce`
+ARM case replaces `--native-pce` (linked loader/FatFs with the
+real bundled MB — Exit takes the snapshot/stub fallback because
+the MB has no recognized reset body, unlike the scptch ROM);
+`test-boot-resources-arm.py` PASS on the stamped hardware-test
+image. Chis hardware-test build: `hardware-test/superfw/build1542/`
+(stamp 1542 = git count 1541 + 1), 2,034,176 bytes, sha256 in its
+SHA256SUMS. No physical qualification claimed.
+
+## 2026-12-09 — Correction: Chis boot assets stay raw (Build 1542 withdrawn)
+
+Build 1542 (above) enabled UPKR compression for the Chis
+firmware and patch database to create flash slack. Owner
+hardware test: white screen. Rule restated by the owner and
+adopted: never compress assets that automatically load at boot;
+only user-initiated assets (bundled plugins launched on demand)
+are compressed. Chis firmware/patches/fonts are raw again,
+exactly as before this round; the 153,181-byte PCEA chunk still
+fits the slack before the fixed direct-save offset with raw
+boot assets (verified by the linker and boot-resources test).
+Replacement hardware-test build is Build 1543
+(`hardware-test/superfw/build1543/superfw-chis.fw`); the 1542
+folder is removed. SD/Lite keep their pre-existing upstream
+compressed boot assets, which their size caps require (raw
+firmware+patches+fonts exceed 1 MiB against 512K/496K caps).
+
+## 2026-12-09 — SFX SD-overlay fix + info-screen build stamp (Build 1544)
+
+Owner hardware test of Build 1543: long white screen at boot,
+menu eventually appears but inputs lag ~30 s and there is no
+sound. Root cause: `menu_sfx_play` called `get_vfile_ptr("SFXD")`
+and streamed DMA directly from the assets window (0x09E00000)
+while the SD interface was mapped (the menu's normal mode);
+every other asset reader switches the SD interface off first.
+On hardware the scan therefore walked SD registers instead of
+the vfile directory (Unicorn/mGBA flat memory masked this),
+hanging boot and every retrigger, and DMA never saw samples.
+
+Fix: copy the sample to a bounce buffer in the SDRAM gap at
+0x08E00000 (between the 14 MiB plugin aperture and the font
+base; readable while the SD interface is mapped, like the
+fonts) under the unmapped mode, then DMA from the bounce with
+the SD interface restored. `test-menu-sfx-arm.py` now asserts
+the bounce address and byte-exact bounce contents.
+
+Also fixed the info-screen build number not updating between
+stamped builds: `make` did not rebuild the payload when only
+`DSSMM_BUILD_NUMBER` changed, so the screen kept showing the
+previous build. the generated build-stamp header (mtime moves only when the
+number changes) is now a dependency of `firmware.ewram.gba`.
+
+Replacement hardware-test build: 1544
+(`hardware-test/superfw/build1544/superfw-chis.fw`); the 1543
+folder is removed. Verify the info screen shows Build 1544.
+
+## 2026-12-09 — SFX v2: EWRAM chunked bounce (Build 1545)
+
+Build 1544 owner test: boot and responsiveness fixed, but no
+sound and PCE/TG16 games no longer load. The SDRAM-gap bounce
+(0x08E00000) still puts DMA reads on the cartridge bus:
+inaudible on SuperChis and contending with plugin unpack
+during launches. SuperFW v2: DMA streams only from an EWRAM
+`.sbss` bounce buffer (8192 bytes), refilled by
+`menu_sfx_poll()` in chunks directly from the `SFXD` asset
+under the unmapped-SD mode (startup clip = 5 chunks, timer
+keeps running across refills). `test-menu-sfx-arm.py` asserts
+per-chunk buffer contents and the refill sequence.
+
+Replacement hardware-test build: 1545
+(`hardware-test/superfw/build1545/superfw-chis.fw`); 1544
+folder removed. Test: boot speed, responsiveness, audible
+SFX on/off, PCE launch, info screen shows Build 1545.
+
+## 2026-12-09 — PCE reverted to original scptch ROM; SFX EWRAM bounce (Build 1546)
+
+Owner direction after the MB-bundle hardware failures (1544:
+silent + PCE not loading; DE .mb white-screen hang): SuperFW
+reverts to the original built-in PCE plugin — the committed
+scptch ROM under `PCEA` on the native loader path, single-copy
+boot layout, `--native-pce` ARM test restored (all reverted
+from HEAD). The EZ lanes instead bundle upstream `pce.gba`
+(type 12, bootmode 3). SFX remains the EWRAM chunked bounce
+from the 1545 entry above (1544's SDRAM-gap bounce was silent
+and contended with unpack; 1545 was superseded pre-test by
+this revert, so no 1545 hardware placement).
+
+Replacement hardware-test build: 1546
+(`hardware-test/superfw/build1546/superfw-chis.fw`, info
+screen must show Build 1546).
+
+## 2026-12-09 — SFX v3.1: Timer1 IRQ bit fix (Build 1548)
+
+Build 1547 owner test: PCE boots/exits, per-input click sounds
+correct, but random static and the startup sound keeps
+repeating on inputs. Cause: expiry capture used IRQ bit 7
+(0x0080 = SERIAL) instead of Timer1 bit 4 (0x0010, per
+libgba IRQ_TIMER1), so `menu_sfx_expired` was never set, the
+REPEAT DMA looped the startup chunk indefinitely, and poll
+never refilled/stopped. Fixed all IE/IF/handler sites to
+0x0010; test asserts the correct bit.
+
+Also: toggling Sound effects off mid-clip now stops playback
+in `menu_sfx_poll()` (owner on 1547: disabling sounds left
+static playing while button sounds stopped).
+
+Replacement hardware-test build: 1548
+(`hardware-test/superfw/build1548/superfw-chis.fw`).
+
+## 2026-12-09 — SFX v3.2: Timer1 wrap-detect expiry (Build 1549)
+
+Build 1548 owner test: garbled static gone, per-input sounds
+correct, but holding dpad to scroll also replays the accept
+sound at random. Cause: a Timer1 expiry landing inside the
+VBlank handler is lost (the handler clears all IF bits), so
+the REPEAT chunk loops until the next input. `menu_sfx_poll()`
+now also detects the Timer1 counter wrap directly (counter
+reloads on overflow; poll runs every frame, chunks last
+>= ~37 ms), which cannot be lost. Regression case in
+`test-menu-sfx-arm.py`.
+
+Replacement hardware-test build: 1549
+(`hardware-test/superfw/build1549/superfw-chis.fw`); the
+1548 folder is removed (1548 was verified staged but the
+wrap fix supersedes it before announcement).
+
+## 2026-12-09 — SFX stopped at firmware-update entry (Build 1550)
+
+Build 1549 owner test (flashing 1548 -> 1549 with sounds on):
+garbled screeching during the update. `start_flash_update()`
+blocks the main loop, so `menu_sfx_poll()` never runs and the
+REPEAT DMA loops the accept chunk for the whole flash.
+`menu_sfx_stop()` is now called at update entry (plugin
+launch entries already stopped SFX). Replacement build: 1550
+(`hardware-test/superfw/build1550/superfw-chis.fw`); 1549
+superseded before announcement.
+
+## 2026-12-09 — SFX v3.3: Timer1 IRQ stops chunk at expiry (Build 1551)
+
+Build 1549 owner test: no garbled noise, per-input sounds
+correct, but the accept sound still replays at random while
+scrolling (wrap-detect alone can miss when a frame blocks
+longer than a chunk, e.g. SD thumbnail loads). Expiry now
+halts DMA/Timer1 directly in the Timer1 IRQ
+(`menu_sfx_stop_from_irq`, DE parity); poll only refills the
+next chunk or finishes the stop, with wrap-detect retained as
+backup. Replacement build: 1551
+(`hardware-test/superfw/build1551/superfw-chis.fw`); 1550
+superseded before announcement.
+
+## 2026-12-09 — SFX: no loader-entry stop; flash-update host stub (Build 1552)
+
+Owner on 1549: short garbled sound when loading a game. The
+loader-entry `menu_sfx_stop()` (added in v3) truncates the
+accept clip mid-sample at unpack start. Removed from
+`load_pogo_plugin`/`load_extemu_rom`: with IRQ-stop expiry the
+clip finishes cleanly (~110 ms) during unpack and DMA reads
+only internal RAM — the state 1546 already proved can load PCE
+fine. Firmware-update entry still stops SFX (blocking flash).
+Also added the `menu_sfx_stop` stub to `flash-update-test.c`
+(verifier host-test failure). Replacement build: 1552
+(`hardware-test/superfw/build1552/superfw-chis.fw`).
+
+## 2026-12-09 — SFX v4: whole-clip SDRAM bounce, no refill (Build 1553)
+
+Build 1552 owner test (after 1549's scroll repeats): selection
+sound still plays at random while continuously scrolling, and
+a faint extra sound plays alongside cursor movement on the
+start screen. The chunked EWRAM refill design (1547+) is
+replaced wholesale: the whole clip is copied to the SDRAM gap
+bounce buffer at 0x08E00000 (like 1544, but now with DE's
+REPEAT + Timer1-IRQ-stop mechanism instead of finite-count +
+poll-on-count, the likely 1544 silence cause), Timer1 IRQ
+halts DMA at the exact padded sample count, and poll only
+finishes stops (sounds-off toggle / lost-flag wrap backup).
+No refill, no chunk boundaries, no replay paths.
+`test-menu-sfx-arm.py` updated (whole-clip contents, single
+expiry stop). Replacement build: 1553
+(`hardware-test/superfw/build1553/superfw-chis.fw`).

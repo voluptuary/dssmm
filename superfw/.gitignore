@@ -16,6 +16,7 @@ coverage/
 src/menu_messages.h
 src/messages_data.h
 src/sighash.h
+src/build_stamp.h
 
 /res/fonts-dssmm.pack
 /res/fonts-dssmm-nocjk.pack

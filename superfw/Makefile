@@ -5,6 +5,19 @@ VERSION_WORD := 0x00000017
 DSSMM_RELEASE_VERSION := 8.4.3
 # Stable sequential DSSMM build number from the complete shared repository history.
 DSSMM_BUILD_NUMBER ?= $(shell git rev-list --count HEAD 2>/dev/null || echo 0)
+.DEFAULT_GOAL := all
+# The payload shows the build number on its info screen, so a stamp change
+# must rebuild it: this stamp file's mtime only moves when the number
+# changes, and firmware.ewram.gba depends on it. (Without this, make
+# considered the payload up to date and the screen kept the old number.)
+src/build_stamp.h: FORCE
+	@printf '#pragma once\n#define DSSMM_BUILD_NUMBER_STAMP %s\n' '$(DSSMM_BUILD_NUMBER)' > $@.tmp
+	@cmp -s $@.tmp $@ || mv $@.tmp $@
+	@rm -f $@.tmp
+
+FORCE:
+
+.PHONY: FORCE
 VERSION_SLUG_WORD := a58934a7
 
 PREFIX		:= arm-none-eabi-
@@ -40,6 +53,8 @@ ifeq ($(BOARD),lite)
   BUNDLE_IMAGE = 1
   BUNDLE_SFX = 1
   COMPRESS_FIRMWARE = 1
+  COMPRESS_PATCHES = 1
+  COMPRESS_FONTS = 1
   MAXFSIZE = 496
   FWFLAVOUR = "Lite"
 else ifeq ($(BOARD),sd)
@@ -54,6 +69,8 @@ else ifeq ($(BOARD),sd)
   BUNDLE_IMAGE = 1
   BUNDLE_SFX = 1
   COMPRESS_FIRMWARE = 1
+  COMPRESS_PATCHES = 1
+  COMPRESS_FONTS = 1
   MAXFSIZE = 512
   FWFLAVOUR = "SD"
 else ifeq ($(BOARD),chis)
@@ -87,9 +104,20 @@ ifeq ($(SAVE_DIAGNOSTICS),1)
   PAYLOADFLAGS += -DENABLE_SAVE_DIAGNOSTICS
 endif
 
+# Compression is opt-in per resource so Chis can compress firmware and
+# patches (reclaiming flash for bundled assets) without switching its
+# raw FONTS_EXT pack path.
 ifeq ($(COMPRESS_FIRMWARE),1)
-  GLOBAL_DEFINES += -DCOMPRESS_FONTS -DCOMPRESS_PATCHES -DCOMPRESS_FIRMWARE
-  FWBINFILES := $(addsuffix .comp,$(filter-out res/fonts-dssmm.pack,$(FWBINFILES))) $(COMPRESSED_FONTS)
+  GLOBAL_DEFINES += -DCOMPRESS_FIRMWARE
+  FWBINFILES := $(filter-out firmware.ewram.gba,$(FWBINFILES)) firmware.ewram.gba.comp
+endif
+ifeq ($(COMPRESS_PATCHES),1)
+  GLOBAL_DEFINES += -DCOMPRESS_PATCHES
+  FWBINFILES := $(filter-out res/patches.db,$(FWBINFILES)) res/patches.db.comp
+endif
+ifeq ($(COMPRESS_FONTS),1)
+  GLOBAL_DEFINES += -DCOMPRESS_FONTS
+  FWBINFILES := $(filter-out res/fonts-dssmm.pack,$(FWBINFILES)) $(COMPRESSED_FONTS)
 endif
 
 ifeq ($(BUNDLE_GBC_EMULATOR),1)
@@ -241,7 +269,7 @@ all:	$(FWBINFILES) $(BIEMUFILES) res/sfx-de.bin directsave.payload ingame_trampo
 	# Fix the header/checksum.
 	./tools/fw-fixer.py superfw.gba
 
-firmware.ewram.gba: $(INFILES) ingamemenu.payload.comp superfw.dldi.payload directsave.payload ingame_trampoline.payload src/sighash.h src/messages_data.h ldscripts/gba_ewram.ld.i
+firmware.ewram.gba: $(INFILES) ingamemenu.payload.comp superfw.dldi.payload directsave.payload ingame_trampoline.payload src/sighash.h src/messages_data.h src/build_stamp.h ldscripts/gba_ewram.ld.i
 	# Build the actual firmware image
 	$(CC) $(CFLAGS) -o firmware.ewram.elf $(INFILES) -T ldscripts/gba_ewram.ld.i -nostartfiles -Wl,-Map=firmware.ewram.map -Wl,--print-memory-usage -fno-builtin
 	$(OBJCOPY) --output-target=binary firmware.ewram.elf firmware.ewram.gba
@@ -327,6 +355,7 @@ build/image.gba.comp: build/image.gba ./upkr.elf scripts/compress-resource.py
 build/pocketnes.gba.comp: build/pocketnes.gba ./upkr.elf scripts/compress-resource.py
 	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) $< $@
 
+
 %.db.comp:	%.db ./upkr.elf scripts/compress-resource.py
 	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) $< $@
 
@@ -354,7 +383,7 @@ upkr.elf:	tools/upkr.cc
 	g++ -o $@ $< -O3 -ffast-math
 
 clean:
-	rm -f ldscripts/*.i *.gba *.elf *.payload *.map res/*.comp res/*.upkr emu/*.comp *.comp src/menu_messages.h src/messages_data.h src/sighash.h
+	rm -f ldscripts/*.i *.gba *.elf *.payload *.map res/*.comp res/*.upkr emu/*.comp *.comp src/menu_messages.h src/messages_data.h src/sighash.h src/build_stamp.h
 
 
 # Optional DSSMM bitmap/renderer metadata are shared by kernel and in-game payload.
