@@ -248,3 +248,18 @@ matching SuperFW's bundled `A260`; `icon_a26` already existed. Kernel
 `make verify-ezfomegade` PASS incl. `tests/test-a26-payload.py` and
 native-launch `a26-plugin` mGBA case. Software evidence only.
 Detail: `docs/plugins/A26.md`.
+
+## 2026-12-09 — .mb wrap-load regression fix (PCEAdvance pce.mb)
+
+Owner-reported: stock 8.4.3 DE rejects the 310,044-byte `pce.mb`
+with "File error" while the same game launches on SuperFW-Chis.
+Root cause: the Nov-11 hardening's 261,624-byte mode-2 gate
+(`KernelPluginPayloadValid` + `DE_BootHandoff` bound) rejects
+FluBBa MB images, which are wrap-loaded through the EWRAM mirror
+by design and were copied unchecked pre-hardening. Raised the
+mode-2 cap to 0x80000 (2x EWRAM) in `kernel_boot_policy.h` and
+the handoff compare; `.mbz` keeps its decompressed bound.
+Evidence: linked-handoff Unicorn test gains a 310,044-byte wrap
+case (mirror modelled, entry landing verified); native-launch
+fixture gains `pce-plugin`/`pce-mb-plugin` cases; full
+`make verify-ezfomegade` PASS. Detail: `docs/plugins/MB-PLUGINS.md`.

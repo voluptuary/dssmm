@@ -143,11 +143,13 @@ DE_BootHandoff:
     ldr r1, =0x02000000
     cmp r4, #4
     beq 4f
+    @ .mb images wrap-load through the EWRAM mirror (FluBBa MB
+    @ convention); the entry stub lands at EWRAM base by design.
     ldr r2, =0x0203FBFC
     ldr r2, [r2]
     lsls r2, r2, #5
     lsrs r2, r2, #5
-    ldr r3, =0x3FBF8
+    ldr r3, =0x80000
     cmp r2, r3
     bhi 8f
     movs r3, #3

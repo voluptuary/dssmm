@@ -26,13 +26,13 @@ new='DE_BootHandoff' in symbols
 
 def run(mode,key=0,ignore_stack=False,payload_size=8):
  uc=Uc(UC_ARCH_ARM,UC_MODE_ARM)
- for base,size in [(0x02000000,0x40000),(0x03000000,0x8000),(0x04000000,0x1000),(0x08000000,0x2000000)]:uc.mem_map(base,size)
+ for base,size in [(0x02000000,0x40000),(0x02040000,0x40000),(0x03000000,0x8000),(0x04000000,0x1000),(0x08000000,0x2000000)]:uc.mem_map(base,size)
  for address,data in sections:uc.mem_write(address,data)
  uc.mem_write(0x02000000,b'\xCC'*0x40000)
  uc.mem_write(symbols['key_L'],struct.pack('<I',key))
  uc.mem_write(symbols['gl_ingame_RTC_open_status'],struct.pack('<H',0x0101))
  uc.mem_write(0x04000208,struct.pack('<H',1))
- payload=b'\xFE\xFF\xFF\xEA'+bytes([0x5A])*(payload_size-4)
+ payload=b'\xFE\xFF\xFF\xEA'+bytes(((i*7+3)&0xFF) for i in range(payload_size-4))
  rom=(b'\x10\x08\x00\x00\x00'+payload) if mode==4 else payload
  uc.mem_write(0x08000000,rom)
  uc.mem_write(0x0203FBF8,struct.pack('<II',123,0x08000000+len(payload)))
@@ -56,10 +56,14 @@ def run(mode,key=0,ignore_stack=False,payload_size=8):
   if address==0x02000000:
    assert mode in (2,4)
    assert cpu.reg_read(UC_ARM_REG_SP)>=0x03000000
-   assert bytes(cpu.mem_read(0x02000000,len(payload)))==payload
+   expected=(payload[0x40000:]+payload[len(payload)-0x40000:0x40000]) if len(payload)>0x40000 else payload
+   actual=bytes(cpu.mem_read(0x02000000,len(expected)))
+   assert actual==expected,(len(payload),actual[:8].hex(),expected[:8].hex())
    events.append(('payload',address));finished=True;cpu.emu_stop()
   assert address!=0x0203EF00,'boot returned through the old EWRAM frame'
  def write(cpu,access,address,size,value,context):
+  if 0x02040000<=address<0x02080000:  # EWRAM mirror: wrap writes alias the base page
+   cpu.mem_write(address-0x40000,struct.pack('<I' if size==4 else '<H',value))
   sp=cpu.reg_read(UC_ARM_REG_SP)
   if not ignore_stack and 0x02000000<=sp<0x0203FBF8 and address<=sp<address+size:
    raise AssertionError('active EWRAM stack overwritten at '+hex(sp))
@@ -94,6 +98,8 @@ def run(mode,key=0,ignore_stack=False,payload_size=8):
  reset=[event[1] for event in events if event[0]=='reset']
  assert reset==([0xFD] if mode==0 else ([0xFC,0xFC] if mode in (2,4) else [0xFC])),events
  if mode==0:assert bytes(uc.mem_read(0x0203FC00,len(arguments)))==bytes(len(arguments))
+ elif len(payload)>0x40000:  # wrap copy overwrites the ABI area with image bytes (legacy MB behavior)
+  final=payload[0x40000:]+payload[len(payload)-0x40000:0x40000];assert bytes(uc.mem_read(0x0203FC00,len(arguments)))==final[0x3FC00:0x3FC00+len(arguments)]
  else:assert bytes(uc.mem_read(0x0203FC00,len(arguments)))==arguments
  if mode not in (2,4):assert events[-1]==('boot',0x26 if mode==1 and not key else 0),events
  print('DE linked boot',mode,'key',key,events)
@@ -109,5 +115,6 @@ for mode,key in [(0,0),(1,0),(1,1),(2,0),(3,0),(4,0),(5,0)]:
  else:run(mode,key)
 if not args.expect_legacy:
  run(2,payload_size=0x3FBF8)
+ run(2,payload_size=310044)  # FluBBa .mb wrap-load regression: 310,044-byte pce.mb
  run(255)
 print('DE linked boot validation passed with mocked BIOS/cartridge, not hardware qualification.')
