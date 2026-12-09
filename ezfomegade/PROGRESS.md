@@ -263,3 +263,49 @@ Evidence: linked-handoff Unicorn test gains a 310,044-byte wrap
 case (mirror modelled, entry landing verified); native-launch
 fixture gains `pce-plugin`/`pce-mb-plugin` cases; full
 `make verify-ezfomegade` PASS. Detail: `docs/plugins/MB-PLUGINS.md`.
+
+## 2026-12-09 — Built-in PCEAdvance ROM (.gba) + start-screen bg fix (Build 1517)
+
+The upstream `pce.mb` RAM image (tried as type 12 bootmode 2)
+white-screened and hung on hardware: it is a segmented
+cart-running image whose entry code does not survive the
+linear wrap-copy. Bundled payload is now upstream `pce.gba`
+(47,836 bytes) as type 12 bootmode 3 (ROM entry; boot.s
+self-copies RO/RW). Kernel 1,857,800 bytes.
+
+Also fixed owner-reported start-screen corruption at the
+bottom settings icon / button corners (returns when the cursor
+leaves an element): start/preview thumbnail loads write
+`pReadCache + 0x10000`, inside the materialized START
+background, without bumping its generation, so the next start
+draw copied the thumbnail tail into the background's bottom
+rows. `Launcher_DrawStartLastThumb`,
+`Launcher_StartPreviewEnsureCached` and
+`Launcher_LoadThumbCacheForIndex` now invalidate after
+consuming the thumb; ordering asserted by
+`test-interaction-background-host.sh`. Harness scenes were
+pixel-identical pre/post PCE (single-draw capture cannot show
+the re-entry clobber). Full `make verify-ezfomegade` PASS.
+Hardware-test build: `hardware-test/ezfomegade/build1517/`.
+
+## 2026-12-09 — PCE payload swapped to scptch ROM (Build 1518)
+
+Owner direction: bundle the exact PCEAdvance ROM SuperFW
+ships natively (WAITCNT-patched scptch, 47,964 bytes, vendored
+in `third_party/pceadvance`) on every lane except parked AIR,
+replacing the upstream `pce.gba` payload (not hardware-tested
+on DE). Kernel 1,857,896 bytes; full verifier PASS. Owner
+confirmed the 1517 start-screen fix on hardware. Delivery:
+`hardware-test/ezfomegade/build1518/ezkernelnew.bin`.
+
+## 2026-12-09 — PCE payload back to upstream pce.gba (Build 1519)
+
+The scptch ROM (Build 1518) loads on DE but its Exit never
+returns to the kernel (owner-reported): scptch's exit helper
+writes SuperCard FPGA page registers, so its SoftReset
+re-enters the plugin. Upstream `pce.gba`'s exit helper writes
+the EZ-FLASH page registers before SoftReset (verified by
+disassembly), so EZ lanes bundle upstream `pce.gba` again;
+SuperFW keeps scptch natively (its loader patches the exit
+hook). Bytes are identical to the 1517 delivery; folder is
+build1519 per the independent-increment rule.
