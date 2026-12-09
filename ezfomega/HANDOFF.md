@@ -14,6 +14,10 @@ this file replaces the pre-compaction chronological handoff.
   `make verify-ezfomega` passes incl. the payload and
   native-launch `image-plugin` cases; software only, lane hardware-untested.
   See `docs/plugins/IMAGE.md`.
+- .mb wrap-load cap fix (2026-12-09): same 310,044-byte `pce.mb`
+  "File error" regression as DE; mode-2 gate raised to 0x80000
+  (2x EWRAM wrap-load). Verified by policy boundary test +
+  `pce-mb-plugin` fixture + full verifier. See `docs/plugins/MB-PLUGINS.md`.
 - Interaction-background reclaim + built-in Atari 2600 (2026-12-08):
   MENU/SET/START backgrounds LZ-compressed like DE (boot SD backgrounds
   raw; SWI 0x11 materialization -- this lane's legacy LZ77UnCompWram is

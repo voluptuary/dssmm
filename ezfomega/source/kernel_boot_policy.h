@@ -4,6 +4,11 @@
 
 /* Keep the Pogoshell argument block above this boundary intact. */
 #define KERNEL_EWRAM_PAYLOAD_LIMIT 0x3FBF8UL
+/* .mb RAM images wrap-load into the 256 KiB EWRAM mirror (legacy FluBBa
+   MB convention restored for images such as the 310,044-byte
+   PCEAdvance pce.mb, which pre-hardening kernels copied unchecked);
+   cap at twice EWRAM so the wrap entry landing stays bounded. */
+#define KERNEL_MB_WRAP_LIMIT 0x80000UL
 #define KERNEL_PLUGIN_ROM_LIMIT 0x02000000UL
 
 /* Do not assume native hardware mapping applies to generic plugins. */
@@ -16,7 +21,7 @@ static inline int KernelPluginPayloadValid(const unsigned char *data, uint32_t b
 {
     if(mode != 2 && mode != 4) return 1;
     if(!data || !bytes) return 0;
-    if(mode == 2) return bytes <= KERNEL_EWRAM_PAYLOAD_LIMIT;
+    if(mode == 2) return bytes <= KERNEL_MB_WRAP_LIMIT;
     if(bytes < 4 || data[0] != 0x10) return 0;
     uint32_t output = data[1] | (uint32_t)data[2] << 8 | (uint32_t)data[3] << 16;
     uint32_t input = 4, produced = 0;
