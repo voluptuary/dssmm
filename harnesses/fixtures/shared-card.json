@@ -32,7 +32,7 @@
   "resolution_cases": [
     { "filename": "Probe.NES", "plugin": "/SYSTEM/PLUG/nes.bin", "type": 4, "ez_builtin_type": 8 },
     { "filename": "Probe.SMS", "plugin": "/SYSTEM/PLUG/sms.gba", "type": 5 },
-    { "filename": "Probe.PCE", "plugin": "/SYSTEM/PLUG/pce.mb", "type": 6 },
+    { "filename": "Probe.PCE", "plugin": "/SYSTEM/PLUG/pce.mb", "type": 6, "ez_builtin_type": 12 },
     { "filename": "Probe.NSF", "plugin": "/SYSTEM/PLUG/nsf.mbz", "type": 7 },
     { "filename": "Probe.GBC", "builtin_type": 1 },
     { "filename": "Probe.GB", "builtin_type": 2 },
