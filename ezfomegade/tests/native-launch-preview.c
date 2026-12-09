@@ -16,7 +16,7 @@ static const char *const test_name=(const char *)0x08fff010;
 static volatile unsigned fixture_frames;
 static void fixture_vblank(void) { fixture_frames++; }
 static int ext_eq_ci(const char *e,const char *x){while(*x){char a=*e++,b=*x++;if(a>='a'&&a<='z')a-=32;if(b>='a'&&b<='z')b-=32;if(a!=b)return 0;}return !*e;}
-static int plugin_scene(void){const char *e=strrchr(test_name,'.');if(!e)return 0;e++;return ext_eq_ci(e,"nes")||ext_eq_ci(e,"jpg")||ext_eq_ci(e,"jpeg")||ext_eq_ci(e,"png")||ext_eq_ci(e,"gif")||ext_eq_ci(e,"bmp")||ext_eq_ci(e,"agv")||ext_eq_ci(e,"a26");}
+static int plugin_scene(void){const char *e=strrchr(test_name,'.');if(!e)return 0;e++;return ext_eq_ci(e,"nes")||ext_eq_ci(e,"jpg")||ext_eq_ci(e,"jpeg")||ext_eq_ci(e,"png")||ext_eq_ci(e,"gif")||ext_eq_ci(e,"bmp")||ext_eq_ci(e,"agv")||ext_eq_ci(e,"a26")||ext_eq_ci(e,"pce");}
 /* Replay the popup's single A edge at the real input polling boundary. */
 u16 __wrap_keysDown(void)
 {
@@ -35,8 +35,8 @@ FRESULT __wrap_f_readdir_with_offset(DIR *dir,FILINFO *info,DWORD *offset){FRESU
 FRESULT __wrap_f_closedir(DIR *dir){(void)dir;return FR_OK;}
 FRESULT __wrap_f_chdir(const TCHAR *path){(void)path;return FR_OK;}
 FRESULT __wrap_f_getcwd(TCHAR *path,UINT size){if(size<2)return FR_INVALID_PARAMETER;strcpy(path,"/");return FR_OK;}
-FRESULT __wrap_f_stat(const TCHAR *path,FILINFO *info){(void)path;(void)info;return FR_NO_FILE;}
-FRESULT __wrap_f_open(FIL *file,const TCHAR *path,BYTE mode){(void)mode;if(strcmp(path,test_name))return FR_NO_FILE;memset(file,0,sizeof(*file));file->obj.objsize=32768;phase(2);return FR_OK;}
+FRESULT __wrap_f_stat(const TCHAR *path,FILINFO *info){int mb=strstr(test_name,"TurboMB")!=NULL;if(!strcmp(path,mb?"/SYSTEM/PLUG/pce.mb":"/SYSTEM/PLUG/pce.gba")){if(info)info->fsize=mb?310044:47964;return FR_OK;}return FR_NO_FILE;}
+FRESULT __wrap_f_open(FIL *file,const TCHAR *path,BYTE mode){(void)mode;if(!strcmp(path,"/SYSTEM/PLUG/pce.mb")){memset(file,0,sizeof(*file));file->obj.objsize=310044;phase(2);return FR_OK;}if(!strcmp(path,"/SYSTEM/PLUG/pce.gba")){memset(file,0,sizeof(*file));file->obj.objsize=47964;phase(2);return FR_OK;}if(strcmp(path,test_name))return FR_NO_FILE;memset(file,0,sizeof(*file));file->obj.objsize=32768;phase(2);return FR_OK;}
 FRESULT __wrap_f_read(FIL *file,void *out,UINT count,UINT *got){memset(out,0,count);if(!file->fptr&&count>=0xc0){memcpy((u8*)out+0xac,"TEST",4);((u8*)out)[0xb2]=0x96;}if(file->fptr==0xac && count==4)memcpy(out,"TEST",4);file->fptr+=count;*got=count;phase(4);return FR_OK;}
 FRESULT __wrap_f_lseek(FIL *file,FSIZE_t offset){file->fptr=offset;return FR_OK;}
 FRESULT __wrap_f_close(FIL *file){(void)file;return FR_OK;}

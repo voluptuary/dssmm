@@ -13,6 +13,12 @@ this file replaces the pre-compaction chronological handoff.
   `make verify-ezfomegade` passes incl. `tests/test-image-payload.py` and the
   native-launch `image-plugin` mGBA case; software only, no hardware claim.
   See `docs/plugins/IMAGE.md`.
+- .mb wrap-load restored (2026-12-09): FluBBa MB plugins over
+  261,624 bytes (e.g. PCEAdvance `pce.mb`, 310,044 B) failed with
+  "File error" since the Nov-11 hardening gate; mode-2 cap is now
+  0x80000 (wrap-load by design) in `kernel_boot_policy.h` and
+  `DE_BootHandoff`. Verified by linked-handoff Unicorn wrap case +
+  `pce-mb-plugin` fixture + full verifier. See `docs/plugins/MB-PLUGINS.md`.
 - Built-in Atari 2600 (2026-12-08): `.a26` files launch the embedded
   pogo.gba A26 v0.3.14 player as plugin type 11 (`a26_lz`), like
   SuperFW's bundled `A260`. Kernel 1,828,752 bytes (268,400 below the
