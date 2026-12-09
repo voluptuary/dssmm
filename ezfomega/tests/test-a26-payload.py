@@ -24,7 +24,7 @@ fn_start = re.search(r"u32\s+Check_file_type\(TCHAR \*pfilename\)\s*\{", text).e
 fn_body = text[fn_start:text.index("\n}\n", fn_start)]
 assert '"a26"' in fn_body
 assert "return 11;" in fn_body
-assert "(is_EMU > 3) && (is_EMU < 13)" in text
+assert "(is_EMU > 3) && (is_EMU < 15)" in text
 
 start = re.search(r"u32\s+(?:IWRAM_CODE\s+)?LoadEMU2PSRAM\([^;{}]*\)\s*\{", text).end()
 start = text.index("switch(is_EMU)", start)
@@ -47,13 +47,16 @@ static u32 pocketnes_lz[1];
 static u32 image_lz[1];
 static u32 a26_lz[1];
 static u32 pceadvance_lz[1];
+static u32 gbavid_lz[1];
+static u32 s8gba_lz[1];
+static u32 ngpgba_lz[1];
 static u32 psram, calls;
 #define PSRAMBase_S98 (&psram)
 static int fits(u32 offset, u32 bytes) { return !offset && bytes <= PSRAM_PLUGIN_WINDOW_BYTES; }
 #define PSRAM_LoadRangeFits fits
 #define KernelPluginRangeFits fits
 static void LZ77UnCompMock(const void *src, void *dst) {
-    assert((src == satoru_lz || src == pocketnes_lz || src == image_lz || src == a26_lz || src == pceadvance_lz) && dst == PSRAMBase_S98);
+    assert((src == satoru_lz || src == pocketnes_lz || src == image_lz || src == a26_lz || src == pceadvance_lz || src == gbavid_lz || src == s8gba_lz || src == ngpgba_lz) && dst == PSRAMBase_S98);
     ++calls;
 }
 static u32 load(u32 is_EMU) {

@@ -198,6 +198,30 @@ pceadvance.gba.lz: pceadvance.gba
 
 pceadvance_payload.o: pceadvance.gba.lz
 
+gbavid.gba: $(dir $(OUTPUT))scripts/build-gbavid.sh
+	bash "$<" "$@"
+
+gbavid.gba.lz: gbavid.gba
+	gbalzss --vram e "$<" "$@"
+
+gbavid_payload.o: gbavid.gba.lz
+
+s8gba.gba: $(dir $(OUTPUT))scripts/build-s8gba.sh
+	bash "$<" "$@"
+
+s8gba.gba.lz: s8gba.gba
+	gbalzss --vram e "$<" "$@"
+
+s8gba_payload.o: s8gba.gba.lz
+
+ngpgba.gba: $(dir $(OUTPUT))scripts/build-ngpgba.sh
+	bash "$<" "$@"
+
+ngpgba.gba.lz: ngpgba.gba
+	gbalzss --vram e "$<" "$@"
+
+ngpgba_payload.o: ngpgba.gba.lz
+
 # Size-optimise the launcher unit so the Original Omega stays below 2 MiB.
 # The animation pixel loop explicitly uses O2 in IWRAM.
 ezkernelnew.o: CFLAGS += -Os
