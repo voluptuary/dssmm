@@ -6,6 +6,32 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
+- PCE stays the original bundled scptch ROM (2026-12-09): the
+  `PCEA` asset is again the committed
+  `emu/pceadvance-v7.5-scptch.gba.bin` on the native loader path
+  (owner-confirmed working on Chis). The FluBBa `pce.mb`
+  wrap-load bundle and the upstream ROM Pogo-loader bundle
+  were both tried and withdrawn after hardware tests (white
+  screen/hang, PCE not loading); boot assets (firmware,
+  patches, fonts) stay RAW — never compress automatically-loaded
+  assets, only user-initiated bundled plugins are compressed
+  (Build 1542's compressed Chis boot white-screened; withdrawn).
+  SD/Lite keep their pre-existing compressed boot (required by
+  their 512K/496K caps). SFX: the DE-sample DMA engine hung on
+  hardware scanning/streaming `SFXD` under the mapped SD
+  interface (1543: white screen, ~30 s lag, silent); fixed by
+  an EWRAM chunked bounce buffer in 1545, still silent in
+  1546 (owner-confirmed; PCE loads fine), so playback now
+  mirrors DE exactly (REPEAT DMA + Timer1 IRQ stop); the
+  chunked refill left random accept repeats while scrolling
+  and faint extra sound on the start screen through 1552, so
+  1553 bounces the whole clip through the SDRAM gap with no
+  refill machinery (Timer1 IRQ stops at exact sample count). Info-screen build
+  number now updates reliably (payload rebuilds when the stamp
+  changes via the generated build-stamp header). Hardware-test build 1553
+  at `hardware-test/superfw/build1553/superfw-chis.fw` (info
+  screen must show Build 1553). See
+  `docs/PLUGIN-COMPATIBILITY.md` and `docs/plugins/SFX.md`.
 - Built-in image viewer (2026-12-08): pogo.gba JPG/BMP/GIF/PNG plugin
   (`third_party/image`, pinned `c257938`) bundled as the `IMGV` vfile on
   all boards for `.jpg/.jpeg/.png/.gif/.bmp` through the portable PogoShell

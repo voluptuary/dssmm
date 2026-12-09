@@ -221,6 +221,9 @@ void menu_render_pending_save(const char *rom_path, bool is_nor, const char *err
 void menu_keypress(unsigned newkeys);
 void menu_startup_sound(void);   // Notifies key press
 void menu_sfx_poll(void);
+void menu_sfx_stop(void);
+void menu_sfx_stop_from_irq(void);
+extern volatile int menu_sfx_expired;
 void menu_flip();       // Swaps front and back buffer to show the last rendered frame.
 uint16_t get_keypress();
 

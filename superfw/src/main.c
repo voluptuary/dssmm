@@ -148,6 +148,9 @@ bool check_pending_saves() {
 volatile unsigned frame_count = 0;
 
 void irq_handler_fn() {
+  // Timer1 expiry (menu SFX chunk end): halt DMA/Timer1 now (DE
+  // parity); poll refills or finishes the stop in main context.
+  if(REG_IF & 0x0010) menu_sfx_stop_from_irq(); /* IRQ_TIMER1 = bit 4 */
   // Clear all IRQs just in case
   REG_IF = 0xFFFF;
   // Gets called on every V-blank IRQ.

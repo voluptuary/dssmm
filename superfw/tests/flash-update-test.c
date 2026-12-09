@@ -104,6 +104,7 @@ static bool flash_verify(unsigned address, const uint8_t *data, unsigned size)
     return !verify_error;
 }
 
+static void menu_sfx_stop(void){} /* update entry stops menu SFX */
 #include "gba-header.inc"
 #include "envelope.inc"
 #include "update.inc"

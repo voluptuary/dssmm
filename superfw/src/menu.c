@@ -3677,6 +3677,9 @@ int movedir_up() {
 }
 
 void start_flash_update(const char *fn, unsigned fwsize, bool validate_superfw) {
+  // Flashing blocks the main loop (poll never runs): stop any looping
+  // SFX chunk first or it screeches through the whole update.
+  menu_sfx_stop();
   // Check again after confirmation, before opening or staging the update.
   if (fwsize < 512 || (fwsize & 1) || fwsize > FW_MAX_SIZE_KB*1024 ||
       (flashinfo.size && fwsize > flashinfo.size)) {
@@ -5035,40 +5038,120 @@ enum {
 	MENU_SFX_MENU,
 };
 static int menu_sfx_playing;
+volatile int menu_sfx_expired;
+static uint32_t menu_sfx_clip_samples;
+static uint16_t menu_sfx_last_tm1;
+/* Whole-clip bounce buffer in the SDRAM gap between the 14 MiB
+   plugin aperture end (0x08E00000) and the font base (0x08E80000):
+   512 KiB of otherwise-unused SDRAM that stays readable while the
+   SD interface is mapped (like the fonts), unlike the assets
+   region at 0x09E00000 under the SD overlay. Playback mirrors DE
+   UIAudio exactly: DMA1 FIFO + REPEAT + 4-word count loops the
+   clip while Timer1 cascades from Timer0 and expires after the
+   clip's padded sample count; the Timer1 IRQ halts DMA/Timer1 at
+   expiry (menu_sfx_stop_from_irq), so no chunking, refill, or poll
+   timing can loop or replay a clip. Cart-window scan/DMA proved
+   inaudible and contending on SuperChis (Builds 1543-1546);
+   chunked EWRAM refill (1547-1552) left boundary/refill artifacts. */
+#define MENU_SFX_BOUNCE_ADDR 0x08E00000u
 static void menu_sfx_stop_hw(void)
 {
 	*(volatile uint32_t *)0x040000C4 = 0; /* DMA1CNT off */
 	*(volatile uint16_t *)0x04000102 = 0; /* TM0CNT_H off */
+	*(volatile uint16_t *)0x04000106 = 0; /* TM1CNT_H off */
 	*(volatile uint32_t *)0x040000BC = 0; /* DMA1SAD */
 	*(volatile uint32_t *)0x040000C0 = 0; /* DMA1DAD */
 	*(volatile uint16_t *)0x04000082 |= 0x0800; /* SOUNDCNT_H FIFO-A reset (DE parity) */
+	*(volatile uint16_t *)0x04000200 &= ~0x0010u; /* IE: Timer1 off (bit 4) */
+	*(volatile uint16_t *)0x04000202 = 0x0010u; /* IF: clear Timer1 (bit 4) */
+	menu_sfx_expired = 0;
 	menu_sfx_playing = 0;
 }
+
+void menu_sfx_stop(void)
+{
+	menu_sfx_stop_hw();
+}
+
+/* Timer1 expiry, from IRQ context (DE parity: UIAudio_Timer1IRQ stops
+ * the hardware immediately). Register writes only. */
+void menu_sfx_stop_from_irq(void)
+{
+	*(volatile uint32_t *)0x040000C4 = 0; /* DMA1CNT off */
+	*(volatile uint16_t *)0x04000106 = 0; /* TM1CNT_H off */
+	menu_sfx_expired = 1;
+}
+
 void menu_sfx_poll(void)
 {
-	if(menu_sfx_playing && !*(volatile uint16_t *)0x040000C4) menu_sfx_stop_hw();
+	if(!menu_sfx_playing) return;
+	/* Toggling Sound effects off mid-clip must silence playback at
+	 * once, not just gate future plays (owner-reported on 1547:
+	 * disabling sounds left the looping chunk/static running). */
+	if(!menu_sounds)
+	{
+		menu_sfx_stop_hw();
+		return;
+	}
+	/* Expiry normally stops DMA/Timer1 in the IRQ; poll only finishes
+	 * the stop (and catches an expiry flag lost to the VBlank
+	 * handler's clear-all-IF via the Timer1 counter wrap: the
+	 * counter reloads on overflow, so a decreased value since the
+	 * last poll means it wrapped). */
+	{
+		uint16_t tm1 = *(volatile uint16_t *)0x04000104;
+		if(tm1 < menu_sfx_last_tm1) menu_sfx_expired = 1;
+		menu_sfx_last_tm1 = tm1;
+	}
+	if(menu_sfx_expired)
+		menu_sfx_stop_hw();
 }
+
 static void menu_sfx_play(unsigned id)
 {
 	const uint8_t *base;
 	const menu_sfx_entry *e;
+	uint32_t padded, words, i;
+	volatile uint32_t *dst;
 	if(!menu_sounds || id >= MENU_SFX_COUNT) return;
-	base = (const uint8_t *)get_vfile_ptr("SFXD");
-	if(!base) return;
 	e = &menu_sfx_table[id];
 	menu_sfx_stop_hw();
+	set_supercard_mode(MAPPED_SDRAM, true, false);
+	base = (const uint8_t *)get_vfile_ptr("SFXD");
+	if(base)
+	{
+		const volatile uint32_t *src = (const volatile uint32_t *)(base + e->offset);
+		dst = (volatile uint32_t *)MENU_SFX_BOUNCE_ADDR;
+		padded = (e->length + 15) & ~15u;
+		words = e->length / 4;
+		for(i = 0; i < words; i++) dst[i] = src[i];
+		if(e->length & 3)
+			dst[words] = src[words] & ((1u << ((e->length & 3) * 8)) - 1u);
+		for(i = (e->length + 3) / 4; i < padded / 4; i++) dst[i] = 0;
+		menu_sfx_clip_samples = padded;
+	}
+	set_supercard_mode(MAPPED_SDRAM, true, true);
+	if(!base) return;
 	*(volatile uint16_t *)0x04000084 = 0;      /* SOUNDCNT_X off while reconfiguring */
 	*(volatile uint16_t *)0x04000080 = 0;      /* SOUNDCNT_L */
 	*(volatile uint16_t *)0x04000082 = 0;      /* SOUNDCNT_H */
 	*(volatile uint16_t *)0x04000088 = 0x0200; /* bias (DE parity) */
 	*(volatile uint16_t *)0x04000084 = 0x0080; /* master sound on */
 	*(volatile uint16_t *)0x04000082 = 0x0B04; /* DE FIFO-A routing/volume */
-	*(volatile uint32_t *)0x040000BC = (uint32_t)(base + e->offset); /* DMA1SAD */
+	*(volatile uint32_t *)0x040000BC = MENU_SFX_BOUNCE_ADDR; /* DMA1SAD */
 	*(volatile uint32_t *)0x040000C0 = 0x040000A0; /* DMA1DAD: FIFO A */
+	/* DMA1CNT: count 4, enable, FIFO timing, 32-bit, repeat, dst fixed (DE). */
+	*(volatile uint32_t *)0x040000C4 = 4 |
+		0x80000000u | 0x30000000u | 0x04000000u | 0x02000000u | 0x00400000u;
 	*(volatile uint16_t *)0x04000100 = (uint16_t)(65536 - 16777216 / e->rate); /* TM0D */
-	*(volatile uint32_t *)0x040000C4 = ((e->length + 3) / 4) |
-		0x80000000u | 0x30000000u | 0x04000000u | 0x00400000u; /* DMA1CNT: enable, FIFO timing, 32-bit, dst fixed */
+	*(volatile uint16_t *)0x04000104 = /* TM1D: expire after this clip's samples */
+		(uint16_t)(0x10000u - menu_sfx_clip_samples);
+	*(volatile uint16_t *)0x04000202 = 0x0010u; /* IF: clear Timer1 (bit 4) */
+	menu_sfx_expired = 0;
+	menu_sfx_last_tm1 = (uint16_t)(0x10000u - menu_sfx_clip_samples);
+	*(volatile uint16_t *)0x04000106 = 0x00C4; /* TM1: enable, count-up (cascade), IRQ */
 	*(volatile uint16_t *)0x04000102 = 0x0080; /* TM0 enable, F/1 */
+	*(volatile uint16_t *)0x04000200 |= 0x0010u; /* IE: Timer1 expiry capture on (bit 4) */
 	menu_sfx_playing = 1;
 }
 

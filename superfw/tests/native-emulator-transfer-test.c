@@ -21,6 +21,7 @@ const t_emu_loader pogo_plugin_loader={"pogo:",0};
 static unsigned load_pogo_plugin(const char *a,unsigned b,void(*c)(unsigned,unsigned)){(void)a;(void)b;(void)c;return ERR_LOAD_NOEMU;}
 static void set_supercard_mode(unsigned mode,bool writable,bool sd){(void)writable;assert(mode==MAPPED_SDRAM);sd_mapped=sd;}
 static const void *get_vfile_ptr(const char *tag){assert(!sd_mapped);return !strcmp(tag,"TEST")?core:0;}
+static void menu_sfx_stop(void){} /* loader stops menu SFX at launch entry */
 static unsigned upkr_unpack16(void *dst,const void *src){assert(!sd_mapped);memcpy(dst,src,sizeof(core));return sizeof(core);}
 static void rom_copy_write16(void *dst,const void *src,unsigned size){assert(!sd_mapped);memcpy(dst,src,size);}
 static void dma_memcpy32(void *dst,const void *src,unsigned words){assert(!sd_mapped);memcpy(dst,src,words*4);}

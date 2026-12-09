@@ -21,8 +21,10 @@ if board=='chis':
  assert start>=0x198000+len(data),'Media assets overlap the fixed NOR trampoline'
  assert start%2048==0 and ((end+2047)&~2047)<=len(image),'Media copy must fit in the packaged image'
 assets={};offset=symbols['assets_start']-base;limit=symbols['assets_end']-base
+directory=image[offset:limit]
+offset=0;limit=len(directory)
 while offset+8<=limit:
- tag=image[offset:offset+4];size=struct.unpack_from('<I',image,offset+4)[0];offset+=8
+ tag=directory[offset:offset+4];size=struct.unpack_from('<I',directory,offset+4)[0];offset+=8
  if not size:break
  assert tag not in assets and offset+size<=limit,'Invalid bundled asset directory'
  assets[tag.decode('ascii')]=size;offset+=(size+3)&~3
@@ -35,7 +37,7 @@ cases=[('fonts','font_start','font_end',root/('res/fonts-ext-dssmm.pack' if exte
        ('firmware','payload_ewram','payload_ewram_end',root/'firmware.ewram.gba',0x02000020)]
 for name,start,end,path,dest in cases:
  raw=path.read_bytes();packed=image[symbols[start]-base:symbols[end]-base]
- if 'upkr_unpack16' not in symbols:
+ if (name=='fonts' and 'boot_fonts_unpack' not in symbols) or (name!='fonts' and 'upkr_unpack16' not in symbols):
   assert packed[:len(raw)]==raw and len(packed)-len(raw)<4
   print(f'Boot {name}: exact uncompressed resource; no unused boot decoder.')
   continue

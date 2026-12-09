@@ -799,6 +799,7 @@ font_start:
   .balign 4
 font_end:
 
+
 #if defined(SUPPORT_NORGAMES)
   // Keep these offsets stable for NOR games already on the card.
   .org 0x00190000

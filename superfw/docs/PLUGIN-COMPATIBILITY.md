@@ -141,3 +141,36 @@ existing plugins are unaffected; storage-capable plugins (gbavid)
 open the passed path directly and skip any card scan. Covered by
 `tests/pogo-plugin-test.c` (third-string assertion) and the
 oversize plugin-only launch case.
+
+## 2026-12-09: SuperFW PCE stays the original scptch native ROM
+
+Two replacement bundles were tried and withdrawn after owner
+hardware tests, so SuperFW PCE is unchanged from the upstream
+layout: the bundled `PCEA` asset is the committed
+`emu/pceadvance-v7.5-scptch.gba.bin` native ROM, launched by the
+native emulator loader (`vfs:PCEA` + `pceadvance_header` wrapper
+append), with the loader's WAITCNT timing correction and exact
+reset-body Exit adaptation. (The EZ lanes instead bundle
+upstream's `pce.gba` ROM as type 12; see their
+`docs/plugins/PCEADVANCE.md`.)
+
+Withdrawn experiments, for the record:
+
+- FluBBa `pce.mb` (310,044-byte RAM image) via the Pogo loader
+  at mode 1, with a Chis flash-slack chunk ahead of the fixed
+  direct-save offset: white-screened/hung on DE and did not
+  load on Chis. The `.mb` is a segmented cart-running image
+  (RO at EWRAM, RW at IWRAM, self-copied by `boot.s`); the
+  loaders' linear wrap-copy to EWRAM executes data instead of
+  its entry code at file offset 0xC0.
+- Upstream `pce.gba` via the Pogo loader was not completed on
+  SuperFW: the owner directed reverting SuperFW to the original
+  bundled plugin, which is confirmed working on Chis hardware.
+
+Boot-path assets are never compressed (owner rule): Chis
+firmware, patch database and FONTS_EXT pack stay raw; only
+user-initiated bundled plugins are UPKR-compressed. An earlier
+Build 1542 candidate that compressed Chis firmware+patches to
+make flash room white-screened on hardware and was withdrawn.
+The `--native-pce` ARM test (linked loader/FatFs, adapted core
++ exact game append) remains the SuperFW PCE verification.

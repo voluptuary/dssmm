@@ -22,10 +22,36 @@ mirrors DE UIAudio exactly:
 The DE 8000 Hz launch clip is not converted: SuperFW has no
 launch-sound trigger (its accept sound plays instead).
 
-Playback is one-shot DMA (repeat off, exact word count); the menu
-loop polls DMA exhaustion each frame (`menu_sfx_poll()` in
-`main.c`) and stops the hardware cleanly, so sounds never loop or
-stick. Retriggering stops the previous clip first, as DE does.
+Playback mirrors DE UIAudio exactly: DMA1 in FIFO timing with
+REPEAT and a 4-word count loops the current chunk while Timer1
+(cascading from Timer0) expires after the chunk's sample count;
+the VBlank IRQ handler captures the Timer1 expiry for
+`menu_sfx_poll()` (`main.c`), which refills or stops cleanly.
+Retriggering stops the previous clip first, as DE does. SFX is
+not stopped at plugin-launch entry: the accept clip finishes
+naturally via its Timer1 IRQ stop during unpack (stopping it
+at loader entry truncated the sample into a garble, reported
+on 1547+). Firmware update entry does stop SFX outright,
+since flashing blocks the poll loop indefinitely.
+
+The whole sample is copied to a bounce buffer in the SDRAM
+gap at 0x08E00000 (between the plugin aperture and the fonts)
+under the unmapped-SD mode, and DMA streams from there; the
+Timer1 IRQ stops DMA/Timer1 at the clip's exact padded sample
+count (DE parity), so no chunk refill or poll timing can loop
+or replay a clip. History (owner hardware tests): Build 1543
+scanned/streamed the `SFXD` asset window (0x09E00000) under
+the mapped SD interface — SD registers instead of the vfile
+directory — hanging boot and every retrigger with no sound;
+1544 fixed the scan mode (SDRAM bounce, finite-count DMA)
+and restored boot/responsiveness but stayed silent with PCE
+broken; 1547-1552 (EWRAM chunked bounce + REPEAT/Timer1)
+restored correct clicks but left refill/expiry artifacts
+(random accept repeats while scrolling, faint extra sound on
+the start screen, load-time garble from loader-entry stops).
+Whole-clip bounce + IRQ stop removes the refill machinery;
+loader entry no longer stops SFX (the clip finishes naturally
+during unpack), while firmware-update entry still does.
 
 History: the earlier PSG1 square-wave beeps never stopped because
 `menu_beep` omitted SOUND1CNT_X bit 14 (length-counter enable) —
@@ -45,7 +71,8 @@ saved `Sounds = On` is preserved.
 - `scripts/test-menu-sfx-arm.py` (per board, from `build.sh`):
   runs the actual linked `menu_sfx_play`/`menu_sfx_poll`/
   `menu_startup_sound` under Unicorn ARM, maps the packaged ROM,
-  and asserts DMA1 source (inside `SFXD`), FIFO destination, word
+  and asserts DMA1 source (the SDRAM bounce buffer, contents
+  byte-equal to the `SFXD` sample), FIFO destination, word
   count, timer reload, routing registers, poll-stop and the
   Sounds-off gate for every trigger.
 - `scripts/test-sfx-de.sh`: converter `--check` (byte-exact

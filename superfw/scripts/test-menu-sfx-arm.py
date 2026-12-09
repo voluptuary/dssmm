@@ -20,7 +20,7 @@ syms = {r.split()[-1]: int(r.split()[0], 16)
         for r in subprocess.check_output(
             ['arm-none-eabi-nm', str(root / 'firmware.ewram.elf')], text=True).splitlines()
         if len(r.split()) == 3}
-for name in ('menu_sfx_play', 'menu_sfx_poll', 'menu_startup_sound', 'menu_sounds'):
+for name in ('menu_sfx_play', 'menu_sfx_poll', 'menu_startup_sound', 'menu_sounds', 'menu_sfx_expired'):
     assert name in syms, name
 
 # Expected asset location and table, parsed from committed generated files.
@@ -78,12 +78,23 @@ for sfx_id, ((offset, length, rate), label) in enumerate(zip(rows, names)):
     cpu = fresh_cpu(writes)
     cpu.mem_write(syms['menu_sounds'], b'\x01')
     call(cpu, syms['menu_sfx_play'], sfx_id)
-    assert u32(cpu, 0x040000BC) == asset_base + offset, (label, hex(u32(cpu, 0x040000BC)))
+    # Whole clip is bounced to the SDRAM gap and DMA-streamed from
+    # there (no chunk refill); Timer1 expiry stops it in the IRQ.
+    buf = 0x08E00000
+    assert u32(cpu, 0x040000BC) == buf, (label, hex(u32(cpu, 0x040000BC)))
+    sample = assets[tag + 8 + offset:tag + 8 + offset + length]
+    padded = sample + bytes((length + 15) // 16 * 16 - length)
+    assert bytes(cpu.mem_read(buf, len(padded))) == padded, (label, 'bounce contents differ')
     assert u32(cpu, 0x040000C0) == 0x040000A0, label  # FIFO A
     cnt = u32(cpu, 0x040000C4)
-    assert cnt & 0xFFFF == (length + 3) // 4, (label, hex(cnt))
+    # DE mechanism: repeat DMA with a 4-word count loops the clip;
+    # Timer1 (cascade) expires after the clip's padded sample count.
+    assert cnt & 0xFFFF == 4, (label, hex(cnt))
     assert cnt & 0x80000000 and (cnt >> 28) & 3 == 3 and cnt & 0x04000000 and (cnt >> 21) & 3 == 2, (label, hex(cnt))
-    assert not cnt & 0x02000000, (label, hex(cnt))  # repeat off; poll stops
+    assert cnt & 0x02000000, (label, hex(cnt))  # repeat on (DE parity)
+    assert u16(cpu, 0x04000104) == 0x10000 - len(padded), label  # TM1D reload
+    assert u16(cpu, 0x04000106) == 0x00C4, label     # TM1 enable|count-up|IRQ
+    assert u16(cpu, 0x04000200) & 0x0010, label      # IE Timer1 on (bit 4, not serial bit 7)
     assert u16(cpu, 0x04000100) == 65536 - 16777216 // rate, label  # TM0D
     assert u16(cpu, 0x04000102) == 0x0080, label     # TM0 enable F/1
     assert u16(cpu, 0x04000082) == 0x0B04, label     # DE FIFO-A routing/volume
@@ -93,12 +104,38 @@ for sfx_id, ((offset, length, rate), label) in enumerate(zip(rows, names)):
     before = len(writes)
     call(cpu, syms['menu_sfx_poll'])
     assert not any(a == 0x04000102 for a, _s, _v in writes[before:]), label
-    # Simulate DMA exhaustion: poll must stop the hardware.
-    cpu.mem_write(0x040000C4, struct.pack('<H', 0))
+    # Simulate Timer1 expiry (IRQ stop already halted DMA/Timer1 and
+    # set the flag): poll finishes the stop.
+    cpu.mem_write(syms['menu_sfx_expired'], struct.pack('<i', 1))
     call(cpu, syms['menu_sfx_poll'])
-    assert u16(cpu, 0x04000102) == 0 and u32(cpu, 0x040000C4) == 0, label
+    assert u16(cpu, 0x04000102) == 0 and u16(cpu, 0x04000106) == 0 and u32(cpu, 0x040000C4) == 0, label
+    assert not (u16(cpu, 0x04000200) & 0x0010), label  # IE Timer1 off after stop
     assert u16(cpu, 0x04000082) & 0x0800, label
-    print(f"sfx {label}: DMA1 FIFO from SFXD+{offset}, {length} samples @{rate} Hz, poll-stop ok.")
+    print(f"sfx {label}: DMA1 FIFO repeat from SDRAM bounce (SFXD+{offset}), {length} samples @{rate} Hz, TM1 expiry ok.")
+
+# Toggling sounds off mid-clip: poll must stop the hardware at once
+# (1547 owner report: disabling sounds left static playing).
+writes = []
+cpu = fresh_cpu(writes)
+cpu.mem_write(syms['menu_sounds'], b'\x01')
+call(cpu, syms['menu_sfx_play'], 1)  # move clip, DMA running
+assert u16(cpu, 0x04000102) == 0x0080
+cpu.mem_write(syms['menu_sounds'], b'\x00')
+call(cpu, syms['menu_sfx_poll'])
+assert u16(cpu, 0x04000102) == 0 and u32(cpu, 0x040000C4) == 0, 'sounds-off toggle must stop playback'
+print('Sounds-off toggle: poll stops in-flight playback.')
+
+# Wrap-detect expiry (lost-IF race): with the expired flag clear,
+# a Timer1 counter wrap since the last poll must still stop the clip.
+writes = []
+cpu = fresh_cpu(writes)
+cpu.mem_write(syms['menu_sounds'], b'\x01')
+call(cpu, syms['menu_sfx_play'], 2)  # accept clip, single chunk
+reload_tm1 = u16(cpu, 0x04000104)
+cpu.mem_write(0x04000104, struct.pack('<H', reload_tm1 - 100))  # counter wrapped past reload
+call(cpu, syms['menu_sfx_poll'])
+assert u16(cpu, 0x04000102) == 0 and u32(cpu, 0x040000C4) == 0, 'TM1 wrap must expire the clip without the IRQ flag'
+print('TM1 wrap-detect: lost-IF expiry still stops playback.')
 
 # Sounds-off gate: no DMA/timer programming at all.
 writes = []
