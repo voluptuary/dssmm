@@ -16,6 +16,30 @@ commit/build, and the evidence file. Do not paste full logs or release bodies.
   error. Mirrors the ezfair fix from the same day.
 - `make verify-ezfomegade` PASS. Software evidence only; no hardware claim.
 
+## 2026-12-09 — Adversarial audit fixes (cheat parser, folder sort, save-mode bound)
+
+- showcht.c: Get_CHT_val now NUL-terminates the global value buffer after
+  stripping the CR (both single-line and multi-line paths) and clears it
+  per line, so stale tails from a previous longer value can no longer
+  leak into key/value compares; dead Get_KEY_val guard widened to leave
+  room for the terminator (MAX_KEY_LEN-1).
+- Sort_folder: bubble sort replaced with the Shell sort already used by
+  Sort_file (O(n^2) comparisons + 3 DMA copies per swap -> insertion with
+  gap halving); ordering identical (filename, then altname).
+- Check_saveMODE loop bound is now
+  sizeof(saveMODE_table)/sizeof(SAVE_MODE_) instead of a hardcoded 3000
+  (the FFFF terminator made it safe today; the bound would silently
+  misclassify games past entry 3000 if the table grows).
+- draw.c DEBUG_printf: vsprintf -> vsnprintf (no live callers; hardening).
+- Audited clean (no change): thumbnail fixed-size loader, indexed-name
+  copying, settings parser, NOR write-path copies (length-guarded), GBK
+  glyph bounds in DrawHZText12. Space: kernel 1,857,912 B (239,240 below
+  the 2 MiB limit); largest ROM consumers are the six 76.8 KiB background
+  bitmaps and the CP936 conversion tables -- recompression judged too
+  behavior-risky for this pass.
+- Boot-harness normal capture + `make verify-ezfomegade` PASS. Software
+  evidence only; no hardware claim.
+
 ## 2026-12-08 — .agv video file icon
 
 - Added original film-strip video icon (`images/icon_video.png` +
