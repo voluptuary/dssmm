@@ -241,3 +241,18 @@ was already unbounded; raised the gate to 0x80000 (2x EWRAM) in
 handoff gains a 310,044-byte wrap case (mirror modelled),
 native-launch `pce-plugin`/`pce-mb-plugin` cases pass, full
 `make verify-ezfblue` PASS. Detail: `docs/plugins/MB-PLUGINS.md`.
+
+## 2026-12-09 — Built-in PCEAdvance ROM (.gba)
+
+Bundled payload is upstream `pce.gba` (47,836 bytes) as type
+12 bootmode 3 (ROM entry), replacing the `.mb` wrap-load trial
+that hung on DE hardware. Kernel (development image)
+1,848,728 bytes. Full `make verify-ezfblue` PASS.
+See `docs/plugins/PCEADVANCE.md`.
+
+## 2026-12-09 — PCE payload swapped to scptch ROM
+
+Same binary SuperFW bundles natively (47,964 bytes) replaces
+the upstream `pce.gba` payload, per owner direction after the
+`.mb` hardware hang. Kernel (development image) 1,848,824
+bytes; full verifier PASS.
