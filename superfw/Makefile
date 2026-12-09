@@ -37,6 +37,8 @@ ifeq ($(BOARD),lite)
   BUNDLE_POCKETNES = 1
   BUNDLE_A26 = 1
   BUNDLE_GBAVID = 1
+  BUNDLE_IMAGE = 1
+  BUNDLE_SFX = 1
   COMPRESS_FIRMWARE = 1
   MAXFSIZE = 496
   FWFLAVOUR = "Lite"
@@ -49,6 +51,8 @@ else ifeq ($(BOARD),sd)
   BUNDLE_POCKETNES = 1
   BUNDLE_A26 = 1
   BUNDLE_GBAVID = 1
+  BUNDLE_IMAGE = 1
+  BUNDLE_SFX = 1
   COMPRESS_FIRMWARE = 1
   MAXFSIZE = 512
   FWFLAVOUR = "SD"
@@ -58,6 +62,8 @@ else ifeq ($(BOARD),chis)
   BUNDLE_POCKETNES = 1
   BUNDLE_A26 = 1
   BUNDLE_GBAVID = 1
+  BUNDLE_IMAGE = 1
+  BUNDLE_SFX = 1
   BUNDLE_OTHER_EMULATORS = 1
   # Can't be over 2MiB (hardlimit)
   MAXFSIZE = 2048
@@ -104,6 +110,15 @@ endif
 ifeq ($(BUNDLE_GBAVID),1)
   GLOBAL_DEFINES += -DBUNDLE_GBAVID
   BIEMUFILES += build/agv.gba.comp
+endif
+
+ifeq ($(BUNDLE_IMAGE),1)
+  GLOBAL_DEFINES += -DBUNDLE_IMAGE
+  BIEMUFILES += build/image.gba.comp
+endif
+
+ifeq ($(BUNDLE_SFX),1)
+  GLOBAL_DEFINES += -DBUNDLE_SFX
 endif
 
 ifeq ($(BUNDLE_OTHER_EMULATORS),1)
@@ -219,7 +234,7 @@ INFILES=src/gba_ewram_crt0.S \
 INFILES += $(BOOT_HARNESS_BRIDGE)
 CFLAGS += $(BOOT_HARNESS_EXTRA)
 
-all:	$(FWBINFILES) $(BIEMUFILES) directsave.payload ingame_trampoline.payload
+all:	$(FWBINFILES) $(BIEMUFILES) res/sfx-de.bin directsave.payload ingame_trampoline.payload
 	# Wrap the firmware around a ROM->EWRAM loader
 	$(CC) $(CFLAGS) -o firmware.elf rom_boot.S -T ldscripts/gba_romboot.ld -nostartfiles -nostdlib -Wl,--defsym,MAX_FLASH_SIZE=$(MAXFSIZE)K
 	$(OBJCOPY) --output-target=binary firmware.elf superfw.gba
@@ -302,6 +317,13 @@ build/agv.gba: scripts/build-gbavid.sh
 build/agv.gba.comp: build/agv.gba ./upkr.elf scripts/compress-resource.py
 	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) $< $@
 
+build/image.gba: scripts/build-image.sh
+	mkdir -p build
+	bash "$<" "$@"
+
+build/image.gba.comp: build/image.gba ./upkr.elf scripts/compress-resource.py
+	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) $< $@
+
 build/pocketnes.gba.comp: build/pocketnes.gba ./upkr.elf scripts/compress-resource.py
 	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) $< $@
 
@@ -340,8 +362,8 @@ firmware.ewram.gba ingamemenu.payload: src/fonts/dssmm_ascii.h src/fonts/font_re
 
 firmware.ewram.gba: src/dssmm_background_data.h src/dssmm_background.h src/dssmm_background_offsets.h res/fonts-dssmm.pack res/fonts-ext-dssmm.pack
 
-src/res/icon-gamegear.h src/res/icon-pce.h src/res/icon-ngp.h src/res/icon-ngpc.h src/res/icon-a26.h src/res/icon-video.h &: assets/icons/gamegear-source.json assets/icons/gamegear.rgb555 assets/icons/pce-source.json assets/icons/pce.rgb555 assets/icons/ngp-source.json assets/icons/ngp.rgb555 assets/icons/ngpc-source.json assets/icons/ngpc.rgb555 assets/icons/a26-source.json assets/icons/a26.rgb555 assets/icons/video-source.json assets/icons/video.rgb555 tools/generate-cartridge-icons.py src/res/icons.h
+src/res/icon-gamegear.h src/res/icon-pce.h src/res/icon-ngp.h src/res/icon-ngpc.h src/res/icon-a26.h src/res/icon-video.h src/res/icon-image.h &: assets/icons/gamegear-source.json assets/icons/gamegear.rgb555 assets/icons/pce-source.json assets/icons/pce.rgb555 assets/icons/ngp-source.json assets/icons/ngp.rgb555 assets/icons/ngpc-source.json assets/icons/ngpc.rgb555 assets/icons/a26-source.json assets/icons/a26.rgb555 assets/icons/video-source.json assets/icons/video.rgb555 assets/icons/image-source.json assets/icons/image.rgb555 tools/generate-cartridge-icons.py src/res/icons.h
 	python3 tools/generate-cartridge-icons.py
 
-res/fonts-dssmm.pack res/fonts-ext-dssmm.pack src/dssmm_background_offsets.h &: res/fonts.pack res/fonts-ext.pack src/dssmm_background_data.h tools/pack-dssmm-resources.py src/res/icons.h src/res/icon-gamegear.h src/res/icon-pce.h src/res/icon-ngp.h src/res/icon-ngpc.h src/res/icon-a26.h src/res/icon-video.h
+res/fonts-dssmm.pack res/fonts-ext-dssmm.pack src/dssmm_background_offsets.h &: res/fonts.pack res/fonts-ext.pack src/dssmm_background_data.h tools/pack-dssmm-resources.py src/res/icons.h src/res/icon-gamegear.h src/res/icon-pce.h src/res/icon-ngp.h src/res/icon-ngpc.h src/res/icon-a26.h src/res/icon-video.h src/res/icon-image.h
 	python3 tools/pack-dssmm-resources.py

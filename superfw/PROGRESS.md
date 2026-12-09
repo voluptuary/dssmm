@@ -847,3 +847,40 @@ a third-string assertion and passes on sd/lite/chis; Chis firmware
 builds and the gbavid harness plays an oversize /VIDEOS file via
 the passed path with the new firmware and via direct-path/BFS
 fallback with the previous firmware. Physical testing pending.
+
+## 2026-12-08 — Bundled image viewer (`IMGV`, ICON_IMAGE)
+
+Bundled the pogo.gba JPG/BMP/GIF/PNG viewer (`third_party/image`,
+pinned `c257938`) as the `IMGV` vfile on SD/Lite/Chis (38,076 bytes
+compressed) for `.jpg/.jpeg/.png/.gif/.bmp` through the portable
+PogoShell loader; per-extension PLUG override preserved, oversize
+files use the plugin-only streaming fallback. Added the native-style
+`ICON_IMAGE` cartridge icon (palette-shared; icon stream now
+5888/6144 bytes). Build 1513 board images: SD 424,448/524,288, Lite
+424,448/507,904, Chis 2,005,504/2,097,152 bytes. Evidence: full
+`make verify-superfw` PASS incl. new
+`test-native-plugins-arm.py --native-image` (linked loader, all five
+extensions, no PLUG file), boot-resources tag sets with `IMGV`, and
+cartridge-icon suites; `make verify-all` PASS. Software evidence
+only; no physical SuperCard qualification. Detail:
+`docs/plugins/IMAGE.md`.
+
+## 2026-12-08 — Menu SFX: DE samples via DMA FIFO; "Sound effects" default Off
+
+Root-caused the owner-reported stuck-on menu noise: `menu_beep`
+never set SOUND1CNT_X bit 14 (length-counter enable), so its
+constant-envelope PSG1 tone played forever and retriggers only
+changed pitch. Replaced the beep engine with a byte-exact
+conversion of DE's UIAudio samples (`tools/convert-de-sfx.py` ->
+raw `SFXD` ROM-tail asset, 49,200 bytes) played through the GBA
+sound FIFO (DMA1 + timer0 @22050 Hz, DE routing `SOUNDCNT_H=0x0B04`),
+paired startup/move/accept/back/tab/menu exactly as DE; the menu
+loop polls DMA exhaustion and stops cleanly. Interface label is now
+"Sound effects" (on-disk key `Sounds` unchanged for shared
+SETTINGS.TXT), default Off for new configs. Evidence:
+`test-sfx-de.sh` converter check, new `test-menu-sfx-arm.py`
+(linked-firmware DMA/timer/FIFO programming for all six triggers,
+poll-stop and Sounds-off gate), full `make verify-superfw` PASS.
+Boards at Build 1513: SD 473,600 (50,688 spare), Lite 474,112
+(33,792 spare), Chis 2,054,656 (42,496 spare). Software evidence
+only; no physical qualification. Detail: `docs/plugins/SFX.md`.

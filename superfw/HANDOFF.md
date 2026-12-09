@@ -6,13 +6,37 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
+- Built-in image viewer (2026-12-08): pogo.gba JPG/BMP/GIF/PNG plugin
+  (`third_party/image`, pinned `c257938`) bundled as the `IMGV` vfile on
+  all boards for `.jpg/.jpeg/.png/.gif/.bmp` through the portable PogoShell
+  loader (per-extension PLUG override preserved), with the new `ICON_IMAGE`
+  cartridge-style system icon. Board images at Build 1513 (with the
+  later SFXD asset): SD 473,600/524,288, Lite 474,112/507,904,
+  Chis 2,054,656/2,097,152 bytes. Full
+  `make verify-superfw` passes incl. `scripts/test-native-plugins-arm.py
+  --native-image` (linked loader, all five extensions); software evidence
+  only, no physical SuperCard claim. See `docs/plugins/IMAGE.md`.
 - Menu audio FIXED: menu_beep wrote duty/envelope to the sweep register
   (0x60), frequency to channel 2 (0x68), enabled only the right output and
   never set master-enable (0x84) — silent on hardware. Rewritten to the
   GBATEK PSG1 map (60 sweep off, 62 duty/length/full constant envelope,
   64 trigger+freq, 80 vol 7/7 both outputs, 84 master on, 88 bias) with
   DE-style move/accept/back/tab/menu pitches plus a startup blip
-  (`menu_startup_sound`). Register-level regression: test-menu-beep.
+  (`menu_startup_sound`). Follow-up (2026-12-08, owner-reported):
+  those beeps never stopped — `menu_beep` omitted SOUND1CNT_X bit 14
+  (length-counter enable), so the constant envelope played forever.
+  Superseded by the DE-sample DMA FIFO engine below; the interim
+  bit fix was covered by `test-menu-beep`/`test-menu-beep-arm`.
+- Menu SFX are DE's samples now (2026-12-08): byte-exact conversion
+  (`tools/convert-de-sfx.py` -> raw `SFXD` asset, 49,200 bytes)
+  played via DMA1 FIFO + timer0 at 22050 Hz with DE routing, paired
+  startup/move/accept/back/tab/menu exactly as DE UIAudio. Interface
+  label is now "Sound effects" (on-disk key still `Sounds`), default
+  **Off** for new configs. Verified by `scripts/test-menu-sfx-arm.py` on the
+  linked firmware (all triggers, poll-stop, Sounds-off gate) and
+  full `make verify-superfw`; software evidence only. Board images
+  at Build 1513 now: SD 473,600/524,288, Lite 474,112/507,904,
+  Chis 2,054,656/2,097,152 bytes. See `docs/plugins/SFX.md`.
 - Interface gained DE "Time settings" (>) and "Load style" rows in DE
   order (Time, Clock format, Language, Sounds, Theme, Colour, Load
   style, View mode, View options, ...); Time opens the clock editor,

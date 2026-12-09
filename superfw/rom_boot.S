@@ -847,6 +847,24 @@ assets_start:
   .balign 4
   #endif
 
+  #ifdef BUNDLE_IMAGE
+  .ascii "IMGV"
+  .word (image_emu_end - image_emu_start)
+  image_emu_start:
+    .incbin "build/image.gba.comp"
+  image_emu_end:
+  .balign 4
+  #endif
+
+  #ifdef BUNDLE_SFX
+  .ascii "SFXD"
+  .word (sfx_end - sfx_start)
+  sfx_start:
+    .incbin "res/sfx-de.bin"
+  sfx_end:
+  .balign 4
+  #endif
+
   #ifdef BUNDLE_OTHER_EMULATOR
 
   .ascii "NGPG"

@@ -217,6 +217,7 @@ static int main_gba() {
     uint16_t mkeys = get_keypress();
     if (mkeys)
       menu_keypress(mkeys);
+    menu_sfx_poll();
 
     unsigned cframe = frame_count;
     menu_render(frame_count - prev_frame);

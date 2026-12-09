@@ -1,0 +1,39 @@
+{
+  "credit": "Original DSSMM image-file icon in the native SuperFW style: picture frame with sun and mountain silhouettes, drawn for .jpg/.jpeg/.png/.gif/.bmp image files. No third-party artwork is used.",
+  "license": "GPL-3.0-or-later",
+  "dimensions": [
+    16,
+    16
+  ],
+  "sprite_canvas": [
+    16,
+    16
+  ],
+  "placement": "16x16 picture-frame icon; transparent canvas, dark frame, white sky, blue sun, dark mountain silhouettes. Default icon for image files.",
+  "references": [],
+  "pixels_sha256": "833ff94433bbc2be577b94755bf484e01b8d634f7fd8c1b9c2335982ed34f791",
+  "pixel_rows": [
+    "................",
+    "................",
+    ".dddddddddddddd.",
+    ".dwwwwwwwwwwwwd.",
+    ".dwwwwwwwwbbwwd.",
+    ".dwwwwwwwwwbbwd.",
+    ".dwwwwddwwwwwwd.",
+    ".dwwwddddwwwwwd.",
+    ".dwwddddddwwddd.",
+    ".dwwdddddddddwd.",
+    ".dwwddddddddddd.",
+    ".dwwddddddddddd.",
+    ".dwwddddddddddd.",
+    ".dwwddddddddddd.",
+    ".dddddddddddddd.",
+    "................"
+  ],
+  "rgb555_palette": {
+    ".": "0000",
+    "d": "2108",
+    "w": "7fff",
+    "b": "40e3"
+  }
+}

@@ -30,6 +30,8 @@ if [[ "$test_mode" != none ]]; then
   python3 scripts/test-native-settings-arm.py
   python3 scripts/test-native-plugins-arm.py
   python3 scripts/test-native-plugins-arm.py --native-gbc
+  python3 scripts/test-native-plugins-arm.py --native-image
+  python3 scripts/test-menu-sfx-arm.py
   python3 scripts/check-ingame-package.py
 fi
 if [[ "$test_mode" == full ]]; then

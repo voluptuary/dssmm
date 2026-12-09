@@ -25,7 +25,10 @@ unqualified.
 `4093e38`.) Older "current" blocks below are retained as history and must not
 override this checkpoint.
 
-Development GB/GBC builds use Satoru; see `docs/plugins/SATORU.md`. Preserve
+Development GB/GBC builds use Satoru; see `docs/plugins/SATORU.md`. The
+bundled `IMGV` image viewer (pogo.gba) serves `.jpg/.jpeg/.png/.gif/.bmp`
+through the portable PogoShell loader with `ICON_IMAGE`; see
+`docs/plugins/IMAGE.md`. Preserve
 the native `GCEM` and SRAM path and verify all three board images. Lite's
 `-Os` and higher resource compression keep the existing 496 KiB flash limit.
 
