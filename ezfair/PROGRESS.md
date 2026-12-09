@@ -1,6 +1,21 @@
 # ezfair progress log
 
 
+## 2026-12-09 — Adversarial delta audit (no code changes)
+
+- Reviewed everything since the Dec-8 deep audit: eab5a76 image/A26
+  built-ins (launch dispatch mirrors Air_LoadBuiltinPlugin2NOR
+  PocketNES/image/A26 paths with identical size/header checks; process
+  savefile skips state for type 8 by design), the package-bytes harness
+  bridge/shim authored this session, and the boot error-band fix.
+  `git show` copy audit of eab5a76's ezkernelnew.c hunks: no new
+  strcpy/strcat/sprintf/memcpy sites.
+- Re-verified clean (unchanged since Dec-8 audit fixes): bounded polls,
+  guarded copies, vsnprintf DEBUG path.
+- `make verify-ezfair` PASS (ran this session before/after harness
+  hardening; kernel inputs for the delta paths unchanged since).
+  Software evidence only; no AIR hardware claim.
+
 ## 2026-12-09 — Harness fidelity fixes + splash error-band fix
 
 - Package-bytes harness hardening (all capture-verified):

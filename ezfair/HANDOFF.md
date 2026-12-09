@@ -2,6 +2,10 @@
 
 ## Current state
 
+- Adversarial delta audit (2026-12-09): changes since the Dec-8 deep audit
+  reviewed (image/A26 built-ins mirror the audited PocketNES/Satoru launch
+  paths; no new unbounded copies; NOR/SD polls bounded). No code changes
+  required. Verifier + SD mGBA scenarios PASS.
 - Package-bytes harness (2026-12-09): `scripts/build-air-package-harness.py`
   executes a shipped `ezairkernel.bin`'s exact bytes in mGBA (host
   bootloader-model extraction, payload+assets verbatim at 0x08000000,
