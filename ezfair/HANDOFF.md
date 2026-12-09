@@ -11,7 +11,12 @@
   (J) and FW4-LX16 (K) payload+themed hybrids added to the local
   `hardware-test/ezfair/` matrix match fix1-era rows pixel-for-pixel
   on the Start screen in this harness; on-cartridge NOR/FPGA garbling
-  remains hardware-only evidence. See `PROGRESS.md` 2026-12-09.
+  remains hardware-only evidence. Harness fidelity hardening (inlined
+  SD_Response patching, bridge RAM in EWRAM top with canary active,
+  seeded NOR catalog flag 8, overridable LX16 constants) and a boot
+  error-band firmware fix (error text over themed splash health text)
+  landed the same day; J/K payloads rebuilt with the fix. See
+  `PROGRESS.md` 2026-12-09 entries.
 - Built-in Atari 2600 (2026-12-08): `.a26` files launch the embedded
   pogo.gba A26 v0.3.14 player as AIR type 9 through the NOR builtin-plugin
   loader, with an embedded DSSMM `icon_a26` system icon; a user

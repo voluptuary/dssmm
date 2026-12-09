@@ -140,6 +140,14 @@ def main():
     parser.add_argument("--rtc-mode", type=int, choices=(0, 1, 2, 3, 4, 5), default=1)
     parser.add_argument("--setinfo-mode", type=int, choices=(0, 1, 2), default=0)
     parser.add_argument("--key-script", type=int, choices=(0, 1, 2, 3, 4, 5), default=0)
+    parser.add_argument("--bridge-lx16-ver", type=int,
+                        help="compile the bridge with this LX16 built-in ver (FW4-constant payloads)")
+    parser.add_argument("--bridge-lx16-crc", type=lambda v: int(v, 0),
+                        help="compile the bridge with this LX16 CRC32 (e.g. 0x55740508)")
+    parser.add_argument("--bridge-lx16-size", type=lambda v: int(v, 0),
+                        help="compile the bridge with this LX16 size")
+    parser.add_argument("--no-inline-sd-response", action="store_true",
+                        help="do not patch inlined SD_Response FPGA-register reads")
     parser.add_argument("--sd-fault-mode", type=int, choices=(0, 1, 2, 3), default=0)
     parser.add_argument("--sd-fault-param", type=int, default=0)
     parser.add_argument("--fault-flags", type=int, default=0)
@@ -251,6 +259,12 @@ def main():
               "-Os", "-g", f"-I{ROOT}/source", f"-I{ROOT}/source/ff16",
               f"-I{devkitpro}/libgba/include",
               f"-I{devkitarm}/arm-none-eabi/include"]
+    if args.bridge_lx16_ver is not None:
+        cflags.append(f"-DLX16_FW_built_in_ver={args.bridge_lx16_ver}")
+    if args.bridge_lx16_crc is not None:
+        cflags.append(f"-DLX16_FW_crc32={hex(args.bridge_lx16_crc)}")
+    if args.bridge_lx16_size is not None:
+        cflags.append(f"-DLX16_newomega_top_bin_size={hex(args.bridge_lx16_size)}")
     subprocess.run([str(gcc), *cflags, "-DAIR_PACKAGE_BRIDGE", "-c",
                     str(ROOT / "tests/air-boot-bridge.c"), "-o", str(work / "bridge.o")], check=True)
     subprocess.run([str(gcc), *cflags, "-c",
@@ -259,8 +273,8 @@ def main():
     subprocess.run([str(gcc), "-nostdlib", "-mthumb", "-mthumb-interwork",
                     "-Wl,-e,__wrap_disk_initialize",
                     f"-Wl,--section-start=.text={hex(bridge_base)}",
-                    "-Wl,--section-start=.data=0x0E004000",
-                    "-Wl,--section-start=.bss=0x0E004100",
+                    "-Wl,--section-start=.data=0x0203F000",
+                    "-Wl,--section-start=.bss=0x0203F100",
                     *defsyms, str(work / "bridge.o"), str(work / "shim.o"),
                     "-lgcc", "-o", str(work / "bridge.elf")], check=True)
     subprocess.run([str(objcopy), "-O", "binary", "-j", ".text", "-j", ".rodata",
@@ -269,6 +283,16 @@ def main():
     bsyms = symbols(work / "bridge.elf", nm)
     shim_base_off = align(bridge_off + len(bridge_bin), 16)
     print(f"bridge {len(bridge_bin)}B at ROM {hex(bridge_base)} (payload {len(payload)}B)")
+
+    # Bridge .data/.bss live at the top of EWRAM (zero-initialized by
+    # mGBA; excluded from the heap canary fill in package mode) and
+    # must fit below 0x02040000.
+    for line in subprocess.check_output([str(objdump), "-h", str(work / "bridge.elf")],
+                                        text=True).splitlines():
+        p = line.split()
+        if len(p) >= 5 and p[0].isdigit() and p[1] in (".data", ".bss"):
+            end = int(p[3], 16) + int(p[2], 16)
+            assert end <= 0x02040000, f"bridge {p[1]} ends {hex(end)} beyond EWRAM top reserve"
 
     # Shims: push {lr}; bl __wrap_F; pop {r3}; pop {r4,pc}  (direct)
     #        push {lr}; bl __wrap_F; pop {r3}; bx r3       (call site)
@@ -334,6 +358,40 @@ def main():
     n_direct = sum(1 for pl in plan.values() if pl["kind"] == "direct")
     print(f"redirected {len(plan)} functions ({n_direct} direct entries, "
           f"{len(plan) - n_direct} call-site stubs)")
+
+    # Inlined SD_Response sites: Ezcard_OP inlines the FPGA status read
+    # (*(vu16 *)0x9E00000) into Wait_SD_Response and friends, bypassing
+    # the entry redirect. In the fixture ROM that address aliases SD
+    # image bytes, so an unpatched read returns sector data as FPGA
+    # status. Patch each inlined load to `movs rD, #0` (ready), matching
+    # the bridge's SD_Response model. The SD_Response entry definition
+    # itself matches the pattern too; patching its (bypassed) body is
+    # harmless.
+    if not args.no_inline_sd_response:
+        patched_inline = 0
+        for _sn, size, svma, slma, code in sections:
+            if not code or not size or not (ROM_BASE <= slma < ROM_BASE + ASSET_OFFSET):
+                continue
+            base_off = slma - ROM_BASE
+            words = struct.unpack_from(f"<{size // 2}H", patched, base_off)
+            for i, hw in enumerate(words):
+                if hw & 0xF800 != 0x2000 or (hw & 0xFF) != 0x9E:
+                    continue
+                rn = (hw >> 8) & 7
+                # lsls rn, rn, #20 within the next 8 halfwords
+                lsl_at = next((j for j in range(i + 1, min(i + 9, len(words)))
+                               if words[j] == 0x0500 | (rn << 3) | rn), None)
+                if lsl_at is None:
+                    continue
+                # ldrh rD, [rn, #0] within the next 6 halfwords after it
+                for j in range(lsl_at + 1, min(lsl_at + 7, len(words))):
+                    if words[j] & 0xFFC0 == 0x8800 and ((words[j] >> 3) & 7) == rn:
+                        rd = words[j] & 7
+                        struct.pack_into("<H", patched, base_off + 2 * j,
+                                         0x2000 | (rd << 8))
+                        patched_inline += 1
+                        break
+        print(f"inlined SD_Response reads neutralized: {patched_inline}")
 
     rom_image = bytearray(bytes(patched).ljust(ASSET_OFFSET, b"\0"))
     extra = bridge_bin + bytes(shim_base_off - bridge_off - len(bridge_bin)) + bytes(shim_blob)

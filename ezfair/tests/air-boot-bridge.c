@@ -49,6 +49,14 @@ extern u32 gl_norOffset;
    genuine overflows. */
 extern char __eheap_start;
 extern char __iwram_overlay_start;
+
+/* Package-bytes mode places bridge .data/.bss at the top of EWRAM
+ * (0x0203F000-0x02040000); keep the heap canary out of that region. */
+#ifdef AIR_PACKAGE_BRIDGE
+#define BRIDGE_HEAP_CANARY_END 0x0203F000u
+#else
+#define BRIDGE_HEAP_CANARY_END 0x02040000u
+#endif
 static int memory_canary_ready;
 static int memory_canary_violated;
 static u32 iwram_canary_end;
@@ -69,7 +77,7 @@ static void memory_canary_init(void)
 	u32 end = sp > 0x200 ? sp - 0x200 : static_end;
 	if(memory_canary_ready)
 		return;
-	for(p = (volatile u8 *)heap_start; p < (volatile u8 *)0x02040000; p++)
+	for(p = (volatile u8 *)heap_start; p < (volatile u8 *)BRIDGE_HEAP_CANARY_END; p++)
 		*p = 0xA5;
 	if(end > 0x03007fa0)
 		end = 0x03007fa0;
@@ -95,7 +103,7 @@ static void memory_canary_check(void)
 	int bad = 0;
 	if(!memory_canary_ready || memory_canary_violated)
 		return;
-	for(p = (volatile u8 *)&__eheap_start; p < (volatile u8 *)0x02040000; p++)
+	for(p = (volatile u8 *)&__eheap_start; p < (volatile u8 *)BRIDGE_HEAP_CANARY_END; p++)
 		if(*p != 0xA5) { bad = 1; break; }
 	if(!bad) {
 		sp = current_sp();
@@ -355,6 +363,25 @@ void __wrap_Save_NORgame_info(u16 *buffer, u32 size)
 void __wrap_Read_NORgame_info(void)
 {
 	memcpy(pNorFS, (const void *)NOR_SHADOW, sizeof(FM_NOR_FS) * MAX_NOR);
+	/* Fault flag 8: seed a synthetic catalog (mirrors the SD fixture)
+	   when the shadow is empty or erased (0xFF, like real NOR), so
+	   NOR-list captures exercise the production rendering path. */
+	if((FAULT_FLAGS & 8) &&
+	   (pNorFS[0].filename[0] == 0 || pNorFS[0].filename[0] == (char)0xFF))
+	{
+		static const struct { const char *name; char code[4]; } seed[3] = {
+			{ "AIRTEST.GBA", { 'A', 'R', 'F', 'X' } },
+			{ "LEGACY.GBA", { 'Z', 'B', 'F', 'X' } },
+			{ "AIRTEST2.GBA", { 'A', 'R', 'F', 'X' } },
+		};
+		for(unsigned i = 0; i < 3; i++)
+		{
+			strcpy(pNorFS[i].filename, seed[i].name);
+			strncpy(pNorFS[i].gamename, seed[i].name, 11);
+			memcpy(&pNorFS[i].gamename[12], seed[i].code, 4);
+			pNorFS[i].filesize = 0x20000;
+		}
+	}
 }
 
 void __wrap_Check_NOR_flash(void)
@@ -362,7 +389,7 @@ void __wrap_Check_NOR_flash(void)
 	__wrap_Read_NORgame_info();
 	game_total_NOR = 0;
 	for(unsigned i = 0; i < MAX_NOR; i++)
-		if(pNorFS[i].filename[0])
+		if(pNorFS[i].filename[0] && pNorFS[i].filename[0] != (char)0xFF)
 			game_total_NOR++;
 	gl_norOffset = First_game_address;
 }

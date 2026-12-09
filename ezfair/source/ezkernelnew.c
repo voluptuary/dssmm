@@ -7,6 +7,9 @@
 /* DSSMM (2026-12-05): add Start navigation and runtime appearance controls. */
 /* DSSMM (2026-12-05): render selected Title/Box artwork in the AIR NOR list. */
 /* DSSMM (2026-12-04): persist artwork styles and stage SD list writes safely. */
+/* DSSMM (2026-12-09): clear a band before boot error text so it stays
+   readable over the splash art (stock splash is plain; themed splash
+   carries the health-warning text in the same band). */
 #include <gba_video.h>
 #include <gba_interrupt.h>
 #include <gba_systemcalls.h>
@@ -5521,6 +5524,7 @@ int main(void) {
 	res = f_mount(&EZcardFs, "", 1);
 	if( res != FR_OK)
 	{
+		Clear(0, 16, 240, 34, 0x7FFF, 1);
 		DrawHZText12(gl_init_error,0,2,20, gl_color_cheat_black,1);
 		DrawHZText12(gl_power_off,0,2,33, gl_color_cheat_black,1);
 		while(1);

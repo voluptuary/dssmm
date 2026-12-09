@@ -1,6 +1,48 @@
 # ezfair progress log
 
 
+## 2026-12-09 — Harness fidelity fixes + splash error-band fix
+
+- Package-bytes harness hardening (all capture-verified):
+  - Inlined `SD_Response` FPGA reads (Ezcard_OP inlines
+    `*(vu16*)0x9E00000` into `Wait_SD_Response` and friends) are now
+    patched at the load site to return ready (0), matching the
+    bridge model instead of aliasing fixture-ROM/SD bytes as FPGA
+    status (4 sites on the current payload).
+  - Bridge RAM moved from the SRAM window (mGBA-initialized to
+    erased 0xFF, and overlapped by the payload's own save-area
+    pattern writes) to the top 4 KiB of EWRAM, excluded from the
+    heap canary fill. Previously the 0xFF-filled statics silently
+    disabled the canary and SET-info mode 0, and made the NOR
+    shadow read as an erased catalog. The canary now runs in
+    package mode (1 visible magenta pixel: the payload writes heap
+    after canary init, which the check cannot distinguish from
+    overflow).
+  - NOR catalog seed (fault flag 8) now also triggers on an erased
+    (0xFF) shadow, fills the title field, and the bridge count
+    excludes erased slots like production. Seeded NOR lists render
+    identically on fix1 and current payloads; the earlier fix1
+    row garble was erased-slot FF bytes fed to fix1's unbounded
+    GBK text draw (current bounds-checks blank them).
+  - LX16 ver/CRC/size are overridable at bridge compile time
+    (`--bridge-lx16-*`, `#ifndef` guards in `ez_define.h`), so
+    FW4-constant payloads capture correctly under `--fpga-fw 4`
+    instead of invoking the real FW update against a mismatched
+    tail.
+- Firmware fix: boot SD-init error text is now drawn on a cleared
+  band (`Clear(0,16,240,34,0x7FFF,1)` in the `f_mount` failure
+  branch). The themed splash carries the health-warning text in
+  exactly that band (stock splash is plain), so SD-init failures
+  previously rendered overlapping, unreadable text. Verified with
+  `--sd-fault-mode 2` (startup failures): error lines are legible.
+  J/K hardware-test payloads rebuilt with the fix (J sha256
+  `6fc29aa0...`, K sha256 `6eaaec42...`, SHA256SUMS refreshed).
+- Cause checks that came back clean: VRAM garbage at boot
+  (fault flag 4) and SPI-busy modelling (flag 1) leave the Start
+  screen pixel-identical; periodic SD faults (mode 1) are handled
+  gracefully by the payload's retries.
+- `make verify-ezfair` PASS. Software evidence only.
+
 ## 2026-12-09 — Package-bytes harness + current/FW4 hybrid rows
 
 - New `scripts/build-air-package-harness.py`: runs a shipped
