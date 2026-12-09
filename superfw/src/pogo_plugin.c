@@ -77,7 +77,9 @@ void pogo_arguments(uint32_t ram[24],uint32_t table[22],const char *plugin,
 /* Validate every LZ77 token before expansion into the bounded RAM image. */
 bool pogo_ram_valid(const uint8_t *data,uint32_t size,unsigned mode) {
   if(mode==0)return true;
-  if(mode==1)return size && !(size&3) && size<=0x3fbf8;
+  /* .mb images wrap-load into the EWRAM mirror (FluBBa MB convention);
+   * cap at twice EWRAM, matching the EZ lanes. */
+  if(mode==1)return size && !(size&3) && size<=0x80000;
   if(mode!=2 || size<4 || data[0]!=0x10)return false;
   uint32_t out=data[1]|((uint32_t)data[2]<<8)|((uint32_t)data[3]<<16);
   if(!out || out>0x3fbf8)return false;

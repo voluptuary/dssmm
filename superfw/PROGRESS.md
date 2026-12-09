@@ -884,3 +884,13 @@ poll-stop and Sounds-off gate), full `make verify-superfw` PASS.
 Boards at Build 1513: SD 473,600 (50,688 spare), Lite 474,112
 (33,792 spare), Chis 2,054,656 (42,496 spare). Software evidence
 only; no physical qualification. Detail: `docs/plugins/SFX.md`.
+
+## 2026-12-09 — .mb mode-1 cap raised for wrap-load parity
+
+Raised `pogo_ram_valid` mode 1 (`.mb`) from 0x3FBF8 to 0x80000
+so PLUG-loaded FluBBa MB images wrap-load through the EWRAM
+mirror like the EZ lanes (e.g. the 310,044-byte PCEAdvance
+`pce.mb` rejected by the EZ gate on stock 8.4.3). The reset
+copy loop was already unbounded; `.mbz` decompressed bound
+unchanged. Evidence: `test-pogo-plugins.sh` boundary updated,
+full `make verify-superfw` PASS.
