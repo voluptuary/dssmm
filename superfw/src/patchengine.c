@@ -603,6 +603,8 @@ bool unserialize_patch(const uint8_t *buffer, unsigned size, t_patch *patch) {
 bool load_rom_patches(const char *romfn, t_patch *patches) {
   // Look for .patch files next to the ROM.
   char tmp[MAX_FN_LEN];
+  if (strlen(romfn) + sizeof(".patch") > sizeof(tmp))
+    return false;
   strcpy(tmp, romfn);
   replace_extension(tmp, ".patch");
 

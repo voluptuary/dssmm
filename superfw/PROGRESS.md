@@ -1090,3 +1090,24 @@ No refill, no chunk boundaries, no replay paths.
 `test-menu-sfx-arm.py` updated (whole-clip contents, single
 expiry stop). Replacement build: 1553
 (`hardware-test/superfw/build1553/superfw-chis.fw`).
+
+## 2026-12-09 — Adversarial audit: patchengine path guard
+
+- `load_rom_patches` length-guards `romfn` before copying into the
+  stack `tmp[MAX_FN_LEN]` buffer (plus `.patch` room). Callers were
+  already bounded by construction (browser paths are built into
+  MAX_FN_LEN buffers with length checks); the callee is now safe
+  for any caller. `replace_extension` itself was already bounded.
+- Audited clean (no change): recent-list flush (`coff` invariant
+  < 772 of the 1024-byte buffer), recent insert/delete count math,
+  ROM-config/settings bounded reads (128-byte buffer, rdbytes
+  clamped), artwork loader fixed-size reads with width checks,
+  plugin path construction (extension length-guarded, 64-byte
+  paths), save rotation temp names (length-guarded).
+- Space: payload-stage EWRAM at 95.08% (244,376 B) and the Chis
+  image at the 2 MiB board cap leave no safe reclaim this pass;
+  emulator payloads are already LZ-bundled and boot assets must
+  stay raw on Chis per the 1542 lesson.
+- Chis build + `test-menu-sfx-arm.py` + `test-boot-resources-arm.py`
+  + `make verify-superfw` PASS. Software evidence only; SD/Lite
+  remain hardware-unqualified.
