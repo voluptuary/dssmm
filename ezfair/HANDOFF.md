@@ -2,6 +2,20 @@
 
 ## Current state
 
+- Built-in Atari 2600 (2026-12-08): `.a26` files launch the embedded
+  pogo.gba A26 v0.3.14 player as AIR type 9 through the NOR builtin-plugin
+  loader, with an embedded DSSMM `icon_a26` system icon; a user
+  `/SYSTEM/PLUG/<ext>.*` still overrides it. Kernel 887,328 bytes
+  (161,248 below the 1 MiB boundary). `make verify-ezfair` passes incl.
+  SD-mGBA fixture scenario 27 (`--a26-test`); software only, no AIR
+  hardware claim. See `docs/plugins/A26.md`.
+- Built-in image viewer (2026-12-08): pogo.gba JPG/BMP/GIF/PNG plugin
+  (`third_party/image`, pinned `c257938`) embedded as AIR type 8 through
+  the NOR builtin-plugin loader, with an embedded DSSMM `icon_IMG` system
+  icon; a user `/SYSTEM/PLUG/<ext>.*` plugin still overrides it. Kernel
+  `make verify-ezfair`
+  passes incl. SD-mGBA fixture scenario 26 (`--image-test`); software only,
+  no AIR hardware claim. See `docs/plugins/IMAGE.md`.
 - Experimental lane and root project directory: `ezfair`; working branch:
   `ezfair`.
 - The initial five-project `make verify-all` passed at source commit `263910e`;

@@ -40,6 +40,11 @@
 
 extern const u32 satoru_lz[]; /* LZ77-built Satoru core (see satoru_payload.s). */
 extern const u32 pocketnes_lz[]; /* LZ77 PocketNES plugin (see pocketnes_payload.s). */
+extern const u32 image_lz[]; /* LZ77 image viewer plugin (see image_payload.s). */
+extern const u32 a26_lz[]; /* LZ77 Atari 2600 plugin (see a26_payload.s). */
+
+#include "icon_IMG.h" /* DSSMM system icon for image files (type 8). */
+#include "icon_a26.h" /* DSSMM system icon for .a26 files (type 9). */
 
 
 
@@ -262,6 +267,12 @@ static u32 Check_file_type(const TCHAR *pfilename)
 		return 2;
 	else if(!strcasecmp(ext, "nes"))
 		return 3;
+	else if(!strcasecmp(ext, "jpg") || !strcasecmp(ext, "jpeg") ||
+		!strcasecmp(ext, "png") || !strcasecmp(ext, "gif") ||
+		!strcasecmp(ext, "bmp"))
+		return 8; /* built-in image viewer; /SYSTEM/PLUG still wins above */
+	else if(!strcasecmp(ext, "a26"))
+		return 9; /* built-in Atari 2600; /SYSTEM/PLUG still wins above */
 	return 0xff;
 }
 //---------------------------------------------------------------------------------
@@ -461,7 +472,9 @@ void Show_ICON_filename_SD(u32 show_offset,u32 file_select,u32 haveThumbnail)
 			case 0: icon = (u16*)gImage_icon_gba; break;
 			case 1:
 			case 2: icon = (u16*)gImage_icon_GB; break;
-			case 3: icon = (u16*)gImage_icon_FC; break;
+			case 3: icon = (u16*)gImage_icon_FC; break;
+			case 8: icon = (u16*)gImage_icon_IMG; break;
+			case 9: icon = (u16*)gImage_icon_a26; break;
 			default: icon = (u16*)gImage_icon_other; break;
 		}
 		DrawPic(icon,
@@ -629,7 +642,9 @@ void IWRAM_CODE Refresh_filename(u32 show_offset,u32 file_select,u32 updown,u32 
 			case 0: icon2 = (u16*)gImage_icon_gba; break;
 			case 1:
 			case 2: icon2 = (u16*)gImage_icon_GB; break;
-			case 3: icon2 = (u16*)gImage_icon_FC; break;
+			case 3: icon2 = (u16*)gImage_icon_FC; break;
+			case 8: icon2 = (u16*)gImage_icon_IMG; break;
+			case 9: icon2 = (u16*)gImage_icon_a26; break;
 			default: icon2 = (u16*)gImage_icon_other; break;
 		}
 		DrawPic(icon2, 0, showy2, 16, 14, 1, gl_color_text, 1);
@@ -670,7 +685,9 @@ void IWRAM_CODE Refresh_filename(u32 show_offset,u32 file_select,u32 updown,u32 
 			case 0: icon2 = (u16*)gImage_icon_gba; break;
 			case 1:
 			case 2: icon2 = (u16*)gImage_icon_GB; break;
-			case 3: icon2 = (u16*)gImage_icon_FC; break;
+			case 3: icon2 = (u16*)gImage_icon_FC; break;
+			case 8: icon2 = (u16*)gImage_icon_IMG; break;
+			case 9: icon2 = (u16*)gImage_icon_a26; break;
 			default: icon2 = (u16*)gImage_icon_other; break;
 		}
 		DrawPic(icon2, 0, showy2, 16, 14, 1, gl_color_text, 1);
@@ -696,7 +713,9 @@ void IWRAM_CODE Refresh_filename(u32 show_offset,u32 file_select,u32 updown,u32 
 			case 0: icon1 = (u16*)gImage_icon_gba; break;
 			case 1:
 			case 2: icon1 = (u16*)gImage_icon_GB; break;
-			case 3: icon1 = (u16*)gImage_icon_FC; break;
+			case 3: icon1 = (u16*)gImage_icon_FC; break;
+			case 8: icon1 = (u16*)gImage_icon_IMG; break;
+			case 9: icon1 = (u16*)gImage_icon_a26; break;
 			default: icon1 = (u16*)gImage_icon_other; break;
 		}
 		switch(Check_file_type(pfn2))
@@ -704,7 +723,9 @@ void IWRAM_CODE Refresh_filename(u32 show_offset,u32 file_select,u32 updown,u32 
 			case 0: icon2 = (u16*)gImage_icon_gba; break;
 			case 1:
 			case 2: icon2 = (u16*)gImage_icon_GB; break;
-			case 3: icon2 = (u16*)gImage_icon_FC; break;
+			case 3: icon2 = (u16*)gImage_icon_FC; break;
+			case 8: icon2 = (u16*)gImage_icon_IMG; break;
+			case 9: icon2 = (u16*)gImage_icon_a26; break;
 			default: icon2 = (u16*)gImage_icon_other; break;
 		}
 		DrawPic(icon1, 0, showy1, 16, 14, 1, gl_color_text, 1);
@@ -1780,6 +1801,12 @@ u32 IWRAM_CODE LoadEMU2NOR(TCHAR *filename, u32 NORaddress,u32 is_EMU)
 	if(is_EMU == 3)
 		return Air_LoadBuiltinPlugin2NOR(filename, is_EMU, pocketnes_lz,
 			"nes.gba", "PocketNES       ");
+	if(is_EMU == 8)
+		return Air_LoadBuiltinPlugin2NOR(filename, is_EMU, image_lz,
+			"img.gba", "IMAGE VIEWER    ");
+	if(is_EMU == 9)
+		return Air_LoadBuiltinPlugin2NOR(filename, is_EMU, a26_lz,
+			"a26.gba", "ATARI 2600      ");
 	
 	res = f_open(&gfile, filename, FA_READ);
 	if(res == FR_OK)
@@ -2871,7 +2898,9 @@ static void Draw_CarouselSide(u32 index, u32 total, int x)
 			case 0: icon = (u16 *)gImage_icon_gba; break;
 			case 1:
 			case 2: icon = (u16 *)gImage_icon_GB; break;
-			case 3: icon = (u16 *)gImage_icon_FC; break;
+			case 3: icon = (u16 *)gImage_icon_FC; break;
+			case 8: icon = (u16 *)gImage_icon_IMG; break;
+			case 9: icon = (u16 *)gImage_icon_a26; break;
 		}
 		{
 			int ix = rx + (rw - 16) / 2, iy = ry + (rh - 14) / 2;
@@ -2935,7 +2964,9 @@ static void Draw_CarouselVerticalSideSD(u32 index, u32 total, int x, int y)
 					case 0: icon = (u16 *)gImage_icon_gba; break;
 					case 1:
 					case 2: icon = (u16 *)gImage_icon_GB; break;
-					case 3: icon = (u16 *)gImage_icon_FC; break;
+					case 3: icon = (u16 *)gImage_icon_FC; break;
+					case 8: icon = (u16 *)gImage_icon_IMG; break;
+					case 9: icon = (u16 *)gImage_icon_a26; break;
 				}
 				{
 					int ix = rx + (rw - 16) / 2, iy = ry + (rh - 14) / 2;
@@ -3816,6 +3847,10 @@ u32 Get_savefilesize(BYTE saveMODE)
 //---------------------------------------------------------------------------------
 u8 Process_savefile(u32 is_EMU,TCHAR *pfilename,u32 gamefilesize,BYTE saveMODE)
 {
+	/* The built-in image viewer (type 8) keeps no save state: skip the
+	   .esv creation/SRAM load and the save-back prompt entirely. */
+	if(is_EMU == 8)
+		return 0;
 	u32 res;
 	u32 savefilesize=0;	
 	TCHAR savfilename[100];
@@ -6352,6 +6387,24 @@ void Boot_NOR_game(u32 show_offset,	u32 file_select,u32 key_L)
 					Air_AlignUp(cmdsize + target_size, 0x8000), NULL);
 			}
 		}
+		else if(is_EMU == 8)
+		{
+			if((image_lz[0] & 0xFF) == 0x10)
+			{
+				u32 cmdsize = Air_AlignUp(image_lz[0] >> 8, 4);
+				Air_PogoShellArguments("img.gba", pfilename, NULL, cmdsize, target_size,
+					Air_AlignUp(cmdsize + target_size, 0x8000), NULL);
+			}
+		}
+		else if(is_EMU == 9)
+		{
+			if((a26_lz[0] & 0xFF) == 0x10)
+			{
+				u32 cmdsize = Air_AlignUp(a26_lz[0] >> 8, 4);
+				Air_PogoShellArguments("a26.gba", pfilename, NULL, cmdsize, target_size,
+					Air_AlignUp(cmdsize + target_size, 0x8000), NULL);
+			}
+		}
 		else if(Check_file_type(pfilename) >= 4 && f_stat(air_plugin, &pinfo) == FR_OK)
 		{
 			u32 cmdsize = Air_AlignUp(pinfo.fsize, 4);
@@ -6845,7 +6898,7 @@ air_sd_load_file:
 		
 	  FAT_table_buffer[0x1F4/4] = SET_PARAMETER_MODE;
 		Send_FATbuffer(FAT_table_buffer,1);	
-		res = is_EMU >= 4 ? LoadPlugin2NOR(pfilename, is_EMU) : LoadEMU2NOR(pfilename,gl_norOffset,is_EMU);
+		res = (is_EMU >= 4 && is_EMU != 8 && is_EMU != 9) ? LoadPlugin2NOR(pfilename, is_EMU) : LoadEMU2NOR(pfilename,gl_norOffset,is_EMU);
 		if(res==0)
 		{
 			Make_recently_play_file(currentpath, pfilename);

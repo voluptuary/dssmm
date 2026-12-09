@@ -530,3 +530,28 @@
 - Added Linux build dispatch and a case-sensitive-filesystem shim. The current
   stage builds only the GBA kernel payload; DSSMM UI work and hardware
   qualification remain open.
+
+## 2026-12-08 — Built-in image viewer (AIR type 8)
+
+Embedded the pogo.gba JPG/BMP/GIF/PNG viewer (`third_party/image`,
+pinned `c257938`) as AIR plugin type 8 through
+`Air_LoadBuiltinPlugin2NOR()` ("IMAGE VIEWER"/`img.gba`), with the DE
+`icon_IMG` system icon embedded in-kernel. AIR's PLUG-first lookup is
+preserved, so a user `/SYSTEM/PLUG/<ext>.*` still overrides the
+built-in. Type 8 skips the `.esv` savefile stage (no save state).
+Kernel 847,864 bytes (200,712 below the 1 MiB boundary). Evidence:
+`make verify-ezfair` PASS incl. new SD-mGBA fixture scenario 26
+(`--image-test`: real menu launch, argument-block asserts),
+`make verify-all` PASS. Software evidence only; AIR hardware
+unavailable, no qualification claimed. Detail: `docs/plugins/IMAGE.md`.
+
+## 2026-12-08 — Built-in Atari 2600 (AIR type 9)
+
+Embedded the pogo.gba A26 v0.3.14 player (`third_party/a26`, pinned
+`d0bbdaf`) as AIR plugin type 9 through `Air_LoadBuiltinPlugin2NOR()`
+("ATARI 2600"/`a26.gba`), with the DE `icon_a26` asset embedded
+in-kernel. PLUG lookup still wins on AIR, consistent with the other
+AIR built-ins. Kernel 887,328 bytes (161,248 below the 1 MiB
+boundary). Evidence: `make verify-ezfair` PASS incl. SD-mGBA fixture
+scenario 27 (`--a26-test`). Software only; no AIR hardware claim.
+Detail: `docs/plugins/A26.md`.

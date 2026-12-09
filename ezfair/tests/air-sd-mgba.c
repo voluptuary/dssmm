@@ -696,7 +696,7 @@ static void Replay_browser_input(void)
 		keys = start_sequence;
 		count = sizeof(start_sequence) / sizeof(start_sequence[0]);
 	}
-	else if(CARD_META[3] == 24 || CARD_META[3] == 25)
+	else if(CARD_META[3] == 24 || CARD_META[3] == 25 || CARD_META[3] == 26 || CARD_META[3] == 27)
 	{
 		keys = launch_test_sequence;
 		count = sizeof(launch_test_sequence) / sizeof(launch_test_sequence[0]);
@@ -864,6 +864,30 @@ void __wrap_scanKeys(void)
 		   p[-2] == 24592 && !strcmp(argv, "/nes.gba") &&
 		   !strcmp(argv + 9, "/TEST.NES"))
 			TRACE[40] = 0x6a;
+	}
+	if(CARD_META[3] == 26)
+	{
+		/* Builtin image viewer load writes the PogoShell argument block. */
+		extern const u32 image_lz[];
+		volatile u32 *p = (volatile u32 *)(0x02000000 + 255 * 1024);
+		const char *argv = (const char *)&p[2];
+		u32 cmdsize = (image_lz[0] >> 8) + 3 & ~3u;
+		if(p[0] == 0xFAB0BABE && p[1] == 2 && p[-1] == 0x08000000 + cmdsize &&
+		   p[-2] == 12345 && !strcmp(argv, "/img.gba") &&
+		   !strcmp(argv + 9, "/TEST.JPG"))
+			TRACE[41] = 0x6b;
+	}
+	if(CARD_META[3] == 27)
+	{
+		/* Builtin Atari 2600 load writes the PogoShell argument block. */
+		extern const u32 a26_lz[];
+		volatile u32 *p = (volatile u32 *)(0x02000000 + 255 * 1024);
+		const char *argv = (const char *)&p[2];
+		u32 cmdsize = (a26_lz[0] >> 8) + 3 & ~3u;
+		if(p[0] == 0xFAB0BABE && p[1] == 2 && p[-1] == 0x08000000 + cmdsize &&
+		   p[-2] == 8192 && !strcmp(argv, "/a26.gba") &&
+		   !strcmp(argv + 9, "/TEST.A26"))
+			TRACE[42] = 0x6c;
 	}
 	if(CARD_META[3] == 23)
 	{

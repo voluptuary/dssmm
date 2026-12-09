@@ -5,6 +5,11 @@ Read the root `AGENTS.md` and `docs/AGENT-QUICKSTART.md`, then this file and
 `ceab997cce40f87d99e03dd807818520c577b00a`. The lane has a DSSMM-themed package around the stock AIR renderer and is
 not yet a DSSMM menu port at DE feature parity.
 
+The kernel embeds the pogo.gba JPG/BMP/GIF/PNG viewer as built-in
+plugin type 8 for `.jpg/.jpeg/.png/.gif/.bmp` files (a user
+`/SYSTEM/PLUG` plugin still overrides it); see
+`docs/plugins/IMAGE.md`.
+
 Keep AIR hardware code, drivers and protocol changes inside `ezfair/`. Do not
 reuse another EZ-FLASH model's card protocol. Develop on branch `ezfair` and
 merge to `dssmm` normally; synchronize `dssmm` back after integration.

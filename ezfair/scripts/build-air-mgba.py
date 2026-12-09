@@ -90,7 +90,8 @@ def make_nes_test_rom(path):
 
 def make_fixture_card(payload, card, box, favorites, empty_favorites=False,
                       nor_carousel_box=False, start_screen=False, saved_appearance=False,
-                      boot_last_game=False, gb_test=False, nes_test=False):
+                      boot_last_game=False, gb_test=False, nes_test=False, image_test=False,
+                      a26_test=False):
     # Copy the standard GBA header and give our synthetic ROM a distinct game
     # code. Its only instruction is a branch to itself.
     game = bytearray(payload[:0xc0])
@@ -148,6 +149,18 @@ def make_fixture_card(payload, card, box, favorites, empty_favorites=False,
         nes_rom = BUILD / "nes-test.nes"
         make_nes_test_rom(nes_rom)
         subprocess.run(["mcopy", "-i", str(card), str(nes_rom), "::/ROMS/TEST.NES"], check=True)
+    if a26_test:
+        # No PLUG/a26.* is seeded: the launch must use the built-in player.
+        a26_rom = BUILD / "a26-test.a26"
+        a26_rom.write_bytes(b"AIR A26" + bytes(8192 - 7))
+        subprocess.run(["mcopy", "-i", str(card), str(a26_rom), "::/ROMS/TEST.A26"], check=True)
+    if image_test:
+        # No PLUG/jpg.* is seeded: the launch must use the built-in viewer.
+        # Content is a JPEG-magic placeholder of a known size; the fixture
+        # asserts the PogoShell argument block, not decoded pixels.
+        jpg = BUILD / "image-test.jpg"
+        jpg.write_bytes(b"\xff\xd8\xff\xe0" + bytes(12345 - 4))
+        subprocess.run(["mcopy", "-i", str(card), str(jpg), "::/ROMS/TEST.JPG"], check=True)
     if favorites:
         subprocess.run(["mcopy", "-i", str(card), str(favorite),
                         "::/SYSTEM/FAVOURITE.TXT"], check=True)
@@ -224,6 +237,8 @@ def main():
     mode.add_argument("--quickstart-launch", action="store_true", help="verify held-hotkey quick launch")
     mode.add_argument("--gb-test", action="store_true", help="verify GB launch into the built-in Satoru core")
     mode.add_argument("--nes-test", action="store_true", help="verify NES launch into the built-in PocketNES plugin")
+    mode.add_argument("--image-test", action="store_true", help="verify JPG launch into the built-in image viewer plugin")
+    mode.add_argument("--a26-test", action="store_true", help="verify A26 launch into the built-in Atari 2600 plugin")
     parser.add_argument("--favorites", action="store_true", help="seed and replay a Favorites selection")
     parser.add_argument("--favorites-write", action="store_true",
                         help="remove a Favorite through the writable SD fixture")
@@ -249,10 +264,10 @@ def main():
                           args.favorites_add, args.nor_carousel_box or args.nor_list_box,
                           args.start_screen or args.start_screen_saved or args.interface_settings,
                           args.start_screen_saved, args.boot_last_game,
-                          args.gb_test, args.nes_test)
+                          args.gb_test, args.nes_test, args.image_test, args.a26_test)
     output = BUILD / "air-sd-fixture.gba"
     scenario = args.scenario if args.scenario is not None else (0 if args.sd_image else (
-        25 if args.nes_test else 24 if args.gb_test else
+        27 if args.a26_test else 26 if args.image_test else 25 if args.nes_test else 24 if args.gb_test else
         23 if args.quickstart_launch else
         22 if args.boot_last_game else
         21 if args.plugin_launch else

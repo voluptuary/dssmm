@@ -198,6 +198,22 @@ pocketnes.gba.lz: pocketnes.gba
 
 pocketnes_payload.o: pocketnes.gba.lz
 
+image.gba: $(CURDIR)/../scripts/build-image.sh
+	bash "$<" "$@"
+
+image.gba.lz: image.gba
+	gbalzss --vram e "$<" "$@"
+
+image_payload.o: image.gba.lz
+
+a26.gba: $(CURDIR)/../scripts/build-a26.sh
+	bash "$<" "$@"
+
+a26.gba.lz: a26.gba
+	gbalzss --vram e "$<" "$@"
+
+a26_payload.o: a26.gba.lz
+
 $(OFILES_SOURCES) : $(HFILES)
 
 #---------------------------------------------------------------------------------
