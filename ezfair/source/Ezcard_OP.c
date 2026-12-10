@@ -2,6 +2,11 @@
  * Origin: EZ-FLASH AIR Kernel by EZ-FLASH team; Apache-2.0.
  * DSSMM: match the NOR FAT table save type and propagate SD transfer timeouts
  * while restoring the cartridge's SD state. Updated 2026-12-04.
+ * Audit fix 2026-12-10: SD retries now disable the window and wait a real
+ * recovery interval before re-issuing (never re-issue into an in-flight
+ * burst); FW_update retries each SPI block and restarts the image once
+ * instead of halting mid-program on the first busy timeout; NorPollStable
+ * pinned always-inline in its IWRAM caller.
  */
 #include <gba_video.h>
 #include <gba_interrupt.h>
@@ -107,9 +112,15 @@ u32 IWRAM_CODE Read_SD_sectors(u32 address,u16 count,u8* SDbuffer)
 		if(res != 0)
 		{
 			times--;
-			if(times) 
+			if(times)
 			{
-				delay(5000);
+				/* Do not re-issue sector registers while the previous
+				   burst may still be in flight: disable the window and
+				   give the card/FPGA a real recovery interval first
+				   (delay(5000) is only a few ms). */
+				SD_Disable();
+				delay(200000);
+				SD_Enable();
 				goto read_again;
 			}
 			SD_Disable();
@@ -147,7 +158,13 @@ u32 IWRAM_CODE Write_SD_sectors(u32 address,u16 count, const u8* SDbuffer)
 		{
 			if(--times)
 			{
-				delay(5000);
+				/* Same in-flight guard as the read path: disable and
+				   wait out a recovery interval before re-staging
+				   this burst into the window. */
+				SD_Disable();
+				delay(200000);
+				SD_Enable();
+				SD_Read_state();
 				goto write_again;
 			}
 			SD_Disable();
@@ -297,7 +314,10 @@ void IWRAM_CODE Bank_Switching(u8 bank)
 	*((vu8 *)(SAVE_sram_base+0x0000)) = bank ;	
 }
 // --------------------------------------------------------------------
-static int NorPollStable(volatile u16 *addr)
+/* Keep inline in the IWRAM_CODE Save_info_2_NOR caller (see the
+   NORflash_OP.c audit note): an out-of-line ROM copy must not be
+   called across cartridge page switches. Unbounded, as upstream. */
+static inline int __attribute__((always_inline)) NorPollStable(volatile u16 *addr)
 {
 	vu16 v1, v2;
 	do
@@ -526,6 +546,13 @@ void IWRAM_CODE FW_update(u16 DEcard_FW_readver,u16 FW_built_in_ver,void* FWbina
 			sprintf(msg,"progress:");		
 			DrawHZText12(msg,0,2,offset_Y+6*line_x, 0x7FFF,1);
 									
+			/* Per-block bounded poll with retries: halting on the
+			   first timeout (the previous DSSMM behavior) leaves a
+			   partially programmed FPGA bitstream. Retry the block,
+			   and on persistent failure restart the whole image
+			   once before giving up. */
+			u32 fw_restarts = 0;
+			fw_restart_image:
 			for(offset = 0x0000;offset<FWsize;offset+=256)
 			{
 					
@@ -533,22 +560,28 @@ void IWRAM_CODE FW_update(u16 DEcard_FW_readver,u16 FW_built_in_ver,void* FWbina
 				Clear(54, offset_Y+6*line_x,120,15,RGB(0,18,24),1);	
 				DrawHZText12(msg,0,54,offset_Y+6*line_x, 0x7FFF,1);	
 				
-				FAT_table_buffer[0] = (FW_write_address + offset);//omega DE 0x80000
-				
-				dmaCopy(FWbinaddress+offset,&FAT_table_buffer[1],256);  
-				Send_FATbuffer(FAT_table_buffer,2); 
-								   
-				SPI_Write_Enable();
-				{ u32 tries = 0;
-				  while((busy = SD_Response()) != 0 && ++tries < 0x100000) {}
-				  if(busy != 0)
-				  {
+				busy = 1;
+				for(u32 attempts = 8; attempts && busy != 0; attempts--)
+				{
+					FAT_table_buffer[0] = (FW_write_address + offset);//omega DE 0x80000
+
+					dmaCopy(FWbinaddress+offset,&FAT_table_buffer[1],256);
+					Send_FATbuffer(FAT_table_buffer,2);
+
+					SPI_Write_Enable();
+					{ u32 tries = 0;
+					  while((busy = SD_Response()) != 0 && ++tries < 0x100000) {} }
 					SPI_Write_Disable();
+					if(busy != 0) delay(200000);
+				}
+				if(busy != 0)
+				{
+					if(++fw_restarts <= 1)
+						goto fw_restart_image;
 					sprintf(msg,"SPI timeout, power off manual");
 					DrawHZText12(msg,0,2,offset_Y+8*line_x, 0x7FFF,1);
 					while(1);
-				  } }
-				SPI_Write_Disable();
+				}
 				//DEBUG_printf("count %x ",count);
 				//break;								
 			}		

@@ -681,3 +681,48 @@ AIR built-ins. Kernel 887,328 bytes (161,248 below the 1 MiB
 boundary). Evidence: `make verify-ezfair` PASS incl. SD-mGBA fixture
 scenario 27 (`--a26-test`). Software only; no AIR hardware claim.
 Detail: `docs/plugins/A26.md`.
+
+## 2026-12-10 — Hardware audit fixes (field garble + blue-screen reports)
+
+Full diff audit of ezfair vs pinned upstream `ceab997` after a real-AIR
+report (garbled live menu tiles with readable splash/backgrounds, then
+official package hanging on a blue screen). Proven by disassembly:
+`NORflash_OP.c NorPollStable` was emitted out-of-line in ROM and called
+after `SetRompage_MODE` remapped the aperture to the NOR page (upstream
+polls were inline in IWRAM), bounded, and proceeded-as-success — NOR
+writes could corrupt catalog/game data persistently. Fixed: poll is
+now always-inline in its IWRAM callers with a 16M bound; timeouts issue
+chip reset and propagate as errors through `Block_Erase`/
+`WriteFlash_with64word`/`Loadfile2NOR` (return 3, catalog not saved),
+all `Air_FlushNorBlock` streaming loaders (failure latch checked before
+catalog save), `FormatNor`, and the NOR delete path (erase checked
+before catalog removal is persisted). `Ezcard_OP.c NorPollStable` pinned
+always-inline (was inlined; now guaranteed).
+- Themed bitmap draws: per-pixel CPU copy straight to VRAM (multi-frame
+  tearing on hardware, invisible to mGBA) replaced by DMA for the
+  identity/DSSMM-skin cases (`AirAppearance_DmaOk`) and one-row EWRAM
+  staging + DMA otherwise (`air_appearance.c`, `draw.c`). First attempt
+  (full-frame compose into `pReadCache`) broke the SD fixture via the
+  thumbnail buffer alias at `pReadCache+0x10000`; row staging avoids it.
+- SD retries no longer re-issue sector registers into a possibly
+  in-flight burst: disable window + `delay(200000)` recovery interval
+  before each retry (read and write paths).
+- `FW_update`: per-block SPI busy poll now retries the block 8 times
+  and restarts the whole image once instead of halting mid-program on
+  the first timeout (partial FPGA bitstream risk). CRC gate unchanged.
+- Harness: boot and package harnesses (`build-air-boot-harness.py`,
+  `build-air-package-harness.py`, incl. fragmented extraction,
+  populated+fragmented package capture, memory canaries) are now gated
+  in `verify-air.sh` instead of documentation-only; captures always run
+  under `xvfb-run`. Placement guard now also requires `Block_Erase`/
+  `WriteFlash_with64word`/`Save_info_2_NOR` in IWRAM and forbids an
+  out-of-line ROM `NorPollStable`.
+Evidence: `make verify-ezfair` PASS (719 s) incl. gated boot/package
+harnesses and placement guard; `nm` confirms no `NorPollStable` symbol
+(inlined) and NOR writers at `0x0300xxxx`. Software/emulator evidence
+only — AIR hardware remains unavailable and unqualified; the field
+report's exact cause (static corruption vs redraw tearing, FW-update
+prompt/A-press, NOR writes, flashed asset sha) still needs reporter
+answers. Also fixed in passing: `scripts/assemble-showcase-gifs.py`
+registered in `SHARED_TOOLS` (`project_policy.py`, on `dssmm`), which
+had broken project verification since the media commit.

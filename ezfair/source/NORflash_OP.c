@@ -1,7 +1,13 @@
 /*
  * Origin: EZ-FLASH AIR Kernel by EZ-FLASH team; Apache-2.0.
  * DSSMM modification: report NOR format cancellation before catalog reset.
- * Date: 2026-12-04.
+ * Date: 2026-12-04. Audit fix 2026-12-10: the extracted NorPollStable
+ * helper was emitted out-of-line in ROM and called after SetRompage_MODE
+ * remapped the ROM aperture to the NOR data page, so the poll executed
+ * from the wrong page on hardware (upstream polls were inline in IWRAM
+ * callers); it is now always-inline (IWRAM-resident via callers) with a
+ * generous bound, and timeouts reset the chip and propagate as errors
+ * instead of proceeding as success.
  */
 #include <gba_interrupt.h>
 #include <gba_input.h>
@@ -40,7 +46,12 @@ void IWRAM_CODE Chip_Reset()
 	
 }
 //---------------------------------------------------------------
-static int NorPollStable(volatile u16 *addr)
+/* Must stay inline in the IWRAM_CODE callers: after SetRompage_MODE the
+   ROM aperture shows the NOR data page, so an out-of-line ROM copy of
+   this loop would execute from the wrong page on hardware. The bound
+   (16M double-reads, seconds-scale) exceeds worst-case sector erase;
+   timeouts are reported to callers, never treated as success. */
+static inline int __attribute__((always_inline)) NorPollStable(volatile u16 *addr)
 {
 	u32 tries = 0;
 	vu16 v1, v2;
@@ -48,10 +59,10 @@ static int NorPollStable(volatile u16 *addr)
 	{
 		v1 = *addr;
 		v2 = *addr;
-	}while(v1!=v2 && ++tries < 0x100000);
+	}while(v1!=v2 && ++tries < 0x1000000);
 	return v1 == v2;
 }
-void IWRAM_CODE Block_Erase(u32 blockAdd) //0x20000 BYTE pre block
+int IWRAM_CODE Block_Erase(u32 blockAdd) //0x20000 BYTE pre block
 {
 	vu16 page,v1,v2;
 	u32 Address;
@@ -82,7 +93,7 @@ void IWRAM_CODE Block_Erase(u32 blockAdd) //0x20000 BYTE pre block
 			*((vu16 *)(FlashBase_S98+0x555*2)) = 0xAA ;
 			*((vu16 *)(FlashBase_S98+0x2AA*2)) = 0x55 ;
 			*((vu16 *)(FlashBase_S98+Address+loop)) = 0x30 ;
-			if(!NorPollStable((volatile u16 *)(FlashBase_S98+Address+loop))) { SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS); return; }
+			if(!NorPollStable((volatile u16 *)(FlashBase_S98+Address+loop))) { *((vu16 *)(FlashBase_S98)) = 0xF0; SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS); return 0; }
 		}
 	}
 	else
@@ -95,9 +106,10 @@ void IWRAM_CODE Block_Erase(u32 blockAdd) //0x20000 BYTE pre block
 		*((vu16 *)(FlashBase_S98+0x555*2)) = 0xAA ;
 		*((vu16 *)(FlashBase_S98+0x2AA*2)) = 0x55 ;
 		*((vu16 *)(FlashBase_S98+loop)) = 0x30 ;
-		if(!NorPollStable((volatile u16 *)(FlashBase_S98+loop))) { SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS); return; }
+		if(!NorPollStable((volatile u16 *)(FlashBase_S98+loop))) { *((vu16 *)(FlashBase_S98)) = 0xF0; SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS); return 0; }
 	}
 	SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS);
+	return 1;
 }
 //---------------------------------------------------------------
 //---------------------------------------------------------------
@@ -124,8 +136,8 @@ u8 IWRAM_CODE FormatNor(void)
 				//DrawHZText12(msg,0,70+54,160-15,gl_color_text,1);
 				DrawPic((u16*)(gImage_MENU+78*128*2), 56, 90+13, 128, 13, 0, 0, 1);//show menu pic
 				DrawHZText12(msg,0,60,90+13,gl_color_text,1);
-				Block_Erase(blocknum);
-			}		
+				if(!Block_Erase(blocknum)) return 0;
+			}
 			return 1;
 		}
 		else if(keys & KEY_B) {
@@ -145,7 +157,7 @@ void IWRAM_CODE Set_NOR_status(u16  status)
 	*(u16 *)0x9fc0000 = 0x1500;
 }
 // --------------------------------------------------------------------
-void IWRAM_CODE WriteFlash_with64word(u32 address,u8 *buffer,u32 size)
+int IWRAM_CODE WriteFlash_with64word(u32 address,u8 *buffer,u32 size)
 {
 	vu16 page,v1,v2;
 	register u32 loopwrite ;
@@ -176,15 +188,16 @@ void IWRAM_CODE WriteFlash_with64word(u32 address,u8 *buffer,u32 size)
 		}	
 		//Set_NOR_status(0);
 		*((vu16 *)(FlashBase_S98+address+loopwrite*64)) = 0x29;
-		if(!NorPollStable((volatile u16 *)(FlashBase_S98+address+loopwrite*64))) { SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS); return; }
-		
+		if(!NorPollStable((volatile u16 *)(FlashBase_S98+address+loopwrite*64))) { *((vu16 *)(FlashBase_S98)) = 0xF0; SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS); return 0; }
+
 		//DelayMicroseconds(50);
-		
+
 	}
 	SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS);
+	return 1;
 }
 //---------------------------------------------------------------
-void IWRAM_CODE WriteFlash_with32word(u32 address,u8 *buffer,u32 size)
+int IWRAM_CODE WriteFlash_with32word(u32 address,u8 *buffer,u32 size)
 {
 	vu16 page,v1,v2;
 	register u32 loopwrite ;
@@ -213,12 +226,13 @@ void IWRAM_CODE WriteFlash_with32word(u32 address,u8 *buffer,u32 size)
 		}	
 		*((vu16 *)(FlashBase_S98+address+loopwrite*32)) = 0x29;
 		
-		if(!NorPollStable((volatile u16 *)(FlashBase_S98+address+loopwrite*32+0xF*2))) { SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS); return; }
+		if(!NorPollStable((volatile u16 *)(FlashBase_S98+address+loopwrite*32+0xF*2))) { *((vu16 *)(FlashBase_S98)) = 0xF0; SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS); return 0; }
 	}
 	SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS);
+	return 1;
 }
 //---------------------------------------------------------------
-void IWRAM_CODE WriteFlash(u32 address,u8 *buffer,u32 size)
+int IWRAM_CODE WriteFlash(u32 address,u8 *buffer,u32 size)
 {
 	vu16 page,v1,v2;
 	register u32 loopwrite ;
@@ -240,9 +254,10 @@ void IWRAM_CODE WriteFlash(u32 address,u8 *buffer,u32 size)
 		*((vu16 *)(FlashBase_S98+0x2AA*2)) = 0x55 ;
 		*((vu16 *)(FlashBase_S98+0x555*2)) = 0xA0 ;
 		*((vu16 *)(FlashBase_S98+address+loopwrite*2)) = buf[loopwrite];
-		if(!NorPollStable((volatile u16 *)(FlashBase_S98+address+loopwrite*2))) { SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS); return; }
+		if(!NorPollStable((volatile u16 *)(FlashBase_S98+address+loopwrite*2))) { *((vu16 *)(FlashBase_S98)) = 0xF0; SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS); return 0; }
 	}
 	SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS);
+	return 1;
 }
 //-----------------------------------------------------------
 u32 Find_NOR_space(u32 needsize)
@@ -419,8 +434,12 @@ u32 IWRAM_CODE Loadfile2NOR(TCHAR *filename, u32 NORaddress,u16 have_patch,u8 SA
 			else{
 				GBApatch_Cleanrom_NOR((u32*)pReadCache,blocknum);
 			}
-			Block_Erase(blocknum + Write2Addr);	
-			WriteFlash_with64word(blocknum + Write2Addr,pReadCache,0x20000);
+			if(!Block_Erase(blocknum + Write2Addr) ||
+			   !WriteFlash_with64word(blocknum + Write2Addr,pReadCache,0x20000))
+			{
+				f_close(&gfile);
+				return 3;
+			}
 			
 
 		}
@@ -431,9 +450,10 @@ u32 IWRAM_CODE Loadfile2NOR(TCHAR *filename, u32 NORaddress,u16 have_patch,u8 SA
 			if(add_patch)
 			{
 				//wait_btn();
-				Block_Erase(blocknum+Write2Addr);
 				GBApatch_NOR((u32*)pReadCache,0x20000,blocknum);
-				WriteFlash_with64word(blocknum+Write2Addr,pReadCache,0x20000);
+				if(!Block_Erase(blocknum+Write2Addr) ||
+				   !WriteFlash_with64word(blocknum+Write2Addr,pReadCache,0x20000))
+					return 3;
 			}
 		}
 		Save_NORgame_info((u16*)pNorFS,sizeof(FM_NOR_FS)*0x40);

@@ -41,11 +41,22 @@ check_range()
 # These routines switch cartridge pages, stream SD sectors and drive the save
 # chip. They must stay in IWRAM so they cannot be interrupted by a bus conflict.
 for symbol in SetRompageWithHardReset Read_SD_sectors Write_SD_sectors \
-	Refresh_filename Loadsavefile Save_savefile
+	Refresh_filename Loadsavefile Save_savefile \
+	Block_Erase WriteFlash_with64word Save_info_2_NOR
 do
 	record=$(symbol_record "$symbol")
 	check_range "$symbol" "$record" 0x03000000 0x03008000
 done
+
+# NorPollStable must never exist as an out-of-line ROM copy: it is
+# called after SetRompage_MODE remaps the ROM aperture to the NOR
+# data page, where a ROM-resident loop would execute from the wrong
+# page on hardware (the 2026-12-10 audit bug). Absent (inlined into
+# the IWRAM callers) or IWRAM-resident both pass; ROM fails.
+record=$(symbol_record "NorPollStable")
+if [ -n "$record" ]; then
+	check_range "NorPollStable" "$record" 0x03000000 0x03008000
+fi
 
 # Pointer-heavy indexes and the read staging buffer live in EWRAM.
 for symbol in pFilename_buffer pFolder pReadCache SAV_info_buffer NOR_FAT_buffer

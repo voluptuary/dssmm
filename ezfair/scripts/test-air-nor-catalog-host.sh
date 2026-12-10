@@ -100,12 +100,13 @@ static void DrawPic(u16 *image, int x, int y, int w, int h, int t, int c, int d)
 {
 	(void)image; (void)x; (void)y; (void)w; (void)h; (void)t; (void)c; (void)d;
 }
-static void Block_Erase(u32 address)
+static int Block_Erase(u32 address)
 {
 	if(!erase_calls)
 		first_erased = address;
 	last_erased = address;
 	erase_calls++;
+	return 1;
 }
 
 static void Save_NORgame_info(u16 *entries, u32 size)
