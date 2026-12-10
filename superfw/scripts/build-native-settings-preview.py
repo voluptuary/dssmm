@@ -71,6 +71,11 @@ def folder_pixels(name,mode=2):
   return 20+FOLDER_QUANT[p&31]+6*FOLDER_QUANT[(p>>5)&31]+36*FOLDER_QUANT[(p>>10)&31]
  return bytes(0 if transparent and not (pixel&0x7fff) else pixel_index(pixel) for pixel in pixels)
 if a.save_during_carousel and (not 16<=a.scene<20 or a.reference):p.error('save-during-carousel needs a non-reference NOR scene')
+def png_transparent(slug,mode):
+ from PIL import Image
+ style='box' if mode==2 else 'title'
+ image=Image.open(a.art_dir/(slug+'-'+style+'.png')).convert('RGBA')
+ return any(px[3]<128 for px in image.getdata())
 def sample_pixels(index,mode):
  from PIL import Image
  names=('tiny-digger','dino-splash','solar-knight','cyber-fox','space-marauder') if a.scene==24 else ('tiny-digger','dino-splash','solar-knight')
@@ -211,7 +216,7 @@ if 16<=a.scene<20 or a.scene in (23,24) or a.scene in recent_carousel_scenes:
    name=nor_name(i);art=''
   else:
    name=f'/Games/{RECENT_GAMES[i]}';art=''
-  transparent=int(a.scene==23 or (a.scene==24 and not a.sd_folders and i==3) or (a.scene==24 and a.sd_folders and folder_transparent(art,mode)))
+  transparent=int(a.scene==23 or (a.scene==24 and a.sd_folders and folder_transparent(art,mode)) or (a.scene==24 and not a.sd_folders and a.art_dir and png_transparent(('tiny-digger','dino-splash','solar-knight','cyber-fox','space-marauder')[i],mode)))
   for field,value,fmt in [('cached',1,'B'),('valid',1,'B'),('index',i,'H'),('mode',mode,'I'),('info.width',width,'H'),('info.height',80,'H'),('info.transparent',transparent,'B')]:
    struct.pack_into('<'+fmt,cache,base+field_offset('carousel_meta[0]',field),value)
   encoded=name.encode()+b'\0';off=base+field_offset('carousel_meta[0]','rom');cache[off:off+len(encoded)]=encoded
