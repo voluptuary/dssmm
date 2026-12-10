@@ -6,6 +6,14 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-10 — 8.5.0 in-place correction: PCEAdvance v7.7.2 + launch-path fixes
+
+- PCEAdvance binary updated v7.5 -> v7.7.2 (pogo.gba release asset, sha
+  verified; shared third_party). PocketNES bootmode 3 -> 5 restored.
+  Bounded hardware polls in Send_FATbuffer/Save_info restored to
+  unbounded waits (8.4.3 semantics). Full lane verifier passes;
+  hardware retest pending owner. Assets replaced in place at 8.5.0.
+
 ## 2026-12-09 — Built-in GBAvid + S8GBA + NGPGBA; Satoru pin refresh
 
 - GBAvid (type 10), S8GBA (type 13, SEGA 8-bit systems) and NGPGBA
