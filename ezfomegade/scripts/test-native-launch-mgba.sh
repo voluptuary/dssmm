@@ -43,7 +43,7 @@ assert saved[:3]==bytes([0xd7,expected,0xaa]),f'{case}: launch stage trace {save
 frames=saved[6]|(saved[7]<<8)
 assert 0 < frames < 600, f'{case}: emulated launch took {frames} frames (budget 600)'
 if case in ('pocketnes-plugin','image-plugin','gbavid-plugin','a26-plugin','pce-plugin','s8gba-plugin','ngpgba-plugin'):
- assert saved[3]==3,f'{case}: bootmode {saved[3]} (plugin handoff)'
+ assert saved[3]==(5 if case=='pocketnes-plugin' else 3),f'{case}: bootmode {saved[3]} (plugin handoff)'
 record=json.loads((out/'fixture.json').read_text());record.update(status='all launch stages reached handoff',trace=saved[:8].hex(),emulator='stock SDL mGBA0.10.1, Xvfb, no BIOS')
 (out.parent/(case+'.json')).write_text(json.dumps(record,indent=2)+'\n')
 print(f'DE native mGBA {case}: A/quick launch resolves file and reaches all stages through page0x200 handoff (hardware seams mocked).')
