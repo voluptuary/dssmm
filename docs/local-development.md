@@ -325,9 +325,9 @@ menu code rather than image interpolation. The standard container explicitly
 includes python3-pil for this optional documentation tool.
 
 Project-owned fixture builders remain inside their hardware directories.
-Showcase art is original fictional-game artwork in docs/media/demo-art/;
-prompts/provenance are retained there. Nine retail-style Box/Title pairs
-cut from media/art-sheet.png also live in docs/media/demo-art/ for lane
+Showcase art is original fictional-game artwork in docs/media/demo-art/:
+thirty-six retail-style Box/Title pairs cut from the owner-supplied
+media/game-sheet-*.jpeg composites (see demo-art/README.md there) for lane
 showcase fixtures. GIF metadata records ROM/image hashes,
 inputs and capture times. These previews are not cartridge performance tests.
 

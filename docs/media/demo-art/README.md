@@ -1,15 +1,46 @@
 # Showcase sample artwork
 
-Original fictional game covers and title screens generated with the built-in image_gen tool for the README previews. The Game Boy Box sample has a square retail cover with a silver gray system sidebar. The NES Box sample keeps a 3:4 portrait cover centered on a transparent 80x80 canvas. Their separate 120x80 Title samples are landscape in-game title screens with no retail packaging or transparent margins. These are sample images, not released games or bundled emulator content. Prompts and source/thumbnail fingerprints are in prompts.json. The selected high-resolution source images are also kept in the ignored local `.release-assets/preview-source/` folder for deterministic thumbnail conversion.
+Thirty-six fictional game Box/Title pairs cut from the four
+owner-supplied sheet composites `media/game-sheet-1.jpeg` …
+`media/game-sheet-4.jpeg` (nine pairs per sheet, portrait box front
+beside landscape title screen, in sheet order):
 
-## Sheet-cut pairs
+| Sheet | Games (box trade dress) |
+| --- | --- |
+| 1 | Tiny Digger (GB), Dino Splash (GBC), Solar Knight (GBA), Cyber Fox (GG), Space Marauder (SMS), Cyber Shogun (TG-16), Punch Fest (NGPC), Dungeon Delver (NES), Meteor Patrol (A26) |
+| 2 | Clockwork Beetle (GB), Pirate Cat (GBC), Aether Wing (GBA), Thunder Shark (GG), Jungle Quest (SMS), Star Striker (TG-16), Street Hoops (NGPC), Wizard's Tower (NES), Canyon Runner (A26) |
+| 3 | Frost Rabbit (GB), Star Bug (GBC), Phantom Thief (GBA), Laser Tiger (GG), Deep Sea Diver (SMS), Metal Wing (TG-16), Mini Brawl (NGPC), Shadow Ninja (NES), Asteroid Shield (A26) |
+| 4 | Sprout: Botany Lab (GB), Cyber Beat (GBC), Clockwork Tactics (GBA), Rad Surf (GG), Caveman Pinball (SMS), Haunted Manor (TG-16), Pocket Links (NGPC), Wasteland Racer (NES), Deep Sea Salvage (A26) |
 
-Nine more fictional pairs — `<slug>-box.png/.bmp` (80×80, retail aspect
-preserved, sheet background keyed transparent) and matching
-`<slug>-title.png/.bmp` (120×80) — were cut from the owner-supplied
-composite `media/art-sheet.png` by `cut_sheet.py` in this folder
-(projection segmentation, flood-keyed backgrounds, DST1 BMPs). Brand
-lettering on the source sheet (Nintendo, SEGA, Hudson, SNK credit lines)
-is scrubbed to the surrounding background during the cut. `manifest.json`
-indexes every pair with its source coordinates. These replace the earlier
-script-generated consoles set, which has been removed.
+## Formats
+
+- `<slug>-box.png/.bmp` — 80×80 canvas, cover fitted preserving its
+  aspect ratio. Transparency comes only from the letterbox padding
+  (DSSMM DST1 method: disk pixels `0x0000`, `DST1` in the BMP reserved
+  header bytes). Image content is never colour-keyed, so dark artwork
+  stays fully opaque; opaque pure black is stored as `0x0001` so the
+  loaders' zero-pixel tagging cannot mistake it for transparency.
+- `<slug>-title.png/.bmp` — 240×160, fitted preserving aspect with
+  opaque edge-colour padding, no transparency. BMPs are top-down
+  BGR555 with no marker.
+
+These are sample images, not released games or bundled emulator
+content. Fixture builders that target the firmwares' native 120×80
+title size downscale the 240×160 masters when staging.
+
+## Regenerating
+
+```sh
+python3 docs/media/demo-art/cut_sheet.py
+```
+
+`cut_sheet.py` segments each sheet by projection (the sheets have
+black backgrounds; no flood-fill or content keying is used), fits
+boxes/titles as above, and rewrites `manifest.json` with every pair's
+source crop coordinates. Brand lettering visible on the sheets is
+part of the owner-supplied composites and is retained as-is inside
+the crops.
+
+These pairs replace the earlier generated samples (image-gen pairs
+and the single `media/art-sheet.png` cut set), which have been
+removed.

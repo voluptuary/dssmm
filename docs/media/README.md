@@ -5,15 +5,13 @@ SDL mGBA 0.10.1. The preview fixtures supply fictional directory entries and
 decoded artwork. The EZ-FLASH folder transition is a fixture navigation seam;
 the SuperFW folder and SD games are separate native renderer scenes. The GIFs
 contain no simulated web UI, interpolated frames or gradient placeholder art.
-Original fictional cover/title samples are in demo-art/; image-generation
-prompts and image fingerprints are retained there. Nine more
-retail-style Box (80x80) and matching Title (120x80) pairs cut from
-media/art-sheet.png live in demo-art/ too; see the sheet-cut section
-of demo-art/README.md. The NES sample uses a tall
-retail-style cover and the Game Boy sample uses a square cover with the silver
-system stripe. Their 120x80 Title images are separate landscape game title
-screens, while the 80x80 Box images preserve transparent margins around the
-covers. The transparent `R` folder sprite comes from the release folder-art
+Thirty-six fictional cover/title pairs are in demo-art/, cut from
+the four owner-supplied media/game-sheet-*.jpeg composites: Box art
+is 80x80 with transparent (DST1) padding only around the
+aspect-preserved cover, and Title art is 240x160 with opaque
+edge-colour padding. Fixture builders downscale titles to the
+firmwares' native 120x80 when staging. See demo-art/README.md for
+the pair list and regeneration command. The transparent `R` folder sprite comes from the release folder-art
 archive. These are illustrative assets, not actual games. Hardware
 timing/storage behavior is not qualified.
 
