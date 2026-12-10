@@ -1,5 +1,9 @@
 # ezfair progress log
 
+  Correction: the poll restoration must keep the original two-phase
+  handshake (wait res!=0, then res!=1); the bounded rewrite had
+  inverted the second phase to wait FOR ==1, dropping buffer
+  control before the FPGA transfer finished -> SD GBA white screen.
 
 ## 2026-12-10 — 8.5.0 in-place correction: PCEAdvance v7.7.2 + poll restoration
 
