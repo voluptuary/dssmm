@@ -1,23 +1,23 @@
 {
-  "recorded_utc": "2026-12-10T02:45:41.186650+00:00",
+  "recorded_utc": "2026-12-10T08:08:53.083177+00:00",
   "release_url": "https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-superfw",
   "release_id": 476086208,
-  "release_name": "DS Style Merkin's Mix 8.5.0 \u2014 SuperFW Build 1606",
+  "release_name": "DS Style Merkin's Mix 8.5.0 \u2014 SuperFW Build 1672",
   "tag": "v8.5.0-superfw",
   "tag_commit": "b675fb73d4391bfcd4a760653419f88be969eca7",
-  "source_commit": "b675fb73d4391bfcd4a760653419f88be969eca7",
+  "source_commit": "e41a4d275e2afa3c001a561b862fbddbf6f48e6a",
   "release_type": "normal",
   "release_body_matches_canonical_notes": true,
   "local_verify_all": {
     "exit_code": 0,
     "project_result": "PASS",
-    "source": "b675fb7",
+    "source": "e41a4d2",
     "log": "build/verify-superfw.log"
   },
   "hosted_isolated_kernels": {
-    "run_id": 48454754929,
+    "run_id": 48501088051,
     "conclusion": "success",
-    "url": "https://github.com/voluptuary/dssmm/actions/runs/48454754929"
+    "url": "https://github.com/voluptuary/dssmm/actions/runs/48501088051"
   },
   "downloaded_assets": [
     {
@@ -34,20 +34,20 @@
     },
     {
       "name": "superfw-chis.fw",
-      "size": 2056704,
-      "sha256": "c7175c445777cb8de8feca709006d52f8c2a2109c55bfc8812a607cddd9e09e9",
+      "size": 2073088,
+      "sha256": "6822a76a9f25c2f5c71368b6b891e3d0c464cad3f81efd505fe4be4189630a8f",
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-superfw/superfw-chis.fw"
     },
     {
       "name": "superfw-lite.fw",
-      "size": 476160,
-      "sha256": "4a3093ec79c560398e581c3e906f1f662f1094ebcd4a87efec0f2b651723a3e8",
+      "size": 478720,
+      "sha256": "57e90a13c5c59df2cb7fefc0d282139f62e782afc2b39ec86e2b973da7019d46",
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-superfw/superfw-lite.fw"
     },
     {
       "name": "superfw-sd.fw",
-      "size": 475648,
-      "sha256": "dbe1fa869fe70a37758ad815c1f1ce63ea5dffab62816fd6d3eff8bb4bde5df3",
+      "size": 478208,
+      "sha256": "21fe927f8cc578aa5a8247bf6bc03acd6c5af187f766909a4dbc4e013642994e",
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-superfw/superfw-sd.fw"
     }
   ],
