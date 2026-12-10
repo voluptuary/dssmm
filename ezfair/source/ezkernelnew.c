@@ -91,6 +91,20 @@ FM_FILE_FS pFilename_buffer[MAX_files]EWRAM_BSS;
 FM_NOR_FS pNorFS[MAX_NOR]EWRAM_BSS;
 FM_Folder_FS pFolder[MAX_folder]EWRAM_BSS;
 
+/* exFAT entries have no 8.3 alias; names >= 100 chars cannot fit the
+   record filename[100] and were dropped at scan. Preserve up to 8
+   full LFNs per directory scan in this overflow table and resolve
+   them in File_io_name/Folder_io_name so launch/art paths address
+   the real file instead of a truncated prefix (DE a948b93 class).
+   Slots are reset at each scan; files beyond the table stay visible
+   with their truncated display name but unresolvable (open fails)
+   rather than being dropped or aliased to a shorter prefix file. */
+#define LAUNCHER_LONGNAME_SLOTS 8
+static char launcher_longname_table[LAUNCHER_LONGNAME_SLOTS][256]EWRAM_BSS;
+static u8 launcher_longname_file_slot[MAX_files]EWRAM_BSS;
+static u8 launcher_longname_folder_slot[MAX_folder]EWRAM_BSS;
+static u32 launcher_longname_count;
+
 FM_FILE_FS pFilename_temp;
 FM_Folder_FS pFolder_temp;
 
@@ -190,11 +204,23 @@ u16 SAV_info_buffer [0x200]EWRAM_BSS;
    with the same prefix. */
 static TCHAR *File_io_name(FM_FILE_FS *file)
 {
+	if(file >= pFilename_buffer && file < pFilename_buffer + MAX_files)
+	{
+		u8 slot = launcher_longname_file_slot[file - pFilename_buffer];
+		if(slot)
+			return (TCHAR *)launcher_longname_table[slot - 1];
+	}
 	return (TCHAR *)LauncherIoName(file->filename, file->altname);
 }
 
 static TCHAR *Folder_io_name(FM_Folder_FS *folder)
 {
+	if(folder >= pFolder && folder < pFolder + MAX_folder)
+	{
+		u8 slot = launcher_longname_folder_slot[folder - pFolder];
+		if(slot)
+			return (TCHAR *)launcher_longname_table[slot - 1];
+	}
 	return (TCHAR *)LauncherIoName(folder->filename, folder->altname);
 }
 
@@ -203,7 +229,21 @@ static int Store_file_record(FM_FILE_FS *file, const char *name,
 {
 	if(!LauncherStoreName(file->filename, sizeof(file->filename),
 		file->altname, sizeof(file->altname), name, altname))
-		return 0;
+	{
+		size_t len = name ? strlen(name) : 0;
+		if(len >= sizeof(file->filename) && len < 256 &&
+		   launcher_longname_count < LAUNCHER_LONGNAME_SLOTS)
+		{
+			u32 slot = launcher_longname_count++;
+			memcpy(launcher_longname_table[slot], name, len + 1);
+			memcpy(file->filename, name, sizeof(file->filename) - 1);
+			file->filename[sizeof(file->filename) - 1] = 0;
+			file->altname[0] = 0;
+			launcher_longname_file_slot[file - pFilename_buffer] = (u8)(slot + 1);
+		}
+		else
+			return 0;
+	}
 	file->filesize = filesize;
 	return 1;
 }
@@ -211,8 +251,24 @@ static int Store_file_record(FM_FILE_FS *file, const char *name,
 static int Store_folder_record(FM_Folder_FS *folder, const char *name,
 	const char *altname)
 {
-	return LauncherStoreName(folder->filename, sizeof(folder->filename),
-		folder->altname, sizeof(folder->altname), name, altname);
+	if(LauncherStoreName(folder->filename, sizeof(folder->filename),
+		folder->altname, sizeof(folder->altname), name, altname))
+		return 1;
+	{
+		size_t len = name ? strlen(name) : 0;
+		if(len >= sizeof(folder->filename) && len < 256 &&
+		   launcher_longname_count < LAUNCHER_LONGNAME_SLOTS)
+		{
+			u32 slot = launcher_longname_count++;
+			memcpy(launcher_longname_table[slot], name, len + 1);
+			memcpy(folder->filename, name, sizeof(folder->filename) - 1);
+			folder->filename[sizeof(folder->filename) - 1] = 0;
+			folder->altname[0] = 0;
+			launcher_longname_folder_slot[folder - pFolder] = (u8)(slot + 1);
+			return 1;
+		}
+	}
+	return 0;
 }
 
 //******************************************************************************
@@ -1391,7 +1447,7 @@ u8 Check_saveMODE(u8 gamecode[])
 	u32 i;
 	BYTE savemode = 0x10;
 	dmaCopy((void*)saveMODE_table, (void*)pReadCache, sizeof(saveMODE_table));
-	for(i=0;i<3000;i++)
+	for(i=0;i<sizeof(saveMODE_table)/sizeof(SAVE_MODE_);i++)
 	{
 		if( memcmp( ((SAVE_MODE_*)pReadCache)[i].gamecode,"FFFF",4) ==0)
 		{			
@@ -2157,25 +2213,27 @@ void save_set_info_SELECT(void)
 //Sort folder
 void Sort_folder(u32 folder_total)
 {
-	u32 ret;
+	u32 gap;
 	u32 i;
-	int get;
-	if(folder_total>1)
+	u32 j;
+
+	/* Shell sort (DE a6c3aaf parity): the old bubble sort is O(n^2)
+	   comparisons with three DMA copies per swap. */
+	for(gap = folder_total / 2; gap > 0; gap /= 2)
 	{
-		for(ret=0;ret<folder_total-1;ret++)
+		for(i = gap; i < folder_total; i++)
 		{
-			for(i=0;i<folder_total-ret-1;i++)
+			dmaCopy(&pFolder[i], &pFolder_temp, sizeof(FM_Folder_FS));
+			for(j = i; j >= gap; j -= gap)
 			{
-				get = strcmp(pFolder[i].filename,pFolder[i+1].filename) ;
+				int get = strcmp(pFolder[j - gap].filename, pFolder_temp.filename);
 				if(get == 0)
-					get = strcmp(Folder_io_name(&pFolder[i]), Folder_io_name(&pFolder[i+1]));
-				if(get>0)
-				{
-					dmaCopy(&pFolder[i+1],&pFolder_temp,sizeof(FM_Folder_FS));
-					dmaCopy(&pFolder[i],&pFolder[i+1],sizeof(FM_Folder_FS));
-					dmaCopy(&pFolder_temp,&pFolder[i],sizeof(FM_Folder_FS));					
-				}
+					get = strcmp(Folder_io_name(&pFolder[j - gap]), Folder_io_name(&pFolder_temp));
+				if(get <= 0)
+					break;
+				dmaCopy(&pFolder[j - gap], &pFolder[j], sizeof(FM_Folder_FS));
 			}
+			dmaCopy(&pFolder_temp, &pFolder[j], sizeof(FM_Folder_FS));
 		}
 	}
 }
@@ -2183,28 +2241,29 @@ void Sort_folder(u32 folder_total)
 //Sort file 
 void Sort_file(u32 game_total_SD)
 {
-	u32 ret;
+	u32 gap;
 	u32 i;
-	int get;
-	if(game_total_SD>1)
+	u32 j;
+
+	/* Shell sort (DE Sort_file parity): the old bubble sort is
+	   O(n^2) comparisons with three DMA copies per swap. */
+	for(gap = game_total_SD / 2; gap > 0; gap /= 2)
 	{
-		for(ret=0;ret<game_total_SD-1;ret++)
+		for(i = gap; i < game_total_SD; i++)
 		{
-			for(i=0;i<game_total_SD-ret-1;i++)
+			dmaCopy(&pFilename_buffer[i], &pFilename_temp, sizeof(FM_FILE_FS));
+			for(j = i; j >= gap; j -= gap)
 			{
-				get = strcmp(pFilename_buffer[i].filename,pFilename_buffer[i+1].filename) ;
+				int get = strcmp(pFilename_buffer[j - gap].filename, pFilename_temp.filename);
 				if(get == 0)
-					get = strcmp(File_io_name(&pFilename_buffer[i]),
-						File_io_name(&pFilename_buffer[i+1]));
-				if(get>0)
-				{
-					dmaCopy(&pFilename_buffer[i+1],&pFilename_temp,sizeof(FM_FILE_FS));
-					dmaCopy(&pFilename_buffer[i],&pFilename_buffer[i+1],sizeof(FM_FILE_FS));
-					dmaCopy(&pFilename_temp,&pFilename_buffer[i],sizeof(FM_FILE_FS));					
-				}
+					get = strcmp(File_io_name(&pFilename_buffer[j - gap]), File_io_name(&pFilename_temp));
+				if(get <= 0)
+					break;
+				dmaCopy(&pFilename_buffer[j - gap], &pFilename_buffer[j], sizeof(FM_FILE_FS));
 			}
+			dmaCopy(&pFilename_temp, &pFilename_buffer[j], sizeof(FM_FILE_FS));
 		}
-	}	
+	}
 }	
 //---------------------------------------------------------------------------------
 enum { THUMBNAIL_HEADER = 54, TITLE_WIDTH = 120, BOX_WIDTH = 80, THUMBNAIL_HEIGHT = 80 };
@@ -5600,7 +5659,10 @@ refind_file:
 		sd_ready = 1;
 		folder_total = 0;
 		game_total_SD = 0;
-		air_sd_launchable_file_count = 0; 
+		air_sd_launchable_file_count = 0;
+		memset(launcher_longname_file_slot, 0, sizeof(launcher_longname_file_slot));
+		memset(launcher_longname_folder_slot, 0, sizeof(launcher_longname_folder_slot));
+		launcher_longname_count = 0; 
 
 		res = f_chdir(currentpath);
 		if(res == FR_OK)
