@@ -73,8 +73,8 @@ icon. See GAME-GEAR.md for icon credits and two-character save-name coverage.
 
 The owner reports NES, GB, GBC and NGPC plugins launch on Chis; GG freezes white,
 SMS reaches a black screen with an accessible emulator menu, and PCE does not
-load. These observations do not qualify gameplay or saves. SMSAdvance and
-PCEAdvance in the existing pack both reset WAITCNT to `0x14` during startup,
+load. These observations do not qualify gameplay or saves. PCEAdvance in the existing pack resets WAITCNT to `0x14` during startup
+(SMSAdvance is no longer bundled; S8GBA is the built-in SEGA 8-bit core),
 which is too fast for SuperCard cartridge SDRAM. The loader now recognizes the
 complete ARM MOV/LDR/STRH sequence and its WAITCNT literal, replacing just the
 MOV value with `0x4000` (default cartridge waits and prefetch). No SD plugin is
@@ -96,7 +96,7 @@ before applying the same startup and Exit checks. It reserves SDRAM24..26MiB for
 a snapshot of the running firmware and26MiB for a self-contained return stub.
 This avoids the existing patch scanner's16..24MiB scratch and the portable
 payload's14MiB bound. Boot captures installed or chain-loaded firmware without
-writing flash. Exact SMSAdvance2.5/PCEAdvance7.5 reset routines can return through
+writing flash. Exact PCEAdvance7.5 reset routines (and legacy SMSAdvance 2.5 user plugins) can return through
 this snapshot; unrecognized reset code is not rewritten. RAM plugins also receive
 a guarded ROM0 SoftReset trampoline. This does not promise arbitrary card-specific
 plugins will work, nor does it add emulator-specific save-state support.

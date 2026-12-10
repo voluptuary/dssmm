@@ -570,9 +570,11 @@ static unsigned load_pogo_plugin(const char *fn, uint32_t fs, progress_fn progre
   }
   const void *bundled_payload=NULL;
   if(!found) {
-    /* Bundled PogoShell plugins (GBAviad/A26 assets) when no PLUG file
-       exists for the extension. */
+    /* Bundled PogoShell plugins (GBAviad/A26/PocketNES assets) when no
+       PLUG file exists for the extension. PocketNES must come through
+       here: its payload reads the ROM address from the ABI block. */
     const char *tag = !strcasecmp(ext,"agv") ? "GBAV" : !strcasecmp(ext,"a26") ? "A260" :
+      !strcasecmp(ext,"nes") ? "PNES" :
       (!strcasecmp(ext,"jpg") || !strcasecmp(ext,"jpeg") || !strcasecmp(ext,"png") ||
        !strcasecmp(ext,"gif") || !strcasecmp(ext,"bmp")) ? "IMGV" : NULL;
     if(tag) {

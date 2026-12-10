@@ -7,7 +7,7 @@ SD/Lite. SD/Lite also omit Chinese: their font packs zero the CJK Unified
 Ideographs glyph block and their message tables drop the `zh` language (see
 "SD/Lite size fix after the Satoru v0.99-rc1 update" below); Chis keeps full
 CJK coverage and all languages. SD/Lite bundle GB/GBC and PocketNES;
-Chis additionally bundles Wasabi, NGPGBA, PCEAdvance and SMSAdvance.
+Chis additionally bundles Wasabi, NGPGBA, PCEAdvance and S8GBA.
 
 With the built-in Satoru core, Lite builds the main firmware for size (`-Os`).
 SD and Lite use UPKR level 9 for static resources and level 6 by default for
@@ -102,7 +102,7 @@ and rejected:
 
 | Option | Result |
 | --- | --- |
-| Drop bundled PocketNES from SD/Lite | Saves nothing: PocketNES (with Wasabi/NGPGBA/PCEAdvance/SMSAdvance) is bundled on Chis only (`BUNDLE_OTHER_EMULATORS`) |
+| Drop bundled PocketNES from SD/Lite | Saves nothing: PocketNES (with Wasabi/NGPGBA/PCEAdvance/S8GBA) is bundled on Chis only (`BUNDLE_OTHER_EMULATORS`) |
 | Procedural backgrounds/panels | Panels already draw procedurally from `dssmm_panel_profile` (1,048 bytes). The ten background RLE streams occupy 33,324 pack bytes but removal saves only 1,248 compressed bytes, since they are near-zero-entropy scanline runs; not worth pixel-difference risk |
 | Firmware `-Oz` | 127,236 vs 126,895 compressed with `-Os` (worse) |
 | Satoru `-Oz` (clean build) | Byte-identical 167,120-byte payload (assembly-dominated) |

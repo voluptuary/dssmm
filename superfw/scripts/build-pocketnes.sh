@@ -3,7 +3,7 @@ set -euo pipefail
 
 output=$(realpath -m "$1")
 script_dir=$(cd -- "$(dirname -- "$0")" && pwd)
-revision=3afa42193804be30d2451f8dc179f2174a5a47c7
+revision=d4b1382812dcb08da8dfada6e634388ea1e556ce
 vendor=$(cd -- "$script_dir/../../third_party/pocketnes" && pwd)
 
 if [ ! -f "$vendor/Makefile" ] || [ ! -d "$vendor/src" ]; then

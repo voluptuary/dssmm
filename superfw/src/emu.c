@@ -27,55 +27,48 @@
 
 #pragma GCC optimize ("Os")
 
-typedef struct {
-  char title[32];
-  uint32_t romsize;
-  uint32_t flags1;
-  uint32_t flags2;
-  uint32_t padding;
-} t_pocketnes_header;
-_Static_assert(sizeof(t_pocketnes_header)<=EMU_HEADER_MAX_BYTES,"Native emulator header exceeds RAM staging");
-
-unsigned pocket_nes_header(uint8_t *buffer, const char *fn, unsigned fs) {
-  // Copy the base filename into the name buffer
-  t_pocketnes_header hdr;
-  const char *bname = file_basename(fn);
-
-  memset(&hdr, 0, sizeof(hdr));
-  strbcpy(hdr.title,bname,sizeof(hdr.title));
-  hdr.romsize = fs;
-  memcpy32(buffer, &hdr, sizeof(hdr));
-
-  return sizeof(hdr);
-}
-
+/* PocketNES is served through the portable PogoShell loader (bundled
+   PNES payload): the pogo.gba build reads its ROM address from the
+   PogoShell ABI block, which the native header path never writes, so
+   native loading can only present a black screen. A user file named
+   nes.* in /SYSTEM/PLUG still wins in the portable probe. */
 const t_emu_loader nes_loaders[] = {
-  { "pocketnes",  pocket_nes_header },
-  { "vfs:PNES", pocket_nes_header },
   { NULL, NULL },
 };
 
+/* S8GBA RomHeader (pogo.gba build): the payload's legacy scan accepts
+   this 64-byte header appended after the plugin image. */
 typedef struct {
   uint32_t ident;
-  uint32_t romsize;
-  uint32_t flags1;
-  uint32_t flags2;
-  uint32_t padding[4];
-  char title[32];
-} t_smsadv_header;
-_Static_assert(sizeof(t_smsadv_header)<=EMU_HEADER_MAX_BYTES,"Native emulator header exceeds RAM staging");
+  uint32_t filesize;
+  uint32_t flags;
+  uint32_t spritefollow;
+  uint8_t bios;
+  uint8_t reserved[15];
+  char name[32];
+} t_s8gba_header;
+_Static_assert(sizeof(t_s8gba_header)<=EMU_HEADER_MAX_BYTES,"Native emulator header exceeds RAM staging");
 
-unsigned smsadvance_header(uint8_t *buffer, const char *fn, unsigned fs) {
+unsigned s8gba_header(uint8_t *buffer, const char *fn, unsigned fs) {
   // Copy the base filename into the name buffer
-  t_smsadv_header hdr;
+  t_s8gba_header hdr;
   const char *bname = file_basename(fn);
   const char *ext = find_extension(fn);
 
   memset(&hdr, 0, sizeof(hdr));
-  strbcpy(hdr.title,bname,sizeof(hdr.title));
-  hdr.romsize = fs;
-  hdr.ident = 0x1A534D53;   // SMS + 0x1A (little endian)
-  hdr.flags1 = (ext && !strcasecmp(ext, "gg")) ? 0x04 : 0;
+  strbcpy(hdr.name,bname,sizeof(hdr.name));
+  hdr.filesize = fs;
+  hdr.ident = 0x1A534D53;   // SMS + 0x1A (little endian), S8GBA SMSID
+  if (ext && !strcasecmp(ext, "gg"))
+    hdr.flags = 1u << 2;    // GG_MODE
+  else if (ext && !strcasecmp(ext, "sg"))
+    hdr.flags = 1u << 3;    // SG_MODE
+  else if (ext && !strcasecmp(ext, "sc"))
+    hdr.flags = 1u << 4;    // SC_MODE
+  else if (ext && !strcasecmp(ext, "col"))
+    hdr.flags = 1u << 8;    // COL_MODE
+  if (strstr(fn, "(j)"))
+    hdr.flags |= 1u << 1;   // COUNTRY (Japan)
   memcpy32(buffer, &hdr, sizeof(hdr));
 
   return sizeof(hdr);
@@ -119,21 +112,33 @@ unsigned drsms_header_sms(uint8_t *buffer, const char *fn, unsigned fs) {
 
 const t_emu_loader sms_loaders[] = {
   { "drsms", drsms_header_sms },
-  { "smsadvance", smsadvance_header },
-  { "vfs:SMSA", smsadvance_header },
+  { "s8gba", s8gba_header },
+  { "vfs:S8GB", s8gba_header },
   { NULL, NULL },
 };
 
 const t_emu_loader gg_loaders[] = {
   { "drsms", drsms_header_gg },
-  { "smsadvance", smsadvance_header },
-  { "vfs:SMSA", smsadvance_header },
+  { "s8gba", s8gba_header },
+  { "vfs:S8GB", s8gba_header },
   { NULL, NULL },
 };
 
 const t_emu_loader sg_loaders[] = {
-  { "smsadvance", smsadvance_header },
-  { "vfs:SMSA", smsadvance_header },
+  { "s8gba", s8gba_header },
+  { "vfs:S8GB", s8gba_header },
+  { NULL, NULL },
+};
+
+const t_emu_loader sc_loaders[] = {
+  { "s8gba", s8gba_header },
+  { "vfs:S8GB", s8gba_header },
+  { NULL, NULL },
+};
+
+const t_emu_loader col_loaders[] = {
+  { "s8gba", s8gba_header },
+  { "vfs:S8GB", s8gba_header },
   { NULL, NULL },
 };
 
@@ -236,6 +241,8 @@ const t_emu_platform emu_platforms[] = {
   {"sms", sms_loaders},
   {"gg",  gg_loaders},
   {"sg",  sg_loaders},
+  {"sc",  sc_loaders},
+  {"col", col_loaders},
   {"ngp", ngc_loaders},
   {"ngc", ngc_loaders},
   {"pce", pce_loaders},

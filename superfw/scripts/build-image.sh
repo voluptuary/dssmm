@@ -6,8 +6,8 @@ script_dir=$(cd -- "$(dirname -- "$0")" && pwd)
 # Pinned upstream commits: image viewer (voluptuary/pogo.gba image/) and
 # the gbaSD tree it builds against (voluptuary/pogo.gba gbavid/gbaSD,
 # vendored as third_party/gbavid). See third_party/image/UPSTREAM.md.
-revision=c2579386d0954f079413082676dc61c6fe3eb0ab
-gbasd_revision=5d371d9d6888fe79c22f0c41625db53098604dba
+revision=a934a9aba10933a27f9015473818d468e3f1558f
+gbasd_revision=fa992b33ad54a2f1fcd58f56f75772a669b8c4d5
 vendor=$(cd -- "$script_dir/../../third_party/image" && pwd)
 gbavid_vendor=$(cd -- "$script_dir/../../third_party/gbavid" && pwd)
 

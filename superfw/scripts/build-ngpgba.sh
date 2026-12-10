@@ -3,7 +3,7 @@ set -euo pipefail
 
 output=$(realpath -m "$1")
 script_dir=$(cd -- "$(dirname -- "$0")" && pwd)
-revision=d0bbdaf4ba5924dcfc168bfb940e2b13375bf433
+revision=bbaa1caafd64879c0d756d7c640a1f99e8bbf704
 vendor=$(cd -- "$script_dir/../../third_party/ngpgba" && pwd)
 
 if [ ! -f "$vendor/Makefile" ] || [ ! -d "$vendor/source" ]; then
