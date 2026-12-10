@@ -1102,7 +1102,7 @@
  "limits": "Real menu renderer previews with synthetic storage/art. No BIOS supplied; no card protocol/performance qualification.",
  "superfw_showcase": {
   "gif": "docs/media/superfw-carousels.gif",
-  "gif_sha256": "c3dbed9c3215adac244f6ea807db4d681e6782739de123792a112cbd6276a8d8",
+  "gif_sha256": "bea49c6de8c12d8f4e1299ac095e5b73360eb2ba57e6b22c714d97735ee6dd52",
   "topbars": [
    "Default",
    "Blue",
@@ -1163,7 +1163,7 @@
  },
  "readme_carousels": {
   "gif": "docs/media/superfw-carousels.gif",
-  "gif_sha256": "c3dbed9c3215adac244f6ea807db4d681e6782739de123792a112cbd6276a8d8",
+  "gif_sha256": "bea49c6de8c12d8f4e1299ac095e5b73360eb2ba57e6b22c714d97735ee6dd52",
   "source_commit": "fd7e02124a6b243352728d98a6f6c8de8dd7ae59",
   "ezflash_fixture_scenes": [
    7,

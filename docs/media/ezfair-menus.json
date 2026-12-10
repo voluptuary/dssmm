@@ -13,6 +13,6 @@
   "frames": 50,
   "unique_frames": 47,
   "longest_identical_run_ms": 700,
-  "sha256": "dfca9731b8327cee63e3ded91f0b9543a35e704ccd324fee6e9bc800c71c2708",
+  "sha256": "c1d39f330c0d2a99623c7d5223b0a8ef90b8fae3c5726dbdeaf0e425ceebc503",
   "presentation": "Native menu captures (stock SDL mGBA 0.10.1, nearest-neighbor 2x, no generated in-between frames); identical-frame holds capped (menus 900 ms / carousels 700 ms, clip edges 300 ms) so no scene sits static"
 }

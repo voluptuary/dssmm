@@ -110,7 +110,9 @@ date/time editor, View options and Help). Frames were re-assembled
 streaming (sampled/coalesced/retimed; no invented frames) after the
 previous 801-frame/127 s SuperFW carousel assembly overflowed the
 workspace; sidecar JSON durations/frames/unique counts and
-`capture-provenance.json` hashes match the shipped files.
+`capture-provenance.json` hashes match the shipped files. Shared
+palettes are sampled across each whole GIF (never from a single
+frame) so colours survive retiming/reassembly.
 
 From repository root with the usual devkitARM environment:
 
