@@ -1102,7 +1102,7 @@
  "limits": "Real menu renderer previews with synthetic storage/art. No BIOS supplied; no card protocol/performance qualification.",
  "superfw_showcase": {
   "gif": "docs/media/superfw-carousels.gif",
-  "gif_sha256": "4f9a8f4f1f70461be272a0665cc3395246841449259deea0ec562a37078f341d",
+  "gif_sha256": "3f95341e32261cf1a5739f3694c21917f7989f1ffdb210f02c5a3b12d3aa2c84",
   "topbars": [
    "Default",
    "Blue",
@@ -1165,7 +1165,7 @@
  },
  "readme_carousels": {
   "gif": "docs/media/superfw-carousels.gif",
-  "gif_sha256": "4f9a8f4f1f70461be272a0665cc3395246841449259deea0ec562a37078f341d",
+  "gif_sha256": "3f95341e32261cf1a5739f3694c21917f7989f1ffdb210f02c5a3b12d3aa2c84",
   "source_commit": "fd7e02124a6b243352728d98a6f6c8de8dd7ae59",
   "ezflash_fixture_scenes": [
    7,
@@ -1190,7 +1190,7 @@
  },
  "superfw_menus": {
   "gif": "docs/media/superfw-menus.gif",
-  "gif_sha256": "fbffcc1a7dddaa2329fc3ddec2ac849f82e114622dd74fa6c4db5b1d4db53ed1",
+  "gif_sha256": "9bad0c10492909e88e87d84ad7f777feb38126a87bbdc7eb9d084c529a07cff2",
   "source": "docs/media/superfw-menus.json",
   "art": "actual original fictional game title/box art from docs/media/demo-art",
   "no_solid_color_art": true,

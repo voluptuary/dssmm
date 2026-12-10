@@ -6,21 +6,21 @@
     },
     {
       "name": "sf2-h-title.gif",
-      "sha256": "7cbf3b285381bf50cc22b7d8ac62ca42e34ff5f30f1848748bef7daee1170156"
+      "sha256": "8050970343172504fa9e5f50e845ea92fcccc06c954d3c7a5ef1fcc6561f85f0"
     },
     {
       "name": "sf2-v-title.gif",
-      "sha256": "ab43ca58a2d96091cb0546596c0b6a72276bc0b2ce409f2c25023d945ff3bca0"
+      "sha256": "65f7ff1b9d0825099acdb29ca013775526b26eabdc0e95a8cc18b63d69ddf2d0"
     }
   ],
   "size": [
     480,
     320
   ],
-  "duration_ms": 15960,
+  "duration_ms": 16820,
   "frames": 87,
   "unique_frames": 84,
   "longest_identical_run_ms": 630,
-  "sha256": "fbffcc1a7dddaa2329fc3ddec2ac849f82e114622dd74fa6c4db5b1d4db53ed1",
+  "sha256": "9bad0c10492909e88e87d84ad7f777feb38126a87bbdc7eb9d084c529a07cff2",
   "presentation": "Native menu captures (stock SDL mGBA 0.10.1, nearest-neighbor 2x, no generated in-between frames); identical-frame holds capped (menus 900 ms / carousels 700 ms, clip edges 300 ms) so no scene sits static"
 }

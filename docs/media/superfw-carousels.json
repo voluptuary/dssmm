@@ -2,39 +2,39 @@
   "sources": [
     {
       "name": "sf2-h-title.gif",
-      "sha256": "7cbf3b285381bf50cc22b7d8ac62ca42e34ff5f30f1848748bef7daee1170156"
+      "sha256": "8050970343172504fa9e5f50e845ea92fcccc06c954d3c7a5ef1fcc6561f85f0"
     },
     {
       "name": "sf2-h-box.gif",
-      "sha256": "59189d1db0a0893819c4edee11003cf927e8d3b63e85e459fb968d6f3b05e61f"
+      "sha256": "960a2d33c59213a6f669221982b57d5a87ad95d660b47244ea2aad51e79e7789"
     },
     {
       "name": "sf2-v-title.gif",
-      "sha256": "ab43ca58a2d96091cb0546596c0b6a72276bc0b2ce409f2c25023d945ff3bca0"
+      "sha256": "65f7ff1b9d0825099acdb29ca013775526b26eabdc0e95a8cc18b63d69ddf2d0"
     },
     {
       "name": "sf2-v-box.gif",
-      "sha256": "979834eb1d858a833e1186de4693cd9041486f7bfc650886f0e1e3ef0e514da2"
+      "sha256": "db5612d1041c0112bd6c125d1a44f1aeaece46566e36d100222599b9a0390a01"
     },
     {
       "name": "sf2-list-title.gif",
-      "sha256": "1aefca9bbb675b0c1e58f3cfbd5e2481284ac814fd4a1137e1a3480c5f13ebfe"
+      "sha256": "1e671cfd74eb6a1616d4eda19d148cf6e8d57910d790d0dd47699ffcce64283e"
     },
     {
       "name": "sf2-list-box.gif",
-      "sha256": "b0e5aa61c1ead6c0d53fde5f37720ff333af94cff9179435bb07ce7d6db994c1"
+      "sha256": "bd64d1f44725535c29ea054855e0d30762c56e83f2cd996dc6767b6b1f5cc1c8"
     },
     {
       "name": "sf2-sd-h-box.gif",
-      "sha256": "dd38cf3f488fb5bdc12f51e0da8961a1f4686c9cda64971219f98e6d9de6fed1"
+      "sha256": "fc5da9943d890c5c0a4057f3a2e6637491c653edd0d84aa2b7d5be6fef579f82"
     },
     {
       "name": "sf2-folder-box.gif",
-      "sha256": "ea3b43366038badb4fcf1f3aa4ec2ad58519b7cbc282a5a00e65d1c1d6284c31"
+      "sha256": "10d357ade60cc4c0e5f997fcb67d29682302ba1b691ff52135bc917a72faab17"
     },
     {
       "name": "sf2-folder-title.gif",
-      "sha256": "d772a62add0752adbb217b0cb57f86f3e581a934b9fca5fcdf4b808e19bdb464"
+      "sha256": "62a1f4596d8613a8c44749fc754e11e36ab63d7032ded244356329dbbffee6a1"
     },
     {
       "name": "sf2-letter.gif",
@@ -42,21 +42,21 @@
     },
     {
       "name": "sf2-nor-title.gif",
-      "sha256": "955b2777263bebf579477980d31d060316d8a2bb1be360f8f0977b12dfabee9f"
+      "sha256": "bcc9b5fef40bc138b3b77932a7159e330fee09a81d9aab5777e39cda56419f34"
     },
     {
       "name": "sf2-dark.gif",
-      "sha256": "ce3fc0520fe9748934bee05c1394490c9c31d8f0de82dde4e542731b8858b46b"
+      "sha256": "73bd0c31fcc714e6c46a5e068cb3558c5d05f59a6c9989d95894555b4de97c56"
     }
   ],
   "size": [
     480,
     320
   ],
-  "duration_ms": 34300,
-  "frames": 325,
-  "unique_frames": 232,
+  "duration_ms": 32260,
+  "frames": 305,
+  "unique_frames": 206,
   "longest_identical_run_ms": 430,
-  "sha256": "4f9a8f4f1f70461be272a0665cc3395246841449259deea0ec562a37078f341d",
+  "sha256": "3f95341e32261cf1a5739f3694c21917f7989f1ffdb210f02c5a3b12d3aa2c84",
   "presentation": "Native menu captures (stock SDL mGBA 0.10.1, nearest-neighbor 2x, no generated in-between frames); identical-frame holds capped (menus 900 ms / carousels 700 ms, clip edges 300 ms) so no scene sits static"
 }
