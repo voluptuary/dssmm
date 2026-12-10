@@ -332,7 +332,10 @@ void IWRAM_CODE Bank_Switching(u8 bank)
     *((vu8 *)(SAVE_sram_base+0x0000)) = bank ;
 }
 // --------------------------------------------------------------------
-static int NorPollStable(volatile u16 *addr)
+/* Audit fix 2026-12-10: pin always-inline in the IWRAM_CODE Save_info
+   caller so the poll can never be emitted as an out-of-line ROM copy
+   (see NORflash_OP.c). Unbounded, as upstream. */
+static inline int __attribute__((always_inline)) NorPollStable(volatile u16 *addr)
 {
 	vu16 v1, v2;
 	do

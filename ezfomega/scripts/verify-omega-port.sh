@@ -4,6 +4,14 @@ repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 python3 tests/test-launch-name-resolution.py
 bash scripts/test-native-launch-mgba.sh
+# Closest-to-hardware boot pipeline (host bootloader extraction +
+# cart-boundary bridge in mGBA with memory canaries). Previously
+# ungated; gated 2026-12-10 per the repo-wide harness audit. Captures
+# always run under xvfb-run, never the caller's display.
+SDL_AUDIODRIVER=dummy xvfb-run -a python3 scripts/build-boot-harness.py \
+    --capture build-boot-harness/boot-capture.png
+python3 scripts/build-boot-harness.py --fragment \
+    --out build-boot-harness/ezfomega-boot-harness-fragmented.gba
 omega_test_dir="$(mktemp -d)"
 trap 'rm -rf "$omega_test_dir"' EXIT
 # Keep target validation separate from the inherited DE audit wrapper.
