@@ -1,0 +1,40 @@
+{
+  "credit": "Original DSSMM SC-3000 cartridge icon; native SuperFW style. Sega cartridge data is a generic silhouette only; no logos or artwork reproduced.",
+  "license": "GPL-3.0-or-later",
+  "dimensions": [
+    16,
+    14
+  ],
+  "sprite_canvas": [
+    16,
+    16
+  ],
+  "placement": "Stepped-top black SEGA cartridge, maroon label with white blocks.",
+  "pixels_sha256": "12885ac5019d66e96b83a778ce883fcad251aa8ead35041c1f723c895301afb1",
+  "pixel_rows": [
+    ".hhh..hhhh..hhh.",
+    "ohbbbbbbbbbbbbdo",
+    "ohbddddddddddbdo",
+    "ohbdmmmmmmmmdbdo",
+    "ohbdmwmmwmmwdbdo",
+    "ohbdmmmmmmmmdbdo",
+    "ohbdmmwwwwmmdbdo",
+    "ohbddddddddddbdo",
+    "ohbllllllllllbdo",
+    "ohbbbbbbbbbbbbdo",
+    "oooooooooooooooo",
+    "................",
+    "................",
+    "................"
+  ],
+  "rgb555_palette": {
+    ".": "0000",
+    "b": "2108",
+    "d": "1084",
+    "h": "2d6b",
+    "l": "6739",
+    "m": "1cb0",
+    "o": "18c6",
+    "w": "7fff"
+  }
+}

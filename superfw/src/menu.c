@@ -66,6 +66,9 @@
 #include "res/icon-a26.h"
 #include "res/icon-video.h"
 #include "res/icon-image.h"
+#include "res/icon-sg.h"
+#include "res/icon-sc.h"
+#include "res/icon-col.h"
 #include "res/sfx-de.h"
 #include "res/logo.h"
 #include "res/dssmm-panel.h"
@@ -1422,6 +1425,9 @@ static unsigned guessicon(const char *path) {
       {"nes", ICON_NESCART},
       {"sms", ICON_SMSCART},
       {"gg", ICON_GGCART},
+      {"sg", ICON_SGCART},
+      {"sc", ICON_SCCART},
+      {"col", ICON_COLCART},
       {"pce", ICON_PCECARD},
       {"ngp", ICON_NGPCART},
       {"ngc", ICON_NGPCCART},
@@ -3621,7 +3627,7 @@ void menu_init(int sram_testres) {
   }
 
   // One read-only tile stream; extended cards reuse the native palette.
-  enum { MenuIconBytes=sizeof(icons_img)+sizeof(gamegear_pixels)+sizeof(pce_pixels)+sizeof(ngp_pixels)+sizeof(ngpc_pixels)+sizeof(a26_pixels)+sizeof(video_pixels)+sizeof(image_pixels) };
+  enum { MenuIconBytes=sizeof(icons_img)+sizeof(gamegear_pixels)+sizeof(pce_pixels)+sizeof(ngp_pixels)+sizeof(ngpc_pixels)+sizeof(a26_pixels)+sizeof(video_pixels)+sizeof(image_pixels)+sizeof(sg_pixels)+sizeof(sc_pixels)+sizeof(col_pixels) };
 #ifdef DSSMM_EXTERNAL_BACKGROUNDS
   const uint8_t *icon_pixels=dssmm_icon_pixels(MenuIconBytes);
   if(icon_pixels)dma_memcpy16(MEM_VRAM_OBJS,icon_pixels,MenuIconBytes/2);
