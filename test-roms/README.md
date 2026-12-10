@@ -20,7 +20,18 @@ games.
 | `dssmm-test.a26` | Atari 2600 (4K) | generated | DSSMM synthetic test content |
 | `pce-smoke.pce` | PC Engine | voluptuary/pogo.gba `test-roms/` (written for that repo) | GPL-2.0-or-later — see `LICENSE-pce-smoke.txt` |
 | `pce-bench.pce` | PC Engine | voluptuary/pogo.gba `test-roms/` | GPL-2.0-or-later (upstream `PCE-BENCH-LICENSE.txt` in pogo.gba) |
+| `pce-scroll.pce` | PC Engine | voluptuary/pogo.gba `test-roms/` | GPL-2.0-or-later — see `PCE-SCROLL-LICENSE.txt` |
 | `ngpcdev-sample.ngc` | NeoGeo Pocket Color | voluptuary/pogo.gba `test-roms/` (NGPCdev sample) | MIT (sodthor) — see `LICENSE-ngpcdev.txt` |
+| `s8-smoke.sms` | Master System | voluptuary/pogo.gba `test-roms/` | GPL-2.0-or-later — see `S8-SMOKE-LICENSE.txt` |
+| `gg-eeprom-smoke.gg` | Game Gear | voluptuary/pogo.gba `test-roms/` | GPL-2.0-or-later — see `GG-EEPROM-SMOKE-LICENSE.txt` |
+| `pocketrace.ngp` | NeoGeo Pocket (mono) | sodthor/ngpcdev (GitHub) `PocketRace/` | MIT — see `LICENSE-ngpcdev-sdk.txt` |
+| `psglib-test.ngp` | NeoGeo Pocket (mono) | sodthor/ngpcdev (GitHub) `PSGlib/ngpc/` | MIT — see `LICENSE-ngpcdev-sdk.txt` |
+
+Local verification also uses real games whose redistribution terms
+do not allow committing them here (RetroBrew catalog titles such as
+Flappy and Snail Maze, retrio/gb-test-roms, ColecoVision homebrew
+from retrobrews/colecovision-games). Those stay in ignored local
+storage; verification evidence records their SHA-256 hashes.
 
 Notes:
 
