@@ -55,8 +55,10 @@ rows) below the 19px top bar, matching the Recents geometry, and framebuffer
 selection bars in SD/NOR/Recents lists (the earlier OAM icon strip was
 invisible in DSSMM Light).
 
-The EZ-FLASH AIR GIF (`media/dssmm-ezfair-menus.gif`, provenance in its JSON
-sidecar) is a single deterministic scene walk recorded with
+The EZ-FLASH AIR GIF (media/dssmm-ezfair-menus.gif, provenance in its JSON
+sidecar; both removed from the repo 2026-12-09 at owner request —
+regenerate with the recorder below) was a single deterministic scene
+walk recorded with
 `ezfair/scripts/record-scene-walk.py`: the fixture ROM injects the key
 sequence itself (scenario 20 in `ezfair/tests/air-sd-mgba.c`), so there are
 no host-key races or interpolated frames. The Start screen shows a
@@ -81,7 +83,7 @@ carousels/menus) were recaptured 2026-12-07: top bars show the user name
 game with artwork, and theme/accent variation is shown across menu
 views rather than by cycling one settings screen. The ezfair carousels
 GIF is the views/carousels segment of the scenario-20 walk; its full
-walk is `ezfair-menus.gif`.
+walk was `ezfair-menus.gif` (removed 2026-12-09; see above).
 
 The universal record-menu-preview.py and assemble-menu-previews.py tools use
 Pillow, a private Xvfb display/config and real keyboard input. Capture metadata
