@@ -2,6 +2,10 @@
 
 ## Current state
 
+- 8.5.0 in-place correction (2026-12-10): embedded PCEAdvance updated
+  to v7.7.2 (pogo.gba release); Send_FATbuffer/NorPollStable hardware
+  polls restored to unbounded waits. Version stays 8.5.0; release
+  assets replaced in place. Hardware confirmation pending.
 - Built-in PCEAdvance + GBAvid + S8GBA (2026-12-09): PCE (type 10),
   GBAvid (type 11, save-skipped like the image viewer) and SEGA 8-bit
   S8GBA (type 12, `.sms/.gg/.sg/.sc/.col`) embedded from the shared
