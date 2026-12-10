@@ -3,7 +3,7 @@
 from pathlib import Path
 import argparse,os,subprocess,struct,json,hashlib
 root=Path(__file__).resolve().parents[1]
-p=argparse.ArgumentParser();p.add_argument('--scene',type=int,default=0,choices=range(11));p.add_argument('--art-dir',type=Path);p.add_argument('--art-style',choices=('title','box'),default='title');p.add_argument('--folder-art-archive',type=Path);p.add_argument('--theme',type=int,default=0);p.add_argument('--dark',action='store_true');a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--scene',type=int,default=0,choices=range(13));p.add_argument('--art-dir',type=Path);p.add_argument('--art-style',choices=('title','box'),default='title');p.add_argument('--folder-art-archive',type=Path);p.add_argument('--theme',type=int,default=0);p.add_argument('--dark',action='store_true');a=p.parse_args()
 preview=root/'build-preview';preview.mkdir(exist_ok=True)
 art='#define PREVIEW_EXTERNAL_ART '+str(int(bool(a.art_dir)))+'\n'
 art+='#define PREVIEW_ART_STYLE '+('LAUNCHER_THUMB_STYLE_BOX' if a.art_style=='box' else 'LAUNCHER_THUMB_STYLE_TITLE')+'\n'
@@ -38,15 +38,19 @@ for name in names:
  data+=struct.pack('<100sI13sB2x',name.encode(),32768,b'FAKE.GBA',0)
 if a.folder_art_archive:
  import zipfile
- member=('SYSTEM/IMGS2/CUSTOM/R.bmp' if a.art_style=='box' else 'SYSTEM/IMGS/CUSTOM/R.bmp')
- with zipfile.ZipFile(a.folder_art_archive) as archive:bmp=archive.read(member)
  width=80 if a.art_style=='box' else 120
- assert bmp[:2]==b'BM' and bmp[6:10]==b'DST1'
- assert struct.unpack_from('<iiHHI',bmp,18)==(width,-80,1,16,0)
- offset=struct.unpack_from('<I',bmp,10)[0]
- pixels=struct.unpack_from('<'+str(width*80)+'H',bmp,offset)
+ folder_prefix='SYSTEM/IMGS2/CUSTOM/' if a.art_style=='box' else 'SYSTEM/IMGS/CUSTOM/'
  assert len(data)==0xff0258
- data+=struct.pack('<'+str(len(pixels))+'H',*(0x8000 if pixel==0 else pixel for pixel in pixels))
+ with zipfile.ZipFile(a.folder_art_archive) as archive:
+  for folder_name in ('Game Boy','NES','PC Engine','Game Gear','R'):
+   bmp=archive.read(folder_prefix+folder_name+'.bmp')
+   assert bmp[:2]==b'BM',folder_name
+   assert struct.unpack_from('<iiHHI',bmp,18)==(width,-80,1,16,0),folder_name
+   offset=struct.unpack_from('<I',bmp,10)[0]
+   pixels=struct.unpack_from('<'+str(width*80)+'H',bmp,offset)
+   if bmp[6:10]==b'DST1': # letter art: file zeroes become transparent markers
+    pixels=tuple(0x8000 if pixel==0 else pixel for pixel in pixels)
+   data+=struct.pack('<'+str(len(pixels))+'H',*pixels)
 rom.write_bytes(data)
 (root/'build/native-preview.json').write_text(json.dumps({'art_style':a.art_style,'external_sample_art':bool(a.art_dir),'folder_letter_art':bool(a.folder_art_archive),'scene':a.scene,'source_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),'source_dirty':bool(subprocess.check_output(['git','status','--porcelain','--','.'],cwd=root,text=True).strip()),'renderer':'actual project kernel translation unit; deterministic clock and filesystem seams','fixture':'ROM-backed read-only PSRAM directory, synthetic decoded artwork cache and folder navigation','limits':'visual tests only; folder navigation is simulated in fixture, no flash/save/SD protocol qualification','sha256':hashlib.sha256(data).hexdigest()},indent=2)+'\n')
 print(rom)

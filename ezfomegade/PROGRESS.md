@@ -75,6 +75,30 @@ commit/build, and the evidence file. Do not paste full logs or release bodies.
   `/SYSTEM/PLUG/agv.*` plugin when present.
 - Evidence: lane verifier passes; no hardware claim.
 
+## 2026-12-10 — 8.5.0 in-place correction: PCEAdvance v7.7.2, PocketNES bootmode, hardware polls
+
+- Owner-reported on 8.5.0 hardware: GBA files load to a white screen
+  (persistent across power cycles); after exiting PCEAdvance, a GBA
+  launch was attempted through PCEAdvance. Embedded PCEAdvance was
+  v7.5 (pogo.gba main pin) although the 8.5.0 notes claim v7.7.2;
+  v7.7.2 fixes the in-game-menu exit crash and hardware timer reload
+  bug whose RAM corruption fits both symptoms. Vendored binary
+  replaced from the pogo.gba `pceadvance-v7.7.2` release asset
+  (56,212 B, sha256 348c11e2...; zip sha verified), LICENSES added,
+  build pin updated.
+- PocketNES bootmode: eed1aeb dropped the type-8 `? 5` case when
+  generalizing the ternary to types 9-14, so PocketNES booted via
+  mode 3 (EWRAM clear) instead of mode 5 (preserve EWRAM), wiping
+  kernel menu state before its exit-return resume. Restored.
+- Send_FATbuffer and Save_info legacy polls: 69cafef bounded the
+  hardware waits at 1M polls; on real hardware a bail leaves the
+  FPGA FAT window unset (game boots into garbage/white) and can
+  abort NOR erase/program mid-settings-write, persisting corrupt
+  settings across power cycles. Restored unbounded 8.4.3 waits.
+- Evidence: full `make verify-ezfomegade` passes incl. native-launch
+  mGBA matrix (pocketnes-plugin now expects bootmode 5). Hardware
+  retest pending owner; assets replaced in place at 8.5.0.
+
 ## 2026-12-08 — PogoShell full-path ABI + plugin refresh (pogo.gba 3afa421)
 
 - `make_pogoshell_arguments` now appends the selected file's full

@@ -17765,6 +17765,7 @@ load_file:
 			int bootmode = ((is_EMU > 3) && (is_EMU < 15)) ?
 				((is_EMU == 6) ? 2
 					: (is_EMU == 7) ? 4
+					: (is_EMU == 8) ? 5 /* PocketNES: preserve EWRAM across exit (pre-8.5 behaviour) */
 					: 3) : gl_toggle_reset;
 			Launcher_FinishLaunch();
 			SetRompageWithHardReset(0x200,bootmode);
