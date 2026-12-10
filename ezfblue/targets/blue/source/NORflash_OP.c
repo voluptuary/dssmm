@@ -44,7 +44,14 @@ void IWRAM_CODE Chip_Reset()
     REG_IME = saved_ime;
 }
 //---------------------------------------------------------------
-static int NorPollStable(volatile u16 *addr)
+/* Audit fix 2026-12-10 (same class as ezfair/ezfomega): keep this poll
+   always-inline in the IWRAM_CODE writers — after SetRompage_MODE the
+   ROM aperture shows the NOR data page, so an out-of-line ROM copy
+   executes from the wrong page on hardware. Bound raised to 16M
+   double-reads (above worst-case sector erase); the frontend adapter
+   already verifies every vendor erase/program by readback, so a
+   timeout here surfaces as a write failure there. */
+static inline int __attribute__((always_inline)) NorPollStable(volatile u16 *addr)
 {
 	u32 tries = 0;
 	vu16 v1, v2;
@@ -52,7 +59,7 @@ static int NorPollStable(volatile u16 *addr)
 	{
 		v1 = *addr;
 		v2 = *addr;
-	}while(v1!=v2 && ++tries < 0x100000);
+	}while(v1!=v2 && ++tries < 0x1000000);
 	return v1 == v2;
 }
 void IWRAM_CODE BlueVendor_Block_Erase(u32 blockAdd) //0x20000 BYTE pre block
@@ -88,7 +95,7 @@ void IWRAM_CODE BlueVendor_Block_Erase(u32 blockAdd) //0x20000 BYTE pre block
 			*((vu16 *)(FlashBase_S98+0x555*2)) = 0xAA ;
 			*((vu16 *)(FlashBase_S98+0x2AA*2)) = 0x55 ;
 			*((vu16 *)(FlashBase_S98+Address+loop)) = 0x30 ;
-			if(!NorPollStable((volatile u16 *)(FlashBase_S98+Address+loop))) { SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS); return; }
+			if(!NorPollStable((volatile u16 *)(FlashBase_S98+Address+loop))) { *((vu16 *)(FlashBase_S98)) = 0xF0; SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS); REG_IME = saved_ime; return; }
 		}
 	}
 	else
@@ -101,7 +108,7 @@ void IWRAM_CODE BlueVendor_Block_Erase(u32 blockAdd) //0x20000 BYTE pre block
 		*((vu16 *)(FlashBase_S98+0x555*2)) = 0xAA ;
 		*((vu16 *)(FlashBase_S98+0x2AA*2)) = 0x55 ;
 		*((vu16 *)(FlashBase_S98+loop)) = 0x30 ;
-		if(!NorPollStable((volatile u16 *)(FlashBase_S98+loop))) { SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS); return; }
+		if(!NorPollStable((volatile u16 *)(FlashBase_S98+loop))) { *((vu16 *)(FlashBase_S98)) = 0xF0; SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS); REG_IME = saved_ime; return; }
 	}
 	SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS);
 
@@ -171,7 +178,7 @@ void IWRAM_CODE WriteFlash_with64word(u32 address,u8 *buffer,u32 size)
 			*((vu16 *)(FlashBase_S98+address+loopwrite*64 +2*i )) = buf[loopwrite*32+i];
 		}	
 		*((vu16 *)(FlashBase_S98+address+loopwrite*64)) = 0x29;
-		if(!NorPollStable((volatile u16 *)(FlashBase_S98+address+loopwrite*64))) { SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS); return; }
+		if(!NorPollStable((volatile u16 *)(FlashBase_S98+address+loopwrite*64))) { *((vu16 *)(FlashBase_S98)) = 0xF0; SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS); REG_IME = saved_ime; return; }
 		
 		//DelayMicroseconds(50);
 		
@@ -214,7 +221,7 @@ void IWRAM_CODE BlueVendor_WriteFlash_with32word(u32 address,u8 *buffer,u32 size
 		}	
 		*((vu16 *)(FlashBase_S98+address+loopwrite*32)) = 0x29;
 		
-		if(!NorPollStable((volatile u16 *)(FlashBase_S98+address+loopwrite*32+0xF*2))) { SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS); return; }
+		if(!NorPollStable((volatile u16 *)(FlashBase_S98+address+loopwrite*32+0xF*2))) { *((vu16 *)(FlashBase_S98)) = 0xF0; SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS); REG_IME = saved_ime; return; }
 	}
 	SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS);
 
@@ -246,7 +253,7 @@ void IWRAM_CODE BlueVendor_WriteFlash(u32 address,u8 *buffer,u32 size)
 		*((vu16 *)(FlashBase_S98+0x2AA*2)) = 0x55 ;
 		*((vu16 *)(FlashBase_S98+0x555*2)) = 0xA0 ;
 		*((vu16 *)(FlashBase_S98+address+loopwrite*2)) = buf[loopwrite];
-		if(!NorPollStable((volatile u16 *)(FlashBase_S98+address+loopwrite*2))) { SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS); return; }
+		if(!NorPollStable((volatile u16 *)(FlashBase_S98+address+loopwrite*2))) { *((vu16 *)(FlashBase_S98)) = 0xF0; SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS); REG_IME = saved_ime; return; }
 	}
 	SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS);
 

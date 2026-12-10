@@ -315,3 +315,22 @@ Same binary SuperFW bundles natively (47,964 bytes) replaces
 the upstream `pce.gba` payload, per owner direction after the
 `.mb` hardware hang. Kernel (development image) 1,848,824
 bytes; full verifier PASS.
+
+## 2026-12-10 — NOR poll placement audit fix (ezfair class)
+
+`NORflash_OP.c NorPollStable` was emitted out-of-line in ROM and
+called from the IWRAM writers after `SetRompage_MODE` remapped the
+aperture — the same placement bug proven in ezfair. It is now
+always-inline in its IWRAM callers with the bound raised to 16M
+double-reads. The vendor writers' timeout exits also leaked
+`REG_IME=0` (early return skipped the restore); they now issue the
+chip reset `0xF0`, restore the page, and restore `REG_IME` before
+returning. BLUE's frontend adapter already verifies every vendor
+erase/program by readback, so timeouts surface as write failures
+there. `Ezcard_OP.c NorPollStable` likewise pinned always-inline
+(unbounded, as before). `nm` confirms no `NorPollStable` symbol and
+writers in IWRAM. The boot harness (`build-boot-harness.py`,
+previously ungated) is now gated in `verify-blue-port.sh` (capture
+under `xvfb-run` + fragmented extraction). Evidence: full
+`make verify-ezfblue` PASS (see commit). Software/emulator evidence
+only; BLUE remains hardware-untested.

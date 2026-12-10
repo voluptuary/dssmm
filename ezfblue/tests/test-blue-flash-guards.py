@@ -21,7 +21,7 @@ def body(source,name):
             if not depth:return source[match.start():index+1]
     raise AssertionError(name)
 
-_helper=re.search(r'static int NorPollStable\(volatile u16 \*addr\)\n\{.*?\n\}\n',card,re.S)
+_helper=re.search(r'^static [^\n]*NorPollStable\(volatile u16 \*addr\)\n\{.*?\n\}\n',card,re.S|re.M)
 assert _helper,'NorPollStable helper'
 functions=[_helper.group(0),body(card,'Read_S98NOR_ID'),body(card,'Save_info_2_NOR')]
 functions += [body(nor,name) for name in ('Chip_Reset','BlueVendor_Block_Erase','WriteFlash_with64word',
