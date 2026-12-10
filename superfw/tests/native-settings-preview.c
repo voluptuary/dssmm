@@ -205,7 +205,7 @@ static void visual_scene(void) {
       VAR32(NATIVE_spop+OFFSET_spop_p_update_superfw_ver)=23;
     } else {
       VAR8(NATIVE_spop+OFFSET_spop_pop_num)=1;
-      const char *name=TEST_SHOWCASE?"/Game Boy Advance/Moonlit Trail (USA).gba":"/Game Boy Advance/P/Native menu test ROM (USA).gba";
+      const char *name=TEST_SHOWCASE?"/Game Boy Advance/Tiny Digger (USA).gba":"/Game Boy Advance/P/Native menu test ROM (USA).gba";
       volatile uint8_t *out=(volatile uint8_t *)(NATIVE_spop+OFFSET_spop_p_load_i_romfn);
       for(unsigned i=0;;i++){out[i]=name[i];if(!name[i])break;}
       VAR32(NATIVE_spop+OFFSET_spop_p_load_i_gcode)=0x54534554;

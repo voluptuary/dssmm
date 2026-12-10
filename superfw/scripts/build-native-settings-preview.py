@@ -5,8 +5,8 @@ import argparse,struct,subprocess,os,json,re,hashlib
 root=Path(__file__).resolve().parents[1]
 recent_carousel_scenes={28,29,30,31,32,33,34}
 SYSTEM_FOLDERS=('NES','Game Boy','Game Boy Color','Game Gear','PC Engine')
-SD_GAMES=('Moonlit Trail (USA).gba','Sunset Circuit (USA).gba','Skybound Courier (USA).gba','Starlight Cartographer (USA).nes','Mossy Clockwork (USA).gbc')
-RECENT_GAMES=('Moonlit Trail (USA).gba','Sunset Circuit (USA).gba','Skybound Courier (USA).gba')
+SD_GAMES=('Tiny Digger (USA).gba','Dino Splash (USA).gba','Solar Knight (USA).gba','Cyber Fox (USA).nes','Space Marauder (USA).gbc')
+RECENT_GAMES=('Tiny Digger (USA).gba','Dino Splash (USA).gba','Solar Knight (USA).gba')
 p=argparse.ArgumentParser()
 p.add_argument('--elf',type=Path,default=root/'firmware.ewram.elf')
 p.add_argument('--out',type=Path,default=root/'build/native-settings')
@@ -73,14 +73,15 @@ def folder_pixels(name,mode=2):
 if a.save_during_carousel and (not 16<=a.scene<20 or a.reference):p.error('save-during-carousel needs a non-reference NOR scene')
 def sample_pixels(index,mode):
  from PIL import Image
- names=('moonlit','sunset','skybound','starlight','mossy') if a.scene==24 else ('moonlit','sunset','skybound')
+ names=('tiny-digger','dino-splash','solar-knight','cyber-fox','space-marauder') if a.scene==24 else ('tiny-digger','dino-splash','solar-knight')
  name=names[index%len(names)];style='box' if mode==2 else 'title'
  image=Image.open(a.art_dir/(name+'-'+style+'.png')).convert('RGBA')
+ if image.size==(240,160):image=image.resize((120,80),Image.Resampling.LANCZOS)
  assert image.size==((80,80) if mode==2 else (120,80))
  quant=lambda c:((c>>3)+2)//6
  return bytes(0 if a.scene==24 and alpha<128 else 20+quant(r)+6*quant(g)+36*quant(b) for r,g,b,alpha in image.getdata())
 def nor_name(index):
- names=('Moonlit Trail (USA).gba','Sunset Circuit (USA).gba','Skybound Courier (USA).gba','Moonlit Trail DX.gba','Sunset Circuit EX.gba')
+ names=('Tiny Digger (USA).gba','Dino Splash (USA).gba','Solar Knight (USA).gba','Tiny Digger DX.gba','Dino Splash EX.gba')
  return '/NOR/'+(names[index] if a.art_dir else 'Game '+chr(65+index)+'.gba')
 elf=a.elf.read_bytes();nm=subprocess.check_output(['arm-none-eabi-nm',str(a.elf)],text=True)
 syms={r.split()[-1]:int(r.split()[0],16) for r in nm.splitlines() if len(r.split())==3}
