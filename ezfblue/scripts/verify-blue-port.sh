@@ -4,6 +4,14 @@ repo_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_dir"
 python3 tests/test-blue-launch-paths.py
 make
+# Closest-to-hardware boot pipeline (host bootloader extraction +
+# cart-boundary bridge in mGBA with memory canaries). Previously
+# ungated; gated 2026-12-10 per the repo-wide harness audit. Captures
+# always run under xvfb-run, never the caller's display.
+SDL_AUDIODRIVER=dummy xvfb-run -a python3 scripts/build-boot-harness.py \
+    --capture targets/blue/build-boot-harness/boot-capture.png
+python3 scripts/build-boot-harness.py --fragment \
+    --out targets/blue/build-boot-harness/ezbluekernel-boot-harness-fragmented.gba
 python3 tests/test-satoru-payload.py targets/blue/source/ezbluekernel.c \
     targets/blue/ezbluekernel-development.gba targets/blue/build
 python3 tests/test-image-payload.py targets/blue/source/ezbluekernel.c \
