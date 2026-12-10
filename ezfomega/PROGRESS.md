@@ -313,3 +313,16 @@ the catalog on failure. `nm` on the built ELF confirms all writers at
 `verify-omega-port.sh` (capture under `xvfb-run` + fragmented
 extraction). Evidence: full `make verify-ezfomega` PASS (see commit).
 Software/emulator evidence only; OMEGA remains hardware-untested.
+
+## 2026-12-10 — Roll updated pogo.gba PCEAdvance + PocketNES
+
+Vendor tree updated on `dssmm` (see `third_party/pceadvance/UPSTREAM.md`,
+`third_party/pocketnes/UPSTREAM.md`): PCEAdvance `pce.gba` `d02ee10d…`
+(exit-sequence visoly fixes) and PocketNES `nes.gba` `6ee9fbdf…`
+(9.99 rebuild-tree adoption, probe-disabled candidate). Lane
+scripts: PCE pin sha; PocketNES now verifies + stages the vendored
+release binary. Also fixed the gated boot harness to build the
+production kernel first when absent (it previously passed only
+with a stale manual build present). Full `make verify-ezfomega`
+PASS incl. gated boot harness. Development image 1,934,312 bytes.
+Software/emulator evidence only; OMEGA remains hardware-untested.

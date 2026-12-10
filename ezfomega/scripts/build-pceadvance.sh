@@ -4,7 +4,7 @@ set -euo pipefail
 output=$(realpath -m "$1")
 script_dir=$(cd -- "$(dirname -- "$0")" && pwd)
 vendor=$(cd -- "$script_dir/../../third_party/pceadvance" && pwd)
-expected_sha256=348c11e21a9bc740b8f0a350d318a1cc4da25bfa758f67830439c8820aed42b8
+expected_sha256=d02ee10de887064db34108b291e70d944cc7348484b5b85d526062c360ecb606
 
 # Binary-only vendoring for now: no reproducible source build exists
 # in the devcontainer yet (upstream needs the original SDT compiler;
