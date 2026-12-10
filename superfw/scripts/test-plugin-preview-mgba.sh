@@ -25,6 +25,7 @@ p=Path(sys.argv[1])/'preview.sav'
 if p.exists():p.unlink()
 PY
  rm -f "$out"/preview-*.png
+ case "$kind" in sms|gg) downs=10;; *) downs=9;; esac
  SDL_AUDIODRIVER=dummy xvfb-run -a bash -c '
   cd "$1"
   "$2" -1 preview.gba >/dev/null 2>&1 &
@@ -33,12 +34,12 @@ PY
   sleep 4
   xdotool keydown a; xdotool keydown s; sleep 0.2; xdotool keyup a; xdotool keyup s
   sleep 0.3
-  for step in 1 2 3 4 5 6 7 8 9; do xdotool keydown Down; sleep 0.08; xdotool keyup Down; sleep 0.08; done
+  for step in $(seq 1 $3); do xdotool keydown Down; sleep 0.08; xdotool keyup Down; sleep 0.08; done
   xdotool keydown x; sleep 0.2; xdotool keyup x
   sleep 1
   xdotool key F12
   sleep 1
- ' _ "$out" "${MGBA_BIN:-/usr/games/mgba}"
+ ' _ "$out" "${MGBA_BIN:-/usr/games/mgba}" "$downs"
  python3 - "$root" "$out" "$system" <<'PY'
 from pathlib import Path
 import sys
