@@ -640,7 +640,10 @@ APPEND static u8* allocate_end_variables(int do_reset)
 			vrompages >>= 1;
 			chr_table_size = vrompages*8*4;
 			if (mapper==TQROM) chr_table_size*=2;
-			vrommask = vrompages - 1;
+			//vrommask is a byte mask (vromsize-1, as in read_rom_header),
+			//not a page mask: pages-1 here masked every CHR bank to page 0.
+			vrommask = vrompages*8192 - 1;
+			if (mapper==TQROM) vrommask = vrompages*16384 - 1;
 		}
 		//vrom banks, each takes up 4 bytes, 8 of them per 8k
 		instant_chr_banks=(u8**)((u8*)end_of_cache-(chr_table_size));
@@ -996,7 +999,7 @@ APPEND static u8* deferred_decompress_rom(u8 *nes_header, u8 *cachebase, int pag
 	u8* compsrc = nes_header + 20;
 	u8* compdest = cachebase;
 	u8* mem_end = (u8*)0x02040000;
-	u8* cache_end_of_rom;
+	u8* cache_end_of_rom = cachebase;	//every branch below sets it; never return garbage
 	
 	u8 *const VRAM = (u8*)0x06000000; //VRAM macro is defined in Libgba, so we #undef-ed it to use it here
 	u8 *const vrom_bank_0 = VRAM + 0x0A000; //8k size
@@ -1372,7 +1375,10 @@ static u8* decompress_rom(u8 *nes_header, u8 *cachebase, int page_size, int comp
 	u8* compsrc = nes_header + 20;
 	u8* compdest = cachebase;
 	u8* mem_end = (u8*)0x02040000;
-	u8* cache_end_of_rom;
+	//Cart-resident ROMs (comptype 0 below) are not copied to EWRAM, so the
+	//cache occupies nothing there.  Returning an uninitialized pointer made
+	//setup_cheatfinder's fit test depend on stack garbage.
+	u8* cache_end_of_rom = cachebase;
 
 	u8 *const VRAM = (u8*)0x06000000; //VRAM macro is defined in Libgba, so we #undef-ed it to use it here
 	u8 *const vrom_bank_0 = VRAM + 0x0A000; //8k size
@@ -1953,7 +1959,10 @@ void init_cache(u8* nes_header, int do_reset)
 			vrompages >>= 1;
 			chr_table_size = vrompages*8*4;
 			if (mapper==TQROM) chr_table_size*=2;
-			vrommask = vrompages - 1;
+			//vrommask is a byte mask (vromsize-1, as in read_rom_header),
+			//not a page mask: pages-1 here masked every CHR bank to page 0.
+			vrommask = vrompages*8192 - 1;
+			if (mapper==TQROM) vrommask = vrompages*16384 - 1;
 		}
 		//vrom banks, each takes up 4 bytes, 8 of them per 8k
 		instant_chr_banks=(u8**)((u8*)end_of_cache-(chr_table_size));
