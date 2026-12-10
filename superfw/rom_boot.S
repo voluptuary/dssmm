@@ -882,11 +882,11 @@ assets_start:
   pceadv_emu_end:
   .balign 4
 
-  .ascii "SMSA"
-  .word (smsadv_emu_end - smsadv_emu_start)
-  smsadv_emu_start:
-    .incbin "emu/smsadvance-v2.5-scptch.gba.comp"
-  smsadv_emu_end:
+  .ascii "S8GB"
+  .word (s8gba_emu_end - s8gba_emu_start)
+  s8gba_emu_start:
+    .incbin "build/s8gba.gba.comp"
+  s8gba_emu_end:
   .balign 4
   #endif
 

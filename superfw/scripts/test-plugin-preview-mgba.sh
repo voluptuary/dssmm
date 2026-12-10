@@ -8,9 +8,11 @@ for system in ${DSSMM_PLUGIN_SYSTEMS:-sms gg pce pce-native}; do
  options=(--system "$kind")
  plugin="$pack/sms.mb"
  [[ "$kind" == pce ]] && plugin="$pack/pce.mb"
+ [[ "$kind" == nes ]] && plugin="$pack/nes.mb"
  if [[ ! -f "$plugin" ]]; then
-  plugin="$root/emu/smsadvance-v2.5-scptch.gba.bin"
+  plugin="$root/build/s8gba.gba"
   [[ "$kind" == pce ]] && plugin="$root/emu/pceadvance-v7.5-scptch.gba.bin"
+  [[ "$kind" == nes ]] && plugin="$root/build/pocketnes.gba"
  fi
  if [[ "$system" == pce-native ]]; then plugin="$root/emu/pceadvance-v7.5-scptch.gba.bin"; options+=(--native-pce); fi
  out="$root/build/plugin-preview-$system"

@@ -469,3 +469,27 @@ titles; no content keying). `scripts/build-native-settings-preview.py`
 loads tiny-digger/dino-splash/solar-knight/cyber-fox/space-marauder
 (downscaling 240x160 titles to 120x80) and the synthetic game names
 match the new covers. Kernel inputs unchanged, so no verifier rerun.
+
+## 2026-12-09 — SMSAdvance removed; S8GBA built in; PocketNES black-screen fix
+
+The built-in SMSAdvance payload (vfs:SMSA) is removed entirely. SEGA
+8-bit systems (.sms/.gg/.sg/.sc/.col) now use S8GBA built from
+`third_party/s8gba` (pogo.gba `sdt-opt`): user S8GBA plug file is
+probed before the bundled `vfs:S8GB` payload in the native loader
+tables, and the generic PogoShell probe (sms plug files etc.) still runs
+first. `sc`/`col` extensions are registered.
+
+Owner report: the previously bundled PocketNES loaded to a black
+screen on Chis. Root cause: the pogo.gba PocketNES build reads its
+ROM address from the PogoShell ABI block at `0x0203FBFC`, which the
+native header loader never writes. PocketNES is now served through
+the portable PogoShell loader as the bundled `PNES` payload (same
+pattern as GBAviad/A26/Image); the native NES table is empty and a
+user `nes.*` plug still wins.
+
+All vendored plugins refreshed to pogo.gba `sdt-opt` `572487a`
+(Satoru v1.01, PocketNES, NGPGBA, GBAvid v1.0.3, Image v1.0.2,
+A26 v0.3.15, S8GBA). PCEAdvance unchanged (pogo.gba binary is
+byte-identical on both branches; the scptch conversion stands).
+Build/test evidence for the rebuilt release is recorded in
+`docs/releases/v8.5.0-superfw-publication.json`.

@@ -16,8 +16,8 @@ elf=(root/'firmware.ewram.elf').read_bytes()
 version=(root/'superfw.gba').read_bytes()[0xc8:0xcc]
 syms={r.split()[-1]:int(r.split()[0],16) for r in subprocess.check_output(['arm-none-eabi-nm',str(root/'firmware.ewram.elf')],text=True).splitlines() if len(r.split())==3}
 entry=next(v for k,v in syms.items() if k.startswith('load_extemu_rom'))
-sms=(root/'emu/smsadvance-v2.5-scptch.gba.bin').read_bytes();pce=(root/'emu/pceadvance-v7.5-scptch.gba.bin').read_bytes()
-cases=[('sms','mb',sms),('gg','mb',sms),('pce','mb',pce),('nsf','mbz',bytes([0x10,64,0,0,0x78,0x42,0xf0,0,0xf0,0,0xf0,0,0x60,0])),('txt','bin',struct.pack('<I',0xea00002e)+bytes(252)),('jpg','gba',struct.pack('<I',0xea00002e)+bytes(252))]
+s8gba=(root/'build/s8gba.gba').read_bytes();pce=(root/'emu/pceadvance-v7.5-scptch.gba.bin').read_bytes()
+cases=[('sms','mb',s8gba),('gg','mb',s8gba),('pce','mb',pce),('nsf','mbz',bytes([0x10,64,0,0,0x78,0x42,0xf0,0,0xf0,0,0xf0,0,0x60,0])),('txt','bin',struct.pack('<I',0xea00002e)+bytes(252)),('jpg','gba',struct.pack('<I',0xea00002e)+bytes(252))]
 if a.native_gbc or a.native_pce or a.native_image:
  assert not(a.native_gbc and a.native_pce),'Select one native core'
  assert not(a.native_image and (a.native_gbc or a.native_pce)),'Select one native core'

@@ -153,7 +153,7 @@ ifeq ($(BUNDLE_OTHER_EMULATORS),1)
   GLOBAL_DEFINES += -DBUNDLE_OTHER_EMULATOR
   BIEMUFILES +=                 build/ngpgba.gba.comp \
                 emu/pceadvance-v7.5-scptch.gba.comp \
-                emu/smsadvance-v2.5-scptch.gba.comp
+                build/s8gba.gba.comp
 endif
 
 # GCC16 Thumb1 IPA-RA can misclassify return clobbers; see docs/SETTINGS-ARM-REGRESSION.md.
@@ -329,6 +329,13 @@ build/ngpgba.gba: scripts/build-ngpgba.sh
 	bash "$<" "$@"
 
 build/ngpgba.gba.comp: build/ngpgba.gba ./upkr.elf scripts/compress-resource.py
+	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) $< $@
+
+build/s8gba.gba: scripts/build-s8gba.sh
+	mkdir -p build
+	bash "$<" "$@"
+
+build/s8gba.gba.comp: build/s8gba.gba ./upkr.elf scripts/compress-resource.py
 	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) $< $@
 
 build/a26.gba: scripts/build-a26.sh

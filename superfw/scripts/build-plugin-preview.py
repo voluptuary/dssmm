@@ -2,7 +2,7 @@
 """Run a native emulator or portable plugin with a synthetic ROM in stock mGBA."""
 from pathlib import Path
 import argparse,ctypes as C,subprocess,struct,tempfile
-p=argparse.ArgumentParser();p.add_argument('plugin',type=Path);p.add_argument('--system',choices=['sms','gg','pce'],default='sms');p.add_argument('--out',type=Path,required=True);p.add_argument("--native-pce",action="store_true");a=p.parse_args();assert not a.native_pce or a.system=="pce";a.out.mkdir(parents=True,exist_ok=True)
+p=argparse.ArgumentParser();p.add_argument('plugin',type=Path);p.add_argument('--system',choices=['sms','gg','sg','sc','col','nes','pce'],default='sms');p.add_argument('--out',type=Path,required=True);p.add_argument("--native-pce",action="store_true");a=p.parse_args();assert not a.native_pce or a.system=="pce";a.out.mkdir(parents=True,exist_ok=True)
 root=Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory() as tmp:
  lib=Path(tmp)/'pogo.so';subprocess.run(['gcc','-shared','-fPIC','-O2','-I'+str(root/'src'),str(root/'src/pogo_plugin.c'),'-o',str(lib)],check=True)
@@ -10,8 +10,10 @@ with tempfile.TemporaryDirectory() as tmp:
  data=a.plugin.read_bytes();buf=(C.c_uint32*((len(data)+3)//4))();C.memmove(buf,data,len(data));hooks=dll.pogo_adapt_image(buf,len(data),0x08080000)
  (a.out/'plugin.bin').write_bytes(bytes(buf))
  game=bytearray(32768)
- if a.system in ('sms','gg'):
-  game[:2]=b'\x18\xfe';game[0x7ff0:0x7ff8]=b'TMR SEGA';game[0x7fff]=0x4c if a.system=='sms' else 0x6c
+ if a.system in ('sms','gg','sg','sc','col'):
+  game[:2]=b'\x18\xfe';game[0x7ff0:0x7ff8]=b'TMR SEGA';game[0x7fff]=0x6c if a.system=='gg' else 0x4c
+ elif a.system=='nes':
+  game[:16]=b'NES\x1a\x01\x01'+bytes(10)
  else:game[:2]=b'\x80\xfe';game[0x1ffe:0x2000]=b'\x00\xe0'
  (a.out/'game.bin').write_bytes(game)
  filename='Smoke.'+a.system;command=a.plugin.name
