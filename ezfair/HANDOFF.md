@@ -2,6 +2,18 @@
 
 ## Current state
 
+- Built-in PCEAdvance + GBAvid + S8GBA (2026-12-09): PCE (type 10),
+  GBAvid (type 11, save-skipped like the image viewer) and SEGA 8-bit
+  S8GBA (type 12, `.sms/.gg/.sg/.sc/.col`) embedded from the shared
+  vendored sources, joining Satoru/PocketNES/Image/A26. AIR still probes
+  `/SYSTEM/PLUG` before built-ins, so user plugins win per extension.
+  NGPGBA deferred: kernel is 1,004,168 B (44,408 below the 1 MiB asset
+  boundary) and NGPGBA's ~71 KiB LZ payload would cross it. SD-launch
+  dispatch fixed to route types >= 8 to the builtin loader (was
+  `>= 4 && != 8 && != 9` -> generic PLUG loader), and NOR-launch args
+  rebuild gained type 10/11/12 cases. Fixture scenarios 28/29/30 +
+  verifier PASS. See `docs/plugins/PCEADVANCE.md`, `GBAVID.md`,
+  `S8GBA.md`.
 - Adversarial delta audit (2026-12-09): changes since the Dec-8 deep audit
   reviewed (image/A26 built-ins mirror the audited PocketNES/Satoru launch
   paths; no new unbounded copies; NOR/SD polls bounded). No code changes
