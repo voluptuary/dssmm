@@ -24,7 +24,7 @@ fn_start = re.search(r"u32\s+Check_file_type\(TCHAR \*pfilename\)\s*\{", text).e
 fn_body = text[fn_start:text.index("\n}\n", fn_start)]
 assert '"agv"' in fn_body
 assert "return 10;" in fn_body
-assert "(is_EMU > 3) && (is_EMU < 13)" in text
+assert "(is_EMU > 3) && (is_EMU < 15)" in text
 
 start = re.search(r"u32\s+(?:IWRAM_CODE\s+)?LoadEMU2PSRAM\([^;{}]*\)\s*\{", text).end()
 start = text.index("switch(is_EMU)", start)
