@@ -23,7 +23,7 @@
     {
       "name": "ezbluekernel.bin",
       "size": 2124252,
-      "sha256": "cbbd622ee4972214ffa0c0b7c4ba958d295e4fba1ce3fd78f04a9c60b9a0f21a",
+      "sha256": "ba5de2fdca494f6f272ad7ee94eff8ca608f85bf40e0fb6d3ff61439a62274e0",
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-blue/ezbluekernel.bin"
     },
     {
@@ -39,5 +39,9 @@
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-blue/license-update.zip"
     }
   ],
-  "physical_qualification": "Hardware-untested; sealed stock-size image with local/hosted software verification and downloaded-asset match only. No physical qualification claimed."
+  "physical_qualification": "Hardware-untested; sealed stock-size image with local/hosted software verification and downloaded-asset match only. No physical qualification claimed.",
+  "asset_correction_2026_12_10": {
+    "source_commit": "9386fec3798973a897ba14f03fc73e685c86e427",
+    "note": "Kernel asset replaced in place on the unchanged 8.5.0 release (same version/build): PCEAdvance v7.7.2, PocketNES bootmode 5 restored (EZ lanes), unbounded hardware polls restored. Downloaded asset sha256 verified after upload."
+  }
 }
