@@ -102,9 +102,26 @@ export DEPSDIR	:=	$(CURDIR)/$(BUILD)
 #---------------------------------------------------------------------------------
 # automatically build a list of object files for our project
 #---------------------------------------------------------------------------------
-CFILES		:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
-CPPFILES	:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.cpp)))
-SFILES		:=	$(filter-out gba_crt0_my.s,$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.s)))) $(foreach dir,$(MAPPERS),$(notdir $(wildcard $(dir)/*.s)))
+# Pinned source lists (order matters: it is the link order and therefore
+# part of the binary). Do not replace with $(wildcard): GNU make's glob
+# sort order differs between host make (C locale, ASCII) and the
+# devkitPro container make (locale collation), which permutes mapper
+# objects and changes pocketnes.gba bytes. This order reproduces the
+# shipped v9.99 binary byte-for-byte with the vendored offline
+# devkitARM — the only supported build method in this repository
+# (do not build via Docker). When adding a file, insert it in this
+# list and re-verify the hash in scripts/build-all-plugins.sh.
+CFILES		:= bigchr.c cache.c cheat.c crash.c disasm.c interrupt.c loadcart.c main.c mbclient.c minilzo.c \
+	new_speed_hack.c pocketnes_text.c rommenu.c savestate2.c spritecache.c sram.c ui.c
+CPPFILES	:=
+SFILES		:= 6502.s apack.s bindata.s cart.s cf.s chrram.s dac.s deferred_calls.s ifokay.s \
+	interruptdispatcher.s io.s link.s memcopy.s memory.s mem.s ppu.s sound.s speedhack_asm.s timeout.s \
+	visoly.s waitcnt.s konami.s map023771.s map105.s map113.s map114.s map1166.s map151.s map15.s map163.s \
+	map16.s map17.s map184.s map18.s map19.s map1.s map211.s map2125.s map225.s map228.s map22.s map232.s \
+	map23.s map2426.s map28.s map30.s map32.s map33.s map34.s map37.s map38.s map40.s map41.s map42.s map4.s \
+	map5.s map64.s map65.s map67.s map68.s map69.s map70152.s map72.s map73.s map75.s map76.s map77.s map78.s \
+	map79.s map80.s map82.s map85.s map86.s map87.s map88.s map89.s map92.s map93.s map94.s map97.s map99.s \
+	map9.s
 #SFILES		:=	all.s $(foreach dir,$(MAPPERS),$(notdir $(wildcard $(dir)/*.s)))
 #SFILES		:=	$(foreach dir,$(MAPPERS),$(notdir $(wildcard $(dir)/*.S)))
 #SFILES		:=	all.s

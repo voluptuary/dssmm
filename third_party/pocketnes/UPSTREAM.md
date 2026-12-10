@@ -2,15 +2,17 @@
 
 This directory contains the build inputs from
 [voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba)
-branch `sdt-opt` at commit `572487a373922e2dba3e220501c82a3aff1c263c`
-(pocketnes code tip `d4b1382812dcb08da8dfada6e634388ea1e556ce`;
-supersedes `main` pin `3afa42193804be30d2451f8dc179f2174a5a47c7`),
-directory `pocketnes/`
-(renamed from `PocketNES/` in `05dde13`). The tree carries the
-`d0bbdaf` snapshot (including `23a223e` "pocketnes: adversarial-audit
-fixes for savestate SRMX, mapper r4 clobbers, big-CHR setup") plus the
-third-audit `src/sram.c` bounds fix `4717f1e` (bounded SRAM chain
-walks in updatestates/drawstates and safe compressstate sizing). This
+`main` at commit `2269ba1` (full sha in lane build pins), directory
+`pocketnes/` (renamed from `PocketNES/` in `05dde13`). The tree
+carries the `d0bbdaf` snapshot (including `23a223e` "pocketnes:
+adversarial-audit fixes for savestate SRMX, mapper r4 clobbers,
+big-CHR setup") plus the third-audit `src/sram.c` bounds fix
+`4717f1e` (bounded SRAM chain walks in updatestates/drawstates and
+safe compressstate sizing), and `e96da60` "widen WAITCNT probe to
+cold reads across the whole cart window; fix load-path bugs" (the
+fix for NES games that failed to load). This supersedes the previous
+`sdt-opt` pin `572487a373922e2dba3e220501c82a3aff1c263c` (branch
+deleted upstream after merging to mainline development). This
 supersedes the
 previous import from the pogo.gba offline source bundle (Dwedit PocketNES
 commit `9c07f3d1d2a26b957769c5cde942060cc9ea6e64`, "Add MMC5 mirroring mode

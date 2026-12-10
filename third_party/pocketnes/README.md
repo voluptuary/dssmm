@@ -101,6 +101,8 @@ Additions:
 
 - NES 2.0 headers are now fully decoded for sizes and timing: PRG/CHR sizes use the 12-bit fields in byte 9 (including the exponent-multiplier form when a nibble is $F), `rompages`/`vrompages` are 16-bit, mapper bits 8-11 are read into `nes_mapper_full` (the asm dispatch still uses the low byte, so boards over mapper 255 such as 268 COOLBOY remain unsupported), and byte 12 timing selects PAL (1) or Dendy (3) unless the user already picked a region in the menu. Sizes are clamped to what a 32MB cartridge image can contain. `builder.py` validates ROMs with the same NES 2.0 size decoding.
 
+- Fixed random black-screen hangs on load on flash carts (reported for Abadox on EZ-Flash Omega DE and SuperChis: sometimes the game loaded, sometimes it crashed to black and needed a power cycle). The fast-waitstate probe (`src/waitcnt.s`) only made its scattered test reads inside the first 64KB of the cartridge, right after a sequential burst through the same span had opened every SDRAM/PSRAM row there — so a cart too slow for 3/1 cold random access further into the window passed the probe, kept the fast setting, and then fed garbage to the game's CHR/PRG reads at random. The scattered reads now stride cold over the whole 32MB window (one per 64KB), so a cart that is too slow anywhere fails the probe and keeps the setting that works. Two load-path bugs fixed at the same time: the cartridge path of `decompress_rom` returned an uninitialized cache-end pointer (the cheat-finder fit test then depended on stack garbage), and the bank-table shrink in `allocate_end_variables` set `vrommask` in pages instead of bytes, masking every CHR bank to page 0 on maximum-size multicarts.
+
 To-do: mappers not implemented yet. Board names and example games come from each mapper's page on the NESdev wiki.
 
 | Mapper | Board / chip | Example games | Notes |
@@ -153,9 +155,12 @@ To-do: mappers not implemented yet. Board names and example games come from each
 
 The Famicom Disk System (mapper 20) isn't supported either; it's a disk drive add-on rather than a cartridge board.
 
-To compile pocketnes.gba:
+To compile pocketnes.gba in this repository (the only supported
+method — do not use Docker), from the repository root:
 
-sudo docker run --rm -v "$PWD":/src -w /src devkitpro/devkitarm make
+    python3 scripts/setup-offline-workspace.py   # once: restores the vendored devkitARM into work/
+    source work/offline/devkitpro/devkitarm.sh
+    make -C pocketnes -j4
 
 Please note I am using AI to help me code this, so I'm not a coder in the traditional sense.
 
