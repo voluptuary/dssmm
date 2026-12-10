@@ -394,3 +394,17 @@ disassembly), so EZ lanes bundle upstream `pce.gba` again;
 SuperFW keeps scptch natively (its loader patches the exit
 hook). Bytes are identical to the 1517 delivery; folder is
 build1519 per the independent-increment rule.
+
+## 2026-12-10 — Gate boot harness (repo-wide harness audit)
+
+No kernel source changes: the DE NOR poll path already uses the
+IWRAM-resident `Wait_Flash_Operation` with error returns, unlike
+the extracted ROM-resident helper found in ezfair/ezfomega/ezfblue
+(fixed on those lanes). The boot harness
+(`scripts/build-boot-harness.py`: host bootloader extraction +
+cart-boundary bridge in mGBA with memory canaries) was previously
+ungated; it is now run by `verify-ezfomegade.sh` (capture under
+`xvfb-run` plus a fragmented-extraction run) so future kernel work
+is checked against the closest available harness by default.
+Evidence: full `make verify-ezfomegade` PASS (see commit).
+Software/emulator evidence only.
