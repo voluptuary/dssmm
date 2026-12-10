@@ -486,3 +486,13 @@ remapped to the new slugs (same fixture destinations) and downscales
 staging; box BMPs copy unchanged. Verified against the existing
 `build-mgba/fixture-sd.img`: staged titles decode as 120x80 plain
 BMPs, boxes as 80x80. Kernel inputs unchanged, so no verifier rerun.
+
+## 2026-12-10 — GBAvid large-file streaming + SEGA/GBC icons; 8.5.0 corrected
+
+Oversize .agv files now launch GBAvid plugin-only (NOR entry with
+ABI filesize 0; player streams from SD) instead of failing the NOR
+copy. Added distinct GBC/GG/SG/SC-3000/CV system icons (copied from
+ezfomegade/images, first-party DSSMM assets) with extension-aware
+selection. Corrected binaries republished in place under v8.5.0-air
+(assets rebuilt from e41a4d2, downloads verified); AIR remains
+hardware-untested.
