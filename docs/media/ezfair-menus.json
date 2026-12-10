@@ -1,14 +1,18 @@
 {
-  "rom_sha256": "378a4bbe794b685815c484d729c118639e624568d9912c712249eb7f60119f77",
-  "gif_sha256": "d12bc6b6ff7ed01c9b7184ea8dfeb80b9d276b9d6e17a7fe6b15ecf643dbffaf",
-  "ticks_captured": 1700,
-  "capture_seconds": 611.2254,
-  "unique_frames": 134,
-  "duration_ms": 73700,
-  "inputs": "deterministic in-fixture key sequence (scene_walk_keys / scene_carousel_keys in ezfair/tests/air-sd-mgba.c); no host key injection",
-  "scenes": "in-fixture deterministic walk (scenario 20 menus tour or scenario 26 carousel tour, per ROM fingerprint)",
-  "renderer": "stock SDL mGBA0.10.1, ezfair mGBA fixture ROM with the reconstructed DSSMM image.bin; no BIOS supplied",
-  "capture": "X11 native1x window framebuffer, stability-sampled settled frames; identical consecutive ticks coalesced; head/tail static holds capped",
-  "conversion": "Pillow; per-frame adaptive palettes, nearest-neighbor2x, full frames (no delta encoding), no interpolation or simulated frames",
-  "limits": "Synthetic games/artwork/storage in an emulator fixture. Showcase only, not cartridge timing or hardware qualification."
+  "sources": [
+    {
+      "name": "air-m20.gif",
+      "sha256": "98c2b0f90e519044ceeb527026eb1932212433149002ce997cb9c11efff2caf1"
+    }
+  ],
+  "size": [
+    480,
+    320
+  ],
+  "duration_ms": 71100,
+  "frames": 132,
+  "unique_frames": 104,
+  "longest_identical_run_ms": 900,
+  "sha256": "4abb6b568b5d8f82b09ef55eb995c1e744c1d092ee9bd22b1fb71bd684b46f3c",
+  "presentation": "Native menu captures (stock SDL mGBA 0.10.1, nearest-neighbor 2x, no generated in-between frames); identical-frame holds capped (menus 900 ms / carousels 700 ms, clip edges 300 ms) so no scene sits static"
 }

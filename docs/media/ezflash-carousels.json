@@ -1,43 +1,42 @@
 {
   "sources": [
     {
-      "name": "start.gif",
-      "sha256": "794b248d1fd611fc211839ff4144621d626fcd7e62e0b5906fa1ba564abef538"
+      "name": "ez-c-horiz-title.gif",
+      "sha256": "f57a06a1baa5e14f6422c7e1717cc9e68aaafdddfe10be1b23e949e71b6c53c1"
     },
     {
-      "name": "horiz-title.gif",
-      "sha256": "7f597e7a80f453a6b7e7af381ec398b652b6aa8e2c844977e2ef7011b1e0728d"
+      "name": "ez-c-horiz-box.gif",
+      "sha256": "63af83f496a3c077eba6c3b671c19f0eb5d23645c0052a5bda6faa10d3308cf5"
     },
     {
-      "name": "horiz-box.gif",
-      "sha256": "8bdfa4328eff03704487a61f2795bcf03ea39b64e5cb90a7030ef712f92e8f04"
+      "name": "ez-c-vert-title.gif",
+      "sha256": "b05b639159ae84b38fde21b16507d6fe1d3f9aa526dbffb42a0dcd8e5514bab7"
     },
     {
-      "name": "vert-title.gif",
-      "sha256": "52878644556b8d835f6c476376fd15ff648c17e891adcad4cb720a8e65f17b0c"
+      "name": "ez-c-vert-box.gif",
+      "sha256": "0d56455709465df98363aa000d9d36ac08e82c839d050715ffb5a5c5c743bd40"
     },
     {
-      "name": "vert-box.gif",
-      "sha256": "ca1f73955cfbb14d81abb44cf427cee8381655d81e19b00df9392d69d08c21cb"
+      "name": "ez-c-folder.gif",
+      "sha256": "5ea14a09f2c9aeb7ee6a1cf865dd5dac66766834af404ee2c2c3549fc6c0bae3"
     },
     {
-      "name": "folder.gif",
-      "sha256": "31a08e1283d2bc9e548ac01b999a76202adcbb7d12bd69d6351da264c0b4ba97"
+      "name": "ez-c-horiz-dark.gif",
+      "sha256": "05ad24269bbe350759386c176c8d35f853f996dfcd7d972a82aaab1f2a9ad579"
     },
     {
-      "name": "horiz-dark.gif",
-      "sha256": "7ce2b7382d7514b62810125103455644852f7347e0a581aa89ba137b4192cb8b"
-    },
-    {
-      "name": "vert-theme.gif",
-      "sha256": "3b9cb225d8ff2530cd92c2d753b5067fec880d402793e6fa6878596909708643"
+      "name": "ez-c-vert-theme.gif",
+      "sha256": "f97df389b152cf01d0dfa96baae6d6e2a972bda609114016c1de47c0908ef0cb"
     }
   ],
   "size": [
     480,
     320
   ],
-  "duration_ms": 40400,
-  "sha256": "16495d3956ca0f0f172f665782ddd974e22cc738f7deb748f77e15beda4783b2",
-  "presentation": "Native menu captures; nearest-neighbor2x, no generated in-between frames"
+  "duration_ms": 14800,
+  "frames": 79,
+  "unique_frames": 54,
+  "longest_identical_run_ms": 700,
+  "sha256": "b78307e0691f662e3e0d2cff702a918e89491531155a561ec3b462c9891fe8ac",
+  "presentation": "Native menu captures (stock SDL mGBA 0.10.1, nearest-neighbor 2x, no generated in-between frames); identical-frame holds capped (menus 900 ms / carousels 700 ms, clip edges 300 ms) so no scene sits static"
 }

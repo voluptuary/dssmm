@@ -76,18 +76,26 @@ A-B-A presentation tears. See the dated capture section in
 `ezfair/HANDOFF.md` for the full method and failure log before recapturing.
 
 All six showcase GIFs (EZ-FLASH, SuperFW Chis and EZ-FLASH AIR
-carousels/menus) were recaptured 2026-12-07: top bars show the user name
-`User` and a 10:47 clock, Start screens show a populated last-played
-game with artwork, and theme/accent variation is shown across menu
-views rather than by cycling one settings screen. The ezfair carousels
-GIF is the views/carousels segment of the scenario-20 walk; its full
-walk was `ezfair-menus.gif` (removed 2026-12-09; see above).
+carousels/menus) were recaptured 2026-12-09 with the game-sheet art
+from demo-art/: top bars show the user name `User` and a 10:47 clock,
+Start screens show a populated last-played game with matching artwork,
+and theme/accent variation is shown across menu views rather than by
+cycling one settings screen. The ezfair-menus GIF is the full
+scenario-20 walk and ezfair-carousels is its carousel segment
+(folder/game/NOR carousels before the Interface tour).
 
-The universal record-menu-preview.py and assemble-menu-previews.py tools use
-Pillow, a private Xvfb display/config and real keyboard input. Capture metadata
-records native ROM/image fingerprints and timing. GIFs use 2x nearest-neighbor
-presentation and a shared 256-color palette. No BIOS or executable fixture ROM
-is included in the public documentation assets.
+Clips were recorded in stock SDL mGBA 0.10.1 under a private Xvfb
+display with real keyboard input: SuperFW via
+`scripts/record-menu-preview.py`, EZ-FLASH via F12 framebuffer
+screenshot sequences after each key settle (atomic frames; the X11
+window grabber tears mid-redraw frames), AIR via
+`ezfair/scripts/record-scene-walk.py`. Assembly coalesces identical
+frames and caps holds (menus 900 ms, carousels 700 ms, clip edges
+300 ms) with no invented frames, and drops empty carousel-clearing
+frames. GIFs use 2x nearest-neighbor presentation and a shared
+256-color palette; per-GIF sidecar JSON lists source clips with
+SHA-256 records. No BIOS or executable fixture ROM is included in
+the public documentation assets.
 
 From repository root with the usual devkitARM environment:
 

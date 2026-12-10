@@ -1,15 +1,18 @@
 {
   "sources": [
     {
-      "name": "ezfair-car-segment.gif",
-      "sha256": "af81b12bfddf817d45c87fb5780e08b436d2426e46b5852857dbf1358178714e"
+      "name": "air-m20-carosel-segment.gif",
+      "sha256": "c0fcc3981314649ed9442eceae36a866095d61749248bb643b22cdae93545b85"
     }
   ],
   "size": [
     480,
     320
   ],
-  "duration_ms": 19500,
-  "sha256": "e0ccd06e8a4201b5b41993dc6eb5bfc46af3bf69c96ae0680694144ec59cf2a5",
-  "presentation": "Native menu captures; nearest-neighbor2x, no generated in-between frames"
+  "duration_ms": 17900,
+  "frames": 35,
+  "unique_frames": 24,
+  "longest_identical_run_ms": 700,
+  "sha256": "08ef4948994250079f7dc91f6e89a293101771031d73125bb5db3390cb7eb387",
+  "presentation": "Native menu captures (stock SDL mGBA 0.10.1, nearest-neighbor 2x, no generated in-between frames); identical-frame holds capped (menus 900 ms / carousels 700 ms, clip edges 300 ms) so no scene sits static"
 }
