@@ -6,6 +6,13 @@ this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
+- 8.5.0 in-place correction (2026-12-10): PCEAdvance updated to v7.7.2
+  (pogo.gba release; v7.5 menu-exit crashed/corrupted kernel state),
+  PocketNES bootmode restored to 5 (preserve EWRAM; regressed to 3),
+  Send_FATbuffer/Save_info hardware polls restored to unbounded waits
+  (bounded bail could unset the FAT window / abort flash writes).
+  Version stays 8.5.0; release assets replaced in place. Hardware
+  confirmation pending owner retest.
 - Boot error band (2026-12-09): SD-init failure text now draws on a cleared
   band (`Clear(0, 16, 240, 34, 0x7FFF, 1)`) instead of over the packed splash
   health-warning text in the same y=20/33 band, which rendered overlapping
