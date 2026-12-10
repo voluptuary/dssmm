@@ -376,12 +376,14 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
 
 ## Scene-walk showcase capture (2026-12-05)
 
-`media/dssmm-ezfair-menus.gif` at the repository root is one continuous
+media/dssmm-ezfair-menus.gif at the repository root was one continuous
 deterministic walk of the committed ezfair UI (133 unique frames, 92.1 s,
 1.1 MB; hashes in the GIF sidecar JSON; DE Light backgrounds, Pale Blue
 strip, generated accent top bars, DE SET panes, DE vertical panes,
 sheet-cut showcase art, atomic settled captures, 500 ms minimum and
-1500 ms maximum hold per scene for natural pacing).
+1500 ms maximum hold per scene for natural pacing). The committed GIF
+and sidecar were removed from the repo 2026-12-09 at owner request;
+regenerate with the command below.
 Scenario 20 in
 `tests/air-sd-mgba.c` injects `scene_walk_keys` from `__wrap_scanKeys`: after
 360 boot scans, one key is held for the first 2 scans of each 24-scan step.
