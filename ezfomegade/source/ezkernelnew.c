@@ -6059,9 +6059,10 @@ u32 IWRAM_CODE LoadEMU2PSRAM(TCHAR *filename,u32 is_EMU)
 		omit_file = 1;
 		abi_filesize = 0;
 	}
-	if(file_size == 0 || file_size > PSRAM_CAPACITY_BYTES ||
+	if(file_size == 0 ||
+		(!omit_file && (file_size > PSRAM_CAPACITY_BYTES ||
 		!PSRAM_LoadPaddedSize((u32)file_size, &transfer_size) ||
-		(!omit_file && !PSRAM_LoadRangeFits(rom_start_address, transfer_size)))
+		!PSRAM_LoadRangeFits(rom_start_address, transfer_size))))
 		goto close_failed;
 	if(is_EMU > 3)
 	{
@@ -17724,7 +17725,7 @@ load_file:
 
 	SAVEMODE = Get_saveMODE(Save_num,gamefilesize);
 	if(MENU_line<2){//work for psram
-		if(gamefilesize > 0x2000000){
+		if(gamefilesize > 0x2000000 && is_EMU != 10){
 			Launcher_ShowLaunchError(gl_file_overflow);
 			wait_btn();
 			return 0;
