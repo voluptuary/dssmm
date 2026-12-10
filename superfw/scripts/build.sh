@@ -9,7 +9,14 @@ case "$board" in
 esac
 cd "$project_root"
 started=$SECONDS
-build_number="$(git rev-list --count HEAD)"
+# DSSMM_BUILD_NUMBER may be set by a caller rebuilding a published
+# asset in place at its original build number (release corrections);
+# otherwise the number derives from the full git history.
+build_number="${DSSMM_BUILD_NUMBER:-$(git rev-list --count HEAD)}"
+if [[ ! "$build_number" =~ ^[0-9]+$ ]]; then
+  echo "DSSMM_BUILD_NUMBER must be a positive integer." >&2
+  exit 2
+fi
 # A build-only caller still packages the image and checks its size below.
 # The verifier uses "board" for SD/Lite and "full" for Chis.
 test_mode="${DSSMM_BUILD_TESTS:-full}"
