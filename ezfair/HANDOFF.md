@@ -376,7 +376,7 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
 
 ## Scene-walk showcase capture (2026-12-05)
 
-`media/dssmm-ezfair-menus.gif` at the repository root was one continuous
+media/dssmm-ezfair-menus.gif at the repository root was one continuous
 deterministic walk of the committed ezfair UI (133 unique frames, 92.1 s,
 1.1 MB; hashes in the GIF sidecar JSON; DE Light backgrounds, Pale Blue
 strip, generated accent top bars, DE SET panes, DE vertical panes,
