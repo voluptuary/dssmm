@@ -1174,7 +1174,7 @@ static int launcher_bg_kind = LAUNCHER_BG_NONE;
 static int launcher_bg_dark = -1;
 static u32 launcher_bg_generation = 0;
 static u32 launcher_bg_cached_generation = 0xFFFFFFFF;
-static void Launcher_InvalidateMaterializedBG(void)
+static void IWRAM_CODE Launcher_InvalidateMaterializedBG(void)
 {
 	launcher_bg_generation++;
 }
