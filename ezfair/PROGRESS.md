@@ -740,3 +740,23 @@ sha; PocketNES now verifies + stages the vendored release binary
 Full `make verify-ezfair` PASS incl. gated boot/package harnesses,
 SD-mGBA fixture and payload tests. Software/emulator evidence
 only; AIR hardware remains unavailable and unqualified.
+
+## 2026-12-10 — Port remaining DE fixes (audit)
+
+DE→AIR port audit found four applicable gaps, now ported:
+cheat-parser NUL termination (DE `a6c3aaf`): `_klen`/`_vlen`
+bounds leave NUL room in `Get_KEY_val`/`Get_CHT_val`/
+`Get_all_Section_val`, global `_paramv` terminated at entry and
+after each `0xd` trim, multiline append bounded at
+`MAX_BUF_LEN-1`; saveMODE table scan bound `3000` →
+`sizeof(saveMODE_table)/sizeof(SAVE_MODE_)`; Shell sorts for
+`Sort_folder`/`Sort_file` (AIR tie-breaks preserved); and the
+exFAT ≥100-char LFN gap from DE `a948b93`: alias-less long names
+were dropped at scan (invisible in browser) — records now keep
+the truncated display prefix plus the full LFN in an 8-slot
+per-scan overflow table (EWRAM-budgeted; placement guard passes
+at 4,500 B free), resolved transparently in
+`File_io_name`/`Folder_io_name` so launch/art/delete paths
+address the real file. Full `make verify-ezfair` PASS incl.
+long-name host test and placement guard. Software/emulator
+evidence only; AIR hardware remains unavailable and unqualified.
