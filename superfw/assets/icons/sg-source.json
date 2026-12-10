@@ -1,0 +1,41 @@
+{
+  "credit": "Original DSSMM SG-1000 cartridge icon; native SuperFW style. Sega cartridge data is a generic silhouette only; no logos or artwork reproduced.",
+  "license": "GPL-3.0-or-later",
+  "dimensions": [
+    16,
+    14
+  ],
+  "sprite_canvas": [
+    16,
+    16
+  ],
+  "placement": "Rectangular SEGA cartridge, sky label with sun and hill blocks.",
+  "pixels_sha256": "a784cfda5ad5a8cf09567541e900df48dc8a95df53491d63dff29fba68a5e8ac",
+  "pixel_rows": [
+    ".hhhhhhhhhhhhhh.",
+    "ohbbbbbbbbbbbbdo",
+    "ohbllllllllllbdo",
+    "ohblsssssssssbdo",
+    "ohblsysssssssbdo",
+    "ohblsyyyyssggbdo",
+    "ohblsssggggggbdo",
+    "ohblgggggggggbdo",
+    "ohbllllllllllbdo",
+    "ohbbbbbbbbbbbbdo",
+    "oooooooooooooooo",
+    "................",
+    "................",
+    "................"
+  ],
+  "rgb555_palette": {
+    ".": "0000",
+    "b": "2108",
+    "d": "1084",
+    "g": "226a",
+    "h": "2d6b",
+    "l": "6739",
+    "o": "18c6",
+    "s": "6aab",
+    "y": "239e"
+  }
+}

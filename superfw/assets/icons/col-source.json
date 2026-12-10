@@ -1,0 +1,41 @@
+{
+  "credit": "Original DSSMM ColecoVision cartridge icon; native SuperFW style. Sega cartridge data is a generic silhouette only; no logos or artwork reproduced.",
+  "license": "GPL-3.0-or-later",
+  "dimensions": [
+    16,
+    14
+  ],
+  "sprite_canvas": [
+    16,
+    16
+  ],
+  "placement": "White ColecoVision cartridge, rainbow label bands.",
+  "pixels_sha256": "d48585088cf9028c22dfd7a7d86dadff126e8b3346b8b2a3a304a41f483b685d",
+  "pixel_rows": [
+    ".oooooooooooooo.",
+    "owbbbbbbbbbbbbwo",
+    "owbllllllllllbwo",
+    "owblsssssssslbwo",
+    "owblyyyyyyyylbwo",
+    "owblgggggggglbwo",
+    "owblmmmmmmmmlbwo",
+    "owbllllllllllbwo",
+    "owbbbbbbbbbbbbwo",
+    "owbbbbbbbbbbbbwo",
+    "oooooooooooooooo",
+    "................",
+    "................",
+    "................"
+  ],
+  "rgb555_palette": {
+    ".": "0000",
+    "b": "2108",
+    "g": "226a",
+    "l": "6739",
+    "m": "1cb0",
+    "o": "18c6",
+    "s": "6aab",
+    "w": "7fff",
+    "y": "239e"
+  }
+}

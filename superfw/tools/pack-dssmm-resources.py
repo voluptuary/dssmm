@@ -24,7 +24,7 @@ icon_body=re.search(r'icons_img\[.*?=\s*\{(.*?)\n\};',icon_header,re.S)[1]
 icon_offset=len(blob)
 icon_standard=re.sub(r'#ifdef SUPPORT_NORGAMES.*?#endif','',icon_body,flags=re.S)
 extras=bytearray()
-for name in ['gamegear','pce','ngp','ngpc','a26','video','image']:
+for name in ['gamegear','pce','ngp','ngpc','a26','video','image','sg','sc','col']:
  header=(root/f'src/res/icon-{name}.h').read_text()
  words=re.search(name+r'_pixels\[\].*?=\s*\{(.*?)\};',header,re.S)[1]
  tile=struct.pack('<128H',*(int(x,16) for x in re.findall(r'0x[0-9a-fA-F]+',words)))
