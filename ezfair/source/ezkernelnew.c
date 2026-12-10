@@ -54,6 +54,36 @@ extern const u32 s8gba_lz[]; /* LZ77 S8GBA plugin (see s8gba_payload.s). */
 #include "icon_PCE.h" /* DSSMM system icon for .pce files (type 10). */
 #include "icon_video.h" /* DSSMM system icon for .agv files (type 11). */
 #include "icon_SMS.h" /* DSSMM system icon for SEGA 8-bit files (type 12). */
+#include "icon_GBC.h" /* DSSMM system icon for type 1 (.gbc) files. */
+#include "icon_GG.h" /* DSSMM system icon for type 12 (.gg) files. */
+#include "icon_SG.h" /* DSSMM system icon for type 12 (.sg) files. */
+#include "icon_sc3000.h" /* DSSMM system icon for type 12 (.sc) files. */
+#include "icon_CV.h" /* DSSMM system icon for type 12 (.col) files. */
+
+/* File-type list icon, extension-aware inside the SEGA 8-bit type. */
+static const u16 *Air_FileTypeIcon(const char *filename, u32 type)
+{
+	switch(type) {
+		case 0: return (u16*)gImage_icon_gba;
+		case 1: return (u16*)gImage_icon_GBC;
+		case 2: return (u16*)gImage_icon_GB;
+		case 3: return (u16*)gImage_icon_FC;
+		case 8: return (u16*)gImage_icon_IMG;
+		case 9: return (u16*)gImage_icon_a26;
+		case 10: return (u16*)gImage_icon_PCE;
+		case 11: return (u16*)gImage_icon_video;
+		case 12: {
+			const char *ext = filename ? strrchr(filename, '.') : NULL;
+			ext = ext ? ext + 1 : "";
+			if(!strcasecmp(ext, "gg")) return (u16*)gImage_icon_GG;
+			if(!strcasecmp(ext, "sg")) return (u16*)gImage_icon_SG;
+			if(!strcasecmp(ext, "sc")) return (u16*)gImage_icon_SC3000;
+			if(!strcasecmp(ext, "col")) return (u16*)gImage_icon_CV;
+			return (u16*)gImage_icon_SMS;
+		}
+		default: return (u16*)gImage_icon_other;
+	}
+}
 
 
 
@@ -484,19 +514,7 @@ void Show_ICON_filename_SD(u32 show_offset,u32 file_select,u32 haveThumbnail)
 		u32 showy = y_offset +(line)*14;
 		pfilename = File_io_name(&pFilename_buffer[offset+line-need_show_folder]);
 		u16 *icon;
-		switch(Check_file_type(pfilename))
-		{
-			case 0: icon = (u16*)gImage_icon_gba; break;
-			case 1:
-			case 2: icon = (u16*)gImage_icon_GB; break;
-			case 3: icon = (u16*)gImage_icon_FC; break;
-			case 8: icon = (u16*)gImage_icon_IMG; break;
-			case 9: icon = (u16*)gImage_icon_a26; break;
-			case 10: icon = (u16*)gImage_icon_PCE; break;
-			case 11: icon = (u16*)gImage_icon_video; break;
-			case 12: icon = (u16*)gImage_icon_SMS; break;
-			default: icon = (u16*)gImage_icon_other; break;
-		}
+		icon = (u16*)Air_FileTypeIcon(pfilename, Check_file_type(pfilename));
 		DrawPic(icon,
 			0,
 			showy,
@@ -657,19 +675,7 @@ void IWRAM_CODE Refresh_filename(u32 show_offset,u32 file_select,u32 updown,u32 
 		u16 *icon2;
 		TCHAR *pfn2 = File_io_name(&pFilename_buffer[0]);
 		DrawPic((u16*)gImage_icon_folder, 0, showy1, 16, 14, 1, gl_color_text, 1);
-		switch(Check_file_type(pfn2))
-		{
-			case 0: icon2 = (u16*)gImage_icon_gba; break;
-			case 1:
-			case 2: icon2 = (u16*)gImage_icon_GB; break;
-			case 3: icon2 = (u16*)gImage_icon_FC; break;
-			case 8: icon2 = (u16*)gImage_icon_IMG; break;
-			case 9: icon2 = (u16*)gImage_icon_a26; break;
-			case 10: icon2 = (u16*)gImage_icon_PCE; break;
-			case 11: icon2 = (u16*)gImage_icon_video; break;
-			case 12: icon2 = (u16*)gImage_icon_SMS; break;
-			default: icon2 = (u16*)gImage_icon_other; break;
-		}
+		icon2 = (u16*)Air_FileTypeIcon(pfn2, Check_file_type(pfn2));
 		DrawPic(icon2, 0, showy2, 16, 14, 1, gl_color_text, 1);
 		DrawHZText12(pFolder[show_offset+xx1].filename, char_num1, 1+16, showy1, color1,1);
 		DrawHZText12(Air_DisplayName(pFilename_buffer[0].filename, cleanbuf, sizeof(cleanbuf), 0), char_num2, 1+16, showy2, color2,1);
@@ -703,19 +709,7 @@ void IWRAM_CODE Refresh_filename(u32 show_offset,u32 file_select,u32 updown,u32 
 		u16 *icon2;
 		TCHAR *pfn2 = File_io_name(&pFilename_buffer[0]);
 		DrawPic((u16*)gImage_icon_folder, 0, showy1, 16, 14, 1, gl_color_text, 1);
-		switch(Check_file_type(pfn2))
-		{
-			case 0: icon2 = (u16*)gImage_icon_gba; break;
-			case 1:
-			case 2: icon2 = (u16*)gImage_icon_GB; break;
-			case 3: icon2 = (u16*)gImage_icon_FC; break;
-			case 8: icon2 = (u16*)gImage_icon_IMG; break;
-			case 9: icon2 = (u16*)gImage_icon_a26; break;
-			case 10: icon2 = (u16*)gImage_icon_PCE; break;
-			case 11: icon2 = (u16*)gImage_icon_video; break;
-			case 12: icon2 = (u16*)gImage_icon_SMS; break;
-			default: icon2 = (u16*)gImage_icon_other; break;
-		}
+		icon2 = (u16*)Air_FileTypeIcon(pfn2, Check_file_type(pfn2));
 		DrawPic(icon2, 0, showy2, 16, 14, 1, gl_color_text, 1);
 		DrawHZText12(pFolder[show_offset+xx1].filename,char_num1, 1+16, showy1, color1,1);
 		DrawHZText12(Air_DisplayName(pFilename_buffer[0].filename, cleanbuf, sizeof(cleanbuf), 0), char_num2, 1+16, showy2, color2,1);
@@ -734,32 +728,8 @@ void IWRAM_CODE Refresh_filename(u32 show_offset,u32 file_select,u32 updown,u32 
 		u16 *icon1, *icon2;
 		TCHAR *pfn1 = File_io_name(&pFilename_buffer[offset+xx1-need_show_folder]);
 		TCHAR *pfn2 = File_io_name(&pFilename_buffer[offset+xx2-need_show_folder]);
-		switch(Check_file_type(pfn1))
-		{
-			case 0: icon1 = (u16*)gImage_icon_gba; break;
-			case 1:
-			case 2: icon1 = (u16*)gImage_icon_GB; break;
-			case 3: icon1 = (u16*)gImage_icon_FC; break;
-			case 8: icon1 = (u16*)gImage_icon_IMG; break;
-			case 9: icon1 = (u16*)gImage_icon_a26; break;
-			case 10: icon1 = (u16*)gImage_icon_PCE; break;
-			case 11: icon1 = (u16*)gImage_icon_video; break;
-			case 12: icon1 = (u16*)gImage_icon_SMS; break;
-			default: icon1 = (u16*)gImage_icon_other; break;
-		}
-		switch(Check_file_type(pfn2))
-		{
-			case 0: icon2 = (u16*)gImage_icon_gba; break;
-			case 1:
-			case 2: icon2 = (u16*)gImage_icon_GB; break;
-			case 3: icon2 = (u16*)gImage_icon_FC; break;
-			case 8: icon2 = (u16*)gImage_icon_IMG; break;
-			case 9: icon2 = (u16*)gImage_icon_a26; break;
-			case 10: icon2 = (u16*)gImage_icon_PCE; break;
-			case 11: icon2 = (u16*)gImage_icon_video; break;
-			case 12: icon2 = (u16*)gImage_icon_SMS; break;
-			default: icon2 = (u16*)gImage_icon_other; break;
-		}
+		icon1 = (u16*)Air_FileTypeIcon(pfn1, Check_file_type(pfn1));
+		icon2 = (u16*)Air_FileTypeIcon(pfn2, Check_file_type(pfn2));
 		DrawPic(icon1, 0, showy1, 16, 14, 1, gl_color_text, 1);
 		DrawPic(icon2, 0, showy2, 16, 14, 1, gl_color_text, 1);
 		DrawHZText12(Air_DisplayName(pFilename_buffer[offset+xx1-need_show_folder].filename, cleanbuf, sizeof(cleanbuf), 0), char_num1, 1+16, showy1, color1,1);
@@ -2947,18 +2917,7 @@ static void Draw_CarouselSide(u32 index, u32 total, int x)
 	else
 	{
 		u16 *icon = (u16 *)gImage_icon_other;
-		switch(Check_file_type(filename))
-		{
-			case 0: icon = (u16 *)gImage_icon_gba; break;
-			case 1:
-			case 2: icon = (u16 *)gImage_icon_GB; break;
-			case 3: icon = (u16 *)gImage_icon_FC; break;
-			case 8: icon = (u16 *)gImage_icon_IMG; break;
-			case 9: icon = (u16 *)gImage_icon_a26; break;
-			case 10: icon = (u16 *)gImage_icon_PCE; break;
-			case 11: icon = (u16 *)gImage_icon_video; break;
-			case 12: icon = (u16 *)gImage_icon_SMS; break;
-		}
+		icon = (u16*)Air_FileTypeIcon(filename, Check_file_type(filename));
 		{
 			int ix = rx + (rw - 16) / 2, iy = ry + (rh - 14) / 2;
 			if(ix >= 0 && ix + 16 <= 240)
@@ -3016,18 +2975,7 @@ static void Draw_CarouselVerticalSideSD(u32 index, u32 total, int x, int y)
 			else
 			{
 				u16 *icon = (u16 *)gImage_icon_other;
-				switch(Check_file_type(filename))
-				{
-					case 0: icon = (u16 *)gImage_icon_gba; break;
-					case 1:
-					case 2: icon = (u16 *)gImage_icon_GB; break;
-					case 3: icon = (u16 *)gImage_icon_FC; break;
-					case 8: icon = (u16 *)gImage_icon_IMG; break;
-					case 9: icon = (u16 *)gImage_icon_a26; break;
-					case 10: icon = (u16 *)gImage_icon_PCE; break;
-					case 11: icon = (u16 *)gImage_icon_video; break;
-					case 12: icon = (u16 *)gImage_icon_SMS; break;
-				}
+				icon = (u16*)Air_FileTypeIcon(filename, Check_file_type(filename));
 				{
 					int ix = rx + (rw - 16) / 2, iy = ry + (rh - 14) / 2;
 					if(iy >= 20)
