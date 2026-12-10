@@ -301,7 +301,7 @@ Current published state (verify on GitHub before relying on it):
 | Original OMEGA | 8.5.0 | `v8.5.0-omega` / `b675fb7` | Normal release, hardware-untested |
 | BLUE | 8.5.0 | `v8.5.0-blue` / `b675fb7` | Normal release, hardware-untested |
 | EZ-FLASH AIR | 8.5.0 | `v8.5.0-air` / `b675fb7` | Normal release, hardware-untested (8.4.3-fix1 remains at `v8.4.3-air-fix1` / `8d81406`) |
-| SuperFW | 8.5.0 Build 1606 | `v8.5.0-superfw` / `b675fb7` | Normal release; software-qualified for SD/Lite/Chis, no board-specific physical qualification recorded for 8.5.0; SD/Lite remain physically unqualified |
+| SuperFW | 8.5.0 Build 1672 | `v8.5.0-superfw` / `b675fb7` | Normal release, corrected in place (assets rebuilt from `e41a4d2`: S8GBA replaces SMSAdvance, PocketNES black-screen fix); software-qualified for SD/Lite/Chis, no board-specific physical qualification recorded for 8.5.0; SD/Lite remain physically unqualified |
 
 8.5.0 adds the refreshed Satoru GB/GBC runner and built-in PCEAdvance,
 GBAvid, S8GBA (SEGA 8-bit) and NGPGBA (NeoGeo Pocket) plugins lane-wide
