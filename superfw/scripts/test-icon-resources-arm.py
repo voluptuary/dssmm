@@ -35,7 +35,7 @@ with tempfile.TemporaryDirectory() as tmp:
    result=cpu.reg_read(UC_ARM_REG_R0)
    if case=='valid':
     assert result==0x08e80000+tag+8
-    actual=bytes(cpu.mem_read(result,size));expected=bytes(cpu.mem_read(symbols['icons_img'],size-1792))+bytes(cpu.mem_read(symbols['gamegear_pixels'],256))+bytes(cpu.mem_read(symbols['pce_pixels'],256))+bytes(cpu.mem_read(symbols['ngp_pixels'],256))+bytes(cpu.mem_read(symbols['ngpc_pixels'],256))+bytes(cpu.mem_read(symbols['a26_pixels'],256))+bytes(cpu.mem_read(symbols['video_pixels'],256))+bytes(cpu.mem_read(symbols['image_pixels'],256))+bytes(cpu.mem_read(symbols['sg_pixels'],256))+bytes(cpu.mem_read(symbols['sc_pixels'],256))+bytes(cpu.mem_read(symbols['col_pixels'],256))
+    actual=bytes(cpu.mem_read(result,size));expected=bytes(cpu.mem_read(symbols['icons_img'],size-2560))+bytes(cpu.mem_read(symbols['gamegear_pixels'],256))+bytes(cpu.mem_read(symbols['pce_pixels'],256))+bytes(cpu.mem_read(symbols['ngp_pixels'],256))+bytes(cpu.mem_read(symbols['ngpc_pixels'],256))+bytes(cpu.mem_read(symbols['a26_pixels'],256))+bytes(cpu.mem_read(symbols['video_pixels'],256))+bytes(cpu.mem_read(symbols['image_pixels'],256))+bytes(cpu.mem_read(symbols['sg_pixels'],256))+bytes(cpu.mem_read(symbols['sc_pixels'],256))+bytes(cpu.mem_read(symbols['col_pixels'],256))
     assert actual==expected,(flavor,hex(symbols['icons_img']),next((i,a,b)for i,(a,b)in enumerate(zip(actual,expected))if a!=b))
    else:assert not result,(flavor,case,hex(result))
  print('Native board-specific6656/6912 icon bytes including Game Gear/PCE/NGP/NGPC/Atari/Video/Image/SG/SC/Coleco match the C tile oracle in read-only standard/extended resources; corrupt tags/sizes and wrong requests rejected.')
