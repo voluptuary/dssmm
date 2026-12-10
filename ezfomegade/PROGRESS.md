@@ -408,3 +408,18 @@ ungated; it is now run by `verify-ezfomegade.sh` (capture under
 is checked against the closest available harness by default.
 Evidence: full `make verify-ezfomegade` PASS (see commit).
 Software/emulator evidence only.
+
+## 2026-12-10 — Roll updated pogo.gba PCEAdvance + PocketNES
+
+Vendor tree updated on `dssmm` (see `third_party/pceadvance/UPSTREAM.md`
+and `third_party/pocketnes/UPSTREAM.md`): PCEAdvance `pce.gba`
+`d02ee10d…` (exit-sequence visoly fixes incl. the `get_word` RLE
+decrement and `init_flashcart` lr save/restore; owner
+hardware-confirmed upstream, exit verified in EZ harness) and
+PocketNES `nes.gba` `6ee9fbdf…` (9.99 rebuild-tree adoption,
+probe-disabled candidate). Lane scripts updated: PCE pin sha;
+PocketNES now verifies + stages the vendored release binary
+(offline source rebuild drifts with this container's devkitARM).
+Full `make verify-ezfomegade` PASS incl. payload tests and gated
+boot harness. Kernel sha256 `e650d9bb…`. Software/emulator
+evidence only; DE hardware retest of PCE exit still requested.
