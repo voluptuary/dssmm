@@ -16,8 +16,9 @@ art+='#define PREVIEW_EXTRA_ART_PIXEL_COUNT '+str((80 if a.art_style=='box' else
 if a.art_dir:
  from PIL import Image
  values=[]
- for name in ('starlight','mossy'):
+ for name in ('cyber-fox','space-marauder'):
   image=Image.open(a.art_dir/(name+'-'+a.art_style+'.png')).convert('RGBA')
+  if image.size==(240,160): image=image.resize((120,80),Image.Resampling.LANCZOS)
   assert image.size==((80,80) if a.art_style=='box' else (120,80))
   values.append(','.join(str(0x8000 if alpha<128 else (r>>3)|((g>>3)<<5)|((b>>3)<<10))for r,g,b,alpha in image.getdata()))
  art+='static const u16 preview_artwork_pixels[2]['+str(len(image.getdata()))+']={'+','.join('{'+v+'}'for v in values)+'};\n'
@@ -35,7 +36,7 @@ for suffix in ('elf','gba'):
 rom=root/'build/native-preview.gba'
 data=bytearray(rom.read_bytes());assert len(data)<0xff0000
 data+=b'\xff'*(0xff0000-len(data))
-names=('Moonlit Trail (USA).gba','Sunset Circuit (USA).gba','Skybound Courier (USA).gba','Starlight Cartographer (USA).nes','Mossy Clockwork (USA).gbc') if a.art_dir else ('First game (USA).gba','Native menu test ROM (USA).gba','Third game (USA).gba','Fourth game (USA).nes','Fifth game (USA).gbc')
+names=('Tiny Digger (USA).gba','Dino Splash (USA).gba','Solar Knight (USA).gba','Cyber Fox (USA).nes','Space Marauder (USA).gbc') if a.art_dir else ('First game (USA).gba','Native menu test ROM (USA).gba','Third game (USA).gba','Fourth game (USA).nes','Fifth game (USA).gbc')
 for name in names:
  data+=struct.pack('<100sI13sB2x',name.encode(),32768,b'FAKE.GBA',0)
 if a.scene==9:
@@ -56,8 +57,9 @@ if a.folder_art_archive:
 if a.art_dir:
  from PIL import Image
  width=80 if a.art_style=='box' else 120
- for name in ('moonlit','sunset','skybound'):
+ for name in ('tiny-digger','dino-splash','solar-knight'):
   image=Image.open(a.art_dir/(name+'-'+a.art_style+'.png')).convert('RGBA')
+  if image.size==(240,160): image=image.resize((120,80),Image.Resampling.LANCZOS)
   assert image.size==(width,80)
   pixels=(0x8000 if alpha<128 else (r>>3)|((g>>3)<<5)|((b>>3)<<10) for r,g,b,alpha in image.getdata())
   data+=struct.pack('<'+str(width*80)+'H',*pixels)
