@@ -334,3 +334,14 @@ previously ungated) is now gated in `verify-blue-port.sh` (capture
 under `xvfb-run` + fragmented extraction). Evidence: full
 `make verify-ezfblue` PASS (see commit). Software/emulator evidence
 only; BLUE remains hardware-untested.
+
+## 2026-12-10 — Roll updated pogo.gba PCEAdvance + PocketNES
+
+Vendor tree updated on `dssmm` (see `third_party/pceadvance/UPSTREAM.md`,
+`third_party/pocketnes/UPSTREAM.md`): PCEAdvance `pce.gba` `d02ee10d…`
+(exit-sequence visoly fixes) and PocketNES `nes.gba` `6ee9fbdf…`
+(9.99 rebuild-tree adoption, probe-disabled candidate). Lane
+scripts: PCE pin sha; PocketNES now verifies + stages the vendored
+release binary. Full `make verify-ezfblue` PASS incl. gated boot
+harness and native plugin-launch fixtures for the updated payloads.
+Software/emulator evidence only; BLUE remains hardware-untested.
