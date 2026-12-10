@@ -335,6 +335,22 @@ under `xvfb-run` + fragmented extraction). Evidence: full
 `make verify-ezfblue` PASS (see commit). Software/emulator evidence
 only; BLUE remains hardware-untested.
 
+## 2026-12-10 — Port remaining DE fixes (audit)
+
+DE→BLUE port audit found three applicable gaps, now ported:
+AMRE save type `0x22→0x11` (DE `079fa92`); the three
+`Launcher_InvalidateMaterializedBG()` call sites from DE `4bed69b`
+(start preview cache, thumb-cache load, start last-thumb draw —
+BLUE's `Launcher_LoadThumbnailAtPath` writes `pReadCache+0x10000`
+inside the materialized BG, same clobber geometry; DE's ordering
+asserts added to `test-interaction-background-host.sh`); and the
+`.mb` asm fail-stop in `reset.s Blue_CopyPlugin` (DE parity:
+size >0x80000, unaligned, or zero now hangs instead of
+copy-wrapping through the EWRAM mirror; C-side gate already
+existed). Full `make verify-ezfblue` PASS incl. the extended
+interaction-background test. Software/emulator evidence only;
+BLUE remains hardware-untested.
+
 ## 2026-12-10 — Roll updated pogo.gba PCEAdvance + PocketNES
 
 Vendor tree updated on `dssmm` (see `third_party/pceadvance/UPSTREAM.md`,

@@ -146,6 +146,18 @@ Blue_CopyPlugin:
     ldr r2, [r1]
     ldr r3, =0x07FFFFFF
     ands r2, r3
+    @ .mb wrap-load cap (DE parity, reset.s DE_BootHandoff): valid
+    @ .mb images are <= 0x80000 bytes; anything larger, unaligned or
+    @ zero is a corrupt size word -- fail-stop instead of copy-wrapping
+    @ through the EWRAM mirror.
+    ldr r3, =0x80000
+    cmp r2, r3
+    bhi Blue_CopyPluginHang
+    movs r3, #3
+    tst r2, r3
+    bne Blue_CopyPluginHang
+    cmp r2, #0
+    beq Blue_CopyPluginHang
     ldr r0, =0x02000000
     ldr r1, =0x08000000
     movs r3, #0
@@ -156,6 +168,8 @@ Blue_CopyPluginWord:
     cmp r3, r2
     blo Blue_CopyPluginWord
     b Blue_StartEwramPlugin
+Blue_CopyPluginHang:
+    b Blue_CopyPluginHang
 Blue_ExpandPlugin:
     ldr r0, =0x08000000
     ldr r1, =0x02000000
