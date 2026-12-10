@@ -3,7 +3,10 @@
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 pack="${1:-$root/emu}"
-for system in ${DSSMM_PLUGIN_SYSTEMS:-sms gg pce pce-native}; do
+# sms/gg now boot S8GBA, whose exit uses the fallback stub (no scptch hook
+# for the marker assert below); their menu+exit is covered by the card-runner
+# matrix on real firmware. This marker method only fits scptch PCE payloads.
+for system in ${DSSMM_PLUGIN_SYSTEMS:-pce pce-native}; do
  kind="${system%-native}"
  options=(--system "$kind")
  plugin="$pack/sms.mb"
@@ -25,7 +28,7 @@ p=Path(sys.argv[1])/'preview.sav'
 if p.exists():p.unlink()
 PY
  rm -f "$out"/preview-*.png
- case "$kind" in sms|gg) downs=10;; *) downs=9;; esac
+ downs=9
  SDL_AUDIODRIVER=dummy xvfb-run -a bash -c '
   cd "$1"
   "$2" -1 preview.gba >/dev/null 2>&1 &
