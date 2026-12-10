@@ -97,6 +97,21 @@ frames. GIFs use 2x nearest-neighbor presentation and a shared
 SHA-256 records. No BIOS or executable fixture ROM is included in
 the public documentation assets.
 
+Uniformity pass (2026-12-10): the three carousel sets are paced
+alike (EZ-FLASH 32.4 s, SuperFW 32.5 s sampled/coalesced from the
+recorder clips to ~250 ms frames, AIR 24.2 s retimed) with identical
+clip structure (horizontal/vertical title and box scrolls over the
+full demo-art set, custom console folder art, DST1 letter folders,
+dark/theme variants; SuperFW adds NOR). The three menu sets focus on
+Start, settings categories, Interface/View options, Games/Hardware,
+game loading and management screens (EZ-FLASH 19.4 s, SuperFW
+20.8 s, AIR 25.3 s trimmed from the full walk to the settings tour,
+date/time editor, View options and Help). Frames were re-assembled
+streaming (sampled/coalesced/retimed; no invented frames) after the
+previous 801-frame/127 s SuperFW carousel assembly overflowed the
+workspace; sidecar JSON durations/frames/unique counts and
+`capture-provenance.json` hashes match the shipped files.
+
 From repository root with the usual devkitARM environment:
 
 ```sh
