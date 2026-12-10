@@ -460,3 +460,12 @@ the former level. The root harness documents the seven-card timing sweep.
 - `docs/upstream-023-validation.json` — upstream 0.23 source integration at `62340db`, with clean all-board software verification and linked size limits. Current local hardware-test artifacts live under ignored root `hardware-test/superfw/` with a per-build `README.md`.
 - Pre-compaction journals:
   `docs/history/journal-pre-compaction-2026-11-26/`.
+
+## 2026-12-09 — game-sheet demo-art in preview fixtures
+
+Root `docs/media/demo-art/` now holds 36 Box/Title pairs cut from the
+owner `media/game-sheet-*.jpeg` composites (80x80 DST1 boxes, 240x160
+titles; no content keying). `scripts/build-native-settings-preview.py`
+loads tiny-digger/dino-splash/solar-knight/cyber-fox/space-marauder
+(downscaling 240x160 titles to 120x80) and the synthetic game names
+match the new covers. Kernel inputs unchanged, so no verifier rerun.
