@@ -23,7 +23,7 @@
     {
       "name": "ezbluekernel.bin",
       "size": 2124252,
-      "sha256": "2fd35dd1a79db7a6bb60eacf44557aefff7c0325dbff2994ca446e9b5bfa1d25",
+      "sha256": "68cb8f667bb1f8ea41bb32b5b96a9e62600fa20ea6767d5bb1296b3bccdf9107",
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-blue/ezbluekernel.bin"
     },
     {
