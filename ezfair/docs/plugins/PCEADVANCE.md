@@ -1,7 +1,7 @@
 # Built-in PCEAdvance player (.pce)
 
-Development builds embed FluBBa's PCEAdvance v7.5 PC Engine /
-TurboGrafx-16 emulator in ROM form (`pce.gba`, 47,836 bytes)
+Development builds embed FluBBa's PCEAdvance v7.7.2 PC Engine /
+TurboGrafx-16 emulator in ROM form (`pce.gba`, 56,212 bytes)
 from the vendored binary in `third_party/pceadvance`
 (voluptuary/pogo.gba `main` at `5c60e7c`; see
 `third_party/pceadvance/UPSTREAM.md`) as a built-in payload,

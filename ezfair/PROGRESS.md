@@ -1,6 +1,14 @@
 # ezfair progress log
 
 
+## 2026-12-10 — 8.5.0 in-place correction: PCEAdvance v7.7.2 + poll restoration
+
+- PCEAdvance binary updated v7.5 -> v7.7.2 (pogo.gba release asset, sha
+  verified; shared third_party). Send_FATbuffer/NorPollStable bounded
+  polls restored to unbounded waits (8.4.3 hardware semantics). Full
+  lane verifier passes; hardware retest pending owner. Assets replaced
+  in place at 8.5.0.
+
 ## 2026-12-09 — Built-in PCEAdvance + GBAvid + S8GBA; Satoru pin refresh
 
 - PCEAdvance (type 10), GBAvid (type 11) and S8GBA (type 12) embedded
