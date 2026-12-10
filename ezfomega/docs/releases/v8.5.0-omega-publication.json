@@ -1,29 +1,29 @@
 {
-  "recorded_utc": "2026-12-10T02:45:41.186650+00:00",
+  "recorded_utc": "2026-12-10T08:08:53.083177+00:00",
   "release_url": "https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-omega",
   "release_id": 476085958,
   "release_name": "DS Style Merkin's Mix 8.5.0 \u2014 Original OMEGA",
   "tag": "v8.5.0-omega",
   "tag_commit": "b675fb73d4391bfcd4a760653419f88be969eca7",
-  "source_commit": "b675fb73d4391bfcd4a760653419f88be969eca7",
+  "source_commit": "e41a4d275e2afa3c001a561b862fbddbf6f48e6a",
   "release_type": "normal",
   "release_body_matches_canonical_notes": true,
   "local_verify_all": {
     "exit_code": 0,
     "project_result": "PASS",
-    "source": "b675fb7",
+    "source": "e41a4d2",
     "log": "build/verify-ezfomega.log"
   },
   "hosted_isolated_kernels": {
-    "run_id": 48454735042,
+    "run_id": 48501062676,
     "conclusion": "success",
-    "url": "https://github.com/voluptuary/dssmm/actions/runs/48454735042"
+    "url": "https://github.com/voluptuary/dssmm/actions/runs/48501062676"
   },
   "downloaded_assets": [
     {
       "name": "ezkernel.bin",
-      "size": 1979760,
-      "sha256": "c8713406c5f93e802f0f03e887b7d86e92cc41869b6461b4b79f1d142998e11a",
+      "size": 1984296,
+      "sha256": "caaea32bdcb4122c181d195b0010639994e5c7f1fb541f14457512229cd8d4e4",
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-omega/ezkernel.bin"
     },
     {

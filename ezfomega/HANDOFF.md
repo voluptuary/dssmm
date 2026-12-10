@@ -130,3 +130,14 @@ loads tiny-digger/dino-splash/solar-knight/cyber-fox/space-marauder
 and downscales 240x160 titles to 120x80 for the preview. Verified:
 preview builds (title + box, scene 7) PASS in the container. Kernel
 inputs unchanged, so no kernel verifier rerun.
+
+## 2026-12-10 — GBAvid large-file streaming fix; 8.5.0 corrected in place
+
+Large .agv files (over 32 MiB) failed with "The file is too big"
+before launch. The kernel now launches GBAvid plugin-only for
+oversize files (SD streaming by full-path ABI, as on SuperFW/DE).
+Verified on the pogo.gba card runner with an 82 MiB sample
+(boot/menu/exit) plus the full per-plugin launch/menu/exit matrix
+with real ROMs. Corrected binaries republished in place under the
+8.5.0 tags (assets rebuilt from e41a4d2, downloads verified);
+see docs/releases/v8.5.0*-publication.json.
