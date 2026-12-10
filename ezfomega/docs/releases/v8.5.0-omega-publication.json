@@ -23,7 +23,7 @@
     {
       "name": "ezkernel.bin",
       "size": 1988784,
-      "sha256": "a9366cc6f9dd20fdfc29009196ec8dd3e613ee3768ec837da0fa1c88e964db86",
+      "sha256": "da1d23ac42725de8691ea8de8dd116c6f80c91f50190fc3cccb184fcd7a8f09d",
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-omega/ezkernel.bin"
     },
     {
