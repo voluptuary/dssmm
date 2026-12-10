@@ -1,29 +1,29 @@
 {
-  "recorded_utc": "2026-12-10T02:45:41.186650+00:00",
+  "recorded_utc": "2026-12-10T08:08:53.083177+00:00",
   "release_url": "https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-blue",
   "release_id": 476086025,
   "release_name": "DS Style Merkin's Mix 8.5.0 \u2014 EZ-FLASH BLUE",
   "tag": "v8.5.0-blue",
   "tag_commit": "b675fb73d4391bfcd4a760653419f88be969eca7",
-  "source_commit": "b675fb73d4391bfcd4a760653419f88be969eca7",
+  "source_commit": "e41a4d275e2afa3c001a561b862fbddbf6f48e6a",
   "release_type": "normal",
   "release_body_matches_canonical_notes": true,
   "local_verify_all": {
     "exit_code": 0,
     "project_result": "PASS",
-    "source": "b675fb7",
+    "source": "e41a4d2",
     "log": "build/verify-ezfblue.log"
   },
   "hosted_isolated_kernels": {
-    "run_id": 48454746040,
+    "run_id": 48501075405,
     "conclusion": "success",
-    "url": "https://github.com/voluptuary/dssmm/actions/runs/48454746040"
+    "url": "https://github.com/voluptuary/dssmm/actions/runs/48501075405"
   },
   "downloaded_assets": [
     {
       "name": "ezbluekernel.bin",
       "size": 2124252,
-      "sha256": "36cf9cec255f5db82e34d5fdf67ac42404d8cf8d5adf3307b591ea6e72dad050",
+      "sha256": "cbbd622ee4972214ffa0c0b7c4ba958d295e4fba1ce3fd78f04a9c60b9a0f21a",
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-blue/ezbluekernel.bin"
     },
     {
