@@ -237,15 +237,9 @@ void IWRAM_CODE Send_FATbuffer(u32*buffer,u32 mode)
 		return;
 	}
 			
-	u32 tries = 0;
-	while(SD_Response() == 0x0000 && ++tries < 0x100000) {}
-	if(tries >= 0x100000)
-	{
-		SetbufferControl(0);
-		return;
-	}
-	tries = 0;
-	while(SD_Response() != 0x0001 && ++tries < 0x100000) {}
+	/* Hardware handshake: wait as long as the card needs (8.4.3 semantics). */
+	while(SD_Response() == 0x0000) {}
+	while(SD_Response() != 0x0001) {}
 	SetbufferControl(0);		
 }
 // --------------------------------------------------------------------
@@ -298,13 +292,12 @@ void IWRAM_CODE Bank_Switching(u8 bank)
 // --------------------------------------------------------------------
 static int NorPollStable(volatile u16 *addr)
 {
-	u32 tries = 0;
 	vu16 v1, v2;
 	do
 	{
 		v1 = *addr;
 		v2 = *addr;
-	}while(v1!=v2 && ++tries < 0x100000);
+	}while(v1!=v2);
 	return v1 == v2;
 }
 u8 IWRAM_CODE Save_info_2_NOR(u32 info_offset, const void * info_buffer,u32 buffersize)
