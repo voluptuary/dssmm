@@ -1667,7 +1667,17 @@ static u32 Air_LoadBuiltinPlugin2NOR(TCHAR *filename, u32 is_EMU,
 	f_close(&gfile);
 	if(!filesize)
 		return 1;
-	args_offset = Air_AlignUp(rom_start + filesize, 0x8000);
+	/* Oversize GBAvid (type 11) launches plugin-only: store a
+	   plugin-only NOR entry (ABI filesize 0) instead of copying the
+	   movie into NOR; the player streams it from SD by name. */
+	u32 abi_filesize = filesize;
+	int omit_file = 0;
+	if(is_EMU == 11 && (unsigned long long)rom_start + filesize > 0xE00000)
+	{
+		omit_file = 1;
+		abi_filesize = 0;
+	}
+	args_offset = Air_AlignUp(rom_start + abi_filesize, 0x8000);
 	need = Air_AlignUp(args_offset + 0x58, 0x40000);
 	Check_NOR_flash();
 	u32 Write2Addr = Find_NOR_space(need);
@@ -1679,23 +1689,25 @@ static u32 Air_LoadBuiltinPlugin2NOR(TCHAR *filename, u32 is_EMU,
 	tmpNorFS.rompage = Write2Addr >> 17;
 	tmpNorFS.filesize = need;
 	tmpNorFS.have_patch = 0;
-	tmpNorFS.have_RTS = (u16)(filesize & 0xFFFF);
+	tmpNorFS.have_RTS = (u16)(abi_filesize & 0xFFFF);
 	tmpNorFS.is_64MBrom = 0;
 	tmpNorFS.savemode = 0xee;
 	tmpNorFS.reserved1 = (u8)is_EMU;
-	tmpNorFS.reserved2 = (u16)(filesize >> 16);
+	tmpNorFS.reserved2 = (u16)(abi_filesize >> 16);
 	sprintf(tmpNorFS.filename, "%s", filename);
 	memcpy(tmpNorFS.gamename, gamename, 16);
 	{
 		char fullpath[256];
 		Air_BuildSelectedFullPath(filename, fullpath, sizeof(fullpath));
-		Air_PogoShellArguments(cmdname, filename, fullpath, rom_start, filesize,
+		Air_PogoShellArguments(cmdname, filename, fullpath, rom_start, abi_filesize,
 			args_offset, args_block);
 	}
 	dmaCopy(&tmpNorFS, &pNorFS[game_total_NOR], sizeof(FM_NOR_FS));
 	memset(block, 0xFF, 0x20000);
 	nor_addr = Write2Addr;
 	Air_LzStreamWrite(lz, block, &pos, &nor_addr, rom_start);
+	if(!omit_file)
+	{
 	res = f_open(&gfile, filename, FA_READ);
 	if(res != FR_OK)
 		return 1;
@@ -1710,7 +1722,8 @@ static u32 Air_LoadBuiltinPlugin2NOR(TCHAR *filename, u32 is_EMU,
 		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; }
 	}
 	f_close(&gfile);
-	remaining = args_offset - (rom_start + filesize);
+	}
+	remaining = args_offset - (rom_start + abi_filesize);
 	while(remaining)
 	{
 		u32 chunk = remaining < 0x20000 - pos ? remaining : 0x20000 - pos;
