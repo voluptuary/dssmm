@@ -31,7 +31,7 @@
   ],
   "resolution_cases": [
     { "filename": "Probe.NES", "plugin": "/SYSTEM/PLUG/nes.bin", "type": 4, "ez_builtin_type": 8 },
-    { "filename": "Probe.SMS", "plugin": "/SYSTEM/PLUG/sms.gba", "type": 5 },
+    { "filename": "Probe.SMS", "plugin": "/SYSTEM/PLUG/sms.gba", "type": 5, "ez_type": 13 },
     { "filename": "Probe.PCE", "plugin": "/SYSTEM/PLUG/pce.mb", "type": 6, "ez_builtin_type": 12 },
     { "filename": "Probe.NSF", "plugin": "/SYSTEM/PLUG/nsf.mbz", "type": 7 },
     { "filename": "Probe.GBC", "builtin_type": 1 },
@@ -41,6 +41,13 @@
     { "filename": "Probe.PNG", "ez_builtin_type": 9 },
     { "filename": "Probe.GIF", "ez_builtin_type": 9 },
     { "filename": "Probe.BMP", "ez_builtin_type": 9 },
+    { "filename": "Probe.AGV", "ez_type": 10 },
+    { "filename": "Probe.GG", "plugin": "/SYSTEM/PLUG/sms.gba", "type": 5, "ez_type": 13 },
+    { "filename": "Probe.SG", "ez_type": 13 },
+    { "filename": "Probe.SC", "ez_type": 13 },
+    { "filename": "Probe.COL", "ez_type": 13 },
+    { "filename": "Probe.NGP", "ez_type": 14 },
+    { "filename": "Probe.NGC", "ez_type": 14 },
     { "filename": "Probe.Q", "missing": true }
   ],
   "abi_vector": {
