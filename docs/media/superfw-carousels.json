@@ -18,11 +18,11 @@
     },
     {
       "name": "sf-c-sd-h.gif",
-      "sha256": "8dfe65d68552398fdb22f72b9ecb119b807ed6ab400637e31a072d7cf4256e02"
+      "sha256": "eb0b47094756c4a3a11dfca969d353e8ad94366b258998dfb83bf4b6e80e9d7d"
     },
     {
       "name": "sf-c-sd-v.gif",
-      "sha256": "78918058e3a10e9a6fc73ccbe8c7cbd4d1d28f657b654b6c2dcf05945c7e7a4f"
+      "sha256": "ae29a23cf2fcaf25a2bcb1a94575a827a570f983a619c770f732a8b04a900430"
     },
     {
       "name": "sf-c-folder-box.gif",
@@ -69,10 +69,10 @@
     480,
     320
   ],
-  "duration_ms": 127650,
-  "frames": 804,
-  "unique_frames": 409,
+  "duration_ms": 127600,
+  "frames": 801,
+  "unique_frames": 421,
   "longest_identical_run_ms": 700,
-  "sha256": "2972ddae3478676eaf9bc47adfa005b0039532723422eb52f33c4e0acc73dd2b",
+  "sha256": "68068ecd02ddf9672bb83a8322c5333873fa00df4878cb9141f0eb11b8c4c236",
   "presentation": "Native menu captures (stock SDL mGBA 0.10.1, nearest-neighbor 2x, no generated in-between frames); identical-frame holds capped (menus 900 ms / carousels 700 ms, clip edges 300 ms) so no scene sits static"
 }
