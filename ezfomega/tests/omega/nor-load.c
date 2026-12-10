@@ -37,8 +37,8 @@ FRESULT f_close(FIL *f){closes++;return close_failure?FR_DISK_ERR:FR_OK;}
 static u16 Read_S98NOR_ID(void){return chip;}
 static void dmaCopy(const void *a,void *b,u32 n){memcpy(b,a,n);}
 static void DrawHZText12(char *s,int a,int b,int c,int d,int e){}
-static void Block_Erase(u32 address){erases++;}
-static void WriteFlash_with32word(u32 address,u8 *p,u32 n){writes++;expect(n==NOR_BLOCK_SIZE,"fixed write block");}
+static int Block_Erase(u32 address){erases++;return 1;}
+static int WriteFlash_with32word(u32 address,u8 *p,u32 n){writes++;expect(n==NOR_BLOCK_SIZE,"fixed write block");return 1;}
 static void PatchInternal(u32 *p,int n,u32 b){}
 static void GBApatch_NOR(u32 *p,int n,u32 b){}
 static void GBApatch_Cleanrom_NOR(u32 *p,u32 b){}

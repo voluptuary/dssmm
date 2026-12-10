@@ -33,7 +33,14 @@ void Chip_Reset()
     *((vu16 *)(FlashBase_S98)) = 0xF0 ;
 }
 //---------------------------------------------------------------
-static int NorPollStable(volatile u16 *addr)
+/* Audit fix 2026-12-10 (same class as the ezfair lane): this poll was
+   emitted out-of-line in ROM and called after SetRompage switched the
+   ROM aperture to the NOR data page, so on hardware it executed from
+   the wrong page; it is now always-inline in its IWRAM_CODE callers
+   (Block_Erase/WriteFlash also moved to IWRAM for the same reason).
+   Bound raised to 16M double-reads (seconds-scale, above worst-case
+   sector erase); timeouts reset the chip and propagate as errors. */
+static inline int __attribute__((always_inline)) NorPollStable(volatile u16 *addr)
 {
 	u32 tries = 0;
 	vu16 v1, v2;
@@ -41,10 +48,10 @@ static int NorPollStable(volatile u16 *addr)
 	{
 		v1 = *addr;
 		v2 = *addr;
-	}while(v1!=v2 && ++tries < 0x100000);
+	}while(v1!=v2 && ++tries < 0x1000000);
 	return v1 == v2;
 }
-void Block_Erase(u32 blockAdd) //0x20000 BYTE pre block
+int IWRAM_CODE Block_Erase(u32 blockAdd) //0x20000 BYTE pre block
 {
     vu16 page,v1,v2;
     u32 Address;
@@ -70,7 +77,7 @@ void Block_Erase(u32 blockAdd) //0x20000 BYTE pre block
             *((vu16 *)(FlashBase_S98+0x555*2)) = 0xAA ;
             *((vu16 *)(FlashBase_S98+0x2AA*2)) = 0x55 ;
             *((vu16 *)(FlashBase_S98+Address+loop)) = 0x30 ;
-            if(!NorPollStable((volatile u16 *)(FlashBase_S98+Address+loop))) { SetRompage(gl_currentpage); return; }
+            if(!NorPollStable((volatile u16 *)(FlashBase_S98+Address+loop))) { Chip_Reset(); SetRompage(gl_currentpage); return 0; }
         }
     }
     else {
@@ -81,9 +88,10 @@ void Block_Erase(u32 blockAdd) //0x20000 BYTE pre block
         *((vu16 *)(FlashBase_S98+0x555*2)) = 0xAA ;
         *((vu16 *)(FlashBase_S98+0x2AA*2)) = 0x55 ;
         *((vu16 *)(FlashBase_S98+loop)) = 0x30 ;
-        if(!NorPollStable((volatile u16 *)(FlashBase_S98+loop))) { SetRompage(gl_currentpage); return; }
+        if(!NorPollStable((volatile u16 *)(FlashBase_S98+loop))) { Chip_Reset(); SetRompage(gl_currentpage); return 0; }
     }
     SetRompage(gl_currentpage);
+    return 1;
 }
 //-----------------------------------------------------------
 void Chip_Erase()
@@ -137,7 +145,7 @@ void FormatNor()
     }
 }
 //---------------------------------------------------------------
-void WriteFlash(u32 address,u8 *buffer,u32 size)
+int IWRAM_CODE WriteFlash(u32 address,u8 *buffer,u32 size)
 {
     vu16 page,v1,v2;
     register u32 loopwrite ;
@@ -156,12 +164,13 @@ void WriteFlash(u32 address,u8 *buffer,u32 size)
         *((vu16 *)(FlashBase_S98+0x2AA*2)) = 0x55 ;
         *((vu16 *)(FlashBase_S98+0x555*2)) = 0xA0 ;
         *((vu16 *)(FlashBase_S98+address+loopwrite*2)) = buf[loopwrite];
-        if(!NorPollStable((volatile u16 *)(FlashBase_S98+address+loopwrite*2))) { SetRompage(gl_currentpage); return; }
+        if(!NorPollStable((volatile u16 *)(FlashBase_S98+address+loopwrite*2))) { Chip_Reset(); SetRompage(gl_currentpage); return 0; }
     }
     SetRompage(gl_currentpage);
+    return 1;
 }
 //---------------------------------------------------------------
-void IWRAM_CODE WriteFlash_with32word(u32 address,u8 *buffer,u32 size)
+int IWRAM_CODE WriteFlash_with32word(u32 address,u8 *buffer,u32 size)
 {
     vu16 page,v1,v2;
     register u32 loopwrite ;
@@ -185,9 +194,10 @@ void IWRAM_CODE WriteFlash_with32word(u32 address,u8 *buffer,u32 size)
             *((vu16 *)(FlashBase_S98+address+loopwrite*32 +2*i )) = buf[loopwrite*16+i];
         }
         *((vu16 *)(FlashBase_S98+address+loopwrite*32)) = 0x29;
-        if(!NorPollStable((volatile u16 *)(FlashBase_S98+address+loopwrite*32+0xF*2))) { SetRompage(gl_currentpage); return; }
+        if(!NorPollStable((volatile u16 *)(FlashBase_S98+address+loopwrite*32+0xF*2))) { Chip_Reset(); SetRompage(gl_currentpage); return 0; }
     }
     SetRompage(gl_currentpage);
+    return 1;
 }
 //-----------------------------------------------------------
 #define NOR_MENU_WIDTH     168
@@ -291,7 +301,7 @@ u32 Loadfile2NOR(TCHAR *filename, u32 NORaddress,u32 have_patch)
             f_read(&gfile, pReadCache, read_size, &got) != FR_OK || got != read_size)
             goto file_failed;
         /* Never erase/program a block whose SD contents were not read fully. */
-        Block_Erase(blocknum+NORaddress);
+        if(!Block_Erase(blocknum+NORaddress)) goto device_failed;
         if(have_patch)
         {
             if(gl_reset_on || gl_rts_on || gl_sleep_on || gl_cheat_on)
@@ -301,17 +311,19 @@ u32 Loadfile2NOR(TCHAR *filename, u32 NORaddress,u32 have_patch)
             }
         }
         else GBApatch_Cleanrom_NOR((u32*)pReadCache,blocknum);
-        WriteFlash_with32word(blocknum+NORaddress,pReadCache,0x20000);
+        if(!WriteFlash_with32word(blocknum+NORaddress,pReadCache,0x20000)) goto device_failed;
     }
     if(f_close(&gfile) != FR_OK) return NOR_WRITE_FILE_ERROR;
     if(have_patch && add_patch)
     {
         NOR_DrawWriteProgress(blocknum / 0x20000, progress_blocks, &last_percent);
-        Block_Erase(blocknum+NORaddress);
         GBApatch_NOR((u32*)pReadCache,0x20000,blocknum);
-        WriteFlash_with32word(blocknum+NORaddress,pReadCache,0x20000);
+        if(!Block_Erase(blocknum+NORaddress) ||
+           !WriteFlash_with32word(blocknum+NORaddress,pReadCache,0x20000))
+            goto device_failed;
     }
-    /* Backend flash functions are void: this checks SD input, not flash success. */
+    /* Flash erase/program results are checked above; reaching here
+       means every block was erased and programmed successfully. */
     dmaCopy(&tmpNorFS,&pNorFS[game_total_NOR],sizeof(tmpNorFS));
     Save_NOR_info((u16*)pNorFS,sizeof(FM_NOR_FS)*MAX_NOR);
     NOR_DrawWriteProgress(progress_blocks, progress_blocks, &last_percent);
@@ -319,6 +331,9 @@ u32 Loadfile2NOR(TCHAR *filename, u32 NORaddress,u32 have_patch)
 full:
     (void)f_close(&gfile);
     return 2;
+device_failed:
+    (void)f_close(&gfile);
+    return 1;
 file_failed:
     (void)f_close(&gfile);
     return NOR_WRITE_FILE_ERROR;

@@ -292,3 +292,24 @@ that hung on DE hardware. Kernel 1,822,296 bytes. Full
 Same binary SuperFW bundles natively (47,964 bytes) replaces
 the upstream `pce.gba` payload, per owner direction after the
 `.mb` hardware hang. Kernel 1,822,392 bytes; full verifier PASS.
+
+## 2026-12-10 — NOR poll placement/propagation audit fix (ezfair class)
+
+The ezfair hardware audit found the extracted `NorPollStable` helper
+pattern in this lane too: bounded (1M) and emitted out-of-line in ROM,
+called after `SetRompage` switched the aperture to the NOR data page,
+with timeouts treated as success by void writers. `Block_Erase` and
+`WriteFlash` were also ROM-resident (linked at `0x080xxxxx`), so their
+post-`SetRompage` bodies executed from the switched window on
+hardware — invisible to the flat-ROM mGBA harnesses. Fixed to match
+the proven DE/ezfair patterns: `NorPollStable` always-inline with a
+16M bound in both `NORflash_OP.c` and `Ezcard_OP.c`; `Block_Erase`,
+`WriteFlash`, `WriteFlash_with32word` are `IWRAM_CODE` returning
+1/0 (timeout = chip reset + page restore + error); `Loadfile2NOR`
+checks every erase/program and returns device error 1 without saving
+the catalog on failure. `nm` on the built ELF confirms all writers at
+`0x0300xxxx` and no `NorPollStable` symbol (inlined). The boot harness
+(`build-boot-harness.py`, previously ungated) is now gated in
+`verify-omega-port.sh` (capture under `xvfb-run` + fragmented
+extraction). Evidence: full `make verify-ezfomega` PASS (see commit).
+Software/emulator evidence only; OMEGA remains hardware-untested.
