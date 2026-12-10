@@ -20,6 +20,7 @@ desktop.ini
 
 # SuperFW ships required emulator payloads as upstream source assets.
 !superfw/emu/*.gba.bin
+!superfw/res/sfx-de.bin
 
 # PCEAdvance is a checked-in binary-only vendored dependency.
 !third_party/pceadvance/pce.gba
