@@ -22,8 +22,8 @@
   "downloaded_assets": [
     {
       "name": "ezkernelnew.bin",
-      "size": 1990088,
-      "sha256": "26c9401832adce60a5c517078b12ec5a0872edc70a2c803e192290287dc63d57",
+      "size": 1994432,
+      "sha256": "a106f8c604dc90099d5a61196a72b3cac36d7674fe7b899091ac3d82afd14aad",
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0/ezkernelnew.bin"
     },
     {
@@ -39,5 +39,9 @@
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0/license-update.zip"
     }
   ],
-  "physical_qualification": "No physical qualification claimed for 8.5.0; local/hosted software verification and downloaded-asset match only."
+  "physical_qualification": "No physical qualification claimed for 8.5.0; local/hosted software verification and downloaded-asset match only.",
+  "asset_correction_2026_12_10": {
+    "source_commit": "9386fec3798973a897ba14f03fc73e685c86e427",
+    "note": "Kernel asset replaced in place on the unchanged 8.5.0 release (same version/build): PCEAdvance v7.7.2, PocketNES bootmode 5 restored (EZ lanes), unbounded hardware polls restored. Downloaded asset sha256 verified after upload."
+  }
 }
