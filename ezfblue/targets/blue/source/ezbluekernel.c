@@ -5951,6 +5951,8 @@ u32 LoadEMU2PSRAM(TCHAR *filename,u32 is_EMU)
 	SetPSRampage(0);
 
 	u32 rom_start_address=0;
+	u32 abi_filesize = 0;
+	int omit_file = 0;
 	switch(is_EMU)
 	{
 		case 1://gbc
@@ -6037,15 +6039,25 @@ u32 LoadEMU2PSRAM(TCHAR *filename,u32 is_EMU)
 		goto load_failed;
 	file_open = 1;
 	file_size = f_size(&gfile);
-	if(file_size == 0 || file_size > KERNEL_PLUGIN_ROM_LIMIT ||
-		!PSRAM_LoadPaddedSize((u32)file_size, &transfer_size) ||
-		!KernelPluginRangeFits(rom_start_address, transfer_size))
-		goto close_failed;
 	filesize = (u32)file_size;
+	abi_filesize = filesize;
+	/* Oversize GBAvid (type 10) launches plugin-only, as on DE/SuperFW:
+	   the player streams the file from SD by the full-path ABI
+	   string instead of consuming the appended ROM window. */
+	if(is_EMU == 10 && (unsigned long long)rom_start_address + filesize > 0xE00000)
+	{
+		omit_file = 1;
+		abi_filesize = 0;
+	}
+	if(file_size == 0 ||
+		(!omit_file && (file_size > KERNEL_PLUGIN_ROM_LIMIT ||
+		!PSRAM_LoadPaddedSize((u32)file_size, &transfer_size) ||
+		!KernelPluginRangeFits(rom_start_address, transfer_size))))
+		goto close_failed;
 	if(is_EMU > 3)
 	{
 		u32 argument_offset;
-		if(!PSRAM_LoadAlignUp(rom_start_address + filesize, 0x8000, &argument_offset) ||
+		if(!PSRAM_LoadAlignUp(rom_start_address + abi_filesize, 0x8000, &argument_offset) ||
 			!KernelPluginRangeFits(argument_offset, 0x58))
 			goto close_failed;
 	}
@@ -6056,6 +6068,8 @@ u32 LoadEMU2PSRAM(TCHAR *filename,u32 is_EMU)
             DrawHZText12(gl_writing,0,78,160-15,0x7fff,1);
         }
 
+		if(!omit_file)
+		{
 		if(f_lseek(&gfile, 0) != FR_OK)
 			goto close_failed;
 		ShowbootProgress(gl_generating_emu);
@@ -6086,6 +6100,7 @@ u32 LoadEMU2PSRAM(TCHAR *filename,u32 is_EMU)
 
 			blocknum += read_size;
 		}
+		}
 		res = f_close(&gfile);
 		file_open = 0;
 		if(res != FR_OK)
@@ -6093,7 +6108,7 @@ u32 LoadEMU2PSRAM(TCHAR *filename,u32 is_EMU)
 
 		if (is_EMU > 3) {
 			u32 offset;
-			if(!PSRAM_LoadAlignUp(rom_start_address + filesize, 0x8000, &offset))
+			if(!PSRAM_LoadAlignUp(rom_start_address + abi_filesize, 0x8000, &offset))
 				goto load_failed;
 			if(!PSRAM_LoadPlanWindow(offset, 0x58, PSRAM_PLUGIN_WINDOW_BYTES,
 				PSRAM_PLUGIN_PAGE_STEP, &plan) ||
@@ -6108,7 +6123,7 @@ u32 LoadEMU2PSRAM(TCHAR *filename,u32 is_EMU)
 			else
 				snprintf(fullpath, sizeof(fullpath), "/%s", filename);
 			make_pogoshell_arguments(strrchr(plugin, '/') ? strrchr(plugin, '/') + 1 : plugin,
-                filename, fullpath, rom_start_address, filesize,
+                filename, fullpath, rom_start_address, abi_filesize,
 				plan.window_offset, offset);
 		}
 
@@ -17635,7 +17650,7 @@ load_file:
 
 	SAVEMODE = Get_saveMODE(Save_num,gamefilesize);
 	if(MENU_line<2){//work for psram
-		if(gamefilesize > PSRAM_CAPACITY_BYTES){
+		if(gamefilesize > PSRAM_CAPACITY_BYTES && is_EMU != 10){
 			Launcher_ShowLaunchError(gl_file_overflow);
 			wait_btn();
 			return 0;
