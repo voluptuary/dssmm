@@ -1,29 +1,29 @@
 {
-  "recorded_utc": "2026-12-10T02:45:41.186650+00:00",
+  "recorded_utc": "2026-12-10T08:08:53.083177+00:00",
   "release_url": "https://github.com/voluptuary/dssmm/releases/tag/v8.5.0",
   "release_id": 476086336,
   "release_name": "DS Style Merkin Mix 8.5.0 \u2014 EZ-FLASH OMEGA DE Rev. A/B",
   "tag": "v8.5.0",
   "tag_commit": "b675fb73d4391bfcd4a760653419f88be969eca7",
-  "source_commit": "b675fb73d4391bfcd4a760653419f88be969eca7",
+  "source_commit": "e41a4d275e2afa3c001a561b862fbddbf6f48e6a",
   "release_type": "normal",
   "release_body_matches_canonical_notes": true,
   "local_verify_all": {
     "exit_code": 0,
     "project_result": "PASS",
-    "source": "b675fb7",
+    "source": "e41a4d2",
     "log": "build/verify-ezfomegade.log"
   },
   "hosted_isolated_kernels": {
-    "run_id": 48454765779,
+    "run_id": 48501053535,
     "conclusion": "success",
-    "url": "https://github.com/voluptuary/dssmm/actions/runs/48454765779"
+    "url": "https://github.com/voluptuary/dssmm/actions/runs/48501053535"
   },
   "downloaded_assets": [
     {
       "name": "ezkernelnew.bin",
-      "size": 1985640,
-      "sha256": "9d90ea7003b2654a422050bccf6eff4e74728a657521175f702aa218a89081fa",
+      "size": 1990088,
+      "sha256": "26c9401832adce60a5c517078b12ec5a0872edc70a2c803e192290287dc63d57",
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0/ezkernelnew.bin"
     },
     {
