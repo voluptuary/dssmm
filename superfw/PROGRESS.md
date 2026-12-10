@@ -1111,3 +1111,18 @@ expiry stop). Replacement build: 1553
 - Chis build + `test-menu-sfx-arm.py` + `test-boot-resources-arm.py`
   + `make verify-superfw` PASS. Software evidence only; SD/Lite
   remain hardware-unqualified.
+
+## 2026-12-10 — Roll updated PocketNES (PCEAdvance unchanged)
+
+Vendor tree updated on `dssmm` (see `third_party/pocketnes/UPSTREAM.md`):
+PocketNES `nes.gba` `6ee9fbdf…` (9.99 rebuild-tree adoption,
+probe-disabled hardware-validated candidate, replaced in place
+upstream under `pocketnes-v9.99`). SuperFW's `build-pocketnes.sh`
+now verifies + stages the vendored release binary. PCEAdvance is
+**not** rolled here: SuperFW keeps its scptch PCEAdvance
+(`emu/pceadvance-v7.5-scptch.gba.bin`) per owner direction.
+Full `make verify-superfw` PASS (SD/Lite/Chis builds + native
+tests). Assets rebuilt at the same build number (1672) via
+`DSSMM_BUILD_NUMBER=1672` for in-place replacement. Software
+evidence only; SD/Lite remain hardware-unqualified, no
+board-specific physical qualification claimed for this asset.
