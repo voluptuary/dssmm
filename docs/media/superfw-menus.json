@@ -5,10 +5,6 @@
       "sha256": "60092c4ae9753bd818f812701215035e0ba35da47fd9bed7fb92e8aa3c344924"
     },
     {
-      "name": "sf-m-sd-list.gif",
-      "sha256": "c1386ee694156c06661cfe4bb72add760b2a281abb96bb85a79e2fb1ef2f60c5"
-    },
-    {
       "name": "sf-m-rom-info.gif",
       "sha256": "2e3917b30e870b62c2c73b24a38f82a8930480f3e2475e7450f843fbf128b621"
     },
@@ -45,16 +41,12 @@
       "sha256": "a549621a09fa4ed27502587f4b9379d956ea1ae55af3d74b12b0c87d263f0d77"
     },
     {
-      "name": "sf-m-accent-a.gif",
-      "sha256": "5be5b1b3862bf9a8143d58f67127e705ea671d17cce7296c83f4dc01c09c6fe5"
+      "name": "sf-m-view.gif",
+      "sha256": "c498ea5851888f2eba8f743d1eb79ecd9cd4ef8103ae7ea6cd9c66d5f01fde51"
     },
     {
       "name": "sf-m-accent-b.gif",
       "sha256": "295755af2906ee04d9337e505f61e2fb893b60a01ef6d35b2a2f544e2301d376"
-    },
-    {
-      "name": "sf-m-view.gif",
-      "sha256": "c498ea5851888f2eba8f743d1eb79ecd9cd4ef8103ae7ea6cd9c66d5f01fde51"
     },
     {
       "name": "sf-m-info.gif",
@@ -65,10 +57,10 @@
     480,
     320
   ],
-  "duration_ms": 13150,
-  "frames": 84,
-  "unique_frames": 81,
-  "longest_identical_run_ms": 900,
-  "sha256": "c8e2d41b6bb750aa33e07381f9f94c7b53993a1d2cc4bb3714ab3786d965dcbe",
+  "duration_ms": 20800,
+  "frames": 63,
+  "unique_frames": 60,
+  "longest_identical_run_ms": 1100,
+  "sha256": "386b3f6995fd2919813bb2d8422a9e3185afc4ab680f3f23b10f0a4de05a1ae9",
   "presentation": "Native menu captures (stock SDL mGBA 0.10.1, nearest-neighbor 2x, no generated in-between frames); identical-frame holds capped (menus 900 ms / carousels 700 ms, clip edges 300 ms) so no scene sits static"
 }

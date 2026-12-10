@@ -1,18 +1,18 @@
 {
   "sources": [
     {
-      "name": "air-m20.gif",
-      "sha256": "98c2b0f90e519044ceeb527026eb1932212433149002ce997cb9c11efff2caf1"
+      "name": "air-m20-menus-trim.gif",
+      "sha256": "23952ec55dea31156aaeed666ecc76ba37b73609d77375ca36ecd2f0fd80f11f"
     }
   ],
   "size": [
     480,
     320
   ],
-  "duration_ms": 71100,
-  "frames": 132,
-  "unique_frames": 104,
+  "duration_ms": 45800,
+  "frames": 86,
+  "unique_frames": 79,
   "longest_identical_run_ms": 900,
-  "sha256": "4abb6b568b5d8f82b09ef55eb995c1e744c1d092ee9bd22b1fb71bd684b46f3c",
+  "sha256": "75bc3528ef691b5d9c4f7bdf21664d7f572136cf538839eea2a0338989095b99",
   "presentation": "Native menu captures (stock SDL mGBA 0.10.1, nearest-neighbor 2x, no generated in-between frames); identical-frame holds capped (menus 900 ms / carousels 700 ms, clip edges 300 ms) so no scene sits static"
 }

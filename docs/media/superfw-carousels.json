@@ -2,81 +2,77 @@
   "sources": [
     {
       "name": "sf-c-r-title-h.gif",
-      "sha256": "f120a904091fff6a19d9e03c3bc9179e3247012d81bfdb07efbeace6d3e15504"
+      "sha256": "9e0b25119243e45351fd0c895b83a517228db4ef33ba0d5abee0bc510332681f"
     },
     {
       "name": "sf-c-r-title-v.gif",
-      "sha256": "370ccf93467a92fa410853b5d043461240502542fa1986c04f0ac1c5426ca958"
+      "sha256": "d410d077b351cb416c08589b100d2fa27a4cd8f32434ce90113d7550e906033a"
     },
     {
       "name": "sf-c-r-box-h.gif",
-      "sha256": "a88cb904d76a0644336b262f31cbe4c74624839621173a93bacf75c6db3e38a1"
+      "sha256": "14f12cbd7ebd128d281110b4db71494164a1f491409c440cd44e10d8860efbb0"
     },
     {
       "name": "sf-c-r-box-v.gif",
-      "sha256": "bd42b378a57c625f76c14e1a85812e8f30dd6fa1059ec0232ca94b08319c3eb2"
+      "sha256": "79d7bf496c585f3bd56289ad90274109b5560185dd1310415d109b7babd36cf9"
+    },
+    {
+      "name": "sf-c-sd-h.gif",
+      "sha256": "8dfe65d68552398fdb22f72b9ecb119b807ed6ab400637e31a072d7cf4256e02"
+    },
+    {
+      "name": "sf-c-sd-v.gif",
+      "sha256": "78918058e3a10e9a6fc73ccbe8c7cbd4d1d28f657b654b6c2dcf05945c7e7a4f"
+    },
+    {
+      "name": "sf-c-folder-box.gif",
+      "sha256": "d32ae7059d6f7a279505120ee234567cc4e1360b8b2782c7f3b1f1161b0a3409"
+    },
+    {
+      "name": "sf-c-folder-title.gif",
+      "sha256": "6375b5f934e474b339cac1de778bf237200c90f900be9597591dc8f938002de2"
+    },
+    {
+      "name": "sf-c-nor-title-h.gif",
+      "sha256": "bff87d120ba917d1e538c0e98297053f4e6f9da0cf6e85bfababf803aa446ea4"
+    },
+    {
+      "name": "sf-c-nor-title-v.gif",
+      "sha256": "d6ce12506ebce1c10a0614812a694efc27619ac8f9823c3fa39b0173d29c0061"
+    },
+    {
+      "name": "sf-c-nor-box-h.gif",
+      "sha256": "e5fba6185bb578d49c634b80c2664cfcff87464a6d396d90bc1beb04b6f56b22"
+    },
+    {
+      "name": "sf-c-nor-box-v.gif",
+      "sha256": "052175399e82fb0f8b624e1346357c8ff3ee9adcc8c220f4474f9a21d06122d3"
+    },
+    {
+      "name": "sf-c-r-dark.gif",
+      "sha256": "222b2d62cc11e3f17d272e4c4992499d66e703444497b1789ec6e703bf37a169"
+    },
+    {
+      "name": "sf-c-sd-accent.gif",
+      "sha256": "c3226ccc98ac48166bcfe435be4005cbb3f094b95e9adfa7ab184eb4ecdeb5f3"
+    },
+    {
+      "name": "sf-c-folder-accent.gif",
+      "sha256": "3c720bad3cfb6da37b7245a057c3f8ede5980490123e126363ff19d794a187f7"
     },
     {
       "name": "sf-c-r-list.gif",
       "sha256": "223627cca852fc25e91769eb4e259f1ecc0396c084ce22ffaed1f7936787a1b6"
-    },
-    {
-      "name": "sf-c-sd-h.gif",
-      "sha256": "07ea02ef1a178c62e3ac7c269a61d291ef74e2ef0d4385c4d075f98289e55f6c"
-    },
-    {
-      "name": "sf-c-sd-v.gif",
-      "sha256": "6490f2511ef96e90363fcd56d468d065e38b98a4da805d2753a53fa31e00d017"
-    },
-    {
-      "name": "sf-c-sd-list.gif",
-      "sha256": "138441703c6953f766505a000dd5ca27ae677cd89219bf1ad24e8930c8079766"
-    },
-    {
-      "name": "sf-c-folder-box.gif",
-      "sha256": "dc399b6ccab8753f055624a73d5d936f61a9c8db00a0e48bde93e2a58800c427"
-    },
-    {
-      "name": "sf-c-folder-title.gif",
-      "sha256": "5ffcd72df3d660dfc78e9bb951f4c6c0e0f37ba12387f109b3b56317db539e0c"
-    },
-    {
-      "name": "sf-c-nor-title-h.gif",
-      "sha256": "9d8c9732055bd8c52226717d676ccb070ead93588056692676b91575f706edf4"
-    },
-    {
-      "name": "sf-c-nor-title-v.gif",
-      "sha256": "e4714640f235b177bac61bc72292976ab894bf71bcb444f0dfdfc9bb3634eed4"
-    },
-    {
-      "name": "sf-c-nor-box-h.gif",
-      "sha256": "6bbe2daf5f2dd20042f810ea48da55aff8004862efaf9b7446d138bac17d4291"
-    },
-    {
-      "name": "sf-c-nor-box-v.gif",
-      "sha256": "266808a219a5fb0460cb89243516f2040b36c9fef5b5d52833a791ab798d4106"
-    },
-    {
-      "name": "sf-c-r-dark.gif",
-      "sha256": "ccf1780a8c07aa5b8231d19d2f0e9793feb6d757bd69638778f6eb3270e2e1de"
-    },
-    {
-      "name": "sf-c-sd-accent.gif",
-      "sha256": "a8bb5830703c55db68421a7877e9d3ff81cca6672b01e74317cf684bbc524db0"
-    },
-    {
-      "name": "sf-c-folder-accent.gif",
-      "sha256": "2610d15739bd25c019ca878e5ad6af0381ce12d907ec636bb1444265dad0a8b9"
     }
   ],
   "size": [
     480,
     320
   ],
-  "duration_ms": 84100,
-  "frames": 522,
-  "unique_frames": 400,
+  "duration_ms": 127650,
+  "frames": 804,
+  "unique_frames": 409,
   "longest_identical_run_ms": 700,
-  "sha256": "c27227340ee55e99f872726f447286e3a7a2ac49e895a44bbc0e5a5802a8efc1",
+  "sha256": "2972ddae3478676eaf9bc47adfa005b0039532723422eb52f33c4e0acc73dd2b",
   "presentation": "Native menu captures (stock SDL mGBA 0.10.1, nearest-neighbor 2x, no generated in-between frames); identical-frame holds capped (menus 900 ms / carousels 700 ms, clip edges 300 ms) so no scene sits static"
 }

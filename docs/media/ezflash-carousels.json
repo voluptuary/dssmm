@@ -2,19 +2,19 @@
   "sources": [
     {
       "name": "ez-c-horiz-title.gif",
-      "sha256": "f57a06a1baa5e14f6422c7e1717cc9e68aaafdddfe10be1b23e949e71b6c53c1"
+      "sha256": "6ad5d0ea6b76777a6a2cd2f828e2dc7de94d8b4518ce23fd02920ab3e440d263"
     },
     {
       "name": "ez-c-horiz-box.gif",
-      "sha256": "63af83f496a3c077eba6c3b671c19f0eb5d23645c0052a5bda6faa10d3308cf5"
+      "sha256": "d512f626e5c5fb9ae99db94e71443715663667dd1a1f89f6eb4d04835d9b245a"
     },
     {
       "name": "ez-c-vert-title.gif",
-      "sha256": "b05b639159ae84b38fde21b16507d6fe1d3f9aa526dbffb42a0dcd8e5514bab7"
+      "sha256": "3924c1bfc574b38d8d86159083b4aefd19ee81e9e342e8d172557c254e015448"
     },
     {
       "name": "ez-c-vert-box.gif",
-      "sha256": "0d56455709465df98363aa000d9d36ac08e82c839d050715ffb5a5c5c743bd40"
+      "sha256": "ecbe45b82899ff103a0a6ce16eb21c9f181a83f5c11a6deb0c716be58a9f294d"
     },
     {
       "name": "ez-c-folder.gif",
@@ -33,10 +33,10 @@
     480,
     320
   ],
-  "duration_ms": 14800,
-  "frames": 79,
-  "unique_frames": 54,
+  "duration_ms": 22800,
+  "frames": 127,
+  "unique_frames": 55,
   "longest_identical_run_ms": 700,
-  "sha256": "b78307e0691f662e3e0d2cff702a918e89491531155a561ec3b462c9891fe8ac",
+  "sha256": "a265ae16703a755f2f9177abbf1c39789760531429d2868a911ed7383063a11a",
   "presentation": "Native menu captures (stock SDL mGBA 0.10.1, nearest-neighbor 2x, no generated in-between frames); identical-frame holds capped (menus 900 ms / carousels 700 ms, clip edges 300 ms) so no scene sits static"
 }
