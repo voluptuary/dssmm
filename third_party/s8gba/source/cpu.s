@@ -100,6 +100,24 @@ FrameLoopEnd:
 	ldr r0,[r1]
 	add r0,r0,#1
 	str r0,[r1]
+;@----------------------------------------------------------------------------
+;@ Harness checkpoint (modified in this repository): synchronized
+;@ plugin_gate start/stop words for matched-state cycle measurement
+;@ (harnesses/README.md). Inert outside the harness: plain EWRAM words.
+;@ pluginGateFrame is never reset (unlike fpsValue).
+;@----------------------------------------------------------------------------
+	ldr r1,=pluginGateFrame
+	ldr r0,[r1]
+	add r0,r0,#1
+	str r0,[r1]
+	cmp r0,#200
+	ldreq r0,=0x4E455301
+	ldreq r1,=pluginGateWord
+	streq r0,[r1]
+	cmp r0,#201
+	ldreq r0,=0x4E455302
+	ldreq r1,=pluginGateWord
+	streq r0,[r1]
 
 	ldr r1,=gConfigSet
 	ldrb r1,[r1]

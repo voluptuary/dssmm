@@ -17,7 +17,7 @@
 #include "SegaVDP/Version.h"
 #include "SN76496/Version.h"
 
-#define EMUVERSION "V1.1.9 2026-12-09"
+#define EMUVERSION "V1.1.11 2026-12-09"
 
 static void gammaChange(void);
 static void selectMachine(void);

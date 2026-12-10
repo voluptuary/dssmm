@@ -65,16 +65,16 @@ static __inline VRAM_CODE void SetBits(u32 *base, int firstBit, int lastBit)
 	int firstWord = firstBit / 32;
 	int firstBitNumber = firstBit & 0x1F;
 	int firstMask = (u32)(-1) << firstBitNumber;
-
+	
 	int lastWord = lastBit / 32;
 	int lastBitNumber = lastBit & 0x1F;
 	int lastMask = ~((u32)(-1) << lastBitNumber);
-
+	
 	if (firstWord == lastWord)
 	{
 		base[firstWord] |= (firstMask & lastMask);
 	}
-	else
+	else 
 	{
 		int i;
 		base[firstWord] |= firstMask;
@@ -133,51 +133,51 @@ static VRAM_CODE void CopyTiles(u8 *destAddress, u8 *sourceAddress, int dest, in
 	}
 }
 
-void VRAM_CODE DoDma(int byteCountRemaining)
+void VRAM_CODE DoDma(int byteCountRemaining) 
 {
 	while (byteCountRemaining > 0)
 	{
 		//first do range and count checking to make memory blocks contiguous
-
+	
 		int byteCount = byteCountRemaining;
 		byteCountRemaining = 0;
-
+		
 		int src = _dma_src;
-
+		
 		int srcEnd = src + byteCount;
 		int srcEndBlock = (srcEnd - 1) & ~0xFFF;  //~0xFFF, not 0xF000: a block from $FFF0 ends at $10000
 			//(Turok 3's tank list ends with one): with 0xF000 the end came out as $0000, the count as
 			//-$FFF0, and the copy went through all of VRAM (scrambled tiles, a hang in full screen).
 			//_dma_src (u16) then wraps to $0000, as on hardware
 		int srcBlock = src & 0xF000;
-
+		
 		if (src < 0x8000)
 		{
 			srcBlock &= 0xE000;	//8KB: MBC6 maps $4000 and $6000 separately
 			srcEndBlock &= 0xE000;
 		}
-
+		
 		if (srcEndBlock != srcBlock)
 		{
 			byteCountRemaining += srcEnd - srcEndBlock;
 			byteCount = srcEndBlock - src;
 		}
-
+		
 		int dest = _dma_dest;
 		int destEnd = dest + byteCount;
-
+		
 		int destEndBlock = (destEnd - 1) & 0xF800;
 		int destBlock = dest & 0xF800;
-
+		
 		if (destEndBlock != destBlock)
 		{
 			byteCountRemaining += destEnd - destEndBlock;
 			byteCount = destEndBlock - dest;
 		}
-
+		
 		u8 *sourceAddress = GetRealAddress(src);
-
-
+		
+		
 		if (_dmamode == 2)  // _dmamode 2 is for WayForward games, leave alone
 		{
 			u8 *destAddress = GetRealAddress(dest);
@@ -214,7 +214,7 @@ void VRAM_CODE DoDma(int byteCountRemaining)
                 CopyTiles(destAddress, sourceAddress, dest, byteCount);
             }
 		} // else {}  // I guess DMA mode 1 is unused
-
+		
 	//finishBlock:
 		_dma_src += byteCount;
 		_dma_dest += byteCount;
@@ -294,7 +294,7 @@ void VRAM_CODE new_dma_packet(u32 newDestAddress, u8* newSourceAddress)
 	u32 startDest = vram_packet_first_dest;
 	int vramPacketSize = _vram_packet_dest - startDest;
 	VramPacketData2 *packet;
-
+	
 	if (startDest == 0)
 	{
 		incoming_packet_cursor = 0;
@@ -319,7 +319,7 @@ void VRAM_CODE new_dma_packet(u32 newDestAddress, u8* newSourceAddress)
 		//cache full, see if this ever happens
 		breakpoint();
 	}
-
+	
 	vram_packet_first_source = newSourceAddress;
 	vram_packet_first_dest = newDestAddress;
 	_vram_packet_source = newSourceAddress + 0x20;
@@ -371,7 +371,7 @@ static void StoreDirtyPacket(VramPacketData2 *packet)
 		out->byteCount = packet->length;
 		out->tileNumber = (packet->dest - dmaBaseAddress) / 0x10 + _vrambank * 0x180;
 		out->source = packet->source;
-
+		
 		dirtyPacketIndex++;
 	}
 }
@@ -388,7 +388,7 @@ static void SanityCheckOutList(VramPacketData2 *outList)
 		{
 			break;
 		}
-
+		
 		u32 start = item->dest;
 		u32 end = item->dest + item->length;
 		if (start < lastEnd)
@@ -439,12 +439,12 @@ static void RegisterDmaPackets()
 	int inCount, outCount;
 	inCount = GetPacketListCount(inList);
 	outCount = GetPacketListCount(outList);
-
-
-
-
+	
+	
+	
+	
 	int outMin = 0;
-
+	
 	dirtyPacketIndex = 0;
 	//process incoming packets, see if any are already registered in memory or overlap other registered packets
 	for (int inIndex = 0; inIndex < inCount; inIndex++)
@@ -465,8 +465,8 @@ static void RegisterDmaPackets()
 			//	insert packet into list
 			//empty list
 			//	insert packet into list
-
-
+			
+			
 			VramPacketData2 *out = &outList[outIndex];
 			if (out->dest == in->dest && out->length == in->length)
 			{
@@ -505,7 +505,7 @@ static void RegisterDmaPackets()
 				}
 				*out = *in;
 				StoreDirtyPacket(out);
-
+				
 				outMin = outIndex + 1;
 				goto inserted;
 			}
@@ -574,7 +574,7 @@ static void RegisterDmaPackets()
 		VramPacketData2 *packet = &vram_packets_incoming[packetIndex];
 		int packetStartIndex = (packet->dest - dmaBaseAddress) / 0x20;
 		int packetEndIndex = (packet->dest + packet->length - dmaBaseAddress) / 0x20;
-
+		
 		if (packetStartIndex >= 0 && packetEndIndex <= 40)
 		{
 			u8 *src = packet->source;
@@ -585,7 +585,7 @@ static void RegisterDmaPackets()
 					vram_packets_sources[i] = src;
 					vram_packets_dirty |= (1LL << i);
 				}
-
+				
 				src += 0x20;
 			}
 		}
@@ -603,7 +603,7 @@ static void RegisterDmaPackets()
 	breakpoint();
 	int firstFinishedPacket = 0;
 	int outputPacketIndex = 0;
-
+	
 	//look at incoming packets, see if any are already registered in memory
 	for (int i = 0; i < MAX_PACKETS; i++)
 	{
@@ -613,14 +613,14 @@ static void RegisterDmaPackets()
 		{
 			break;
 		}
-
+		
 		int j;
 		//look for matching packet in vram_packets_finished
 		for (j = firstFinishedPacket; j < finishedPacketCount; j++)
 		{
 			breakpoint();
 			VramPacketData2 finishedPacket = &vram_packets_finished[j];
-
+			
 			//matching dest and count, but not src?  Update Src then register in screen packets
 			if (finishedPacket->dest == incomingPacket->dest && finishedPacket->length == incomingPacket->length)
 			{
@@ -653,8 +653,8 @@ static void RegisterDmaPackets()
 					int sourceIndex = j + deleteCount;
 					int destIndex = j;
 					int numberToMove = finishedPacketCount - deleteIndex;
-
-					memmove(&vram_packets_finished[destIndex],
+					
+					memmove(&vram_packets_finished[destIndex], 
 							&vram_packets_finished[destIndex] + 2,
 							numberToMove * sizeof(VramPacketData2));
 				}
@@ -672,7 +672,7 @@ static void RegisterDmaPackets()
 			vram_packets_display[outputPacketIndex++] = *incomingPacket;
 		}
 	}
-
+	
 }
 */
 
@@ -698,7 +698,7 @@ void register_packet(u8* dest, u8* source, int size)
 {
 	breakpoint();
 	int updateIndex = -1;
-
+	
 	//Go through the list
 	//If there is a matching packet (same dest, length, source), do nothing
 	//If there is a same-sized packet in the same place (same dest, length, but differet source), replace the source, then copy the memory
@@ -749,12 +749,12 @@ void new_dma_packet(u8 *newDestAddress, u8* newSourceAddress)
 	u8 *startSource = vram_packet_first_source;
 	u8 *startDest = vram_packet_first_dest;
 	int vramPacketSize = _vram_packet_source - startSource;
-
+	
 	if (startDest != NULL)
 	{
 		register_packet(startDest, startSource, vramPacketSize);
 	}
-
+	
 	vram_packet_first_source = newSourceAddress;
 	vram_packet_first_dest = newDestAddress;
 	_vram_packet_source = newSourceAddress + 0x20;

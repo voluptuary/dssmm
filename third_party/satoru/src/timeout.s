@@ -6,9 +6,9 @@
 line0:
 	adr_ r2,cpuregs
 	stmia r2,{gb_flg-gb_pc,gb_sp}	@save gbz80 state
-
+	
 	bl_long line0_work		@in ROM: the window's WY flag, frame_work when it has work
-
+	
 
 
 @waitformulti
@@ -174,11 +174,11 @@ mode3_hook_a:	mov r0,r0		@gamespecific.s: bl mode3_band_hook (Pocket Love 2)
 
 	ldrb_ r0,lcdctrl
 	strb_ r0,lcdctrl0midframe		@Chase HQ likes this
-
+	
 	ldrb_ r0,sgb_mask
 	movs r0,r0
 	bleq_long copy_gbc_palette
-
+	
 	@@@
 	@@@bl gbc_chr_update
 	@@@
@@ -205,13 +205,13 @@ mode3_hook_b:	mov r0,r0		@gamespecific.s: bl mode3_band_hook (Pocket Love 2)
 line144: @------------------------
 #if SPEEDHACKS_NEW
 	@quick hack finder code
-
+	
 	ldrb_ r0,quickhackcounter	@every 3rd or 4th frame: quickhack_frame (ROM)
 	add r0,r0,#1
 	strb_ r0,quickhackcounter
 	tst r0,#3
 	bleq_long quickhack_frame
-#endif
+#endif	
 	ldrb_ r0,doubletimer_
 	tst r0,#1
 	blne_long updatespeed
@@ -281,7 +281,7 @@ line145_to_end: @------------------------
 	strb_ r1,scanline
 	cmp r1,#153				@last scanline
 	ldrmi_ pc,scanlinehook
-
+	
 #if !EARLY_LINE_0
 	ldr addy,=line0
 	str_ addy,nexttimeout
@@ -290,18 +290,18 @@ line145_to_end: @------------------------
 	sub cycles,cycles,r0
 toLineZero_modify1:
 	adds cycles,cycles,#16*CYCLE  @8 for non-double speed mode
-
+	
 	@bmi toLineZero
 	adr addy,toLineZero
 	str_ addy,nexttimeout
 	ldr_ pc,scanlinehook
-
+	
 toLineZero:
 	@line 0, but still in Vblank state
 	mov r0,#0
 	strb_ r0,scanline
 @	bl_long newframe	@display update
-
+	
 	ldr_ r0,cyclesperscanline
 toLineZero_modify2:
 	sub r0,r0,#16*CYCLE  @8 for non-double speed mode
@@ -326,9 +326,33 @@ toLineZero_modify2:
 	ldr r1,=perf_jrcount_latched
 	str r0,[r1]
 #endif
+	bl_long timer_line_back		@this short line and line 153 are one line for DIV and TIMA
 	ldr_ pc,scanlinehook
 #endif
 
+	.pushsection .text
+timer_line_back:	@toLineZero, once a frame: checkTimerIRQ adds a whole line at every line event, and the
+	@frame has 155 of them (line 153 is 16 cycles, the VBlank line 0 the rest): DIV and TIMA ran
+	@1/154 fast (DIV 0.65 % ahead of mGBA; rtc3test measured a second as 985 ms, div_write_trigger
+	@failed). Take one line back; TIMA only where it cannot pass below zero.
+	@r0-r2, addy free
+	ldr_ r1,timercyclesperscanline
+	ldr_ r0,dividereg
+	sub r0,r0,r1,lsl#12
+	str_ r0,dividereg
+	ldrb_ r2,timerctrl
+	tst r2,#0x4
+	bxeq lr
+	ands r2,r2,#3
+	moveq r2,#4
+	mov r0,#18
+	sub r2,r0,r2,lsl#1
+	mov r1,r1,lsl r2
+	ldr_ r0,timercounter
+	subs r0,r0,r1
+	strcs r0,[globalptr,#timercounter]
+	bx lr
+	.popsection
 	.pushsection .text
 vbl_irq:	@line144, LCD on: STAT reads mode 1, raise VBlank. Line 143's HBlank STAT came at its
 	@HBlank (stat_line_irq), before this, as on hardware. (Once a frame: ROM)
@@ -542,7 +566,7 @@ immediate_check_irq_2:
 	cmp r0,r1
 	bxeq lr
 	sub cycles,cycles,#1024*CYCLE  @this just makes it go somewhere else instead of the next instruction
-
+	
 	str_ r0,nexttimeout_alt
 	ldr r1,=no_more_irq_hack
 	str_ r1,nexttimeout
@@ -566,7 +590,7 @@ default_scanlinehook_nohblank:
 _checkScanlineIRQ:
 	tst cycles,#CYC_LCD_ENABLED
 	beq noScanlineIRQ
-
+	
 	@do LC==LYC test
 	ldrb_ r1,scanline
 	ldrb_ r0,lcdyc
@@ -591,7 +615,7 @@ noScanlineIRQ:
 @------------------
 checkTimerIRQ:
 	ldr_ r2,timercyclesperscanline
-
+	
 	ldr_ r0,dividereg
 	add r0,r0,r2,lsl#12		@256th cycles.
 	str_ r0,dividereg
@@ -628,7 +652,7 @@ checkIRQDelayed:
 	ldrb_ r1,gb_if
 	ands r0,r0,r1
 	beq _GO
-
+	
 	tst cycles,#CYC_HALTED		@halted (the flag), or a HALT at PC: Satoru sees interrupts due at a
 	bne 1f				@line's start or split only after the instruction that ran past it,
 	ldrb r2,[gb_pc]			@so one due as a HALT is reached counts as due in it: it runs and
@@ -645,11 +669,11 @@ halt_at_pc_cmp:				@wakes at once (Thunderbirds' hi-colour HALT per line)
 	subs r12,cycles,r12
 	bmi irqGBZ80_nothalt
 	mov cycles,r12
-
+	
 	ldrb r0,lcdstat
 	orr r0,r0,#2
 	strb r0,lcdstat
-
+	
 	ldr_ r0,nexttimeout
 	str_ r0,nexttimeout_alt
 	adr r0,checkMasterIRQ_minus12
@@ -678,20 +702,20 @@ tick_hdma:
     ldrb r2,[r1]
     sub r2,r2,#1
     strb r2,[r1]
-
+    
     @ If _dma_blocks_remaining == 0, call DoDma
     cmp r2,#0
     ldrne pc,=_checkScanlineIRQ
     @ Fall through to call_dodma
 call_dodma:
     @ Call DoDma
-
+    
     stmfd sp!,{r0-r12,lr}
     ldrb_ r0,dma_blocks_total
     lsl r0,r0,#4
     bl_long DoDma_hdma  @ Call DoDma if we're doing HDMA (ROM banks as it started)
     ldmfd sp!,{r0-r12,lr}
-
+    
     @ Set _dma_blocks_remaining and _dma_blocks_total to 0
     mov r2,#0
     ldr r1,=_dma_blocks_remaining
@@ -713,7 +737,7 @@ checkMasterIRQ_minus12:
 	ldr_ r0,nexttimeout_alt
 	str_ r0,nexttimeout
 	@proceed to checkMasterIRQ
-
+	
 @----------------------------------------------------------
 checkMasterIRQ:
 @----------------------------------------------------------

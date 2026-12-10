@@ -1,9 +1,11 @@
 # A26 vendored source
 
 This directory contains the build inputs from
-[voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba) `main` at
-commit `d0bbdaf4ba5924dcfc168bfb940e2b13375bf433` (release v0.3.14,
-`eb84e4f`), directory `a26/`: the Atari 2600 emulator for GBA in its
+[voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba)
+branch `sdt-opt` at commit `572487a373922e2dba3e220501c82a3aff1c263c`
+(a26 code tip `118cb95ec008407bbf8daf74c083f048fbc81e16`, v0.3.15;
+supersedes `main` pin `d0bbdaf4ba5924dcfc168bfb940e2b13375bf433`,
+release v0.3.14), directory `a26/`: the Atari 2600 emulator for GBA in its
 PogoShell plugin form (standard argument block at `0x0203FBF8`, ROM
 appended after the plugin image with the layout from
 `pogo_harness_layout.c`).

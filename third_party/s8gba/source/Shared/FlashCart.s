@@ -139,7 +139,7 @@ romAddresses:
 	.word 0x09FFFF4A
 	.word 0x09200000
 	.word 0x09FFFFF0
-	.word 0x09FFFFE8
+	.word 0x09FFFFE8	
 
 dataValues:
 	;@ EZ Flash

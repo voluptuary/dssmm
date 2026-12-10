@@ -238,14 +238,14 @@ static const tile_t tiles_cart[] = {
 #if GOMULTIBOOT
 	{T_MBOOT,go_multiboot},
 #endif
-	{T_RESTART,restart}, {T_EXIT,exit_}, {T_CREDITS,credits}};
+	{T_RESTART,restart}, {T_CREDITS,credits}, {T_EXIT,exit_}};
 static const tile_t tiles_multi[] = {
 	{T_DISPLAY,ui3}, {T_BUTTONS,ui5}, {T_OPTIONS,ui2}, {T_SPEED,ui4},
 	{T_LANG,langset}, {T_CLOCK,rtc_menu},
 #if MULTIBOOT
 	{T_LINK,multiboot},
 #endif
-	{T_SLEEP,sleep_}, {T_RESTART,restart}, {T_EXIT,exit_}, {T_CREDITS,credits}};
+	{T_SLEEP,sleep_}, {T_RESTART,restart}, {T_CREDITS,credits}, {T_EXIT,exit_}};
 #define UI_MB ((u32)textstart<0x8000000)		//running from RAM (multiboot): no cart SRAM
 #define grid (UI_MB ? tiles_multi : tiles_cart)
 #define grid_n ((int)(UI_MB ? ARRSIZE(tiles_multi) : ARRSIZE(tiles_cart)))
@@ -403,7 +403,7 @@ void ui()
 			drawtext(9,"         Saving...",0);
 			usefade=0;
 			setdarkness(7);
-			save_sram_CF(SramName);
+			save_sram_CF(SramName);	
 		}
 	}
 #endif
@@ -436,7 +436,7 @@ void ui()
 	if (batteryless_save(1, 9))		//asks before writing the flash copy
 		drawui1();
 #endif
-
+	
 
 	oldkey=~REG_P1;			//reset key input
 	do {
@@ -722,8 +722,6 @@ char *const hacknames[]={"jr nz","jr z", "jr nc", "jr c"};
 void draw_menu_header(void)	//the menus' first line (drawui1, the ROM menu's drawmenu in main.c)
 {
 	strcpy(str, EMUNAME " " VERSION);
-	strcat(str, L->on);
-	strcat(str, hostname[(u32)gbaversion]);
 	drawtext(0, str, -1);
 }
 
@@ -732,14 +730,15 @@ void drawui1()
 	cls(1);
 	if (main_ui_selection < 0)
 		return;
-	strcpy(str, EMUNAME " " VERSION);
-	strcat(str, L->on);
-	strcat(str, hostname[(u32)gbaversion]);
 	{
+		/* PocketNES-style bottom line (standardized): plugin
+		 * name and release version, centered. */
 		char line[32];
-		int len = strlen(str);
-		int pad = len < 29 ? (29 - len) / 2 : 0;
-		for (int i = 0; i < pad; ++i)
+		int len, pad, i;
+		strcpy(str, EMUNAME " " VERSION);
+		len = strlen(str);
+		pad = len < 29 ? (29 - len) / 2 : 0;
+		for (i = 0; i < pad; ++i)
 			line[i] = ' ';
 		strcpy(line + pad, str);
 		drawtext(19, line, -1);
@@ -752,7 +751,8 @@ void drawui1()
 	//First-level entries that open another menu end with an arrow.
 	static const unsigned char submenu[T_CLOCK + 1] = {
 		[T_SAVE] = 1, [T_LOAD] = 1, [T_DISPLAY] = 1,
-		[T_BUTTONS] = 1, [T_OPTIONS] = 1, [T_SPEED] = 1, [T_SRAM] = 1, [T_CLOCK] = 1
+		[T_BUTTONS] = 1, [T_OPTIONS] = 1, [T_SPEED] = 1, [T_SRAM] = 1, [T_CLOCK] = 1,
+		[T_CREDITS] = 1
 	};
 	for (int i = 0; i < grid_visible(); ++i)
 	{
@@ -1148,19 +1148,19 @@ void draw_palette_list()
 	int row,item,num_pals,page,pages,first;
 	char head[40];
 	char *d;
-
+	
 	palettebank=selected;
 	paletteinit();
 	PaletteTxAll();
 	transfer_palette();
-
+	
 	cls(2);
-
+	
 	num_pals=palette_count();
 	pages=(num_pals+PALS_PER_PAGE-1)/PALS_PER_PAGE;
 	page=selected/PALS_PER_PAGE;
 	first=page*PALS_PER_PAGE;
-
+	
 	strcpy(head,L->palette);
 	d=head+strlen(head);
 	*d++='<'; *d++=' ';
@@ -1171,7 +1171,7 @@ void draw_palette_list()
 	*d++='0'+pages%10;
 	*d++=' '; *d++='>'; *d=0;
 	drawtext(32,head,-1);
-
+	
 	for (row=0; row<PALS_PER_PAGE; row++)
 	{
 		item=first+row;
@@ -1508,7 +1508,7 @@ void go_multiboot()
 	u32 emu_size=SATORU_MB_GBA_SIZE;
 	int i;
 	int key;
-
+	
 	rom_addr=(u8*)findrom(selectedrom);
 	romsize = gb_rom_size(rom_addr);
 	if (romsize>max_mb_size)
@@ -1553,7 +1553,7 @@ void go_multiboot()
 	src=(u8*)findrom(selectedrom);
 	dest=ewram_start;
 	romsize = gb_rom_size(src);
-
+	
 	size=max_multiboot_size;
 	if (romsize>size)
 	{
@@ -1581,7 +1581,7 @@ void go_multiboot()
 	}
 
 	memcpy (dest,src,size);
-	textstart=dest;
+	textstart=dest;	
 	selectedrom=0;
 	loadcart(selectedrom,g_emuflags&0x300);
 	roms=1;
@@ -1618,7 +1618,7 @@ void autodetect_speedhack(void)
 		g_hackflags=1;
 		cpuhack_reset();
 		oldvblank=novblankwait;  //preserve vblank
-
+		
 #if CARTSRAM
 		//Ensure that game has SRAM before running
 		if (get_sram_owner()==0)
@@ -1627,9 +1627,9 @@ void autodetect_speedhack(void)
 		}
 		writeconfig();			//save any changes
 #endif
-
+		
 		run(0);
-
+		
 #if CARTSRAM
 		{
 			//If game changed sram, save it now.
@@ -1640,10 +1640,10 @@ void autodetect_speedhack(void)
 				REG_BG2HOFS=0;
 			}
 		}
-#endif
-
-
-
+#endif		
+		
+		
+		
 		novblankwait=oldvblank;
 		dontstop=1;
 		find_best_speedhack();
@@ -1677,7 +1677,7 @@ void find_best_speedhack(void)
 			}
 		}
 	}
-
+	
 	if (hacktype>=0)
 	{
 		branchlength=maxindex+2;

@@ -1,6 +1,17 @@
 NGPGBA revision history
 -=-=-=-=-=-=-=-=-=-=-=-
 
+V0.6.3 - 2026-12-09 (Merkin's Mix)
+	Standardized the in-game menu to the PocketNES style used by
+	this repository's plugins (Controls naming, bottom line with
+	name, version and build).
+
+V0.6.2 - 2026-12-07 (Merkin's Mix)
+	(see GitHub release notes)
+
+V0.6.1 - 2026-12-07 (Merkin's Mix)
+	(see GitHub release notes)
+
 V0.6.0 - 2026-08-19 (FluBBa)
 	Added saving/loading of config/States.
 	Added zip support to HTML builder.

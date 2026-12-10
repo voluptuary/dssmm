@@ -15,7 +15,7 @@ Finally call sn76496Init to set it up.
 Call sn76496Mixer with chip struct, length and destination.
 Produces 8bit signed stereo.
 
-You can define SN_NGP to emulate the sound chip of the NeoGeo Pocket.
+You can define SN_NGP to emulate the sound chip of the NeoGeo Pocket. 
 
 ## Projects that use this code
 

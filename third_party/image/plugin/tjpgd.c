@@ -21,8 +21,7 @@
 /----------------------------------------------------------------------------*/
 /* Modified in this repository: the RT-Thread packages copy's rt_inline
  * keyword is replaced with static; decoder logic is otherwise intact.
- * See THIRD_PARTY_NOTICES.md.
- * DSSMM (2026-12-08): trailing blank lines at EOF removed (whitespace only). */
+ * See THIRD_PARTY_NOTICES.md. */
 
 #include "tjpgd.h"
 
@@ -962,3 +961,6 @@ JRESULT jd_decomp (
 
     return rc;
 }
+
+
+

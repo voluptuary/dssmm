@@ -224,7 +224,7 @@ SECTIONS
 		__fini_array_start = ABSOLUTE(.);
 		KEEP (*(SORT(.fini_array.*)))
 		KEEP (*(.fini_array))
-		__fini_array_end = ABSOLUTE(.);
+  		__fini_array_end = ABSOLUTE(.);
 	} >iwram
 
 	__jcr_lma = __fini_lma + SIZEOF(.fini_array);
@@ -273,14 +273,14 @@ SECTIONS
 	__pad_lma = __ewram_lma + SIZEOF(.ewram);
 
 	.sbss ALIGN(4)(NOLOAD):
-	{
+ 	{
 		__sbss_start__ = ABSOLUTE(.);
-		*(.sbss*)
-		. = ALIGN(4);
+ 		*(.sbss*)
+ 		. = ALIGN(4);
 		__sbss_end__  = ABSOLUTE(.);
 		__end__ = ABSOLUTE(.);
 		__eheap_start = ABSOLUTE(.);
-	} AT>ewram
+ 	} AT>ewram
 
 	/* EZF Advance strips trailing 0xff bytes, add a pad section so nothing important is removed */
 	.pad ALIGN(4) : AT (__pad_lma)

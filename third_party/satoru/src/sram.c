@@ -188,10 +188,10 @@ void probe_sram_size()
 	u32 val1;
 	u32 val2;
 	u32 newval2;
-
+	
 	val1 = sram[0]+(sram[1]<<8)+(sram[2]<<16)+(sram[3]<<24);
 	val2 = sram2[0]+(sram2[1]<<8)+(sram2[2]<<16)+(sram2[3]<<24);
-
+	
 	if (val2 == val1)
 	{
 		if (val1 == STATEID || val1 == STATEID2)
@@ -256,11 +256,11 @@ void getsram()	//copy GBA sram to sram_copy
 		//uncompressed_save = NULL;
 		//compressed_save = NULL;
 	}
-
+	
 	u8 *sram = MEM_SRAM;
 	u8 *sramCopy = sram_copy;
 	u32 *sramCopy32 = (u32*)sramCopy;
-
+	
 	if(sramCopy32[0] != STATEID)	//if sram hasn't been copied already
 	{
 		probe_sram_size();  //stop NO$GBA from copying out-of-range data
@@ -630,9 +630,9 @@ u32 checksum_this()
 	u32 sum=0;
 	int i;
 //	u32 addthis;
-
+	
 	u8* end = (u8*)INSTANT_PAGES[1];
-
+	
 	u8 endchar = end[-1];
 	for (i = 0; i < 128; i++)
 	{
@@ -675,7 +675,7 @@ u32 checksum_romnum(int romNumber)
 
 		u32 sum=0;
 		int i;
-
+		
 		u8 endchar=page0_end[-1];
 		for (i = 0; i < 128; i++)
 		{
@@ -713,12 +713,12 @@ u32 checksum(u8 *p) {
 void writeerror() {
 	int i;
 	cls_secondary();
-
+	
 	drawtext_secondary(9,LANG->writeerr,0);
 	drawtext_secondary(10,LANG->deletesaves,0);
-
+	
 	scrolll(0);
-
+	
 	for(i=90;i;--i)
 	{
 		waitframe();
@@ -755,10 +755,10 @@ int updatestates(int index,int erase,int type)
 	{
 		getsram();
 	}
-
+	
 	stateheader *newdata = current_save_file;
 	stateheader *foundState;
-
+	
 	int stateFound = FindStateByIndex(index, type, &foundState);
 	int oldSize = 0;
 	int newSize;
@@ -770,10 +770,10 @@ int updatestates(int index,int erase,int type)
 	{
 		newSize = newdata->size;
 	}
-
+	
 	u8 *saveEnd = sram_copy + 4 + totalstatesize;
 	u8 *dest;
-
+	
 	if (stateFound)
 	{
 		dest = (u8*)foundState;
@@ -783,15 +783,15 @@ int updatestates(int index,int erase,int type)
 	{
 		dest = saveEnd;
 	}
-
+	
 	u8 *newSaveEnd = saveEnd + newSize - oldSize;
-
+	
 	//out of memory?
 	if (newSaveEnd - sram_copy + 8 > save_start)
 	{
 		return 0;
 	}
-
+	
 	u8 *src = dest + oldSize;
 	u8 *copySrc = src;
 	u8 *copyDest = dest + newSize;
@@ -804,19 +804,19 @@ int updatestates(int index,int erase,int type)
 	{
 		memcpy32(dest, (void*)newdata, newSize);
 	}
-
+	
 	u32 *terminator = (u32*)newSaveEnd;
 	terminator[0] = 0;
 	terminator[1] = 0xFFFFFFFF;
-
+	
 	totalstatesize = newSaveEnd - sram_copy;
 	rtc_into_copy(totalstatesize + 8);
 	bytecopy(MEM_SRAM, sram_copy, totalstatesize + 8);
 	memset8(MEM_SRAM + totalstatesize + 8, 0, save_start - (totalstatesize + 8));
 	return 1;
 	/*
-
-
+	
+	
 	int i;
 	int srcsize;
 	int srctype;
@@ -843,7 +843,7 @@ int updatestates(int index,int erase,int type)
 	}
 
 	dst=src;
-
+	
 	src+=srcsize;
 	total-=srcsize;
 	if(!erase) {
@@ -946,7 +946,7 @@ void getstatetimeandsize(char *s,int time,u32 size,u32 freespace)
 	/////////012345678901234567890123456789
 	//        12:34:56 - 65535, free 65535
 	strcpy(s,"00:00:00 - ");
-
+	
 	twodigits(time/216000,s);
 	s+=3;
 	twodigits((time/3600)%60,s);
@@ -976,7 +976,7 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 	{
 		getsram();
 	}
-
+	
 	int type;
 	int offset=*menuoffset;
 	int sel=selected;
@@ -1006,7 +1006,7 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 			offset=0;
 	}
 	*menuoffset=offset;
-
+	
 	startline=FIRSTLINE-offset;
 	cls(2);
 	statecount=0;
@@ -1052,7 +1052,7 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 			drawtext(32+18,s,0);
 		}
 	}
-
+	
 	if(statecount)
 		drawtext(32+19,LANG->selectdel,0);
 	if(menutype==SAVEMENU) {
@@ -1087,7 +1087,7 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 void compressstate(lzo_uint size,u16 type,const u8 *src,u8 *dest, void *workspace)
 {
 	//called by save_new_sram only
-
+	
 	lzo_uint compressedsize;
 	stateheader *sh;
 
@@ -1158,14 +1158,14 @@ void deletemenu(int statesize)
 	int old_ui_x = ui_x;
 	ui_x = 0;
 	move_ui();
-
+	
 	int i;
 	int menuitems;
 	int offset=0;
 
 	getsram();
 
-
+	
 	selected=0;
 	drawstates(DELETEMENU,&menuitems,&offset,statesize);
 	if (!menuitems)
@@ -1184,7 +1184,7 @@ void deletemenu(int statesize)
 			drawstates(DELETEMENU,&menuitems,&offset,statesize);
 	} while(!(i&(L_BTN+R_BTN+B_BTN)));
 	getsram();
-
+	
 	scrollr(0);
 	ui_x = old_ui_x;
 	move_ui();
@@ -1201,7 +1201,7 @@ void savestatemenu() {
 	int i;
 	int menuitems;
 	int offset=0;
-
+	
 	SAVE_FORBIDDEN;
 
 	i = savestate2();
@@ -1273,7 +1273,7 @@ int findstate(u32 checksum,int type,stateheader **stateptr)
 	{
 		getsram();
 	}
-
+	
 //need to check this
 	int state,size,foundstate,total;
 	stateheader *sh;
@@ -1339,7 +1339,7 @@ int using_flashcart() {
 void quickload() {
 	stateheader *sh;
 	int i;
-
+	
 	SAVE_FORBIDDEN;
 
 	if(!using_flashcart())
@@ -1353,7 +1353,7 @@ void quickload() {
 void quicksave() {
 	stateheader *sh;
 	int i;
-
+	
 	SAVE_FORBIDDEN;
 
 	if(!using_flashcart())
@@ -1367,7 +1367,7 @@ void quicksave() {
 	//setdarkness(7);	//darken
 	drawtext_secondary(9,LANG->saving,0);
 	scrolll(1);
-
+	
 	i=savestate2();
 	if (i == 0 || i >= 57344 - 64)
 	{
@@ -1412,19 +1412,19 @@ restart:
 	stateheader *sh;
 	lzo_uint compressedsize;
 	u32 chk=0;
-
+	
 	if (called_from==1 && romstart != NULL)
 	{
 		chk=checksum_this();
 	}
-
+	
 	if(!using_flashcart())
 		return 1;
 
 	lzo_workspace = sram_copy + 0xE000;
 	compressed_save = lzo_workspace + 0x10000;
 	current_save_file = (stateheader*)compressed_save;
-
+	
 	if (called_from==1 && g_sramsize==3 ) //called from UI and 32K sram size
 	{
 		i=findstate(chk,SRAMSAVE,&sh);//find out where to save
@@ -1461,7 +1461,7 @@ restart:
 		current_save_file = NULL;
 		return 1;
 	}
-
+	
 	/*
 	#if 0
 	#if LITTLESOUNDDJ
@@ -1473,7 +1473,7 @@ restart:
 			u8 * old_buffer2 = buffer2;
 			u8 * old_buffer3 = buffer3;
 			buffer3=buffer2;
-
+			
 			memcpy(compressed_save,sh,sizeof(stateheader));//use old info, in case the rom for this sram is gone and we can't look up its name.
 			lzo1x_1_compress(M3_SRAM_BUFFER,0x20000,compressed_save + sizeof(stateheader),&compressedsize,M3_COMPRESS_BUFFER);	//workspace needs to be 64k
 			sh=current_save_file;
@@ -1501,15 +1501,15 @@ restart:
 	#endif
 	#endif
 	*/
-
+	
 	i=findstate(0,CONFIGSAVE,(stateheader**)&cfg);	//find config
-
+	
 	if (called_from==1 && chk==sram_owner && !sram_live32)
 	{
 		//copy XGB_SRAM to MEM_SRAM, because some instructions (push) don't properly modify GBA SRAM
 		bytecopy(MEM_SRAM+save_start,XGB_SRAM,0x2000);
 	}
-
+	
 	if(i>=0 && cfg->sram_checksum)	//SRAM is occupied?
 	{
 		i=findstate(cfg->sram_checksum,SRAMSAVE,&sh);//find out where to save
@@ -1612,10 +1612,10 @@ int save_new_sram(u8 *SRAM_SOURCE)
 	lzo_workspace = sram_copy + 0xE000;
 	compressed_save = lzo_workspace + 0x10000;
 	current_save_file = (stateheader*) compressed_save;
-
+	
 	compressstate(sramsize,SRAMSAVE,SRAM_SOURCE,compressed_save,lzo_workspace);
 	int result = updatestates(65536,0,SRAMSAVE);
-
+	
 	lzo_workspace = NULL;
 	compressed_save = NULL;
 	current_save_file = NULL;
@@ -1668,7 +1668,7 @@ int get_saved_sram(void)
 	// 0 - game doesn't use SRAM
 	// 1 - successfully loaded
 	// 2 - file not found
-
+	
 	int j;
 	int retval;
 	u32 chk;
@@ -1693,7 +1693,7 @@ int get_saved_sram(void)
 		chk=checksum_this();
 		findstate(0,CONFIGSAVE,(stateheader**)&cfg);	//find config
 		j=findstate(chk,SRAMSAVE,&sh);	//see if packed SRAM exists
-
+		
 		//probably shouldn't do this
 /*
 		if(i>=0) if(chk==cfg->sram_checksum) {	//SRAM is already ours
@@ -1703,7 +1703,7 @@ int get_saved_sram(void)
 		}
 		*/
 //		flush_end_sram();
-
+		
 		if(j>=0 && sh->size >= sizeof(stateheader)) {//packed SRAM exists: unpack into XGB_SRAM (bounds-checked)
 			lzo_uint out_size = 0x8000;
 			if (lzo1x_decompress_safe((u8*)(sh+1), sh->size-sizeof(stateheader), XGB_SRAM, &out_size, NULL) != LZO_E_OK)
@@ -1732,7 +1732,7 @@ int get_saved_sram(void)
 			save_new_sram(XGB_SRAM);
 			retval=2;
 		}
-
+		
 	sram_packed_done:
 		//32KB: kept live at LIVE32_START if possible, otherwise only packed (from the menu)
 		if (g_sramsize==3 && take_live32())
@@ -1787,7 +1787,7 @@ void setup_sram_after_loadstate() {
 		if(i>=0) if(chk!=cfg->sram_checksum) {//if someone else was using sram, save it
 			backup_gb_sram(0);
 		}
-
+		
 		if (g_sramsize != 3 && g_sramsize != 4)	//8KB or less, including MBC2 (5)
 		{
 			//For 8KB size or less:
@@ -1844,7 +1844,7 @@ void loadstatemenu() {
 	int offset=0;
 	int menuitems;
 	u32 sum;
-
+	
 	SAVE_FORBIDDEN;
 
 	getsram();
@@ -1902,10 +1902,10 @@ void writeconfig()
 
 	if(!using_flashcart())
 		return;
-
+	
 	compressed_save = sram_copy + 0xE000;
 	current_save_file = (stateheader*)compressed_save;
-
+	
 	i=findstate(0,CONFIGSAVE,(stateheader**)&cfg);
 	if(i<0) {//make new config
 		memcpy(compressed_save,&configtemplate,sizeof(configdata));
@@ -1936,7 +1936,7 @@ void writeconfig()
 	} else {		//config already exists, update sram directly (faster)
 		bytecopy((u8*)cfg-sram_copy+MEM_SRAM,(u8*)cfg,sizeof(configdata));
 	}
-
+	
 	compressed_save = NULL;
 	current_save_file = NULL;
 }
@@ -2008,31 +2008,31 @@ int savestate2()
 	sram_copy = NULL;
 	lzo_workspace = ewram_start;
 	uncompressed_save = ewram_start + 0x10000;
-
+	
 	//Save State - part 1, the system state excluding SRAM
-
+	
 	u8 *workspace = lzo_workspace;
 	u8 *uncompressedState = uncompressed_save; //+ savestate_size_estimate * 17 / 16;
-
+	
 	int stateSize = SaveState(uncompressedState);
 	if (stateSize == 0) //does not happen for now
 	{
 		goto fail;
 	}
-
+	
 	compressed_save = uncompressed_save + stateSize;
 	current_save_file = (stateheader*)compressed_save;
-
+	
 	u8 *out = compressed_save + sizeof(stateheader) + 8;
 	lzo_uint compressedSize1;
 	lzo1x_1_compress(uncompressedState, stateSize, out, &compressedSize1, workspace);
 	u32 part1_size = ((compressedSize1 - 1) | 3) + 1;
-
+	
 	*((u32*)(out - 4)) = part1_size;
 	*((u32*)(out - 8)) = stateSize;
-
+	
 	int outSize = out + part1_size + 8 - compressed_save;
-
+	
 	//move save file to second buffer to try to not hit the RAM limit
 	memcpy32(uncompressed_save, compressed_save, outSize);
 	//update pointers
@@ -2040,10 +2040,10 @@ int savestate2()
 	compressed_save = uncompressed_save;
 	current_save_file = (stateheader*)compressed_save;
 	uncompressed_save = NULL;
-
+	
 	//Part 2 - SRAM
 	u8 *out2 = out + part1_size + 8;
-
+	
 	int sramSize = 0;
 	if (g_sramsize == 0)
 	{
@@ -2057,9 +2057,9 @@ int savestate2()
 	{
 		sramSize = 0x2000;
 	}
-
+	
 	int total_size = part1_size + 8 + sizeof(stateheader);
-
+	
 	if (sramSize > 0)
 	{
 		lzo_uint compressedSize2;
@@ -2090,7 +2090,7 @@ int savestate2()
 		*((u32*)(out2 - 8)) = sramSize;
 		total_size += part2_size + 8;
 	}
-
+	
 	//setup header:
 	stateheader* sh = current_save_file;
 	sh->size=total_size;	//size of compressed state+header, word aligned
@@ -2150,7 +2150,7 @@ void cleanup_ewram()
 		extern u8 RECENT_TILENUM[];
 		extern u8 dirty_map_words[];
 		extern u8 DIRTY_TILE_BITS[];
-
+		
 		//rebuild instant_pages
 		make_instant_pages(romstart);
 		//zero out vram_packets and stuff (for shantae)
@@ -2166,12 +2166,12 @@ void cleanup_ewram()
 	if (ewram_canary_2 != 0xDEADBEEF)
 	{
 		breakpoint();
-
+		
 		extern u8 TEXTMEM[];
-
+		
 		memset32(TEXTMEM, 0x20202020, 0x278);
 		//TODO: make up stuff for buffers and stuff
-
+		
 		ewram_canary_2 = 0xDEADBEEF;
 	}
 	if (colorcorrect)
@@ -2183,12 +2183,12 @@ void cleanup_ewram()
 int loadstate2(int romNumber, stateheader *sh)
 {
 	//sh will be of inside sram_copy
-
+	
 	if (sram_copy == NULL)
 	{
 		getsram();
 	}
-
+	
 	if (romNumber != romnum)
 	{
 		//Don't load SRAM while loading state
@@ -2201,7 +2201,7 @@ int loadstate2(int romNumber, stateheader *sh)
 		auto_border = old_auto_border;
 		doNotLoadSram = false;
 	}
-
+	
 	u8 *src = (u8*)(sh + 1);
 	u32 uncompressedStateSize, compressedStateSize;
 	u32 uncompressedSramSize = 0;
@@ -2240,7 +2240,7 @@ int loadstate2(int romNumber, stateheader *sh)
 			return 0;
 		}
 	}
-
+	
 	if (uncompressedStateSize > 0x10000 || 0 != (uncompressedStateSize & 3) ||
 		compressedStateSize > 0x10000 || 0 != (compressedStateSize & 3) ||
 		uncompressedSramSize > 0x8000 || 0 != (uncompressedSramSize & 3) ||
@@ -2248,16 +2248,16 @@ int loadstate2(int romNumber, stateheader *sh)
 	{
 		return 0;
 	}
-
+	
 	uncompressed_save = sram_copy + 0xE000;
-
+	
 	lzo_uint bytesDecompressed = uncompressedStateSize;
 	if (lzo1x_decompress_safe(src, compressedStateSize, uncompressed_save, &bytesDecompressed, NULL) != LZO_E_OK ||
 		bytesDecompressed != uncompressedStateSize)
 	{
 		return 0;
 	}
-
+	
 	if (uncompressedSramSize > 0)
 	{
 		lzo_uint bytesDecompressed2 = uncompressedSramSize;
@@ -2267,20 +2267,20 @@ int loadstate2(int romNumber, stateheader *sh)
 			return 0;
 		}
 	}
-
+	
 	int result = LoadState(uncompressed_save, uncompressedStateSize);
-
+	
 	uncompressed_save = NULL;
-
-
+	
+	
 	if (result != 0)
 	{
 		return 0;
 	}
-
+	
 	frametotal=sh->framecount;		//restore global frame counter
 	setup_sram_after_loadstate();		//handle sram packing
-
+	
 	return sh->size;
 }
 

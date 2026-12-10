@@ -10,7 +10,7 @@
 	@IMPORT get_saved_sram
 	@IMPORT make_instant_pages
 	@IMPORT init_cache
-
+	
 	.if MOVIEPLAYER
 	@IMPORT update_cache
 	.endif
@@ -40,7 +40,7 @@
 	.global g_banks
 	.global MULTIBOOT_LIMIT
 	.global END_OF_EXRAM
-
+	
 	.global INSTANT_PAGES
 	.if MOVIEPLAYER
 	.global SramName
@@ -50,10 +50,10 @@
 	.global openFiles
 	.global lfnName
 	.endif
-
+	
 	.global ewram_canary_1
 	.global ewram_canary_2
-
+	
 @----------------------------------------------------------------------------
  .align
  .pool
@@ -165,10 +165,10 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	@bl thumbcall_r1
 	@ldr r1,=make_instant_pages
 	@bl thumbcall_r1
-
+	
 	blx_long findrom2
 	blx_long make_instant_pages
-
+	
 	mov r3,r0		@r0 now points to rom image
 	str_ r3,rombase		@set rom base
 				@r3=rombase til end of loadcart so DON'T FUCK IT UP
@@ -186,7 +186,7 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	ldmfd sp!,{r0-r1}
 	str_ r0,romnumber
         str_ r1,emuflags
-
+        
 	@check for SGB support, r5 = supports SGB
 	ldrb r1,[r3,#0x146]
 	cmp r1,#3
@@ -194,7 +194,7 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	cmpeq r1,#0x33
 	moveq r5,#1
 	movne r5,#0
-
+	
 	@check for GBC support, r4 = supports GBC: bit 7 of $0143, as the CGB boot ROM (and mGBA)
 	@decide it. Sachen's colour carts have $FF or $80 there (4 in 1 + 8 in 1, 8-in-1 [C]) and
 	@Rocman X Gold, Thunder Blast Man $E0: they ran without colour
@@ -211,7 +211,7 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	@1 = perfer SGB over GBC
 	@2 = perfer GBC over SGB
 	@3 = Weird GBC+SGB
-
+	
 	@---
 	@if supports SGB+CGB, autoborder==1, and autoborderstate==0,
 	@then we're doing a "dry run" where it loads the border then resets
@@ -237,32 +237,32 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	beq 0f
 	movmi r0,#0
 	strb_ r0,autoborder_wait
-
+	
 	mov r0,#1
 	strb_ r0,autoborderstate
 	mov r4,#0
 	b 1f
-0:
+0:	
 	@---
 	ldrb_ r0,request_gb_type_
-
+        
         cmp r0,#0
         moveq r4,#0
         moveq r5,#0
-
+        
         cmp r0,#1
         cmpeq r5,#1
         moveq r4,#0 @disable GBC if SGB supported
-
+        
         cmp r0,#2
         cmpeq r4,#1
         moveq r5,#0 @disable SGB if GBC supported
 1:
         strb_ r4,gbcmode
         strb_ r5,sgbmode
-
+       	
  .if RESIZABLE
-	cmp r1,#0x00
+ 	cmp r1,#0x00
 	moveq r0,#0x2000
 	movne r0,#0x4000
 	str_ r0,xgb_vramsize
@@ -275,13 +275,13 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	mov r1,r2,lsl r1
 	sub r1,r1,#1
 	str_ r1,rommask		@rommask=romsize-1
-
+	
 	ldrb r0,[r3,#0x147]
 	cmp r0,#5 @mbc2 has that funky 512 nibbles of ram
 	cmpne r0,#6
 	cmpne r0,#0x22 @MBC7: its 256 or 512-byte EEPROM is kept like MBC2's RAM (mbc7.c)
 	moveq r0,#5 @invalid value used just for mbc2 and mbc7
-
+	
 	ldrneb r0,[r3,#0x149]	@get ram size.
 	ldrb r1,[r3,#0x147]
 	cmp r1,#0xFD		@TAMA5: its 32 bytes of RAM and the clock are kept as 2KB of cart RAM (tama5.c)
@@ -289,11 +289,11 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	cmp r0,#5			@clamp BEFORE storing: g_sramsize must match the
 	movhi r0,#5			@mask-table clamp below (F8 audit fix)
 	strb_ r0,sramsize		@(5 for mbc2 and mbc7, which the save code sizes as 512 bytes)
-
+	
 	adr r1,rammasktbl
 	ldr r0,[r1,r0,lsl#2]
 	str_ r0,rammask
-
+	
  .if RESIZABLE
 	@build the dynamic memory!
 	cmp r0,#0
@@ -310,7 +310,7 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	str_ r2,xgb_vram_1800
 	add r2,r0,#0x1C00
 	str_ r2,xgb_vram_1C00
-
+	
 	ldrb_ r2,sgbmode
 	movs r2,r2
 	moveq r2,#0
@@ -329,7 +329,7 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	movne r0,r2
 
 	str_ r0,end_of_exram
-
+		
 	mov r0,#0
 	str_ r0,gbc_exram
 	str_ r0,gbc_exramsize
@@ -340,12 +340,12 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	@bl thumbcall_r1
 	blx_long init_cache
 	ldmfd sp!,{r0-addy,lr}
-
+	
 	mov r0,#0
 	str_ r0,bank0
 	mov r0,#1
 	str_ r0,bank1
-
+	
 	mov r0,#0		@default ROM mapping
 	bl_long map0123_		@0123=1st 16k
 	mov r0,#1
@@ -398,7 +398,7 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	adr r1,mbcflagstbl
 	ldrb r0,[r1,r0]		@get mbc flags.
 3:
-
+	
 	@autoborderstate == 1 overrides the flags, we want NO SRAM while we're getting the SGB border
 	@-----
 	ldrb_ r1,autoborderstate
@@ -419,7 +419,7 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	ldrne r1,=sram_W2
 dont_use_true_sram:
 	str_ r1,sramwptr
-
+	
 	ldr r0,=default_scanlinehook
 	str_ r0,scanlinehook	@no mapper irq
 
@@ -470,7 +470,7 @@ dont_use_true_sram:
 	sub r1,r1,#0x8000
 	str_ r1,memmap_tbl+32
 	str_ r1,memmap_tbl+36
-
+	
 	ldr_ r1,xgb_sram
 	sub r1,r1,#0xA000
 	str_ r1,memmap_tbl+40
@@ -534,7 +534,7 @@ lc1:				@call mapper*init
 	mov pc,r0		@Jump to MapperInit
 0:
 @	bl mirror1_		;(call after mapperinit to allow mappers to set up cartflags first)
-
+	
 	#if LITTLESOUNDDJ
 	@Little Sound DJ stuff
 	ldrb_ r0,sramsize
@@ -552,7 +552,7 @@ lc1:				@call mapper*init
 	ldr r0,=get_saved_sram
 	mov lr,pc
 	bx r0
-
+	
 	ldmfd sp!,{r4-r11,lr}
 	bx lr
 
@@ -615,7 +615,7 @@ little_sound_dj_init:
 	ldr r1,=LSDJ_MAP2
 	str r1,[r2,#0]
 	str r1,[r2,#4]
-
+	
 	mov addy,lr
 	@clear M3_SRAM_BUFFER
 	mov r1,#0
@@ -623,7 +623,7 @@ little_sound_dj_init:
 	mov r2,#128*1024
 	bl memset32_
 	mov lr,addy
-
+	
 	bx lr
 
 @END LITTLE SOUND DJ STUFF!
@@ -860,8 +860,8 @@ map4567_:
 	str_ r0,memmap_tbl+20
 	str_ r0,memmap_tbl+24
 	str_ r0,memmap_tbl+28
-@
-@
+@	
+@	
 @	ldr r1,rombase
 @	sub r1,r1,#0x4000
 @	ldr r2,rommask
@@ -902,7 +902,7 @@ need_to_use_cache:
 @	ldr r0,[r1,r0,lsl#2]
 @	subs r0,r0,#0x0000
 @@	bmi need_to_use_cache
-@	str r0,memmap_tbl
+@	str r0,memmap_tbl 
 @	str r0,memmap_tbl+4
 @	str r0,memmap_tbl+8
 @	str r0,memmap_tbl+12
@@ -951,14 +951,14 @@ g_banks:
 mapperstate:
 	.skip 32	@mapperdata
 	@0: MBC1: low bits of bank
-	@1:
+	@1: 
 	@2: ram enable
-	@3:
+	@3: 
 	@4: sram bank
 	@5: bankswitch ram/rom mode
 	@more....
-
-
+	
+	
 	.word 0	@sramwptr
 biosstart:
 	.word 0	@biosbase
@@ -975,7 +975,7 @@ g_rammask:
 	.word 0	@rammask
 g_cartflags:
 	.byte 0	@cartflags
-g_sramsize:
+g_sramsize:	
 	.byte 0	@sramsize
 
 	.byte 0

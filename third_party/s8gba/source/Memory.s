@@ -78,6 +78,41 @@ Codemaster_W:				;@ Write ROM address (bankswitch)
 ;@----------------------------------------------------------------------------
 rom_W:						;@ Write ROM address (error)
 ;@----------------------------------------------------------------------------
+;@ Modified in this repository: GG EEPROM (93C46) serial/direct
+;@ writes at $8000 / $8008-$8087 are intercepted here when the
+;@ EEPROM is enabled on a known EEPROM cart; everything else
+;@ keeps the original error-stub behavior.
+	stmfd sp!,{r0,r1,lr}
+	ldr r1,=gMachine
+	ldrb r1,[r1]
+	cmp r1,#HW_GG
+	bne rom_W_orig
+	ldr r1,=eepromCart
+	ldrb r1,[r1]
+	tst r1,#1
+	beq rom_W_orig
+	ldr r1,=eepromEnabled
+	ldrb r1,[r1]
+	tst r1,#1
+	beq rom_W_orig
+	cmp addy,#0x8000
+	beq eep_serial_w
+	bic r1,addy,#0x7F
+	cmp r1,#0x8000
+	bne rom_W_orig
+	tst addy,#0x78
+	beq rom_W_orig
+	ldr r1,=eepWindow
+	add r1,r1,addy
+	sub r1,r1,#0x8000
+	strb r0,[r1]
+	b rom_W_done
+eep_serial_w:
+	bl eeprom_set_lines		;@ r0 = line value (DI=1,SK=2,CS=4)
+rom_W_done:
+	ldmfd sp!,{r0,r1,pc}
+rom_W_orig:
+	ldmfd sp!,{r0,r1,lr}
 	mov r11,r11					;@ No$GBA debugg
 	mov r0,#0xB0
 	bx lr
@@ -132,6 +167,43 @@ ram0_W:						;@ Write ram ($C000-$DFFF)
 ;@----------------------------------------------------------------------------
 ram1_W:						;@ Write ram ($E000-$FFFF), mirror.
 ;@----------------------------------------------------------------------------
+;@ Modified in this repository: small carts (romMask<4) route
+;@ $E000-$FFFF writes here without bankswitch decode, so $FFFC
+;@ (EEPROM control on GG EEPROM carts) is intercepted here.
+	ldr r1,=0xFFFC
+	cmp addy,r1
+	beq eep_fffc_w
+	b ram1_W_body
+eep_fffc_w:
+	stmfd sp!,{r0,r1,lr}
+	ldr r1,=gMachine
+	ldrb r1,[r1]
+	cmp r1,#HW_GG
+	bne eep_fffc_store
+	ldr r1,=eepromCart
+	ldrb r1,[r1]
+	tst r1,#1
+	beq eep_fffc_store
+	bl eeprom_control		;@ r0=value in, r0=enabled out
+	tst r0,#1
+	ldr r0,[sp]
+	beq eep_fffc_off
+	bic r0,r0,#0x88
+	ldr r1,=BankMap0
+	strb r0,[r1]
+	bl reBankSwitch2
+	bl eepRemapWindow
+	b eep_fffc_done
+eep_fffc_off:
+	bic r0,r0,#0x88
+	ldr r1,=BankMap0
+	strb r0,[r1]
+	bl reBankSwitch2
+eep_fffc_done:
+	ldmfd sp!,{r0,r1,pc}
+eep_fffc_store:
+	ldmfd sp!,{r0,r1,lr}
+ram1_W_body:
 	ldr r1,=BankMap4
 	ldrb r1,[r1]
 	tst r1,#0x08				;@ BIOS?

@@ -1,8 +1,11 @@
 # GBAvid vendored source
 
 This directory contains the build inputs from
-[voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba) `main` at
-commit `5d371d9d6888fe79c22f0c41625db53098604dba` (File Browser
+[voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba)
+branch `sdt-opt` at commit `572487a373922e2dba3e220501c82a3aff1c263c`
+(gbavid code tip `fa992b33ad54a2f1fcd58f56f75772a669b8c4d5`, plugin
+v1.0.3; supersedes `main` pin
+`5d371d9d6888fe79c22f0c41625db53098604dba`) (File Browser
 controls moved to Controls page 3; on top of
 `0bd5dbe1ef11106a70e7ef0fd56d32b1ce39719a`
 `3afa421`: PocketNES palette-ramp menu text at full brightness

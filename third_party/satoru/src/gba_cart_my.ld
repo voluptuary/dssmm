@@ -224,7 +224,7 @@ SECTIONS
 		__fini_array_start = ABSOLUTE(.);
 		KEEP (*(SORT(.fini_array.*)))
 		KEEP (*(.fini_array))
-		__fini_array_end = ABSOLUTE(.);
+  		__fini_array_end = ABSOLUTE(.);
 	} >iwram
 
 	__jcr_lma = __fini_lma + SIZEOF(.fini_array);
@@ -280,15 +280,15 @@ SECTIONS
 	}>ewram = 0xff
 
 	.sbss ALIGN(4)(NOLOAD):
-	{
+ 	{
 		__sbss_start__ = ABSOLUTE(.);
-		*(.sbss)
+ 		*(.sbss)
 		*(SORT_BY_NAME(.sbss.*))
-		. = ALIGN(4);
+ 		. = ALIGN(4);
 		__sbss_end__  = ABSOLUTE(.);
 		__end__ = ABSOLUTE(.);
 		__eheap_start = ABSOLUTE(.);
-	} AT>ewram
+ 	} AT>ewram
 
 	/* new section: .vram1 */
 	__vram1_lma = __ewram_lma + SIZEOF(.ewram);

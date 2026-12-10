@@ -65,7 +65,7 @@ start_vector:
 	bx	r0
 
 	.thumb
-
+	
 	mov r7,#0
 goback:
 	ldr	r0, =__text_start
@@ -81,7 +81,7 @@ goback:
 @ So we need to copy to ExWRAM.
 @---------------------------------------------------------------------------------
 	mov r7,#1
-
+	
 	mov	r2, #2
 	lsl	r2, r2, #24			@ r2= 0x02000000
 	ldr	r3, =__end__			@ last ewram address
@@ -177,10 +177,10 @@ CEW0Skip:
 @---------------------------------------------------------------------------------
 	ldr r0,=copiedfromrom
 	str r7,[r0]
-
+	
 	mov	r0, #0				@ int argc
 	mov	r1, #0				@ char	*argv[]
-
+	
 	ldr	r3, =main
 	bl	_call_via_r3
 @---------------------------------------------------------------------------------

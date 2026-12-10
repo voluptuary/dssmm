@@ -1,9 +1,11 @@
 # Image viewer vendored source
 
 This directory contains the build inputs from
-[voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba) `main` at
-commit `c2579386d0954f079413082676dc61c6fe3eb0ab` ("docs: record GBA
-Image Viewer v1.0 release in PROGRESS", 2026-12-08), directory
+[voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba)
+branch `sdt-opt` at commit `572487a373922e2dba3e220501c82a3aff1c263c`
+(image code tip `a934a9aba10933a27f9015473818d468e3f1558f`, GBA Image
+Viewer v1.0.2; supersedes `main` pin
+`c2579386d0954f079413082676dc61c6fe3eb0ab`, v1.0), directory
 `image/`: the JPG/BMP/GIF/PNG viewer PogoShell plugin
 (`plugin/`, GPL-2.0-or-later per the SPDX headers in its sources, with
 TJpgDec under ChaN's terms in `plugin/tjpgd-LICENSE.txt`), its host

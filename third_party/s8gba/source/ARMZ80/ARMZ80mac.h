@@ -489,7 +489,7 @@
 	fetch 4
 	.endm
 
-	.macro opADDb
+	.macro opADDb 
 	opADD r0,24
 	.endm
 ;@---------------------------------------

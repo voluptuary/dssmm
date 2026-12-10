@@ -121,7 +121,7 @@ int loadSettings() {
 	}
 	else {
 		updateConfigData();
-		infoOutput("No settings file found.");
+		// Modified in this repository: no "No settings file found." message at load (owner request); defaults are used silently. (Autosave Settings already defaults On here.)
 	}
 	return 1;
 }

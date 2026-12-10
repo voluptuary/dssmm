@@ -1,9 +1,11 @@
 # NGPGBA vendored source
 
 This directory contains the build inputs from
-[voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba) `main` at
-commit `d0bbdaf4ba5924dcfc168bfb940e2b13375bf433` (NGPGBA v0.6.2,
-`eb84e4f`), directory `ngpgba/`: FluBBa's Neo Geo Pocket emulator with
+[voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba)
+branch `sdt-opt` at commit `572487a373922e2dba3e220501c82a3aff1c263c`
+(ngpgba code tip `bbaa1caafd64879c0d756d7c640a1f99e8bbf704`; supersedes
+`main` pin `d0bbdaf4ba5924dcfc168bfb940e2b13375bf433`, NGPGBA v0.6.2),
+directory `ngpgba/`: FluBBa's Neo Geo Pocket emulator with
 the pogo.gba second-pass audit fixes (stack/.data overlap, SRAM chain
 loss, flash overlay heap allocation, palette table restore, menu-exit
 crash fix).

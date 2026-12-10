@@ -22,13 +22,13 @@
 	global_func wram_W_2
 	global_func echo_W
 	global_func echo_R
-
+	
 	global_func memset32_
 	global_func memcpy32_
 	global_func memset32
 	global_func memcpy32
 	global_func memcpy_unaligned_src
-
+	
 	.global sram_W2_modify
 @----------------------------------------------------------------------------
 empty_R:		@read bad address (error)
@@ -108,7 +108,7 @@ sram_W2:	@write to real sram ($A000-$BFFF)  AND emulated sram
 	orr r1,addy,#0xe000000	@r1=e00A000+
 sram_W2_modify:
  .if SRAM_32
-	sub r1,r1,#0x4000   @32k sram: A000>>6000
+ 	sub r1,r1,#0x4000   @32k sram: A000>>6000
  .else @64k sram
 	add r1,r1,#0x4000   @64k sram: A000>>E000
  .endif
@@ -211,7 +211,7 @@ memset32:
 	mov r7,r1
 	mov r8,r1
 	mov r9,r1
-0:
+0:	
 	stmia r0!,{r1,r3-r9}
 	subs r2,r2,#32
 	blt 1f
@@ -296,7 +296,7 @@ memset8:
 	subs r2,r2,#1
 	bgt memset8
 	bx lr
-
+	
 
 
 global_func memcpy
@@ -308,7 +308,7 @@ memcpy:
 	@unaligned destination?  Use bytecopy instead.
 	ands r12,r0,#3
 	bne bytecopy
-
+	
 @dest must be word aligned, count may be unaligned
 memcpy_unaligned_src:
 	@get shift values/alignment
@@ -323,7 +323,7 @@ memcpy_unaligned_src:
 	bic r1,r1,#3
 	ldr r3,[r1],#4
 	mov r3,r3,lsr r12
-0:
+0:	
 	@subtract first to see if we go negative, don't do a store if we're negative
 	subs r2,r2,#4
 	@loop: load word, merge with old word (at proper shift location), store word
@@ -343,7 +343,7 @@ memcpy_unaligned_src:
 	bgt 0b
 	ldmfd sp!,{r3,r4,lr}
 	bx lr
-
+	
 
  .align
  .pool
@@ -355,7 +355,7 @@ memset32_:
 memcpy32_:
 	b memcpy32
 
-
+ 
 @filler_ ;r0=data r1=dest r2=word count
 @@	exit with r0 unchanged
 @@----------------------------------------------------------------------------

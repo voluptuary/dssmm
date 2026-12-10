@@ -210,7 +210,17 @@ void drawui1()
 	cls(1);
 #if !PREVIEWBUILD
 	strmerge(str,EMUNAME " " VERSION_NUMBER " on ",hostname[(int)gbaversion]);
-	drawtext(19,str,0);
+	{
+		/* Standardized bottom line (this repository's plugins):
+		 * name and version centered. */
+		char line[32];
+		int len = strlen(str);
+		int pad = len < 29 ? (29 - len) / 2 : 0;
+		int i;
+		for (i = 0; i < pad; ++i) line[i] = ' ';
+		strcpy(line + pad, str);
+		drawtext(19,line,0);
+	}
 #else
 	drawtext(17,"PocketNES PREVIEW BUILD 2",0);
 	drawtext(18,"FOR TESTING ONLY",0);

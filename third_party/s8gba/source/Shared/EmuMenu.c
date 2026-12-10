@@ -18,7 +18,7 @@
 /* Keep in sync with the s8gba-v<version> release tag and
  * EMUVERSION in Gui.c. */
 #ifndef S8GBA_VERSION_STRING
-#define S8GBA_VERSION_STRING "1.1.9"
+#define S8GBA_VERSION_STRING "1.1.11"
 #endif
 
 extern const Menu *const menus[];

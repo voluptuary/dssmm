@@ -312,6 +312,10 @@ setTargetFPS:				;@ Write target FPS, r0=in fps, r0-r3=used.
 	bx lr
 ;@----------------------------------------------------------------------------
 fpsValue:	.long 0
+	.global pluginGateWord
+pluginGateWord:	.long 0			;@ Modified in this repository: harness checkpoint word (see cpu.s run())
+	.global pluginGateFrame
+pluginGateFrame:	.long 0		;@ Modified in this repository: never-reset guest frame counter for the gate
 fpsText:	.string "FPS:   /60"
 fpsCheck:	.byte 0
 fpsTarget:	.byte 60

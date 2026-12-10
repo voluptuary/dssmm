@@ -26,6 +26,8 @@
 @   and gets its BG once more the first time only its sprites change.
 @ - The OAM is the one of line 0, or of the line after a sprite DMA during the lines that
 @   starts a band (ob_dma; 3 a frame: fs_oamsnap. Moorhuhn 2: lines 14, 82, 127).
+@   OAM written by the CPU during the lines (objl_band) makes a band too: from its line on
+@   the frame's last OAM (fs_line144; NBA Jam 2001's players).
 @ - Colours: pixel = 128 + palette*16 + c in GBA BG palette RAM, whose banks 8-15 hold the GB BG
 @   palettes 0-7 (transfer_palette). fs_present copies OBJ palette p to entries 4-7 of bank 8+p
 @   (sprites: +4) and the BG colours to entries 8-11 (CGB BG tiles with the priority bit: +8, so
@@ -746,6 +748,7 @@ fs_oamsnap:	@a sprite DMA since the last line (r1). If it started a band (ob_dma
 	str r0,[r12,#FS_DMAW]
 	ldr r2,=oband_state
 	ldrb r2,[r2,#OB_START]
+fs_oamsnap_r2:	@fs_line144: r2 = the band's first line (ob_frame has already reset OB_START)
 	ldr r0,[r12,#FS_DMAL]
 	cmp r0,r2
 	bxeq lr
@@ -802,6 +805,36 @@ fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GB
 	ldr r0,=fs_idle_hook		@(nothing more until line 0)
 	str_ r0,scanlinehook
 	stmfd sp!,{r3-r9,r11,lr}
+	ldr r2,=oband_state		@OAM written by the CPU during the lines (objl_band: NBA Jam 2001
+	ldrb r1,[r2,#OB_SFIRST]		@writes its players' sprites at lines 5-15, after the VBlank's
+	cmp r1,#0			@DMA): the lines from its band on show the OAM as it is now, as
+	ldrneb r1,[r2,#OB_SLAST]	@in the normal screen (ob_frame has just put the frame's band
+	cmpne r1,#0			@in OB_SFIRST/OB_SLAST; a DMA band was taken at its line: no change)
+	beq 0f
+	ldr r12,=FS_STATE
+	ldr r0,[r12,#FS_DMAL]
+	cmp r0,r1
+	beq 0f
+	mov r6,r1
+	mov r2,r1
+	bl_long fs_oamsnap_r2
+	ldr r12,=FS_STATE		@the lines noted from the band on (they were noted with the OAM
+	ldr r0,[r12,#FS_STAMP]		@of line 0) take the new one
+	and r5,r0,#0xC00
+	ldr r2,=FS_LNEW+4
+	add r2,r2,r6,lsl#3
+	rsbs r3,r6,#144
+	ble 0f
+1:	ldr r4,[r2]
+	eor r1,r4,r0
+	movs r1,r1,lsr#12		@noted in this frame
+	biceq r4,r4,#0xC00
+	orreq r4,r4,r5
+	streq r4,[r2]
+	add r2,r2,#8
+	subs r3,r3,#1
+	bne 1b
+0:
 	ldr r12,=FS_STATE		@tiles (FS_MIDW) or maps (their dirty bits, which fs_dirtyscan
 	ldr r0,[r12,#FS_MIDW]		@cleared at line 0) written by the CPU during the lines, or
 	ldrb_ r2,dma_blocks_total	@an HBlank DMA still going on? Then the lines of the next 8
@@ -1294,7 +1327,8 @@ fs_bg:	@the line's BG and window (after fs_head). Uses r0-r9,r11,r12
 	mov r1,#0
 	str r1,[r12,#FS_FINE]
 	ldr r3,=FS_WINBUF
-	ldr r6,=0x90909090		@DMG: the window's own palette (1)
+	ldr r6,=0x80808080		@DMG: BGP's colours, as the BG (palette 1 holds OBJ0's colours:
+					@Top Rank Tennis' court and crowd came out blue and white)
 	ldr r7,=FS_CWIN
 	bl fs_call_tiles
 	mov r0,#0			@a word after the tiles (read by fs_funnel)

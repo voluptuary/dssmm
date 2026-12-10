@@ -1,8 +1,11 @@
 # PocketNES vendored source
 
 This directory contains the build inputs from
-[voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba) `main` at
-commit `3afa42193804be30d2451f8dc179f2174a5a47c7`, directory `pocketnes/`
+[voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba)
+branch `sdt-opt` at commit `572487a373922e2dba3e220501c82a3aff1c263c`
+(pocketnes code tip `d4b1382812dcb08da8dfada6e634388ea1e556ce`;
+supersedes `main` pin `3afa42193804be30d2451f8dc179f2174a5a47c7`),
+directory `pocketnes/`
 (renamed from `PocketNES/` in `05dde13`). The tree carries the
 `d0bbdaf` snapshot (including `23a223e` "pocketnes: adversarial-audit
 fixes for savestate SRMX, mapper r4 clobbers, big-CHR setup") plus the

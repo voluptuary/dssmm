@@ -2,8 +2,10 @@
 
 This directory contains the build inputs from
 [voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba)
-branch `sdt-opt` at commit `947545f` (s8gba code tip
-`0b977e9`), directory `s8gba/`. That tree is the
+branch `sdt-opt` at commit `572487a373922e2dba3e220501c82a3aff1c263c`
+(s8gba code tip `104f14bf53135718f9dc6fcb1f6cfc80ed17b9b6`, "remove
+broken Accurate mode and Renderer toggle"; supersedes pin `947545f`),
+directory `s8gba/`. That tree is the
 PogoShell/DSSMM conversion (commit `08318af`) of FluBBa's
 S8GBA (upstream `FluBBaOfWard/S8GBA` at `ef82d70`, imported
 into pogo.gba by history-preserving subtree merge `367ce1d`),

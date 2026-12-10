@@ -24,6 +24,15 @@
 	.global gArcadeGameSet
 	.global BankMap0
 	.global BankMap4
+	.global eepromCart
+	.global eepromEnabled
+	.global eepromEver
+	.global eepromReadOnly
+	.global eepromLines
+	.global eepromStatus
+	.global eepWindow
+	.global reBankSwitch2
+	.global eepRemapWindow
 	.global gDipSwitch0
 	.global gDipSwitch1
 	.global gDipSwitch2
@@ -309,6 +318,8 @@ loadCart: 		;@ Called from C:  r0=emuFlags
 //	orr r0,r0,#SYSE_MODE
 	str r0,gEmuFlags
 
+	bl eeprom_init_cart			;@ Modified in this repository: reset GG EEPROM state/window per cartridge
+
 	ldrb r0,gMachineSet
 	strb r0,gMachine
 	ldrb r0,gConfigSet
@@ -485,6 +496,7 @@ noMemClear:
 	ldmfd sp!,{r4-r11,lr}
 	bx lr
 
+	.ltorg
 ;@----------------------------------------------------------------------------
 cartEject:
 	.type   cartEject STT_FUNC
@@ -501,6 +513,7 @@ cartEject:
 	mov r1,#-1
 	mov r2,#0x2000/4
 	b memset_
+	.ltorg
 
 ;@----------------------------------------------------------------------------
 romSizeToPowerOf2:				;@ r0 = in & out
@@ -1146,9 +1159,43 @@ BankSwitch1_W:				;@ 0x4000-0x7FFF
 reBankSwitchR:				;@ 0x8000-0xBFFF
 ;@----------------------------------------------------------------------------
 	ldrb r0,BankMap0
+	b BankSwitchR_body
 ;@----------------------------------------------------------------------------
 BankSwitchR_W:				;@ Switch between ROM & RAM for 0x8000
 ;@----------------------------------------------------------------------------
+;@ Modified in this repository: GG EEPROM (93C46) carts use $FFFC
+;@ bit3 as EEPROM enable (bit7 = init) instead of the slot2 SRAM
+;@ select. On those carts the stored BankMap0 keeps bit3 clear so
+;@ slot 2 stays ROM, and the $8000 page is remapped to the EEPROM
+;@ window while enabled. Non-EEPROM machines/carts fall through
+;@ to the original path unchanged.
+	stmfd sp!,{r0,r1,lr}
+	ldr r1,=gMachine
+	ldrb r1,[r1]
+	cmp r1,#HW_GG
+	bne eepctl_pass
+	ldr r1,=eepromCart
+	ldrb r1,[r1]
+	tst r1,#1
+	beq eepctl_pass
+	bl eeprom_control		;@ r0=value in, r0=enabled out (FileHandling.c)
+	tst r0,#1
+	beq eepctl_off
+	ldr r0,[sp]		;@ saved $FFFC value (stmfd {r0,r1,lr}: r0 at [sp])			;@ original $FFFC value
+	bic r0,r0,#0x88			;@ slot2 stays ROM; reset strobe consumed
+	strb r0,BankMap0
+	bl reBankSwitch2
+	bl eepRemapWindow
+	ldmfd sp!,{r0,r1,pc}
+eepctl_off:
+	ldr r0,[sp]		;@ saved $FFFC value (stmfd {r0,r1,lr}: r0 at [sp])
+	bic r0,r0,#0x88
+	strb r0,BankMap0
+	bl reBankSwitch2
+	ldmfd sp!,{r0,r1,pc}
+eepctl_pass:
+	ldmfd sp!,{r0,r1,lr}
+BankSwitchR_body:
 	strb r0,BankMap0
 	tst r0,#0x08				;@ RAM or ROM?
 	beq reBankSwitch2
@@ -1158,6 +1205,37 @@ BankSwitchR_W:				;@ Switch between ROM & RAM for 0x8000
 	ldr r0,[r2,r0]!
 	ldr r1,[r2,#-8*4]			;@ WRMEMTBL_
 	b doBank2
+;@----------------------------------------------------------------------------
+;@ Modified in this repository: GG EEPROM window helpers.
+;@----------------------------------------------------------------------------
+eepRemapWindow:				;@ MemTbl page31 ($8000) -> EEPROM window + refresh mirrors
+;@----------------------------------------------------------------------------
+	stmfd sp!,{r0-r3,lr}
+	ldr r0,=eepWindow
+	sub r0,r0,#0x8000
+	add r1,z80ptr,#z80MemTbl+31*4
+	str r0,[r1]
+	bl eepRefreshMirrors
+	ldmfd sp!,{r0-r3,pc}
+;@----------------------------------------------------------------------------
+eepRefreshMirrors:			;@ copy slot2 ROM bank bytes outside $8000/$8008-$8087 into window
+;@----------------------------------------------------------------------------
+	stmfd sp!,{r0-r3,lr}
+	ldr r3,=ROMBANKMAP
+	ldrb r0,BankMap3
+	and r0,r0,#0x7F
+	ldr r3,[r3,r0,lsl#3]		;@ slot2 bank base
+	ldr r0,=eepWindow
+	add r1,r3,#1
+	add r0,r0,#1
+	mov r2,#7
+	bl memcpy
+	ldr r0,=eepWindow
+	add r1,r3,#0x88
+	add r0,r0,#0x88
+	mov r2,#0x378
+	bl memcpy
+	ldmfd sp!,{r0-r3,pc}
 ;@----------------------------------------------------------------------------
 reBankSwitch2:				;@ 0x8000-0xBFFF
 ;@----------------------------------------------------------------------------
@@ -1198,6 +1276,12 @@ Map8k:
 flush:						;@ Update cpu_pc & lastbank
 ;@----------------------------------------------------------------------------
 	stmfd sp!,{lr}
+	@ Modified in this repository: if the GG EEPROM window is
+	@ mapped, refresh its ROM mirrors after slot2 bank changes.
+	ldr r0,=eepromEnabled
+	ldrb r0,[r0]
+	tst r0,#1
+	blne eepRefreshMirrors
 	reEncodePC
 	ldmfd sp!,{lr}
 	bx lr
@@ -1557,6 +1641,25 @@ BankMap2:	.byte 0
 BankMap3:	.byte 0
 BankMap4:	.byte 0
 	.byte 0,0,0		;@ alignment.
+
+;@ GG EEPROM (93C46) state. Modified in this repository: serial
+;@ protocol lives in FileHandling.c (eeprom_set_lines/control);
+;@ this window backs the $8000-$83FF page while the EEPROM is
+;@ enabled: [0]=serial read value, [1..7] and [0x88..0x3FF] mirror
+;@ the current slot2 ROM bank (refreshed on bank changes),
+;@ [8..135] is the EEPROM data itself (direct access range).
+eepromCart:	.byte 0		;@ CRC matched a known GG EEPROM cart
+eepromEnabled:	.byte 0
+eepromEver:	.byte 0
+eepromReadOnly:	.byte 1
+eepromLines:	.byte 8		;@ CS=4 SK=2 DI=1 DO=8
+eepromStatus:	.byte 0		;@ 0=start 1=opcode 2=reading 3=writing
+eepPos:		.byte 0
+		.byte 0		;@ alignment
+eepOpcode:	.long 0
+eepLatch:	.long 0
+eepWindow:	.space 8
+eepData:	.space 1016
 
 ;@----------------------------------------------------------------------------
 #ifdef GBA

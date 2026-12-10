@@ -137,7 +137,7 @@ MBC1Mmap4567:	@MBC1M $4000-$7FFF bank: BANK1 bits 0-3, BANK2 as bits 4-5
 	ldrb_ r1,mapperdata+1
 	orr r0,r0,r1,lsl#4
 	b_long map4567_
-
+	
 	.popsection
 @----------------------------------------------------------------------------
 MBC1map0:
@@ -150,7 +150,7 @@ MBC1map0:
     tst r0,#0x1f  @ r0 = rom bank.  If lower 5 bits = 0s
     addeq r0,r0,#1  @ Add 1
 	b map4567_
-
+	
 	.pushsection .text
 @----------------------------------------------------------------------------
 MBC1map1:
@@ -390,7 +390,7 @@ mbc3rtc_call:	@rtc_access(frame, scanline | cycles a line << 8, cycles, r0: -1 l
 	ldmfd sp!,{r0-r3,r12,lr}
 	mov pc,lr
 	.ltorg
-
+	
 
 @----------------------------------------------------------------------------
 mbc5init:
@@ -482,13 +482,13 @@ ezode_rumble:				@in IWRAM: its 120 bytes there left the stack too short
 	strh  r1,[r3]
 	ldr 	r3,=0x9FC0000
 	strh  r2,[r3]
-
+	
 	mov		R2, #0x8000000
 	add r2,#0x1000
-
+	
 	mov		r3,#2
 	strh  r3,[r2]
-
+	
 set_off:
 	mov		r3,#0
 	strh  r3,[r2]

@@ -1,9 +1,11 @@
 # Satoru vendored source
 
 This directory contains the build inputs from
-[voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba) at `main` commit `4e24e7f14210224c95efea0c975d89bebdcdaba9`
-(satoru-upstream merge `0cf8c9b` on top of the previous pin
-`3afa42193804be30d2451f8dc179f2174a5a47c7`, post-v0.99-rc3),
+[voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba)
+branch `sdt-opt` at commit `572487a373922e2dba3e220501c82a3aff1c263c`
+(satoru code tip `e40560261addfaaebb34eb33f90b6107e085523f`, upstream
+Satoru v1.01 subtree merge; supersedes `main` pin
+`4e24e7f14210224c95efea0c975d89bebdcdaba9`, post-v0.99-rc3),
 directory `satoru/`:
 
 - `Makefile`

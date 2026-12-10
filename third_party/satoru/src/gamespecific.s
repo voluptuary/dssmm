@@ -39,14 +39,14 @@ _EC:@	Shantae Speed Hack (copy 32 bytes)
 @	and r0,gb_de,#0xF0000000
 @	ldr r0,[r2,r0,lsr#26]
 @	add r0,r0,gb_de,lsr#16
-@
+@	
 @	mov r2,#32
 @	bl memcpy_unaligned_src
 @	add gb_hl,gb_hl,#0x00200000
 @	add gb_de,gb_de,#0x00200000
 @	add gb_pc,gb_pc,#0x5F
 @	fetch 644
-
+	
 	@new hack: treat it as canonical source of DMA buffer C4C0
 	and r1,gb_hl,#0xF0000000
 	adr_ r2,memmap_tbl
@@ -58,7 +58,7 @@ _EC:@	Shantae Speed Hack (copy 32 bytes)
 	@add r0,r0,gb_de,lsr#16
 	mov r0,gb_de,lsr#16
 	@r0 = dest address value (in GBC RAM)
-
+	
 	adrl_ r12,vram_packet_dest
 	ldrh r2,[r12,#0] @vram_packet_dest
 	cmp r0,r2
@@ -71,29 +71,29 @@ _EC:@	Shantae Speed Hack (copy 32 bytes)
 	add r2,r1,#0x20
 	str r2,[r12,#4] @vram_packet_src
 continuing_packet:
-
+	
 	add gb_hl,gb_hl,#0x00200000
 	add gb_de,gb_de,#0x00200000
 	add gb_pc,gb_pc,#0x5F
-
+	
 	fetch 644
-
+	
 not_continuing_packet:
 	blx_long new_dma_packet
 	b continuing_packet
 
 
-
+	
 @	@old hack:
-@
-@
+@	
+@	
 @	@copy 0x20 bytes from HL (not word aligned) to DE (word aligned), jump ahead 0x5F bytes, eat 644 cycles
 @	@okay to clobber r3,r4 (set to zero afterwards),lr
 @	@got +4 FPS from this hack
-@
-@
-@
-@
+@	
+@	
+@	
+@	
 @	and r1,gb_hl,#0xF0000000
 @	adr_ r2,memmap_tbl
 @	ldr r1,[r2,r1,lsr#26]
@@ -101,14 +101,14 @@ not_continuing_packet:
 @	and r0,gb_de,#0xF0000000
 @	ldr r0,[r2,r0,lsr#26]
 @	add r0,r0,gb_de,lsr#16
-@
+@	
 @	mov r2,#32
 @	ands r12,r1,#3
-@
+@	
 @	beq 3f
-@
+@	
 @	stmfd sp!,{r3,r4}
-@
+@	
 @	mov r12,r12,lsl#3
 @	rsb lr,r12,#32
 @	@r12 = RSHIFT
@@ -116,7 +116,7 @@ not_continuing_packet:
 @	bic r1,r1,#3
 @	ldr r3,[r1],#4
 @	mov r3,r3,lsr r12
-@0:
+@0:	
 @	ldr r4,[r1],#4
 @	orr r3,r3,r4,lsl lr
 @	str r3,[r0],#4
@@ -147,10 +147,10 @@ _FC:@	Shantae Speed Hack (off-page call)
 	ldrb r12,[r1]   @low byte
 	ldrb r0,[r1,#1]	@high byte
 	orr r0,r12,r0,lsl#8
-
+	
 	@r1 = address of stack before pop hl
 	@r0 = hl from stack
-
+	
 	@read 16 bit address from (hl)
 	and r12,r0,#0xF000
 	@r2 = memmap_tbl
@@ -159,48 +159,48 @@ _FC:@	Shantae Speed Hack (off-page call)
 	@r12 = address of hl from stack
 	ldrb lr,[r12],#1
 	ldrb r2,[r12],#1
-
+	
 	@store to C200, C201
 	strb_ lr,xgb_ram+0x200
 	strb_ r2,xgb_ram+0x201
-
+	
 	orr r2,lr,r2,lsl#8
-
+	
 	@r2 = address to jump to
 	ldrb lr,[r12],#1
 	@lr = bank number to switch to
-
+	
 	@put address to jump to into hl
 	mov gb_hl,r2,lsl#16
-
+	
 	add r0,r0,#3
-
+	
 	@store hl to stack
 	strb r0,[r1,#0] @high byte
 	mov r0,r0,lsr#8
 	strb r0,[r1,#1] @low byte
-
+	
 	@store value from FF91 to stack
 	adr_ r12,xgb_hram
 	ldrb r0,[r12,#0x11]
 	strb r0,[r1,#-1] @high byte
 	@todo: encode flags and store to r1,#-2
-
+	
 	ldr r0,=wf_fc_byte	@0x05, 0x04 for Zapped (wayforward_hacks)
 	ldrb r0,[r0]
 	strb r0,[r1,#-3] @high byte
 	mov r0,#0x64
 	strb r0,[r1,#-4] @low byte
-
+	
 	sub gb_sp,gb_sp,#0x00040000
-
+	
 	and r0,gb_flg,#0xA0000000	@nC
 	and r12,gb_flg,#0x50000000	@Zh
 	mov r12,r12,lsr#23
 	orr r0,r12,r0,lsr#25			@N
-
+	
 	strb r0,[r1,#-2] @low byte
-
+	
 	@set E = A, set D = page number, set [ff91] = page number
 	mov r0,lr
 	mov gb_de,gb_a,lsr#8
@@ -213,9 +213,9 @@ _FC:@	Shantae Speed Hack (off-page call)
 	mov gb_pc,gb_hl,lsr#16
 	encodePC
 	fetch 224
-
+	
 	@.text
-
+	
 @----------------------------------------------------------------------------
 _ED_wf:@	Shantae Speed Hack (replaces 5 instructions). Opcode $ED: it was $FD, which is now the
 	@one illegal opcode that no hack takes in any game (hack_mul16 leaves $ED to these games)
@@ -227,7 +227,7 @@ _ED_wf:@	Shantae Speed Hack (replaces 5 instructions). Opcode $ED: it was $FD, w
 	@ld a,(hl)	8
 	@cp a,ff	8
 	@game doesn't actually need new values of HL or A, just whether the memory byte = FF or not
-
+	
 	@SP is in C000-CFFF
 	ldr_ r1,memmap_tbl + 0x0C * 4
 	subs gb_sp,gb_sp,#0x00020000
@@ -235,7 +235,7 @@ _ED_wf:@	Shantae Speed Hack (replaces 5 instructions). Opcode $ED: it was $FD, w
 	strmib r0,[r1,gb_sp,lsr#16]!
 	mov r0,r0,lsr#8
 	strmib r0,[r1,#1]
-
+	
 
 	@BC is in D000-DFFF
 	ldr_ r1,memmap_tbl + 0x0D * 4
@@ -245,9 +245,9 @@ _ED_wf:@	Shantae Speed Hack (replaces 5 instructions). Opcode $ED: it was $FD, w
 	cmp r0,#0xFF
 	moveq gb_flg,#PSR_Z
 	movne gb_flg,#PSR_C
-
+	
 	add gb_pc,gb_pc,#7
-
+	
 	fetch 56
 
 @----------------------------------------------------------------------------
@@ -313,14 +313,14 @@ _E3:@	Shantae Speed Hack (replaces 13 instructions)
 	add gb_pc,gb_pc,#(0x1332 - 0x131E - 1)  @19
 	@does not care about values of a or hl
 	fetch 112
-
+	
 @[bc + 0x17] -= 1		@bc is in RAM D000
 @a = [bc + 0x17]
 @if ([bc + 0x16] < 0x80)
 @	a--
 @Z = !(a & 0x80)
-
-
+	
+	
 
 @----------------------------------------------------------------------------
 _E4:@	Shantae Speed Hack (replaces 9 instructions)
@@ -361,7 +361,7 @@ _E4:@	Shantae Speed Hack (replaces 9 instructions)
 @----------------------------------------------------------------------------
 _DB:@	Shantae Speed Hack (replaces 8 instructions)
 @----------------------------------------------------------------------------
-	@1342:
+	@1342:		
 	@ld a,(de)	8
 	@inc de 	8
 	@ld l,a 	4
@@ -382,11 +382,11 @@ _DB:@	Shantae Speed Hack (replaces 8 instructions)
 	orr r0,r0,r1,lsl#8
 	mov gb_hl,r0,lsl#16
 	mov gb_a,r0,lsl#24
-
+	
 	sub cycles,cycles,#48 * CYCLE
 	@proceed to JP HL
 	b_long _E9
-
+	
 @hl = 0x0600 + [de++]
 @hl = [hl]
 @a = l
@@ -409,10 +409,10 @@ _DD:@	Shantae Speed Hack (replaces 15 instructions)
 	@ldi a, (hl) 	8	load low byte
 	@cp a,80 		8	compare with 0x80
 	@ld a, (hl) 	8	load high byte
-	@sbc a,00 		8
+	@sbc a,00 		8	
 	@bit 7,a 		8
 	@total:			128
-
+	
 	@de in ROM at 4000-7FFF, not halfword aligned
 	ldr_ r12,memmap_tbl+0x04*4
 	ldrb r0,[r12,gb_de,lsr#16]!
@@ -441,7 +441,7 @@ _DD:@	Shantae Speed Hack (replaces 15 instructions)
 @----------------------------------------------------------------------------
 _D3:@	Shantae Speed Hack (replaces 8 instructions)
 @----------------------------------------------------------------------------
-	@1378:
+	@1378:				
 	@ld hl,0002 		16
 	@add hl,bc 			8
 	@ld a,e 			4
@@ -494,7 +494,7 @@ _EB_2:
 	ldr r1,=XGB_RAM - 0xC000 + 0xC274
 	ldr r0,[r1]
 	add r0,r0,#0x00000001
-
+	
 	@todo: more accurate estimation for cycles of 32-bit increment
 	@The game adds $C0,$45,$A5,$55 to bytes 3,2,1,0 with the carry running from byte 3 down
 	@(and in from the flags): one 32-bit add of $55A545C0 to the byte-reversed value.
@@ -509,7 +509,7 @@ _EB_2:
 	bic r2,r2,#0x00FF0000
 	mov r0,r0,ror#8
 	eor r0,r0,r2,lsr#8
-
+	
 	ldr r2,=0xBEBAFECA
 	eor r0,r0,r2
 	str r0,[r1]
@@ -667,28 +667,28 @@ _D3_drymouth:
 	mov gb_de,r1,lsl#16
 	mov gb_a,#0
 	mov gb_flg,#PSR_Z
-
+	
 	@eat a bunch of cycles
 	ldr r0,=(707-14-4)*4*CYCLE
 	sub cycles,cycles,r0
-
+	
 	@proceed to RET instruction
 	b_long _C9
 
 @----------------------------------------------------------------------------------------------------
-_EC_bionic:     @Bionic Commando memcpy
+_EC_bionic:     @Bionic Commando memcpy 
 @----------------------------------------------------------------------------------------------------
 @copy B bytes from HL to DE C times, add 0x20 to HL and DE between every iteration
 	@get real addresses of HL and DE
 	adr_ r2,memmap_tbl
-
+	
 	and r0,gb_de,#0xF0000000
 	and r1,gb_hl,#0xF0000000
 	ldr r0,[r2,r0,lsr#26]
 	ldr r1,[r2,r1,lsr#26]
 	add r0,r0,gb_de,lsr#16
 	add r1,r1,gb_hl,lsr#16
-
+	
 	@if C is 1, copy B bytes
 	mov r12,gb_bc,lsr#24
 	mov r2,gb_bc,lsr#16
@@ -704,12 +704,12 @@ _EC_bionic:     @Bionic Commando memcpy
 	mov r4,r1
 	mov r5,r2
 	mov r6,r12
-
+	
 @	mov r6,r1
 @	mov r4,r0
 @	mov r3,r2
 @	mov r5,r2
-0:
+0:	
 	mov r2,r6
 	bl_long memcpy
 	add r3,r3,#0x20
@@ -720,8 +720,8 @@ _EC_bionic:     @Bionic Commando memcpy
 	bgt 0b
 	ldmfd sp!,{r3,r4,r5,r6}
 	b_long _C9
-
-.L_copy_b:
+	
+.L_copy_b:	
 	mov r2,r12
 	bl_long memcpy
 	b_long _C9
@@ -730,7 +730,7 @@ _EC_bionic:     @Bionic Commando memcpy
 	mov r2,r2,lsl#5
 	bl_long memcpy
 	b_long _C9
-
+	
 #if 0
 
 	mov r11,r11
@@ -742,7 +742,7 @@ _EC_bionic:     @Bionic Commando memcpy
 	@ld a,b
 	@or a
 	@jr nz, 391B
-
+	
 	@B is always 32
 	@DE is always in page C000
 	@HL is always in page D000
@@ -754,7 +754,7 @@ _EC_bionic:     @Bionic Commando memcpy
 	beq 0f
 	mov r11,r11
 	0:
-
+	
 	cmp r1,#0xD0000000
 	beq 0f
 	mov r11,r11
@@ -765,12 +765,12 @@ _EC_bionic:     @Bionic Commando memcpy
 	add r0,r0,gb_de,lsr#16
 	add r1,r1,gb_hl,lsr#16
 	mov r2,gb_bc,lsr#24
-
+	
 	ands r12,r2,#3
 	beq 0f
 	mov r11,r11
 	0:
-
+	
 	bl_long memcpy
 
 	mov r2,gb_bc,lsr#24
@@ -778,26 +778,26 @@ _EC_bionic:     @Bionic Commando memcpy
 	add gb_hl,gb_hl,r2,lsl#16
 	add gb_de,gb_de,r2,lsl#16
 	and gb_bc,gb_bc,#0x00FF0000
-
+	
 	@multiply b by 3
 	add r2,r2,r2,lsl#1
 	@consume cycles
 	sub cycles,cycles,r2,lsl#(CYC_SHIFT + 2)    @r2 = iterations * 3, want CYCLE (16) * 4 * iterations * 3
 	add gb_pc,gb_pc,#8-1
-
-
+	
+	
 	fetch -8
 #endif
-
-
-
-
+	
+	
+	
+	
 .text
 
 game_specific_hacks_reset:
 	stmfd sp!,{r3-r9,r11,lr}
 	ldr r10,=GLOBAL_PTR_BASE
-
+	
 	ldr r1,=halt_at_pc_cmp		@checkIRQDelayed: a HALT at PC counts as halted
 	ldr r0,=0xE3520076		@cmp r2,#0x76
 	str r0,[r1]
@@ -857,7 +857,7 @@ game_specific_hacks_reset:
 	subs r2,r2,#1
 	bgt 9b
 	str r1,[r10,#0xFD*4]
-
+	
 	bl hack_get_game_number
 	ldrpl pc,[pc,r0,lsl#2]
 	b hack_countwait
@@ -913,7 +913,7 @@ hack_table:
 	.word hack_ntnew		@digimon 4 (unl)
 	.word hack_chongwu		@chong wu xiao jing ling (unl)
 	.word hack_nodelay		@shengui diguo zhi emo cheng (unl)
-
+	
 hack_game_names:
 	.asciz "SHANTAE"
 	.asciz "WENDY"
@@ -968,14 +968,14 @@ hack_game_names:
 	.asciz "EMO  -by WS    "	@Shengui Diguo Zhi Emo Cheng: sums bank 0, so no delay loop patch (hack_nodelay)
 	.byte 0
 	.align 2
-
+	
 hack_get_game_number:
 	ldr_ r1,memmap_tbl+0
 	add r1,r1,#0x134
 	adr r12,hack_game_names
-
+	
 	mov r0,#0	@list entry number
-
+	
 hggn_trygame:
 	mov r2,#0	@character index
 0:
@@ -1004,7 +1004,7 @@ hggn_nomatch:
 	beq hggn_nomatch_done
 	add r0,r0,#1
 	b hggn_trygame
-
+	
 hggn_nomatch_done:
 	mvns r0,#0
 	bx lr
@@ -1019,7 +1019,7 @@ hack_lcd:
 	strb_ r0,lcdhack
 	bl update_lcdhack
 	b hack_done
-
+	
 
 hack_dw3:
 	mov r0,#0xEB
@@ -1027,7 +1027,7 @@ hack_dw3:
 	bl _pokevram
 	ldr r1,=_EB_dw3
 	str r1,[r10,r0,lsl#2]
-
+	
 	b hack_done
 
 hack_harobots:	@02E9: ld a,($D879) \ or a \ jr z,02FF \ (a one-shot task, bank $17) \ 02FF: ld a,($C0A7) \
@@ -1501,13 +1501,13 @@ hack_drymouth:
 	bl _pokevram
 	ldr r1,=_EB_drymouth
 	str r1,[r10,r0,lsl#2]
-
+	
 	mov r0,#0xD3
 	ldr r1,=0x314A
 	bl _pokevram
 	ldr r1,=_D3_drymouth
 	str r1,[r10,r0,lsl#2]
-
+	
 	b hack_done
 
 hack_bionic:
@@ -1905,8 +1905,8 @@ wayforward_hacks:
 	movne r1,#5
 	ldr r2,=wf_fc_byte
 	strb r1,[r2]
-
-
+	
+	
 	ldr r12,=wayforward_misc_addresses
 	add r12,r12,r0,lsl#2
 	ldrh r1,[r12],#2
@@ -1922,13 +1922,13 @@ wayforward_hacks:
 	mov r1,#2
 	ldr r2,=_dmamode
 	strb r1,[r2]
-
+	
 	adr r3,wayforward_hack_bytes
 	adr r4,wayforward_hack_instructions
 	adr r5,wayforward_hack_addresses
 	mov r1,#20
 	mla r5,r0,r1,r5
-
+	
 	mov r6,#10
 0:
 	ldrb r0,[r3],#1
@@ -1940,7 +1940,7 @@ wayforward_hacks:
 	blne _pokevram
 	subs r6,r6,#1
 	bgt 0b
-
+	
 	cmp r11,#4
 	@different RNG for zapped
 	ldreq r1,=_EB_2
@@ -2107,7 +2107,7 @@ _EB_addwait:	@ld a,(nn) at the head of "ld a,(nn) / add a,n / ld (nn),a / ldh a,
 	ldrb r0,[r2,r0]
 	mov gb_a,r0,lsl#24
 	fetch 16
-
+	
 wayforward_hack_bytes:
 	.byte 0xFC,0xEB,0xEC,0xED,0xE3,0xE4,0xDB,0xDD,0xD3,0xF4
 	.byte 0,0
@@ -2125,7 +2125,7 @@ wayforward_hack_addresses:
 	.short 0x0540, 0x084B, 0x1C70, 0x11D2, 0x11DC, 0x11F2, 0x1200, 0x1220, 0x1236, 0x1241
 	@zapped  (different RNG)
 	.short 0x0440, 0x0822, 0x1E07, 0x13C8, 0x13D2, 0x13E8, 0x0000, 0x1413, 0x1429, 0x1434
-
+	
 wayforward_misc_addresses:
 	@shantae
 	.short 0xC4C0, 0xC381
@@ -2137,7 +2137,7 @@ wayforward_misc_addresses:
 	.short 0xC3C0, 0xC276
 	@zapped
 	.short 0xC460, 0xC274
-
+	
 _EB_incwait:	@inc (hl) at the head of "inc (hl) / ld a,(nn) / or a / jr z,-7" (hack_incwait). While (nn)
 	@is 0 nothing but the line's end can end the loop, so the passes that start within the line, 44
 	@cycles each, are done at once: (hl) gets their number added, the last of them runs across the

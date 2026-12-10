@@ -56,6 +56,7 @@ ifneq ($(filter %_mb,$(OUTPUT)),)
 endif
 
 CFLAGS	+=	$(INCLUDE) $(FLAGS)
+
 CXXFLAGS	:=	$(CFLAGS) -fno-rtti -fno-exceptions
 
 ASFLAGS	:=	-g $(ARCH) $(INCLUDE) $(FLAGS)

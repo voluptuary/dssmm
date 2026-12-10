@@ -5,6 +5,8 @@ Credit to all original authors.
 
 Additions:
     
+- Standardized the in-game menu bottom line: name and version now centered (no build number), matching this repository's other plugins.
+
 - Fixed Makefile and linker scripts (.ld) to compile under modern devkitARM using a Docker container (devkitpro/devkitarm).
 
 - Fixed strict C99/C23 pointer errors and inline assembly clobber list errors.

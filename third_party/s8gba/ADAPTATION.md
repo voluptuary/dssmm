@@ -137,3 +137,46 @@ was dead (`$FF` forever) while rendering worked. SC-3000
 keyboard code writes its row before every keyboard read, so the
 default is harmless there. Verified: Jet Paco mission start and
 Cheril level start now respond to the stick/buttons.
+
+## Upstream missing-feature work (2026-12-09)
+
+The upstream README lists three missing items. GG EEPROM support
+was implemented and retained below. Pixel-accurate sprite
+collision and timestamped PSG DAC playback were prototyped,
+verified against Gearsystem in the harness, and then removed at
+owner direction after Accurate mode was reported to freeze games;
+only the upstream sprite-scan collision path and direct PSG
+writes remain. The upstream `Missing:` list in `README.md` is
+left as-is (upstream text).
+
+### GG EEPROM (93C46) save
+
+- Detection: CRC32 of the ROM against known GG EEPROM titles
+  (plus the repo `test-roms/gg-eeprom-smoke.gg` fixture) in
+  `loadROM` (`source/FileHandling.c`), after `loadCart` (the C
+  `checkMachine()` there is a no-op NGP remnant; `gMachine` is
+  only valid once loadCart's asm checkMachine has run).
+- Serial protocol at `$8000` (DI/SK/CS, DO readback), control
+  `$FFFC` (bit7 init, bit3 enable), direct bytes `$8008-$8087`;
+  state machine in `FileHandling.c`, window/remap in `Cart.s`,
+  write intercept in `Memory.s` (`rom_W` and `ram1_W` — small
+  carts (`romMask<4`) dispatch `$FFFC` through `ram1_W` without
+  bankswitch decode, so both paths are hooked). Data persists in
+  the first 128 bytes of the NVRAM block; slot-2 mirrors refresh
+  on bank changes while enabled.
+- Verified: `gg-eeprom-smoke.gg` passes (serial WRITE `$1234` @5,
+  READ back, direct bytes) in Gearsystem (forced EEPROM mapper)
+  and S8GBA harness runs; game reads verified against the
+  desktop reference during development.
+
+### Removed Accurate-mode prototypes
+
+Pixel-accurate collision and PSG DAC speech were removed after
+owner hardware testing found that enabling Accurate froze games.
+The shipped code therefore returns to the upstream behavior:
+`SpriteParserM4` performs its original coarse collision check
+only in the existing Perfect Sprites scan path, and PSG writes go
+directly to the SN76496 mixer. There is no Renderer menu option.
+The earlier `sms-sprite-collision.sms` and `sms-psgdac.sms` test
+ROMs remain in `test-roms/` as historical test fixtures, but they
+no longer describe shipped behavior.
