@@ -27,8 +27,9 @@ SD artwork carousel in vertical, horizontal and list views (square
 Game Boy/GBA/GBC covers and a taller transparent-margined NES cover),
 per-system custom folder art in box and title forms from the release
 folder-art archive, transparent `DST1` letter-folder art, Chis NOR
-title/box carousels in both orientations, and seven-stop top-bar-color and
-accent-color montages on the reference header. Transparent folder sprites
+title/box carousels in both orientations. The current SuperFW carousel
+GIF uses the Steel top-bar and accent as its main colourway, with a
+Dark-theme clip and a blue-accent folder-title clip as variants. Transparent folder sprites
 and cover margins blend with the background; captures use actual renderer
 frames with no invented in-between frames. SuperFW uses multiple accent and
 top-bar colors; light is used unless noted. Final GIFs are 480x320 pixels,
@@ -97,19 +98,28 @@ frames. GIFs use 2x nearest-neighbor presentation and a shared
 SHA-256 records. No BIOS or executable fixture ROM is included in
 the public documentation assets.
 
-Uniformity pass (2026-12-10): the three carousel sets are paced
-alike (EZ-FLASH 32.4 s, SuperFW 32.5 s sampled/coalesced from the
-recorder clips to ~250 ms frames, AIR 24.2 s retimed) with identical
-clip structure (horizontal/vertical title and box scrolls over the
-full demo-art set, custom console folder art, DST1 letter folders,
-dark/theme variants; SuperFW adds NOR). The three menu sets focus on
-Start, settings categories, Interface/View options, Games/Hardware,
-game loading and management screens (EZ-FLASH 19.4 s, SuperFW
-20.8 s, AIR 25.3 s trimmed from the full walk to the settings tour,
-date/time editor, View options and Help). Frames were re-assembled
-streaming (sampled/coalesced/retimed; no invented frames) after the
-previous 801-frame/127 s SuperFW carousel assembly overflowed the
-workspace; sidecar JSON durations/frames/unique counts and
+Uniformity pass (2026-12-10, round 2): the three carousel sets are
+paced alike (EZ-FLASH 32.4 s/113 frames, SuperFW 34.3 s/325 frames
+retimed 0.62x, AIR 24.2 s unchanged) with the same clip structure
+(horizontal/vertical title and box scrolls over the full demo-art
+set, custom console folder art in box and title forms, DST1 letter
+folders, dark/theme variants; SuperFW adds SD horizontal box, list
+title/box views and NOR title, and uses Steel top-bar/accent as its
+main colourway). EZ-FLASH list-view clips are not included: the
+preview fixture does not seed the list body, so those scenes render
+the art column only; the SuperFW list clips show the name rows
+without side artwork (no BMPs staged in the fixture SD image).
+The three menu sets focus on Start, settings categories,
+Interface/View options, Games/Hardware, game loading and management
+screens, each now ending with a short horizontal/vertical carousel
+excerpt (EZ-FLASH 24.9 s, SuperFW 16.0 s retimed 0.7x, AIR 26.1 s
+retimed 0.85x from the trimmed scenario-20 walk). AIR console
+folder art is not in the AIR carousels GIF: the scenario-20 walk
+does not visit the console-folder view. Frames were re-assembled
+streaming with `scripts/assemble-showcase-gifs.py`
+(coalesced/capped/retimed; no invented frames) after the previous
+801-frame/127 s SuperFW carousel assembly overflowed the workspace;
+sidecar JSON durations/frames/unique counts and
 `capture-provenance.json` hashes match the shipped files. Shared
 palettes are sampled across each whole GIF (never from a single
 frame) so colours survive retiming/reassembly.

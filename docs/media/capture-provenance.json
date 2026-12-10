@@ -1102,7 +1102,7 @@
  "limits": "Real menu renderer previews with synthetic storage/art. No BIOS supplied; no card protocol/performance qualification.",
  "superfw_showcase": {
   "gif": "docs/media/superfw-carousels.gif",
-  "gif_sha256": "bea49c6de8c12d8f4e1299ac095e5b73360eb2ba57e6b22c714d97735ee6dd52",
+  "gif_sha256": "4f9a8f4f1f70461be272a0665cc3395246841449259deea0ec562a37078f341d",
   "topbars": [
    "Default",
    "Blue",
@@ -1130,6 +1130,7 @@
    29,
    30,
    31,
+   32,
    34,
    16,
    19
@@ -1145,7 +1146,8 @@
     "PC Engine"
    ],
    "modes": [
-    "IMGS2/CUSTOM box"
+    "IMGS2/CUSTOM box",
+    "IMGS2/CUSTOM title"
    ],
    "transparent": false
   },
@@ -1163,7 +1165,7 @@
  },
  "readme_carousels": {
   "gif": "docs/media/superfw-carousels.gif",
-  "gif_sha256": "bea49c6de8c12d8f4e1299ac095e5b73360eb2ba57e6b22c714d97735ee6dd52",
+  "gif_sha256": "4f9a8f4f1f70461be272a0665cc3395246841449259deea0ec562a37078f341d",
   "source_commit": "fd7e02124a6b243352728d98a6f6c8de8dd7ae59",
   "ezflash_fixture_scenes": [
    7,
@@ -1179,6 +1181,7 @@
    29,
    30,
    31,
+   32,
    34
   ],
   "sample_art": "docs/media/demo-art; original fictional covers and landscape title screens",
@@ -1187,7 +1190,7 @@
  },
  "superfw_menus": {
   "gif": "docs/media/superfw-menus.gif",
-  "gif_sha256": "386b3f6995fd2919813bb2d8422a9e3185afc4ab680f3f23b10f0a4de05a1ae9",
+  "gif_sha256": "fbffcc1a7dddaa2329fc3ddec2ac849f82e114622dd74fa6c4db5b1d4db53ed1",
   "source": "docs/media/superfw-menus.json",
   "art": "actual original fictional game title/box art from docs/media/demo-art",
   "no_solid_color_art": true,

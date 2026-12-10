@@ -1,42 +1,26 @@
 {
   "sources": [
     {
-      "name": "ez-m-start.gif",
-      "sha256": "5aa444f86d908e672e3a957173fab294c8a2642e8b491cc76baa99a117eab3fe"
+      "name": "ezflash-menus.gif",
+      "sha256": "3e64530f53bb3b7b0753bbecc3a3ffa7fa93b1762c56ece30792e3591c6f1c20"
     },
     {
-      "name": "ez-m-cats.gif",
-      "sha256": "d96d6c4422bf1b31422c6a4497213fea6ac86dea593f3331a67f9aa638dc69bd"
+      "name": "ez2-h-title.gif",
+      "sha256": "554a94c8daedd1eb02c3b9b91e45646ee65ef4f56ca0952197585797a2f74bdb"
     },
     {
-      "name": "ez-m-interface.gif",
-      "sha256": "934cad6d7d36607215f425cbfad07b544354b8851e49a4a5ca53f6862488142c"
-    },
-    {
-      "name": "ez-m-games.gif",
-      "sha256": "fa080e8ae506ae221de2d36f25b1bdface94dba37588505d0e79a3f7e6701410"
-    },
-    {
-      "name": "ez-m-hardware.gif",
-      "sha256": "f5f8161c008da34649efcc31960dd202b45ec2034120c0cf54d2b59224ed2580"
-    },
-    {
-      "name": "ez-m-view.gif",
-      "sha256": "9159f40d969cbce1bc23c409f8ed60dcec89d963908169412f290fa387e9d77a"
-    },
-    {
-      "name": "ez-m-dark.gif",
-      "sha256": "f9da4dce93c6f293fd51c17f702e8d3612a605853950e567a89c65e4fced1c47"
+      "name": "ez2-v-title.gif",
+      "sha256": "54e82c3a39f5c1730b8f4b2007990dedb0ce96863bb63444b37abca5edc173a3"
     }
   ],
   "size": [
     480,
     320
   ],
-  "duration_ms": 19420,
-  "frames": 37,
-  "unique_frames": 27,
+  "duration_ms": 24870,
+  "frames": 61,
+  "unique_frames": 47,
   "longest_identical_run_ms": 900,
-  "sha256": "3e64530f53bb3b7b0753bbecc3a3ffa7fa93b1762c56ece30792e3591c6f1c20",
+  "sha256": "c9a2cfe4af39a4bf6f79ae40e46119b408de77ea60021aad49bd0f5d88d1b77f",
   "presentation": "Native menu captures (stock SDL mGBA 0.10.1, nearest-neighbor 2x, no generated in-between frames); identical-frame holds capped (menus 900 ms / carousels 700 ms, clip edges 300 ms) so no scene sits static"
 }

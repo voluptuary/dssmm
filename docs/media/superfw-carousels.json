@@ -1,78 +1,62 @@
 {
   "sources": [
     {
-      "name": "sf-c-r-title-h.gif",
-      "sha256": "9e0b25119243e45351fd0c895b83a517228db4ef33ba0d5abee0bc510332681f"
+      "name": "sf2-h-title.gif",
+      "sha256": "7cbf3b285381bf50cc22b7d8ac62ca42e34ff5f30f1848748bef7daee1170156"
     },
     {
-      "name": "sf-c-r-title-v.gif",
-      "sha256": "d410d077b351cb416c08589b100d2fa27a4cd8f32434ce90113d7550e906033a"
+      "name": "sf2-h-box.gif",
+      "sha256": "59189d1db0a0893819c4edee11003cf927e8d3b63e85e459fb968d6f3b05e61f"
     },
     {
-      "name": "sf-c-r-box-h.gif",
-      "sha256": "14f12cbd7ebd128d281110b4db71494164a1f491409c440cd44e10d8860efbb0"
+      "name": "sf2-v-title.gif",
+      "sha256": "ab43ca58a2d96091cb0546596c0b6a72276bc0b2ce409f2c25023d945ff3bca0"
     },
     {
-      "name": "sf-c-r-box-v.gif",
-      "sha256": "79d7bf496c585f3bd56289ad90274109b5560185dd1310415d109b7babd36cf9"
+      "name": "sf2-v-box.gif",
+      "sha256": "979834eb1d858a833e1186de4693cd9041486f7bfc650886f0e1e3ef0e514da2"
     },
     {
-      "name": "sf-c-sd-h.gif",
-      "sha256": "eb0b47094756c4a3a11dfca969d353e8ad94366b258998dfb83bf4b6e80e9d7d"
+      "name": "sf2-list-title.gif",
+      "sha256": "1aefca9bbb675b0c1e58f3cfbd5e2481284ac814fd4a1137e1a3480c5f13ebfe"
     },
     {
-      "name": "sf-c-sd-v.gif",
-      "sha256": "ae29a23cf2fcaf25a2bcb1a94575a827a570f983a619c770f732a8b04a900430"
+      "name": "sf2-list-box.gif",
+      "sha256": "b0e5aa61c1ead6c0d53fde5f37720ff333af94cff9179435bb07ce7d6db994c1"
     },
     {
-      "name": "sf-c-folder-box.gif",
-      "sha256": "d32ae7059d6f7a279505120ee234567cc4e1360b8b2782c7f3b1f1161b0a3409"
+      "name": "sf2-sd-h-box.gif",
+      "sha256": "dd38cf3f488fb5bdc12f51e0da8961a1f4686c9cda64971219f98e6d9de6fed1"
     },
     {
-      "name": "sf-c-folder-title.gif",
-      "sha256": "6375b5f934e474b339cac1de778bf237200c90f900be9597591dc8f938002de2"
+      "name": "sf2-folder-box.gif",
+      "sha256": "ea3b43366038badb4fcf1f3aa4ec2ad58519b7cbc282a5a00e65d1c1d6284c31"
     },
     {
-      "name": "sf-c-nor-title-h.gif",
-      "sha256": "bff87d120ba917d1e538c0e98297053f4e6f9da0cf6e85bfababf803aa446ea4"
+      "name": "sf2-folder-title.gif",
+      "sha256": "d772a62add0752adbb217b0cb57f86f3e581a934b9fca5fcdf4b808e19bdb464"
     },
     {
-      "name": "sf-c-nor-title-v.gif",
-      "sha256": "d6ce12506ebce1c10a0614812a694efc27619ac8f9823c3fa39b0173d29c0061"
+      "name": "sf2-letter.gif",
+      "sha256": "34500536e344d6e08b6bfe2d1d634bde6601a4c5fcb02ac675aa47e160903a7a"
     },
     {
-      "name": "sf-c-nor-box-h.gif",
-      "sha256": "e5fba6185bb578d49c634b80c2664cfcff87464a6d396d90bc1beb04b6f56b22"
+      "name": "sf2-nor-title.gif",
+      "sha256": "955b2777263bebf579477980d31d060316d8a2bb1be360f8f0977b12dfabee9f"
     },
     {
-      "name": "sf-c-nor-box-v.gif",
-      "sha256": "052175399e82fb0f8b624e1346357c8ff3ee9adcc8c220f4474f9a21d06122d3"
-    },
-    {
-      "name": "sf-c-r-dark.gif",
-      "sha256": "222b2d62cc11e3f17d272e4c4992499d66e703444497b1789ec6e703bf37a169"
-    },
-    {
-      "name": "sf-c-sd-accent.gif",
-      "sha256": "c3226ccc98ac48166bcfe435be4005cbb3f094b95e9adfa7ab184eb4ecdeb5f3"
-    },
-    {
-      "name": "sf-c-folder-accent.gif",
-      "sha256": "3c720bad3cfb6da37b7245a057c3f8ede5980490123e126363ff19d794a187f7"
-    },
-    {
-      "name": "sf-c-r-list.gif",
-      "sha256": "223627cca852fc25e91769eb4e259f1ecc0396c084ce22ffaed1f7936787a1b6"
+      "name": "sf2-dark.gif",
+      "sha256": "ce3fc0520fe9748934bee05c1394490c9c31d8f0de82dde4e542731b8858b46b"
     }
   ],
   "size": [
     480,
     320
   ],
-  "duration_ms": 32500,
-  "frames": 130,
-  "unique_frames": 107,
-  "longest_identical_run_ms": 250,
-  "sha256": "bea49c6de8c12d8f4e1299ac095e5b73360eb2ba57e6b22c714d97735ee6dd52",
+  "duration_ms": 34300,
+  "frames": 325,
+  "unique_frames": 232,
+  "longest_identical_run_ms": 430,
+  "sha256": "4f9a8f4f1f70461be272a0665cc3395246841449259deea0ec562a37078f341d",
   "presentation": "Native menu captures (stock SDL mGBA 0.10.1, nearest-neighbor 2x, no generated in-between frames); identical-frame holds capped (menus 900 ms / carousels 700 ms, clip edges 300 ms) so no scene sits static"
 }
