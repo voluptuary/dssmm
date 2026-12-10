@@ -22,8 +22,8 @@
   "downloaded_assets": [
     {
       "name": "ezkernelnew.bin",
-      "size": 1994432,
-      "sha256": "a106f8c604dc90099d5a61196a72b3cac36d7674fe7b899091ac3d82afd14aad",
+      "size": 1994512,
+      "sha256": "a2ebbe3c967d36dbfdc722eb3109a3a661553d06fdc2583959bc056b3c321ad0",
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0/ezkernelnew.bin"
     },
     {
@@ -42,6 +42,6 @@
   "physical_qualification": "No physical qualification claimed for 8.5.0; local/hosted software verification and downloaded-asset match only.",
   "asset_correction_2026_12_10": {
     "source_commit": "9386fec3798973a897ba14f03fc73e685c86e427",
-    "note": "Kernel asset replaced in place on the unchanged 8.5.0 release (same version/build): PCEAdvance v7.7.2, PocketNES bootmode 5 restored (EZ lanes), unbounded hardware polls restored. Downloaded asset sha256 verified after upload."
+    "note": "Kernel asset replaced in place on the unchanged 8.5.0 release (same version/build): PCEAdvance v7.7.2, PocketNES bootmode 5 restored, IWRAM-resident BG invalidation (SD GBA white-screen fix), unbounded hardware polls restored, PocketNES load-path fixes (pogo.gba 2269ba1). Downloaded asset sha256 verified after upload."
   }
 }
