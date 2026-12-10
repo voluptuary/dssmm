@@ -31,7 +31,9 @@ committed as firmware or release assets.
 Carousel scenes now accept either D-pad axis and run the production five-step
 carousel compositor before redrawing the new selection. L/R still changes
 scenes; no launch action is exposed. Optional `--art-dir /path/to/sample-art`
-loads moonlit/sunset/skybound PNGs in Title120x80 or Box80x80 form; use
-`--art-style box` for square covers. These are visual-only decoded-cache inputs,
-not firmware assets or filesystem-driver changes. Root docs/media/demo-art
-contains the original fictional samples used in README captures.
+loads the game-sheet PNGs (tiny-digger/dino-splash/solar-knight/…) in
+Title120x80 or Box80x80 form — 240x160 title masters are downscaled to
+120x80 for the preview; use `--art-style box` for square covers. These are
+visual-only decoded-cache inputs, not firmware assets or filesystem-driver
+changes. Root docs/media/demo-art contains the sample artwork used in
+README captures.
