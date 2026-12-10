@@ -726,3 +726,17 @@ prompt/A-press, NOR writes, flashed asset sha) still needs reporter
 answers. Also fixed in passing: `scripts/assemble-showcase-gifs.py`
 registered in `SHARED_TOOLS` (`project_policy.py`, on `dssmm`), which
 had broken project verification since the media commit.
+
+## 2026-12-10 — Roll updated pogo.gba PCEAdvance + PocketNES
+
+Vendor tree updated on `dssmm` (see `third_party/pceadvance/UPSTREAM.md`,
+`third_party/pocketnes/UPSTREAM.md`): PCEAdvance `pce.gba` `d02ee10d…`
+(exit-sequence visoly fixes: PocketNES sequence port, `init_flashcart`
+lr save/restore, `get_word` RLE decrement, multiboot removed) and
+PocketNES `nes.gba` `6ee9fbdf…` (9.99 rebuild-tree adoption,
+probe-disabled hardware-validated candidate). Lane scripts: PCE pin
+sha; PocketNES now verifies + stages the vendored release binary
+(offline rebuild in this container drifts from release bytes).
+Full `make verify-ezfair` PASS incl. gated boot/package harnesses,
+SD-mGBA fixture and payload tests. Software/emulator evidence
+only; AIR hardware remains unavailable and unqualified.
