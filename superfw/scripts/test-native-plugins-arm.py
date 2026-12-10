@@ -16,7 +16,12 @@ elf=(root/'firmware.ewram.elf').read_bytes()
 version=(root/'superfw.gba').read_bytes()[0xc8:0xcc]
 syms={r.split()[-1]:int(r.split()[0],16) for r in subprocess.check_output(['arm-none-eabi-nm',str(root/'firmware.ewram.elf')],text=True).splitlines() if len(r.split())==3}
 entry=next(v for k,v in syms.items() if k.startswith('load_extemu_rom'))
-s8gba=(root/'build/s8gba.gba').read_bytes();pce=(root/'emu/pceadvance-v7.5-scptch.gba.bin').read_bytes()
+s8gba_path=root/'build/s8gba.gba'
+if not s8gba_path.exists():
+ # SD/Lite do not bundle S8GBA (Chis-only), so build the payload on demand.
+ s8gba_path=Path(tempfile.mkdtemp())/'s8gba.gba'
+ subprocess.run(['bash',str(root/'scripts/build-s8gba.sh'),str(s8gba_path)],check=True)
+s8gba=s8gba_path.read_bytes();pce=(root/'emu/pceadvance-v7.5-scptch.gba.bin').read_bytes()
 cases=[('sms','mb',s8gba),('gg','mb',s8gba),('pce','mb',pce),('nsf','mbz',bytes([0x10,64,0,0,0x78,0x42,0xf0,0,0xf0,0,0xf0,0,0x60,0])),('txt','bin',struct.pack('<I',0xea00002e)+bytes(252)),('jpg','gba',struct.pack('<I',0xea00002e)+bytes(252))]
 if a.native_gbc or a.native_pce or a.native_image:
  assert not(a.native_gbc and a.native_pce),'Select one native core'
@@ -130,7 +135,7 @@ for extension,suffix,payload in cases:
   if address==syms['launch_pogo_reset']:
    mode,size=(uc.reg_read(r) for r in (UC_ARM_REG_R1,UC_ARM_REG_R2));assert mode==(1 if suffix in ('mb','mbz') else 0)
    patched=bytes(uc.mem_read(0x08000000,size)).count(struct.pack('<II',0xe51ff004,0x09a00000))
-   if extension in ('sms','gg','pce'):assert patched,'Known plugin Exit hook missing'
+   if extension in ('pce',):assert patched,'Known plugin Exit hook missing'  # S8GBA (sms/gg) exits via the fallback stub, not a scptch hook
    assert uc.reg_read(UC_ARM_REG_R3)==int(not patched),'Known hooks must preserve the ROM entry; unknown RAM plugins keep the fallback'
    abi=struct.unpack('<4I',uc.mem_read(0x0203fbf8,16));assert abi[0]==len(game) and abi[2:]==(0xfab0babe,2)
    assert uc.mem_read(abi[1],len(game))==game
