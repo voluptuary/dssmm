@@ -43,8 +43,10 @@ production FatFs and checking the persisted path or empty-list reload from its
 SD-sector overlay.
 The deterministic scene-walk capture (scenario 20 in
 `tests/air-sd-mgba.c`, `scripts/prepare-scene-card.py` and
-`scripts/record-scene-walk.py`) records the full menu walk for
-`media/dssmm-ezfair-menus.gif`; see the dated capture section in
+`scripts/record-scene-walk.py`) records the full menu walk
+(regenerated on demand as `media/dssmm-ezfair-menus.gif`; the
+committed copy was removed 2026-12-09 at owner request); see the
+dated capture section in
 `HANDOFF.md` for the method and the key-edge, settings-save and
 presentation-tear pitfalls before extending the walk or any fixture
 key sequence.
