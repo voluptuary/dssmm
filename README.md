@@ -53,9 +53,9 @@ installing an update.**
 
 | Your cartridge | Kernel download | Update file | Status |
 | --- | --- | --- | --- |
-| EZ-FLASH OMEGA **Definitive Edition Rev. A or Rev. B** | [DSSMM 8.4.3](https://github.com/voluptuary/dssmm/releases/tag/v8.4.3) | `ezkernelnew.bin` | Stable release |
-| **Original EZ-FLASH OMEGA** | [DSSMM 8.4.3 — OMEGA](https://github.com/voluptuary/dssmm/releases/tag/v8.4.3-omega) | `ezkernel.bin` | Experimental; not hardware-verified |
-| Newer EZ-FLASH OMEGA **Definitive Edition B / BLUE** | [DSSMM 8.4.3 — BLUE](https://github.com/voluptuary/dssmm/releases/tag/v8.4.3-blue) | `ezbluekernel.bin` | Experimental; not hardware-verified |
+| EZ-FLASH OMEGA **Definitive Edition Rev. A or Rev. B** | [DSSMM 8.5.0](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0) | `ezkernelnew.bin` | Stable release |
+| **Original EZ-FLASH OMEGA** | [DSSMM 8.5.0 — OMEGA](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-omega) | `ezkernel.bin` | Experimental; not hardware-verified |
+| Newer EZ-FLASH OMEGA **Definitive Edition B / BLUE** | [DSSMM 8.5.0 — BLUE](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-blue) | `ezbluekernel.bin` | Experimental; not hardware-verified |
 
 **The older Definitive Edition Rev. B and the newer Definitive Edition B / BLUE
 are different cards.** Use only the kernel and supporting SYSTEM files intended
@@ -78,7 +78,7 @@ compatible with OMEGA-family cards.
 
 ## SuperCard and SuperChis
 
-**[Download SuperFW 8.4.3 (Build 1259)](https://github.com/voluptuary/dssmm/releases/tag/v8.4.3-superfw)**
+**[Download SuperFW 8.5.0 (Build 1606)](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-superfw)**
 for **SuperChis/SuperChis Prime**, **SuperCard SD** or **SuperCard Lite**. Choose
 the file for your exact card. The optional folder-art pack is included.
 
@@ -93,7 +93,7 @@ game, use the D-pad to choose loading or writing to NOR; replacing games require
 confirmation. Hardware-specific features stay with the cards that support them.
 Prime has no hardware RTC or rumble, so themes switch manually.
 
-See the [SuperFW release notes](superfw/docs/releases/v8.4.3-superfw.md) for
+See the [SuperFW release notes](superfw/docs/releases/v8.5.0-superfw.md) for
 features and fixes, and the [menu GIF](docs/media/superfw-menus.gif) and
 [carousel GIF](docs/media/superfw-carousels.gif) for examples.
 

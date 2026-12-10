@@ -32,14 +32,14 @@ journals.
 
 Published state (re-verify on GitHub; see `docs/current-builds.md`):
 
-- DE `v8.4.3` — stable/latest.
-- Original OMEGA `v8.4.3-omega` — normal release, hardware-untested.
-- BLUE `v8.4.3-blue` — normal release, hardware-untested; sealed stock-size
+- DE `v8.5.0` — stable/latest.
+- Original OMEGA `v8.5.0-omega` — normal release, hardware-untested.
+- BLUE `v8.5.0-blue` — normal release, hardware-untested; sealed stock-size
   image, official FPGA update required.
-- SuperFW `v8.4.3-superfw` — Build 1096 normal release, firmware source
-  `5335137`; release tag remains at `dcc53bc`. The owner reports the Recents
-  save issue fixed, but board, save settings and test sequence were not
-  recorded.
+- AIR `v8.5.0-air` — normal release, hardware-untested.
+- SuperFW `v8.5.0-superfw` — Build 1606 normal release, source `b675fb7`;
+  software-qualified for all three boards, no board-specific physical
+  qualification recorded for 8.5.0.
 
 Build 822 remains the latest board-identified Chis image. Corrected Build 928
 has not had physical owner testing; SD and Lite remain physically untested.

@@ -297,13 +297,20 @@ Current published state (verify on GitHub before relying on it):
 
 | Lane | Release | Tag/source | Status |
 | --- | --- | --- | --- |
-| DE Rev. A/B | 8.4.3 | `v8.4.3` / `dcc53bc` | Stable, latest |
-| Original OMEGA | 8.4.3 | `v8.4.3-omega` / `dcc53bc` | Normal release, hardware-untested |
-| BLUE | 8.4.3 | `v8.4.3-blue` / `dcc53bc` | Normal release, hardware-untested |
-| EZ-FLASH AIR | 8.4.3-fix1 | `v8.4.3-air-fix1` / `8d81406` | Normal release, hardware-untested; fixes spurious save-load failures (8.4.3 remains at `v8.4.3-air` / `5a19872`) |
-| SuperFW | 8.4.3 Build 1259 | `v8.4.3-superfw` tag / `dcc53bc`; firmware source `db2fff9` | Normal release, binaries updated in place (Build 1096 → 1255 → 1259); owner reports the Recents save issue fixed, but board/save settings/test sequence were not recorded; only earlier Build 822 has board-identified Chis observations, SD/Lite unqualified |
+| DE Rev. A/B | 8.5.0 | `v8.5.0` / `b675fb7` | Stable, latest |
+| Original OMEGA | 8.5.0 | `v8.5.0-omega` / `b675fb7` | Normal release, hardware-untested |
+| BLUE | 8.5.0 | `v8.5.0-blue` / `b675fb7` | Normal release, hardware-untested |
+| EZ-FLASH AIR | 8.5.0 | `v8.5.0-air` / `b675fb7` | Normal release, hardware-untested (8.4.3-fix1 remains at `v8.4.3-air-fix1` / `8d81406`) |
+| SuperFW | 8.5.0 Build 1606 | `v8.5.0-superfw` / `b675fb7` | Normal release; software-qualified for SD/Lite/Chis, no board-specific physical qualification recorded for 8.5.0; SD/Lite remain physically unqualified |
 
-The 8.4.3 firmware downloads were corrected in place from `9a13ea1`; the tags retain `dcc53bc`. See `PROGRESS.md` for the verification record.
+8.5.0 adds the refreshed Satoru GB/GBC runner and built-in PCEAdvance,
+GBAvid, S8GBA (SEGA 8-bit) and NGPGBA (NeoGeo Pocket) plugins lane-wide
+(AIR embeds PCEAdvance/GBAvid/S8GBA; NGPGBA deferred at the 1 MiB kernel
+boundary; SuperFW keeps its scptch PCEAdvance and SMSAdvance). Per-lane
+canonical notes and publication records are in each project's
+`docs/releases/v8.5.0*`. The earlier 8.4.3 firmware downloads were corrected
+in place from `9a13ea1`; those tags retain `dcc53bc`. See `PROGRESS.md` for
+the verification record.
 
 Build 822 remains the most recent owner-observed Chis image; corrected Build 928 is a
 software-qualified release for all three SuperFW boards. The original Build 911 source

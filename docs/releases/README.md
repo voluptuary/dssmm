@@ -14,6 +14,11 @@ Older draft/report documents remain historical; the files below are canonical.
 
 | Release | Model | Canonical notes | GitHub |
 | --- | --- | --- | --- |
+| v8.5.0 | ezfomegade | [Notes](../../ezfomegade/docs/releases/v8.5.0.md) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0) |
+| v8.5.0-omega | ezfomega | [Notes](../../ezfomega/docs/releases/v8.5.0-omega.md) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-omega) |
+| v8.5.0-blue | ezfblue | [Notes](../../ezfblue/docs/releases/v8.5.0-blue.md) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-blue) |
+| v8.5.0-air | ezfair | [Notes](../../ezfair/docs/releases/v8.5.0-air.md) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-air) |
+| v8.5.0-superfw | superfw (SD/Lite/Chis) | [Notes](../../superfw/docs/releases/v8.5.0-superfw.md) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-superfw) |
 | v8.4.3 | ezfomegade | [Notes](../../ezfomegade/docs/releases/v8.4.3.md) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.4.3) |
 | v8.4.3-omega | ezfomega | [Notes](../../ezfomega/docs/releases/v8.4.3-omega.md) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.4.3-omega) |
 | v8.4.3-blue | ezfblue | [Notes](../../ezfblue/docs/releases/v8.4.3-blue.md) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.4.3-blue) |

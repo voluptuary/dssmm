@@ -133,9 +133,9 @@
   {
    "file": "AGENTS.md",
    "phrases": [
-    "v8.4.3-superfw",
-    "Build 1259",
-    "db2fff9",
+    "v8.5.0-superfw",
+    "Build 1606",
+    "b675fb7",
     "dcc53bc",
     "path-scoped",
     "shared build inputs"
@@ -177,8 +177,8 @@
   {
    "file": "docs/current-builds.md",
    "phrases": [
-    "Build 1259",
-    "db2fff9",
+    "Build 1606",
+    "b675fb7",
     "Build 928",
     "4093e38"
    ]

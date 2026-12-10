@@ -36,11 +36,11 @@ in the integration worktree and hosted CI.
 
 | Project | Validated checkpoint | Evidence |
 | --- | --- | --- |
-| DE Rev.A/B | 8.4.3, source `dcc53bc` | Full local/hosted verification and downloaded asset match |
-| Original OMEGA | 8.4.3, source `dcc53bc` | Full local/hosted verification and downloaded asset match; hardware untested |
-| BLUE | 8.4.3, source `dcc53bc` | Sealed stock-size image, full local/hosted verification and downloaded asset match; hardware untested |
-| AIR | 8.4.3-fix1, source `8d81406` | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.4.3-air-fix1); experimental DSSMM-themed update (8.4.3 first AIR release at `5a19872`); hardware untested |
-| SuperFW SD/Lite/Chis | 8.4.3 Build 1259, firmware source `db2fff9`; tag remains `dcc53bc` | Release binaries updated in place (1096 → 1255 → 1259); local all-board verification passed and downloaded firmware hashes match; owner reports the Recents save issue fixed, but board/save settings/test sequence were not recorded; only earlier Build 822 has board-identified Chis observations; SD/Lite unqualified; 8.4.2 Build 928 `4093e38` is historical |
+| DE Rev.A/B | 8.5.0, source `b675fb7` | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0); full local/hosted verification and downloaded asset match; adds Satoru refresh + built-in PCEAdvance/GBAvid/S8GBA/NGPGBA |
+| Original OMEGA | 8.5.0, source `b675fb7` | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-omega); full local/hosted verification and downloaded asset match; hardware untested; adds Satoru refresh + built-in PCEAdvance/GBAvid/S8GBA/NGPGBA |
+| BLUE | 8.5.0, source `b675fb7` | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-blue); sealed stock-size image, full local/hosted verification and downloaded asset match; hardware untested; adds Satoru refresh + built-in PCEAdvance/GBAvid/S8GBA/NGPGBA |
+| AIR | 8.5.0, source `b675fb7` | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-air); experimental DSSMM-themed update; adds built-in PCEAdvance/GBAvid/S8GBA (NGPGBA deferred at the 1 MiB kernel boundary); hardware untested |
+| SuperFW SD/Lite/Chis | 8.5.0 Build 1606, source `b675fb7` | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-superfw); local all-board verification passed and downloaded firmware hashes match; software-qualified, no board-specific physical qualification recorded for 8.5.0; SD/Lite unqualified; 8.4.3 Build 1259 and 8.4.2 Build 928 `4093e38` are historical |
 
 To reproduce a checkpoint's exact build stamp, make a detached worktree at the
 full source commit recorded in its JSON report and run the matching project
