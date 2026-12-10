@@ -1,6 +1,6 @@
 #ifndef LAUNCHER_VERSION_H
 #define LAUNCHER_VERSION_H
 
-#define LAUNCHER_VERSION_TEXT "Merkin Mix 8.4.3"
+#define LAUNCHER_VERSION_TEXT "Merkin Mix 8.5.0"
 
 #endif
