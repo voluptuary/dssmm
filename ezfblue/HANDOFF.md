@@ -116,3 +116,13 @@ Output is log-first: the full transcript is in repository-root
 - Root `docs/current-builds.md` — validated checkpoints.
 - Pre-compaction journals:
   `docs/history/journal-pre-compaction-2026-11-26/`.
+
+## 2026-12-09 — game-sheet demo-art
+
+Root `docs/media/demo-art/` now holds 36 Box/Title pairs cut from the
+owner `media/game-sheet-*.jpeg` composites (80x80 DST1 boxes, 240x160
+titles; no content keying). `scripts/build-native-menu-preview.py`
+loads tiny-digger/dino-splash/solar-knight/cyber-fox/space-marauder
+and downscales 240x160 titles to 120x80 for the preview. Verified:
+preview builds (title + box, scene 7) PASS in the container. Kernel
+inputs unchanged, so no kernel verifier rerun.
