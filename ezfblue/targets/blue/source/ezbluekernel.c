@@ -4771,6 +4771,12 @@ static u32 Launcher_StartPreviewEnsureCached(u32 index)
 		launcher_start_preview_mode[slot] = 2;
 	}
 
+	/* The load above wrote the shared thumbnail slot at
+	   pReadCache + 0x10000, inside the materialized background
+	   buffer; the thumb is scaled out by now, so force the next
+	   background draw to re-decode instead of reusing the tail.
+	   (Ported from DE 4bed69b.) */
+	Launcher_InvalidateMaterializedBG();
 	launcher_start_preview_valid[slot] = 1;
 	return 1;
 }
@@ -8365,6 +8371,11 @@ static void Launcher_LoadThumbCacheForIndex(LauncherThumbCache *cache, u32 absol
 	cache->absolute_index = absolute_index;
 	cache->has_thumbnail = Launcher_LoadThumbDataForIndex(absolute_index, cache->thumb_data,
 		&cache->custom_thumbnail);
+	/* Thumb-cache slots live inside pReadCache (offsets 0x10036+),
+	   over the materialized background tail; force re-decode on the
+	   next background draw. The slot contents are untouched.
+	   (Ported from DE 4bed69b.) */
+	Launcher_InvalidateMaterializedBG();
 }
 
 static void Launcher_CopyThumbCacheImage(LauncherThumbCache *dst, const LauncherThumbCache *src)
@@ -13926,6 +13937,13 @@ static void Launcher_DrawStartLastThumb(int x, int y)
         Launcher_RestoreStartThumbCorners(x + 9, y, 37, thumb_h);
     else
         Launcher_RestoreStartThumbCorners(x, y, thumb_w, thumb_h);
+
+    /* The thumbnail load above wrote pReadCache + 0x10000 (inside the
+       materialized START background); the thumb is drawn by now, so
+       invalidate so the next start-screen draw re-decodes the
+       background instead of copying the thumbnail tail into its
+       bottom rows. (Ported from DE 4bed69b.) */
+    Launcher_InvalidateMaterializedBG();
 }
 
 static int Launcher_StartAlignedTextX(const char *msg, int x, int w, int align)
