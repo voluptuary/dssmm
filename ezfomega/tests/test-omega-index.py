@@ -16,6 +16,7 @@ pre=r'''
 typedef uint32_t u32;typedef uint8_t u8;typedef char TCHAR;typedef unsigned UINT;
 #define MAX_files 512
 #define MAX_folder 96
+#define MAX_path_len 256
 #define LAUNCHER_FILE_DIRENT_INVALID 0xFFFFFFFFu
 #define FR_OK 0
 #define FR_NO_FILE 4
@@ -66,13 +67,13 @@ int main(void){
  Launcher_StoreFileRecord(0,longname,"LONGGA~1.GBA",1234);
  pFilename_dirent_offset[0]=expected_offset=96;expected_size=1234;game_total_SD=1;
  unsigned char dst[8];const char *identity=Launcher_FileIdentityName(&pFilename_buffer[0]);
- assert(Launcher_LoadThumbnailFromRomHeader(identity,dst) && fast==1 && !normal);
- failed_fast=1;assert(Launcher_LoadThumbnailFromRomHeader(identity,dst) && fast==2 && normal==1);failed_fast=0;
- bad_seek=1;assert(!Launcher_LoadThumbnailFromRomHeader(identity,dst));bad_seek=0;
- bad_read=1;assert(!Launcher_LoadThumbnailFromRomHeader(identity,dst));bad_read=0;
- bad_close=1;assert(!Launcher_LoadThumbnailFromRomHeader(identity,dst));bad_close=0;
+ assert(Launcher_LoadThumbnailFromRomHeader(identity,"/",dst) && fast==1 && !normal);
+ failed_fast=1;assert(Launcher_LoadThumbnailFromRomHeader(identity,"/",dst) && fast==2 && normal==1);failed_fast=0;
+ bad_seek=1;assert(!Launcher_LoadThumbnailFromRomHeader(identity,"/",dst));bad_seek=0;
+ bad_read=1;assert(!Launcher_LoadThumbnailFromRomHeader(identity,"/",dst));bad_read=0;
+ bad_close=1;assert(!Launcher_LoadThumbnailFromRomHeader(identity,"/",dst));bad_close=0;
  pFilename_dirent_offset[0]=LAUNCHER_FILE_DIRENT_INVALID;fast=normal=0;
- assert(Launcher_LoadThumbnailFromRomHeader(identity,dst) && !fast && normal==1);
+ assert(Launcher_LoadThumbnailFromRomHeader(identity,"/",dst) && !fast && normal==1);
  puts("Omega indexed identities, 512 paired offsets, staged sort and header fast-open/fallback/error paths passed.");
 }
 '''

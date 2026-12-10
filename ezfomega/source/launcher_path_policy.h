@@ -29,7 +29,7 @@ static inline int LauncherPathMayBeLegacyTruncated(const char *path, size_t path
 	{
 		if(*p == '/' || *p == '\0')
 		{
-			if(component_length >= 99)
+			if(component_length == 99)
 				return 1;
 			if(*p == '\0')
 				break;

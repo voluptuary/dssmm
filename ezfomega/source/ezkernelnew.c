@@ -4609,7 +4609,6 @@ static u32 Launcher_StartPreviewEnsureCached(u32 index)
 {
 	TCHAR path[MAX_path_len];
 	TCHAR name[200];
-	TCHAR saved_path[MAX_path_len];
 	char full[LAUNCHER_FAVOURITE_PATH_LEN];
 	u32 slot;
 	u32 have_thumb = 0;
@@ -4621,7 +4620,6 @@ static u32 Launcher_StartPreviewEnsureCached(u32 index)
 
 	memset(path, 0, sizeof(path));
 	memset(name, 0, sizeof(name));
-	memset(saved_path, 0, sizeof(saved_path));
 	memset(full, 0, sizeof(full));
 	if(!Launcher_StartPreviewIndexPath(index, path, sizeof(path), name, sizeof(name), full, sizeof(full)))
 		return 0;
@@ -4640,11 +4638,7 @@ static u32 Launcher_StartPreviewEnsureCached(u32 index)
 	strncpy(launcher_start_preview_path[slot], full, sizeof(launcher_start_preview_path[slot]) - 1);
 	launcher_start_preview_path[slot][sizeof(launcher_start_preview_path[slot]) - 1] = '\0';
 
-	f_getcwd(saved_path, sizeof(saved_path) / sizeof(*saved_path));
-	if(f_chdir(path) == FR_OK)
-		have_thumb = Launcher_LoadOmegaThumbnailForDirectory(name, path, pReadCache + 0x10000);
-	if(saved_path[0])
-		f_chdir(saved_path);
+	have_thumb = Launcher_LoadOmegaThumbnailForDirectory(name, path, pReadCache + 0x10000);
 
 	if(have_thumb)
 	{
@@ -4665,6 +4659,12 @@ static u32 Launcher_StartPreviewEnsureCached(u32 index)
 		launcher_start_preview_mode[slot] = 2;
 	}
 
+	/* The load above wrote the shared thumbnail slot at
+	   pReadCache + 0x10000, inside the materialized background
+	   buffer; the thumb is scaled out by now, so force the next
+	   background draw to re-decode instead of reusing the tail.
+	   (Ported from DE 4bed69b.) */
+	Launcher_InvalidateMaterializedBG();
 	launcher_start_preview_valid[slot] = 1;
 	return 1;
 }
@@ -6482,7 +6482,7 @@ static void Launcher_CustomThumbFileName(const char *filename, char *name, u32 n
 		*dot = '\0';
 }
 
-static u32 Launcher_LoadThumbnailFromRomHeader(const TCHAR *filename, u8 *dst)
+static u32 Launcher_LoadThumbnailFromRomHeader(const TCHAR *filename, const char *rom_dir, u8 *dst)
 {
     u32 result = FR_NO_FILE;
     UINT received = 0;
@@ -6498,7 +6498,15 @@ static u32 Launcher_LoadThumbnailFromRomHeader(const TCHAR *filename, u8 *dst)
             result = f_open_by_dirent(&gfile, currentpath, pFilename_dirent_offset[index],
                 Launcher_FileIdentityName(record), record->filesize);
     }
-    if(result != FR_OK) result = f_open(&gfile, filename, FA_READ);
+    if(result != FR_OK) {
+        char joined[MAX_path_len * 2];
+        const char *open_path = filename;
+        if(rom_dir && rom_dir[0] && filename[0] != '/' && strcmp(rom_dir, "/") != 0) {
+            snprintf(joined, sizeof(joined), "%s/%s", rom_dir, filename);
+            open_path = joined;
+        }
+        result = f_open(&gfile, open_path, FA_READ);
+    }
     if(result != FR_OK) return 0;
     result = f_lseek(&gfile, 0xAC);
     if(result == FR_OK) result = Launcher_ReadThumbnailBytes(&gfile, GAMECODE, 4, &received);
@@ -6684,7 +6692,7 @@ static u32 Launcher_LoadOmegaThumbnailForDirectory(TCHAR *pfilename_pic, const c
 	{
 		const char *extension = pfilename_pic ? strrchr(pfilename_pic, '.') : NULL;
 		if(extension && (!strcasecmp(extension, ".gba") || !strcasecmp(extension, ".agb")) &&
-			Launcher_LoadThumbnailFromRomHeader(pfilename_pic, dst))
+			Launcher_LoadThumbnailFromRomHeader(pfilename_pic, rom_dir, dst))
 			return 1;
 	}
     if(Launcher_LoadFilenameThumbnailAt(pfilename_pic, rom_dir, dst)) return 1;
@@ -6694,6 +6702,8 @@ static u32 Launcher_LoadOmegaThumbnailForDirectory(TCHAR *pfilename_pic, const c
 
 u32 Load_ThumbnailEx(TCHAR *pfilename_pic, u8 *dst)
 {
+	if(dst == pReadCache + 0x10000)
+		Launcher_InvalidateMaterializedBG();
 	return Launcher_LoadOmegaThumbnailForDirectory(pfilename_pic, currentpath, dst);
 }
 
@@ -8345,7 +8355,7 @@ static u32 Launcher_LoadThumbDataForIndex(u32 absolute_index, u8 *thumb_data, u3
 		else if(!has_thumbnail &&
 		(((len >= 3) && !strcasecmp(&(name[len - 3]), "gba")) ||
 		((len >= 3) && !strcasecmp(&(name[len - 3]), "agb"))))
-			has_thumbnail = Launcher_LoadThumbnailFromRomHeader(name, thumb_data - LAUNCHER_THUMB_BMP_HEADER);
+			has_thumbnail = Launcher_LoadThumbnailFromRomHeader(name, currentpath, thumb_data - LAUNCHER_THUMB_BMP_HEADER);
 	}
 	if(!has_thumbnail && name)
 		has_thumbnail = Launcher_LoadFilenameThumbnail(name,
@@ -8368,6 +8378,11 @@ static void Launcher_LoadThumbCacheForIndex(LauncherThumbCache *cache, u32 absol
 	cache->absolute_index = absolute_index;
 	cache->has_thumbnail = Launcher_LoadThumbDataForIndex(absolute_index, cache->thumb_data,
 		&cache->custom_thumbnail);
+	/* Thumb-cache slots live inside pReadCache (offsets 0x10036+),
+	   over the materialized background tail; force re-decode on the
+	   next background draw. The slot contents are untouched.
+	   (Ported from DE 4bed69b.) */
+	Launcher_InvalidateMaterializedBG();
 }
 
 static void Launcher_CopyThumbCacheImage(LauncherThumbCache *dst, const LauncherThumbCache *src)
@@ -10143,7 +10158,7 @@ static u32 Apply_last_played_selection(u32 *show_offset, u32 *file_select)
 		return 0;
 	for(i = 0; i < game_total_SD; i++)
 	{
-		if(strcmp(Launcher_FileIdentityName(&pFilename_buffer[i]), current_filename) == 0)
+		if(strcasecmp(Launcher_FileIdentityName(&pFilename_buffer[i]), current_filename) == 0)
 		{
 			absolute_index = folder_total + i;
 			if(absolute_index < 10)
@@ -13815,7 +13830,6 @@ static void Launcher_DrawStartLastThumb(int x, int y)
 {
     TCHAR recent_path[MAX_path_len];
     TCHAR recent_name[200];
-    TCHAR saved_path[MAX_path_len];
     const u16 *cached_preview = 0;
     u32 have_thumb = 0;
     u32 use_favourite_cache = 0;
@@ -13824,7 +13838,6 @@ static void Launcher_DrawStartLastThumb(int x, int y)
 
     memset(recent_path, 0, sizeof(recent_path));
     memset(recent_name, 0, sizeof(recent_name));
-    memset(saved_path, 0, sizeof(saved_path));
 
     if(Launcher_GetStartGameEntry(recent_path, sizeof(recent_path), recent_name, sizeof(recent_name)))
     {
@@ -13833,11 +13846,7 @@ static void Launcher_DrawStartLastThumb(int x, int y)
             cached_preview = Launcher_StartPreviewCachedImage(launcher_favourite_index);
         else
         {
-            f_getcwd(saved_path, sizeof(saved_path) / sizeof(*saved_path));
-            if(f_chdir(recent_path) == FR_OK)
-                have_thumb = Launcher_LoadOmegaThumbnailForDirectory(recent_name, recent_path, pReadCache + 0x10000);
-            if(saved_path[0])
-                f_chdir(saved_path);
+            have_thumb = Launcher_LoadOmegaThumbnailForDirectory(recent_name, recent_path, pReadCache + 0x10000);
         }
     }
 
@@ -13887,6 +13896,13 @@ static void Launcher_DrawStartLastThumb(int x, int y)
         Launcher_RestoreStartThumbCorners(x + 9, y, 37, thumb_h);
     else
         Launcher_RestoreStartThumbCorners(x, y, thumb_w, thumb_h);
+
+    /* The thumbnail load above wrote pReadCache + 0x10000 (inside the
+       materialized START background); the thumb is drawn by now, so
+       invalidate so the next start-screen draw re-decodes the
+       background instead of copying the thumbnail tail into its
+       bottom rows. (Ported from DE 4bed69b.) */
+    Launcher_InvalidateMaterializedBG();
 }
 
 static int Launcher_StartAlignedTextX(const char *msg, int x, int w, int align)
@@ -17190,12 +17206,16 @@ u8 SD_list_MENU(u32 show_offset,	u32 file_select,u32 play_re )
 			return 0;
 		strncpy(currentpath_temp, currentpath, 256);//old
 		memset(currentpath,00,256);
-		strncpy(currentpath, p_recently_play[play_re], p-p_recently_play[play_re]);
+		{ size_t dirlen = (size_t)(p - p_recently_play[play_re]);
+		  if(dirlen >= sizeof(currentpath)) dirlen = sizeof(currentpath) - 1;
+		  memcpy(currentpath, p_recently_play[play_re], dirlen);
+		  currentpath[dirlen] = '\0'; }
 		if(currentpath[0]==0){
 			currentpath[0] = '/';
 		}
-		memset(current_filename,00,200);
-		strncpy(current_filename, p+1, 100);//remove directory path
+		memset(current_filename,00,sizeof(current_filename));
+		strncpy(current_filename, p+1, sizeof(current_filename) - 1);//remove directory path
+		current_filename[sizeof(current_filename) - 1] = '\0';
 		pfilename = current_filename;
 	}
 

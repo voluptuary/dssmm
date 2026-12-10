@@ -39,7 +39,10 @@ static void UIAudio_StopForSharedBufferUse(void){stopped++;}
 static u32 Launcher_ReadThumbnailBytes(int *f,u8 *b,u32 n,UINT *got){(void)f;(void)b;(void)n;*got=read_count;return read_result;}
 static void Launcher_CustomThumbFileName(const char *f,char *n,u32 z){(void)f;if(z)n[0]=0;}
 static u32 Launcher_LoadCustomThumbnailByName(const char *n,u8 *d){(void)n;(void)d;return custom;}
-static u32 Launcher_LoadThumbnailFromRomHeader(const char *n,u8 *d){(void)n;(void)d;header_calls++;return header;}
+static u32 Launcher_LoadThumbnailFromRomHeader(const char *n,const char *dir,u8 *d){(void)n;(void)dir;(void)d;header_calls++;return header;}
+static unsigned char pReadCache[0x20000];
+static unsigned invalidate_calls;
+static void Launcher_InvalidateMaterializedBG(void){invalidate_calls++;}
 static unsigned nor_page,recents_view_active,folder_total,game_total_SD=1;
 static char p_recently_play[10][512];
 static unsigned char launcher_virtual_gamecode_valid[10];

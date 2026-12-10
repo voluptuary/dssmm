@@ -326,3 +326,23 @@ production kernel first when absent (it previously passed only
 with a stale manual build present). Full `make verify-ezfomega`
 PASS incl. gated boot harness. Development image 1,934,312 bytes.
 Software/emulator evidence only; OMEGA remains hardware-untested.
+
+## 2026-12-10 — Port remaining DE fixes (audit)
+
+DE→OMEGA port audit found three applicable gaps, now ported:
+AMRE save type `0x22→0x11` (DE `079fa92`; Mario Kart saves were
+truncated as EEPROM); the three `Launcher_InvalidateMaterializedBG()`
+call sites from DE `4bed69b` (Start preview cache, thumb-cache load,
+start last-thumb draw — thumb slots at `pReadCache+0x100xx` clobber
+the materialized BG tail); and `afb649f` residuals: `f_getcwd`/
+`f_chdir` gating removed at the two artwork sites (loader takes
+`rom_dir` explicitly; ROM-header fallback now joins `rom_dir/name`),
+`launcher_path_policy.h` truncation check `>=99`→`==99`,
+`Load_ThumbnailEx` self-invalidation at `pReadCache+0x10000`, plus
+adjacent divergences from the same audit: recent-launch name copy
+was truncating at 100 bytes (now bounded full `current_filename`
+copy with explicit NUL, directory copy bounded too) and
+`Apply_last_played_selection` now `strcasecmp` (DE parity).
+Host tests updated for the `Launcher_LoadThumbnailFromRomHeader`
+signature (rom_dir parameter). Full `make verify-ezfomega` PASS.
+Software/emulator evidence only; OMEGA remains hardware-untested.
