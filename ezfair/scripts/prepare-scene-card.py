@@ -4,8 +4,10 @@
 Copies the `--box --favorites` fixture card built by build-air-mgba.py and:
 - installs retail-style showcase art cut from the owner sheets
   (flat docs/media/demo-art/ BMP pairs; Box art has transparent
-  margins via the DST1 method) into the mirrored TITLE/BOX artwork
-  paths the SD browser and the synthetic NOR catalog look up,
+  margins via the DST1 method; 240x160 Title masters are downscaled
+  to the firmware's 120x80 title size when staged) into the mirrored
+  TITLE/BOX artwork paths the SD browser and the synthetic NOR
+  catalog look up,
 - adds extra showcase ROMs so the browser and carousel tours have
   more distinct titles to centre and preview,
 - writes a Boot to Start settings file with an explicit View mode, and
@@ -13,6 +15,7 @@ Copies the `--box --favorites` fixture card built by build-air-mgba.py and:
 """
 import argparse
 import shutil
+import struct
 import subprocess
 import zipfile
 from pathlib import Path
@@ -24,36 +27,36 @@ MIRROR_TITLE = "Z Mirrored Game " + "Artwork " * 14 + "Title"
 
 # (console-art BMP relative to consoles/, fixture destination)
 COPIES = [
-    ("golden-crest-title.bmp", "::/SYSTEM/IMGS/A/R/ARFX.bmp"),
-    ("golden-crest-box.bmp", "::/SYSTEM/IMGS2/A/R/ARFX.bmp"),
-    ("golden-crest-title.bmp", "::/SYSTEM/IMGS/AIRTEST.bmp"),
-    ("sonic-bolt-title.bmp", "::/IMGS/Z/B/ZBFX.bmp"),
-    ("sonic-bolt-title.bmp", "::/SYSTEM/IMGS/ROMS/ZZLEGACY.bmp"),
-    ("sonic-bolt-title.bmp", "::/SYSTEM/IMGS/ZZLEGACY.bmp"),
-    ("sonic-bolt-box.bmp", "::/SYSTEM/IMGS2/Z/B/ZBFX.bmp"),
-    ("sonic-bolt-box.bmp", "::/SYSTEM/IMGS2/ROMS/ZZLEGACY.bmp"),
-    ("astro-knight-title.bmp", "::/SYSTEM/IMGS/ROMS/PROBE.bmp"),
-    ("astro-knight-box.bmp", "::/SYSTEM/IMGS2/ROMS/PROBE.bmp"),
-    ("prism-monsters-title.bmp", "::/SYSTEM/IMGS/ROMS/AARDVARK.bmp"),
-    ("prism-monsters-box.bmp", "::/SYSTEM/IMGS2/ROMS/AARDVARK.bmp"),
-    ("mech-tactics-title.bmp", f"::/SYSTEM/IMGS/ROMS/{MIRROR_TITLE}.bmp"),
-    ("mech-tactics-box.bmp", f"::/SYSTEM/IMGS2/ROMS/{MIRROR_TITLE}.bmp"),
-    ("bonk-world-title.bmp", "::/SYSTEM/IMGS/ROMS/BONK.bmp"),
-    ("bonk-world-box.bmp", "::/SYSTEM/IMGS2/ROMS/BONK.bmp"),
-    ("cyber-falcon-title.bmp", "::/SYSTEM/IMGS/ROMS/CYBER.bmp"),
-    ("cyber-falcon-box.bmp", "::/SYSTEM/IMGS2/ROMS/CYBER.bmp"),
-    ("dungeon-crest-title.bmp", "::/SYSTEM/IMGS/ROMS/DUNGEON.bmp"),
-    ("dungeon-crest-box.bmp", "::/SYSTEM/IMGS2/ROMS/DUNGEON.bmp"),
-    ("iron-fleet-title.bmp", "::/SYSTEM/IMGS/ROMS/IRON.bmp"),
-    ("iron-fleet-box.bmp", "::/SYSTEM/IMGS2/ROMS/IRON.bmp"),
-    ("neon-kart-title.bmp", "::/SYSTEM/IMGS/ROMS/KART.bmp"),
-    ("neon-kart-box.bmp", "::/SYSTEM/IMGS2/ROMS/KART.bmp"),
-    ("star-lance-title.bmp", "::/SYSTEM/IMGS/ROMS/STARLANCE.bmp"),
-    ("star-lance-box.bmp", "::/SYSTEM/IMGS2/ROMS/STARLANCE.bmp"),
-    ("tiny-drifter-title.bmp", "::/SYSTEM/IMGS/ROMS/TINY.bmp"),
-    ("tiny-drifter-box.bmp", "::/SYSTEM/IMGS2/ROMS/TINY.bmp"),
-    ("turbo-rally-title.bmp", "::/SYSTEM/IMGS/ROMS/TURBO.bmp"),
-    ("turbo-rally-box.bmp", "::/SYSTEM/IMGS2/ROMS/TURBO.bmp"),
+    ("tiny-digger-title.bmp", "::/SYSTEM/IMGS/A/R/ARFX.bmp"),
+    ("tiny-digger-box.bmp", "::/SYSTEM/IMGS2/A/R/ARFX.bmp"),
+    ("tiny-digger-title.bmp", "::/SYSTEM/IMGS/AIRTEST.bmp"),
+    ("dino-splash-title.bmp", "::/IMGS/Z/B/ZBFX.bmp"),
+    ("dino-splash-title.bmp", "::/SYSTEM/IMGS/ROMS/ZZLEGACY.bmp"),
+    ("dino-splash-title.bmp", "::/SYSTEM/IMGS/ZZLEGACY.bmp"),
+    ("dino-splash-box.bmp", "::/SYSTEM/IMGS2/Z/B/ZBFX.bmp"),
+    ("dino-splash-box.bmp", "::/SYSTEM/IMGS2/ROMS/ZZLEGACY.bmp"),
+    ("solar-knight-title.bmp", "::/SYSTEM/IMGS/ROMS/PROBE.bmp"),
+    ("solar-knight-box.bmp", "::/SYSTEM/IMGS2/ROMS/PROBE.bmp"),
+    ("cyber-fox-title.bmp", "::/SYSTEM/IMGS/ROMS/AARDVARK.bmp"),
+    ("cyber-fox-box.bmp", "::/SYSTEM/IMGS2/ROMS/AARDVARK.bmp"),
+    ("space-marauder-title.bmp", f"::/SYSTEM/IMGS/ROMS/{MIRROR_TITLE}.bmp"),
+    ("space-marauder-box.bmp", f"::/SYSTEM/IMGS2/ROMS/{MIRROR_TITLE}.bmp"),
+    ("cyber-shogun-title.bmp", "::/SYSTEM/IMGS/ROMS/BONK.bmp"),
+    ("cyber-shogun-box.bmp", "::/SYSTEM/IMGS2/ROMS/BONK.bmp"),
+    ("punch-fest-title.bmp", "::/SYSTEM/IMGS/ROMS/CYBER.bmp"),
+    ("punch-fest-box.bmp", "::/SYSTEM/IMGS2/ROMS/CYBER.bmp"),
+    ("dungeon-delver-title.bmp", "::/SYSTEM/IMGS/ROMS/DUNGEON.bmp"),
+    ("dungeon-delver-box.bmp", "::/SYSTEM/IMGS2/ROMS/DUNGEON.bmp"),
+    ("meteor-patrol-title.bmp", "::/SYSTEM/IMGS/ROMS/IRON.bmp"),
+    ("meteor-patrol-box.bmp", "::/SYSTEM/IMGS2/ROMS/IRON.bmp"),
+    ("clockwork-beetle-title.bmp", "::/SYSTEM/IMGS/ROMS/KART.bmp"),
+    ("clockwork-beetle-box.bmp", "::/SYSTEM/IMGS2/ROMS/KART.bmp"),
+    ("pirate-cat-title.bmp", "::/SYSTEM/IMGS/ROMS/STARLANCE.bmp"),
+    ("pirate-cat-box.bmp", "::/SYSTEM/IMGS2/ROMS/STARLANCE.bmp"),
+    ("aether-wing-title.bmp", "::/SYSTEM/IMGS/ROMS/TINY.bmp"),
+    ("aether-wing-box.bmp", "::/SYSTEM/IMGS2/ROMS/TINY.bmp"),
+    ("thunder-shark-title.bmp", "::/SYSTEM/IMGS/ROMS/TURBO.bmp"),
+    ("thunder-shark-box.bmp", "::/SYSTEM/IMGS2/ROMS/TURBO.bmp"),
 ]
 
 # Extra /ROMS entries (name, demo-art slug already mapped above) so the
@@ -62,6 +65,42 @@ EXTRA_ROMS = [
     "BONK.NES", "CYBER.GBA", "DUNGEON.NES", "IRON.NES",
     "KART.NES", "STARLANCE.GBA", "TINY.NES", "TURBO.GBA",
 ]
+
+
+def stage_artwork(rel, staged):
+    """Copy a demo-art BMP to the staging path.
+
+    Title masters are 240x160; the AIR firmware reads titles at
+    120x80 (TITLE_WIDTH), so downscale those when staging. Box BMPs
+    are copied unchanged (80x80, DST1 transparency preserved).
+    """
+    src = CONSOLES / rel
+    if not rel.endswith("-title.bmp"):
+        shutil.copy2(src, staged)
+        return
+    data = src.read_bytes()
+    width, height = struct.unpack_from("<ii", data, 18)
+    offset = struct.unpack_from("<I", data, 10)[0]
+    assert (width, height) == (240, -160), rel
+    pixels = struct.unpack_from("<38400H", data, offset)
+    rgb = bytearray()
+    for value in pixels:
+        channels = []
+        for shift in (0, 5, 10):
+            cell = (value >> shift) & 0x1F
+            channels.append((cell << 3) | (cell >> 2))
+        rgb += bytes(channels)
+    from PIL import Image
+    image = Image.frombytes("RGB", (240, 160), bytes(rgb)).resize(
+        (120, 80), Image.Resampling.LANCZOS)
+    body = bytearray()
+    for r, g, b in image.getdata():
+        value = ((b >> 3) << 10) | ((g >> 3) << 5) | (r >> 3)
+        body += struct.pack("<H", value if value else 1)
+    header = struct.pack("<2sI4sI", b"BM", 54 + len(body), bytes(4), 54)
+    header += struct.pack("<IiiHHIIiiII", 40, 120, -80, 1, 16, 0,
+                          len(body), 0, 0, 0, 0)
+    staged.write_bytes(header + bytes(body))
 
 
 def main():
@@ -81,7 +120,7 @@ def main():
     card = args.out
     for index, (rel, dest) in enumerate(COPIES):
         staged = work / f"art{index}.bmp"
-        shutil.copy2(CONSOLES / rel, staged)
+        stage_artwork(rel, staged)
         subprocess.run(["mcopy", "-o", "-i", str(card), str(staged), dest],
                        check=True)
     # Custom folder art from the release folder-art pack, installed under

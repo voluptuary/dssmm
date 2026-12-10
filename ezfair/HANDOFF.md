@@ -475,3 +475,14 @@ Hard-won capture lessons — check these before extending the walk:
 See `CREDITS.md`, upstream `LICENSE`, and `COPYING-GPL-2.0`. Preserve upstream
 licenses, copyright notices, and the pinned source history when adapting the
 kernel.
+
+## 2026-12-09 — game-sheet demo-art
+
+Root `docs/media/demo-art/` now holds 36 Box/Title pairs cut from the
+owner `media/game-sheet-*.jpeg` composites (80x80 DST1 boxes, 240x160
+titles; no content keying). `scripts/prepare-scene-card.py` copies
+remapped to the new slugs (same fixture destinations) and downscales
+240x160 title masters to the firmware's 120x80 TITLE_WIDTH when
+staging; box BMPs copy unchanged. Verified against the existing
+`build-mgba/fixture-sd.img`: staged titles decode as 120x80 plain
+BMPs, boxes as 80x80. Kernel inputs unchanged, so no verifier rerun.
