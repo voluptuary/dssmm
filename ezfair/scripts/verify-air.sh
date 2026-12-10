@@ -50,6 +50,27 @@ PYTHON
     fi
 fi
 
+# Closest-to-hardware boot/package pipelines: host bootloader extraction
+# plus the cart-boundary bridge running the shipped bytes in mGBA, with
+# memory canaries. These were previously ungated (documentation-only
+# references); the 2026-12-10 hardware audit found the SD fixture alone
+# cannot see page-remap, FPGA-update or install-path faults. Captures
+# always run under xvfb-run (never the caller's display).
+if [ -n "${AIR_ASSETS:-}${AIR_UPSTREAM:-}" ] || [ -f .upstream/image.bin ]; then
+    export SDL_AUDIODRIVER=dummy
+    xvfb-run -a python3 scripts/build-air-boot-harness.py \
+        --package build-verify/ezairkernel.bin \
+        --capture build-verify/boot-harness-capture.png
+    python3 scripts/build-air-boot-harness.py \
+        --package build-verify/ezairkernel.bin --fragment \
+        --out build-verify/boot-harness-fragmented.gba
+    xvfb-run -a python3 scripts/build-air-package-harness.py \
+        --package build-verify/ezairkernel.bin \
+        --payload-gba build-verify/ezairverify.gba \
+        --populated --fragment \
+        --capture build-verify/package-harness-capture.png
+fi
+
 # Pixel assertions assume the DSSMM theme. Replay its exact packaged bytes
 # when available, or use synthetic assets for offline CI and custom packages.
 AIR_TEST_ASSETS="$fixture_assets" bash scripts/run-host-test-suite.sh

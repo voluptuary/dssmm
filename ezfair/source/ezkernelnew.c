@@ -1555,14 +1555,15 @@ void ShowTime(u32 page_num ,u32 page_mode)
 
 //---------------------------------------------------------------------------------
 //---------------------------------------------------------------
-static void Air_FlushNorBlock(u32 address, u8 *block);
+static int Air_FlushNorBlock(u32 address, u8 *block);
+static int air_nor_flush_failed;
 /* GB/GBC launch via the built-in Satoru core (replaces Goomba): the
    LZ77 payload decompresses straight into the NOR stream and the game
    ROM follows at the exact decoded size, mirroring DE's ezode loader.
    The .esv save path (Process_savefile) is unchanged. */
 static u8 air_lz_window[4096];
 
-static void Air_LzStreamWrite(const u32 *lz, u8 *block, u32 *pos_io, u32 *nor_addr_io,
+static int Air_LzStreamWrite(const u32 *lz, u8 *block, u32 *pos_io, u32 *nor_addr_io,
 	u32 total)
 {
 	const u8 *src = (const u8 *)lz + 4;
@@ -1585,7 +1586,7 @@ static void Air_LzStreamWrite(const u32 *lz, u8 *block, u32 *pos_io, u32 *nor_ad
 					air_lz_window[out_total & 4095] = b;
 					block[(*pos_io)++] = b;
 					out_total++;
-					if(*pos_io == 0x20000) { Air_FlushNorBlock(*nor_addr_io, block); *nor_addr_io += 0x20000; *pos_io = 0; }
+					if(*pos_io == 0x20000) { if(!Air_FlushNorBlock(*nor_addr_io, block)) return 0; *nor_addr_io += 0x20000; *pos_io = 0; }
 				}
 			}
 			else
@@ -1594,10 +1595,11 @@ static void Air_LzStreamWrite(const u32 *lz, u8 *block, u32 *pos_io, u32 *nor_ad
 				air_lz_window[out_total & 4095] = b;
 				block[(*pos_io)++] = b;
 				out_total++;
-				if(*pos_io == 0x20000) { Air_FlushNorBlock(*nor_addr_io, block); *nor_addr_io += 0x20000; *pos_io = 0; }
+				if(*pos_io == 0x20000) { if(!Air_FlushNorBlock(*nor_addr_io, block)) return 0; *nor_addr_io += 0x20000; *pos_io = 0; }
 			}
 		}
 	}
+	return 1;
 }
 
 static u32 Air_AlignUp(u32 value, u32 alignment);
@@ -1675,7 +1677,8 @@ static u32 Air_LoadBuiltinPlugin2NOR(TCHAR *filename, u32 is_EMU,
 	dmaCopy(&tmpNorFS, &pNorFS[game_total_NOR], sizeof(FM_NOR_FS));
 	memset(block, 0xFF, 0x20000);
 	nor_addr = Write2Addr;
-	Air_LzStreamWrite(lz, block, &pos, &nor_addr, rom_start);
+	air_nor_flush_failed = 0;
+	if(!Air_LzStreamWrite(lz, block, &pos, &nor_addr, rom_start)) return 3;
 	if(!omit_file)
 	{
 	res = f_open(&gfile, filename, FA_READ);
@@ -1710,8 +1713,8 @@ static u32 Air_LoadBuiltinPlugin2NOR(TCHAR *filename, u32 is_EMU,
 		pos += chunk; remaining -= chunk;
 		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; }
 	}
-	if(pos)
-		Air_FlushNorBlock(nor_addr, block);
+	if(pos && !Air_FlushNorBlock(nor_addr, block)) return 3;
+	if(air_nor_flush_failed) return 3;
 	Save_NORgame_info((u16*)pNorFS, sizeof(FM_NOR_FS)*0x40);
 	Read_NORgame_info();
 	if(pNorFS[game_total_NOR].rompage != (Write2Addr >> 17) ||
@@ -1758,7 +1761,8 @@ static u32 Air_LoadSatoru2NOR(TCHAR *filename, u32 is_EMU)
 	dmaCopy(&tmpNorFS, &pNorFS[game_total_NOR], sizeof(FM_NOR_FS));
 	memset(block, 0xFF, 0x20000);
 	nor_addr = Write2Addr;
-	Air_LzStreamWrite(satoru_lz, block, &pos, &nor_addr, rom_start);
+	air_nor_flush_failed = 0;
+	if(!Air_LzStreamWrite(satoru_lz, block, &pos, &nor_addr, rom_start)) return 3;
 	res = f_open(&gfile, filename, FA_READ);
 	if(res != FR_OK)
 		return 1;
@@ -1780,8 +1784,8 @@ static u32 Air_LoadSatoru2NOR(TCHAR *filename, u32 is_EMU)
 		pos += chunk; remaining -= chunk;
 		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; }
 	}
-	if(pos)
-		Air_FlushNorBlock(nor_addr, block);
+	if(pos && !Air_FlushNorBlock(nor_addr, block)) return 3;
+	if(air_nor_flush_failed) return 3;
 	Save_NORgame_info((u16*)pNorFS, sizeof(FM_NOR_FS)*0x40);
 	Read_NORgame_info();
 	if(pNorFS[game_total_NOR].rompage != (Write2Addr >> 17) ||
@@ -1876,8 +1880,8 @@ u32 IWRAM_CODE LoadEMU2NOR(TCHAR *filename, u32 NORaddress,u32 is_EMU)
 		readsize = 0x20000 - rom_start_address;
 		f_read(&gfile, pReadCache+rom_start_address, readsize, &ret);//pReadCache max 0x20000 Byte
 
-		Block_Erase(Write2Addr);//≤‚ ‘0
-		WriteFlash_with64word(Write2Addr,pReadCache,0x20000);
+		if(!Block_Erase(Write2Addr)) { f_close(&gfile); return 3; }//≤‚ ‘0
+		if(!WriteFlash_with64word(Write2Addr,pReadCache,0x20000)) { f_close(&gfile); return 3; }
 
 		blocknum = 0x20000;
 		for(u32 readaddress=readsize;readaddress<filesize;readaddress+=0x20000)
@@ -1888,8 +1892,8 @@ u32 IWRAM_CODE LoadEMU2NOR(TCHAR *filename, u32 NORaddress,u32 is_EMU)
 
 			f_read(&gfile, pReadCache, 0x20000, &ret);//pReadCache max 0x20000 Byte
 						
-			Block_Erase(Write2Addr+blocknum);
-			WriteFlash_with64word(Write2Addr+blocknum,pReadCache,0x20000);
+			if(!Block_Erase(Write2Addr+blocknum)) { f_close(&gfile); return 3; }
+			if(!WriteFlash_with64word(Write2Addr+blocknum,pReadCache,0x20000)) { f_close(&gfile); return 3; }
 			blocknum += 0x20000;
 		}
 		f_close(&gfile);
@@ -2000,11 +2004,21 @@ static void Air_PogoShellArguments(const char *cmdname, const char *filename, co
 	}
 }
 
-static void Air_FlushNorBlock(u32 address, u8 *block)
+static int Air_FlushNorBlock(u32 address, u8 *block)
 {
-	Block_Erase(address);
-	WriteFlash_with64word(address, block, 0x20000);
+	/* Latch the first failure: streaming callers check the latch
+	   before saving the NOR catalog, and further flush attempts
+	   become no-ops instead of writing to a NOR that just failed. */
+	if(air_nor_flush_failed)
+		return 0;
+	if(!Block_Erase(address) ||
+	   !WriteFlash_with64word(address, block, 0x20000))
+	{
+		air_nor_flush_failed = 1;
+		return 0;
+	}
 	memset(block, 0xFF, 0x20000);
+	return 1;
 }
 
 u32 IWRAM_CODE LoadPlugin2NOR(TCHAR *filename, u32 is_EMU)
@@ -2063,6 +2077,7 @@ u32 IWRAM_CODE LoadPlugin2NOR(TCHAR *filename, u32 is_EMU)
 	dmaCopy(&tmpNorFS, &pNorFS[game_total_NOR], sizeof(FM_NOR_FS));
 	memset(block, 0xFF, 0x20000);
 	nor_addr = Write2Addr;
+	air_nor_flush_failed = 0;
 	res = f_open(&gfile, air_plugin, FA_READ);
 	if(res != FR_OK)
 		return 1;
@@ -2115,8 +2130,8 @@ u32 IWRAM_CODE LoadPlugin2NOR(TCHAR *filename, u32 is_EMU)
 		pos += chunk; remaining -= chunk;
 		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; }
 	}
-	if(pos)
-		Air_FlushNorBlock(nor_addr, block);
+	if(pos && !Air_FlushNorBlock(nor_addr, block)) return 3;
+	if(air_nor_flush_failed) return 3;
 	Save_NORgame_info((u16*)pNorFS, sizeof(FM_NOR_FS)*0x40);
 	Read_NORgame_info();
 	if(pNorFS[game_total_NOR].rompage != (Write2Addr >> 17) ||
@@ -6707,13 +6722,17 @@ u8 NOR_list_MENU(u32 show_offset,	u32 file_select)
 					return 0;
 				}
 
-				if(!AirNorCatalogRemove(pNorFS, &game_total_NOR, selected_index))
+				if(!Block_Erase(thisgame_page << 17))
 				{
 					Show_error_num(1);
 					return 0;
 				}
 
-				Block_Erase(thisgame_page << 17);
+				if(!AirNorCatalogRemove(pNorFS, &game_total_NOR, selected_index))
+				{
+					Show_error_num(1);
+					return 0;
+				}
 				for(u32 page = 0; page < pagesize; page++)
 					NOR_FAT_buffer[startpage + page] = 0x00;
 

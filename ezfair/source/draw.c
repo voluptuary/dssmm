@@ -1,4 +1,8 @@
-/* Origin: EZ-FLASH AIR (Apache-2.0). DSSMM runtime bitmap palettes, 2026-12-05., extended Latin glyphs, 2026-12-06. */
+/* Origin: EZ-FLASH AIR (Apache-2.0). DSSMM runtime bitmap palettes, 2026-12-05., extended Latin glyphs, 2026-12-06.
+ * Audit fix 2026-12-10: themed bitmap copies no longer run per-pixel
+ * straight to VRAM (multi-frame tearing on hardware); identity/DSSMM-skin
+ * cases DMA directly and remaining themed draws stage one row in EWRAM
+ * then DMA it. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdarg.h>
@@ -63,10 +67,26 @@ void IWRAM_CODE ClearWithBG(u16* pbg,u16 x, u16 y, u16 w, u16 h, u8 isDrawDirect
     hh = (y+h>160)?160:(y+h);
     ww  = (x+w>240)?(240-x):w;
 
-	if(AirAppearance_Bitmap(pbg))
+	if(AirAppearance_Bitmap(pbg) && !AirAppearance_DmaOk())
 	{
-		Copy_theme_rows(pbg + y * 240 + x, p + y * 240 + x, ww, hh - y, 240,
-			pbg == gImage_MENU ? -1 : y);
+		int page_y = pbg == gImage_MENU ? -1 : y;
+		if(isDrawDirect)
+		{
+			/* Remap one row into the EWRAM row buffer, then DMA
+			   it to VRAM. The previous per-pixel loop straight to
+			   VRAM ran for many frames outside VBlank and tore on
+			   real hardware (invisible to the mGBA fixture).
+			   Row-at-a-time staging avoids aliasing pReadCache
+			   regions that hold thumbnails (+0x10000). */
+			for(yi = y; yi < hh; yi++)
+			{
+				Copy_theme_rows(pbg + yi * 240 + x, Vcache, ww, 1, 240,
+					page_y < 0 ? -1 : page_y + (yi - y));
+				dmaCopy(Vcache, p + yi * 240 + x, ww * 2);
+			}
+		}
+		else
+			Copy_theme_rows(pbg + y * 240 + x, p + y * 240 + x, ww, hh - y, 240, page_y);
 		return;
 	}
 	for(yi=y; yi < hh; yi++)
@@ -88,9 +108,21 @@ void IWRAM_CODE DrawPic(u16 *GFX, u16 x, u16 y, u16 w, u16 h, u8 isTrans, u16 tc
   hh = (y+h>160)?160:(y+h);
   ww  = (x+w>240)?(240-x):w;	
 	
-	if(!isTrans && AirAppearance_Bitmap(GFX))
+	if(!isTrans && AirAppearance_Bitmap(GFX) && !AirAppearance_DmaOk())
 	{
-		Copy_theme_rows(GFX, p + y * 240 + x, ww, hh - y, w, GFX == gImage_MENU ? -1 : 0);
+		int page_y = GFX == gImage_MENU ? -1 : 0;
+		if(isDrawDirect)
+		{
+			/* Row-at-a-time EWRAM staging, then DMA (see ClearWithBG). */
+			for(yi = y; yi < hh; yi++)
+			{
+				Copy_theme_rows(GFX + (yi - y) * w, Vcache, ww, 1, w,
+					page_y < 0 ? -1 : page_y + (yi - y));
+				dmaCopy(Vcache, p + yi * 240 + x, ww * 2);
+			}
+		}
+		else
+			Copy_theme_rows(GFX, p + y * 240 + x, ww, hh - y, w, page_y);
 		return;
 	}
 	if(isTrans)

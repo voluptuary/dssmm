@@ -53,6 +53,24 @@ u16 AirAppearance_Text(u16 base)
 	return air_theme == 1 || (air_theme == 3 && !air_dark) ? 0 : base;
 }
 
+int AirAppearance_Identity(void)
+{
+	return !air_theme && !air_accent && !air_dark;
+}
+
+int AirAppearance_DmaOk(void)
+{
+	const u16 *skin = gImage_SD;
+	if(air_dark)
+		return AirAppearance_Identity();
+	/* Same skin magic as Read_launcher_preferences: the DSSMM
+	   themed art contains none of the remapped flat colors, so
+	   in Light/Auto-light the remap is the identity on this art. */
+	if(skin[18 * 240] == RGB(0, 0, 0) && skin[20 * 240] == RGB(28, 28, 28))
+		return 1;
+	return AirAppearance_Identity();
+}
+
 int AirAppearance_Bitmap(const void *source)
 {
 	if(!air_theme && !air_accent)
