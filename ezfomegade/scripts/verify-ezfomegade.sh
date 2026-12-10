@@ -4,6 +4,14 @@ root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 python3 tests/test-de-launch-paths.py
 make
+# Closest-to-hardware boot pipeline (host bootloader extraction +
+# cart-boundary bridge in mGBA with memory canaries). Previously
+# ungated; gated 2026-12-10 per the repo-wide harness audit. Captures
+# always run under xvfb-run, never the caller's display.
+SDL_AUDIODRIVER=dummy xvfb-run -a python3 scripts/build-boot-harness.py \
+    --capture build-boot-harness/boot-capture.png
+python3 scripts/build-boot-harness.py --fragment \
+    --out build-boot-harness/ezfomegade-boot-harness-fragmented.gba
 python3 tests/test-satoru-payload.py source/ezkernelnew.c ezfomegade.gba build
 python3 tests/test-image-payload.py source/ezkernelnew.c ezfomegade.gba build
 python3 tests/test-gbavid-payload.py source/ezkernelnew.c ezfomegade.gba build
