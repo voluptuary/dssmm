@@ -68,7 +68,7 @@ for your model, and follow its release instructions.
 > **Use these experimental builds with caution and at your own risk.**
 > Back up the SD card and saves; avoid powering off during updates or writes.
 
-## EZ-FLASH AIR (experimental)
+## EZ-FLASH AIR (**!experimental!**) USE AT YOUR OWN RISK!
 
 The AIR lane builds a DSSMM-themed update package around AIR's bitmap renderer.
 It is not a published release and has not been tested on physical hardware.
