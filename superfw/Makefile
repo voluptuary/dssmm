@@ -313,46 +313,46 @@ firmware.ewram.gba.comp:	firmware.ewram.gba ./upkr.elf scripts/compress-resource
 %.gba.comp:	%.gba.bin ./upkr.elf scripts/compress-resource.py
 	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) $< $@
 
-build/satoru.gba: scripts/build-satoru.sh
+build/satoru.gba: scripts/build-satoru.sh FORCE
 	mkdir -p build
 	bash "$<" supercard "$@"
 
 build/satoru.gba.comp: build/satoru.gba ./upkr.elf scripts/compress-resource.py
 	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) $< $@
 
-build/pocketnes.gba: scripts/build-pocketnes.sh
+build/pocketnes.gba: scripts/build-pocketnes.sh FORCE
 	mkdir -p build
 	bash "$<" "$@"
 
-build/ngpgba.gba: scripts/build-ngpgba.sh
+build/ngpgba.gba: scripts/build-ngpgba.sh FORCE
 	mkdir -p build
 	bash "$<" "$@"
 
 build/ngpgba.gba.comp: build/ngpgba.gba ./upkr.elf scripts/compress-resource.py
 	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) $< $@
 
-build/s8gba.gba: scripts/build-s8gba.sh
+build/s8gba.gba: scripts/build-s8gba.sh FORCE
 	mkdir -p build
 	bash "$<" "$@"
 
 build/s8gba.gba.comp: build/s8gba.gba ./upkr.elf scripts/compress-resource.py
 	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) $< $@
 
-build/a26.gba: scripts/build-a26.sh
+build/a26.gba: scripts/build-a26.sh FORCE
 	mkdir -p build
 	bash "$<" "$@"
 
 build/a26.gba.comp: build/a26.gba ./upkr.elf scripts/compress-resource.py
 	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) $< $@
 
-build/agv.gba: scripts/build-gbavid.sh
+build/agv.gba: scripts/build-gbavid.sh FORCE
 	mkdir -p build
 	bash "$<" "$@"
 
 build/agv.gba.comp: build/agv.gba ./upkr.elf scripts/compress-resource.py
 	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) $< $@
 
-build/image.gba: scripts/build-image.sh
+build/image.gba: scripts/build-image.sh FORCE
 	mkdir -p build
 	bash "$<" "$@"
 
