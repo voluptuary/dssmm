@@ -22,8 +22,8 @@
   "downloaded_assets": [
     {
       "name": "ezkernel.bin",
-      "size": 1988784,
-      "sha256": "da1d23ac42725de8691ea8de8dd116c6f80c91f50190fc3cccb184fcd7a8f09d",
+      "size": 1934312,
+      "sha256": "adf8f1903719270abcad5a8206b5de2757e7514b47c7c2ec538bb98effbfb077",
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-omega/ezkernel.bin"
     },
     {

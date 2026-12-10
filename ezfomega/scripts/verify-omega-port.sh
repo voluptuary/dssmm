@@ -8,6 +8,9 @@ bash scripts/test-native-launch-mgba.sh
 # cart-boundary bridge in mGBA with memory canaries). Previously
 # ungated; gated 2026-12-10 per the repo-wide harness audit. Captures
 # always run under xvfb-run, never the caller's display.
+# The harness extracts the production kernel file, so build it first
+# when absent (a stale/manual build must not be required to pass).
+[ -f omega-port.gba ] || make
 SDL_AUDIODRIVER=dummy xvfb-run -a python3 scripts/build-boot-harness.py \
     --capture build-boot-harness/boot-capture.png
 python3 scripts/build-boot-harness.py --fragment \
