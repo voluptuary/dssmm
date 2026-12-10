@@ -24,7 +24,7 @@ FRESULT preview_f_getcwd(TCHAR *path,UINT size) {if(size>1){path[0]='/';path[1]=
 /* Directory seam names match the builder's demo-art set (the seeded
  * Start favourite below); scenes 7-10 preset their cache indices and do
  * not enumerate, so the names only matter for path resolution here. */
-static const char *const preview_dir_names[]={"Moonlit Trail (USA).gba","Sunset Circuit (USA).gba","Skybound Courier (USA).gba","Starlight Cartographer (USA).nes","Mossy Clockwork (USA).gbc"};
+static const char *const preview_dir_names[]={"Tiny Digger (USA).gba","Dino Splash (USA).gba","Solar Knight (USA).gba","Cyber Fox (USA).nes","Space Marauder (USA).gbc"};
 static unsigned preview_dir_cursor;
 FRESULT preview_f_opendir(DIR *dir,const TCHAR *path){(void)dir;(void)path;preview_dir_cursor=0;return FR_OK;}
 FRESULT preview_f_readdir(DIR *dir,FILINFO *info){(void)dir;memset(info,0,sizeof(*info));if(preview_dir_cursor<5){strcpy(info->fname,preview_dir_names[preview_dir_cursor++]);info->fsize=32768;}return FR_OK;}
@@ -34,7 +34,7 @@ FRESULT preview_f_closedir(DIR *dir){(void)dir;return FR_OK;}
  * thumbnail path. The favourites cache-valid flag stops the loader from
  * wiping the seeded buffer when the FAT seams miss. */
 static void preview_seed_start_game(void) {
-    strcpy(Launcher_FavouritesBuffer()[0],"/Moonlit Trail (USA).gba");
+    strcpy(Launcher_FavouritesBuffer()[0],"/Tiny Digger (USA).gba");
     launcher_favourite_count=1;
     launcher_favourites_cache_valid=1;
     launcher_start_uses_favourites=1;
@@ -42,7 +42,7 @@ static void preview_seed_start_game(void) {
     launcher_start_preview_valid[0]=1;
     launcher_start_preview_mode[0]=1;
     launcher_start_preview_index[0]=0;
-    strcpy(launcher_start_preview_path[0],"/Moonlit Trail (USA).gba");
+    strcpy(launcher_start_preview_path[0],"/Tiny Digger (USA).gba");
 #if PREVIEW_EXTERNAL_ART
     Launcher_ScaleThumbToBox(preview_artwork_pixels[0],PREVIEW_ART_STYLE==LAUNCHER_THUMB_STYLE_BOX?80:120,80,launcher_start_preview_cache[0],LAUNCHER_START_THUMB_W,LAUNCHER_START_THUMB_H);
 #else
