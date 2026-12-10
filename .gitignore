@@ -25,6 +25,10 @@ desktop.ini
 # PCEAdvance is a checked-in binary-only vendored dependency.
 !third_party/pceadvance/pce.gba
 
+# PocketNES ships as the vendored release binary (see
+# third_party/pocketnes/UPSTREAM.md); the source tree is provenance.
+!third_party/pocketnes/nes.gba
+
 # Local release inputs supplied by the owner; never commit binaries here.
 .release-assets/
 
