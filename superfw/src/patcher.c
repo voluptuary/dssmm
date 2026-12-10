@@ -156,6 +156,22 @@ bool patchmem_lookup(const uint8_t *gamecode, const uint8_t *dbptr, t_patch *pda
   // Copy patch words
   memcpy(&pdata->op[0], p, numops * sizeof(uint32_t));
 
+  /* Mario Kart: Super Circuit (AMRE/AMRJ/AMRP) is SRAM 32K, not
+     EEPROM: the bundled PTDB entry misclassifies it (DE fix
+     079fa92; EEPROM handling truncated MKSC saves). Mirror
+     PatchEngine's SRAM handling: report SRAM mode and drop the
+     EEPROM save ops so the kernel's native SRAM save path is used
+     and no EEPROM patch routines are installed. */
+  if(!memcmp(gamecode, "AMRE", 4) || !memcmp(gamecode, "AMRJ", 4) ||
+     !memcmp(gamecode, "AMRP", 4)) {
+    unsigned tail = pdata->irqh_ops + pdata->rtc_ops;
+    memmove(&pdata->op[pdata->wcnt_ops],
+            &pdata->op[pdata->wcnt_ops + pdata->save_ops],
+            tail * sizeof(uint32_t));
+    pdata->save_ops = 0;
+    pdata->save_mode = SaveTypeSRAM;
+  }
+
   return true;
 }
 
