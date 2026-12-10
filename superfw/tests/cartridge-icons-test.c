@@ -13,6 +13,9 @@
 #include "res/icon-a26.h"
 #include "res/icon-video.h"
 #include "res/icon-image.h"
+#include "res/icon-sg.h"
+#include "res/icon-sc.h"
+#include "res/icon-col.h"
 #include "icon-lookup-under-test.h"
 static void check_icon(const char *path,const uint16_t *tiles,unsigned height) {
  FILE *file=fopen(path,"rb");assert(file);uint16_t raw[256];
@@ -36,8 +39,8 @@ static void check_icon(const char *path,const uint16_t *tiles,unsigned height) {
  if(strstr(path,"/image."))assert(right-left+1==14 && bottom-top_pixel+1==13);
 }
 int main(int argc,char **argv) {
- assert(argc==8);assert(sizeof(icons_pal)/2+sizeof(gamegear_palette)/2<255);
- assert(sizeof(icons_img)+sizeof(gamegear_pixels)+sizeof(pce_pixels)+sizeof(ngp_pixels)+sizeof(ngpc_pixels)+sizeof(a26_pixels)+sizeof(video_pixels)+sizeof(image_pixels)<=63*256);
+ assert(argc==11);assert(sizeof(icons_pal)/2+sizeof(gamegear_palette)/2<255);
+ assert(sizeof(icons_img)+sizeof(gamegear_pixels)+sizeof(pce_pixels)+sizeof(ngp_pixels)+sizeof(ngpc_pixels)+sizeof(a26_pixels)+sizeof(video_pixels)+sizeof(image_pixels)+sizeof(sg_pixels)+sizeof(sc_pixels)+sizeof(col_pixels)<=63*256);
  assert(ICON_PCECARD*256==sizeof(icons_img)+sizeof(gamegear_pixels));
  assert(guessicon("/Game Gear/Sonic (USA).GG")==ICON_GGCART);
  assert(guessicon("/SMS/Sonic (USA).sms")==ICON_SMSCART);
@@ -55,8 +58,12 @@ int main(int argc,char **argv) {
  assert(guessicon("/PHOTOS/Quad.JPG")==ICON_IMAGE && guessicon("/PHOTOS/Quad.jpeg")==ICON_IMAGE &&
         guessicon("/PHOTOS/Quad.PNG")==ICON_IMAGE && guessicon("/PHOTOS/Quad.Gif")==ICON_IMAGE &&
         guessicon("/PHOTOS/Quad.BMP")==ICON_IMAGE);
+ assert(ICON_SGCART==ICON_IMAGE+1 && ICON_SCCART==ICON_SGCART+1 && ICON_COLCART==ICON_SCCART+1);
+ assert(guessicon("/SG-1000/Game.sg")==ICON_SGCART && guessicon("/SC-3000/Game.SC")==ICON_SCCART &&
+        guessicon("/ColecoVision/Game.COL")==ICON_COLCART);
  check_icon(argv[1],gamegear_pixels,14);check_icon(argv[2],pce_pixels,16);
  check_icon(argv[3],ngp_pixels,16);check_icon(argv[4],ngpc_pixels,16);check_icon(argv[5],a26_pixels,16);check_icon(argv[6],video_pixels,16);
- check_icon(argv[7],image_pixels,16);
+ check_icon(argv[7],image_pixels,16);check_icon(argv[8],sg_pixels,14);check_icon(argv[9],sc_pixels,14);
+ check_icon(argv[10],col_pixels,14);
  puts("Cartridge icon pixels, transparency, shared palettes, sprite bounds and extension routing passed.");
 }
