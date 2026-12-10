@@ -68,7 +68,7 @@ for your model, and follow its release instructions.
 > **Use these experimental builds with caution and at your own risk.**
 > Back up the SD card and saves; avoid powering off during updates or writes.
 
-## EZ-FLASH AIR (**!experimental!**) USE AT YOUR OWN RISK!
+## EZ-FLASH AIR !EXPERIMENTAL! USE AT YOUR OWN RISK!
 
 The AIR lane builds a DSSMM-themed update package around AIR's bitmap renderer.
 It is not a published release and has not been tested on physical hardware.
@@ -94,10 +94,9 @@ confirmation. Hardware-specific features stay with the cards that support them.
 Prime has no hardware RTC or rumble, so themes switch manually.
 
 See the [SuperFW release notes](superfw/docs/releases/v8.5.0-superfw.md) for
-features and fixes, and the [menu GIF](docs/media/superfw-menus.gif) and
-[carousel GIF](docs/media/superfw-carousels.gif) for examples.
+features and fixes.
 
-**Only SuperChis Prime v1.0 has hardware testing. Build 1259 is software-qualified for all three boards, but SD and Lite remain physically untested.** Full EZ-FLASH menu parity
+**Only SuperChis Prime v1.0 has hardware testing. SD and Lite have been software tested only and remain physically untested.** Full EZ-FLASH menu parity
 and plugin compatibility are still in progress. Read the release’s known issues,
 back up saves/current firmware and
 follow [SuperFW’s installation and recovery guide](https://superfw.davidgf.net/docs/install/flash/).
@@ -169,6 +168,9 @@ DSSMM builds on the work of the following contributors:
 - **Kekun** — the font-header capitalization correction used for compatibility
   with case-sensitive build systems.
 - **ChaN** — FatFs, the filesystem library used by the kernels.
+- **GamingFanboy365** - PocketNES improvements.
+- **Titney** - Argie video player foundation for GBAvid
+- **Xinon232** - gbaSD used for file streaming from SD storage
 - **michyprima** — MiGoomba, the GB/GBC emulator in DSSMM 8.4.0 and a foundation
   on which Satoru is based. MiGoomba builds on **Jaga / EvilJagaGenius**'s
   Jagoomba Color, **Dwedit**'s Goomba Color and **FluBBa**'s Goomba. Its upstream
