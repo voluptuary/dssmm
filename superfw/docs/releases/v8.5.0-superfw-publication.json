@@ -34,20 +34,20 @@
     },
     {
       "name": "superfw-chis.fw",
-      "size": 2073088,
-      "sha256": "6822a76a9f25c2f5c71368b6b891e3d0c464cad3f81efd505fe4be4189630a8f",
+      "size": 2058752,
+      "sha256": "43cf05a7660d92ab6658895b249dbd9b3f55317dffa34b6aae3f8e9d5100b324",
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-superfw/superfw-chis.fw"
     },
     {
       "name": "superfw-lite.fw",
-      "size": 478720,
-      "sha256": "57e90a13c5c59df2cb7fefc0d282139f62e782afc2b39ec86e2b973da7019d46",
+      "size": 465408,
+      "sha256": "d21f28065733baa0b2b8f63e6e5a02b582ca5c041c76433f2852628d69ac2d67",
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-superfw/superfw-lite.fw"
     },
     {
       "name": "superfw-sd.fw",
-      "size": 478208,
-      "sha256": "21fe927f8cc578aa5a8247bf6bc03acd6c5af187f766909a4dbc4e013642994e",
+      "size": 464896,
+      "sha256": "7a838ce128d1d05219024690bb55dd2f39486198caaef079c5d869f832b3fb73",
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-superfw/superfw-sd.fw"
     }
   ],
