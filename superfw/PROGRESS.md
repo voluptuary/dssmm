@@ -1126,3 +1126,18 @@ tests). Assets rebuilt at the same build number (1672) via
 `DSSMM_BUILD_NUMBER=1672` for in-place replacement. Software
 evidence only; SD/Lite remain hardware-unqualified, no
 board-specific physical qualification claimed for this asset.
+
+## 2026-12-10 — Port DE AMRE save-type fix (PTDB override)
+
+DE→SuperFW port audit: everything else DE-side is already present
+or architecturally pre-empted in SF. The one genuine gap was data:
+the bundled PTDB encodes Mario Kart (AMRE/AMRJ/AMRP) as EEPROM
+(`save_mode=2`, `save_ops=2`), the misclassification DE fixed in
+`079fa92` — with the default PatchAuto→PTDB policy that truncates
+MKSC saves. `patchmem_lookup` (`patcher.c`) now overrides those
+three codes to `SaveTypeSRAM` and drops the EEPROM save ops
+(mirroring PatchEngine's own SRAM handling at
+`patchengine.c:272-273`, which clears save ops for SRAM games),
+leaving the bundled DB binary untouched. Full
+`make verify-superfw` PASS. Software evidence only; SD/Lite
+remain hardware-unqualified.
