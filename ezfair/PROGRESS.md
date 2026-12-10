@@ -1,6 +1,28 @@
 # ezfair progress log
 
 
+## 2026-12-09 — Built-in PCEAdvance + GBAvid + S8GBA; Satoru pin refresh
+
+- PCEAdvance (type 10), GBAvid (type 11) and S8GBA (type 12) embedded
+  from the shared vendored sources (`third_party/pceadvance`,
+  `third_party/gbavid`, `third_party/s8gba`), joining
+  Satoru/PocketNES/Image/A26. AIR's `/SYSTEM/PLUG`-first typing is
+  preserved (user plugins win per extension).
+- Bug found by the new fixture scenarios: SD-launch dispatch routed
+  every `is_EMU >= 4` except 8/9 to the generic PLUG-file loader, so
+  the new builtin types never reached `Air_LoadBuiltinPlugin2NOR`
+  (File error at the Writing stage). Routing is now `>= 4 && < 8` for
+  the PLUG loader; NOR-catalog relaunch args rebuild gained
+  type 10/11/12 cases mirroring 8/9.
+- Satoru pin refreshed via the shared `third_party/satoru` update
+  (lane script revision bumped). NGPGBA intentionally not embedded:
+  kernel 1,004,168 B leaves 44,408 B under the 1 MiB asset boundary;
+  NGPGBA's ~71 KiB LZ payload would cross it.
+- Verification: SD mGBA scenarios 28 (`pce-test`), 29 (`gbavid-test`)
+  and 30 (`s8gba-test`) PASS (PogoShell argument-block traces);
+  `make verify-ezfair` PASS. Software evidence only; AIR hardware
+  remains unavailable (no hardware claim).
+
 ## 2026-12-09 — Adversarial delta audit (no code changes)
 
 - Reviewed everything since the Dec-8 deep audit: eab5a76 image/A26

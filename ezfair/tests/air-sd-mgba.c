@@ -696,7 +696,8 @@ static void Replay_browser_input(void)
 		keys = start_sequence;
 		count = sizeof(start_sequence) / sizeof(start_sequence[0]);
 	}
-	else if(CARD_META[3] == 24 || CARD_META[3] == 25 || CARD_META[3] == 26 || CARD_META[3] == 27)
+	else if(CARD_META[3] == 24 || CARD_META[3] == 25 || CARD_META[3] == 26 || CARD_META[3] == 27 ||
+		CARD_META[3] == 28 || CARD_META[3] == 29 || CARD_META[3] == 30)
 	{
 		keys = launch_test_sequence;
 		count = sizeof(launch_test_sequence) / sizeof(launch_test_sequence[0]);
@@ -888,6 +889,42 @@ void __wrap_scanKeys(void)
 		   p[-2] == 8192 && !strcmp(argv, "/a26.gba") &&
 		   !strcmp(argv + 9, "/TEST.A26"))
 			TRACE[42] = 0x6c;
+	}
+	if(CARD_META[3] == 28)
+	{
+		/* Builtin PCEAdvance load writes the PogoShell argument block. */
+		extern const u32 pceadvance_lz[];
+		volatile u32 *p = (volatile u32 *)(0x02000000 + 255 * 1024);
+		const char *argv = (const char *)&p[2];
+		u32 cmdsize = (pceadvance_lz[0] >> 8) + 3 & ~3u;
+		if(p[0] == 0xFAB0BABE && p[1] == 2 && p[-1] == 0x08000000 + cmdsize &&
+		   p[-2] == 8192 && !strcmp(argv, "/pce.gba") &&
+		   !strcmp(argv + 9, "/TEST.PCE"))
+			TRACE[43] = 0x6d;
+	}
+	if(CARD_META[3] == 29)
+	{
+		/* Builtin GBAvid load writes the PogoShell argument block. */
+		extern const u32 gbavid_lz[];
+		volatile u32 *p = (volatile u32 *)(0x02000000 + 255 * 1024);
+		const char *argv = (const char *)&p[2];
+		u32 cmdsize = (gbavid_lz[0] >> 8) + 3 & ~3u;
+		if(p[0] == 0xFAB0BABE && p[1] == 2 && p[-1] == 0x08000000 + cmdsize &&
+		   p[-2] == 12345 && !strcmp(argv, "/agv.gba") &&
+		   !strcmp(argv + 9, "/TEST.AGV"))
+			TRACE[44] = 0x6e;
+	}
+	if(CARD_META[3] == 30)
+	{
+		/* Builtin S8GBA load writes the PogoShell argument block. */
+		extern const u32 s8gba_lz[];
+		volatile u32 *p = (volatile u32 *)(0x02000000 + 255 * 1024);
+		const char *argv = (const char *)&p[2];
+		u32 cmdsize = (s8gba_lz[0] >> 8) + 3 & ~3u;
+		if(p[0] == 0xFAB0BABE && p[1] == 2 && p[-1] == 0x08000000 + cmdsize &&
+		   p[-2] == 16384 && !strcmp(argv, "/s8gba.gba") &&
+		   !strcmp(argv + 11, "/TEST.SMS"))
+			TRACE[45] = 0x6f;
 	}
 	if(CARD_META[3] == 23)
 	{

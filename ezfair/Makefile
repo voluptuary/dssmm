@@ -214,6 +214,30 @@ a26.gba.lz: a26.gba
 
 a26_payload.o: a26.gba.lz
 
+pceadvance.gba: $(CURDIR)/../scripts/build-pceadvance.sh
+	bash "$<" "$@"
+
+pceadvance.gba.lz: pceadvance.gba
+	gbalzss --vram e "$<" "$@"
+
+pceadvance_payload.o: pceadvance.gba.lz
+
+gbavid.gba: $(CURDIR)/../scripts/build-gbavid.sh
+	bash "$<" "$@"
+
+gbavid.gba.lz: gbavid.gba
+	gbalzss --vram e "$<" "$@"
+
+gbavid_payload.o: gbavid.gba.lz
+
+s8gba.gba: $(CURDIR)/../scripts/build-s8gba.sh
+	bash "$<" "$@"
+
+s8gba.gba.lz: s8gba.gba
+	gbalzss --vram e "$<" "$@"
+
+s8gba_payload.o: s8gba.gba.lz
+
 $(OFILES_SOURCES) : $(HFILES)
 
 #---------------------------------------------------------------------------------
