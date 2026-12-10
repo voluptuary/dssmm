@@ -1,13 +1,20 @@
 # PCEAdvance plugin binary (vendored)
 
-`pce.gba` is FluBBa's PCEAdvance v7.5 PC Engine/TurboGrafx-16
-emulator for GBA in ROM (`.gba`) form, taken from
-[voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba)
-`main` at commit `5c60e7cf114114bdf7dcbd5d170ca62f6d136f66`
-(2026-12-09), directory `pceadvance/`:
+`pce.gba` is FluBBa's PCEAdvance v7.7.2 (Merkin's Mix) PC
+Engine/TurboGrafx-16 emulator for GBA in ROM (`.gba`) form, taken
+from the [voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba)
+`pceadvance-v7.7.2` release asset `pceadvance-v7.7.2.zip`
+(sha256 `18f68751058d11bd3e80d30c11f39ae34543a851a8b70555e7ae4a25daf54980`;
+tag commit `773f045396d3711778103282498a429c0ead778b`). The tree at
+that tag still carries the older v7.5 binary (upstream builds
+offline with the original SDT toolchain); the release zip is the
+authoritative v7.7.2 build. Its `LICENSES/` files are vendored
+alongside the binary. v7.7.2 fixes the upstream hardware timer
+reload bug and the in-game-menu exit crash of v7.5, which corrupted
+kernel RAM state on EZ lanes after returning to the menu.
 
-- `pce.gba` — 47,836 bytes, sha256
-  `3f7557f3cabd55274550a183ea564b4df982b3162a2196306c0e2a20aa59f58c`.
+- `pce.gba` — 56,212 bytes, sha256
+  `348c11e21a9bc740b8f0a350d318a1cc4da25bfa758f67830439c8820aed42b8`.
   This is the verbatim upstream SDT build (see `ADAPTATION.md`
   in this directory for the upstream build history and hardware
   notes). Its `boot.s` detects cart vs RAM execution and copies
@@ -16,11 +23,11 @@ emulator for GBA in ROM (`.gba`) form, taken from
   entry) instead of wrap-loading a RAM image.
 - `README.md`, `ADAPTATION.md` — upstream adaptation/build notes,
   retained as imported (CRLF line endings normalized to LF).
-- `src/SOURCE.TXT` — FluBBa's terms: free to use with credit to
-  FluBBa and Loopy (PocketNES base). No separate license file
-  exists in the restored upstream tree (see the upstream
-  `THIRD_PARTY_NOTICES.md` PCEAdvance entry). Credits are retained
-  in each lane's `docs/plugins/PCEADVANCE.md`.
+- `LICENSES/` — license, source index and third-party notices from
+  the v7.7.2 release zip (FluBBa's terms: free to use with credit to
+  FluBBa and Loopy (PocketNES base)).
+- `src/SOURCE.TXT` — FluBBa's terms as previously vendored. Credits
+  are retained in each lane's `docs/plugins/PCEADVANCE.md`.
 
 History: the lanes briefly bundled the upstream `pce.mb` RAM
 image (310,044 bytes) instead. On hardware it white-screened
