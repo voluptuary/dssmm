@@ -426,7 +426,7 @@ gammaconvert:@	takes value in r0(0-0xFF), gamma in r1(0-4),returns new value in 
 @
 @	mov r2,#0x1F
 @pxall:
-@	adrl_ r1,nes_palette
+@	adr_ r1,nes_palette
 @	ldrb r0,[r1,r2]	@load from nes palette
 @	@monochrome test
 @	tst r4,#1
@@ -435,7 +435,7 @@ gammaconvert:@	takes value in r0(0-0xFF), gamma in r1(0-4),returns new value in 
 @	ldr r1,=MAPPED_RGB
 @	add r0,r0,r0
 @	ldrh r0,[r1,r0]	@lookup RGB
-@	adrl_ r1,agb_pal
+@	adr_ r1,agb_pal
 @	mov r3,r2,lsl#1
 @	strh r0,[r1,r3]	@store in agb palette
 @	subs r2,r2,#1
@@ -447,7 +447,7 @@ gammaconvert:@	takes value in r0(0-0xFF), gamma in r1(0-4),returns new value in 
 @Update_Palette:
 @	stmfd sp!,{r0-addy}
 @	mov r8,#AGB_PALETTE		@palette transfer
-@	adrl_ addy,agb_pal
+@	adr_ addy,agb_pal
 @up8:	ldmia addy!,{r0-r7}
 @	stmia r8,{r0,r1}
 @	add r8,r8,#32
@@ -700,6 +700,18 @@ _ZZZ4 = (render_recent_tiles-_render_recent_tiles-8)/4
 	str r0,[r1,#_render_recent_tiles-_consume_recent_tiles_entry]
 	
 	.endif	
+	.endif
+
+	.if USE_BG_CACHE
+	ldr r1,=writeBG_mapper_9_mod
+	ldrb_ r0,mapper_number
+	cmp r0,#9
+	cmpne r0,#10
+
+	mov r0,#0xEA000000  @B
+	orr r0,r0,#(writeBG_mapper_9_checks-writeBG_mapper_9_mod)/4-2
+	ldrne r0,nop_instruction
+	str r0,[r1]
 	.endif
 
 	bx lr
@@ -1106,7 +1118,7 @@ render_a_kilobyte:
 1:
 	 @for cursor=0 to 15
 	mov r3,#0
-	adrl_ r2,agb_real_bg_map
+	adr_ r2,agb_real_bg_map
 1:	
 	 @bg_page=agb_real_bg_map[cursor]
 	ldrb r0,[r2,r3]
@@ -1481,7 +1493,7 @@ fine_x_handler:
 update_bankbuffer:
 	@destroys r3,r4,r5
 	ldr_ r0,sprite_chr_map
-	adrl_ r1,bankbuffer_last
+	adr_ r1,bankbuffer_last
 	ldmia r0,{r2,r3}
 	ldmia r1,{r4,r5}
 	cmp r2,r4
@@ -1633,7 +1645,7 @@ need_to_fetch_sprite_data:
 
 @vram_read_direct
 @	and r0,addy,#0x3c00
-@	adrl_ r1,vram_map
+@	adr_ r1,vram_map
 @	ldr r0,[r1,r0,lsr#8]
 @	bic r1,addy,#0xfc00
 @	ldrb r0,[r0,r1]
@@ -2030,7 +2042,7 @@ sprite_zero_handler_2:
 	moveq addy,addy,lsr#3	@move to bit #0
 	add r0,r0,addy,lsl#8	@add sprite table number * 256 to sprite index
 	mov r4,r0,lsr#6			@fetch the tile: get vram address (per 64 tiles)
-	adrl_ addy,vram_map		@
+	adr_ addy,vram_map		@
 	ldr r4,[addy,r4,lsl#2]	@load base address from vram map
 	and r0,r0,#0x3F			@mask tile number to 0-63
 	add r4,r4,r0,lsl#4		@multiply tile number by 16 bytes
@@ -2165,7 +2177,7 @@ sprite_zero_handler_2:
 	add r5,r3,r5,lsr#3
 	
 	@r1 = Y, r2 = X
-	adrl_ addy,vram_map+8*4  @nametables
+	adr_ addy,vram_map+8*4  @nametables
 	mov r3,r4,lsr#10
 	ldr r3,[addy,r3,lsl#2]
 	bic r4,r4,#0xFC00
@@ -2180,7 +2192,7 @@ sprite_zero_handler_2:
 	addne r4,r4,#0x100
 	addne r5,r5,#0x100
 	
-	adrl_ addy,vram_map  @nametables
+	adr_ addy,vram_map  @nametables
 	mov r3,r4,lsr#6
 	ldr r3,[addy,r3,lsl#2]
 	and r4,r4,#0x3F
@@ -2281,7 +2293,7 @@ store_palette:
 	ldrb_ r12,ppuctrl1
 	strb r12,[r2,#4]
 	add r0,r1,r0,lsl#5
-	adrl_ r1,nes_palette
+	adr_ r1,nes_palette
 	mov r2,#32
 	bl_long memcpy32
 	ldmfd sp!,{r0,r1,r2,r12,pc}
@@ -2584,7 +2596,7 @@ catchups2:
 	bl_long chrfinish2
 1:
 @--------------------------
-	adrl_ r2,bankbuffer_last
+	adr_ r2,bankbuffer_last
 	ldmia r2,{r3,r5}
 
 	ldrb_ r1,bankbuffer_line
@@ -2762,6 +2774,15 @@ scale75_exit:
 	ldmfd sp!,{r10,pc}
 
 check_spr_scale_mode:
+	ldrb_ r1,has_vram	@CHR-RAM games: the cache clearing below assumes the
+	cmp r1,#0
+	bxne lr		@bankable im_lazy path can repopulate _agb_real_bg_map
+	@and spr_cache_disp; CHR-RAM has no such path (bankable_vrom=0),
+	@and the dirty-tile renderer matches slots BY _agb_real_bg_map,
+	@so clearing it (or marking every tile dirty first) leaves all
+	@tiles unrendered - solid backdrop (Zelda pink, Metroid black).
+	@Sprite-size toggles on CHR-RAM games keep the existing cache,
+	@as they did before this function existed.
 	ldr r0,=_scaling
 	ldrb r0,[r0]
 	and r0,r0,#3
@@ -3315,7 +3336,7 @@ newframe_nes_vblank: 	@called at line 242
 @@--------------------------
 @	bl chrfinish
 @@------------------------
-@	adrl_ r2,bankbuffer_last
+@	adr_ r2,bankbuffer_last
 @	ldmia r2,{r4,r5}
 @	mov r0,#30
 @	bl bankbuffer_finish
@@ -3605,7 +3626,7 @@ dma_W_unaligned:
 @	tst r0,#0x08			@CHR base? (0000/1000)
 @	ldrb r0,[addy,#1]		@sprite tile#
 @	
-@	adrl_ r1,vram_map
+@	adr_ r1,vram_map
 @	addne r1,r1,#16
 @	mov r2,r0,lsr#6
 @	ldr r1,[r1,r2,lsl#2]
@@ -3649,7 +3670,7 @@ dma_W_unaligned:
 @@- - - - - - - - - - - - - 8x16 size
 @	ldrb r0,[addy,#1]		@sprite tile#
 @	tst r0,#0x01
-@	adrl_ r1,vram_map
+@	adr_ r1,vram_map
 @	addne r1,r1,#16
 @	mov r2,r0,lsr#6
 @	ldr r1,[r1,r2,lsl#2]
@@ -4213,7 +4234,7 @@ newX2:			@vmaddr_W jumps here
 	ldmfd sp!,{lr}
 
 newX2_entry:
-	adrl_ r1,scrollXold
+	adr_ r1,scrollXold
 	swp r0,r0,[r1]		@r0=lastval
 
 	@get the real scanline
@@ -4516,7 +4537,7 @@ vramaddrinc_modify2:
 	bic r0,r0,#0xfc000
 
 	and r1,r0,#0x3c00
-	adrl_ r2,vram_map
+	adr_ r2,vram_map
 	ldr r1,[r2,r1,lsr#8]
 	bic r2,r0,#0xfc00
 
@@ -4534,7 +4555,7 @@ palread:
 	strb_ r1,readtemp
 	
 	and r0,r0,#0x1f
-	adrl_ r1,nes_palette
+	adr_ r1,nes_palette
 	ldrb r0,[r1,r0]
 	mov pc,lr
 	.popsection
@@ -4550,7 +4571,7 @@ vramaddrinc_modify1:
 
 vram_write_direct:
 	ands r1,addy,#0x3c00
-	adrl_ r2,vram_write_tbl
+	adr_ r2,vram_write_tbl
 vram_write_modify:
 	ldr pc,[r2,r1,lsr#8]	@self modify code, this is changed to ldrne when using CHR-RAM
 	@this will fall thru for VRAM_chr 0000-03FF
@@ -4574,7 +4595,7 @@ VRAM_chr_entry:
 	ldrb r1,[r2,#8]		@read 2nd plane
 
 	ldr r2,=CHR_DECODE
-@	adrl_ r2,chr_decode	
+@	adr_ r2,chr_decode
 	
 	ldr r0,[r2,r0,lsl#2]
 	ldr r1,[r2,r1,lsl#2]
@@ -4600,7 +4621,7 @@ VRAM_chr_entry:
 VRAM_chr3:@	0000-1fff
 @----------------------------------------------------------------------------
 	mov r2,addy,lsr#10
-	adrl_ r1,vram_map
+	adr_ r1,vram_map
 	ldr r1,[r1,r2,lsl#2]	@r1 = physical address of the memory block, one of +(000,400,800,c00,1000,1400,1800,1c00)
 	ldr_ r2,nes_vram		@r2 = "nes_vram", physical address of memory start
 	@want to see if (r1-r2) is between 0 and 2000
@@ -4634,6 +4655,9 @@ VRAM_name0:	@(2000-23ff)
 writeBG:
 	bic addy,addy,#0xFC00
 	strb r0,[r1,addy]
+writeBG_mapper_9_mod:
+	nop
+writeBG_mapper_9_mod_return:
 writeBG_bg_cache_full_mod:
 	@Self-Modify code: replace with bx lr if bg cache is full
 	add addy,addy,r2
@@ -4726,6 +4750,20 @@ VRAM_name3:	@(2c00-2fff)
 
 
 
+writeBG_mapper_9_checks:
+	b_long writeBG_mapper_9_checks_
+	.pushsection .text, "ax", %progbits
+writeBG_mapper_9_checks_:
+	cmp r0,#0xFD
+	blt_long writeBG_mapper_9_mod_return
+	cmp addy,#0x3C0
+	bge_long writeBG_mapper_9_mod_return
+	stmfd sp!,{r0,r2,addy,lr}
+	add addy,addy,addy
+	bl_long mapper9BGcheck
+	ldmfd sp!,{r0,r2,addy,lr}
+	b_long writeBG_mapper_9_mod_return
+	.popsection
 
 	.else
 @----------------------------------------------------------------------------
@@ -4831,7 +4869,7 @@ VRAM_pal:	@write to VRAM palette area ($3F00-$3F1F)
 	strb_ r1,palette_dirty
 	
 	and r0,r0,#0x3f		@(only colors 0-63 are valid)
-	adrl_ r1,nes_palette
+	adr_ r1,nes_palette
 	and addy,addy,#0x1f
 	strb r0,[r1,addy]	@store in nes palette
 		tst addy,#0x03

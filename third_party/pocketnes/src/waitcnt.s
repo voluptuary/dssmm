@@ -15,16 +15,6 @@
 @ when read too fast.  The check can't run from ROM, as its own instruction
 @ fetches would go wrong too, so it is copied onto the stack (IWRAM) and run
 @ there.  That way it takes no IWRAM or EWRAM of its own.
-@
-@ The scattered reads stride over the whole 32MB cartridge window, one cold
-@ random access per 64KB.  They must not stay inside the first 64KB: a cart
-@ whose SDRAM/PSRAM is too slow for 3/1 random access still passes there,
-@ because the sequential burst just opened every DRAM row in that span (and
-@ the prefetch buffer still holds its tail), while the game's CHR/PRG reads
-@ further into the window then return garbage at random - the emulator
-@ wedges on a black screen until power-cycled.  Cold reads across the whole
-@ window cannot pass that way; on a cart that is too slow anywhere the
-@ checksums disagree and the setting that works is restored.
 
  FAST_WAITCNT = 0x4317
  PROBE_SIZE = 0x8000		@bytes of ROM read in bursts
@@ -95,9 +85,8 @@ rom_checksum:	@r0 = checksum of ROM reads: bursts, then scattered halfwords.
 	blo 1b
 	mov r1,#0x08000000
 	mov r2,#512
-	ldr r4,=0x10000		@stride: one cold read per 64KB, 32MB span
 2:
-	ldrh r3,[r1],r4		@non-sequential accesses
+	ldrh r3,[r1],#0x7E	@non-sequential accesses
 	add r0,r3,r0,ror#31
 	subs r2,r2,#1
 	bne 2b

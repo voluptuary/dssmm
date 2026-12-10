@@ -1,6 +1,30 @@
-# PocketNES vendored source
+# PocketNES vendored source + release binary
 
-This directory contains the build inputs from
+2026-12-10 roll (supersedes the `2269ba1` pin below): the source
+tree (`Makefile`, `Makefile_mb`, `README.md`, `src/`) is updated to
+pogo.gba `main` commit
+`2a0874015501acb90008296fb21b568bd4c63dc1` ("adopt rebuild tree":
+Dwedit + GamingFanboy ports, menu standardization, CHR-RAM
+rendering fixes `256fecd`, hardware load-wedge fixes `c562aab`/
+`84064e9`, multiboot embed dropped, build number 9.99), with
+`set_fast_waitstates()` call disabled in `src/main.c` (the
+hardware-validated probe-disabled candidate). The shipped bytes
+are the upstream release binary `nes.gba` (100,928 bytes, sha256
+`6ee9fbdf2f934ae66aa9a7803451f7515dcabb30f1b4c6291c42cca646beb502`)
+from the `pocketnes-v9.99` release asset
+`pocketnes-v9.99.zip` (sha256
+`9de1143c0200e7d15af1282519c15eb19bed88e071d5217f20b07691a437c14b`,
+replaced in place under the same tag on 2026-12-10; `LICENSES/`
+from that zip is vendored alongside). Lane `build-pocketnes.sh`
+scripts now verify + stage this pinned binary instead of building
+from source: an offline rebuild from this tree with this
+container's devkitARM produces a different-layout binary
+(sha256 `b8744472…`, toolchain codegen drift), while the release
+bytes are the hardware-validated candidate. The source tree is
+retained for provenance and future rebuilds.
+
+Superseded pin (history): This directory previously contained the
+build inputs from
 [voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba)
 `main` at commit `2269ba1` (full sha in lane build pins), directory
 `pocketnes/` (renamed from `PocketNES/` in `05dde13`). The tree
@@ -43,8 +67,9 @@ replacement builds are produced from (verified 2026-12-08 to build a
 versus 144,392 bytes for the original offline-bundle snapshot).
 
 DSSMM does not fetch PocketNES during a build. Kernel lanes that embed a
-built-in NES emulator build this tree locally (see each lane's
-`scripts/build-pocketnes.sh`) and embed the resulting `pocketnes.gba`;
-generated outputs are never committed. Vendor history is a squashed copy
-from the upstream tree at the pinned commit; this note is the provenance
-record for the import.
+built-in NES emulator stage the vendored release binary `nes.gba`
+(see each lane's `scripts/build-pocketnes.sh`, which verifies its
+sha256 and copies it to the payload input); the source tree above is
+retained as the provenance/rebuild input for that binary. Vendor
+history is a squashed copy from the upstream tree at the pinned
+commit; this note is the provenance record for the import.

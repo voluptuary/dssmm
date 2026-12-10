@@ -229,14 +229,6 @@ _4011w:	@Delta Counter load register.  r0 = value, changes r0-r2.
 	orr r0,r0,r1
 	ldr r2,=dac_state
 	str r1,[r2,#dac_widx]
-	@queue full?  Drop this write rather than overwrite an unread entry
-	@(only r0-r2 may be clobbered here, so reload head/base afterwards)
-	ldr r1,[r2,#dac_head]
-	ldr r2,[r2,#dac_tail]
-	sub r1,r1,r2
-	cmp r1,#DAC_QUEUE*4
-	bxhs lr
-	ldr r2,=dac_state
 	ldr r1,[r2,#dac_head]
 	add r2,r2,#DAC_STATE_SIZE
 	mov r1,r1,lsl#20
@@ -257,8 +249,8 @@ dac_fill_loop:	@from dac_irq_fill.  r0 = PCMWAV write position, r1 = DC level,
 	mov r2,#0x80000000
 0:
 	bic r7,r4,#0xFF
-	subs r7,r3,r7		@(by the sign of the difference: times wrap around, and
-	bpl 2f			@a compare would overflow)  next write is due
+	subs r7,r7,r3
+	ble 2f			@next write is due
 1:
 	movs r2,r2,lsr#8
 	orr r2,r2,lr,lsl#24

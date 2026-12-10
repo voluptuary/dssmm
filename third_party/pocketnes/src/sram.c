@@ -301,13 +301,10 @@ int updatestates(int index,int erase,int type) {
 	int total=totalstatesize;
 	u8 *dst=BUFFER1;
 	u8 *src=BUFFER2;
-	u8 *srclimit=BUFFER2+0x10000;
-	u8 *dstlimit=BUFFER1+0x10000;
 	stateheader *newdata=(stateheader*)BUFFER3;
 	
 	getsram();
 
-	if(total>0x10000) total=0x10000;	//BUFFER2 capacity (audit)
 	memcpy(src,dst,total);			//copy buffer1 to buffer2
 						//(buffer1=new, buffer2=old)
 	src+=4;//skip STATEID
@@ -318,18 +315,14 @@ int updatestates(int index,int erase,int type) {
 	srctype=((stateheader*)src)->type;
 	
 	i=(srctype==type || (type==-1 && srctype!=CONFIGSAVE)  )?0:-1;
-	//Bounded walk (audit): a corrupt size field must not run dst/src
-	//through EWRAM; the corrupt tail is truncated like findstate.
-	while(i<index && srcsize>=(int)sizeof(stateheader) && src+srcsize<=srclimit) {
+	while(i<index && srcsize) {	//while (looking for state) && (not out of data)
 		dst+=srcsize;
 		src+=srcsize;
-		if(src+(int)sizeof(stateheader)>srclimit) { srcsize=0; break; }
 		srcsize=((stateheader*)src)->size;
 		srctype=((stateheader*)src)->type;
 		if(srctype==type || (type==-1 && srctype!=CONFIGSAVE))
 			i++;
 	}
-	if(srcsize<(int)sizeof(stateheader) || src+srcsize>srclimit) srcsize=0;
 
 	//write new data
 
@@ -345,10 +338,9 @@ int updatestates(int index,int erase,int type) {
 	src+=srcsize;
 	srcsize=((stateheader*)src)->size;
 
-	//get trailing data (bounded like the skip walk, audit)
+	//get trailing data
 
 	while(srcsize) {
-		if(srcsize<(int)sizeof(stateheader) || src+srcsize>srclimit || dst+srcsize>dstlimit) break;
 		memcpy(dst,src,srcsize);
 		dst+=srcsize;
 		src+=srcsize;
@@ -423,10 +415,9 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 	int freespace;
 	char *s=str;
 //	char s[30];
-	stateheader *selectedstate=NULL;
-	int time=0;
-	int selectedstatesize=0;
-	const u8 *limit=BUFFER1+0x10000;
+	stateheader *selectedstate;
+	int time;
+	int selectedstatesize;
 	stateheader *sh=(stateheader*)(BUFFER1+4);
 
 	type=(menutype==SRAMMENU)?SRAMSAVE:STATESAVE;
@@ -448,10 +439,8 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 	cls(2);
 	statecount=0;
 	total=8;	//header+null terminator
-	while((u8*)sh+sizeof(stateheader)<=limit && sh->size) {
+	while(sh->size) {
 		size=sh->size;
-		//Bounded walk (audit): corrupt size ends the walk like findstate.
-		if(size<(int)sizeof(stateheader) || (u8*)sh+size>limit) break;
 		if(sh->type==type || (menutype==DELETEMENU && sh->type!=CONFIGSAVE)  ) {
 			if(startline+statecount>=FIRSTLINE && startline+statecount<=LASTLINE) {
 				drawtext(32+startline+statecount,sh->title,sel==statecount);
@@ -518,13 +507,8 @@ void compressstate(lzo_uint size,u16 type,u8 *src,void *workspace) {
 	lzo_uint compressedsize;
 	stateheader *sh;
 
-	//workspace needs to be 64k. LZO worst-case output is size+size/16+
-	//small constant and lzo1x_1_compress has no output bound: refuse
-	//inputs whose bound exceeds BUFFER3's 64K region (audit).
-	if(size+(size>>4)+256 > 0x10000-sizeof(stateheader))
-		compressedsize=0;
-	else
-		lzo1x_1_compress(src,size,BUFFER3+sizeof(stateheader),&compressedsize,workspace);
+	//workspace needs to be 64k
+	lzo1x_1_compress(src,size,BUFFER3+sizeof(stateheader),&compressedsize,workspace);
 
 	//setup header:
 	sh=(stateheader*)BUFFER3;
@@ -568,7 +552,7 @@ void managesram() {
 			j=findstate(sum,SRAMEXTRA,NULL);	//and the game's MMC5 RAM banks 1-3
 			if(j>=0)
 				updatestates(j,1,SRAMEXTRA);
-			if(selected==menuitems-1 && selected>0) selected--;	//deleted last entry.. move up one
+			if(selected==menuitems-1) selected--;	//deleted last entry.. move up one
 		}
 		if(i&(SELECT+UP+DOWN+LEFT+RIGHT))
 			sh=drawstates(SRAMMENU,&menuitems,&offset,0);
@@ -636,20 +620,15 @@ void savestatemenu() {
 int findstate(u32 checksum,int type,stateheader **stateptr) {
 	int state,size,foundstate,total;
 	stateheader *sh;
-	u8 *limit;
 
 	getsram();
 	sh=(stateheader*)(BUFFER1+4);
-	limit=BUFFER1+0x10000;	//BUFFER1 is the 64K SRAM copy
 
 	state=-1;
 	foundstate=-1;
 	total=8;
-	size=((u8*)sh+sizeof(stateheader)<=limit) ? sh->size : 0;
+	size=sh->size;
 	while(size) {
-		//Bounded walk: a corrupt size field must not run the chain
-		//through BUFFER2/BUFFER3/EWRAM looking for a zero (MEDIUM-3).
-		if(size<(int)sizeof(stateheader) || (u8*)sh+size>limit) break;
 		if(sh->type==type) {
 			state++;
 			if(sh->checksum==checksum) {
@@ -662,7 +641,7 @@ int findstate(u32 checksum,int type,stateheader **stateptr) {
 		}
 		total+=size;
 		sh=(stateheader*)(((u8*)sh)+size);
-		size=((u8*)sh+sizeof(stateheader)<=limit) ? sh->size : 0;
+		size=sh->size;
 	}
 	totalstatesize=total;
 	return foundstate;
@@ -670,14 +649,9 @@ int findstate(u32 checksum,int type,stateheader **stateptr) {
 
 void uncompressstate(int rom,stateheader *sh)
 {
-	lzo_uint statesize, outsize=0x10000;
-	if (sh->size < sizeof(stateheader)) return;
-	statesize=sh->size-sizeof(stateheader);
-	//Safe decompress with the real BUFFER2 capacity (HIGH-2): the unsafe
-	//form trusted *dst_len initialised to the compressed size.
-	if (lzo1x_decompress_safe((u8*)(sh+1),statesize,BUFFER2,&outsize,NULL) != LZO_E_OK)
-		return;
-	loadstate(rom,BUFFER2,outsize);
+	lzo_uint statesize=sh->size-sizeof(stateheader);
+	lzo1x_decompress((u8*)(sh+1),statesize,BUFFER2,&statesize,NULL);
+	loadstate(rom,BUFFER2,statesize);
 #if CHEATFINDER
 	cheatload();
 	//loadstate destroys cheats
@@ -709,14 +683,8 @@ void cheatload()
 	if(i>=0) {
 		/* The cheat list is in videoram, so it's necessary
 		 * to write a byte at a time. */
-		if (sh->size < sizeof(stateheader)) { num_cheats=0; return; }
 		cheatsize=sh->size-sizeof(stateheader);
-		{
-			lzo_uint outsize=0x10000;
-			if (lzo1x_decompress_safe((u8*)(sh+1),cheatsize,BUFFER2,&outsize,NULL) != LZO_E_OK)
-				{ num_cheats=0; return; }
-			cheatsize=outsize;
-		}
+		lzo1x_decompress((u8*)(sh+1),cheatsize,BUFFER2,&cheatsize,NULL);
 		src=(u16*)BUFFER2;
 		dst=(u16*)(cheatfinder_cheats);
 		
@@ -928,11 +896,9 @@ void get_saved_sram(void)
 			return;
 		}
 		*/
-		if(j>=0 && sh->size>=sizeof(stateheader)) {//packed SRAM exists: unpack into NES_SRAM
-			lzo_uint outsize=8192;
+		if(j>=0) {//packed SRAM exists: unpack into NES_SRAM
 			statesize=sh->size-sizeof(stateheader);
-			if (lzo1x_decompress_safe((u8*)(sh+1),statesize,NES_SRAM,&outsize,NULL) != LZO_E_OK)
-				save_new_sram(NES_SRAM);	//corrupt block: pack fresh (HIGH-2)
+			lzo1x_decompress((u8*)(sh+1),statesize,NES_SRAM,&statesize,NULL);
 		} else { //pack new sram and save it.
 			save_new_sram(NES_SRAM);
 		}
@@ -1163,7 +1129,7 @@ void loadstatemenu() {
 			}
 		} else if(key&SELECT) {
 			updatestates(selected,1,STATESAVE);
-			if(selected==menuitems-1 && selected>0) selected--;	//deleted last entry? move up one
+			if(selected==menuitems-1) selected--;	//deleted last entry? move up one
 		}
 		if(key&(SELECT+UP+DOWN+LEFT+RIGHT))
 			sh=drawstates(LOADMENU,&menuitems,&offset,0);
@@ -1181,7 +1147,7 @@ const configdata configtemplate={
 void writeconfig()
 {
 	configdata *cfg = &CachedConfig;
-	configdata *cfg2=NULL;
+	configdata *cfg2;
 	int i,j;
 	int configdirty=0;
 
@@ -1225,7 +1191,7 @@ void writeconfig()
 	}
 	if (configdirty)
 	{
-		if (config_position>=4 && config_position+(int)sizeof(configdata)<=save_start)
+		if (config_position>=4 && config_position<save_start)
 		{
 			//config already exists, update sram directly (faster)
 //			breakpoint();
@@ -1250,7 +1216,7 @@ void writeconfig()
 				//create new config
 				updatestates(0,0,CONFIGSAVE);
 				i=findstate(0,CONFIGSAVE,(stateheader**)&cfg2);
-				config_position=(i>=0)?(int)(((u8*)cfg2)-((u8*)BUFFER1)):-1;
+				config_position=((u8*)cfg2)-((u8*)BUFFER1);
 			}
 		}
 	}
@@ -1259,7 +1225,7 @@ void writeconfig()
 void findconfig()
 {
 	int i;
-	configdata *cfg2=NULL;
+	configdata *cfg2;
 	i=findstate(0,CONFIGSAVE,(stateheader**)&cfg2);
 	if (i>=0)
 	{
@@ -1276,7 +1242,7 @@ void readconfig() {
 	int i;
 //	configdata *cfg;
 	configdata *cfg = &CachedConfig;
-	configdata *cfg2=NULL;
+	configdata *cfg2;
 
 	if(!using_flashcart())
 		return;

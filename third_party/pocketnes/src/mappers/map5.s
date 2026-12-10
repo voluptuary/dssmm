@@ -398,9 +398,6 @@ m5_install6:	@writemem_6 = m5_w6x, keeping the original.  Changes r1, r2.
 	orr r1,r1,#0x80
 	strb_ r1,m5_prot
 	ldr_ r1,writemem_6	@sram_W, or sram_W2 for battery saves
-	ldr r2,=m5_w6x
-	cmp r1,r2
-	bxeq lr			@already in place (mmc5_restore): m5_w6_orig holds the original
 	ldr r2,=m5_w6_orig
 	str r1,[r2]
 	ldr r1,=m5_w6x
@@ -411,10 +408,10 @@ m5_r6:	@$6000-$7FFF read from chip 1
 	ldr_ r1,memmap_6
 	ldrb r0,[r1,addy]
 	bx lr
-m5_w6x:	@$6000-$7FFF write (gated by $5102 == 2 only)
+m5_w6x:	@$6000-$7FFF write
 	ldrb_ r1,m5_prot
-	and r1,r1,#0x03
-	cmp r1,#2
+	and r1,r1,#0x0F
+	cmp r1,#6
 	bxne lr			@write protected
 	ldrb_ r1,m5_ramslots
 	tst r1,#0x80
@@ -431,8 +428,8 @@ m5_w6x:	@$6000-$7FFF write (gated by $5102 == 2 only)
 	ldrb_ r2,m5_prot
 	tst r2,#0x80
 	beq 1f
-	and r2,r2,#0x0C
-	cmp r2,#4			@($5103 == 1 gates $8000-$FFFF, separately from $5102)
+	and r2,r2,#0x0F
+	cmp r2,#6
 	bxne lr			@write protected
 1:
 	tst r1,#\bit<<4
@@ -716,7 +713,6 @@ mmc5_r:		@5204,5205,5206, ExRAM
 	mov pc,lr
 
 MMC5IRQR:
-	stmfd sp!,{addy}	@readmemabs guarantees addy preserved for RMW (LOW-7)
 	@Acknowledge IRQ
 	ldrb_ r0,wantirq
 	tst r0,#IRQ_MAPPER
@@ -742,7 +738,6 @@ MMC5IRQR:
 	cmp addy,#241
 	bichi r0,r0,#0x40
 
-	ldmfd sp!,{addy}
 	mov pc,lr
 
 MMC5MulA:
@@ -870,7 +865,7 @@ mmc5_ext_off:
 	bl mmc5chr		@normal BG and sprite banks
 	ldmfd sp!,{r3-r5,addy,pc}
 
-mmc5_unpatch:	@put display_bg back.  Changes r0-r2.  (cart.s does the same for every game: display_bg_unpatch, map9.s)
+mmc5_unpatch:	@put display_bg back.  Changes r0-r2.  (cart.s calls this for every game)
 	ldr r0,=display_bg
 	adr r1,display_bg_start
 	ldmia r1,{r1,r2}
@@ -959,39 +954,6 @@ ext_whole_map:	@like display_whole_map
 	bne 1b
 	mov r0,#0
 	strb r0,[r6]
-	@A mid-pass flush left the entries written before it pointing at
-	@reused slots.  Flush again and redraw once from an empty cache:
-	@the retry pass cannot flush mid-pass unless the screen itself
-	@needs more than EXT_SLOTS distinct tiles, in which case we accept
-	@that pass as-is (the retry-once guard prevents a redraw loop).
-	ldr r0,=m5_whole_flushed
-	ldrb r0,[r0]
-	cmp r0,#0
-	beq ext_whole_clean
-	ldr r0,=m5_whole_flushed
-	mov r1,#0
-	strb r1,[r0]
-	ldr r0,=m5_whole_retried
-	ldrb r0,[r0]
-	cmp r0,#0
-	bne ext_whole_giveup
-	ldr r0,=m5_whole_retried
-	mov r1,#1
-	strb r1,[r0]
-	bl m5_flush_tiles
-	mov r0,#1
-	strb_ r0,bg_cache_full
-	b ext_whole_done
-ext_whole_giveup:
-	ldr r0,=m5_whole_retried
-	mov r1,#0
-	strb r1,[r0]
-	b ext_whole_done
-ext_whole_clean:
-	ldr r0,=m5_whole_retried
-	mov r1,#0
-	strb r1,[r0]
-ext_whole_done:
 	ldmfd sp!,{r4-r9,r11,pc}
 
 ext_tile:	@r0 = CIRAM page (0/1), r1 = offset: write the GBA map entry.
@@ -1053,23 +1015,15 @@ ext_slot:	@r0 = key -> r0 = GBA tile number, rendering it if new.
 	bl ext_render
 	ldmfd sp!,{r0,r4,r5,pc}
 2:	@cache full: empty it.  The tiles already on screen now point at
-	@slots that will be reused, so redraw everything.  During the
-	@whole-map redraw itself, record the flush instead: ext_whole_map
-	@ends by flushing and requesting one clean redraw (see there).
+	@slots that will be reused, so redraw everything (unless this is
+	@the whole-map redraw already, which would never finish)
 	stmfd sp!,{r0,lr}
 	bl m5_flush_tiles
 	ldr r1,=m5_whole
 	ldrb r1,[r1]
 	cmp r1,#0
-	bne ext_slot_flushed_whole
-	mov r1,#1
-	strb_ r1,bg_cache_full
-	b ext_slot_retry
-ext_slot_flushed_whole:
-	ldr r1,=m5_whole_flushed
-	mov r2,#1
-	strb r2,[r1]
-ext_slot_retry:
+	moveq r1,#1
+	streqb_ r1,bg_cache_full
 	ldmfd sp!,{r0,lr}
 	b ext_slot
 
@@ -1113,18 +1067,9 @@ mmc5_restore:	@after a savestate loads (from C): redo what the registers set
 	bl mmc5_unpatch
 	mov r0,#0
 	strb_ r0,m5_ext
-	@$6000-$7FFF: back to chip 0 (NES SRAM), then m5_map6 below maps what
-	@$5113 says.  This also runs after a savestate is saved, and when one is
-	@loaded while m5_w6x is in place (get_rom_map then leaves $6000 alone): the
-	@handlers are not the defaults then, so set them, and let m5_install6
-	@keep the original write handler it already has.
 	ldrb_ r0,m5_ramslots
-	bic r0,r0,#0x80
+	bic r0,r0,#0x80		@$6000 handlers are the defaults again
 	strb_ r0,m5_ramslots
-	ldr r0,=NES_RAM-0x5800
-	str_ r0,memmap_6
-	ldr r0,=sram_R
-	str_ r0,readmem_6
 	ldrb_ r0,m5_prot
 	bic r0,r0,#0x80
 	strb_ r0,m5_prot
@@ -1207,9 +1152,8 @@ find_mmc5_irq:
 	ldr_ r2,timestamp
 	add r2,r2,r0
 	
-	@target timestamp BEFORE now? (sign-of-difference: wrapping-safe)
-	mov r0,r1
-	subs r0,r0,r2
+	@target timestamp BEFORE now?
+	cmp r1,r2
 	ldrmi_ r0,cyclesperframe
 	addmi r1,r1,r0
 	
@@ -1227,8 +1171,6 @@ m5_mtab:	.space 36	@nametable mapping table for mirrorchange
 m5_w6_orig:	.space 4	@the $6000 write handler m5_w6x replaced
 m5_nextslot:	.space 4	@extended attribute tiles in use
 m5_whole:	.space 4	@1 during ext_whole_map
-m5_whole_flushed:	.space 4	@cache flushed mid ext_whole_map pass
-m5_whole_retried:	.space 4	@one clean redraw already requested after a flush
 
 	.endif
 	

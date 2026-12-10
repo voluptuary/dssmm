@@ -20,10 +20,12 @@
 #define SAVED_MAGIC 0x42474348
 
 extern u8 _agb_real_bg_map[16];
-//The BG-reload victim cache in cart.s lives at this fixed EWRAM address
-//(32 entries + cursor, just below the decoded-tile victim data at
-//0x02028800).  It is not the bg_victim_map .sbss label in cart.s.
-#define BG_VICTIM_MAP ((u8*)0x02028220)
+//The BG-reload victim cache in cart.s lives in the bg_reload_state
+//queue area (state + 0x27190, 32 entries + cursor), not the bg_victim_map
+//.sbss label in cart.s.  Deriving from the state base keeps it correct
+//under EWRAM layout shifts (the probe code in .ewram moved it before).
+extern u8 bg_reload_state[];
+#define BG_VICTIM_MAP (bg_reload_state + 0x27190)
 
 extern void big_chr0_(void), big_chr1_(void), big_chr2_(void), big_chr3_(void);
 extern void big_chr4_(void), big_chr5_(void), big_chr6_(void), big_chr7_(void);

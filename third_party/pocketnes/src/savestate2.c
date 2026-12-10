@@ -33,7 +33,6 @@ typedef enum
 	SAVE_VRAM4,
 	SAVE_NONE,
 	SAVE_SRMX,
-	SAVE_MAPR,
 	SAVE_INVALID
 } Savefunc_t;
 
@@ -46,7 +45,6 @@ static int save_vram1(save_ptr *dest, const u8* src, int size, u32 tag);
 static int save_vram4(save_ptr *dest, const u8* src, int size, u32 tag);
 static int save_none(save_ptr *dest, const u8* src, int size, u32 tag);
 static int save_srmx(save_ptr *dest, const u8* src, int size, u32 tag);
-static int save_mapr(save_ptr *dest, const u8* src, int size, u32 tag);
 static int save_invalid(save_ptr *dest, const u8* src, int size, u32 tag);
 
 static int load_normal(u8* dest, load_ptr *src, int actualsize, int expectedsize);
@@ -57,7 +55,6 @@ static int load_vram1(u8* dest, load_ptr *src, int actualsize, int expectedsize)
 static int load_vram4(u8* dest, load_ptr *src, int actualsize, int expectedsize);
 static int load_none(u8* dest, load_ptr *src, int actualsize, int expectedsize);
 static int load_srmx(u8* dest, load_ptr *src, int actualsize, int expectedsize);
-static int load_mapr(u8* dest, load_ptr *src, int actualsize, int expectedsize);
 static int load_invalid(u8* dest, load_ptr *src, int actualsize, int expectedsize);
 
 extern const char saveversion[];
@@ -104,7 +101,6 @@ const savefunc save_functions[]=
 	save_vram4,
 	save_none,
 	save_srmx,
-	save_mapr,
 	save_invalid
 };
 const loadfunc load_functions[]=
@@ -117,7 +113,6 @@ const loadfunc load_functions[]=
 	load_vram4,
 	load_none,
 	load_srmx,
-	load_mapr,
 	load_invalid
 };
 
@@ -131,7 +126,7 @@ const char save_function_numbers[]=
 	SAVE_VRAM1,
 	SAVE_NORMAL,
 	SAVE_VRAM4,
-	SAVE_MAPR,
+	SAVE_NORMAL,
 	SAVE_NORMAL,
 	SAVE_NORMAL,
 	SAVE_DEREF,
@@ -160,7 +155,6 @@ defined in cart.s
 	DCB "SND0"
 	DCB "SND1"
 	DCB "TIME"
-	DCB "SRMX"
 	DCB "NOPE"
 */
 
@@ -181,8 +175,7 @@ typedef enum
 	BLOCK_SND0 = 1 << 12,
 	BLOCK_SND1 = 1 << 13,
 	BLOCK_TIME = 1 << 14,
-	BLOCK_SRMX = 1 << 15,
-	BLOCK_NOPE = 1 << 16,
+	BLOCK_NOPE = 1 << 15,
 } BlockLoaded_T;
 
 
@@ -203,7 +196,6 @@ void *const addresses[]=
 	(void*)NULL,
 	(void*)sound_state,
 	(void*)TimeoutState,
-	(void*)NULL,	//SRMX: save_srmx/load_srmx use mmc5_chip0_extra() instead
 	(void*)NULL
 };
 
@@ -223,14 +215,13 @@ const int sizes[]=
 	8192,	//NES_VRAM
 	2048,	//NES_VRAM2
 	2048,	//NES_VRAM4
-	68,		//MAPR file size: mapperstate (48) + mapper 211 CHR regs (20, save_mapr)
+	48,		//mapperstate
 	32,		//nes_palette
 	4,		//&BGmirror
 	256,	//&_nesoambuff
 	-1,     //snd0 (invalid)
 	sizeof(sound_state),
 	208,	//TimeoutState
-	0x6000,	//SRMX (MMC5 PRG RAM banks 1-3, MMC5_RAM_EXTRA)
 	-1		//invalid
 };
 
@@ -346,7 +337,7 @@ void load_old_savestate(load_ptr *src)
 }
 /*
 savelst	DCD rominfo,8,NES_RAM,0x2800,NES_VRAM,0x3000,agb_pal,96
-	DCD vram_map,64,agb_nt_map,16,mapperstate,68,rommap,16,cpustate,44,ppustate,32
+	DCD vram_map,64,agb_nt_map,16,mapperstate,48,rommap,16,cpustate,44,ppustate,32
 */
 
 #if !MOVIEPLAYER
@@ -566,38 +557,6 @@ int load_srmx(u8* dest, load_ptr *src, int actualsize, int expectedsize)
 	if (p==NULL) return load_writeonly(dest,src,actualsize,expectedsize);
 	return load_normal(p,src,actualsize,expectedsize);
 }
-extern u8 jy_regs[20];	//mapper 211 CHR registers (map211.s, .sbss) -- not in mapperstate
-#define MAPR_STATE_SIZE 48
-#define JY_REGS_SIZE 20
-//The MAPR block is mapperstate followed by mapper 211's CHR registers, which
-//live outside mapperstate (extending that block would shift every later
-//IWRAM global and break Thumb immediate encodings).  Old savestates have
-//only the 48 mapperstate bytes; the CHR registers then stay as initialized.
-int save_mapr(save_ptr *dest, const u8* src, int size, u32 tag)
-{
-	write_u32(*dest,tag);
-	write_u32(*dest,MAPR_STATE_SIZE+JY_REGS_SIZE);
-	write_mem_block(*dest,src,MAPR_STATE_SIZE);
-	write_mem_block(*dest,jy_regs,JY_REGS_SIZE);
-	return MAPR_STATE_SIZE+JY_REGS_SIZE;
-}
-int load_mapr(u8* dest, load_ptr *src, int actualsize, int expectedsize)
-{
-	int retval;
-	if (actualsize<0 || dest==NULL)
-	{
-		if (actualsize>0) seek_ahead(*src,actualsize);
-		return -1;
-	}
-	if (actualsize<=MAPR_STATE_SIZE)
-	{
-		read_mem_block(dest,*src,actualsize);
-		return actualsize;
-	}
-	read_mem_block(dest,*src,MAPR_STATE_SIZE);
-	retval=load_normal(jy_regs,src,actualsize-MAPR_STATE_SIZE,JY_REGS_SIZE);
-	return retval<0 ? MAPR_STATE_SIZE : MAPR_STATE_SIZE+retval;
-}
 int save_invalid(save_ptr *dest, const u8* src, int size, u32 tag)
 {
 	return -1;
@@ -610,12 +569,6 @@ int save_none(save_ptr *dest, const u8* src, int size, u32 tag)
 
 int load_normal(u8* dest, load_ptr *src, int actualsize, int expectedsize)
 {
-	if (expectedsize<0 || actualsize<0 || dest==NULL)
-	{
-		//invalid/unknown block: skip it instead of copying a bad size
-		if (actualsize>0) seek_ahead(*src,actualsize);
-		return -1;
-	}
 	if (actualsize<=expectedsize)
 	{
 		read_mem_block(dest,*src,actualsize);
@@ -636,13 +589,11 @@ int load_deref(u8* dest, load_ptr *src, int actualsize, int expectedsize)
 }
 int load_writeonly(u8* dest, load_ptr *src, int actualsize, int expectedsize)
 {
-	if (actualsize < 0) return -1;	//crafted size must not seek backwards (LOW-8)
 	seek_ahead(*src,actualsize);
 	return -1;
 }
 int load_none(u8* dest, load_ptr *src, int actualsize, int expectedsize)
 {
-	if (actualsize < 0) return -1;
 	seek_ahead(*src,actualsize);
 	return -1;
 }
@@ -724,10 +675,6 @@ void restore_variables_for_loadstate()
 	if (mapper_number == 40)
 	{
 		mapper40_restore();	//its copies of the PRG ROM (map40.s)
-	}
-	if (mapper_number == 9 || mapper_number == 10)
-	{
-		mmc2_restore();	//BG CHR cache, sprite pages and display_bg patch (map9.s)
 	}
 	
 	lastbank= memmap_tbl[ (((u32)m6502_pc) & PRG_BANK_MASK) / (1024*PRG_BANK_SIZE)];

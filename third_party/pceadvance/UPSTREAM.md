@@ -3,18 +3,28 @@
 `pce.gba` is FluBBa's PCEAdvance v7.7.2 (Merkin's Mix) PC
 Engine/TurboGrafx-16 emulator for GBA in ROM (`.gba`) form, taken
 from the [voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba)
-`pceadvance-v7.7.2` release asset `pceadvance-v7.7.2.zip`
-(sha256 `18f68751058d11bd3e80d30c11f39ae34543a851a8b70555e7ae4a25daf54980`;
-tag commit `773f045396d3711778103282498a429c0ead778b`). The tree at
-that tag still carries the older v7.5 binary (upstream builds
-offline with the original SDT toolchain); the release zip is the
-authoritative v7.7.2 build. Its `LICENSES/` files are vendored
+`pceadvance-v7.7.2` release asset `pceadvance-v7.7.2.zip`.
+The asset was replaced in place under the same tag on 2026-12-10
+(zip sha256 `9ed8b4f2856d9e71e81f60a49add9a6bbae6d114de0119e514feede6c5ddfa9d`;
+pogo.gba commits `ea5ff50` + `1ba9b30`, merged `ca2805a`, published
+`6f61da4`) with the visoly exit-sequence fixes: PocketNES's full
+EZ/SC/Visoly reset sequence in `doReset`, the `lr` save/restore in
+`init_flashcart`, the `get_word` RLE run decrement, multiboot
+removal, and About-page centering; owner hardware-confirmed as
+candidate `pce-d02ee10d.gba` before publish. This supersedes the
+original v7.7.2 zip (sha256
+`18f68751058d11bd3e80d30c11f39ae34543a851a8b70555e7ae4a25daf54980`,
+tag commit `773f045396d3711778103282498a429c0ead778b`, pce.gba
+56,212 bytes `348c11e2…`), whose exit re-entered the plugin instead
+of returning to DSSMM kernels. Its `LICENSES/` files are vendored
 alongside the binary. v7.7.2 fixes the upstream hardware timer
 reload bug and the in-game-menu exit crash of v7.5, which corrupted
 kernel RAM state on EZ lanes after returning to the menu.
+SuperFW does **not** use this binary (it keeps its scptch
+PCEAdvance); only the EZ-FLASH lanes vendor it.
 
-- `pce.gba` — 56,212 bytes, sha256
-  `348c11e21a9bc740b8f0a350d318a1cc4da25bfa758f67830439c8820aed42b8`.
+- `pce.gba` — 53,796 bytes, sha256
+  `d02ee10de887064db34108b291e70d944cc7348484b5b85d526062c360ecb606`.
   This is the verbatim upstream SDT build (see `ADAPTATION.md`
   in this directory for the upstream build history and hardware
   notes). Its `boot.s` detects cart vs RAM execution and copies

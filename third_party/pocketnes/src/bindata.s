@@ -19,10 +19,8 @@ font:
 fontpal:
 	.incbin "../src/fontpal.bin"
 
-#if (MULTIBOOT || GOMULTIBOOT) && !COMPY
-	.global mb_binary
-	.global mb_binary_end
-mb_binary:
-	.incbin "../pocketnes_mb.gba"
-mb_binary_end:
-#endif
+@The multiboot image is intentionally NOT embedded in the cartridge
+@build (owner direction 2026-12-10): the 76KB image only pushed the
+@appended ROM further into the cartridge window.  The standalone
+@multiboot build (Makefile_mb) is unaffected.  GOMULTIBOOT is 0 in
+@config.h, so the menu's Go Multiboot entry is gone too.

@@ -41,7 +41,7 @@
  jy_ram	= mapperdata+14		@$5803
  jy_irqmode	= mapperdata+15	@$C001
 	@(mapperdata+0-3 and +16-31 belong to the MMC3 IRQ code)
- JY_REGS_SIZE = 20		@jy_chrlo, jy_chrhi, jy_ntlo (saved after mapperstate in the MAPR block, see savestate2.c)
+ JY_REGS_SIZE = 20		@jy_chrlo, jy_chrhi, jy_ntlo (EWRAM, below)
 
 @----------------------------------------------------------------------------
 mapper211init:
@@ -417,7 +417,6 @@ sync_mirror:	@CIRAM page per nametable from $B000-$B003 bit 0
 
  .section .sbss, "aw", %nobits
  .align 2
-	.global jy_regs
 jy_regs:
 jy_chrlo:	.space 8
 jy_chrhi:	.space 8

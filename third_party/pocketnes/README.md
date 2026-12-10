@@ -82,27 +82,6 @@ Additions:
   - Mapper 40 (NTDEC 2722, the cartridge conversion of The Lost Levels) didn't get past the title: its code also runs on from $BFFF into the switchable bank at $C000, and its IRQ (4096 CPU cycles after a write to $A000-$BFFF, for the status bar) wasn't emulated at all. ROM bank 6 is now copied into NES SRAM (which the board doesn't have) and runs from there, $8000-$DFFF runs from a 24KB copy of banks 4, 5 and the selected $C000 bank (copied again when the game selects another, about once per world), and the IRQ is emulated. It starts and plays as in Mesen2, savestates included.
   - Not covered: a branch more than 32 bytes past $8000, an instruction whose operand bytes cross $8000, and code at $6000 in RAM banks other than NES SRAM.
 
-- Fixed a freeze in the Super Mario All-Stars NES port after a savestate was saved (reported on the forum for The Lost Levels: the game stopped on a black screen after a level was beaten, just before the screen with the next level's number, and sometimes right after saving a state). Saving a savestate runs the same clean-up as loading one, and MMC5's part of it took the $6000-$7FFF write handler to be the default one again. In the middle of a game it is MMC5's own, so that got recorded as the handler to pass battery RAM writes on to: the next write to the first 8KB of battery RAM, which is where the game keeps its save files, called itself for ever. It now keeps the handler it recorded the first time, and sets $6000-$7FFF back to the default before mapping what $5113 selects (a savestate loaded in the middle of a game could otherwise leave the bank from before the load in place). Loading a savestate straight after starting the game was not affected, which is why reloading got past the freeze.
-
-- Mapper 9 (MMC2, Mike Tyson's Punch-Out!! and Punch-Out!!) and mapper 10 (MMC4, Fire Emblem, Famicom Wars) now draw their graphics properly (asked about on the forum). These chips give each half of the tile memory two 4KB banks and switch between them when the picture reaches tile $FD or $FE, so Punch-Out!! changes tile sets part way along a line of the screen. PocketNES only ever had a stub for this, so every Punch-Out!! screen was garbled. Now both banks are in GBA video memory at once and each background tile is pointed at the right one, worked out once a frame from the nametables and the horizontal scroll, the way the NES fetches them; sprites get the bank the latch picks for each 8-line band, from the sprites in OAM with tiles $FD/$FE. Tested against Mesen2: the attract screens, the Mike Tyson intro (scrolled sideways, with the big green name in sprites), the title, the fight card and a fight match, and savestates saved and loaded mid-fight work. Not emulated: a switch part way down an 8-pixel tile row (the first line of the row uses the bank of the other seven) and different horizontal scrolls in one frame. Mapper 10 has the same code but no mapper 10 game was tested.
-
-- Fixed a crash in the middle of play that the $4011 sample playback could cause (reported on the forum for The Lost Levels after a while of play, mostly from World 2 on; reproduced in World 3-2 of the mapper 40 version and in 1-2 of the All-Stars port). When the queue of $4011 writes ran empty, the refill marked the next write as far in the future, but tested whether a write was due with a signed compare that overflows for a quarter of the time the playback clock takes to wrap around. In that window the refill read on past the end of the queue for ever, and each sound timer interrupt started another refill on top of it until the stack ran into the emulator's variables and the GBA jumped to garbage. A savestate made after that point kept the damaged state. The refill now tests the sign of the difference, which works across the wrap, and the sound timer interrupt is masked while its own handler runs, so a refill that ever runs long can't stack up. Neither change takes any more IWRAM.
-
-- Fixed several bugs found by an adversarial audit:
-  - Savestates now actually save MMC5 PRG RAM banks 1-3 (the "SRMX" block was missing from the block tables, so it was never written, and loading a state that contained one could copy past the 24KB buffer). States containing unknown blocks are now skipped safely instead.
-  - Mappers 89 and 113 no longer use r4 (the CPU's memory-map base) as a scratch register across bank switches, which sent the PC through a bogus pointer on the first register write.
-  - CHR ROM over 256KB really works now: the virtual-page switching (src/bigchr.c) is set up when a game is loaded (it was only called from a commented-out block, so large CHR silently aliased to the first 256KB), and recycled virtual pages now invalidate the real BG victim cache.
-  - Banked CHR-RAM games (mappers 28/30 with over 8KB) no longer have their PRG copy in the same VRAM overwritten by CHR banks, and the multiboot build sets the CHR-RAM shadow up at all.
-  - Mapper 211's CHR registers are now in the savestate (they were in a side buffer, so loading a state garbled CHR until the game rewrote them).
-  - MMC5's $5102/$5103 write protection now gates $6000-$7FFF and $8000-$FFFF separately, as on the chip, instead of requiring both unlock values for either.
-  - Mapper 82: reads of the write-only registers (and of $7400-$7EEF, past its 5KB RAM) return open bus, and writes there are ignored instead of landing in battery SRAM.
-  - Direct $4011 playback drops excess writes when its queue is full instead of overwriting unread ones.
-  - builder.py reads and validates all ROMs (iNES magic, header-declared size, 32MB total) before writing anything, so a bad path no longer leaves a truncated multicart.
-
-- NES 2.0 headers are now fully decoded for sizes and timing: PRG/CHR sizes use the 12-bit fields in byte 9 (including the exponent-multiplier form when a nibble is $F), `rompages`/`vrompages` are 16-bit, mapper bits 8-11 are read into `nes_mapper_full` (the asm dispatch still uses the low byte, so boards over mapper 255 such as 268 COOLBOY remain unsupported), and byte 12 timing selects PAL (1) or Dendy (3) unless the user already picked a region in the menu. Sizes are clamped to what a 32MB cartridge image can contain. `builder.py` validates ROMs with the same NES 2.0 size decoding.
-
-- Fixed random black-screen hangs on load on flash carts (reported for Abadox on EZ-Flash Omega DE and SuperChis: sometimes the game loaded, sometimes it crashed to black and needed a power cycle). The fast-waitstate probe (`src/waitcnt.s`) only made its scattered test reads inside the first 64KB of the cartridge, right after a sequential burst through the same span had opened every SDRAM/PSRAM row there — so a cart too slow for 3/1 cold random access further into the window passed the probe, kept the fast setting, and then fed garbage to the game's CHR/PRG reads at random. The scattered reads now stride cold over the whole 32MB window (one per 64KB), so a cart that is too slow anywhere fails the probe and keeps the setting that works. Two load-path bugs fixed at the same time: the cartridge path of `decompress_rom` returned an uninitialized cache-end pointer (the cheat-finder fit test then depended on stack garbage), and the bank-table shrink in `allocate_end_variables` set `vrommask` in pages instead of bytes, masking every CHR bank to page 0 on maximum-size multicarts.
-
 To-do: mappers not implemented yet. Board names and example games come from each mapper's page on the NESdev wiki.
 
 | Mapper | Board / chip | Example games | Notes |
@@ -155,12 +134,9 @@ To-do: mappers not implemented yet. Board names and example games come from each
 
 The Famicom Disk System (mapper 20) isn't supported either; it's a disk drive add-on rather than a cartridge board.
 
-To compile pocketnes.gba in this repository (the only supported
-method — do not use Docker), from the repository root:
+To compile pocketnes.gba:
 
-    python3 scripts/setup-offline-workspace.py   # once: restores the vendored devkitARM into work/
-    source work/offline/devkitpro/devkitarm.sh
-    make -C pocketnes -j4
+sudo docker run --rm -v "$PWD":/src -w /src devkitpro/devkitarm make
 
 Please note I am using AI to help me code this, so I'm not a coder in the traditional sense.
 

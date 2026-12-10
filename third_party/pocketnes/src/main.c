@@ -62,7 +62,7 @@ APPEND int main()
 	//the setting commercial games use.  The power-on default (4/2, no prefetch)
 	//makes all the emulator code that runs from ROM much slower.  Carts that
 	//can't be read that fast (SuperCard) keep their setting: see waitcnt.s.
-	set_fast_waitstates();
+	/*set_fast_waitstates(); disabled: the probe-disabled build (candidate 6ee9fbdf) is the hardware-validated one; kernel waitstate setting is left untouched (see waitcnt.s history in PROGRESS.md)*/
 	//set text_start (before moving the rom)
 	extern u8 __rom_end__[];
 	extern u8 __eheap_start[];

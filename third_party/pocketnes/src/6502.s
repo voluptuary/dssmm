@@ -1790,7 +1790,7 @@ CPU_reset:	@called by loadcart (r0-r9 are free to use)
 	
 
 @	mov r11,r11
-	adrl_ r0,cpuregs
+	adr_ r0,cpuregs
 	stmia r0,{m6502_nz-m6502_pc}
 	ldr pc,[sp],#4
 

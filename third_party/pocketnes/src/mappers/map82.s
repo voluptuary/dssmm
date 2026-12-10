@@ -33,11 +33,6 @@ mapper82init:
 	.if PRG_BANK_SIZE == 4
 	str_ r0,writemem_7
 	.endif
-	adr r0,read82
-	str_ r0,readmem_6
-	.if PRG_BANK_SIZE == 4
-	str_ r0,readmem_7
-	.endif
 	mov r0,#0
 	str_ r0,m82_chr
 	str_ r0,m82_chr+4
@@ -57,25 +52,7 @@ write82tbl:
 	.word wchr,wchr,wchr,wchr,wchr,wchr,wF6,void
 	.word void,void,wFA,wFB,wFC,void,void,void
 
-@----------------------------------------------------------------------------
-read82:	@$6000-$7FFF
-@----------------------------------------------------------------------------
-	@The registers at $7EF0-$7EFF are write-only, and $7400-$7EEF is open bus
-	@(the chip's RAM is only $6000-$73FF): reads there return the address
-	@high byte, like empty_R does for unmapped reads.  Must not clobber addy.
-	cmp addy,#0x7400
-	bhs 0f
-	b_long sram_R
-0:
-	mov r0,addy,lsr#8
-	mov pc,lr
-
-@----------------------------------------------------------------------------
 write82_ram:	@battery RAM goes straight to cart SRAM, like the default handler
-@----------------------------------------------------------------------------
-	@Writes at $7400-$7EEF hit open bus, not RAM: ignore them.
-	cmp addy,#0x7400
-	movhs pc,lr
 	.if CARTSAVE
 	ldrb_ r1,cartflags
 	tst r1,#SRAM

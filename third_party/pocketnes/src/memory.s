@@ -179,7 +179,7 @@ rom_RF0:	@rom read ($F000-$FFFF)
 @----------------------------------------------------------------------------
 @rom_R	@rom read ($8000-$FFFF) (actually $6000-$FFFF now)
 @----------------------------------------------------------------------------
-@	adrl_ r2,memmap_tbl
+@	adr_ r2,memmap_tbl
 @	ldr r1,[r2,r1,lsr#11] @r1=addy & 0xe000
 @	ldrb r0,[r1,addy]
 @	mov pc,lr

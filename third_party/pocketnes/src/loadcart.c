@@ -22,9 +22,6 @@ EWRAM_BSS u8 chr_ram_bank_mask=0;
 //bit 7: the latch only answers at $C000-$FFFF
 //NES 2.0 submapper number (0 for iNES headers), set by read_rom_header
 EWRAM_BSS u8 nes_submapper=0;
-//Full NES 2.0 mapper number incl. bits 8-11 (mapper_number stays the low
-//byte the asm dispatch uses; values over 255 have no dispatch yet)
-EWRAM_BSS u16 nes_mapper_full=0;
 EWRAM_BSS u8 mapper30_mode=0;
 EWRAM_BSS u8 *mmc5_mem=NULL;	//MMC5: second PRG-RAM chip (map5.s)
 EWRAM_BSS u32 dma0_buff_ewram[164*2];
@@ -52,24 +49,6 @@ void redecompress()
 static void init_cache_deferred(u8* nes_header);
 #endif
 
-/* NES 2.0 PRG/CHR size field -> byte count.  Nibble $F selects the
-   exponent-multiplier form: size = 2^E * (2M+1) bytes, where E is bits
-   7-2 of the LSB byte and M is bits 1-0.  Other nibbles give a 12-bit
-   count of units (16KiB PRG / 8KiB CHR). */
-static u32 nes20_field_bytes(u8 lsb, u8 nibble, u32 unit)
-{
-	if (nibble == 0x0F)
-	{
-		unsigned e = (lsb >> 2) & 0x3F;
-		unsigned m = lsb & 3;
-		u64 bytes;
-		if (e > 40) e = 40;	//absurd exponents: clamp (media is <= 32MB)
-		bytes = (u64)(2*m + 1) << e;
-		return bytes > 0xFFFFFFFFu ? 0xFFFFFFFFu : (u32)bytes;
-	}
-	return ((u32)nibble << 8 | lsb) * unit;
-}
-
 APPEND static void read_rom_header(u8 *nesheader)
 {
 	int romsize;
@@ -87,23 +66,6 @@ APPEND static void read_rom_header(u8 *nesheader)
 			flags2 = 0;
 		}
 		mapper = (flags1 >> 4) + (flags2 & 0xF0);
-		nes_mapper_full = mapper + (isNes20 ? ((nesheader[8] & 0x0F) << 8) : 0);
-		if (isNes20)
-		{
-			//CPU/PPU timing (byte 12): PAL/Dendy headers set the region.
-			//Timing 0 (NTSC) and 2 (multiple) leave the user's/menu's
-			//selection and the filename heuristic alone.
-			int timing = nesheader[12] & 3;
-			if (timing == 1)
-			{
-				emuflags |= EMUFLAGS_PALTIMING | EMUFLAGS_FPS50;
-			}
-			else if (timing == 3)
-			{
-				emuflags |= EMUFLAGS_DENDY | EMUFLAGS_FPS50;
-				emuflags &= ~EMUFLAGS_PALTIMING;
-			}
-		}
 		cartflags = (flags1 & 0x0F) + ((flags2 & 0x0F)<<4);
 		//disable SRAM if running multiboot
 		if (!using_flashcart())
@@ -184,33 +146,11 @@ APPEND static void read_rom_header(u8 *nesheader)
 	{
 		rombase+=512;
 	}
-	{
-		bool isNes20 = (nesheader[7] & 0x0C) == 0x08;
-		u32 prg_bytes, chr_bytes;
-		if (isNes20)
-		{
-			prg_bytes = nes20_field_bytes(nesheader[4], nesheader[9] & 0x0F, 16384);
-			chr_bytes = nes20_field_bytes(nesheader[5], nesheader[9] >> 4, 8192);
-		}
-		else
-		{
-			prg_bytes = (u32)nesheader[4] * 16384;
-			chr_bytes = (u32)nesheader[5] * 8192;
-		}
-		//Clamp byte counts to the 32MB image maximum BEFORE page math:
-		//near-4GiB exponent values would otherwise wrap (bytes+16383) to 0
-		if (prg_bytes > 0x02000000u) prg_bytes = 0x02000000u;
-		if (chr_bytes > 0x02000000u) chr_bytes = 0x02000000u;
-		//Clamp to what a 32MB cartridge image can actually contain
-		rompages = (prg_bytes + 16383) / 16384;
-		if (rompages > 2048) rompages = 2048;
-		romsize = (int)prg_bytes;
-		if (romsize < 0) romsize = (int)rompages * 16384;
-		rommask = romsize-1;
+	rompages=nesheader[4];
+	romsize=16*1024*rompages;
+	rommask=romsize-1;
 
-		vrompages = (chr_bytes + 8191) / 8192;
-		if (vrompages > 4096) vrompages = 4096;
-	}
+	vrompages=nesheader[5];
 		
 	//round vrom pages up to next power of 2
 	if (vrompages>0)
@@ -632,19 +572,6 @@ APPEND static u8* allocate_end_variables(int do_reset)
 			}
 		}
 		
-		//Bank tables must not descend into BUFFER1-3
-		//(ewram_start..+0x30000): shrink the CHR table (and vrompages,
-		//power of two) to fit alongside the PRG table (MEDIUM-5).
-		while (vrompages > 8 &&
-		       end_of_cache - chr_table_size - prg_table_size < ewram_start + 0x30000) {
-			vrompages >>= 1;
-			chr_table_size = vrompages*8*4;
-			if (mapper==TQROM) chr_table_size*=2;
-			//vrommask is a byte mask (vromsize-1, as in read_rom_header),
-			//not a page mask: pages-1 here masked every CHR bank to page 0.
-			vrommask = vrompages*8192 - 1;
-			if (mapper==TQROM) vrommask = vrompages*16384 - 1;
-		}
 		//vrom banks, each takes up 4 bytes, 8 of them per 8k
 		instant_chr_banks=(u8**)((u8*)end_of_cache-(chr_table_size));
 		//rombanks, each takes up 4 bytes, 2 of them per 16k
@@ -745,7 +672,6 @@ APPEND static void assign_pages_deferred(int comptype, u8 *_rombase, int page_si
 		chr_entries=8;
 	}
 	DEFERRED_CALL(assign_chr_pages,_vrombase,0,chr_entries);
-	DEFERRED_CALL(bigchr_setup,_vrombase,chr_entries,0);	//more than 256K of CHR?
 	
 	u8 *const VRAM=(u8*)0x06000000; //VRAM macro is defined in Libgba, so we #undef-ed it to use it here
 	u8 *const vrom_bank_0=VRAM+0x0A000; //8k size
@@ -771,10 +697,7 @@ APPEND static void assign_pages_deferred(int comptype, u8 *_rombase, int page_si
 				firstPage = 0;
 				pagesToCopy = 2;
 			}
-			if (chr_ram_shadow==NULL)	//that VRAM holds the CHR-RAM banks instead
-			{
-				DEFERRED_CALL(assign_prg_pages2,novrom_bank, firstPage * PRG_16, pagesToCopy * PRG_16);
-			}
+			DEFERRED_CALL(assign_prg_pages2,novrom_bank, firstPage * PRG_16, pagesToCopy * PRG_16);
 			
 			if (page_size < 32)
 			{
@@ -878,16 +801,6 @@ static void assign_pages(int comptype, u8 *_rombase, int page_size)
 		chr_entries=8;
 	}
 	assign_chr_pages(_vrombase,0,chr_entries);
-	//more than 256K of CHR?  (installs virtual-page CHR switching; a no-op
-	//that unpatches the IWRAM chr*_ functions again for smaller CHR)
-	if (vrompages>0)
-	{
-		bigchr_setup(_vrombase,chr_entries);
-	}
-	else
-	{
-		bigchr_setup(NULL,0);
-	}
 	
 	u8 *const VRAM=(u8*)0x06000000; //VRAM macro is defined in Libgba, so we #undef-ed it to use it here
 	u8 *const vrom_bank_0=VRAM+0x0A000; //8k size
@@ -913,10 +826,7 @@ static void assign_pages(int comptype, u8 *_rombase, int page_size)
 				firstPage = 0;
 				pagesToCopy = 2;
 			}
-			if (chr_ram_shadow==NULL)	//that VRAM holds the CHR-RAM banks instead
-			{
-				assign_prg_pages2(novrom_bank, firstPage * PRG_16, pagesToCopy * PRG_16);
-			}
+			assign_prg_pages2(novrom_bank, firstPage * PRG_16, pagesToCopy * PRG_16);
 			
 			if (page_size < 32)
 			{
@@ -999,7 +909,7 @@ APPEND static u8* deferred_decompress_rom(u8 *nes_header, u8 *cachebase, int pag
 	u8* compsrc = nes_header + 20;
 	u8* compdest = cachebase;
 	u8* mem_end = (u8*)0x02040000;
-	u8* cache_end_of_rom = cachebase;	//every branch below sets it; never return garbage
+	u8* cache_end_of_rom;
 	
 	u8 *const VRAM = (u8*)0x06000000; //VRAM macro is defined in Libgba, so we #undef-ed it to use it here
 	u8 *const vrom_bank_0 = VRAM + 0x0A000; //8k size
@@ -1123,10 +1033,7 @@ APPEND static u8* deferred_decompress_rom(u8 *nes_header, u8 *cachebase, int pag
 				firstPage = 0;
 				pagesToCopy = 2;
 			}
-			if (chr_ram_shadow==NULL)	//that VRAM holds the CHR-RAM banks instead
-			{
-				DEFERRED_CALL(memcpy32,novrom_bank,compdest + firstPage * 16384, pagesToCopy * 16384);
-			}
+			DEFERRED_CALL(memcpy32,novrom_bank,compdest + firstPage * 16384, pagesToCopy * 16384);
 			//assign_prg_pages2(novrom_bank, firstpage * PRG_16, pages_to_copy * PRG_16);
 			
 			if (page_size < 32)
@@ -1375,10 +1282,7 @@ static u8* decompress_rom(u8 *nes_header, u8 *cachebase, int page_size, int comp
 	u8* compsrc = nes_header + 20;
 	u8* compdest = cachebase;
 	u8* mem_end = (u8*)0x02040000;
-	//Cart-resident ROMs (comptype 0 below) are not copied to EWRAM, so the
-	//cache occupies nothing there.  Returning an uninitialized pointer made
-	//setup_cheatfinder's fit test depend on stack garbage.
-	u8* cache_end_of_rom = cachebase;
+	u8* cache_end_of_rom;
 
 	u8 *const VRAM = (u8*)0x06000000; //VRAM macro is defined in Libgba, so we #undef-ed it to use it here
 	u8 *const vrom_bank_0 = VRAM + 0x0A000; //8k size
@@ -1469,10 +1373,7 @@ static u8* decompress_rom(u8 *nes_header, u8 *cachebase, int page_size, int comp
 				firstPage = 0;
 				pagesToCopy = 2;
 			}
-			if (chr_ram_shadow==NULL)	//that VRAM holds the CHR-RAM banks instead
-			{
-				memcpy32(novrom_bank,compdest + firstPage * 16384, pagesToCopy * 16384);
-			}
+			memcpy32(novrom_bank,compdest + firstPage * 16384, pagesToCopy * 16384);
 			//assign_prg_pages2(novrom_bank, firstpage * PRG_16, pages_to_copy * PRG_16);
 			
 			if (page_size < 32)
@@ -1664,28 +1565,6 @@ APPEND static void init_cache_deferred(u8* nes_header)
 		suspend_hdma_and_hide_bg0();
 	}
 	
-	//Banked CHR-RAM shadow, as in init_cache below: the banks live in the
-	//VRAM that novrom_bank would otherwise use for a PRG speed copy.
-	chr_ram_shadow=NULL;
-	chr_ram_bank_mask=0;
-	if (vrompages==0 && comptype==0 && (mapper==28 || mapper==30))
-	{
-		int chr_ram_size=32768;
-		if ((nes_header[7]&0x0C)==0x08 && (nes_header[11]&0x0F)!=0)
-		{
-			chr_ram_size=64<<(nes_header[11]&0x0F);	//NES 2.0 CHR-RAM size
-		}
-		if (chr_ram_size>32768)
-		{
-			chr_ram_size=32768;
-		}
-		if (chr_ram_size>8192)
-		{
-			chr_ram_shadow=novrom_bank;
-			chr_ram_bank_mask=chr_ram_size/8192-1;
-		}
-	}
-	chr_ram_bank=0;
 	
 	cachebase = dest;
 	cache_end_of_rom=cachebase+192*1024;
@@ -1951,19 +1830,6 @@ void init_cache(u8* nes_header, int do_reset)
 			}
 		}
 		
-		//Bank tables must not descend into BUFFER1-3
-		//(ewram_start..+0x30000): shrink the CHR table (and vrompages,
-		//power of two) to fit alongside the PRG table (MEDIUM-5).
-		while (vrompages > 8 &&
-		       end_of_cache - chr_table_size - prg_table_size < ewram_start + 0x30000) {
-			vrompages >>= 1;
-			chr_table_size = vrompages*8*4;
-			if (mapper==TQROM) chr_table_size*=2;
-			//vrommask is a byte mask (vromsize-1, as in read_rom_header),
-			//not a page mask: pages-1 here masked every CHR bank to page 0.
-			vrommask = vrompages*8192 - 1;
-			if (mapper==TQROM) vrommask = vrompages*16384 - 1;
-		}
 		//vrom banks, each takes up 4 bytes, 8 of them per 8k
 		instant_chr_banks=(u8**)((u8*)end_of_cache-(chr_table_size));
 		//rombanks, each takes up 4 bytes, 2 of them per 16k

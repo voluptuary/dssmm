@@ -108,11 +108,9 @@ timer1interrupt:
 	orr r1,r1,#0x0040		@noINTR fifo 32bit repeat incsrc fixeddst
 	strh r1,[r0,#REG_DMA2CNT_H] @DMA go	
 	
-	@disable vblank interrupts, and this one: other interrupts may come in
-	@(raster effects), but a refill that runs long must not start another
-	@one on top of itself, which takes stack each time
+	@disable vblank interrupts
 	ldrb r1,[r0,#REG_IE]
-	bic r1,r1,#0x11
+	bic r1,r1,#1
 	strb r1,[r0,#REG_IE]
 	mov r1,#1
 	strb r1,[r0,#REG_IME]	@enable other interrupts
@@ -190,10 +188,10 @@ pcm1_clear:
 pcmexit:
 	str_ r3,pcmcount
 	
-	@re-enable vblank and timer 1 interrupts
+	@re-enable vblank interrupts
 	mov r0,#REG_BASE
 	ldrb r1,[r0,#REG_IE]
-	orr r1,r1,#0x11
+	orr r1,r1,#1
 	strb r1,[r0,#REG_IE]
 	
 	ldmfd sp!,{r4-r8,globalptr,pc}
@@ -974,7 +972,7 @@ _4012w:	@DMC start address, returns pcmstart (_4015w calls this)
 	and r1,r0,#0xff
 	mov r0,#0xc000
 	orr r0,r0,r1,lsl#6	@pcm start addr=$C000+x*64
-@	adrl_ r2,memmap_tbl
+@	adr_ r2,memmap_tbl
 @	mov r1,r0,lsr#13
 @	ldr r1,[r2,r1,lsl#2]	@lookup rom ptr..
 @	add r0,r0,r1
