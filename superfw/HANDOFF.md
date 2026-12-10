@@ -13,7 +13,9 @@ first; this file replaces the pre-compaction chronological handoff.
   flush buffer invariant (coff < 772 of 1024), recent insert/delete
   count math, settings/artwork bounded reads, plugin path/id guards.
   Chis build + SFX/boot-resources ARM tests + full verifier PASS;
-  see `PROGRESS.md`.
+  see `PROGRESS.md`. S8GBA is not added on SuperFW: Chis keeps its
+  bundled SMSAdvance (`SMSA`) for SMS/GG, SD/Lite have no SMS
+  emulator (board caps), and the EZ lanes now ship S8GBA instead.
 - PCE stays the original bundled scptch ROM (2026-12-09): the
   `PCEA` asset is again the committed
   `emu/pceadvance-v7.5-scptch.gba.bin` on the native loader path
