@@ -182,7 +182,7 @@ $(OUTPUT).gba	:	$(OUTPUT).elf
 
 $(OUTPUT).elf	:	$(OFILES)
 
-satoru.gba: $(CURDIR)/../scripts/build-satoru.sh
+satoru.gba: $(CURDIR)/../scripts/build-satoru.sh FORCE
 	bash "$<" ezflash "$@"
 
 satoru.gba.lz: satoru.gba
@@ -190,7 +190,7 @@ satoru.gba.lz: satoru.gba
 
 satoru_payload.o: satoru.gba.lz
 
-pocketnes.gba: $(CURDIR)/../scripts/build-pocketnes.sh
+pocketnes.gba: $(CURDIR)/../scripts/build-pocketnes.sh FORCE
 	bash "$<" "$@"
 
 pocketnes.gba.lz: pocketnes.gba
@@ -198,7 +198,7 @@ pocketnes.gba.lz: pocketnes.gba
 
 pocketnes_payload.o: pocketnes.gba.lz
 
-image.gba: $(CURDIR)/../scripts/build-image.sh
+image.gba: $(CURDIR)/../scripts/build-image.sh FORCE
 	bash "$<" "$@"
 
 image.gba.lz: image.gba
@@ -206,7 +206,7 @@ image.gba.lz: image.gba
 
 image_payload.o: image.gba.lz
 
-a26.gba: $(CURDIR)/../scripts/build-a26.sh
+a26.gba: $(CURDIR)/../scripts/build-a26.sh FORCE
 	bash "$<" "$@"
 
 a26.gba.lz: a26.gba
@@ -214,7 +214,7 @@ a26.gba.lz: a26.gba
 
 a26_payload.o: a26.gba.lz
 
-pceadvance.gba: $(CURDIR)/../scripts/build-pceadvance.sh
+pceadvance.gba: $(CURDIR)/../scripts/build-pceadvance.sh FORCE
 	bash "$<" "$@"
 
 pceadvance.gba.lz: pceadvance.gba
@@ -222,7 +222,7 @@ pceadvance.gba.lz: pceadvance.gba
 
 pceadvance_payload.o: pceadvance.gba.lz
 
-gbavid.gba: $(CURDIR)/../scripts/build-gbavid.sh
+gbavid.gba: $(CURDIR)/../scripts/build-gbavid.sh FORCE
 	bash "$<" "$@"
 
 gbavid.gba.lz: gbavid.gba
@@ -230,7 +230,7 @@ gbavid.gba.lz: gbavid.gba
 
 gbavid_payload.o: gbavid.gba.lz
 
-s8gba.gba: $(CURDIR)/../scripts/build-s8gba.sh
+s8gba.gba: $(CURDIR)/../scripts/build-s8gba.sh FORCE
 	bash "$<" "$@"
 
 s8gba.gba.lz: s8gba.gba
@@ -265,3 +265,6 @@ soundbank.bin soundbank.h : $(AUDIOFILES)
 #---------------------------------------------------------------------------------------
 endif
 #---------------------------------------------------------------------------------------
+
+.PHONY: FORCE
+FORCE:
