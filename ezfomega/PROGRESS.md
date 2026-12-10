@@ -5,6 +5,10 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
+  Correction: the poll restoration must keep the original two-phase
+  handshake (wait res!=0, then res!=1); the bounded rewrite had
+  inverted the second phase to wait FOR ==1, dropping buffer
+  control before the FPGA transfer finished -> SD GBA white screen.
 
 ## 2026-12-10 — 8.5.0 in-place correction: PCEAdvance v7.7.2 + launch-path fixes
 

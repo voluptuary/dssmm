@@ -229,9 +229,19 @@ void IWRAM_CODE Send_FATbuffer(u32*buffer,u32 mode)
         SetbufferControl(0);
         return;
     }
-    /* Hardware handshake: wait as long as the card needs (8.4.3 semantics). */
-    while(SD_Response() == 0x0000) {}
-    while(SD_Response() != 0x0001) {}
+    u16 res;
+    while(1) {
+        res = SD_Response();
+        if(res != 0x0000) {
+            break;
+        }
+    }
+    while(1) {
+        res = SD_Response();
+        if(res != 0x0001) {
+            break;
+        }
+    }
     SetbufferControl(0);
 }
 // --------------------------------------------------------------------
