@@ -1240,3 +1240,12 @@ from lane tip `89767a0` (upstream 0.24 + PocketNES roll + DE AMRE
 port). Info screen must show Build 1792. Software-verified only
 (full lane verifier PASS at this source); no physical
 qualification claimed.
+
+## 2026-12-11 — Build 1798 owner hardware confirmation (Chis)
+
+Owner tested build1798 on SuperChis: GG and SMS both play through
+the built-in S8GBA portable routing (fix verified on hardware);
+menu sounds improved with fewer mystery artifacts (SFX audit
+fixes effective). Publication deferred by owner decision pending
+plugin updates being finished at voluptuary/pogo.gba, to be
+included in the next publish round. No asset changes made.
