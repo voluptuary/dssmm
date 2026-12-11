@@ -1406,3 +1406,11 @@ at the row top (bottom edge unchanged; measured rows 94-108 vs
 ink 98-106 on the Colour row, previously 95-108). Native theme
 unchanged; bottom clamp at 149 unchanged. Geometry host test
 updated. Full `make verify-superfw` PASS.
+
+## 2026-12-11 — Settings home label: "Open SYSTEM" -> "System"
+
+Owner direction: on the EZ lanes the entry opens the SYSTEM
+directory in the browser, but on SuperFW it opens system
+options, so the shorter label fits. Settings home category
+renamed (DE-parity label deliberately diverged here). Full
+`make verify-superfw` PASS.
