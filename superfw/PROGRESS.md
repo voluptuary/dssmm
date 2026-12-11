@@ -1159,3 +1159,13 @@ capacity protections are preserved (upstream `push_rtc_op` shape
 implemented over `insert_patch`). Full `make verify-superfw`
 PASS (SD/Lite/Chis + native tests). Software evidence only;
 SD/Lite remain hardware-unqualified.
+
+## 2026-12-11 — Hardware-test build 1792 staged (Chis)
+
+Staged `hardware-test/superfw/build1792/superfw-chis.fw`
+(2,058,752 bytes, sha256
+`56ed1275d41f2bddcf2dfdb4082e26c0a8a8026497352a9338395a986c084d1a`)
+from lane tip `89767a0` (upstream 0.24 + PocketNES roll + DE AMRE
+port). Info screen must show Build 1792. Software-verified only
+(full lane verifier PASS at this source); no physical
+qualification claimed.
