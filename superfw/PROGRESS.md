@@ -1160,6 +1160,44 @@ implemented over `insert_patch`). Full `make verify-superfw`
 PASS (SD/Lite/Chis + native tests). Software evidence only;
 SD/Lite remain hardware-unqualified.
 
+## 2026-12-11 — Menu SFX adversarial audit fixes
+
+Owner-reported strange audio artifacts during navigation audited
+across the SFX engine, trigger paths and IRQ concurrency. Fixes:
+- IRQ handler (`main.c`): per-bit acknowledge of serviced
+  VBlank/Timer1 bits instead of clear-all-IF (a Timer1 expiry
+  latched between check and clear was lost, leaving the REPEAT
+  DMA looping garbage past clip end), and `frame_count` now
+  increments only on VBlank (Timer1 expiries were drifting
+  systime/key-repeat by ~16 ms per clip).
+- `menu_sfx_stop_from_irq` now performs the full hardware stop
+  (DMA1/TM0/TM1 off, FIFO reset, IE/IF cleared) in IRQ context
+  like DE's `UIAudio_StopHardware`, instead of DMA+TM1 only
+  (stale prefetched tail burst + held-sample DC until poll).
+- Trigger priority now DE order (A > B > START/SELECT > L/R >
+  D-pad MOVE; was D-pad first, so chords played the wrong clip),
+  and non-move clips fire only on fresh key edges — held A no
+  longer machine-gun retriggers ACCEPT every 96 ms fast-repeat
+  tick (MOVE still repeats with D-pad holds, as in DE).
+- NOR-write entry now stops SFX first (firmware remap under live
+  DMA1 streamed flash bytes as audio); firmware-update already did.
+- Toggling Sound effects off stops playback immediately in the
+  toggle handler (previously a truncated MOVE blip then poll stop).
+- `menu_sfx_play` no longer toggles SOUNDCNT_X/master+routing on
+  every retrigger (DE sets them once at init): the off/on sequence
+  runs only when the master bit is actually clear. Added the DE
+  65520-sample clip cap guard (latent; table max is 36704).
+- Docs corrected (`docs/plugins/SFX.md`): removed overstated
+  "poll refills / IRQ parity" claims; bounce-gap comment now
+  states the true unused prefix (256 KiB before `rentries`).
+- Browser-preview generator gained a `menu_sfx_stop` forward
+  declaration stub for the extracted settings code.
+Evidence: Chis build + `test-menu-sfx-arm.py` PASS; full
+`make verify-superfw` PASS. Software/emulator evidence only;
+artifacts are hardware-audible by nature — retest on Chis
+(rapid scrolling, held A, chord presses, Sounds toggle, NOR
+write confirm) with the next hardware-test build.
+
 ## 2026-12-11 — Hardware-test build 1792 staged (Chis)
 
 Staged `hardware-test/superfw/build1792/superfw-chis.fw`
