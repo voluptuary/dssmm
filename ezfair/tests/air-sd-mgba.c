@@ -697,7 +697,7 @@ static void Replay_browser_input(void)
 		count = sizeof(start_sequence) / sizeof(start_sequence[0]);
 	}
 	else if(CARD_META[3] == 24 || CARD_META[3] == 25 || CARD_META[3] == 26 || CARD_META[3] == 27 ||
-		CARD_META[3] == 28 || CARD_META[3] == 29 || CARD_META[3] == 30)
+		CARD_META[3] == 28 || CARD_META[3] == 29 || CARD_META[3] == 30 || CARD_META[3] == 31)
 	{
 		keys = launch_test_sequence;
 		count = sizeof(launch_test_sequence) / sizeof(launch_test_sequence[0]);
@@ -925,6 +925,18 @@ void __wrap_scanKeys(void)
 		   p[-2] == 16384 && !strcmp(argv, "/s8gba.gba") &&
 		   !strcmp(argv + 11, "/TEST.SMS"))
 			TRACE[45] = 0x6f;
+	}
+	if(CARD_META[3] == 31)
+	{
+		/* Builtin GBAmp3 load writes the PogoShell argument block. */
+		extern const u32 gbamp3_lz[];
+		volatile u32 *p = (volatile u32 *)(0x02000000 + 255 * 1024);
+		const char *argv = (const char *)&p[2];
+		u32 cmdsize = (gbamp3_lz[0] >> 8) + 3 & ~3u;
+		if(p[0] == 0xFAB0BABE && p[1] == 2 && p[-1] == 0x08000000 + cmdsize &&
+		   p[-2] == 12345 && !strcmp(argv, "/mp3.gba") &&
+		   !strcmp(argv + 9, "/TEST.MP3"))
+			TRACE[46] = 0x70;
 	}
 	if(CARD_META[3] == 23)
 	{

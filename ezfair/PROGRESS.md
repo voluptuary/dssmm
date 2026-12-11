@@ -5,6 +5,30 @@
   inverted the second phase to wait FOR ==1, dropping buffer
   control before the FPGA transfer finished -> SD GBA white screen.
 
+## 2026-12-11 — Plugin roll: PCEAdvance v7.7.3, Image v1.0.3, Satoru v1.02, GBAmp3 built-in
+
+- Same roll and root cause as the DE lane (see ezfomegade
+  PROGRESS 2026-12-11): 8.5.0 black video came from the pogo
+  PCEAdvance payload bugs (VDC DMA burst offset + chrsettle
+  frame-skip), not the AIR launch path (kernel-side paths are
+  unchanged between 8.4.3 and 8.5.0 apart from the additive ABI
+  string). Bloody Wolf verified in stock mGBA.
+- PCEAdvance v7.7.3 binary (`a4aa5f4e…`), Image v1.0.3
+  (92,920 B), Satoru v1.02 (ezflash 172,684 B); S8GBA `feed8c7`
+  Makefile fix (shared vendor tree). New built-in GBAmp3 v1.0.0
+  (type 13, `.mp3`; PLUG still wins per AIR policy) with an
+  SD-mGBA `gbamp3-test` fixture case (scenario 31).
+- Room made without dropping features: `-ffunction-sections
+  -fdata-sections` + `-Wl,--gc-sections` recovered 53,856 bytes
+  of dead code. Kernel 1,017,304 bytes, 31,272 below the 1 MiB
+  AIR asset boundary. NGPGBA (~72 KiB LZ) remains deferred: it
+  still does not fit the remaining headroom.
+- Verification: `make verify-ezfair` PASS — full SD-mGBA matrix
+  (all plugin launch tests incl. gbamp3, boot/appearance scenes
+  with pixel assertions) passes on the gc-sections link, i.e.
+  no corrupted-element regression observed. Software evidence
+  only; no hardware qualification (AIR hardware unavailable).
+
 ## 2026-12-10 — 8.5.0 in-place correction: PCEAdvance v7.7.2 + poll restoration
 
 - PCEAdvance binary updated v7.5 -> v7.7.2 (pogo.gba release asset, sha
