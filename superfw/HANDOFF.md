@@ -6,11 +6,12 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
-- Hardware-test build 1846 (2026-12-11): Chis image at
-  `hardware-test/superfw/build1846/superfw-chis.fw` (2,042,368 bytes,
-  sha256 `1d90dec45a17be5d3921b10ae8d39d168b4bb55fa61597953172c6b849481bda`;
-  info screen must show Build 1846). Source `e1bd532`: DS
-  selection bar 15px (extra top pixel) on top of build1841
+- Hardware-test build 1857 (2026-12-11): Chis image at
+  `hardware-test/superfw/build1857/superfw-chis.fw` (2,042,368 bytes,
+  sha256 `0e69154f7fe3cf237232a008a64108c87fe50d10119d3277d4ced87c117b6f8b`;
+  info screen must show Build 1857). Source `70362d3`: Settings
+  home label "Open SYSTEM" -> "System" on top of build1846
+  (selection bar 15px; on top of build1841
   (plugin roll: portable PCEAdvance v7.7.3 + Exit adaptor,
   GBAmp3 MP3G slack chunk, SFXD compression, carousel
   name-ghost fix — owner-confirmed gone on 1841 hardware).
