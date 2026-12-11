@@ -1270,6 +1270,16 @@ build 1812 (`hardware-test/superfw/build1812/superfw-chis.fw`,
 `4f31719496290a38b6eba1936b5be7ca1d16c32755c0bacd8de8479835e8e1fe`;
 info screen must show Build 1812).
 
+## 2026-12-11 — Selection bar height +1 (top pixel)
+
+Owner feedback on build1812: centering good, but a visible gap
+remained between the frame border and the top row's bar, and the
+bar could be 1px taller with the extra pixel on top (bottom edge
+confirmed good). DS bar is now 14px starting 1px into the row
+(bottom edge unchanged; measured rows 95-108 on the Colour row vs
+ink 98-106). Bottom clamp/frame protection unchanged; geometry
+host test updated. Full `make verify-superfw` PASS.
+
 ## 2026-12-11 — Settings selection bar centering fix
 
 Owner report: the settings selection bar sat ~2px too high
