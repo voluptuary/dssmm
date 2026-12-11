@@ -1737,6 +1737,17 @@ static bool wrap_enabled_for(const char *path)
 	return !(path && !strncasecmp(path, "/SYSTEM", 7) && (path[7] == '/' || path[7] == 0));
 }
 
+/* DE Launcher_RoundedCornersForCustom parity: Rounded corners mode
+   3 (CUSTOM Only) rounds only art loaded from a CUSTOM folder;
+   Full/No Start round all list/carousel art. (Start-screen art uses
+   the Full-only gate at its call site, as in DE.) */
+static bool thumb_rounded_for(const artwork_info *info)
+{
+	if(art_rounded_corners == 3)
+		return info && info->custom;
+	return art_rounded_corners != 0;
+}
+
 __attribute__((optimize("Os")))
 static bool thumb_pixel_visible(int dx, int dy, int w, int h, bool rounded)
 {
@@ -1872,7 +1883,7 @@ static void render_browser_list(volatile uint8_t *frame) {
         if(preview_info.height < 92)
           ay = art_position == 0 ? 40 : art_position == 1 ? 40 + (92 - preview_info.height) / 2 : 40 + 92 - preview_info.height;
         {
-          bool rounded = art_rounded_corners != 0;
+          bool rounded = thumb_rounded_for(&preview_info);
           uint8_t corner_saved[48];
           if(rounded) thumb_corner_transfer(frame, xoff, ay, preview_info.width, preview_info.height, corner_saved, false);
           if(artwork_blit_frame((volatile uint16_t *)frame, sdr_state->artwork_pixels,
@@ -2146,7 +2157,7 @@ static void render_browser_carousel(volatile uint8_t *frame, bool vertical) {
 
         x &= ~1u;
         width &= ~1u;
-        bool rounded = art_rounded_corners != 0;
+        bool rounded = thumb_rounded_for(info);
         uint8_t corner_saved[48];
         bool corner_saved_on = false;
         if(!browser_fast_reuse && rounded && browser_motion_offset==0) {
