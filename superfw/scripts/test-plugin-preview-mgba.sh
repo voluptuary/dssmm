@@ -3,10 +3,11 @@
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 pack="${1:-$root/emu}"
-# sms/gg now boot S8GBA, whose exit uses the fallback stub (no scptch hook
-# for the marker assert below); their menu+exit is covered by the card-runner
-# matrix on real firmware. This marker method only fits scptch PCE payloads.
-for system in ${DSSMM_PLUGIN_SYSTEMS:-pce pce-native}; do
+# sms/gg boot S8GBA, whose exit uses the fallback stub (no hook for the
+# marker assert below); their menu+exit is covered by the card-runner
+# matrix on real firmware. The PCE case uses the bundled pogo.gba
+# PCEAdvance payload through the portable loader.
+for system in ${DSSMM_PLUGIN_SYSTEMS:-pce}; do
  kind="${system%-native}"
  options=(--system "$kind")
  plugin="$pack/sms.mb"
@@ -14,10 +15,12 @@ for system in ${DSSMM_PLUGIN_SYSTEMS:-pce pce-native}; do
  [[ "$kind" == nes ]] && plugin="$pack/nes.mb"
  if [[ ! -f "$plugin" ]]; then
   plugin="$root/build/s8gba.gba"
-  [[ "$kind" == pce ]] && plugin="$root/emu/pceadvance-v7.5-scptch.gba.bin"
   [[ "$kind" == nes ]] && plugin="$root/build/pocketnes.gba"
+  if [[ "$kind" == pce ]]; then
+   plugin="$root/build/pceadvance.gba"
+   [[ -f "$plugin" ]] || bash "$root/scripts/build-pceadvance.sh" "$plugin"
+  fi
  fi
- if [[ "$system" == pce-native ]]; then plugin="$root/emu/pceadvance-v7.5-scptch.gba.bin"; options+=(--native-pce); fi
  out="$root/build/plugin-preview-$system"
  python3 "$root/scripts/build-plugin-preview.py" "$plugin" "${options[@]}" --out "$out"
  # Reset only this generated fixture's SRAM so menu selection remains deterministic.
@@ -29,6 +32,7 @@ if p.exists():p.unlink()
 PY
  rm -f "$out"/preview-*.png
  downs=9
+ [[ "$kind" == pce ]] && downs=7
  SDL_AUDIODRIVER=dummy xvfb-run -a bash -c '
   cd "$1"
   "$2" -1 preview.gba >/dev/null 2>&1 &

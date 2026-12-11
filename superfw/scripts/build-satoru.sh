@@ -4,7 +4,7 @@ set -euo pipefail
 variant=$1
 output=$(realpath -m "$2")
 script_dir=$(cd -- "$(dirname -- "$0")" && pwd)
-revision=e40560261addfaaebb34eb33f90b6107e085523f
+revision=714a9d05ca6745fbd0e129c10096b987931604a5
 vendor=$(cd -- "$script_dir/../../third_party/satoru" && pwd)
 name="satoru${variant:+_$variant}"
 

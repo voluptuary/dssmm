@@ -44,11 +44,13 @@ with tempfile.TemporaryDirectory() as tmp:
     assert unpack(bytes([0x10,7,0,0,0x40,0x42,0x30,0]))==7 # B then six overlapping B copies.
     assert not unpack(bytes([0x10,7,0,0,0x80,0x30,0]))
     candidates=list((root/'emu').glob('*scptch.gba.bin'))
+    pce_pogo=root/'build/pceadvance.gba'
+    if pce_pogo.exists():candidates.append(pce_pogo)
     if args.pack:candidates+=list(args.pack.glob('*.mb'))+list(args.pack.glob('*.mbz'))
     for path in candidates:
         raw=path.read_bytes();decoded=decode(raw) if path.suffix=='.mbz' else raw
         if path.suffix=='.mbz':assert unpack(raw)==len(decoded)
         count,fixed=adapt(decoded)
-        if path.name in ('sms.mb','gg.mb','sg.mb','pce.mb'):assert count==1,(path,count)
+        if path.name in ('sms.mb','gg.mb','sg.mb','pce.mb','pceadvance.gba'):assert count==1,(path,count)
         print(path.name,':',len(decoded),'decoded bytes;',count,'recognized return hook(s)')
 print('Exact return signatures reject mutations; overlapping/truncated LZ and real-pack adaptation passed.')

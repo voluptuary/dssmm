@@ -208,7 +208,6 @@ unsigned pceadvance_header(uint8_t *buffer, const char *fn, unsigned fs) {
 
 const t_emu_loader pce_loaders[] = {
   { "pceadvance", pceadvance_header },
-  { "vfs:PCEA", pceadvance_header },
   { NULL, NULL },
 };
 
@@ -227,6 +226,11 @@ const t_emu_loader agv_loaders[] = {
 };
 
 const t_emu_loader img_loaders[] = {
+  { NULL, NULL },
+};
+
+/* GBAmp3 is portable-only (bundled MP3G asset or PLUG/mp3.gba). */
+const t_emu_loader mp3_loaders[] = {
   { NULL, NULL },
 };
 
@@ -253,6 +257,7 @@ const t_emu_platform emu_platforms[] = {
   {"png", img_loaders},
   {"gif", img_loaders},
   {"bmp", img_loaders},
+  {"mp3", mp3_loaders},
   {NULL, NULL},        // End marker!
 };
 

@@ -2069,11 +2069,26 @@ static void carousel_background_restore_rects(volatile uint8_t *frame,
   }
 }
 
+/* Restore one halfword-aligned rect of the cached decoded
+   background (name-text band during motion; see below). */
+static void carousel_background_restore_rect(volatile uint8_t *frame,
+    int x0, int y0, int x1, int y1) {
+  const uint8_t *cache = (const uint8_t *)CAROUSEL_BG_CACHE_ADDR;
+  x0 &= ~1;
+  x1 &= ~1;
+  if(x0 < 0) x0 = 0;
+  if(x1 > 240) x1 = 240;
+  if(y0 < 16) y0 = 16;
+  if(y1 > 160) y1 = 160;
+  for(int y = y0; y < y1; ++y)
+    dma_memcpy16(frame + y * 240 + x0, cache + y * 240 + x0, (x1 - x0) / 2);
+}
+
 /* Ensure the decoded carousel background for (dark,kind) is cached
    and present in frame. Returns false when kind is not a carousel
    background (caller draws it directly). During motion with a
    valid cache this does nothing: render_browser_carousel restores
-   only the item rects. */
+   only the item and name-text rects. */
 static bool carousel_background_frame(volatile uint8_t *frame, bool dark, unsigned kind) {
   if (kind != DSSMM_BG_HORIZONTAL && kind != DSSMM_BG_VERTICAL) return false;
   if (carousel_bg_cache_kind == (int)kind && carousel_bg_cache_dark == dark) {
@@ -2123,6 +2138,16 @@ static void render_browser_carousel(volatile uint8_t *frame, bool vertical) {
         if(carousel_prev_kind[page] == (int)bg_kind)
           carousel_background_restore_rects(frame, carousel_prev_items[page], carousel_prev_count[page]);
         carousel_background_restore_rects(frame, items, item_count);
+        /* The name text is drawn after the items and overlaps no
+           item rect: restore its band from the cached background
+           too, or the previous selection's name ghosts under the
+           incoming one for the length of the shorter name. */
+        if(menu_theme>=THEME_DSSMM_LIGHT) {
+          if(vertical)
+            carousel_background_restore_rect(frame, 98, 85, 234, 101);
+          else
+            carousel_background_restore_rect(frame, 42, 122, 198, 138);
+        }
       }
     }
     /* Populate one missing slot per settled frame, selected entry first. */
@@ -5156,6 +5181,13 @@ static uint16_t menu_sfx_last_tm1;
    inaudible and contending on SuperChis (Builds 1543-1546);
    chunked EWRAM refill (1547-1552) left boundary/refill artifacts. */
 #define MENU_SFX_BOUNCE_ADDR 0x08E00000u
+/* SFXD asset is UPKR-compressed in flash (17,216 of 49,200 bytes)
+   and unpacked once, on first play, into the unused SDRAM hole
+   after the carousel background cache (38,400 bytes at
+   0x08E10000) and before the SDRAM state entries at 0x08E40000.
+   The bounce buffer above remains the per-clip staging area. */
+#define MENU_SFXD_RAM_ADDR 0x08E20000u
+static bool menu_sfxd_ready;
 static void menu_sfx_stop_hw(void)
 {
 	*(volatile uint32_t *)0x040000C4 = 0; /* DMA1CNT off */
@@ -5225,7 +5257,14 @@ static void menu_sfx_play(unsigned id)
 	   today (max 36704) — this guards future asset changes. */
 	if(((e->length + 15) & ~15u) > 65520) return;
 	set_supercard_mode(MAPPED_SDRAM, true, false);
-	base = (const uint8_t *)get_vfile_ptr("SFXD");
+	if(!menu_sfxd_ready)
+	{
+		const void *packed = get_vfile_ptr("SFXD");
+		if(packed && upkr_unpack16((uint8_t *)MENU_SFXD_RAM_ADDR,
+			(const uint8_t *)packed) == 49200)
+			menu_sfxd_ready = true;
+	}
+	base = menu_sfxd_ready ? (const uint8_t *)MENU_SFXD_RAM_ADDR : NULL;
 	if(base)
 	{
 		const volatile uint32_t *src = (const volatile uint32_t *)(base + e->offset);
