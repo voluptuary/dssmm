@@ -6,6 +6,14 @@ this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
+- Plugin roll (2026-12-11): PCEAdvance v7.7.3 (fixes the 8.5.0
+  Bloody Wolf/Bomberman '93 black video: VDC DMA burst offset +
+  chrsettle frame-skip in the first built-in pogo payload),
+  Image v1.0.3, Satoru v1.02, plus new built-in GBAmp3 v1.0.0
+  (type 15, `.mp3`). Kernel 2,050,104 bytes (47,048 below the
+  2 MiB limit); `make verify-ezfomegade` PASS. Owner hardware
+  retest requested (built-in PCE video + GBAmp3 playback/exit).
+  See `PROGRESS.md` and `docs/plugins/GBAMP3.md`.
 - 8.5.0 in-place correction (2026-12-10): built-in PCEAdvance updated
   v7.5 -> v7.7.2 (pogo.gba release; v7.5 menu-exit crashed and could
   corrupt kernel state, after which GBA launches failed). PocketNES

@@ -230,6 +230,14 @@ ngpgba.gba.lz: ngpgba.gba
 
 ngpgba_payload.o: ngpgba.gba.lz
 
+gbamp3.gba: $(dir $(OUTPUT))scripts/build-gbamp3.sh FORCE
+	bash "$<" "$@"
+
+gbamp3.gba.lz: gbamp3.gba
+	gbalzss --vram e "$<" "$@"
+
+gbamp3_payload.o: gbamp3.gba.lz
+
 # Keep launcher size bounded; hot animation routines select their own optimisation.
 ezkernelnew.o: CFLAGS += -Os
 
