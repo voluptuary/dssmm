@@ -43,5 +43,16 @@
   "asset_correction_2026_12_10": {
     "source_commit": "9386fec3798973a897ba14f03fc73e685c86e427",
     "note": "Kernel asset replaced in place on the unchanged 8.5.0 release (same version/build): PCEAdvance v7.7.2, PocketNES bootmode 5 restored, IWRAM-resident BG invalidation (SD GBA white-screen fix), unbounded hardware polls restored, PocketNES load-path fixes (pogo.gba 2269ba1). Downloaded asset sha256 verified after upload."
+  },
+  "asset_correction_2026_12_11": {
+    "source_commit": "1401de666c99cf31364db3b6a67b23ffbd760369",
+    "note": "Kernel asset replaced in place on the unchanged 8.5.0 release (same version): PCEAdvance v7.7.3 (Bloody Wolf/Bomberman '93 direct-load black-video fix: VDC DMA burst source offset + chrsettle frame-skip), Image viewer v1.0.3, Satoru v1.02, built-in GBAmp3 MP3 player (type 15). Downloaded asset sha256 verified after upload.",
+    "assets": [
+      {
+        "name": "ezkernelnew.bin",
+        "size": 2050104,
+        "sha256": "ad34e06e8dd982f206f309369e8487db85021dd6e8aa678636978039a5660fba"
+      }
+    ]
   }
 }
