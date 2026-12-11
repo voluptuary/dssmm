@@ -174,3 +174,27 @@ Build 1542 candidate that compressed Chis firmware+patches to
 make flash room white-screened on hardware and was withdrawn.
 The `--native-pce` ARM test (linked loader/FatFs, adapted core
 + exact game append) remains the SuperFW PCE verification.
+
+## 2026-12-11: SuperFW PCE moves to the pogo.gba v7.7.3 ROM (portable)
+
+Superseding the section above: the bundled `PCEA` asset is now
+FluBBa's PCEAdvance v7.7.3 ROM from
+`third_party/pceadvance` (sha256-pinned by
+`scripts/build-pceadvance.sh`), launched through the portable
+PogoShell loader like PocketNES/S8GBA. The scptch native ROM
+and its `vfs:PCEA` header path are retired (the file-based
+`pceadvance` EMU-folder entry remains for user builds).
+v7.7.3 fixes the direct-load black video the EZ lanes shipped
+in 8.5.0 (VDC DMA burst source offset + chrsettle frame-skip;
+Bloody Wolf verified in stock mGBA: previous payload 100%
+black, v7.7.3 title screen). The SFXD asset is now
+UPKR-compressed (17,216 of 49,200 bytes) and unpacked once on
+first play into the SDRAM hole at 0x08E20000. Bundling per
+board after the 2026-12-11 roll: SD gains PCEA + S8GB (508,416
+of 512 KiB); Lite gains S8GB only (486,400 of 496 KiB; PCEA
+would exceed the cap by ~635 bytes); Chis keeps PCEA/S8GB/NGPG
+and gains MP3G in the pre-directsave slack (see
+`docs/plugins/GBAMP3.md`). The `--native-pce` ARM mode is
+replaced by the portable `pce.gba` case in
+`test-native-plugins-arm.py` (Exit hook asserted via the new
+`reset_pce_pogo` adaptor pattern).

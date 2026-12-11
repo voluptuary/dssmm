@@ -106,6 +106,12 @@ static const uint32_t reset_sms[]={0xe3a01301,0xe3a00000,0xe1c10bba,0xe1c10cb6,
 static const uint32_t reset_pce[]={0xe3a01301,0xe3a00000,0xe1c10bba,0xe1c10cb6,
   0xe1c10db2,0xe1c10dbe,0xe2811c02,0xe5810008,0xebffffd3,0xe3a00000,
   0xe59f1084,0xe1c100b0,0xebffffef,0xe3a0000c,0xef010000,0xef000000};
+/* pogo.gba PCEAdvance v7.7.x (visoly.s doReset, PocketNES-derived
+   tail): same DMA-stop/IRQ-off head, WAITCNT strh, bl
+   init_flashcart, restart-flag clear, RegisterRamReset(8), swi 0. */
+static const uint32_t reset_pce_pogo[]={0xe3a01301,0xe3a00000,0xe1c10bba,0xe1c10cb6,
+  0xe1c10db2,0xe1c10dbe,0xe2811c02,0xe5810008,0xe1c100b4,0xebffffc4,0xe3a00000,
+  0xe59f1138,0xe1c100b0,0xe3a00008,0xef010000,0xef000000};
 unsigned pogo_adapt_image(uint32_t *data,uint32_t size,uint32_t target) {
   pogo_fix_waitcnt(data,size);
   if(!target || (target&3))return 0;
@@ -114,7 +120,8 @@ unsigned pogo_adapt_image(uint32_t *data,uint32_t size,uint32_t target) {
     const void *body=(const uint8_t*)data+i;
     bool sms=!memcmp(body,reset_sms,sizeof(reset_sms));
     bool pce=i+sizeof(reset_pce)<=size && !memcmp(body,reset_pce,sizeof(reset_pce));
-    if(!sms && !pce)continue;
+    bool pce_pogo=i+sizeof(reset_pce_pogo)<=size && !memcmp(body,reset_pce_pogo,sizeof(reset_pce_pogo));
+    if(!sms && !pce && !pce_pogo)continue;
     volatile uint16_t *p=(volatile uint16_t*)body;
     p[0]=0xf004;p[1]=0xe51f; /* ldr pc,[pc,#-4] */
     p[2]=target;p[3]=target>>16;++patched;

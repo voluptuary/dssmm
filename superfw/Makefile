@@ -51,6 +51,7 @@ ifeq ($(BOARD),lite)
   BUNDLE_A26 = 1
   BUNDLE_GBAVID = 1
   BUNDLE_IMAGE = 1
+  BUNDLE_S8GBA = 1
   BUNDLE_SFX = 1
   COMPRESS_FIRMWARE = 1
   COMPRESS_PATCHES = 1
@@ -67,6 +68,8 @@ else ifeq ($(BOARD),sd)
   BUNDLE_A26 = 1
   BUNDLE_GBAVID = 1
   BUNDLE_IMAGE = 1
+  BUNDLE_S8GBA = 1
+  BUNDLE_PCEADVANCE = 1
   BUNDLE_SFX = 1
   COMPRESS_FIRMWARE = 1
   COMPRESS_PATCHES = 1
@@ -82,6 +85,9 @@ else ifeq ($(BOARD),chis)
   BUNDLE_IMAGE = 1
   BUNDLE_SFX = 1
   BUNDLE_OTHER_EMULATORS = 1
+  BUNDLE_S8GBA = 1
+  BUNDLE_PCEADVANCE = 1
+  BUNDLE_GBAMP3 = 1
   # Can't be over 2MiB (hardlimit)
   MAXFSIZE = 2048
   FWFLAVOUR = "Chis"
@@ -145,15 +151,28 @@ ifeq ($(BUNDLE_IMAGE),1)
   BIEMUFILES += build/image.gba.comp
 endif
 
+ifeq ($(BUNDLE_S8GBA),1)
+  GLOBAL_DEFINES += -DBUNDLE_S8GBA
+  BIEMUFILES += build/s8gba.gba.comp
+endif
+
+ifeq ($(BUNDLE_PCEADVANCE),1)
+  GLOBAL_DEFINES += -DBUNDLE_PCEADVANCE
+  BIEMUFILES += build/pceadvance.gba.comp
+endif
+
+ifeq ($(BUNDLE_GBAMP3),1)
+  GLOBAL_DEFINES += -DBUNDLE_GBAMP3
+  BIEMUFILES += build/gbamp3.gba.comp
+endif
+
 ifeq ($(BUNDLE_SFX),1)
   GLOBAL_DEFINES += -DBUNDLE_SFX
 endif
 
 ifeq ($(BUNDLE_OTHER_EMULATORS),1)
   GLOBAL_DEFINES += -DBUNDLE_OTHER_EMULATOR
-  BIEMUFILES +=                 build/ngpgba.gba.comp \
-                emu/pceadvance-v7.5-scptch.gba.comp \
-                build/s8gba.gba.comp
+  BIEMUFILES +=                 build/ngpgba.gba.comp
 endif
 
 # GCC16 Thumb1 IPA-RA can misclassify return clobbers; see docs/SETTINGS-ARM-REGRESSION.md.
@@ -262,7 +281,7 @@ INFILES=src/gba_ewram_crt0.S \
 INFILES += $(BOOT_HARNESS_BRIDGE)
 CFLAGS += $(BOOT_HARNESS_EXTRA)
 
-all:	$(FWBINFILES) $(BIEMUFILES) res/sfx-de.bin directsave.payload ingame_trampoline.payload
+all:	$(FWBINFILES) $(BIEMUFILES) res/sfx-de.bin.comp directsave.payload ingame_trampoline.payload
 	# Wrap the firmware around a ROM->EWRAM loader
 	$(CC) $(CFLAGS) -o firmware.elf rom_boot.S -T ldscripts/gba_romboot.ld -nostartfiles -nostdlib -Wl,--defsym,MAX_FLASH_SIZE=$(MAXFSIZE)K
 	$(OBJCOPY) --output-target=binary firmware.elf superfw.gba
@@ -361,6 +380,23 @@ build/image.gba.comp: build/image.gba ./upkr.elf scripts/compress-resource.py
 
 build/pocketnes.gba.comp: build/pocketnes.gba ./upkr.elf scripts/compress-resource.py
 	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) $< $@
+
+build/pceadvance.gba: scripts/build-pceadvance.sh FORCE
+	mkdir -p build
+	bash "$<" "$@"
+
+build/pceadvance.gba.comp: build/pceadvance.gba ./upkr.elf scripts/compress-resource.py
+	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) $< $@
+
+build/gbamp3.gba: scripts/build-gbamp3.sh FORCE
+	mkdir -p build
+	bash "$<" "$@"
+
+build/gbamp3.gba.comp: build/gbamp3.gba ./upkr.elf scripts/compress-resource.py
+	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) $< $@
+
+res/sfx-de.bin.comp: res/sfx-de.bin ./upkr.elf scripts/compress-resource.py
+	python3 scripts/compress-resource.py ./upkr.elf 9 $< $@
 
 
 %.db.comp:	%.db ./upkr.elf scripts/compress-resource.py

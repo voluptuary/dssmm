@@ -9,7 +9,7 @@ Sounds-off gate. Closest-to-hardware note: Unicorn models registers
 and DMA programming, not analog output or FIFO sample consumption.
 """
 from pathlib import Path
-import re, struct, subprocess
+import re, struct, subprocess, tempfile
 from unicorn import Uc, UC_ARCH_ARM, UC_MODE_THUMB, UC_HOOK_MEM_WRITE
 from unicorn.arm_const import UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_SP, UC_ARM_REG_LR
 
@@ -37,8 +37,16 @@ asset_base = 0x09E00000 + tag + 8
 header = (root / 'src/res/sfx-de.h').read_text()
 rows = [(int(a), int(b), int(c)) for a, b, c in
         re.findall(r'\{\s*(\d+), /\* [A-Z_]+ \*/ (\d+), (\d+) \}', header)]
-assert len(rows) == 6 and asset_size == 49200, (rows, asset_size)
-assert assets[tag + 8:tag + 8 + 16] == (root / 'res/sfx-de.bin').read_bytes()[:16]
+assert len(rows) == 6, rows
+# The SFXD asset is UPKR-compressed in flash; unpacking it must
+# reproduce the raw sample bank byte-exactly.
+with tempfile.TemporaryDirectory() as tmp:
+    packed_file = Path(tmp) / 'sfxd.comp'
+    unpacked_file = Path(tmp) / 'sfxd.bin'
+    packed_file.write_bytes(assets[tag + 8:tag + 8 + asset_size])
+    subprocess.run([str(root / 'upkr.elf'), '-d', str(packed_file), str(unpacked_file)], check=True)
+    raw_bank = unpacked_file.read_bytes()
+    assert raw_bank == (root / 'res/sfx-de.bin').read_bytes()
 
 def fresh_cpu(writes):
     cpu = Uc(UC_ARCH_ARM, UC_MODE_THUMB)
@@ -65,7 +73,9 @@ def call(cpu, fn, r0=0, r1=0):
     cpu.reg_write(UC_ARM_REG_R1, r1)
     cpu.reg_write(UC_ARM_REG_SP, 0x03007F00)
     cpu.reg_write(UC_ARM_REG_LR, 0x01000001)
-    cpu.emu_start(fn | 1, 0x01000000, count=400000)
+    # The first play also unpacks the compressed SFXD bank once
+    # (~49K output), which needs far more than the old 400K cap.
+    cpu.emu_start(fn | 1, 0x01000000, count=40000000)
 
 def u16(cpu, addr):
     return struct.unpack_from('<H', cpu.mem_read(addr, 2))[0]
@@ -82,7 +92,7 @@ for sfx_id, ((offset, length, rate), label) in enumerate(zip(rows, names)):
     # there (no chunk refill); Timer1 expiry stops it in the IRQ.
     buf = 0x08E00000
     assert u32(cpu, 0x040000BC) == buf, (label, hex(u32(cpu, 0x040000BC)))
-    sample = assets[tag + 8 + offset:tag + 8 + offset + length]
+    sample = raw_bank[offset:offset + length]
     padded = sample + bytes((length + 15) // 16 * 16 - length)
     assert bytes(cpu.mem_read(buf, len(padded))) == padded, (label, 'bounce contents differ')
     assert u32(cpu, 0x040000C0) == 0x040000A0, label  # FIFO A

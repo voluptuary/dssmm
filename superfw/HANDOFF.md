@@ -6,16 +6,21 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
-- Hardware-test build 1815 (2026-12-11): Chis image at
-  `hardware-test/superfw/build1815/superfw-chis.fw` (2,058,752 bytes,
-  sha256 `c4ec2b920fa7f699a4ac5aa03b1e2e3ad01a3ac3f2a3a3c8313fdf68eb7eaec0`;
-  info screen must show Build 1815). Source `a139a93` incl. the
-  DS selection bar height +1 (extra top pixel, bottom edge
-  unchanged) on top of build1812 (bar centering; owner: better,
-  top gap remained). Full verifier PASS. Owner retest requested:
-  top-row gap to frame border and overall bar height. Publication
-  deferred: owner is finishing plugin work at
-  voluptuary/pogo.gba to include in the next publish round.
+- Hardware-test build 1841 (2026-12-11): Chis image at
+  `hardware-test/superfw/build1841/superfw-chis.fw` (2,042,368 bytes,
+  sha256 `15e50649d5af60d228783dc54338437f64106ba3d81fd288e3e17110f153a925`;
+  info screen must show Build 1841). Source `99a767a`: plugin roll
+  (portable PCEAdvance v7.7.3 with new Exit adaptor pattern;
+  Bloody Wolf video + Exit green in stock mGBA), GBAmp3 MP3G in
+  the pre-directsave slack (hybrid build), SFXD compression,
+  carousel name-ghost fix. Full verifier PASS. Owner retest
+  requested: Chis boot (slack chunk copier), PCE Bloody Wolf
+  video + Exit, MP3 playback via PLUG or builtin, carousel name
+  during scroll, menu sounds. SD gains S8GB+PCEA, Lite gains
+  S8GB only (see `docs/plugins/GBAMP3.md` for the byte counts).
+- Earlier hardware-test builds 1815/1812/1809/1806 (selection-bar
+  and Rounded-corners fixes) remain staged under
+  `hardware-test/superfw/` for A/B.
 - Adversarial audit hardening (2026-12-09): `load_rom_patches` now
   length-guards the ROM path before copying it into the 256-byte
   stack buffer (callers were already bounded by construction; this

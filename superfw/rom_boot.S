@@ -388,10 +388,30 @@ boot_fonts_unpack_end:
   #endif
 
   @ Go ahead and copy assets to SDRAM locations.
+#if defined(BUNDLE_GBAMP3)
+  @ The MP3G chunk lives in the slack before the fixed directsave
+  @ offset (Chis only; see the chunk after font_end). Copy it first
+  @ so the SDRAM asset directory stays contiguous for get_vfile_ptr.
+  ldr r0, =gbamp3_emu_start-8
+  mov r1, $ASSETS_ADDR
+  mov r2, $(((gbamp3_emu_end-gbamp3_emu_start+8+2047) / 2048))
+  bl sdram_copy
+  ldr r0, =assets_start
+  ldr r2, =gbamp3_emu_end
+  ldr r3, =gbamp3_emu_start
+  sub r2, r2, r3
+  add r2, r2, #11
+  bic r2, r2, #3
+  mov r1, $ASSETS_ADDR
+  add r1, r1, r2
+  mov r2, $((assets_end - assets_start + 2047) / 2048)
+  bl sdram_copy
+#else
   ldr r0, =assets_start
   mov r1, $ASSETS_ADDR
   mov r2, $((assets_end - assets_start + 2047) / 2048)
   bl sdram_copy
+#endif
 
   @ Now we can proceed to unpack the firmware to EWRAM
   mov r0, r12
@@ -799,6 +819,20 @@ font_start:
   .balign 4
 font_end:
 
+#if defined(BUNDLE_GBAMP3)
+  @ Slack before the fixed directsave offset (0x190000): on Chis the
+  @ post-trampoline assets region has no room for MP3G within the
+  @ 2 MiB cap, and boot-loaded assets stay raw (owner rule, Build
+  @ 1542). This user-launched plugin chunk is UPKR-compressed like
+  @ the other bundled plugins; the copier above places its directory
+  @ entry first in SDRAM.
+  .ascii "MP3G"
+  .word (gbamp3_emu_end - gbamp3_emu_start)
+  gbamp3_emu_start:
+    .incbin "build/gbamp3.gba.comp"
+  gbamp3_emu_end:
+  .balign 4
+#endif
 
 #if defined(SUPPORT_NORGAMES)
   // Keep these offsets stable for NOR games already on the card.
@@ -861,27 +895,30 @@ assets_start:
   .ascii "SFXD"
   .word (sfx_end - sfx_start)
   sfx_start:
-    .incbin "res/sfx-de.bin"
+    .incbin "res/sfx-de.bin.comp"
   sfx_end:
   .balign 4
   #endif
 
   #ifdef BUNDLE_OTHER_EMULATOR
-
   .ascii "NGPG"
   .word (ngpgba_emu_end - ngpgba_emu_start)
   ngpgba_emu_start:
     .incbin "build/ngpgba.gba.comp"
   ngpgba_emu_end:
   .balign 4
+  #endif
 
+  #if defined(BUNDLE_OTHER_EMULATOR) || defined(BUNDLE_PCEADVANCE)
   .ascii "PCEA"
   .word (pceadv_emu_end - pceadv_emu_start)
   pceadv_emu_start:
-    .incbin "emu/pceadvance-v7.5-scptch.gba.comp"
+    .incbin "build/pceadvance.gba.comp"
   pceadv_emu_end:
   .balign 4
+  #endif
 
+  #ifdef BUNDLE_S8GBA
   .ascii "S8GB"
   .word (s8gba_emu_end - s8gba_emu_start)
   s8gba_emu_start:
@@ -889,6 +926,7 @@ assets_start:
   s8gba_emu_end:
   .balign 4
   #endif
+
 
   .word 0               @ End of asset list
   .word 0

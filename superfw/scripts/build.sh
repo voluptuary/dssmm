@@ -44,7 +44,6 @@ fi
 if [[ "$test_mode" == full ]]; then
   python3 scripts/test-artwork-compositor-arm.py
   if [[ "$board" == chis ]]; then
-    python3 scripts/test-native-plugins-arm.py --native-pce --game-bytes 131584
     python3 scripts/test-native-plugins-arm.py --native-s8gba
   fi
 fi

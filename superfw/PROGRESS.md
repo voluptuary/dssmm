@@ -1353,3 +1353,40 @@ menu sounds improved with fewer mystery artifacts (SFX audit
 fixes effective). Publication deferred by owner decision pending
 plugin updates being finished at voluptuary/pogo.gba, to be
 included in the next publish round. No asset changes made.
+
+## 2026-12-11 — Plugin roll: PCEAdvance v7.7.3 portable, GBAmp3 built-in, SFXD compressed, carousel name-ghost fix
+
+- PCE: bundled PCEA is now the pogo.gba v7.7.3 ROM via the
+  portable loader (scptch native build retired; `vfs:PCEA`
+  entry removed, EMU-folder file entry kept). New
+  `reset_pce_pogo` adaptor pattern (visoly doReset body) makes
+  Exit reach the return stub; preview harness exits green and
+  Bloody Wolf renders (previous payload 100% black in mGBA).
+- Image viewer v1.0.3 + Satoru v1.02 vendor refresh; S8GBA/
+  NGPGBA `feed8c7` Makefile fix. Bundling: SD gains S8GB+PCEA
+  (508,416/524,288), Lite gains S8GB only (486,400/507,904;
+  PCEA over by ~635 B).
+- GBAmp3 v1.0.0 MP3G: Chis-only builtin in the pre-directsave
+  slack (205,536 B measured; chunk 54,993 B hybrid build +
+  header, ~149,827 B slack remains). Boot copier places the
+  MP3G directory entry first in SDRAM; fixed NOR offsets
+  unchanged (test-boot-resources asserts). SF build is the
+  hybrid (-Os glue, Helix -O3 untouched); SD/Lite use PLUG
+  staging (portable loader probes PLUG/mp3.gba first).
+- SFXD compressed (49,200 -> 17,216 B) and unpacked once on
+  first play to SDRAM 0x08E20000 (hole after the 38,400-byte
+  carousel bg cache, before state entries at 0x08E40000).
+  This funded the SD/Lite additions above.
+- Carousel name ghost fix: during DS-theme motion only item
+  rects were restored from the cached background, so the
+  previous selection's name showed through under the incoming
+  name. The name band (horizontal 42,122,156x16; vertical
+  98,85,136x16) is now restored from cache in the same motion
+  pass before the new name is drawn.
+- Verification: full `make verify-superfw` PASS (all boards,
+  boot-resources incl. slack MP3G, native-plugin ARM incl.
+  portable pce.gba Exit hook, menu-SFX ARM on the compressed
+  bank, plugin-preview Exit green, carousel host suite).
+  Software evidence only; Chis hardware retest requested
+  (PCE video/Exit, GBAmp3 playback, boot with slack chunk,
+  carousel name during scroll).
