@@ -1225,7 +1225,31 @@ production loader), gated in `build.sh` for Chis. Full
 `make verify-superfw` PASS. Software evidence only; on-card
 confirmation with the next hardware-test build required (native
 path root cause remains narrowed to launch-environment, not
-payload/layout). Staged as hardware-test build 1798
+payload/layout).
+
+## 2026-12-11 — Carousel motion smoothness (background decode cache)
+
+Owner report: carousel scrolling is much less smooth than DE.
+Measured costs (Unicorn instruction counts on production code):
+one 120x80 scaled blit ≈ 90k instructions, and the RLE background
+decode ≈ 91k — during motion SF paid both every frame (full
+background re-decode + three scaled blits from SDRAM), exceeding
+the ~280k-cycle frame budget before bus waits, hence judder.
+DE avoids this by materializing the background once and restoring
+only item rects with its VRAM-resident compositor. SF now caches
+the decoded background per (dark,kind) in the SDRAM gap
+(0x08E10000, clear of the SFX bounce and SDRAM state): settled
+frames DMA it whole; motion frames restore only previous/current
+item rects via DMA and skip the decode entirely. Borders and
+rounded-corner transfers are deferred to settled frames.
+Remaining cost is the three software-scaled blits from SDRAM
+slots (structural: Chis EWRAM has no room for fast-memory copies,
+unlike DE's PSRAM/VRAM-resident path). Carousel host test stubs
+updated for the cache statics. Full `make verify-superfw` PASS.
+Software evidence only; subjective smoothness needs on-card A/B
+against build1798.
+
+Staged as hardware-test build 1798
 (`hardware-test/superfw/build1798/superfw-chis.fw`, 2,058,752
 bytes, sha256
 `da5d70ca3a2fca32eaf207a2c7b176128136ad4a5115b55261e8d17beb5f32be`;

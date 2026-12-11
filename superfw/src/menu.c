@@ -1321,6 +1321,19 @@ static unsigned carousel_hot_generation;
 static bool carousel_hot_valid;
 static int carousel_hot_index;
 static int browser_motion_offset;
+/* Decoded carousel background cache in the SDRAM gap after the SFX
+   bounce area (SFX clips are capped at 65520 samples < 0x10000;
+   SDRAM state entries follow at 0x08E40000). The RLE background
+   decode costs ~90k instructions; during carousel motion it ran
+   every frame on top of three scaled blits. Cache the decoded
+   frame per (dark,kind): settled frames DMA it whole, motion
+   frames restore only previous/current item rects from it. */
+#define CAROUSEL_BG_CACHE_ADDR 0x08E10000u
+static int carousel_bg_cache_kind = -1;
+static bool carousel_bg_cache_dark;
+static browser_carousel_item carousel_prev_items[3];
+static unsigned carousel_prev_count;
+static int carousel_prev_kind = -1;
 static bool browser_fast_reuse, browser_fast_valid[2];
 static int browser_fast_selection[2];
 static unsigned browser_fast_view[2], browser_fast_mode[2];
@@ -2017,6 +2030,40 @@ static void browser_cache_prepare(const int candidates[ARTWORK_CACHE_SLOTS]) {
   }
 }
 
+static void carousel_background_restore_rects(volatile uint8_t *frame,
+    const browser_carousel_item *items, unsigned count) {
+  const uint8_t *cache = (const uint8_t *)CAROUSEL_BG_CACHE_ADDR;
+  for (unsigned i = 0; i < count; ++i) {
+    int x0 = items[i].x < 0 ? 0 : items[i].x & ~1;
+    int x1 = items[i].x + (int)items[i].w > 240 ? 240 : (items[i].x + (int)items[i].w) & ~1;
+    int y0 = items[i].y < 16 ? 16 : items[i].y;
+    int y1 = items[i].y + (int)items[i].h > 160 ? 160 : items[i].y + (int)items[i].h;
+    if (x1 <= x0 || y1 <= y0) continue;
+    for (int y = y0; y < y1; ++y)
+      dma_memcpy16(frame + y * 240 + x0, cache + y * 240 + x0, (x1 - x0) / 2);
+  }
+}
+
+/* Ensure the decoded carousel background for (dark,kind) is cached
+   and present in frame. Returns false when kind is not a carousel
+   background (caller draws it directly). During motion with a
+   valid cache this does nothing: render_browser_carousel restores
+   only the item rects. */
+static bool carousel_background_frame(volatile uint8_t *frame, bool dark, unsigned kind) {
+  if (kind != DSSMM_BG_HORIZONTAL && kind != DSSMM_BG_VERTICAL) return false;
+  if (carousel_bg_cache_kind == (int)kind && carousel_bg_cache_dark == dark) {
+    if (browser_motion_offset == 0)
+      dma_memcpy32(frame, (const void *)CAROUSEL_BG_CACHE_ADDR, 240 * 160 / 4);
+    return true;
+  }
+  dssmm_background_draw((volatile uint8_t *)CAROUSEL_BG_CACHE_ADDR, dark, kind);
+  carousel_bg_cache_kind = (int)kind;
+  carousel_bg_cache_dark = dark;
+  carousel_prev_kind = -1;
+  dma_memcpy32(frame, (const void *)CAROUSEL_BG_CACHE_ADDR, 240 * 160 / 4);
+  return true;
+}
+
 static void render_browser_carousel(volatile uint8_t *frame, bool vertical) {
   unsigned count=carousel_source_count();
   int selected=carousel_source_selected();
@@ -2040,6 +2087,18 @@ static void render_browser_carousel(volatile uint8_t *frame, bool vertical) {
     browser_carousel_item items[3];
     unsigned item_count = browser_carousel_layout(vertical, selected,
         count, browser_motion_offset, wrap, side_size, vertical_side_align, horizontal_side_align, items);
+    /* During motion the caller skipped the full background decode;
+       restore only the vacated/current item rects from the cached
+       decoded background instead of recompositing the whole frame. */
+    if(browser_motion_offset != 0) {
+      unsigned bg_kind = vertical ? DSSMM_BG_VERTICAL : DSSMM_BG_HORIZONTAL;
+      if(carousel_bg_cache_kind == (int)bg_kind &&
+         carousel_bg_cache_dark == (menu_theme==THEME_DSSMM_DARK)) {
+        if(carousel_prev_kind == (int)bg_kind)
+          carousel_background_restore_rects(frame, carousel_prev_items, carousel_prev_count);
+        carousel_background_restore_rects(frame, items, item_count);
+      }
+    }
     /* Populate one missing slot per settled frame, selected entry first. */
     int candidates[ARTWORK_CACHE_SLOTS] = {selected, selected-1, selected+1, selected-2, selected+2};
     for(unsigned c=0;c<ARTWORK_CACHE_SLOTS;++c)
@@ -2082,7 +2141,7 @@ static void render_browser_carousel(volatile uint8_t *frame, bool vertical) {
         bool rounded = art_rounded_corners != 0;
         uint8_t corner_saved[48];
         bool corner_saved_on = false;
-        if(!browser_fast_reuse && rounded) {
+        if(!browser_fast_reuse && rounded && browser_motion_offset==0) {
           thumb_corner_transfer(frame, x, item->y, width, height, corner_saved, false);
           corner_saved_on = true;
         }
@@ -2096,7 +2155,7 @@ static void render_browser_carousel(volatile uint8_t *frame, bool vertical) {
               pixels, info, x, item->y, width, height);
         if (drawn && !browser_fast_reuse) {
           if (corner_saved_on) thumb_corner_transfer(frame, x, item->y, width, height, corner_saved, true);
-          if (art_border_mode) thumb_draw_border(frame, x, item->y, width, height, art_border_color(item->focused), rounded);
+          if (art_border_mode && browser_motion_offset==0) thumb_draw_border(frame, x, item->y, width, height, art_border_color(item->focused), rounded);
         }
       }
       if (!drawn) {
@@ -2107,6 +2166,9 @@ static void render_browser_carousel(volatile uint8_t *frame, bool vertical) {
       }
     }
 
+    memcpy(carousel_prev_items, items, item_count * sizeof(browser_carousel_item));
+    carousel_prev_count = item_count;
+    carousel_prev_kind = vertical ? DSSMM_BG_VERTICAL : DSSMM_BG_HORIZONTAL;
     char display[MAX_FN_LEN];const char *shown=carousel_entry_name(focus_index);
     if(clean_list && !carousel_entry_directory(focus_index)){clean_display_name(display,sizeof(display),shown);shown=display;}
     if (vertical)
@@ -3442,7 +3504,8 @@ void menu_render(unsigned fcnt) {
       else {
         unsigned kind=(carousel_source_active() && !browser_folders_only())?(browser_view==2?DSSMM_BG_VERTICAL:DSSMM_BG_HORIZONTAL):
                       DSSMM_BG_GRID;
-        dssmm_background_draw(frame,menu_theme==THEME_DSSMM_DARK,kind);
+        if(!carousel_background_frame(frame,menu_theme==THEME_DSSMM_DARK,kind))
+          dssmm_background_draw(frame,menu_theme==THEME_DSSMM_DARK,kind);
         render_topbar_background(frame);
       }
     } else dma_memset16(&frame[16*SCREEN_WIDTH],dup8(BG_COLOR),SCREEN_WIDTH*(SCREEN_HEIGHT-16)/2);
