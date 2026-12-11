@@ -351,6 +351,7 @@ extern const u32 gbavid_lz[];	//built-in GBAvid player (gbavid_payload.s)
 extern const u32 pceadvance_lz[];	//built-in PCEAdvance player (pceadvance_payload.s)
 extern const u32 s8gba_lz[];	//built-in S8GBA player (s8gba_payload.s)
 extern const u32 ngpgba_lz[];	//built-in NGPGBA player (ngpgba_payload.s)
+extern const u32 gbamp3_lz[];	//built-in GBAmp3 player (gbamp3_payload.s)
 
 #include "accept_raw.h"
 #include "back_raw.h"
@@ -5970,6 +5971,7 @@ u32 LoadEMU2PSRAM(TCHAR *filename,u32 is_EMU)
 		case 12://pce (built-in PCEAdvance player)
 		case 13://sms/gg/sg/sc/col (built-in S8GBA player)
 		case 14://ngp/ngc (built-in NGPGBA player)
+		case 15://mp3 (built-in GBAmp3 player)
 		{
 			const u32 *emu_lz = is_EMU == 8 ? pocketnes_lz :
 				is_EMU == 9 ? image_lz :
@@ -5977,7 +5979,7 @@ u32 LoadEMU2PSRAM(TCHAR *filename,u32 is_EMU)
 				is_EMU == 11 ? a26_lz :
 				is_EMU == 12 ? pceadvance_lz :
 				is_EMU == 13 ? s8gba_lz :
-				is_EMU == 14 ? ngpgba_lz : satoru_lz;
+				is_EMU == 14 ? ngpgba_lz : is_EMU == 15 ? gbamp3_lz : satoru_lz;
 			rom_start_address = emu_lz[0] >> 8;
 			if((emu_lz[0] & 0xff) != 0x10 || !rom_start_address ||
 				(rom_start_address & 3) || rom_start_address > PSRAM_PLUGIN_WINDOW_BYTES ||
@@ -6047,10 +6049,11 @@ u32 LoadEMU2PSRAM(TCHAR *filename,u32 is_EMU)
 	file_size = f_size(&gfile);
 	filesize = (u32)file_size;
 	abi_filesize = filesize;
-	/* Oversize GBAvid (type 10) launches plugin-only, as on DE/SuperFW:
+	/* Oversize GBAvid (type 10) and GBAmp3 (type 15) launch plugin-only,
+	   as on DE/SuperFW:
 	   the player streams the file from SD by the full-path ABI
 	   string instead of consuming the appended ROM window. */
-	if(is_EMU == 10 && (unsigned long long)rom_start_address + filesize > 0xE00000)
+	if((is_EMU == 10 || is_EMU == 15) && (unsigned long long)rom_start_address + filesize > 0xE00000)
 	{
 		omit_file = 1;
 		abi_filesize = 0;
@@ -9769,6 +9772,13 @@ u32 Check_file_type(TCHAR *pfilename)
 		/* Built-in NGPGBA payload (ngpgba_lz); no /SYSTEM/PLUG lookup. */
 		snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/ngpgba.gba");
 		return 14;
+	}
+
+	if(!strcasecmp(ext, "mp3"))
+	{
+		/* Built-in GBAmp3 payload (gbamp3_lz); no /SYSTEM/PLUG lookup. */
+		snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/mp3.gba");
+		return 15;
 	}
 
 	snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/%s.bin", ext);
@@ -17705,7 +17715,7 @@ load_file:
 			Show_error_num(1);
 			return 1; /* PSRAM directory records may have been overwritten: rebuild. */
 		}
-			int bootmode = ((is_EMU > 3) && (is_EMU < 15)) ?
+			int bootmode = ((is_EMU > 3) && (is_EMU < 16)) ?
 				((is_EMU == 6) ? 2
 					: (is_EMU == 7) ? 4
 					: (is_EMU == 8) ? 5 /* PocketNES: preserve EWRAM across exit */
