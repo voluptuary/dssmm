@@ -1198,6 +1198,12 @@ artifacts are hardware-audible by nature — retest on Chis
 (rapid scrolling, held A, chord presses, Sounds toggle, NOR
 write confirm) with the next hardware-test build.
 
+Staged as hardware-test build 1795
+(`hardware-test/superfw/build1795/superfw-chis.fw`, 2,058,752
+bytes, sha256
+`c597fa0412ebcdb15eee83b4dae3963b1d2780317bf59c764f5a9dc746a4864a`;
+info screen must show Build 1795), superseding build1792.
+
 ## 2026-12-11 — Hardware-test build 1792 staged (Chis)
 
 Staged `hardware-test/superfw/build1792/superfw-chis.fw`
