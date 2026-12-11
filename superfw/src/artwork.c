@@ -62,7 +62,7 @@ bool artwork_decode(artwork_read_fn read, void *context, uint32_t file_size,
       }
     }
   }
-  *info = (artwork_info){ width, 80, transparent };
+  *info = (artwork_info){ width, 80, transparent, false };
   return true;
 }
 

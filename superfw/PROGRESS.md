@@ -1264,7 +1264,27 @@ preview pixel checks. Hardware A/B vs build1803 requested. Staged as hardware-te
 build 1806 (`hardware-test/superfw/build1806/superfw-chis.fw`,
 2,058,752 bytes, sha256
 `385ae9a2d434efdb15b6c6d928f03c5cf86b553507991488b4be5ead522c56e9`;
-info screen must show Build 1806).
+info screen must show Build 1806). Staged as hardware-test
+build 1809 (`hardware-test/superfw/build1809/superfw-chis.fw`,
+2,058,752 bytes, sha256
+`bb1968770d9a99be561bc7bfa8189e9456dca66f5352bde7dc81e1f022f4b8e7`;
+info screen must show Build 1809).
+
+## 2026-12-11 — Rounded corners CUSTOM Only gate fix
+
+Owner report: with Rounded corners set to CUSTOM Only, all game
+art was rounded instead of only CUSTOM-folder art. The list and
+carousel sites used `art_rounded_corners != 0`, ignoring the mode
+value. Now DE-parity (`Launcher_RoundedCornersForCustom`):
+`artwork_info` gains a `custom` flag set by the CUSTOM-folder
+loaders in `artwork_file.c` (named candidate 1 and directory art;
+mirrored/game-code paths remain false), and a `thumb_rounded_for()`
+helper gates list/carousel rounding on it in CUSTOM Only mode
+(Full/No Start still round all; Start screen keeps DE's Full-only
+gate). Host regression asserts added in `artwork-file-test.c`
+(custom true for CUSTOM/box-custom, false for mirrored/game-code)
+and a `thumb_rounded_for` stub in `test-carousel-cache.sh`.
+Full `make verify-superfw` PASS. Software evidence only.
 
 Staged as hardware-test build 1803
 (`hardware-test/superfw/build1803/superfw-chis.fw`, 2,058,752

@@ -157,7 +157,10 @@ bool artwork_load_named(const char *rom, unsigned style, uint8_t *pixels, size_t
     if (f_open(&file, path, FA_READ) != FR_OK) continue;
     bool ok = artwork_decode_file(&file, bmp, bmp_capacity, pixels, capacity, info, false);
     FRESULT closed = f_close(&file);
-    if (ok && closed == FR_OK && info->width == (style ? 80 : 120)) return true;
+    if (ok && closed == FR_OK && info->width == (style ? 80 : 120)) {
+      info->custom = candidate == 1;
+      return true;
+    }
   }
   return false;
 }
@@ -194,5 +197,9 @@ bool artwork_load_directory(const char *directory, unsigned style, uint8_t *pixe
   if (f_open(&file,path,FA_READ)!=FR_OK) return false;
   bool ok=artwork_decode_file(&file,bmp,bmp_capacity,pixels,capacity,info,false);
   FRESULT closed=f_close(&file);
-  return ok && closed==FR_OK && info->width==(style ? 80 : 120);
+  if (ok && closed==FR_OK && info->width==(style ? 80 : 120)) {
+    info->custom = true; /* directory art only resolves via CUSTOM */
+    return true;
+  }
+  return false;
 }

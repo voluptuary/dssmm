@@ -82,10 +82,12 @@ int main(void) {
   assert(artwork_load("/Game Boy Advance/P/Game Boy game (USA).gba",0,pixels,sizeof(pixels),bmp_buffer,BMP_BUFFER_SIZE,&info));
   assert(opens==1 && closes==1 && seeks==0 && image_reads==2 && info.width==120);
   assert(!strcmp(last_path,"/SYSTEM/IMGS/CUSTOM/Game Boy game (USA).bmp"));
+  assert(info.custom);
   filename_custom=0; filename_mirror=1; opens=closes=seeks=0;
   assert(artwork_load("/Game Boy Advance/P/Game Boy game (USA).gba",0,pixels,sizeof(pixels),bmp_buffer,BMP_BUFFER_SIZE,&info));
   assert(opens==2 && closes==1 && seeks==0 && image_reads==4 && info.width==120);
   assert(!strcmp(last_path,"/SYSTEM/IMGS/Game Boy Advance/P/Game Boy game (USA).bmp"));
+  assert(!info.custom);
 
   /* Box uses IMGS2 and supports a CUSTOM filename fallback. */
   filename_mirror=0; box_custom=1; opens=closes=seeks=0;
@@ -93,6 +95,7 @@ int main(void) {
   assert(artwork_load("/Game.gba",1,pixels,sizeof(pixels),bmp_buffer,BMP_BUFFER_SIZE,&info));
   assert(opens==1 && closes==1 && seeks==0 && image_reads==6 && info.width==80);
   assert(!strcmp(last_path,"/SYSTEM/IMGS2/CUSTOM/Game.bmp"));
+  assert(info.custom);
   opens=closes=0;
   unsigned reads_before_oversize = image_reads;
   assert(!artwork_load("/Game.gba",1,pixels,sizeof(pixels),bmp_buffer,BMP_BUFFER_SIZE-1,&info));
@@ -104,10 +107,12 @@ int main(void) {
   assert(artwork_load("/Game Boy Advance/P/Pokemon FireRed.gba",0,pixels,sizeof(pixels),bmp_buffer,BMP_BUFFER_SIZE,&info));
   assert(opens==4 && closes==2 && seeks==1 && image_reads==8 && info.width==120);
   assert(!strcmp(last_path,"/SYSTEM/IMGS/B/P/BPRE.bmp"));
+  assert(!info.custom);
   gamecode_art=0; gamecode_flat_art=1; opens=closes=seeks=0;
   assert(artwork_load("/Game Boy Advance/P/Pokemon FireRed.gba",0,pixels,sizeof(pixels),bmp_buffer,BMP_BUFFER_SIZE,&info));
   assert(opens==5 && closes==2 && seeks==1 && image_reads==10 && info.width==120);
   assert(!strcmp(last_path,"/SYSTEM/IMGS/BPRE.bmp"));
+  assert(!info.custom);
   /* Original EZ fixed-record reader ignores inconsistent desktop metadata.
    * Exercise this only after CUSTOM/filename misses, with a valid code path. */
   put32(28,24); put32(22,80); put32(2,28854); put32(34,28800);
