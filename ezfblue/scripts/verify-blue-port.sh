@@ -26,6 +26,8 @@ python3 tests/test-s8gba-payload.py targets/blue/source/ezbluekernel.c \
     targets/blue/ezbluekernel-development.gba targets/blue/build
 python3 tests/test-ngpgba-payload.py targets/blue/source/ezbluekernel.c \
     targets/blue/ezbluekernel-development.gba targets/blue/build
+python3 tests/test-gbamp3-payload.py targets/blue/source/ezbluekernel.c \
+    targets/blue/ezbluekernel-development.gba targets/blue/build
 make check
 bash scripts/test-blue-ui.sh
 bash scripts/test-marked-artwork-host.sh

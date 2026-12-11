@@ -40,6 +40,7 @@ static u32 pceadvance_lz[1];
 static u32 gbavid_lz[1];
 static u32 s8gba_lz[1];
 static u32 ngpgba_lz[1];
+static u32 gbamp3_lz[1];
 static u32 psram, calls;
 #define PSRAMBase_S98 (&psram)
 static int fits(u32 offset, u32 bytes) { return !offset && bytes <= PSRAM_PLUGIN_WINDOW_BYTES; }
