@@ -83,9 +83,9 @@ static unsigned carousel_hot_generation,workspace_generation;
 #define CAROUSEL_BG_CACHE_ADDR 0x08E10000u
 static int carousel_bg_cache_kind=-1;
 static bool carousel_bg_cache_dark;
-static browser_carousel_item carousel_prev_items[3];
-static unsigned carousel_prev_count;
-static int carousel_prev_kind=-1;
+static browser_carousel_item carousel_prev_items[2][3];
+static unsigned carousel_prev_count[2];
+static int carousel_prev_kind[2];
 static void carousel_background_restore_rects(volatile uint8_t *f,const browser_carousel_item *i,unsigned c){(void)f;(void)i;(void)c;}
 static bool workspace_busy;
 static uint16_t *menu_workspace_artwork(unsigned *generation) {
