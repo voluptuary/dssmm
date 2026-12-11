@@ -1225,7 +1225,11 @@ production loader), gated in `build.sh` for Chis. Full
 `make verify-superfw` PASS. Software evidence only; on-card
 confirmation with the next hardware-test build required (native
 path root cause remains narrowed to launch-environment, not
-payload/layout).
+payload/layout). Staged as hardware-test build 1798
+(`hardware-test/superfw/build1798/superfw-chis.fw`, 2,058,752
+bytes, sha256
+`da5d70ca3a2fca32eaf207a2c7b176128136ad4a5115b55261e8d17beb5f32be`;
+info screen must show Build 1798), superseding build1795.
 
 ## 2026-12-11 — Hardware-test build 1792 staged (Chis)
 

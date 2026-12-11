@@ -6,14 +6,14 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
-- Hardware-test build 1795 (2026-12-11): Chis image at
-  `hardware-test/superfw/build1795/superfw-chis.fw` (2,058,752 bytes,
-  sha256 `c597fa0412ebcdb15eee83b4dae3963b1d2780317bf59c764f5a9dc746a4864a`;
-  info screen must show Build 1795). Source `4b5acb7` incl. the menu
-  SFX audit fixes (per-bit IRQ ack, full IRQ stop, DE trigger
-  priority + fresh-edge gating, NOR-write stop guard) on top of
-  upstream 0.24 + PocketNES roll + DE AMRE port; full verifier PASS
-  on the lane. Supersedes build1792 (pre-audio-fix). Software
+- Hardware-test build 1798 (2026-12-11): Chis image at
+  `hardware-test/superfw/build1798/superfw-chis.fw` (2,058,752 bytes,
+  sha256 `da5d70ca3a2fca32eaf207a2c7b176128136ad4a5115b55261e8d17beb5f32be`;
+  info screen must show Build 1798). Source `94619a6` incl. the
+  built-in S8GBA portable-routing fix (sms/gg/sg/sc/col via bundled
+  `S8GB` payload — owner retest requested) on top of the menu SFX
+  audit fixes, upstream 0.24, PocketNES roll and DE AMRE port;
+  full verifier PASS on the lane. Supersedes build1795. Software
   evidence only, no physical qualification claimed.
 - Adversarial audit hardening (2026-12-09): `load_rom_patches` now
   length-guards the ROM path before copying it into the 256-byte
