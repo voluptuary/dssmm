@@ -15,6 +15,10 @@ typedef bool (*artwork_read_fn)(void *context, uint32_t offset, void *data, size
 typedef struct {
   uint16_t width, height;
   bool transparent;
+  /* True when the art came from a CUSTOM folder (IMGS/IMGS2 CUSTOM/)
+     rather than a mirrored filename or game-code path. Drives the
+     Rounded corners=CUSTOM Only gate (DE parity). */
+  bool custom;
 } artwork_info;
 /* Exact random-access reads; caller owns halfword-aligned storage. Output is invalid on failure.
  * Accept only DSSCC top-down, uncompressed 16-bit 120x80 or 80x80 BMPs. */
