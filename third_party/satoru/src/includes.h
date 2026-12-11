@@ -28,7 +28,6 @@
 #include "lang.h"
 #include "sram.h"
 #include "rumble.h"
-#include "mbclient.h"
 #include "cache.h"
 #include "dma.h"
 #include "pocketnes_text.h"

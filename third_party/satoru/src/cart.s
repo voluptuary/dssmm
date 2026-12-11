@@ -38,7 +38,6 @@
 	.global romnum
 	.global g_cartflags
 	.global g_banks
-	.global MULTIBOOT_LIMIT
 	.global END_OF_EXRAM
 	
 	.global INSTANT_PAGES
@@ -509,6 +508,9 @@ dont_use_true_sram:
 	beq lc1
 	cmp r0,#3
 	ldreq r1,=rocket_entry+8		@Rocket Games: MBC1
+	beq lc1
+	cmp r0,#4
+	ldreq r1,=licheng_entry+8	@Li Cheng: MBC5 with a gap
 	beq lc1
 	ldrb r0,[r3,#0x147]	@get mapper#
 				@lookup mapper*init

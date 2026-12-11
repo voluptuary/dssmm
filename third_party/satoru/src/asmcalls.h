@@ -10,16 +10,6 @@ static __inline void breakpoint()
 //#include "fs.h"
 //#include "cache.h"
 
-#if ROMVERSION
-	extern u8 satoru_mb_gba[];
-	#if !GCC
-		extern u32 satoru_mb_gba_size[];
-		#define SATORU_MB_GBA_SIZE ((u32)(&satoru_mb_gba_size))
-	#else
-		extern u32 satoru_mb_gba_size;
-		#define SATORU_MB_GBA_SIZE satoru_mb_gba_size
-	#endif
-#endif
 
 void jump_r0(u32);
 
@@ -48,7 +38,6 @@ extern u8 Image$$RO$$Limit[];
 extern u8 Image$$RW$$Limit[];
 #endif
 
-extern u32 max_multiboot_size;
 
 //gbz80.s
 #if SPEEDHACKS_OLD

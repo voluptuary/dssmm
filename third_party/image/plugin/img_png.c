@@ -10,6 +10,8 @@ typedef struct {
     ImgReader *r;
     ImgSink sink;
     void *ctx;
+    ImgView *view;             /* sample plan target (planned) */
+    int planned, nsamp;
     int w, h, depth, color, interlace;
     int channels;
     uint16_t pal565[256];
@@ -36,6 +38,8 @@ typedef struct {
 #define png_cur (img_scratch + 32768)
 #define png_prev (img_scratch + 65537)
 #define png_rowpx ((uint16_t *)(img_scratch + 98308))
+/* Sample-plan xs sit right after rowpx (8K). */
+#define png_xs ((int *)(img_scratch + 106500))
 static uint32_t png_wpos;
 static PngDec png_dec __attribute__((section(".sbss"), aligned(4)));
 
@@ -109,6 +113,10 @@ static inline int png_getbit(PngDec *d)
 typedef struct {
     uint16_t counts[16];
     uint16_t symbols[288];
+    /* 9-bit peek table: (symbol << 4) | length, 0 = long code.
+     * (Modified in this repository: fast path borrowed from
+     * AGoodShell's media/png.c inflate.) */
+    uint16_t fast[512];
 } Huff;
 
 static int huff_build(Huff *h, const uint8_t *lengths, int n)
@@ -126,12 +134,48 @@ static int huff_build(Huff *h, const uint8_t *lengths, int n)
         offs[len + 1] = (uint16_t)(offs[len] + h->counts[len]);
     for (i = 0; i < n; i++)
         if (lengths[i]) h->symbols[offs[lengths[i]]++] = (uint16_t)i;
+    /* Build 9-bit peek table (canonical codes, bit-reversed fill). */
+    {
+        unsigned code = 0, idx = 0;
+        int len2, k;
+        memset(h->fast, 0, sizeof(h->fast));
+        for (len2 = 1; len2 <= 15; len2++) {
+            for (k = 0; k < h->counts[len2]; k++, idx++, code++) {
+                unsigned rev = 0, b, j;
+                if (len2 > 9) continue;
+                for (b = 0; b < (unsigned)len2; b++)
+                    if (code & (1u << b)) rev |= 1u << (len2 - 1 - b);
+                for (j = rev; j < 512u; j += 1u << len2)
+                    h->fast[j] = (uint16_t)((h->symbols[idx] << 4) | (unsigned)len2);
+            }
+            code <<= 1;
+        }
+    }
     return 0;
 }
 
 static int __attribute__((section(".iwram"))) huff_decode(PngDec *d, const Huff *h)
 {
     int code = 0, first = 0, index = 0, len, count;
+    /* Fast path: 9-bit peek (every code <= 9 bits is one lookup).
+     * On refill failure at EOF fall through to the bit-wise path,
+     * which reports the error if bits truly run out. */
+    while (d->bitcnt < 9) {
+        if (d->ipos >= d->ilen) {
+            if (png_idat_refill(d) != 0) break;
+        }
+        d->bitbuf |= (uint32_t)d->ibuf[d->ipos++] << d->bitcnt;
+        d->bitcnt += 8;
+    }
+    if (d->bitcnt >= 9) {
+        unsigned f = h->fast[d->bitbuf & 511u];
+        if (f) {
+            int l = (int)(f & 15u);
+            d->bitbuf >>= l;
+            d->bitcnt -= l;
+            return (int)(f >> 4);
+        }
+    }
     for (len = 1; len <= 15; len++) {
         int b = png_getbit(d);
         if (b < 0) return -1;
@@ -178,6 +222,40 @@ static uint32_t png_sample8(const PngDec *d, uint32_t v)
 static uint16_t __attribute__((section(".iwram"))) png_pixel565(const PngDec *d, const uint8_t *row, int pixel)
 {
     uint32_t s0, s1 = 0, s2 = 0, s3 = 0;
+    /* Depth-8 fast path (the overwhelmingly common PNG form):
+     * samples are raw bytes, no scaling calls or depth branches. */
+    if (d->depth == 8) {
+        const uint8_t *p = row + pixel * d->channels;
+        if (d->color == 3) {
+            uint32_t idx = p[0];
+            if (d->pal_alpha[idx] < 128) return 0;
+            return d->pal565[idx];
+        }
+        if (d->color == 0) {
+            uint32_t g = p[0];
+            if (d->trns_valid && g == d->trns_gray) return 0;
+            return img_rgb565(g, g, g);
+        }
+        if (d->color == 4) {
+            uint32_t g = p[0], a = p[1];
+            if (a != 255u) g = (g * a) / 255u;
+            return img_rgb565(g, g, g);
+        }
+        {
+            uint32_t r = p[0], g = p[1], b = p[2];
+            if (d->trns_valid && r == d->trns_r && g == d->trns_g && b == d->trns_b)
+                return 0;
+            if (d->channels == 4) {
+                uint32_t a = p[3];
+                if (a != 255u) {
+                    r = (r * a) / 255u;
+                    g = (g * a) / 255u;
+                    b = (b * a) / 255u;
+                }
+            }
+            return img_rgb565(r, g, b);
+        }
+    }
     s0 = png_sample(d, row, pixel, 0);
     if (d->color == 3) { /* palette */
         uint32_t idx = s0 & 255u;
@@ -247,7 +325,7 @@ static int png_setup_pass(PngDec *d)
     return 0;
 }
 
-static int png_paeth(int a, int b, int c)
+static inline int __attribute__((always_inline)) png_paeth(int a, int b, int c)
 {
     int p = a + b - c;
     int pa = p > a ? p - a : a - p;
@@ -265,31 +343,82 @@ static int __attribute__((section(".iwram"))) png_row_complete(PngDec *d)
     int bpp = (png_bits_per_pixel(d) + 7) / 8;
     int i, y;
     if (filter > 4) return -1;
-    for (i = 0; i < d->rowbytes; i++) {
-        int a = (i >= bpp) ? raw[i - bpp] : 0;
-        int b = png_prev[i];
-        int c = (i >= bpp) ? png_prev[i - bpp] : 0;
-        int v = raw[i];
-        switch (filter) {
-        case 0: break;
-        case 1: v += a; break;
-        case 2: v += b; break;
-        case 3: v += (a + b) >> 1; break;
-        default: v += png_paeth(a, b, c); break;
+    /* Per-filter specialized loops (borrowed pattern from
+     * AGoodShell media/png.c emit_row): the previous version
+     * switched per byte and computed all predictors for every
+     * filter type. */
+    switch (filter) {
+    case 0:
+        break;
+    case 1:
+        for (i = bpp; i < d->rowbytes; i++) raw[i] += raw[i - bpp];
+        break;
+    case 2:
+        for (i = 0; i < d->rowbytes; i++) raw[i] += png_prev[i];
+        break;
+    case 3:
+        for (i = 0; i < d->rowbytes; i++) {
+            int a = (i >= bpp) ? raw[i - bpp] : 0;
+            raw[i] += (a + png_prev[i]) >> 1;
         }
-        raw[i] = (uint8_t)v;
+        break;
+    default:
+        for (i = 0; i < d->rowbytes; i++) {
+            int a = (i >= bpp) ? raw[i - bpp] : 0;
+            int b = png_prev[i];
+            int c = (i >= bpp) ? png_prev[i - bpp] : 0;
+            raw[i] += png_paeth(a, b, c);
+        }
+        break;
     }
     memcpy(png_prev, raw, (size_t)d->rowbytes);
     y = d->pass_y0 + d->row_in_pass * d->pass_dy;
-    {
+    if (d->planned) {
+        /* View-aware path: the unfilter above ran for every row
+         * (later rows reference it), but conversion/emit happen only
+         * for sampled pixels of visible rows; progress accounting
+         * covers skipped pixels exactly. */
+        if (!img_view_row_visible(d->view, y)) {
+            if (img_view_account_pixels(d->view, (uint32_t)d->pass_w))
+                return -2;
+        } else if (!d->interlace) {
+            int i;
+            for (i = 0; i < d->nsamp; i++)
+                png_rowpx[i] = png_pixel565(d, raw, png_xs[i]);
+            if (img_view_emit_samples(d->view, d->sink, png_xs, d->nsamp,
+                                      y, png_rowpx, 0, d->pass_w))
+                return -2;
+        } else {
+            int idx = 0, kept = 0, prev_px = 0, px;
+            for (px = 0; px < d->pass_w; px++) {
+                int ax = d->pass_x0 + px * d->pass_dx;
+                while (idx < d->nsamp && png_xs[idx] < ax) idx++;
+                if (idx < d->nsamp && png_xs[idx] == ax) {
+                    if (px > prev_px &&
+                        img_view_account_pixels(d->view,
+                                                (uint32_t)(px - prev_px)))
+                        return -2;
+                    png_rowpx[kept] = png_pixel565(d, raw, px);
+                    if (d->sink(d->ctx, ax, y, &png_rowpx[kept], 1))
+                        return -2;
+                    kept++;
+                    prev_px = px + 1;
+                }
+            }
+            if (d->pass_w > prev_px &&
+                img_view_account_pixels(d->view,
+                                        (uint32_t)(d->pass_w - prev_px)))
+                return -2;
+        }
+    } else if (!d->interlace) {
         int px;
         for (px = 0; px < d->pass_w; px++)
             png_rowpx[px] = png_pixel565(d, raw, px);
-    }
-    if (!d->interlace) {
         if (d->sink(d->ctx, 0, y, png_rowpx, d->pass_w)) return -2;
     } else {
         int px;
+        for (px = 0; px < d->pass_w; px++)
+            png_rowpx[px] = png_pixel565(d, raw, px);
         for (px = 0; px < d->pass_w; px++)
             if (d->sink(d->ctx, d->pass_x0 + px * d->pass_dx, y,
                         &png_rowpx[px], 1))
@@ -385,7 +514,7 @@ static int png_inflate(PngDec *d)
     for (;;) {
         int bfinal = png_getbit(d);
         int btype;
-        Huff lit, dist;
+        static Huff lit, dist; /* static: 2x1.6KB tables off the stack */
         uint8_t lengths[288 + 32];
         if (bfinal < 0) return -1;
         btype = png_getbits(d, 2);
@@ -570,6 +699,11 @@ int img_png_decode(ImgReader *r, ImgSink sink, void *ctx, ImgInfo *out)
     if (img_dims_too_large(d->w, d->h)) return IMG_ERR_TOO_LARGE;
     out->w = d->w;
     out->h = d->h;
+    if (img_view_plan(ctx, (const ImgView **)&d->view) &&
+        d->view->src_w == d->w && d->view->src_h == d->h) {
+        d->planned = 1;
+        d->nsamp = img_view_sample_xs(d->view, png_xs, 256);
+    }
     /* Walk chunks up to the first IDAT, collecting PLTE/tRNS. The
      * reader sits right after the IHDR data; its CRC follows. */
     if (img_skip(r, 4) != 0) return IMG_ERR_FORMAT;

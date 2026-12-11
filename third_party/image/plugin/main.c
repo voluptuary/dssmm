@@ -23,7 +23,7 @@
 
 #ifndef IMAGE_VERSION_STRING
 /* Keep in sync with the image-v<version> release tag. */
-#define IMAGE_VERSION_STRING "1.0.2"
+#define IMAGE_VERSION_STRING "1.0.3"
 #endif
 #ifndef IMAGE_BUILD_NUMBER
 #define IMAGE_BUILD_NUMBER 0
@@ -373,9 +373,12 @@ static void run_about_menu(void)
     draw_str(8, y, "VERSION ", TEXT_NORMAL, 1);
     draw_str(8 + 8 * 8, y, IMAGE_VERSION_STRING, TEXT_HILITE, 1);
     y += 14;
+    draw_str(8, y, "BUILD ", TEXT_NORMAL, 1);
+    menu_draw_u32(8 + 8 * 6, y, (uint32_t)IMAGE_BUILD_NUMBER, TEXT_HILITE);
+    y += 14;
     draw_str(8, y, "IMAGE VIEWER FOR DSSMM", TEXT_NORMAL, 1); y += 10;
     draw_str(8, y, "FORMATS: JPG BMP GIF PNG", TEXT_NORMAL, 1); y += 10;
-    draw_str(8, y, "JPEG: BASELINE (TJPGDEC)", TEXT_NORMAL, 1); y += 10;
+    draw_str(8, y, "JPEG: BASELINE (PICOJPEG)", TEXT_NORMAL, 1); y += 10;
     draw_str(8, y, "SD CORE: GBASD BY XINON232", TEXT_NORMAL, 1); y += 10;
     draw_str(8, y, "FATFS: CHAN", TEXT_NORMAL, 1); y += 10;
     draw_str(8, y, "PLUGIN PORT: MERKIN", TEXT_NORMAL, 1);

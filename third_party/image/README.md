@@ -29,8 +29,23 @@ live anywhere on the card; the harness script stages them with
   interlace, transparent index (composited over black).
 - **BMP** — uncompressed 1/4/8/16/24/32 bpp (plus BI_BITFIELDS for
   16/32 bpp incl. V4/V5 headers), top-down and bottom-up.
-- **JPEG** — baseline colour (4:4:4 / 4:2:2 / 4:2:0) via TJpgDec.
-  Progressive and grayscale JPEGs show "UNSUPPORTED IMAGE FORMAT".
+- **JPEG** — baseline colour (4:4:4 / 4:2:2 / 4:2:0) and grayscale
+  via picojpeg (public domain, vendored in `plugin/picojpeg.c`),
+  with TJpgDec as fallback for files picojpeg rejects. Pictures
+  at least 8x the screen in both dimensions decode via picojpeg's
+  1/8-size reduce mode (much faster; zooming into them shows the
+  reduced sampling). Progressive JPEGs show "UNSUPPORTED IMAGE
+  FORMAT".
+
+Downscaled/scrolled views skip discarded work where the format
+allows: BMP seeks over invisible rows and (for sparse downscale
+samples) reads only sampled pixels' bytes; PNG still inflates and
+unfilters every row (filter dependencies) but converts only
+sampled pixels of visible rows; the view sink also caches its
+per-row sample position so per-pixel segment streams avoid
+repeated divisions. GIF/JPEG decode paths are unchanged in this
+respect (GIF palette conversion is a plain lookup; JPEG uses
+picojpeg reduce mode above).
 
 Files up to the standard PogoShell payload bound (14 MiB, the
 kernel's appended-plugin limit) load either appended at launch or
@@ -94,7 +109,7 @@ SIX_PROFILE_FRAMES=5200 bash scripts/verify-six-profile-image.sh
 
 Verified in the mGBA harnesses (2026-12-08):
 
-- Host tests: 128 checks pass (all formats, fit/stretch/zoom/scroll
+- Host tests: 160 checks pass (all formats, fit/stretch/zoom/scroll
   views, palette/RGBA/16-bit/interlaced PNG, oversize rejection,
   progressive/grayscale JPEG rejection).
 - Chis (SuperCard model): appended fit rendering for jpg/jpeg/png/

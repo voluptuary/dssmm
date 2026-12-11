@@ -20,12 +20,22 @@ source, comply with all applicable licenses.
 - **Upstream project:** Satoru (Game Boy / Game Boy Color emulator for GBA)
 - **Upstream author:** Excalica
 - **Upstream source:** https://github.com/Excalica/Satoru
-- **Imported revision:** `4520562ee516fee2a5747e7a5e1e920065a87273`
-  (upstream master including the `v1.0` tag `e790a53`, 2026-12-08),
-  merged history-preserving into `satoru/` (subtree merge; upstream
-  commits are ancestors of `main`). Previous import was upstream
+- **Imported revision:** `517844a` (upstream master HEAD including
+  the `v1.02` tag `6b22ca9`, 2026-12-10), subtree-merged into
+  `satoru/` on top of the previous import
+  `cc01649130ea887c663dfc8fe34a573db7689c36` (upstream `v1.01` tag,
+  2026-12-09), itself on `4520562ee516fee2a5747e7a5e1e920065a87273`
+  (upstream `v1.0` tag `e790a53`, 2026-12-08); upstream commits are
+  ancestors. Previous imports were upstream
   `305237271e9bd91ca5405f877e5163e3a6fa0bcc` ("v0.99-rc1"), before
-  that `4436f2b` ("Version v0.9-rc1"). The v1.0 bring-in includes
+  that `4436f2b` ("Version v0.9-rc1"). The v1.02 bring-in adds
+  upstream's quick save/load in fullscreen, Li Cheng and Sintax
+  mapper support, the Link's Awakening fullscreen sprite-DMA fix,
+  and upstream's multiboot removal (adopted: mbclient and the
+  Link/Multiboot menu entries are gone); our in-game version
+  stays aligned to upstream (`VERSION "v1.02"`). The v1.01
+  bring-in adds upstream's fullscreen/io/lcd/sgb/state fixes and
+  timeout handling. The v1.0 bring-in includes
   the fullscreen renderer's changed-lines redraw (fixing the grey
   hash marks at the top left on SuperChis Prime / EZ-Flash Omega DE
   with the DSSMM plugin, Pokémon Trading Card Game, reported by
@@ -222,6 +232,39 @@ source, comply with all applicable licenses.
   fixes listed in `pceadvance/ADAPTATION.md` (each marked
   "Modified in this repository" at the site). Upstream history
   remains reachable ancestors of `main` via the subtree merge.
+- **Build toolchain (not shipped code):** the canonical build uses
+  ARM's proprietary Software Development Toolkit 2.51 (© ARM Ltd)
+  under Wine — the devkitPro/GAS conversion freezes on hardware, see
+  `pceadvance/ADAPTATION.md`. The public archive.org copy (item
+  `arm-sdt-2-51`, sha256 `88cf5797…`) is vendored at
+  `vendor/offline/toolchain/ARM_SDT_251_win32.zip` solely so fresh
+  forks can rebuild offline; setup extracts it to gitignored
+  `work/sdt-dl/`. Compiler runtime code linked into builds is ARM's
+  embedded library, as in FluBBa's original SDT-built binaries.
+
+
+## S8GBA (Sega 8-bit emulator for GBA)
+
+- **Path:** `s8gba/`
+- **Upstream project:** S8GBA V1.1.9 by Fredrik Ahlström (FluBBa)
+  (SG-1000/SC-3000/Mark III/Master System/Game Gear/Othello/Coleco).
+- **Upstream source:** https://github.com/FluBBaOfWard/S8GBA
+  (branch `main`), imported at commit
+  `ef82d704aa2501c73ed96091eb8d5a0020602da6` via a
+  history-preserving subtree merge (upstream commits are
+  ancestors). Its five submodules were vendored in-tree at the
+  upstream pins (ARMZ80 `1ea42721`, SegaVDP `18002f10`, Shared/
+  GBA_Shared `1778b1b8`, SN76496 `7ceeaf0c`, PPI8255 `ee9f75aa`)
+  so the PogoShell conversion's menu edits have a stable home,
+  matching the ngpgba/satoru pattern in this repository; the
+  submodule internal histories are not preserved (infeasible
+  without pushing forked submodule commits), pins recorded here.
+- **License/credits:** MIT (see `s8gba/source/Shared/LICENSE.txt`:
+  "The MIT License (MIT) Copyright (c) 2021-2026 Fredrik
+  Ahlström"); component headers retain FluBBa/copyright notices.
+- **Local modifications:** PogoShell/DSSMM plugin conversion and
+  PocketNES-standardized menu, each marked "Modified in this
+  repository" at the site; see `s8gba/ADAPTATION.md`.
 
 ## gbaSD (SD card access for GBA flashcarts)
 
@@ -240,6 +283,61 @@ source, comply with all applicable licenses.
   FatFs diskio glue plus the SuperCard CMD/data-port protocol (GPL-3.0-or-later,
   headers kept in the file): one binary runtime-probes the standard vs
   Lite/Chis SuperCard data port instead of a compile-time board define.
+
+## Helix MP3 decoder (GBAmp3)
+
+- **Path:** `gbamp3/helix/` (vendored snapshot; no upstream history import)
+- **Wrapper + fixed-point core:** Lefucjusz/Helix-MP3-Decoder
+  <https://github.com/Lefucjusz/Helix-MP3-Decoder> at
+  `e4f5adadb5126708144e55a862f59e318cbffb51` (2025-06-13), GPL-3.0-or-later
+  (see `gbamp3/helix/LICENSE`). The libhelix core itself is the
+  RealNetworks Helix fixed-point MP3 decoder under RPSL/RCSL 1.0
+  (license blocks kept in every file).
+- **ARM polyphase assembly:** `libhelix/real/arm/asmpoly_gcc.S` from
+  Mikrocontroller-net/arm-mp3-aac-player
+  <https://github.com/Mikrocontroller-net/arm-mp3-aac-player> at
+  `e8f945c53bde73c2d597beece664a16868de35b1` (2021-02-06), RPSL block
+  kept in the file; replaces the generic C `polyphase.c` symbol-for-symbol
+  under the same `xmp3_` statname mangling.
+- **Local modifications:** ARMv4T block in `real/assembly.h`
+  (SMULL/SMLAL exist on ARM7TDMI; CLZ falls back to `__builtin_clz`),
+  `.iwram` section attributes on IMDCT/FDCT32/Dequantize/
+  DequantChannel/DecodeHuffman/polyCoef (ROM fetch waitstates dominate
+  decode on GBA), each marked at the site. GBAmp3 additionally enables
+  a forced-mono decode policy (`forceMono` field + `MP3SetForceMono`
+  setter; channel-1 scalefactor/Huffman skip via side-info bit lengths
+  in `DecodeFrame`, channel-1 dequantize/joint-stereo skip in
+  `Dequantize`, single IMDCT, mono polyphase branch in `Subband`),
+  marked at each site; the wrapper enables it unconditionally in
+  `helix_mp3_init`. Hand-written ARM assembly replacements for
+  `FDCT32` (`real/arm/asmdct32.S`), `idct9` (`real/arm/asmdct9.S`)
+  and `DequantBlock` (`real/arm/asmdequant.S`), all bit-exact vs
+  the C versions (Unicorn-verified), plus `GetBits`/
+  `RefillBitstreamCache` inlined into `coder.h` and `restrict` on
+  `DequantBlock` parameters.
+
+## picojpeg (JPEG decoding in the image plugin)
+
+- **Path:** `image/plugin/picojpeg.c`, `image/plugin/picojpeg.h`
+- **Source:** vendored from AGoodShell
+  <https://github.com/true-citizen/AGoodShell> (cloned 2026-12-10,
+  HEAD `f4f602b45a354058cac28fb58588567610328afa` (2026-12-09)) `third_party/picojpeg/`, itself
+  picojpeg by Rich Geldreich, public domain (header kept in file).
+- **Local modifications:** none to the decoder logic; build places
+  its hot sections in IWRAM (`image/plugin/Makefile` objcopy
+  renames). `image/plugin/img_jpg.c` (this repository) drives it via
+  the ImgReader callback and keeps TJpgDec as fallback.
+
+## AGoodShell PNG decoder patterns (image plugin)
+
+- **Path:** `image/plugin/img_png.c` (this repository's decoder)
+- **Source patterns:** 9-bit Huffman peek table and per-filter
+  specialized unfilter loops adapted from AGoodShell
+  <https://github.com/true-citizen/AGoodShell> `media/png.c`
+  (same clone/HEAD as the picojpeg entry above). No files vendored;
+  the patterns are reimplemented against this repository's
+  ImgReader/PngDec interfaces. AGoodShell states no license in
+  those files; treated as GPL-2.0 per repository policy.
 
 ## argie EZ-FLASH .AGV player/encoder sources
 
@@ -288,6 +386,18 @@ source, comply with all applicable licenses.
 - **License:** MIT (tixul, 2026); license text in the clone's `LICENSE`.
   Used only as a headless desktop reference for NGP/NGPC behaviour,
   like Stella for Atari; see `docs/provenance/ngpcraft-reference.md`.
+
+## Gearsystem emulator (desktop diagnostic reference, not vendored)
+
+- **Path:** `work/gearsystem-emu/` (git-ignored local clone; not committed)
+- **Source:** <https://github.com/drhelius/Gearsystem> at
+  `82c7ed2319afab047633a9df4a72b18ac03fe1df`.
+- **License:** GPL-3.0 (Ignacio Sanchez, drhelius); license text in
+  the clone's `LICENSE`. Used only as a headless desktop reference
+  for SMS/GG/SG-1000 behaviour, like Stella for Atari; the repo's
+  own runner `scripts/gearsystem_reference.cpp` links the upstream
+  core at build time inside ignored `work/`. See
+  `docs/provenance/gearsystem-reference.md`.
 
 ## a26 / Atari 2600 GBA plugin
 
@@ -368,8 +478,11 @@ source, comply with all applicable licenses.
 - **Contents:** pinned offline build inputs/kernels/firmware used by harnesses.
 - **License/provenance:** recorded in `docs/provenance/` and component source
   locations where available. Do not add proprietary firmware or copyrighted
-  ROMs. If a component has no stated license, treat as GPL-2.0 for repository
-  handling until verified and recorded.
+  ROMs. One build-time exception: the ARM SDT 2.51 toolchain zip (proprietary,
+  archive.org `arm-sdt-2-51`) in `toolchain/`, needed to reproduce the
+  PCEAdvance binary offline; see the PCEAdvance section above and
+  `vendor/offline/README.md`. If a component has no stated license, treat as
+  GPL-2.0 for repository handling until verified and recorded.
 
 ## Repository source availability
 

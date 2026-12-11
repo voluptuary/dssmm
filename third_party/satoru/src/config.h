@@ -7,16 +7,14 @@
 #define SRAM_SIZE 64
 #endif
 
-#define VERSION "v1.01"
+#define VERSION "v1.02"
 
 //#define LITTLESOUNDDJ 0
 //Little Sound DJ Hack requires M3/G6/Supercard
 
 //DEFAULT settings
 #define RTCSUPPORT 1
-#define ROMVERSION 1
 #define SPLASH 1
-#define MULTIBOOT 0
 #define CARTSRAM 1
 #define USETRIM 1
 #define MOVIEPLAYER 0
@@ -26,7 +24,6 @@
 #define FLASHCART 0		//batteryless saving to flash ROM (make VARIANT=batteryless_carts only)
 #endif
 #define RESIZABLE 0
-#define GOMULTIBOOT 0
 #define POGOSHELL 1
 #define VISOLY 1
 #define SHANTAE_HACK 1
@@ -59,15 +56,6 @@
 #define RUMBLE_GPIO_BUILD 0
 #endif
 
-#ifdef _MB_VERSION
-	#define RTCSUPPORT 0
-	#define ROMVERSION 0
-	#define SPLASH 0
-	#define MULTIBOOT 1
-	#define GOMULTIBOOT 1
-	#define CARTSRAM 0
-	#define SHANTAE_HACK 0
-#endif
 #ifdef _GBAMP_VERSION
 	#define RTCSUPPORT 0
 	#define CARTSRAM 0
@@ -75,7 +63,6 @@
 	#define MOVIEPLAYERDEBUG 1
 	#define RUMBLE 0
 	#define RESIZABLE 1
-	#define GOMULTIBOOT 0
 	#define POGOSHELL 0
 	#define VISOLY 0
 	#define SHANTAE_HACK 0

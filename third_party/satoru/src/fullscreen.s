@@ -516,6 +516,10 @@ fs_line0:	@full_line_hook at line 0 (twice a frame: LY reads 0 early in line 153
 	ldr r12,=FS_STATE
 	cmp r8,#0			@(tiles: sprites may show them)
 	blne_long fs_sprmark
+	ldr r12,=FS_STATE		@and a sprite DMA since then (fs_w46): its OAM
+	ldr r0,[r12,#FS_DMAW]
+	cmp r0,#0
+	blne fs_oamline0
 	ldmfd sp!,{r3-r9,r11,lr}
 	ldr r0,=FS_LNEW+4		@what line 153 noted for line 0 (its registers then) does
 	ldr r1,[r0]			@not count: noted again now, or kept (Dragon Warrior III
@@ -798,6 +802,29 @@ fs_oamsnap_r2:	@fs_line144: r2 = the band's first line (ob_frame has already res
 	.ltorg
 
 	.pushsection .text
+fs_oamline0:	@fs_line0 in line 0 itself: a sprite DMA since line 153, where fs_basecheck took the
+	@OAM (the VBlank ends in line 0). Its sprites are compared again (FS_OAMC, FS_OAMCHG).
+	@Link's Awakening writes Link's tiles in the VBlank and loads the OAM after them: drawn
+	@with the OAM before, Link came apart when he turned while walking (shield, sword)
+	stmfd sp!,{r3-r6,r11,lr}
+	mov r11,#0
+	ldrb_ r0,gboamdirty		@(as OAM_R_rom)
+	tst r0,#0x80
+	ldreq_ r1,gb_oam_buffer_writing
+	ldrne_ r1,gb_oam_buffer_screen
+	ldr r2,=FS_OAMC
+	adr lr,0f
+	ldr pc,=fs_oamcmp
+0:	ldr r12,=FS_STATE
+	ldr r0,[r12,#FS_OAMCHG]
+	orr r0,r0,r11
+	str r0,[r12,#FS_OAMCHG]
+	ldr r0,[r12,#FS_SYNC]		@(lines drawn as they start: all of them)
+	cmp r0,#0
+	cmpne r11,#0
+	strne r12,[r12,#FS_BASECHG]
+	ldmfd sp!,{r3-r6,r11,pc}
+
 @----------------------------------------------------------------------------
 fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GBA's vblank
 	@(newframe_vblank) unless the game is behind: draw the frame noted

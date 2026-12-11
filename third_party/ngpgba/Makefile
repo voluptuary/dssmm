@@ -161,6 +161,11 @@ else
 
 DEPENDS	:=	$(OFILES:.o=.d)
 
+# grit-generated headers must exist before any compilation that
+# includes them. Without this, clean parallel builds race grit
+# against the C compiles and fail intermittently (same fix as s8gba).
+$(CFILES:.c=.o) $(CPPFILES:.cpp=.o) $(SFILES:.s=.o) : $(PNGFILES:.png=.h) $(BMPFILES:.bmp=.h)
+
 #---------------------------------------------------------------------------------
 # main targets
 #---------------------------------------------------------------------------------

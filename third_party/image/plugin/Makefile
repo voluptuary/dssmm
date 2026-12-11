@@ -34,7 +34,7 @@ GBASD_SRC	:= $(wildcard $(GBASD_DIR)/src/*.c)
 FATFS_SRC	:= $(filter-out $(GBASD_DIR)/fatfs/diskio.c,$(wildcard $(GBASD_DIR)/fatfs/*.c))
 SC_ASM		:= $(GBASD_DIR)/src/supercard_io.s $(GBASD_DIR)/src/supercard_write.s
 
-IMG_SRC	:= img_reader.c img_view.c img_bmp.c img_gif.c img_png.c img_jpg.c img_dispatch.c tjpgd.c
+IMG_SRC	:= img_reader.c img_view.c img_bmp.c img_gif.c img_png.c img_jpg.c img_dispatch.c tjpgd.c picojpeg.c
 OBJS	:= $(BUILD)/startup.o $(BUILD)/main.o $(BUILD)/sc_disk.o \
 			$(patsubst %.c,$(BUILD)/%.o,$(IMG_SRC)) \
 			$(patsubst $(GBASD_DIR)/src/%.c,$(BUILD)/gbasd-%.o,$(GBASD_SRC)) \
@@ -50,26 +50,26 @@ $(BUILD):
 $(BUILD)/startup.o: startup.S | $(BUILD)
 	$(CC) $(ASFLAGS) -c $< -o $@
 
-$(BUILD)/img_%.o: img_%.c ffconf.h $(wildcard $(GBASD_DIR)/include/*.h) $(wildcard $(GBASD_DIR)/fatfs/*.h) | $(BUILD)
+# Local headers are deps of every plugin object: ImgView/ImgReader
+# layouts are shared across TUs, and a stale object after a header
+# change once shipped a mismatched-layout build (recorded 2026-12-10).
+$(BUILD)/img_%.o: img_%.c ffconf.h $(wildcard *.h) $(wildcard $(GBASD_DIR)/include/*.h) $(wildcard $(GBASD_DIR)/fatfs/*.h) | $(BUILD)
 	$(CC) $(HOT_CFLAGS) -c $< -o $@
+
+# picojpeg stays in ROM (18K code+tables; sequential fetch from ROM is
+# fast enough and IWRAM is budgeted to PNG inflate + tjpgd fallback).
+# picojpeg hot paths in IWRAM; tjpgd (fallback only) stays in ROM.
+$(BUILD)/picojpeg.o: picojpeg.c picojpeg.h | $(BUILD)
+	$(CC) $(HOT_CFLAGS) -c picojpeg.c -o $@
+	for s in pjpeg_decode_mcu upsampleCrH upsampleCbH upsampleCr upsampleCb upsampleCrV upsampleCbV huffDecode getChar getBits.constprop.0 getBits.constprop.1 getBits.constprop.2 getBits.constprop.3; do arm-none-eabi-objcopy --rename-section .text.$$s=.iwram.$$s $@; done
 
 $(BUILD)/tjpgd.o: tjpgd.c tjpgd.h | $(BUILD)
 	$(CC) $(HOT_CFLAGS) -c $< -o $@
-	$(OBJCOPY) $@ \
-		--rename-section .text.jd_decomp=.iwram.jd_decomp \
-		--rename-section .text.jd_prepare=.iwram.jd_prepare \
-		--rename-section .text.block_idct=.iwram.block_idct \
-		--rename-section .text.mcu_load=.iwram.mcu_load \
-		--rename-section .text.mcu_output=.iwram.mcu_output \
-		--rename-section .text.restart=.iwram.restart \
-		--rename-section .text.huffext=.iwram.huffext \
-		--rename-section .text.bitext=.iwram.bitext \
-		--rename-section .text.BYTECLIP=.iwram.BYTECLIP
 
-$(BUILD)/%.o: %.c ffconf.h $(wildcard $(GBASD_DIR)/include/*.h) $(wildcard $(GBASD_DIR)/fatfs/*.h) | $(BUILD)
+$(BUILD)/%.o: %.c ffconf.h $(wildcard *.h) $(wildcard $(GBASD_DIR)/include/*.h) $(wildcard $(GBASD_DIR)/fatfs/*.h) | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/sc_disk.o: sc_disk.c ffconf.h $(wildcard $(GBASD_DIR)/include/*.h) $(wildcard $(GBASD_DIR)/fatfs/*.h) | $(BUILD)
+$(BUILD)/sc_disk.o: sc_disk.c ffconf.h $(wildcard *.h) $(wildcard $(GBASD_DIR)/include/*.h) $(wildcard $(GBASD_DIR)/fatfs/*.h) | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 GBASD_HDRS := ffconf.h $(wildcard $(GBASD_DIR)/include/*.h) $(wildcard $(GBASD_DIR)/fatfs/*.h)

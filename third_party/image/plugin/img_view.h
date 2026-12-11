@@ -33,7 +33,12 @@ enum {
 typedef int (*ImgSink)(void *ctx, int src_x, int src_y,
                        const uint16_t *px, int count);
 
+/* First-field discriminant so decoders can tell whether the sink ctx
+ * is an ImgView (and thus may be queried for a sample plan). */
+#define IMG_VIEW_MAGIC 0x49564731u /* 'IGV1' */
+
 typedef struct {
+    uint32_t magic;              /* IMG_VIEW_MAGIC when layout is set */
     int src_w, src_h;
     int stretch;               /* 0 = fit (aspect preserved), 1 = fill */
     int zoom;                  /* 2x steps above the base view */
@@ -60,6 +65,12 @@ typedef struct {
     uint32_t last_reported;
     int last_sy_y;             /* src_y of the cached row interval */
     int32_t last_sy0, last_sy1;
+    /* Continuation cache for downscale segments in one row: the
+     * next screen column / sample position for src_x >= seg_x, so
+     * back-to-back segment streams (sampled decoders emit per-pixel
+     * segments) skip the per-segment division. */
+    int seg_y, seg_x;
+    int32_t seg_sx, seg_next_q16;
 } ImgView;
 
 /* Recompute all view geometry for stretch/zoom/scroll (src px offsets,
@@ -79,6 +90,31 @@ int img_view_segment(void *ctx, int src_x, int src_y,
 
 /* Center of the currently visible source rect, in source px. */
 void img_view_center(const ImgView *v, int32_t *cx, int32_t *cy);
+
+/* ---- Decoder sample plan (optional fast path) ----
+ * When the sink ctx is an ImgView (img_view_plan returns 1), decoders
+ * may skip work the view would discard: rows mapping to no screen row
+ * and, for downscale views, source columns that are never sampled.
+ * Skipped pixels must still be accounted via img_view_account_pixels
+ * (or img_view_emit_samples) so progress/abort reporting stays exact.
+ * Returns 1 and sets *out when ctx is a laid-out ImgView. */
+int img_view_plan(const void *ctx, const ImgView **out);
+/* Progress/abort accounting for count pixels not emitted via the sink.
+ * Returns 1 when the progress callback requested abort. */
+int img_view_account_pixels(ImgView *v, uint32_t count);
+/* 1 when source row src_y maps to at least one screen row. */
+int img_view_row_visible(const ImgView *v, int src_y);
+/* Source x coordinates the view samples, increasing, within
+ * [0,src_w); returns the count (at most max_xs). Downscale/native:
+ * the sampled positions. Upscale: every visible source x. */
+int img_view_sample_xs(const ImgView *v, int *xs, int max_xs);
+/* Emit gathered px[i] for source xs[i] (increasing) in runs of
+ * consecutive x, accounting every source pixel in
+ * [x_base, x_base+total_w): sampled ones through the sink, the rest
+ * here. Returns 1 on abort. sink's ctx must be v itself. */
+int img_view_emit_samples(ImgView *v, ImgSink sink, const int *xs, int n,
+                          int src_y, const uint16_t *px,
+                          int x_base, int total_w);
 
 static inline int img_dims_too_large(int w, int h)
 {

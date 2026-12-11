@@ -143,6 +143,12 @@ else
 
 DEPENDS	:=	$(OFILES:.o=.d)
 
+# grit-generated headers must exist before any compilation that
+# includes them (e.g. Main.c includes EmuFont.h). Without this,
+# clean parallel builds race grit against the C compiles and fail
+# intermittently with "EmuFont.h: No such file or directory".
+$(CFILES:.c=.o) $(CPPFILES:.cpp=.o) $(SFILES:.s=.o) : $(PNGFILES:.png=.h) $(BMPFILES:.bmp=.h)
+
 #---------------------------------------------------------------------------------
 # main targets
 #---------------------------------------------------------------------------------
