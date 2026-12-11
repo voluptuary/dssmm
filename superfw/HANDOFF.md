@@ -6,18 +6,16 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
-- Hardware-test build 1812 (2026-12-11): Chis image at
-  `hardware-test/superfw/build1812/superfw-chis.fw` (2,058,752 bytes,
-  sha256 `4f31719496290a38b6eba1936b5be7ca1d16c32755c0bacd8de8479835e8e1fe`;
-  info screen must show Build 1812). Source `ddf414e` incl. the
-  settings selection-bar centering fix (DS bar +2px onto text ink,
-  frame-clamped) on top of build1809 (Rounded corners CUSTOM Only
-  gate fix; owner-confirmed gone) and build1806 (carousel
-  ghosting fix). Full verifier PASS. Owner retest requested:
-  selection bar centered in settings with no frame-border
-  overflow on first/last rows. Publication deferred: owner is
-  finishing plugin work at voluptuary/pogo.gba to include in the
-  next publish round.
+- Hardware-test build 1815 (2026-12-11): Chis image at
+  `hardware-test/superfw/build1815/superfw-chis.fw` (2,058,752 bytes,
+  sha256 `c4ec2b920fa7f699a4ac5aa03b1e2e3ad01a3ac3f2a3a3c8313fdf68eb7eaec0`;
+  info screen must show Build 1815). Source `a139a93` incl. the
+  DS selection bar height +1 (extra top pixel, bottom edge
+  unchanged) on top of build1812 (bar centering; owner: better,
+  top gap remained). Full verifier PASS. Owner retest requested:
+  top-row gap to frame border and overall bar height. Publication
+  deferred: owner is finishing plugin work at
+  voluptuary/pogo.gba to include in the next publish round.
 - Adversarial audit hardening (2026-12-09): `load_rom_patches` now
   length-guards the ROM path before copying it into the 256-byte
   stack buffer (callers were already bounded by construction; this
