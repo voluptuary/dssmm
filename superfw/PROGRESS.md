@@ -1247,7 +1247,22 @@ slots (structural: Chis EWRAM has no room for fast-memory copies,
 unlike DE's PSRAM/VRAM-resident path). Carousel host test stubs
 updated for the cache statics. Full `make verify-superfw` PASS.
 Software evidence only; subjective smoothness needs on-card A/B
-against build1798. Staged as hardware-test build 1803
+against build1798.
+
+## 2026-12-11 — Carousel ghosting fix (per-page prev rects)
+
+Owner report on build1803: smoother, but slight ghosting/leftover
+art when scrolling quickly. Cause: the motion rect-restore tracked
+only the previous frame's item rects, but Mode 4 pages alternate
+per flip — the page being rendered last showed items from two
+frames ago, whose edges the restore didn't cover. Prev-item rects
+are now tracked per page (restored for the page being drawn) and
+restore rects are expanded 1px per side to cover the blit's
+even-alignment/box-art recentering. Full `make verify-superfw`
+PASS incl. carousel-cache host test (stubs updated) and browser
+preview pixel checks. Hardware A/B vs build1803 requested.
+
+Staged as hardware-test build 1803
 (`hardware-test/superfw/build1803/superfw-chis.fw`, 2,058,752
 bytes, sha256
 `8c3404f0d76d6a36b70fb4cc93b366d40b792c5b59f14d3c7cd036548999b3fd`;

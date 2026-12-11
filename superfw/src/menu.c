@@ -1331,9 +1331,13 @@ static int browser_motion_offset;
 #define CAROUSEL_BG_CACHE_ADDR 0x08E10000u
 static int carousel_bg_cache_kind = -1;
 static bool carousel_bg_cache_dark;
-static browser_carousel_item carousel_prev_items[3];
-static unsigned carousel_prev_count;
-static int carousel_prev_kind = -1;
+/* Previous item rects per Mode 4 page: pages alternate per flip, so
+   the page being rendered last showed items from two frames ago.
+   Restoring only the last rendered frame's rects left ghost slivers
+   of the frame before at intermediate positions. */
+static browser_carousel_item carousel_prev_items[2][3];
+static unsigned carousel_prev_count[2];
+static int carousel_prev_kind[2] = {-1, -1};
 static bool browser_fast_reuse, browser_fast_valid[2];
 static int browser_fast_selection[2];
 static unsigned browser_fast_view[2], browser_fast_mode[2];
@@ -2034,8 +2038,11 @@ static void carousel_background_restore_rects(volatile uint8_t *frame,
     const browser_carousel_item *items, unsigned count) {
   const uint8_t *cache = (const uint8_t *)CAROUSEL_BG_CACHE_ADDR;
   for (unsigned i = 0; i < count; ++i) {
-    int x0 = items[i].x < 0 ? 0 : items[i].x & ~1;
-    int x1 = items[i].x + (int)items[i].w > 240 ? 240 : (items[i].x + (int)items[i].w) & ~1;
+    /* Expand by a pixel each side: the blit path even-aligns x/width
+       (and recenters 80px box art), so layout rect edges can differ
+       from drawn rect edges by a column. */
+    int x0 = (items[i].x - 1 < 0 ? 0 : items[i].x - 1) & ~1;
+    int x1 = items[i].x + (int)items[i].w + 1 > 240 ? 240 : (items[i].x + (int)items[i].w + 2) & ~1;
     int y0 = items[i].y < 16 ? 16 : items[i].y;
     int y1 = items[i].y + (int)items[i].h > 160 ? 160 : items[i].y + (int)items[i].h;
     if (x1 <= x0 || y1 <= y0) continue;
@@ -2059,7 +2066,7 @@ static bool carousel_background_frame(volatile uint8_t *frame, bool dark, unsign
   dssmm_background_draw((volatile uint8_t *)CAROUSEL_BG_CACHE_ADDR, dark, kind);
   carousel_bg_cache_kind = (int)kind;
   carousel_bg_cache_dark = dark;
-  carousel_prev_kind = -1;
+  carousel_prev_kind[0] = carousel_prev_kind[1] = -1;
   dma_memcpy32(frame, (const void *)CAROUSEL_BG_CACHE_ADDR, 240 * 160 / 4);
   return true;
 }
@@ -2094,8 +2101,9 @@ static void render_browser_carousel(volatile uint8_t *frame, bool vertical) {
       unsigned bg_kind = vertical ? DSSMM_BG_VERTICAL : DSSMM_BG_HORIZONTAL;
       if(carousel_bg_cache_kind == (int)bg_kind &&
          carousel_bg_cache_dark == (menu_theme==THEME_DSSMM_DARK)) {
-        if(carousel_prev_kind == (int)bg_kind)
-          carousel_background_restore_rects(frame, carousel_prev_items, carousel_prev_count);
+        unsigned page = ((uintptr_t)frame >= 0x0600A000u) ? 1 : 0;
+        if(carousel_prev_kind[page] == (int)bg_kind)
+          carousel_background_restore_rects(frame, carousel_prev_items[page], carousel_prev_count[page]);
         carousel_background_restore_rects(frame, items, item_count);
       }
     }
@@ -2166,9 +2174,10 @@ static void render_browser_carousel(volatile uint8_t *frame, bool vertical) {
       }
     }
 
-    memcpy(carousel_prev_items, items, item_count * sizeof(browser_carousel_item));
-    carousel_prev_count = item_count;
-    carousel_prev_kind = vertical ? DSSMM_BG_VERTICAL : DSSMM_BG_HORIZONTAL;
+    { unsigned page = ((uintptr_t)frame >= 0x0600A000u) ? 1 : 0;
+      memcpy(carousel_prev_items[page], items, item_count * sizeof(browser_carousel_item));
+      carousel_prev_count[page] = item_count;
+      carousel_prev_kind[page] = vertical ? DSSMM_BG_VERTICAL : DSSMM_BG_HORIZONTAL; }
     char display[MAX_FN_LEN];const char *shown=carousel_entry_name(focus_index);
     if(clean_list && !carousel_entry_directory(focus_index)){clean_display_name(display,sizeof(display),shown);shown=display;}
     if (vertical)
