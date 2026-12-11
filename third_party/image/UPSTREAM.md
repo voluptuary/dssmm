@@ -17,6 +17,13 @@ in DSSMM the plugin is built by each lane's
 `scripts/build-image.sh` (see a lane's `docs/plugins/IMAGE.md`) and
 verified with the DSSMM harnesses.
 
+Update (2026-12-11): refreshed to pogo.gba `image-v1.0.3` (image
+code tip `1142152ddb037d92df07d3f57870e5c23709df3e`): picojpeg
+JPEG decoder, view-aware BMP/PNG fast paths with a PNG fast-table
+unfilter loop, and the git build number in About. The lane builds
+produce a 92,920-byte ROM (same size as the upstream release
+binary; container build bytes differ in build metadata only).
+
 The plugin builds against the gbaSD SD-access layer via the relative
 path `../../gbavid/gbaSD`, which resolves to the already-vendored
 `third_party/gbavid/gbaSD` tree (Xinon232's gbaSD with ChaN's FatFs;

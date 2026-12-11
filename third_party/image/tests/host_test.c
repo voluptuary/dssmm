@@ -246,8 +246,9 @@ int main(void)
     CHECK(rc == IMG_ERR_TOO_LARGE, "huge.png rc=%d want TOO_LARGE", rc);
     rc = decode_view(tp("quad_prog.jpg"), 0, 0, 0, 0, &info, &view);
     CHECK(rc == IMG_ERR_UNSUPPORTED, "quad_prog.jpg rc=%d want UNSUPPORTED", rc);
+    /* Grayscale JPEGs decode via the picojpeg path. */
     rc = decode_view(tp("gray.jpg"), 0, 0, 0, 0, &info, &view);
-    CHECK(rc == IMG_ERR_UNSUPPORTED, "gray.jpg rc=%d want UNSUPPORTED", rc);
+    CHECK(rc == IMG_OK, "gray.jpg rc=%d want OK", rc);
 
     /* zoom caps */
     CHECK(img_view_max_zoom(320, 240, 0) == 1, "maxzoom fit 320x240");

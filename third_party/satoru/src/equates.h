@@ -232,8 +232,7 @@ RECENT_TILENUM_SIZE = 128
 @ Next = _FF41_PC_4
 
 
- MULTIBOOT_LIMIT	= Next	@How much data is left for Multiboot to work.
- END_OF_EXRAM = MULTIBOOT_LIMIT
+ END_OF_EXRAM = Next
 
 
 

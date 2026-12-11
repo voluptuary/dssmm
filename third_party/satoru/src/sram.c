@@ -1347,7 +1347,12 @@ void quickload() {
 
 	i=findstate(checksum_this(),STATESAVE,&sh);
 	if(i>=0)
-		loadstate2(romnum,sh);
+	{
+		ui_border_visible |= 1;	//as the menu does (ui): no full screen set up meanwhile (vbl_display), and
+		full_leave();		//back to the tile display first: the state load works in the EWRAM the
+		loadstate2(romnum,sh);	//full screen uses
+		make_ui_invisible();	//the full screen starts again from here
+	}
 }
 
 void quicksave() {
@@ -1359,6 +1364,9 @@ void quicksave() {
 	if(!using_flashcart())
 		return;
 
+	ui_border_visible |= 1;	//as the menu does (ui): no full screen set up meanwhile (vbl_display), and back
+	full_leave();		//to the tile display for "Saving..." and the save code in the EWRAM the full
+				//screen uses; it starts again after make_ui_invisible
 	ui_y=0;
 	ui_x=256;
 	cls(3);
@@ -1375,6 +1383,7 @@ void quicksave() {
 		scrollr(2);
 		//cls(2);
 		//setdarkness(0);	//darken
+		make_ui_invisible();
 		return;
 	}
 
@@ -1394,6 +1403,7 @@ void quicksave() {
 #endif
 	scrollr(2);
 	cls(3);
+	make_ui_invisible();	//as the menu ends (ui): the full screen starts again only then
 }
 
 int backup_gb_sram(int called_from)

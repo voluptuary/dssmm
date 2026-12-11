@@ -746,7 +746,7 @@ void drawui1()
 	const char *names[] = {
 		L->save, L->load, L->display, L->palette, L->buttons, L->other,
 		L->speed, L->langname, L->sram, L->sleep, L->restart, L->exit,
-		L->credits, L->link, L->multiboot, L->tile[T_CLOCK]
+		L->credits, "", "", L->tile[T_CLOCK]
 	};
 	//First-level entries that open another menu end with an arrow.
 	static const unsigned char submenu[T_CLOCK + 1] = {

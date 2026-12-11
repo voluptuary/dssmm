@@ -27,6 +27,12 @@ temporary copy with devkitARM (verified 2026-12-09:
 `main` build 90,880 bytes, LZ77 (`--vram e`) 54,044 bytes)
 and `patch-crt0.py` preserves the PogoShell ABI block.
 
+Update (2026-12-11): `Makefile` refreshed to pogo.gba
+`feed8c7` (grit-generated header dependency fix for clean parallel
+builds; pinned by the lane build scripts as
+`feed8c7b3073663f631d24bec18a0f1dc9b6e8fb`). Serial DSSMM builds
+are unchanged by the dependency-only fix.
+
 Licensing: MIT per `source/Shared/LICENSE.txt` (FluBBa
 shared code); the ECL component carries its own `COPYING`.
 Retain both license files with any redistribution.

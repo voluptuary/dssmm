@@ -42,6 +42,14 @@ no DSSMM modification is carried in this import. Verified 2026-12-09
 builds: `ezflash` 172,424 bytes (LZ77 109,712) and `supercard`
 172,124 bytes (LZ77 109,432) with the documented devkitARM toolchain.
 
+Update (2026-12-11): refreshed `src/` to pogo.gba `v1.02`
+(tag commit `714a9d05ca6745fbd0e129c10096b987931604a5`, upstream
+Satoru v1.02 subtree merge). The DSSMM-custom `%_mb.elf` Makefile
+target and `src/gba_mb_my.ld`/`gba_mb_my.specs` are retained.
+Verified 2026-12-11 builds: `ezflash` 172,684 bytes and
+`supercard` 172,384 bytes with the documented devkitARM toolchain
+(same sizes as the upstream v1.02 release binaries).
+
 DSSMM does not fetch Satoru during a build. Each kernel lane's
 `scripts/build-satoru.sh` copies this tree to a temporary directory and
 builds the requested variant locally with devkitARM. Generated `.elf`,

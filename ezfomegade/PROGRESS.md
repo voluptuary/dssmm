@@ -10,6 +10,38 @@ commit/build, and the evidence file. Do not paste full logs or release bodies.
   inverted the second phase to wait FOR ==1, dropping buffer
   control before the FPGA transfer finished -> SD GBA white screen.
 
+## 2026-12-11 — Plugin roll: PCEAdvance v7.7.3, Image v1.0.3, Satoru v1.02, GBAmp3 built-in
+
+- Root cause of the 8.5.0 EZ direct-load black video (Bloody Wolf,
+  Bomberman '93; audio plays, menu enters, no frames rendered):
+  8.4.3 DE had no built-in PCE payload (`.pce` used user-staged
+  `/SYSTEM/PLUG` builds); 8.5.0 shipped the first built-in pogo
+  PCEAdvance, which carried the VDC DMA burst source-offset bug
+  and the chrsettle frame-skip (menu Restart forced the skipped
+  render, masking both). Kernel-side launch paths (loader, ABI,
+  bootmode 3, rompage 0x200, reset stub) are functionally
+  unchanged 8.4.3 -> 8.5.0 apart from the additive third ABI
+  string. Reproduced in stock mGBA: previous payload = 100%
+  black frame on Bloody Wolf (USA); v7.7.3 = title screen.
+- Rolled pogo.gba updates lane-wide: PCEAdvance binary v7.7.3
+  (`a4aa5f4e…`, WAITCNT 0x40c0 in boot.s), Image viewer v1.0.3
+  (picojpeg; 92,920 B), Satoru v1.02 (ezflash 172,684 B), and the
+  S8GBA/NGPGBA `feed8c7` grit-dependency Makefile fix (serial
+  builds unchanged). PocketNES/A26/GBAvid builds already match
+  their releases; no change.
+- New built-in GBAmp3 v1.0.0 MP3 player (type 15, `.mp3`,
+  bootmode 3; oversize files launch plugin-only like GBAvid):
+  vendored source `third_party/gbamp3` (container build is
+  byte-identical to the upstream release), `build-gbamp3.sh`,
+  `gbamp3_payload.s`, `test-gbamp3-payload.py`, native-launch
+  `gbamp3-plugin` case + fixture extension list.
+- Verification: `make verify-ezfomegade` PASS (all 8 payload
+  tests exact-linked; native-launch matrix incl. gbamp3 PASS).
+  Kernel 2,050,104 bytes, 47,048 below the 2 MiB limit. Plugin
+  execution beyond the handoff is upstream-tested; WAITCNT and
+  playback-on-hardware remain owner-retest items. Software
+  evidence only; no hardware claim.
+
 ## 2026-12-09 — Boot SD-init error band
 
 - `f_mount` failure now clears a white band before drawing the

@@ -25,6 +25,12 @@ Included:
 Excluded as not build inputs: the upstream Builder.html web builder,
 Xcode project files, editor workspace files, and logo art.
 
+Update (2026-12-11): `Makefile` refreshed to pogo.gba
+`feed8c7` (grit-generated header dependency fix for clean parallel
+builds; pinned by the lane build scripts as
+`feed8c7b3073663f631d24bec18a0f1dc9b6e8fb`). Serial DSSMM builds
+are unchanged by the dependency-only fix.
+
 Licensing note: component license texts inside the tree (notably
 `source/Shared/LICENSE.txt`) are authoritative; no separate top-level
 license claim is made here beyond those notices.

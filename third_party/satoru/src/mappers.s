@@ -921,6 +921,16 @@ wisdomtree_entry:		@cart.s loadcart: Wisdom Tree carts (main.c wisdom_tree)
 	.word 0x200,wisdomtreeinit
 mbc5_entry:			@cart.s loadcart: cart types without a mapper here, as mGBA does
 	.word 0x19,mbc5init
+licheng_entry:			@cart.s loadcart: Li Cheng carts (main.c li_cheng)
+	.word 0x19,lichenginit
+lichenginit:	@Li Cheng (Tezhong Budui 2): MBC5, but writes to $2101-$2FFF do nothing (mGBA
+	@GB_UNL_LI_CHENG). The game writes there ($21A6, $24BA) and would switch banks
+	.word RamEnable,LiCheng_W,MBC5RAMB,void
+	ldr pc,=mbc5init+16
+LiCheng_W:	@$2000-$2FFF
+	cmp addy,#0x2100
+	movhi pc,lr
+	ldr pc,=MBC5map0
 rocket_entry:			@cart.s loadcart: Rocket Games carts (main.c rocket_header)
 	.word 0x03,mbc1init
 sachen_kind:	@in: r3 = ROM header page. out: r0 = 1 scrambled Sachen, 2 Sachen logo, 0 other

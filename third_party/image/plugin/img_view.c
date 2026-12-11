@@ -61,6 +61,7 @@ void img_view_layout(ImgView *v, int src_w, int src_h, int stretch, int zoom,
     int cw, ch;
 
     memset(v, 0, sizeof(*v));
+    v->magic = IMG_VIEW_MAGIC;
     v->src_w = src_w;
     v->src_h = src_h;
     v->stretch = stretch;
@@ -104,6 +105,10 @@ void img_view_layout(ImgView *v, int src_w, int src_h, int stretch, int zoom,
     v->report_step = v->pixels_total / 200u;
     if (v->report_step < 1) v->report_step = 1;
     v->last_sy_y = -1;
+    v->seg_y = -1;
+    v->seg_x = 0;
+    v->seg_sx = 0;
+    v->seg_next_q16 = 0;
 }
 
 void img_view_center(const ImgView *v, int32_t *cx, int32_t *cy)
@@ -128,6 +133,94 @@ static int64_t floor_div(int64_t num, int64_t den)
     return -((-num + den - 1) / den);
 }
 
+int img_view_plan(const void *ctx, const ImgView **out)
+{
+    const ImgView *v = (const ImgView *)ctx;
+    if (out) *out = NULL;
+    if (!v || v->magic != IMG_VIEW_MAGIC) return 0;
+    if (out) *out = v;
+    return 1;
+}
+
+__attribute__((section(".iwram")))
+int img_view_account_pixels(ImgView *v, uint32_t count)
+{
+    if (!count) return 0;
+    v->pixels_seen += count;
+    if (v->progress &&
+        v->pixels_seen - v->last_reported >= v->report_step) {
+        v->last_reported = v->pixels_seen;
+        v->progress(v->progress_ctx, v->pixels_seen, v->pixels_total);
+        if (v->abort) return 1;
+    }
+    return 0;
+}
+
+int img_view_row_visible(const ImgView *v, int src_y)
+{
+    int64_t yrel = ((int64_t)src_y << 16) - v->src_y0_q16;
+    int64_t ylim = (int64_t)v->content_h * v->step_y_q16;
+    int64_t a, b;
+    if (yrel + Q16 <= 0 || yrel >= ylim) return 0;
+    a = floor_div(yrel, v->step_y_q16);
+    b = floor_div(yrel + Q16, v->step_y_q16);
+    if (a < 0) a = 0;
+    if (b > v->content_h) b = v->content_h;
+    return b > a;
+}
+
+int img_view_sample_xs(const ImgView *v, int *xs, int max_xs)
+{
+    int n = 0, sx;
+    if (v->step_x_q16 >= Q16) {
+        /* Downscale/native: position sampled for each screen column. */
+        for (sx = 0; sx < v->content_w && n < max_xs; sx++) {
+            int64_t xq = (int64_t)v->src_x0_q16 +
+                         (int64_t)sx * v->step_x_q16;
+            int x = (int)(xq >> 16);
+            if (x < 0 || x >= v->src_w) continue;
+            xs[n++] = x;
+        }
+    } else {
+        /* Upscale: every source x whose interval overlaps the view. */
+        int64_t lo = v->src_x0_q16 >> 16;
+        int64_t hi = (v->src_x0_q16 +
+                      (int64_t)v->content_w * v->step_x_q16 + Q16 - 1) >> 16;
+        int x;
+        if (lo < 0) lo = 0;
+        if (hi > v->src_w) hi = v->src_w;
+        for (x = (int)lo; x < (int)hi && n < max_xs; x++)
+            xs[n++] = x;
+    }
+    return n;
+}
+
+__attribute__((section(".iwram")))
+int img_view_emit_samples(ImgView *v, ImgSink sink, const int *xs, int n,
+                          int src_y, const uint16_t *px,
+                          int x_base, int total_w)
+{
+    int prev_end = x_base;
+    int run_start = 0;
+    int i;
+    for (i = 0; i < n; i++) {
+        if (xs[i] > prev_end &&
+            img_view_account_pixels(v, (uint32_t)(xs[i] - prev_end)))
+            return 1;
+        if (i == n - 1 || xs[i + 1] != xs[i] + 1) {
+            if (sink(v, xs[run_start], src_y, &px[run_start],
+                     i - run_start + 1))
+                return 1;
+            run_start = i + 1;
+        }
+        prev_end = xs[i] + 1;
+    }
+    if (x_base + total_w > prev_end &&
+        img_view_account_pixels(v, (uint32_t)(x_base + total_w - prev_end)))
+        return 1;
+    return 0;
+}
+
 __attribute__((section(".iwram")))
 int img_view_segment(void *ctx, int src_x, int src_y,
                      const uint16_t *px, int count)
@@ -138,13 +231,7 @@ int img_view_segment(void *ctx, int src_x, int src_y,
 
     /* Progress/abort accounting first: every delivered pixel counts,
      * even rows outside the visible window (decode work progress). */
-    v->pixels_seen += (uint32_t)count;
-    if (v->progress &&
-        v->pixels_seen - v->last_reported >= v->report_step) {
-        v->last_reported = v->pixels_seen;
-        v->progress(v->progress_ctx, v->pixels_seen, v->pixels_total);
-        if (v->abort) return 1;
-    }
+    if (img_view_account_pixels(v, (uint32_t)count)) return 1;
 
     /* Row interval, cached per source row (segments arrive in long
      * runs of the same src_y, notably JPG MCU strips). */
@@ -167,35 +254,107 @@ int img_view_segment(void *ctx, int src_x, int src_y,
     sy1 = v->last_sy1;
     if (sy1 <= sy0) return 0;
 
-    if (v->step_x_q16 >= Q16) {
-        /* Downscale/native: one division per segment, then an
-         * accumulator walk emits each sampled source pixel once. */
+    if (v->step_x_q16 == Q16 && v->step_y_q16 == Q16) {
+        /* Native 1:1: segment slice is contiguous in source and dest;
+         * one clipped word copy per output row (the common case for
+         * screenshots/boxart at native size). src_x0 is a multiple of
+         * Q16 here (scroll steps are whole pixels at step Q16). */
         int64_t xrel0 = ((int64_t)src_x << 16) - v->src_x0_q16;
-        int64_t sx = floor_div(xrel0, v->step_x_q16);
-        int64_t next_q16;
-        if (sx >= v->content_w) return 0;
-        if (sx < 0) sx = 0;
-        next_q16 = (int64_t)v->src_x0_q16 + sx * v->step_x_q16;
-        for (i = 0; i < count; i++) {
-            int x = src_x + i;
-            int32_t nx = (int32_t)(next_q16 >> 16);
-            if (x < nx) continue;
-            while (x > nx && sx < v->content_w) {
-                sx++;
-                next_q16 += v->step_x_q16;
-                nx = (int32_t)(next_q16 >> 16);
+        int dstx = (int)(xrel0 >> 16);
+        int soff = 0;
+        int cnt2 = count;
+        if (dstx < 0) { soff = -dstx; dstx = 0; }
+        if (dstx + cnt2 > v->content_w) cnt2 = v->content_w - dstx;
+        if (cnt2 > 0) {
+            int sy;
+            const uint16_t *spx = px + soff;
+            for (sy = (int)sy0; sy < (int)sy1; sy++) {
+                uint16_t *row = &v->fb[(v->off_y + sy) * IMG_SCREEN_W +
+                                       v->off_x + dstx];
+                int j;
+                for (j = 0; j < cnt2; j++) row[j] = spx[j];
             }
-            if (sx >= v->content_w) break;
-            if (x != nx) continue;
-            {
-                uint16_t *row = &v->fb[(v->off_y) * IMG_SCREEN_W + v->off_x + (int)sx];
-                for (sy = (int)sy0; sy < (int)sy1; sy++)
-                    row[sy * IMG_SCREEN_W] = px[i];
-            }
-            sx++;
-            next_q16 += v->step_x_q16;
         }
         return 0;
+    }
+
+    if (v->step_x_q16 >= Q16) {
+        /* Downscale/native: one division per segment, then an
+         * accumulator walk emits each sampled source pixel once.
+         * Integer steps (the common fit case) take a plain-int
+         * stride walk; general steps use int32 fixed point
+         * (coordinates here are bounded by src_w<=4096, so Q16
+         * values fit in 32 bits). */
+        if ((v->step_x_q16 & (Q16 - 1)) == 0) {
+            int k = v->step_x_q16 >> 16;
+            int src_x0i = v->src_x0_q16 >> 16;
+            int sx;
+            if (src_y == v->seg_y && src_x >= v->seg_x) {
+                sx = v->seg_sx;
+                while (sx < v->content_w && src_x0i + sx * k < src_x) sx++;
+            } else {
+                sx = 0;
+                if (src_x > src_x0i) sx = (src_x - src_x0i + k - 1) / k;
+            }
+            for (; sx < v->content_w; sx++) {
+                int spos = src_x0i + sx * k;
+                int ii = spos - src_x;
+                uint16_t *row;
+                int sy;
+                if (ii >= count) break;
+                if (ii < 0) continue;
+                row = &v->fb[(v->off_y) * IMG_SCREEN_W + v->off_x + sx];
+                for (sy = (int)sy0; sy < (int)sy1; sy++)
+                    row[sy * IMG_SCREEN_W] = px[ii];
+            }
+            v->seg_y = src_y;
+            v->seg_x = src_x + count;
+            v->seg_sx = sx;
+            return 0;
+        }
+        {
+            int32_t sx, next_q16;
+            if (src_y == v->seg_y && src_x >= v->seg_x) {
+                sx = v->seg_sx;
+                next_q16 = v->seg_next_q16;
+            } else {
+                int32_t xrel0 = ((int32_t)src_x << 16) - v->src_x0_q16;
+                sx = (int32_t)floor_div(xrel0, v->step_x_q16);
+                if (sx < 0) sx = 0;
+                next_q16 = v->src_x0_q16 + sx * v->step_x_q16;
+            }
+            if (sx >= v->content_w) {
+                v->seg_y = src_y;
+                v->seg_x = src_x + count;
+                v->seg_sx = sx;
+                v->seg_next_q16 = next_q16;
+                return 0;
+            }
+            for (i = 0; i < count; i++) {
+                int x = src_x + i;
+                int32_t nx = next_q16 >> 16;
+                if (x < nx) continue;
+                while (x > nx && sx < v->content_w) {
+                    sx++;
+                    next_q16 += v->step_x_q16;
+                    nx = next_q16 >> 16;
+                }
+                if (sx >= v->content_w) break;
+                if (x != nx) continue;
+                {
+                    uint16_t *row = &v->fb[(v->off_y) * IMG_SCREEN_W + v->off_x + sx];
+                    for (sy = (int)sy0; sy < (int)sy1; sy++)
+                        row[sy * IMG_SCREEN_W] = px[i];
+                }
+                sx++;
+                next_q16 += v->step_x_q16;
+            }
+            v->seg_y = src_y;
+            v->seg_x = src_x + count;
+            v->seg_sx = sx;
+            v->seg_next_q16 = next_q16;
+            return 0;
+        }
     }
 
     /* Upscale (step < 1, stretch of a small image): interval fill. */
