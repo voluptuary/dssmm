@@ -1636,12 +1636,14 @@ static void draw_menu_selection(volatile uint8_t *frame, unsigned y,
                                 unsigned left, unsigned right) {
   /* DE uses a 13px highlight within each 14px settings row. The DS
      font's ink sits ~4px into its cell (measured on the Interface
-     screen: ink rows row_y+4..+12), so the 13px bar starts 2px into
-     the row to center on the ink (bar center == ink center). The
-     bottom clamp keeps the lowest row inside the frame border. */
-  unsigned height=menu_theme>=THEME_DSSMM_LIGHT?13:16;
+     screen: ink rows row_y+4..+12). The DS bar is 14px starting 1px
+     into the row: bottom edge unchanged from the centered 13px bar
+     (owner-confirmed good), extra pixel on top closes the gap to
+     the frame border on the first row without touching the ink.
+     The bottom clamp keeps the lowest row inside the frame. */
+  unsigned height=menu_theme>=THEME_DSSMM_LIGHT?14:16;
   unsigned bottom=menu_theme>=THEME_DSSMM_LIGHT?149:160;
-  if(menu_theme>=THEME_DSSMM_LIGHT) y+=2;
+  if(menu_theme>=THEME_DSSMM_LIGHT) y+=1;
   for(unsigned row=0;row<height && y+row<bottom;++row)
     dma_memset16(frame+(y+row)*SCREEN_WIDTH+left,dup8(HI_COLOR),(right-left)/2);
 }

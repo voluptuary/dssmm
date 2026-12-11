@@ -1270,6 +1270,16 @@ build 1812 (`hardware-test/superfw/build1812/superfw-chis.fw`,
 `4f31719496290a38b6eba1936b5be7ca1d16c32755c0bacd8de8479835e8e1fe`;
 info screen must show Build 1812).
 
+## 2026-12-11 — Selection bar height +1 (top pixel)
+
+Owner feedback on build1812: centering good, but a visible gap
+remained between the frame border and the top row's bar, and the
+bar could be 1px taller with the extra pixel on top (bottom edge
+confirmed good). DS bar is now 14px starting 1px into the row
+(bottom edge unchanged; measured rows 95-108 on the Colour row vs
+ink 98-106). Bottom clamp/frame protection unchanged; geometry
+host test updated. Full `make verify-superfw` PASS.
+
 ## 2026-12-11 — Settings selection bar centering fix
 
 Owner report: the settings selection bar sat ~2px too high
@@ -1282,7 +1292,16 @@ the existing bottom clamp (row 149) keeps the lowest row inside
 the frame border (last DS row bar ends at 136, well clear), and
 the native-theme path is unchanged. `test-settings-highlight.sh`
 updated for the offset geometry (frame/gap rows 149-151 still
-asserted untouched). Full `make verify-superfw` PASS. Staged as hardware-test
+asserted untouched). Full `make verify-superfw` PASS. Owner
+build1812 feedback: centering good, bottom edge good, but a gap
+remained between frame border and top-row bar and the bar could
+be 1px taller on top. DS bar is now 14px starting 1px into the
+row (bottom edge unchanged; measured rows 95-108 vs ink 98-106
+on the Colour row). Staged as hardware-test build 1815
+(`hardware-test/superfw/build1815/superfw-chis.fw`, 2,058,752
+bytes, sha256
+`c4ec2b920fa7f699a4ac5aa03b1e2e3ad01a3ac3f2a3a3c8313fdf68eb7eaec0`;
+info screen must show Build 1815). Staged as hardware-test
 build 1809 (`hardware-test/superfw/build1809/superfw-chis.fw`,
 2,058,752 bytes, sha256
 `bb1968770d9a99be561bc7bfa8189e9456dca66f5352bde7dc81e1f022f4b8e7`;
