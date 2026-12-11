@@ -10,6 +10,21 @@ commit/build, and the evidence file. Do not paste full logs or release bodies.
   inverted the second phase to wait FOR ==1, dropping buffer
   control before the FPGA transfer finished -> SD GBA white screen.
 
+## 2026-12-11 — Plugin roll: PCEAdvance v7.7.3, Image v1.0.3, Satoru v1.02, GBAmp3 built-in
+
+- Same roll and root cause as the DE lane (see ezfomegade
+  PROGRESS 2026-12-11): the 8.5.0 black video came from the
+  first built-in pogo PCEAdvance payload (VDC DMA burst offset +
+  chrsettle frame-skip), not a kernel launch-path change.
+  Bloody Wolf (USA) verified in stock mGBA: previous payload
+  100% black, v7.7.3 title screen.
+- PCEAdvance v7.7.3 binary (`a4aa5f4e…`), Image v1.0.3
+  (92,920 B), Satoru v1.02 (ezflash 172,684 B), S8GBA/NGPGBA
+  `feed8c7` Makefile fix; new built-in GBAmp3 v1.0.0 (type 15,
+  `.mp3`) with payload test + native-launch case.
+- Verification: `make verify-ezfomega` PASS; kernel 2,044,840
+  bytes, 52,312 below the 2 MiB limit. Software evidence only.
+
 ## 2026-12-10 — 8.5.0 in-place correction: PCEAdvance v7.7.2 + launch-path fixes
 
 - PCEAdvance binary updated v7.5 -> v7.7.2 (pogo.gba release asset, sha
