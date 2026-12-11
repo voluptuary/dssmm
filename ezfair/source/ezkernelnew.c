@@ -48,6 +48,7 @@ extern const u32 a26_lz[]; /* LZ77 Atari 2600 plugin (see a26_payload.s). */
 extern const u32 pceadvance_lz[]; /* PCEAdvance ROM plugin (see pceadvance_payload.s). */
 extern const u32 gbavid_lz[]; /* LZ77 GBAvid plugin (see gbavid_payload.s). */
 extern const u32 s8gba_lz[]; /* LZ77 S8GBA plugin (see s8gba_payload.s). */
+extern const u32 gbamp3_lz[]; /* LZ77 GBAmp3 plugin (see gbamp3_payload.s). */
 
 #include "icon_IMG.h" /* DSSMM system icon for image files (type 8). */
 #include "icon_a26.h" /* DSSMM system icon for .a26 files (type 9). */
@@ -376,6 +377,8 @@ static u32 Check_file_type(const TCHAR *pfilename)
 		!strcasecmp(ext, "sg") || !strcasecmp(ext, "sc") ||
 		!strcasecmp(ext, "col"))
 		return 12; /* built-in S8GBA; /SYSTEM/PLUG still wins above */
+	else if(!strcasecmp(ext, "mp3"))
+		return 13; /* built-in GBAmp3; /SYSTEM/PLUG still wins above */
 	return 0xff;
 }
 //---------------------------------------------------------------------------------
@@ -1695,12 +1698,12 @@ static u32 Air_LoadBuiltinPlugin2NOR(TCHAR *filename, u32 is_EMU,
 	f_close(&gfile);
 	if(!filesize)
 		return 1;
-	/* Oversize GBAvid (type 11) launches plugin-only: store a
+	/* Oversize GBAvid (type 11) and GBAmp3 (type 13) launch plugin-only: store a
 	   plugin-only NOR entry (ABI filesize 0) instead of copying the
 	   movie into NOR; the player streams it from SD by name. */
 	u32 abi_filesize = filesize;
 	int omit_file = 0;
-	if(is_EMU == 11 && (unsigned long long)rom_start + filesize > 0xE00000)
+	if((is_EMU == 11 || is_EMU == 13) && (unsigned long long)rom_start + filesize > 0xE00000)
 	{
 		omit_file = 1;
 		abi_filesize = 0;
@@ -1891,6 +1894,9 @@ u32 IWRAM_CODE LoadEMU2NOR(TCHAR *filename, u32 NORaddress,u32 is_EMU)
 	if(is_EMU == 12)
 		return Air_LoadBuiltinPlugin2NOR(filename, is_EMU, s8gba_lz,
 			"s8gba.gba", "S8GBA           ");
+	if(is_EMU == 13)
+		return Air_LoadBuiltinPlugin2NOR(filename, is_EMU, gbamp3_lz,
+			"mp3.gba", "GBAMP3          ");
 	
 	res = f_open(&gfile, filename, FA_READ);
 	if(res == FR_OK)
@@ -6515,6 +6521,15 @@ void Boot_NOR_game(u32 show_offset,	u32 file_select,u32 key_L)
 			{
 				u32 cmdsize = Air_AlignUp(s8gba_lz[0] >> 8, 4);
 				Air_PogoShellArguments("s8gba.gba", pfilename, NULL, cmdsize, target_size,
+					Air_AlignUp(cmdsize + target_size, 0x8000), NULL);
+			}
+		}
+		else if(is_EMU == 13)
+		{
+			if((gbamp3_lz[0] & 0xFF) == 0x10)
+			{
+				u32 cmdsize = Air_AlignUp(gbamp3_lz[0] >> 8, 4);
+				Air_PogoShellArguments("mp3.gba", pfilename, NULL, cmdsize, target_size,
 					Air_AlignUp(cmdsize + target_size, 0x8000), NULL);
 			}
 		}

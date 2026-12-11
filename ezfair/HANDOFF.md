@@ -2,6 +2,17 @@
 
 ## Current state
 
+- Plugin roll (2026-12-11): PCEAdvance v7.7.3 (fixes the 8.5.0
+  Bloody Wolf/Bomberman '93 black video), Image v1.0.3, Satoru
+  v1.02, plus new built-in GBAmp3 v1.0.0 (type 13, `.mp3`).
+  Space reclaimed with `-ffunction-sections`/`--gc-sections`
+  (53,856 B recovered; full SD-mGBA matrix incl. appearance
+  pixel checks PASS on the new link). Kernel 1,017,304 bytes,
+  31,272 below the 1 MiB AIR asset boundary; NGPGBA still
+  deferred (72 KiB LZ does not fit the remaining headroom).
+  `make verify-ezfair` PASS. Owner hardware retest requested
+  where hardware permits. See `PROGRESS.md` and
+  `docs/plugins/GBAMP3.md`.
 - 8.5.0 in-place correction (2026-12-10): embedded PCEAdvance updated
   to v7.7.2 (pogo.gba release); Send_FATbuffer/NorPollStable hardware
   polls restored to unbounded waits. Version stays 8.5.0; release

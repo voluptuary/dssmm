@@ -1,7 +1,7 @@
 # Built-in PCEAdvance player (.pce)
 
-Development builds embed FluBBa's PCEAdvance v7.7.2 PC Engine /
-TurboGrafx-16 emulator in ROM form (`pce.gba`, 56,212 bytes)
+Development builds embed FluBBa's PCEAdvance v7.7.3 PC Engine /
+TurboGrafx-16 emulator in ROM form (`pce.gba`, 53,784 bytes)
 from the vendored binary in `third_party/pceadvance`
 (voluptuary/pogo.gba `main` at `5c60e7c`; see
 `third_party/pceadvance/UPSTREAM.md`) as a built-in payload,
@@ -33,7 +33,15 @@ Generated plugin images stay in the build directory.
   (scenario 28, `.pce` staged with no `PLUG/pce.*` present):
   the real SD menu resolves the file as the built-in and the
   PogoShell argument block is verified in the mGBA fixture.
-- Kernel image after this change: 1,004,168 bytes, 44,408
-  bytes below the 1 MiB AIR asset boundary. No physical
+- Kernel image after the 2026-12-11 plugin roll (PCEAdvance
+  v7.7.3, Image v1.0.3, Satoru v1.02, GBAmp3 built-in):
+  1,017,304 bytes, 31,272 bytes below the 1 MiB AIR asset
+  boundary. v7.7.3 fixes the 8.5.0 direct-load black video
+  (Bloody Wolf, Bomberman '93): VDC DMA burst source offset +
+  chrsettle frame-skip in the previous payload. Bloody Wolf
+  verified in stock mGBA (previous payload 100% black, v7.7.3
+  title screen); WAITCNT timing is hardware-only evidence.
+  No physical cartridge qualification was performed for this
+  build (AIR hardware is unavailable to the owner). No physical
   cartridge qualification was performed for this build
   (AIR hardware is unavailable to the owner).

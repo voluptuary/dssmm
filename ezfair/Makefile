@@ -35,7 +35,12 @@ MUSIC		:=
 #---------------------------------------------------------------------------------
 ARCH	:=	-mthumb -mthumb-interwork
 
-CFLAGS	:=	-g -Wall -Os\
+# -ffunction-sections/-fdata-sections + --gc-sections (2026-12-11):
+# reclaim dead-code space so the GBAmp3 built-in fits the 1 MiB AIR
+# asset boundary (53,856 bytes recovered, measured). The SD-mGBA
+# fixture matrix (all plugin launches + appearance scenes) is the
+# regression gate for this link change.
+CFLAGS	:=	-g -Wall -Os -ffunction-sections -fdata-sections\
 		-mcpu=arm7tdmi -mtune=arm7tdmi\
 		$(ARCH)
 
@@ -47,7 +52,7 @@ endif
 CXXFLAGS	:=	$(CFLAGS) -fno-rtti -fno-exceptions
 
 ASFLAGS	:=	-g $(ARCH)
-LDFLAGS	=	-g $(ARCH) -Wl,-Map,$(notdir $*.map)
+LDFLAGS	=	-g $(ARCH) -Wl,-Map,$(notdir $*.map) -Wl,--gc-sections
 
 # The standalone kernel must end before the pinned upstream asset segment at
 # 0x08100000, so the package assembler can place image.bin without overlap.
@@ -237,6 +242,14 @@ s8gba.gba.lz: s8gba.gba
 	gbalzss --vram e "$<" "$@"
 
 s8gba_payload.o: s8gba.gba.lz
+
+gbamp3.gba: $(CURDIR)/../scripts/build-gbamp3.sh FORCE
+	bash "$<" "$@"
+
+gbamp3.gba.lz: gbamp3.gba
+	gbalzss --vram e "$<" "$@"
+
+gbamp3_payload.o: gbamp3.gba.lz
 
 $(OFILES_SOURCES) : $(HFILES)
 
