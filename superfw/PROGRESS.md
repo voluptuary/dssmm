@@ -1264,7 +1264,11 @@ preview pixel checks. Hardware A/B vs build1803 requested. Staged as hardware-te
 build 1806 (`hardware-test/superfw/build1806/superfw-chis.fw`,
 2,058,752 bytes, sha256
 `385ae9a2d434efdb15b6c6d928f03c5cf86b553507991488b4be5ead522c56e9`;
-info screen must show Build 1806).
+info screen must show Build 1806). Staged as hardware-test
+build 1812 (`hardware-test/superfw/build1812/superfw-chis.fw`,
+2,058,752 bytes, sha256
+`4f31719496290a38b6eba1936b5be7ca1d16c32755c0bacd8de8479835e8e1fe`;
+info screen must show Build 1812).
 
 ## 2026-12-11 — Settings selection bar centering fix
 
