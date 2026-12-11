@@ -3445,7 +3445,7 @@ static void render_dssmm_settings_background(volatile uint8_t *frame,const char 
 }
 
 static void render_settings_home(volatile uint8_t *frame) {
-  static const char * const labels[]={"Interface","Games","Hardware","Open SYSTEM","Info"};
+  static const char * const labels[]={"Interface","Games","Hardware","System","Info"};
   render_dssmm_settings_background(frame,"Settings");
   int line_h=menu_theme>=THEME_DSSMM_LIGHT?14:18;
   unsigned step=settings_motion.active?MIN(frame_count-settings_motion.start,8):8;
