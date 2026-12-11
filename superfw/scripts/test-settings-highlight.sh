@@ -25,12 +25,12 @@ int main(void) {
  for(unsigned ds=0;ds<2;++ds) { menu_font=ds; menu_theme=ds?THEME_DSSMM_LIGHT:0;
   for(unsigned i=0;i<19216;++i)memory[i]=0xeeee;
   volatile uint8_t *frame=(volatile uint8_t*)&memory[8];
-  unsigned y=ds?136:132,height=ds?14:16;
+  unsigned y=ds?136:132,height=ds?15:16;
   draw_menu_selection(frame,y,112,224);
-  /* DS bar is 14px starting 1px into the row (centers on font ink,
-     extra pixel on top); the bottom clamp at 149 still protects
+  /* DS bar is 15px starting at the row top (centers on font
+     ink, extra pixels on top); the bottom clamp at 149 still protects
      the frame/gap rows. */
-  unsigned top=ds?y+1:y;
+  unsigned top=y;
   for(unsigned row=0;row<160;++row)for(unsigned x=0;x<240;++x)
    assert(frame[row*240+x]==((row>=top && row<top+height && row<149 && x>=112 && x<224)?19:0xee));
   /* The SET bottom frame at151 and its gap at150 stay untouched. */

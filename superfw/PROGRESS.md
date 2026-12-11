@@ -1395,3 +1395,14 @@ Staged as hardware-test build 1841
 bytes, sha256
 `15e50649d5af60d228783dc54338437f64106ba3d81fd288e3e17110f153a925`;
 info screen must show Build 1841).
+
+## 2026-12-11 — Selection bar +1px top pixel; carousel ghost owner-confirmed
+
+Owner on build1841: carousel name ghosting is gone (hardware
+confirmation of the name-band restore fix). Remaining nit from
+build1815 feedback: a 1px gap between the top settings row's
+selection bar and the frame border. DS bar is now 15px starting
+at the row top (bottom edge unchanged; measured rows 94-108 vs
+ink 98-106 on the Colour row, previously 95-108). Native theme
+unchanged; bottom clamp at 149 unchanged. Geometry host test
+updated. Full `make verify-superfw` PASS.

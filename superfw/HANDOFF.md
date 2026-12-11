@@ -6,18 +6,17 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
-- Hardware-test build 1841 (2026-12-11): Chis image at
-  `hardware-test/superfw/build1841/superfw-chis.fw` (2,042,368 bytes,
-  sha256 `15e50649d5af60d228783dc54338437f64106ba3d81fd288e3e17110f153a925`;
-  info screen must show Build 1841). Source `99a767a`: plugin roll
-  (portable PCEAdvance v7.7.3 with new Exit adaptor pattern;
-  Bloody Wolf video + Exit green in stock mGBA), GBAmp3 MP3G in
-  the pre-directsave slack (hybrid build), SFXD compression,
-  carousel name-ghost fix. Full verifier PASS. Owner retest
-  requested: Chis boot (slack chunk copier), PCE Bloody Wolf
-  video + Exit, MP3 playback via PLUG or builtin, carousel name
-  during scroll, menu sounds. SD gains S8GB+PCEA, Lite gains
-  S8GB only (see `docs/plugins/GBAMP3.md` for the byte counts).
+- Hardware-test build 1846 (2026-12-11): Chis image at
+  `hardware-test/superfw/build1846/superfw-chis.fw` (2,042,368 bytes,
+  sha256 `1d90dec45a17be5d3921b10ae8d39d168b4bb55fa61597953172c6b849481bda`;
+  info screen must show Build 1846). Source `e1bd532`: DS
+  selection bar 15px (extra top pixel) on top of build1841
+  (plugin roll: portable PCEAdvance v7.7.3 + Exit adaptor,
+  GBAmp3 MP3G slack chunk, SFXD compression, carousel
+  name-ghost fix — owner-confirmed gone on 1841 hardware).
+  Full verifier PASS. Owner retest requested: top-row frame
+  gap, Chis boot (slack chunk copier), PCE Bloody Wolf
+  video + Exit, MP3 playback, menu sounds.
 - Earlier hardware-test builds 1815/1812/1809/1806 (selection-bar
   and Rounded-corners fixes) remain staged under
   `hardware-test/superfw/` for A/B.
