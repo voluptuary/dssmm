@@ -222,6 +222,14 @@ ngpgba.gba.lz: ngpgba.gba
 
 ngpgba_payload.o: ngpgba.gba.lz
 
+gbamp3.gba: $(dir $(OUTPUT))scripts/build-gbamp3.sh FORCE
+	bash "$<" "$@"
+
+gbamp3.gba.lz: gbamp3.gba
+	gbalzss --vram e "$<" "$@"
+
+gbamp3_payload.o: gbamp3.gba.lz
+
 # Size-optimise the launcher unit so the Original Omega stays below 2 MiB.
 # The animation pixel loop explicitly uses O2 in IWRAM.
 ezkernelnew.o: CFLAGS += -Os

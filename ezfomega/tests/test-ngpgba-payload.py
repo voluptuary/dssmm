@@ -25,7 +25,7 @@ fn_body = text[fn_start:text.index("\n}\n", fn_start)]
 assert '"ngp"' in fn_body
 assert '"ngc"' in fn_body
 assert "return 14;" in fn_body
-assert "(is_EMU > 3) && (is_EMU < 15)" in text
+assert "(is_EMU > 3) && (is_EMU < 16)" in text
 assert "is_EMU == 14" in text  # type-14 loader case (bootmode 3 ROM entry)
 
 start = re.search(r"u32\s+(?:IWRAM_CODE\s+)?LoadEMU2PSRAM\([^;{}]*\)\s*\{", text).end()
@@ -52,6 +52,7 @@ static u32 a26_lz[1];
 static u32 pceadvance_lz[1];
 static u32 ngpgba_lz[1];
 static u32 s8gba_lz[1];
+static u32 gbamp3_lz[1];
 static u32 psram, calls;
 #define PSRAMBase_S98 (&psram)
 static int fits(u32 offset, u32 bytes) { return !offset && bytes <= PSRAM_PLUGIN_WINDOW_BYTES; }
