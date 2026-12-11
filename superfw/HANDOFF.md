@@ -11,10 +11,13 @@ first; this file replaces the pre-compaction chronological handoff.
   sha256 `da5d70ca3a2fca32eaf207a2c7b176128136ad4a5115b55261e8d17beb5f32be`;
   info screen must show Build 1798). Source `94619a6` incl. the
   built-in S8GBA portable-routing fix (sms/gg/sg/sc/col via bundled
-  `S8GB` payload — owner retest requested) on top of the menu SFX
-  audit fixes, upstream 0.24, PocketNES roll and DE AMRE port;
-  full verifier PASS on the lane. Supersedes build1795. Software
-  evidence only, no physical qualification claimed.
+  `S8GB` payload) on top of the menu SFX audit fixes, upstream
+  0.24, PocketNES roll and DE AMRE port; full verifier PASS on the
+  lane. **Owner hardware-confirmed on Chis (2026-12-11): GG and
+  SMS both play through the built-in S8GBA routing; menu sounds
+  improved (fewer mystery artifacts).** Supersedes build1795.
+  Publication deferred: owner is finishing plugin work at
+  voluptuary/pogo.gba to include in the next publish round.
 - Adversarial audit hardening (2026-12-09): `load_rom_patches` now
   length-guards the ROM path before copying it into the 256-byte
   stack buffer (callers were already bounded by construction; this
