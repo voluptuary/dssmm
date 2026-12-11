@@ -51,5 +51,26 @@
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-superfw/superfw-sd.fw"
     }
   ],
-  "physical_qualification": "Software-qualified release for SD/Lite/Chis; no board-specific physical qualification recorded for 8.5.0 (SD/Lite unqualified)."
+  "physical_qualification": "Software-qualified release for SD/Lite/Chis; no board-specific physical qualification recorded for 8.5.0 (SD/Lite unqualified).",
+  "asset_correction_2026_12_11": {
+    "source_commit": "1401de666c99cf31364db3b6a67b23ffbd760369",
+    "note": "Firmware assets replaced in place on the unchanged 8.5.0 release (Build 1672 stamp via DSSMM_BUILD_NUMBER=1672): PCEAdvance v7.7.3 via the portable loader (scptch retired; new reset_pce_pogo Exit adaptor pattern), Image v1.0.3, Satoru v1.02, bundled S8GBA on SD/Lite, GBAmp3 MP3G in the Chis pre-directsave slack (hybrid build; SD/Lite via PLUG staging), SFXD UPKR compression, carousel name-ghost fix, DS selection bar 15px. Downloaded assets sha256 verified after upload.",
+    "assets": [
+      {
+        "name": "superfw-sd.fw",
+        "size": 508416,
+        "sha256": "68a2b9fca319ef2016828be39639dfd96f9a99bb476bf6d8dc5fa130612190ea"
+      },
+      {
+        "name": "superfw-lite.fw",
+        "size": 486400,
+        "sha256": "3996399fa3cd6ece8be9edfd6b740bcd5fa5e4e90f2c617a8fe7e061203c2d44"
+      },
+      {
+        "name": "superfw-chis.fw",
+        "size": 2042368,
+        "sha256": "fc9e173e7c50bfa980ab8a2b117e2863c7078aed5c0283d32a418f820c2038a5"
+      }
+    ]
+  }
 }
