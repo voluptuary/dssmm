@@ -4,7 +4,7 @@ from pathlib import Path
 import argparse,struct,subprocess,tempfile,ctypes,os
 from unicorn import Uc,UC_ARCH_ARM,UC_MODE_ARM,UC_HOOK_BLOCK,UC_HOOK_CODE,UC_HOOK_MEM_WRITE
 from unicorn.arm_const import *
-root=Path(__file__).resolve().parents[1];p=argparse.ArgumentParser();p.add_argument('--native-gbc',action='store_true');p.add_argument('--native-pce',action='store_true');p.add_argument('--native-image',action='store_true');p.add_argument('--pack',type=Path);p.add_argument('--extension');p.add_argument('--game-bytes',type=int,default=32768)
+root=Path(__file__).resolve().parents[1];p=argparse.ArgumentParser();p.add_argument('--native-gbc',action='store_true');p.add_argument('--native-pce',action='store_true');p.add_argument('--native-image',action='store_true');p.add_argument('--native-s8gba',action='store_true');p.add_argument('--pack',type=Path);p.add_argument('--extension');p.add_argument('--game-bytes',type=int,default=32768)
 p.add_argument('--game-rom',type=Path,help='Use a GB/GBC ROM instead of the generated test file')
 p.add_argument('--output-rom',type=Path,help='Save the ROM assembled by the native loader for emulator testing')
 a=p.parse_args();assert 0<a.game_bytes<=3*1024*1024
@@ -23,14 +23,15 @@ if not s8gba_path.exists():
  subprocess.run(['bash',str(root/'scripts/build-s8gba.sh'),str(s8gba_path)],check=True)
 s8gba=s8gba_path.read_bytes();pce=(root/'emu/pceadvance-v7.5-scptch.gba.bin').read_bytes()
 cases=[('sms','mb',s8gba),('gg','mb',s8gba),('pce','mb',pce),('nsf','mbz',bytes([0x10,64,0,0,0x78,0x42,0xf0,0,0xf0,0,0xf0,0,0x60,0])),('txt','bin',struct.pack('<I',0xea00002e)+bytes(252)),('jpg','gba',struct.pack('<I',0xea00002e)+bytes(252))]
-if a.native_gbc or a.native_pce or a.native_image:
+if a.native_gbc or a.native_pce or a.native_image or a.native_s8gba:
  assert not(a.native_gbc and a.native_pce),'Select one native core'
  assert not(a.native_image and (a.native_gbc or a.native_pce)),'Select one native core'
+ assert not(a.native_s8gba and (a.native_gbc or a.native_pce or a.native_image)),'Select one native core'
  assert not a.pack,'Native cores use the pinned built-in payloads'
- payload=(root/('build/satoru.gba' if a.native_gbc else 'build/image.gba' if a.native_image else 'emu/pceadvance-v7.5-scptch.gba.bin')).read_bytes()
+ payload=s8gba if a.native_s8gba else (root/('build/satoru.gba' if a.native_gbc else 'build/image.gba' if a.native_image else 'emu/pceadvance-v7.5-scptch.gba.bin')).read_bytes()
  if a.native_gbc:
   assert len(payload)%4==0 and payload[0xac:0xb0]==b'SATR'
- cases=[('gb','gba',payload),('gbc','gba',payload)] if a.native_gbc else [(ext,'gba',payload) for ext in ('jpg','jpeg','png','gif','bmp')] if a.native_image else [('pce','gba',payload)]
+ cases=[('gb','gba',payload),('gbc','gba',payload)] if a.native_gbc else [(ext,'gba',payload) for ext in ('jpg','jpeg','png','gif','bmp')] if a.native_image else [('sms','gba',payload),('gg','gba',payload),('sg','gba',payload),('sc','gba',payload),('col','gba',payload)] if a.native_s8gba else [('pce','gba',payload)]
  boot_syms={r.split()[-1]:int(r.split()[0],16) for r in subprocess.check_output(['arm-none-eabi-nm',str(root/'firmware.elf')],text=True).splitlines() if len(r.split())==3}
  boot=(root/'superfw.gba').read_bytes()
  assets=boot[boot_syms['assets_start']-0x08000000:boot_syms['assets_end']-0x08000000]
@@ -43,6 +44,8 @@ if a.native_gbc or a.native_pce or a.native_image:
   print('Native PCE core is not bundled on this board; portable plugin tests remain mandatory.');raise SystemExit(0)
  if a.native_image and b'IMGV' not in tags:
   print('Bundled image viewer is not present on this board.');raise SystemExit(0)
+ if a.native_s8gba and b'S8GB' not in tags:
+  print('Bundled S8GBA core is not bundled on this board; portable plugin tests remain mandatory.');raise SystemExit(0)
 if a.pack:
  cases=[(path.stem,path.suffix[1:],path.read_bytes()) for path in sorted(a.pack.iterdir()) if path.suffix in ('.mb','.mbz','.gba','.bin') and path.stat().st_size<0x40000]
 if a.extension:cases=[case for case in cases if case[0]==a.extension]
@@ -94,7 +97,7 @@ for extension,suffix,payload in cases:
   disk[65*512+32:65*512+64]=game_record
  system_sector=(97+system-2)*512;disk[system_sector:system_sector+32]=record('PLUG',16,plug,0)
  plug_sector=(97+plug-2)*512
- if not a.native_image:disk[plug_sector:plug_sector+32]=record(plugin_key+'.'+suffix,32,pc,len(payload))
+ if not (a.native_image or a.native_s8gba):disk[plug_sector:plug_sector+32]=record(plugin_key+'.'+suffix,32,pc,len(payload))
  cpu=Uc(UC_ARCH_ARM,UC_MODE_ARM)
  for address,size in [(0x02000000,0x40000),(0x027c0000,0x40000),(0x03000000,0x8000),(0x04000000,0x1000),(0x05000000,0x1000),(0x06000000,0x20000),(0x08000000,0x2000000),(0x01000000,0x1000)]:cpu.mem_map(address,size)
  phoff=struct.unpack_from('<I',elf,28)[0];phsize,n=struct.unpack_from('<HH',elf,42)
@@ -105,7 +108,7 @@ for extension,suffix,payload in cases:
  cpu.mem_write(0x098000a0,b'SUPERFW\0');cpu.mem_write(0x098000c8,version+struct.pack('<I',512));cpu.mem_write(0x09a00004,b'DSRT')
  name=('/Smoke.'+extension).encode()+b'\0';cpu.mem_write(0x0203ff00,name)
  cpu.reg_write(UC_ARM_REG_R0,0x0203ff00);cpu.reg_write(UC_ARM_REG_R1,len(game));cpu.reg_write(UC_ARM_REG_R2,syms['pogo_plugin_loader']);cpu.reg_write(UC_ARM_REG_R3,syms['loadpogo_progress']|1)
- if a.native_gbc or a.native_pce or a.native_image:
+ if a.native_gbc or a.native_pce or a.native_image or a.native_s8gba:
   cpu.mem_write(0x09e00000,assets)
  if a.native_gbc or a.native_pce:
   cpu.mem_write(0x0203fe80,struct.pack('<II',0x0203fea0,syms['pceadvance_header']|1 if a.native_pce else 0));cpu.mem_write(0x0203fea0,b'vfs:PCEA\0' if a.native_pce else b'vfs:GCEM\0')

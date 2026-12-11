@@ -1204,6 +1204,29 @@ bytes, sha256
 `c597fa0412ebcdb15eee83b4dae3963b1d2780317bf59c764f5a9dc746a4864a`;
 info screen must show Build 1795), superseding build1792.
 
+## 2026-12-11 — Built-in S8GBA routing fix (sms/gg/sg/sc/col)
+
+Owner report: sms/gg (and other S8GBA systems) do not play via the
+built-in payload on SuperFW, while the same S8GBA file in
+`/SYSTEM/PLUG` plays, and all systems play on the DE lane. Audit:
+the portable loader's bundled-tag chain had no sms/sg/sc/col entry,
+so built-ins fell through to the native `vfs:S8GB` legacy-header
+path, which does not play on hardware (payload unpack, VFS chain,
+synthesized-header layout and `initFileHelper` scan all verified
+correct in isolation under Unicorn — failure is in the native
+launch environment, same class as PocketNES's documented
+native-path black screen). Fix: route built-in S8GBA through the
+proven portable PogoShell loader like PocketNES (bundled `S8GB`
+payload + ABI block, PLUG loose file still wins); native loaders
+remain as fallback. Regression coverage: new `--native-s8gba`
+mode in `test-native-plugins-arm.py` (all five extensions through
+the bundled payload with no PLUG file, Unicorn replay of the
+production loader), gated in `build.sh` for Chis. Full
+`make verify-superfw` PASS. Software evidence only; on-card
+confirmation with the next hardware-test build required (native
+path root cause remains narrowed to launch-environment, not
+payload/layout).
+
 ## 2026-12-11 — Hardware-test build 1792 staged (Chis)
 
 Staged `hardware-test/superfw/build1792/superfw-chis.fw`
