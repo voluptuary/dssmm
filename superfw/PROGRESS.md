@@ -1260,7 +1260,11 @@ are now tracked per page (restored for the page being drawn) and
 restore rects are expanded 1px per side to cover the blit's
 even-alignment/box-art recentering. Full `make verify-superfw`
 PASS incl. carousel-cache host test (stubs updated) and browser
-preview pixel checks. Hardware A/B vs build1803 requested.
+preview pixel checks. Hardware A/B vs build1803 requested. Staged as hardware-test
+build 1806 (`hardware-test/superfw/build1806/superfw-chis.fw`,
+2,058,752 bytes, sha256
+`385ae9a2d434efdb15b6c6d928f03c5cf86b553507991488b4be5ead522c56e9`;
+info screen must show Build 1806).
 
 Staged as hardware-test build 1803
 (`hardware-test/superfw/build1803/superfw-chis.fw`, 2,058,752
