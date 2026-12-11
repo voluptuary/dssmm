@@ -27,8 +27,11 @@ int main(void) {
   volatile uint8_t *frame=(volatile uint8_t*)&memory[8];
   unsigned y=ds?136:132,height=ds?13:16;
   draw_menu_selection(frame,y,112,224);
+  /* DS bar starts 2px into the row (centers on font ink); the
+     bottom clamp at 149 still protects the frame/gap rows. */
+  unsigned top=ds?y+2:y;
   for(unsigned row=0;row<160;++row)for(unsigned x=0;x<240;++x)
-   assert(frame[row*240+x]==((row>=y && row<y+height && row<149 && x>=112 && x<224)?19:0xee));
+   assert(frame[row*240+x]==((row>=top && row<top+height && row<149 && x>=112 && x<224)?19:0xee));
   /* The SET bottom frame at151 and its gap at150 stay untouched. */
   for(unsigned x=0;x<240;++x)assert(frame[149*240+x]==0xee && frame[150*240+x]==0xee && frame[151*240+x]==0xee);
   for(unsigned i=0;i<8;++i)assert(memory[i]==0xeeee && memory[19208+i]==0xeeee);

@@ -1265,6 +1265,24 @@ build 1806 (`hardware-test/superfw/build1806/superfw-chis.fw`,
 2,058,752 bytes, sha256
 `385ae9a2d434efdb15b6c6d928f03c5cf86b553507991488b4be5ead522c56e9`;
 info screen must show Build 1806). Staged as hardware-test
+build 1812 (`hardware-test/superfw/build1812/superfw-chis.fw`,
+2,058,752 bytes, sha256
+`4f31719496290a38b6eba1936b5be7ca1d16c32755c0bacd8de8479835e8e1fe`;
+info screen must show Build 1812).
+
+## 2026-12-11 — Settings selection bar centering fix
+
+Owner report: the settings selection bar sat ~2px too high
+relative to the highlighted text. Measured on a captured
+Interface frame: bar rows 94-106 (center 100) vs value-text ink
+rows 98-106 (center ~102) — DS font ink starts 4px into its cell.
+`draw_menu_selection` now offsets the DS-theme bar 2px down
+(centered on ink, even 2px margins top/bottom in the capture);
+the existing bottom clamp (row 149) keeps the lowest row inside
+the frame border (last DS row bar ends at 136, well clear), and
+the native-theme path is unchanged. `test-settings-highlight.sh`
+updated for the offset geometry (frame/gap rows 149-151 still
+asserted untouched). Full `make verify-superfw` PASS. Staged as hardware-test
 build 1809 (`hardware-test/superfw/build1809/superfw-chis.fw`,
 2,058,752 bytes, sha256
 `bb1968770d9a99be561bc7bfa8189e9456dca66f5352bde7dc81e1f022f4b8e7`;
