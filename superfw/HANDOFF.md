@@ -6,6 +6,13 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
+- Hardware-test build 1792 (2026-12-11): Chis image at
+  `hardware-test/superfw/build1792/superfw-chis.fw` (2,058,752 bytes,
+  sha256 `56ed1275d41f2bddcf2dfdb4082e26c0a8a8026497352a9338395a986c084d1a`;
+  info screen must show Build 1792). Source `89767a0` lane tip incl.
+  upstream 0.24 integration, PocketNES 6ee9fbdf roll and DE AMRE
+  PTDB port; full verifier PASS on the lane. Software evidence only,
+  no physical qualification claimed.
 - Adversarial audit hardening (2026-12-09): `load_rom_patches` now
   length-guards the ROM path before copying it into the 256-byte
   stack buffer (callers were already bounded by construction; this
