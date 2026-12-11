@@ -22,24 +22,31 @@ mirrors DE UIAudio exactly:
 The DE 8000 Hz launch clip is not converted: SuperFW has no
 launch-sound trigger (its accept sound plays instead).
 
-Playback mirrors DE UIAudio exactly: DMA1 in FIFO timing with
-REPEAT and a 4-word count loops the current chunk while Timer1
-(cascading from Timer0) expires after the chunk's sample count;
-the VBlank IRQ handler captures the Timer1 expiry for
-`menu_sfx_poll()` (`main.c`), which refills or stops cleanly.
-Retriggering stops the previous clip first, as DE does. SFX is
-not stopped at plugin-launch entry: the accept clip finishes
+Playback mirrors DE UIAudio: DMA1 in FIFO timing with REPEAT and
+a 4-word count loops the whole clip while Timer1 (cascading from
+Timer0) expires after the clip's padded sample count; the shared
+IRQ handler services Timer1 with a per-bit acknowledge (no
+clear-all-IF) and runs the full hardware stop in IRQ context, so
+expiry cannot be lost or leave TM0/FIFO running. `menu_sfx_poll()`
+is only a backup (wrap-detect + sounds-off stop). Triggers mirror
+DE priority (A > B > START/SELECT > L/R > D-pad move) and fire
+non-move clips only on fresh key edges, so held-key auto-repeat
+cannot machine-gun retrigger them (MOVE repeats with D-pad
+holds, as in DE). Retriggering stops the previous clip first, as
+DE does. The master-enable/routing registers are programmed only
+when the master bit is actually clear, not toggled per play. SFX
+is not stopped at plugin-launch entry: the accept clip finishes
 naturally via its Timer1 IRQ stop during unpack (stopping it
 at loader entry truncated the sample into a garble, reported
-on 1547+). Firmware update entry does stop SFX outright,
-since flashing blocks the poll loop indefinitely.
+on 1547+). Firmware update and NOR-write entry do stop SFX
+outright: both remap cartridge windows under the playing DMA
+and block the poll loop.
 
 The whole sample is copied to a bounce buffer in the SDRAM
 gap at 0x08E00000 (between the plugin aperture and the fonts)
 under the unmapped-SD mode, and DMA streams from there; the
-Timer1 IRQ stops DMA/Timer1 at the clip's exact padded sample
-count (DE parity), so no chunk refill or poll timing can loop
-or replay a clip. History (owner hardware tests): Build 1543
+Timer1 IRQ performs the full stop (DMA/TM0/TM1 off, FIFO reset)
+at the clip's exact padded sample count (DE parity). History (owner hardware tests): Build 1543
 scanned/streamed the `SFXD` asset window (0x09E00000) under
 the mapped SD interface — SD registers instead of the vfile
 directory — hanging boot and every retrigger with no sound;

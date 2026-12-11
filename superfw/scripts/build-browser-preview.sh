@@ -26,7 +26,7 @@ text+='#include "messages.h"\nstatic unsigned lang_id;\nstatic struct { unsigned
 text+='extern volatile unsigned frame_count;\nstatic struct { int16_t from_y,to_y; unsigned start; bool active; } interface_motion;\nstatic unsigned ui_return_selector;\nstatic unsigned use_slowld;\nstatic void open_menu_clock(void);\nstatic struct { int16_t from_y,to_y; unsigned start; bool active; } set_motion,tools_motion;\nstatic int set_motion_y(void){return 18;} static int tools_motion_y(void){return 18;}\n'
 text+="extern void dma_memset16(volatile void *, uint16_t, uint16_t);\n#define dup8(x) ((x)|((x)<<8))\n#define npf_snprintf snprintf\n#define THEME_COUNT 8\n#define ACCENT_COUNT 7\n#define THEME_DSSMM_LIGHT 6\n#define THEME_DSSMM_DARK 7\n"
 
-text+='static void render_dssmm_settings_background(volatile uint8_t *,const char *);\n'
+text+='static void render_dssmm_settings_background(volatile uint8_t *,const char *);\nvoid menu_sfx_stop(void);\n'
 for signature in ('static unsigned settings_visible_rows(', 'static unsigned ui_visible_rows('):
  a=source.index(signature);b=source.index('\n}',a)+2
  text+=source[a:b]+'\n'

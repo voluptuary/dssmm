@@ -148,13 +148,15 @@ bool check_pending_saves() {
 volatile unsigned frame_count = 0;
 
 void irq_handler_fn() {
-  // Timer1 expiry (menu SFX chunk end): halt DMA/Timer1 now (DE
-  // parity); poll refills or finishes the stop in main context.
-  if(REG_IF & 0x0010) menu_sfx_stop_from_irq(); /* IRQ_TIMER1 = bit 4 */
-  // Clear all IRQs just in case
-  REG_IF = 0xFFFF;
-  // Gets called on every V-blank IRQ.
-  frame_count++;
+  // Service only VBlank/Timer1 (the sources this handler enables)
+  // and ack exactly the serviced bits. The previous clear-all-IF
+  // could wipe a Timer1 expiry latched between the check and the
+  // store (lost expiry -> SFX clip loops garbage), and counted
+  // Timer1 entries as frames (systime/key-repeat drift).
+  uint32_t pending = REG_IF & 0x0011u;
+  if(pending & 0x0010) menu_sfx_stop_from_irq(); /* IRQ_TIMER1 = bit 4 */
+  if(pending & 0x0001) frame_count++;            /* IRQ_VBLANK = bit 0 */
+  REG_IF = pending;
 }
 
 uint32_t systime() {

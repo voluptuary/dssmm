@@ -4103,6 +4103,10 @@ static void confirm_nor_write(bool confirm) {
     return;
   }
 
+  /* Flashing remaps cartridge windows while the accept clip may
+     still be playing: DMA1 would stream flash bytes as audio.
+     Stop SFX first (firmware update already does this). */
+  menu_sfx_stop();
   // Go ahead and start the flasher-loader with patching support.
   unsigned errc = flash_gba_nor(info->romfn, info->romfs, &info->romh, p,
                                 dirsaving, ingame_menu,
@@ -4780,7 +4784,7 @@ static void keypress_menu_uisettings(unsigned newkeys) {
     else if (smenu.uiset.selector == UiSetHorizSide)
       horizontal_side_align = (horizontal_side_align + 3) % 4;
     else if (smenu.uiset.selector == UiSetSounds)
-      menu_sounds ^= 1;
+    { menu_sounds ^= 1; if(!menu_sounds) menu_sfx_stop(); }
     else if (smenu.uiset.selector == UiSetLoadStyle)
       use_slowld ^= 1;
     else if (smenu.uiset.selector == UiSetBootMode)
@@ -4841,7 +4845,7 @@ static void keypress_menu_uisettings(unsigned newkeys) {
     else if (smenu.uiset.selector == UiSetHorizSide)
       horizontal_side_align = (horizontal_side_align + 1) % 4;
     else if (smenu.uiset.selector == UiSetSounds)
-      menu_sounds ^= 1;
+    { menu_sounds ^= 1; if(!menu_sounds) menu_sfx_stop(); }
     else if (smenu.uiset.selector == UiSetLoadStyle)
       use_slowld ^= 1;
     else if (smenu.uiset.selector == UiSetBootMode)
@@ -5049,9 +5053,11 @@ static uint32_t menu_sfx_clip_samples;
 static uint16_t menu_sfx_last_tm1;
 /* Whole-clip bounce buffer in the SDRAM gap between the 14 MiB
    plugin aperture end (0x08E00000) and the font base (0x08E80000):
-   512 KiB of otherwise-unused SDRAM that stays readable while the
-   SD interface is mapped (like the fonts), unlike the assets
-   region at 0x09E00000 under the SD overlay. Playback mirrors DE
+   only the first 256 KiB of the gap is unused (the SDRAM state
+   entries follow), far more than any clip's padded length (max
+   36704 samples today; play() refuses >65520). The gap stays
+   readable while the SD interface is mapped (like the fonts),
+   unlike the assets region at 0x09E00000 under the SD overlay. Playback mirrors DE
    UIAudio exactly: DMA1 FIFO + REPEAT + 4-word count loops the
    clip while Timer1 cascades from Timer0 and expires after the
    clip's padded sample count; the Timer1 IRQ halts DMA/Timer1 at
@@ -5079,12 +5085,14 @@ void menu_sfx_stop(void)
 	menu_sfx_stop_hw();
 }
 
-/* Timer1 expiry, from IRQ context (DE parity: UIAudio_Timer1IRQ stops
- * the hardware immediately). Register writes only. */
+/* Timer1 expiry, from IRQ context (DE parity: UIAudio_Timer1IRQ
+ * stops the hardware immediately via StopHardware). Register
+ * writes only. The previous DMA1+TM1-only stop left TM0 clocking
+ * an empty FIFO (held-sample buzz) and could append one stale
+ * prefetched burst past the clip end until poll ran. */
 void menu_sfx_stop_from_irq(void)
 {
-	*(volatile uint32_t *)0x040000C4 = 0; /* DMA1CNT off */
-	*(volatile uint16_t *)0x04000106 = 0; /* TM1CNT_H off */
+	menu_sfx_stop_hw();
 	menu_sfx_expired = 1;
 }
 
@@ -5122,6 +5130,10 @@ static void menu_sfx_play(unsigned id)
 	if(!menu_sounds || id >= MENU_SFX_COUNT) return;
 	e = &menu_sfx_table[id];
 	menu_sfx_stop_hw();
+	/* TM1 expires after a single up-count; refuse clips that cannot
+	   be represented (DE caps at 65520 samples). Table is static
+	   today (max 36704) — this guards future asset changes. */
+	if(((e->length + 15) & ~15u) > 65520) return;
 	set_supercard_mode(MAPPED_SDRAM, true, false);
 	base = (const uint8_t *)get_vfile_ptr("SFXD");
 	if(base)
@@ -5138,12 +5150,20 @@ static void menu_sfx_play(unsigned id)
 	}
 	set_supercard_mode(MAPPED_SDRAM, true, true);
 	if(!base) return;
-	*(volatile uint16_t *)0x04000084 = 0;      /* SOUNDCNT_X off while reconfiguring */
-	*(volatile uint16_t *)0x04000080 = 0;      /* SOUNDCNT_L */
-	*(volatile uint16_t *)0x04000082 = 0;      /* SOUNDCNT_H */
-	*(volatile uint16_t *)0x04000088 = 0x0200; /* bias (DE parity) */
-	*(volatile uint16_t *)0x04000084 = 0x0080; /* master sound on */
-	*(volatile uint16_t *)0x04000082 = 0x0B04; /* DE FIFO-A routing/volume */
+	/* DE sets routing/master once at init (with bias/master settle
+	   delays) and never touches SOUNDCNT_X per play. Only run the
+	   off->on sequence when the master bit is actually clear
+	   (first play, or after the in-game menu restored sound
+	   registers); toggling master on every retrigger pops. */
+	if(!(*(volatile uint16_t *)0x04000084 & 0x0080))
+	{
+		*(volatile uint16_t *)0x04000084 = 0;      /* SOUNDCNT_X off while reconfiguring */
+		*(volatile uint16_t *)0x04000080 = 0;      /* SOUNDCNT_L */
+		*(volatile uint16_t *)0x04000082 = 0;      /* SOUNDCNT_H */
+		*(volatile uint16_t *)0x04000088 = 0x0200; /* bias (DE parity) */
+		*(volatile uint16_t *)0x04000084 = 0x0080; /* master sound on */
+		*(volatile uint16_t *)0x04000082 = 0x0B04; /* DE FIFO-A routing/volume */
+	}
 	*(volatile uint32_t *)0x040000BC = MENU_SFX_BOUNCE_ADDR; /* DMA1SAD */
 	*(volatile uint32_t *)0x040000C0 = 0x040000A0; /* DMA1DAD: FIFO A */
 	/* DMA1CNT: count 4, enable, FIFO timing, 32-bit, repeat, dst fixed (DE). */
@@ -5169,11 +5189,16 @@ void menu_startup_sound(void)
 
 void menu_keypress(unsigned newkeys) {
 	if(menu_sounds){
-		if(newkeys&(KEY_BUTTUP|KEY_BUTTDOWN|KEY_BUTTLEFT|KEY_BUTTRIGHT))menu_sfx_play(MENU_SFX_MOVE);
-		else if(newkeys&KEY_BUTTA)menu_sfx_play(MENU_SFX_ACCEPT);
-		else if(newkeys&KEY_BUTTB)menu_sfx_play(MENU_SFX_BACK);
-		else if(newkeys&(KEY_BUTTL|KEY_BUTTR))menu_sfx_play(MENU_SFX_TAB);
-		else if(newkeys&(KEY_BUTTSTA|KEY_BUTTSEL))menu_sfx_play(MENU_SFX_MENU);
+		/* DE trigger priority (UIAudio_HandleKeysEx): A > B >
+		   START/SELECT > L/R > D-pad move. Non-move clips fire only
+		   on fresh key edges: held A/B auto-repeat (96 ms in fast
+		   phase) otherwise hard-restarts their 110/77 ms clips
+		   mid-waveform every tick. MOVE repeats with D-pad holds. */
+		if((newkeys&fresh_keys)&KEY_BUTTA)menu_sfx_play(MENU_SFX_ACCEPT);
+		else if((newkeys&fresh_keys)&KEY_BUTTB)menu_sfx_play(MENU_SFX_BACK);
+		else if((newkeys&fresh_keys)&(KEY_BUTTSTA|KEY_BUTTSEL))menu_sfx_play(MENU_SFX_MENU);
+		else if((newkeys&fresh_keys)&(KEY_BUTTL|KEY_BUTTR))menu_sfx_play(MENU_SFX_TAB);
+		else if(newkeys&(KEY_BUTTUP|KEY_BUTTDOWN|KEY_BUTTLEFT|KEY_BUTTRIGHT))menu_sfx_play(MENU_SFX_MOVE);
 	}
   /* Finish the pending transaction before actions can remap cartridge memory. */
   if((newkeys&KEY_BUTTA) && settings_save_pending() &&
