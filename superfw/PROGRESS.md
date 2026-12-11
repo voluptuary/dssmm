@@ -1390,3 +1390,8 @@ included in the next publish round. No asset changes made.
   Software evidence only; Chis hardware retest requested
   (PCE video/Exit, GBAmp3 playback, boot with slack chunk,
   carousel name during scroll).
+Staged as hardware-test build 1841
+(`hardware-test/superfw/build1841/superfw-chis.fw`, 2,042,368
+bytes, sha256
+`15e50649d5af60d228783dc54338437f64106ba3d81fd288e3e17110f153a925`;
+info screen must show Build 1841).
