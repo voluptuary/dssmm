@@ -1247,7 +1247,11 @@ slots (structural: Chis EWRAM has no room for fast-memory copies,
 unlike DE's PSRAM/VRAM-resident path). Carousel host test stubs
 updated for the cache statics. Full `make verify-superfw` PASS.
 Software evidence only; subjective smoothness needs on-card A/B
-against build1798.
+against build1798. Staged as hardware-test build 1803
+(`hardware-test/superfw/build1803/superfw-chis.fw`, 2,058,752
+bytes, sha256
+`8c3404f0d76d6a36b70fb4cc93b366d40b792c5b59f14d3c7cd036548999b3fd`;
+info screen must show Build 1803) for owner A/B smoothness test.
 
 Staged as hardware-test build 1798
 (`hardware-test/superfw/build1798/superfw-chis.fw`, 2,058,752
