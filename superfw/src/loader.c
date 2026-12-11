@@ -570,11 +570,17 @@ static unsigned load_pogo_plugin(const char *fn, uint32_t fs, progress_fn progre
   }
   const void *bundled_payload=NULL;
   if(!found) {
-    /* Bundled PogoShell plugins (GBAviad/A26/PocketNES assets) when no
-       PLUG file exists for the extension. PocketNES must come through
-       here: its payload reads the ROM address from the ABI block. */
+    /* Bundled PogoShell plugins (GBAviad/A26/PocketNES/S8GBA assets) when
+       no PLUG file exists for the extension. PocketNES must come through
+       here: its payload reads the ROM address from the ABI block. S8GBA
+       built-in likewise goes through here (owner report: the native
+       vfs:S8GB legacy-header path does not play sms/gg on hardware,
+       while the same payload via PLUG does; the portable ABI path is
+       the proven one — the native loaders remain as fallback). */
     const char *tag = !strcasecmp(ext,"agv") ? "GBAV" : !strcasecmp(ext,"a26") ? "A260" :
       !strcasecmp(ext,"nes") ? "PNES" :
+      (!strcasecmp(ext,"sms") || !strcasecmp(ext,"sg") || !strcasecmp(ext,"sc") ||
+       !strcasecmp(ext,"col")) ? "S8GB" :
       (!strcasecmp(ext,"jpg") || !strcasecmp(ext,"jpeg") || !strcasecmp(ext,"png") ||
        !strcasecmp(ext,"gif") || !strcasecmp(ext,"bmp")) ? "IMGV" : NULL;
     if(tag) {
