@@ -1264,7 +1264,11 @@ preview pixel checks. Hardware A/B vs build1803 requested. Staged as hardware-te
 build 1806 (`hardware-test/superfw/build1806/superfw-chis.fw`,
 2,058,752 bytes, sha256
 `385ae9a2d434efdb15b6c6d928f03c5cf86b553507991488b4be5ead522c56e9`;
-info screen must show Build 1806).
+info screen must show Build 1806). Staged as hardware-test
+build 1809 (`hardware-test/superfw/build1809/superfw-chis.fw`,
+2,058,752 bytes, sha256
+`bb1968770d9a99be561bc7bfa8189e9456dca66f5352bde7dc81e1f022f4b8e7`;
+info screen must show Build 1809).
 
 ## 2026-12-11 — Rounded corners CUSTOM Only gate fix
 

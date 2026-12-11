@@ -6,15 +6,16 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
-- Hardware-test build 1806 (2026-12-11): Chis image at
-  `hardware-test/superfw/build1806/superfw-chis.fw` (2,058,752 bytes,
-  sha256 `385ae9a2d434efdb15b6c6d928f03c5cf86b553507991488b4be5ead522c56e9`;
-  info screen must show Build 1806). Source `6a1d63f` incl. the
-  carousel ghosting fix (per-page previous-rect tracking for the
-  motion background restore) on top of build1803 (owner: smoother,
-  slight ghosting when scrolling quickly). Full verifier PASS.
-  Owner A/B ghosting test requested vs build1803. Publication
-  deferred: owner is finishing plugin work at
+- Hardware-test build 1809 (2026-12-11): Chis image at
+  `hardware-test/superfw/build1809/superfw-chis.fw` (2,058,752 bytes,
+  sha256 `bb1968770d9a99be561bc7bfa8189e9456dca66f5352bde7dc81e1f022f4b8e7`;
+  info screen must show Build 1809). Source `4e0997d` incl. the
+  Rounded corners CUSTOM Only gate fix (`artwork_info.custom` +
+  DE-parity `thumb_rounded_for`) on top of build1806 (carousel
+  ghosting fix; owner: smoother, slight ghosting when scrolling
+  quickly). Full verifier PASS. Owner retest requested: CUSTOM
+  Only must round only CUSTOM-folder art in list/carousel views.
+  Publication deferred: owner is finishing plugin work at
   voluptuary/pogo.gba to include in the next publish round.
 - Adversarial audit hardening (2026-12-09): `load_rom_patches` now
   length-guards the ROM path before copying it into the 256-byte
