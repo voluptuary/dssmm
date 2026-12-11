@@ -6,17 +6,16 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
-- Hardware-test build 1803 (2026-12-11): Chis image at
-  `hardware-test/superfw/build1803/superfw-chis.fw` (2,058,752 bytes,
-  sha256 `8c3404f0d76d6a36b70fb4cc93b366d40b792c5b59f14d3c7cd036548999b3fd`;
-  info screen must show Build 1803). Source `8eb42ea` incl. the
-  carousel motion optimization (decoded-background cache + rect
-  restore during motion, borders deferred to settled frames) on
-  top of build1798 (owner-confirmed GG/SMS built-in S8GBA + SFX
-  audit fixes). Full verifier PASS on the lane. Owner A/B
-  smoothness test requested vs build1798. Publication deferred:
-  owner is finishing plugin work at voluptuary/pogo.gba to
-  include in the next publish round.
+- Hardware-test build 1806 (2026-12-11): Chis image at
+  `hardware-test/superfw/build1806/superfw-chis.fw` (2,058,752 bytes,
+  sha256 `385ae9a2d434efdb15b6c6d928f03c5cf86b553507991488b4be5ead522c56e9`;
+  info screen must show Build 1806). Source `6a1d63f` incl. the
+  carousel ghosting fix (per-page previous-rect tracking for the
+  motion background restore) on top of build1803 (owner: smoother,
+  slight ghosting when scrolling quickly). Full verifier PASS.
+  Owner A/B ghosting test requested vs build1803. Publication
+  deferred: owner is finishing plugin work at
+  voluptuary/pogo.gba to include in the next publish round.
 - Adversarial audit hardening (2026-12-09): `load_rom_patches` now
   length-guards the ROM path before copying it into the 256-byte
   stack buffer (callers were already bounded by construction; this
