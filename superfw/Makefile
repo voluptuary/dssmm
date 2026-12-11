@@ -1,7 +1,7 @@
 # Origin: SuperFW by David Guillen Fandos, GPL-3.0-or-later.
 # DSSMM modification: validate and reuse exact UPKR encodings and font seeds, 2026-12-04.
 
-VERSION_WORD := 0x00000017
+VERSION_WORD := 0x00000018
 DSSMM_RELEASE_VERSION := 8.5.0
 # Stable sequential DSSMM build number from the complete shared repository history.
 DSSMM_BUILD_NUMBER ?= $(shell git rev-list --count HEAD 2>/dev/null || echo 0)

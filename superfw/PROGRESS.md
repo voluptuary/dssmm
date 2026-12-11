@@ -1141,3 +1141,21 @@ three codes to `SaveTypeSRAM` and drops the EEPROM save ops
 leaving the bundled DB binary untouched. Full
 `make verify-superfw` PASS. Software evidence only; SD/Lite
 remain hardware-unqualified.
+
+## 2026-12-11 — Upstream 0.24 integration
+
+Applied the eight upstream commits between 0.23 (`a58934a`) and
+0.24 (`3868e68`) to the DSSMM fork: patcher byte/boundary fixes
+(`97c052a`, `d58d7e5`, `db13495`), `copy_func16` cross-boundary
+fix (`7f6c2b8`, also bounds-checks handler indices via
+`ARRAY_SIZE`), RTC set-status/set-datetime/set-time detection
+with new `patch_rtc_setdatetime`/`patch_rtc_settime` routines in
+`patches.S` (`8176066`, `b3d2020`), updated `res/patches.db`
+(20261210; verified with a host harness built from
+`patchmem_lookup` that AMRE remains misclassified there, so the
+DSSMM PTDB override still applies), in-game-menu text buffer
+widening (`8838780`), and version 0.24. DSSMM's patch-engine
+capacity protections are preserved (upstream `push_rtc_op` shape
+implemented over `insert_patch`). Full `make verify-superfw`
+PASS (SD/Lite/Chis + native tests). Software evidence only;
+SD/Lite remain hardware-unqualified.
