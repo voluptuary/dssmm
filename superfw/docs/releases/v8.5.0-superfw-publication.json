@@ -72,5 +72,26 @@
         "sha256": "fc9e173e7c50bfa980ab8a2b117e2863c7078aed5c0283d32a418f820c2038a5"
       }
     ]
+  },
+  "asset_correction_2026_12_12": {
+    "source_commit": "eae930871e8cc1ff1c03fb3258b246f15bacf9a4",
+    "note": "Firmware assets replaced in place again on the unchanged 8.5.0 release (Build 1672 stamp via DSSMM_BUILD_NUMBER=1672): GBAmp3 reverted from the -Os-glue hybrid to the upstream -O3 build byte-identical to the EZ lanes (owner decode-load meter: hybrid 77% vs upstream 70-71%; build1857 otherwise hardware-good), Settings home label 'Open SYSTEM' -> 'System'. Downloaded assets sha256 verified after upload.",
+    "assets": [
+      {
+        "name": "superfw-sd.fw",
+        "size": 508416,
+        "sha256": "a798965f88caa23357322ae151e74e7fc63f1d36c32de7ba57f43c90a1f5d4e5"
+      },
+      {
+        "name": "superfw-lite.fw",
+        "size": 486400,
+        "sha256": "772d15d1716420a58e70e585d7e8efb48aabae2a142adc0ffa47149ef2c23389"
+      },
+      {
+        "name": "superfw-chis.fw",
+        "size": 2042368,
+        "sha256": "8eaafa6b091ea0a65ac2f507b3a9193ac02ddee8ac1b8d9e5da8de2551bdfa8a"
+      }
+    ]
   }
 }
