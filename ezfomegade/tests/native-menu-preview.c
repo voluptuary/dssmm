@@ -21,7 +21,7 @@ FRESULT preview_f_stat(const TCHAR *path,FILINFO *info) {(void)path;(void)info;r
 FRESULT preview_f_chdir(const TCHAR *path) {(void)path;return FR_NO_PATH;}
 FRESULT preview_f_getcwd(TCHAR *path,UINT size) {if(size>1){path[0]='/';path[1]=0;}return FR_OK;}
 #include "../build-preview/preview-artwork.h"
-/* Directory seam names match the builder's demo-art set (the seeded
+/* Directory seam names match the builder's game-art set (the seeded
  * Start favourite below); scenes 7-10 preset their cache indices and do
  * not enumerate, so the names only matter for path resolution here. */
 static const char *const preview_dir_names[]={"Tiny Digger (USA).gba","Dino Splash (USA).gba","Solar Knight (USA).gba","Cyber Fox (USA).nes","Space Marauder (USA).gbc"};
