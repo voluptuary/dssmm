@@ -65,6 +65,6 @@ Do not enable persistent NOR RTS without adapting/validating the matching runtim
 and SD sector-map behavior. Upstream Test5 and BLUE hardware remain physically
 unverified. Preserve historical release artifacts and their evidence.
 
-current normal release: v8.4.3-blue, source `dcc53bc` (8.4.2 `v8.4.2-blue` historical), including the validated alias-free/clipped SD-launch correction and full folder artwork asset. Keep firmware-free stock-size seal, official FPGA-update requirement and hardware-untested warnings. Evidence under docs/releases/.
+current normal release: v8.5.0-blue, source `b675fb7` (8.4.3 source `dcc53bc` and 8.4.2 `v8.4.2-blue`/`0667532b` historical), including the validated alias-free/clipped SD-launch correction, full folder artwork asset and built-in PCEAdvance/GBAvid/S8GBA/NGPGBA plugins. Keep firmware-free stock-size seal, official FPGA-update requirement and hardware-untested warnings. Evidence under docs/releases/.
 
 2026-11-24 historical owner relabel: Test5 was relabeled v8.4.1-blue-test5 at source `9bc24e0` with unchanged assets. Preserve that owner label and the original 8.4.2 publication history. Embedded binary version remains unchanged; coordinate future EZ versions, never silently replace an existing binary. See docs/releases/blue-test5-owner-relabel.json.

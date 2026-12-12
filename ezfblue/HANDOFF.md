@@ -164,3 +164,13 @@ launch fixtures incl. gbamp3/gbavid). Gap: no pixel screenshot of
 the default art through the production loader (preview fixture
 bypasses the loader; launch fixture auto-launches before capture);
 BLUE remains hardware-untested.
+
+## 2026-12-12 — Uploaded media masters, DST1 header, popup-restore fix, audit
+
+- Owner-uploaded music/video masters regenerated into the embedded blobs
+  (sentinel-encoded transparency); the embedded loader now marks video art
+  DST1 so carousel motion treats sentinel sprocket holes as transparent.
+- Fixed the launch-error panel artifact: SD/NOR launch-failure returns now
+  set `launcher_restore_popup_region` so the panel region is restored on
+  redraw instead of leaving its top bar/margins while scrolling.
+  `make verify-ezfblue` PASS; hardware remains untested.
