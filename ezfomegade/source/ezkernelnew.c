@@ -6804,6 +6804,8 @@ static u32 Launcher_LoadThumbnailFromRomHeaderPath(const char *rom_dir, const ch
 	return Launcher_LoadThumbnailFromRomHeaderIndexedPath(rom_dir, filename, dst, 0);
 }
 
+static u32 Launcher_LoadDefaultMediaArt(const TCHAR *name, u8 *bmp_buffer);
+
 /* Used by the list/carousel as well as the start-screen preview.  Thumbnail
    data is kept in the launcher's existing three-slot PSRAM cache; navigation
    invalidates that cache, so a folder's artwork is never retained as the
@@ -6840,6 +6842,12 @@ static u32 Launcher_LoadThumbnailForPath(const char *filename, const char *rom_d
 	}
 
 	if(Launcher_LoadExtensionDefaultThumbnail(filename, dst))
+		return 1;
+
+	/* Built-in music/video placeholders must precede the NOTFOUND
+	   fallback below, which reports success for launchable files and
+	   would otherwise make this fallback unreachable. */
+	if(Launcher_LoadDefaultMediaArt(filename, dst))
 		return 1;
 
 	/* ROMs/plugins with no matching file art still use the existing full-size
