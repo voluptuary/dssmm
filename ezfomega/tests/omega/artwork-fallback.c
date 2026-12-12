@@ -125,6 +125,6 @@ int main(void){
  memset(image,0xCC,sizeof image);strcpy(pFilename_buffer[0].filename,"Song.mp3");
  assert(Launcher_LoadThumbDataForIndex(0,image+54,NULL) && image[0]=='B' && image[1]=='M' && memcmp(image+6,"DST1",4));
  memset(image,0xCC,sizeof image);strcpy(pFilename_buffer[0].filename,"Clip.agv");
- assert(Launcher_LoadThumbDataForIndex(0,image+54,NULL));
+ assert(Launcher_LoadThumbDataForIndex(0,image+54,NULL) && !memcmp(image+6,"DST1",4));
  puts("Omega filename artwork: precedence, all-system paths, length bounds and I/O failures passed.");
 }
