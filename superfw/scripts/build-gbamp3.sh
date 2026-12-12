@@ -51,15 +51,11 @@ mkdir -p -- "$work/gbamp3" "$work/gbavid"
 cp -a -- "$vendor/." "$work/gbamp3/"
 cp -a -- "$gbavid_vendor/." "$work/gbavid/"
 
-# SuperFW adaptation (2026-12-11): build the plugin glue at -Os to
-# preserve flash headroom. The Helix decoder objects keep the
-# upstream -O3 ARM flags (HCFLAGS line, untouched by this change),
-# so decode performance is unchanged; only UI/FatFs code shrinks.
-# The EZ lanes build the upstream -O3 binary byte-identical to the
-# release. This sed applies only to the scratch copy, never to the
-# vendored tree.
-sed -i 's/-O3 -std=gnu99/-Os -std=gnu99/' "$work/gbamp3/Makefile"
-grep -q -- '-Os -std=gnu99' "$work/gbamp3/Makefile"
+# SuperFW builds the upstream flags unmodified (byte-identical to
+# the EZ lanes and the upstream release): the MP3G chunk lives in
+# the pre-directsave slack on Chis, so no -Os shrink is needed.
+# (An earlier -Os-glue hybrid measured ~6 points higher CPU on the
+# plugin's own decode-load meter and was reverted 2026-12-12.)
 
 export DEVKITPRO="${DEVKITPRO:-/opt/devkitpro}"
 export DEVKITARM="${DEVKITARM:-$DEVKITPRO/devkitARM}"

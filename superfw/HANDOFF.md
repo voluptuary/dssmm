@@ -6,10 +6,18 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
-- Hardware-test build 1857 (2026-12-11): Chis image at
-  `hardware-test/superfw/build1857/superfw-chis.fw` (2,042,368 bytes,
-  sha256 `0e69154f7fe3cf237232a008a64108c87fe50d10119d3277d4ced87c117b6f8b`;
-  info screen must show Build 1857). Source `70362d3`: Settings
+- Hardware-test build 1861 (2026-12-12): Chis image at
+  `hardware-test/superfw/build1861/superfw-chis.fw` (2,042,368 bytes,
+  sha256 `b0b97c973165b806ab2e921b6c244d1af288c62332c977d89935370d502ba0b8`;
+  info screen must show Build 1861). Source `17be4f1`: GBAmp3
+  hybrid reverted to the upstream -O3 build (owner meter: hybrid
+  77% vs PLUG upstream 70-71%; build1857 otherwise tested good
+  on hardware). Full verifier PASS. Owner A/B requested: built-in
+  vs PLUG-staged mp3.gba decode-load meter on Chis (expect
+  identical now that the payload matches byte-exact).
+- Earlier build1857 (hybrid MP3) tested good on hardware
+  2026-12-12: boot/slack chunk, "System" label, selection bar
+  and carousel all confirmed. Source `70362d3`: Settings
   home label "Open SYSTEM" -> "System" on top of build1846
   (selection bar 15px; on top of build1841
   (plugin roll: portable PCEAdvance v7.7.3 + Exit adaptor,

@@ -1414,3 +1414,16 @@ directory in the browser, but on SuperFW it opens system
 options, so the shorter label fits. Settings home category
 renamed (DE-parity label deliberately diverged here). Full
 `make verify-superfw` PASS.
+
+## 2026-12-12 — GBAmp3 hybrid reverted to upstream -O3; build1857 hardware-good
+
+Owner tested build1857 on hardware: good (boot with slack MP3G
+chunk, "System" label, selection bar, carousel). Owner also
+measured the built-in (hybrid) MP3 at ~77% decode-load vs
+70-71% for the PLUG-staged upstream plugin. The -Os glue build
+is reverted: SuperFW now builds the upstream -O3 binary
+byte-identical to the EZ lanes/release (144,456 B, sha256
+1973d3c9...; MP3G chunk 66,173 B at level 4, slack remaining
+138,659 B). Full `make verify-superfw` PASS. Owner A/B meter
+check requested (builtin vs PLUG on Chis; expect identical now
+that the payload matches).
