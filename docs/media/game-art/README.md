@@ -31,7 +31,7 @@ title size downscale the 240×160 masters when staging.
 ## Regenerating
 
 ```sh
-python3 docs/media/demo-art/cut_sheet.py
+python3 docs/media/game-art/cut_sheet.py
 ```
 
 `cut_sheet.py` segments each sheet by projection (the sheets have

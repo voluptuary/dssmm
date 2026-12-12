@@ -385,7 +385,7 @@ is under `superfw/docs/history/journal-pre-compaction-2026-11-26/`.
   release bodies remain records of their time. BLUE's published relabel is
   `v8.4.1-blue-test5`; same source/assets.
 - Root README gained four real native menu GIFs plus original fictional cover/
-  title art under `docs/media/demo-art/` with prompts/provenance. Capture uses
+  title art under `docs/media/game-art/` with prompts/provenance. Capture uses
   stock SDL mGBA 0.10.1, private Xvfb/XDG_CONFIG_HOME, xdotool and Pillow 9.4;
   no BIOS, emulator patch or new kernel driver. Captures are visual references,
   not hardware/timing proof.

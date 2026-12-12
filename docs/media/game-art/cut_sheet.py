@@ -186,7 +186,7 @@ def fit_title(image):
 
 
 def write_bmp(image, path):
-    """DSSMM demo-art BMP: top-down BGR555, DST1 marker when transparent.
+    """DSSMM game-art BMP: top-down BGR555, DST1 marker when transparent.
 
     Disk transparent pixels are 0x0000 (loaders tag them to the 0x8000
     RAM sentinel). Opaque pixels store plain BGR555 (bit 15 clear);

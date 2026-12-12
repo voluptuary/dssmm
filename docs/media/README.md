@@ -5,12 +5,12 @@ SDL mGBA 0.10.1. The preview fixtures supply fictional directory entries and
 decoded artwork. The EZ-FLASH folder transition is a fixture navigation seam;
 the SuperFW folder and SD games are separate native renderer scenes. The GIFs
 contain no simulated web UI, interpolated frames or gradient placeholder art.
-Thirty-six fictional cover/title pairs are in demo-art/, cut from
+Thirty-six fictional cover/title pairs are in game-art/, cut from
 the four owner-supplied media/game-sheet-*.jpeg composites: Box art
 is 80x80 with transparent (DST1) padding only around the
 aspect-preserved cover, and Title art is 240x160 with opaque
 edge-colour padding. Fixture builders downscale titles to the
-firmwares' native 120x80 when staging. See demo-art/README.md for
+firmwares' native 120x80 when staging. See game-art/README.md for
 the pair list and regeneration command. The transparent `R` folder sprite comes from the release folder-art
 archive. These are illustrative assets, not actual games. Hardware
 timing/storage behavior is not qualified.
@@ -77,7 +77,7 @@ A-B-A presentation tears. See the dated capture section in
 
 All six showcase GIFs (EZ-FLASH, SuperFW Chis and EZ-FLASH AIR
 carousels/menus) were recaptured 2026-12-09 with the game-sheet art
-from demo-art/: top bars show the user name `User` and a 10:47 clock,
+from game-art/: top bars show the user name `User` and a 10:47 clock,
 Start screens show a populated last-played game with matching artwork,
 and theme/accent variation is shown across menu views rather than by
 cycling one settings screen. The ezfair-menus GIF is the full

@@ -486,7 +486,7 @@ the former level. The root harness documents the seven-card timing sweep.
 
 ## 2026-12-09 — game-sheet demo-art in preview fixtures
 
-Root `docs/media/demo-art/` now holds 36 Box/Title pairs cut from the
+Root `docs/media/game-art/` now holds 36 Box/Title pairs cut from the
 owner `media/game-sheet-*.jpeg` composites (80x80 DST1 boxes, 240x160
 titles; no content keying). `scripts/build-native-settings-preview.py`
 loads tiny-digger/dino-splash/solar-knight/cyber-fox/space-marauder

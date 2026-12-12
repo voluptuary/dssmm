@@ -239,7 +239,7 @@
   editable PNG and provenance live inside the AIR lane.
 - Showcase Box/Title pairs cut from the owner-supplied sheets
   (harvested before the source sheets were removed from the repo)
-  live in `docs/media/demo-art/` (17 fictional
+  live in `docs/media/game-art/` (17 fictional
   games, 80×80 Boxes with transparent margins and matching 120×80
   Titles, brand lettering scrubbed; Pocket Brawler was dropped at the
   owner's request; the scene card installs these BMPs).
@@ -479,7 +479,7 @@ Hard-won capture lessons — check these before extending the walk:
 8. The fixture card boots to SD by default and its solid-colour thumbnails
    are test markers, not showcase art. `prepare-scene-card.py` overwrites
    SETTINGS.TXT (Boot to Start, explicit View mode) and the artwork BMPs
-   with the sheet showcase BMPs from `docs/media/demo-art/`
+   with the sheet showcase BMPs from `docs/media/game-art/`
    (DST1 transparency included). SD lookup tries mirrored paths
    first, then game-code fallbacks; NOR uses game-code paths only, so both
    roots need Title and Box files. A preview appearing one redraw after a
@@ -493,7 +493,7 @@ kernel.
 
 ## 2026-12-09 — game-sheet demo-art
 
-Root `docs/media/demo-art/` now holds 36 Box/Title pairs cut from the
+Root `docs/media/game-art/` now holds 36 Box/Title pairs cut from the
 owner `media/game-sheet-*.jpeg` composites (80x80 DST1 boxes, 240x160
 titles; no content keying). `scripts/prepare-scene-card.py` copies
 remapped to the new slugs (same fixture destinations) and downscales

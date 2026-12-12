@@ -1098,7 +1098,7 @@
  "superfw_firmware_source": "fd7e02124a6b243352728d98a6f6c8de8dd7ae59",
  "superfw_build": 1199,
  "ezflash_fixture_source": "5047602bf1bc2cfae46dbb096eb6b91b1604642b",
- "sample_art": "demo-art/prompts.json; fictional original title screens and NES/Game Boy retail-style covers",
+ "sample_art": "game-art/prompts.json; fictional original title screens and NES/Game Boy retail-style covers",
  "limits": "Real menu renderer previews with synthetic storage/art. No BIOS supplied; no card protocol/performance qualification.",
  "superfw_showcase": {
   "gif": "docs/media/superfw-carousels.gif",
