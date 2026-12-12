@@ -4934,6 +4934,21 @@ static const char *const settings_categories[] = {"Interface", "Games", "Hardwar
 static u32 settings_category_sel;
 static u32 settings_option_sel[6];
 
+/* Filled-triangle scroll arrows (SuperFW parity): bitmap glyphs
+   instead of the ^/v text characters. Plots into Vcache like the
+   surrounding settings text (flushed to VideoBuffer at draw end). */
+static void Air_DrawScrollArrow(u32 x, u32 y, u32 down)
+{
+    static const u16 arrow_up[7] = {0x010,0x038,0x07C,0x0FE,0x1FF,0x1FF,0x1FF};
+    static const u16 arrow_down[7] = {0x1FF,0x1FF,0x1FF,0x0FE,0x07C,0x038,0x010};
+    const u16 *glyph = down ? arrow_down : arrow_up;
+    u32 row, col;
+    for(row = 0; row < 7; row++)
+        for(col = 0; col < 9; col++)
+            if(glyph[row] & (1u << (8 - col)))
+                ((u16 *)Vcache)[(y + row) * 240 + x + col] = gl_color_text;
+}
+
 static void Draw_Settings_Panes(int category, int page, int focus_options,
 	const char *const *labels, const char *const *values, u32 count, u32 selected)
 {
@@ -4972,9 +4987,9 @@ static void Draw_Settings_Panes(int category, int page, int focus_options,
 			for(u32 row = top; row < count && row < top + 9; row++)
 				DrawHZText12((char *)labels[row], 0, 119, 24 + (row - top) * 14, gl_color_text, 0);
 			if(top > 0)
-				DrawHZText12("^", 0, 230, 25, gl_color_text, 0);
+				Air_DrawScrollArrow(228, 27, 0);
 			if(top + 9 < count)
-				DrawHZText12("v", 0, 230, 137, gl_color_text, 0);
+				Air_DrawScrollArrow(228, 140, 1);
 		}
 	}
 	else
@@ -4995,9 +5010,9 @@ static void Draw_Settings_Panes(int category, int page, int focus_options,
 			}
 		}
 		if(top > 0)
-			DrawHZText12("^", 0, 230, 25, gl_color_text, 0);
+			Air_DrawScrollArrow(228, 27, 0);
 		if(top + 9 < count)
-			DrawHZText12("v", 0, 230, 137, gl_color_text, 0);
+			Air_DrawScrollArrow(228, 140, 1);
 	}	dmaCopy((void *)Vcache, (void *)VideoBuffer, 240 * 160 * 2);
 
 }
