@@ -99,11 +99,11 @@ Verify on GitHub before relying on release state.
 
 | Lane | Checkpoint | Evidence |
 | --- | --- | --- |
-| DE Rev. A/B | `v8.4.3`, source `dcc53bc` | Stable/latest; `ezfomegade/docs/` release records (8.4.2 `v8.4.2`/`0667532b` historical) |
-| Original OMEGA | `v8.4.3-omega`, source `dcc53bc` | `ezfomega/docs/`; hardware untested (8.4.2 `v8.4.2-omega` historical) |
-| BLUE | `v8.4.3-blue`, source `dcc53bc` | `ezfblue/docs/`; hardware untested (8.4.2 `v8.4.2-blue` historical) |
-| AIR | No release | `ezfair/`; DSSMM-themed local update and mGBA browser fixtures, hardware untested; a public release requires the normal root release gate and owner request |
-| SuperFW | `v8.4.3-superfw`, Build 1096, firmware source `5335137`; tag `dcc53bc` | `superfw/docs/releases/v8.4.3-superfw.md`; publication record `superfw/docs/releases/v8.4.3-superfw-publication.json`; owner reports the Recents save issue fixed on Build 1096, but board/save settings/test sequence were not recorded; only earlier Build 822 has board-identified Chis observations (8.4.2 Build 928 `v8.4.2-superfw`/`4093e38` and `superfw/docs/build-928-validation.json` are historical) |
+| DE Rev. A/B | `v8.5.0`, source `b675fb7` | Stable/latest; `ezfomegade/docs/` release records (8.4.2 `v8.4.2`/`0667532b` historical) |
+| Original OMEGA | `v8.5.0-omega`, source `b675fb7` | `ezfomega/docs/`; hardware untested (8.4.2 `v8.4.2-omega` historical) |
+| BLUE | `v8.5.0-blue`, source `b675fb7` | `ezfblue/docs/`; hardware untested (8.4.2 `v8.4.2-blue` historical) |
+| AIR | `v8.5.0-air`, source `b675fb7` | `ezfair/`; DSSMM-themed update, hardware untested; new releases require the normal root release gate and owner request |
+| SuperFW | `v8.5.0-superfw`, Build 1865, source `e41a4d2` (corrected in place from `e6df6d1`); tag `b675fb7` | `superfw/docs/releases/v8.5.0-superfw.md`; publication record `superfw/docs/releases/v8.5.0-superfw-publication.json`; software-qualified, no board-specific physical qualification for 8.5.0 (8.4.3 Build 1096 source `5335137` and 8.4.2 Build 928 `4093e38` historical; only Build 822 has board-identified Chis observations) |
 
 - `docs/current-builds.md` — validated checkpoints and reproduction notes.
 - `docs/AGENT-WORKFLOW.md` — fast build/commit/push/merge path and harness first-pass checklist.

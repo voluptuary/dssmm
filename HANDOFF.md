@@ -519,6 +519,29 @@ log.
   native linked-ARM fixture were added. Build 667 published; only Chis has owner
   hardware observations.
 
+### 2026-12-12 — 8.5.0 follow-up fixes and adversarial audit
+
+- Owner-uploaded music/video default-art masters are embedded lane-wide
+  (sentinel-encoded transparency in the blobs). The embedded loaders mark
+  video art DST1 so carousel motion treats sentinel sprocket holes as
+  transparent; verified in the mGBA light-theme preview through the real
+  embedded loader and by byte-exact blob comparison. AIR also reports
+  transparency for video so its scaled draws skip sentinels.
+- Fixed a launch-error panel artifact on DE/OMEGA/BLUE: SD/NOR
+  launch-failure returns in the browser loop now set
+  `launcher_restore_popup_region`, so the File error panel region is
+  restored on redraw instead of leaving its top bar/margins visible while
+  scrolling (worst in vertical carousel). DE full verifier passes.
+- SuperFW gained the EZ-style `CUSTOM/<extension>.bmp>` artwork fallback
+  candidate (after name/game-code paths, non-custom provenance); artwork
+  host tests and all three board builds pass. Known gap: no dedicated
+  .mp3 list icon on SuperFW.
+- Audit baseline verified: doc pointers, project isolation/merge checks,
+  and the DE/OMEGA/BLUE verifiers pass; published 8.5.0 assets and hashes
+  re-verified against GitHub (DE remains latest). Current-state docs
+  (QUICKSTART §5, current-builds, lane AGENTS checkpoints, this §7/§8)
+  refreshed to 8.5.0.
+
 Earlier history is condensed in `PROGRESS.md` and fully archived in
 `docs/history/root-journals-2026-11-26/`.
 
@@ -531,11 +554,10 @@ Earlier history is condensed in `PROGRESS.md` and fully archived in
    OMEGA/BLUE qualification and the affected Recent-artwork report remain open.
 3. Use `hardware-test/<lane>/<build>/README.md` for physical test instructions;
    preserve the original Build 911 source `0667532b`. The current SuperFW
-   release is `v8.4.3-superfw` / Build 1096 from firmware source `5335137`;
-   the release tag remains at `dcc53bc`. The owner reports the Recents save
-   issue fixed on Build 1096, but the board, save settings and test sequence
-   were not recorded; only earlier Build 822 has board-identified Chis
-   observations. SD/Lite remain without physical qualification.
+   release is `v8.5.0-superfw` / Build 1865 (tag `b675fb7`; assets corrected
+   in place, see the publication record). Only earlier Build 822 has
+   board-identified Chis observations. SD/Lite remain without physical
+   qualification. (8.4.3 Build 1096, source `5335137`, is historical.)
 4. Do not recreate withdrawn Build 640/Test 6 or resume Atari engine work here.
 5. Continue AIR menu parity in `ezfair/`. The local DSSMM-themed update and
    remaining parity work are documented in the [AIR handoff](ezfair/HANDOFF.md).

@@ -59,7 +59,7 @@
   {
    "id": "de-charter",
    "path": "ezfomegade/AGENTS.md",
-   "heading": "ezfomegade \u2014 current working architecture"
+   "heading": "ezfomegade — current working architecture"
   },
   {
    "id": "de-handoff",
@@ -69,7 +69,7 @@
   {
    "id": "omega-charter",
    "path": "ezfomega/AGENTS.md",
-   "heading": "ezfomega \u2014 current working architecture"
+   "heading": "ezfomega — current working architecture"
   },
   {
    "id": "omega-handoff",
@@ -79,7 +79,7 @@
   {
    "id": "blue-charter",
    "path": "ezfblue/AGENTS.md",
-   "heading": "ezfblue \u2014 current working architecture"
+   "heading": "ezfblue — current working architecture"
   },
   {
    "id": "blue-handoff",
@@ -89,7 +89,7 @@
   {
    "id": "air-charter",
    "path": "ezfair/AGENTS.md",
-   "heading": "ezfair \u2014 experimental EZ-FLASH AIR lane"
+   "heading": "ezfair — experimental EZ-FLASH AIR lane"
   },
   {
    "id": "air-handoff",
@@ -162,7 +162,9 @@
     "5335137",
     "Build 928",
     "4093e38",
-    "skips unchanged kernels"
+    "skips unchanged kernels",
+    "v8.5.0",
+    "Build 1865"
    ]
   },
   {
