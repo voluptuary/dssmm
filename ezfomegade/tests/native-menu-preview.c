@@ -53,12 +53,15 @@ static void preview_seed_start_game(void) {
 #define PREVIEW_SCENE 0
 #endif
 static void preview_artwork(unsigned center,unsigned scene) {
-    folder_total=scene==9?(PREVIEW_FOLDER_ART?5:1):0;game_total_SD=scene==9?4:5;
+#ifndef PREVIEW_FOLDER_COUNT
+#define PREVIEW_FOLDER_COUNT 5
+#endif
+    folder_total=scene==9?(PREVIEW_FOLDER_ART?PREVIEW_FOLDER_COUNT:1):0;game_total_SD=scene==9?4:5;
 #if !PREVIEW_FOLDER_IN_ROM
     if(scene==9) {
-        static const char *const console_folders[]={"Game Boy","NES","PC Engine","Game Gear","R"};
+        static const char *const console_folders[]={"Game Boy","NES","PC Engine","Game Gear","R","Videos","Music"};
         if(PREVIEW_FOLDER_ART) {
-            for(unsigned i=0;i<5;++i)Launcher_StoreFolderRecord(i,console_folders[i],console_folders[i]);
+            for(unsigned i=0;i<PREVIEW_FOLDER_COUNT;++i)Launcher_StoreFolderRecord(i,console_folders[i],console_folders[i]);
         } else Launcher_StoreFolderRecord(0,"RETRO GAMES","RETRO GAMES");
     }
 #endif
@@ -67,7 +70,8 @@ static void preview_artwork(unsigned center,unsigned scene) {
     LauncherThumbCache *cache[]={&launcher_cache_prev,&launcher_cache_selected,&launcher_cache_next};
     for(unsigned tile=0;tile<3;++tile) {
         cache[tile]->valid=cache[tile]->has_thumbnail=cache[tile]->custom_thumbnail=1;
-        unsigned index=(center+tile+4)%5;
+        unsigned index_mod=(scene==9&&PREVIEW_FOLDER_ART)?PREVIEW_FOLDER_COUNT:5;
+        unsigned index=(center+tile+index_mod-1)%index_mod;
         cache[tile]->absolute_index=index;
         u16 *pixels=(u16*)cache[tile]->thumb_data;
 #if PREVIEW_EXTERNAL_ART || PREVIEW_FOLDER_ART
@@ -114,12 +118,13 @@ static void preview_draw(unsigned scene,unsigned selected) {
     } else {
         gl_show_Thumbnail=scene==8?LAUNCHER_VIEW_VERTICAL:scene==11?LAUNCHER_VIEW_LIST_ART:scene==12?LAUNCHER_VIEW_LIST:LAUNCHER_VIEW_HORIZONTAL;
         launcher_effective_show_thumbnail=gl_show_Thumbnail;
-        preview_artwork(selected%5,scene);Launcher_DrawThemeBGFull(Launcher_GetBGImage());
-        if(scene==11){Launcher_PreScaleListArtCache();Draw_ModernLauncher_SD(0,selected%5,1);}
-        else if(scene==12){Draw_ModernLauncher_SD(0,selected%5,1);}
-        else if(scene!=8){Launcher_PreScaleHorzCache();Draw_ModernLauncher_SD(0,selected%5,1);}
-        else {Launcher_PreScaleVertCache();Draw_ModernLauncher_SD_Vertical_State(0,selected%5);}
-        Launcher_DrawTopbarName(SD_list);Launcher_DrawTopbarTitle(SD_list,scene==10?"RETRO GAMES":"SD Card");Launcher_DrawStartClock(1);
+        unsigned total=(scene==9&&PREVIEW_FOLDER_ART)?PREVIEW_FOLDER_COUNT:5;
+        preview_artwork(selected%total,scene);Launcher_DrawThemeBGFull(Launcher_GetBGImage());
+        if(scene==11){Launcher_PreScaleListArtCache();Draw_ModernLauncher_SD(0,selected%total,1);}
+        else if(scene==12){Draw_ModernLauncher_SD(0,selected%total,1);}
+        else if(scene!=8){Launcher_PreScaleHorzCache();Draw_ModernLauncher_SD(0,selected%total,1);}
+        else {Launcher_PreScaleVertCache();Draw_ModernLauncher_SD_Vertical_State(0,selected%total);}
+        Launcher_DrawTopbarName(SD_list);Launcher_DrawTopbarTitle(SD_list,scene==13?"Videos":scene==10?"RETRO GAMES":"SD Card");Launcher_DrawStartClock(1);
     }
     volatile u8 *status=(volatile u8*)0x0e000000;
     status[0]=0xd5;status[1]=scene;status[2]=0xaa;
@@ -146,18 +151,19 @@ int main(void) {
     preview_seed_start_game();
     unsigned scene=PREVIEW_SCENE,selected=PREVIEW_SCENE==9?0:(PREVIEW_SCENE==10?3:(PREVIEW_SCENE>=7?1:0));
     const volatile u8 *request=(const volatile u8*)0x0e000000;
-    if(request[0]==0xd6 && request[1]<13 && request[2]==0xaa)scene=request[1];
+    if(request[0]==0xd6 && request[1]<14 && request[2]==0xaa)scene=request[1];
     if(scene>=7)selected=scene==9?0:(scene==10?3:1);
     preview_draw(scene,selected);
     while(1) {
         VBlankIntrWait();scanKeys();u16 keys=keysDown();
-        if(keys&KEY_R)scene=(scene+1)%13,selected=scene==9?0:(scene==10?3:(scene>=7?1:0));
-        if(keys&KEY_L)scene=(scene+12)%13,selected=scene==9?0:(scene==10?3:(scene>=7?1:0));
-        if(scene==9 && selected==0 && (keys&KEY_A))scene=10,selected=3;
-        else if(scene==10 && (keys&KEY_B))scene=9,selected=0;
+        if(keys&KEY_R)scene=(scene+1)%14,selected=scene==9?0:(scene==10?3:(scene>=7?1:0));
+        if(keys&KEY_L)scene=(scene+13)%14,selected=scene==9?0:(scene==10?3:(scene>=7?1:0));
+        if(scene==9 && (keys&KEY_A)){scene=(PREVIEW_FOLDER_ART&&selected==5)?13:10;selected=scene==13?1:3;}
+        else if((scene==10||scene==13) && (keys&KEY_B))scene=9,selected=scene==13?5:0;
         if(scene>=7 && (keys&(KEY_DOWN|KEY_UP|KEY_LEFT|KEY_RIGHT))) {
             int move=(keys&(KEY_DOWN|KEY_RIGHT))?1:-1;
-            unsigned next=(selected+5+move)%5;
+            unsigned total=(scene==9&&PREVIEW_FOLDER_ART)?PREVIEW_FOLDER_COUNT:5;
+            unsigned next=(selected+total+move)%total;
             Launcher_AnimateCarouselMove(move,next);
             selected=next;
         } else {

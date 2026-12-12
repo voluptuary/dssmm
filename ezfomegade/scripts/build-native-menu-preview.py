@@ -3,7 +3,8 @@
 from pathlib import Path
 import argparse,os,subprocess,struct,json,hashlib
 root=Path(__file__).resolve().parents[1]
-p=argparse.ArgumentParser();p.add_argument('--scene',type=int,default=0,choices=range(13));p.add_argument('--art-dir',type=Path);p.add_argument('--art-style',choices=('title','box'),default='title');p.add_argument('--folder-art-archive',type=Path);p.add_argument('--games-file',type=Path,help='JSON list of five {"name","slug"} entries staged with --art-dir (showcase sets)');p.add_argument('--theme',type=int,default=0);p.add_argument('--dark',action='store_true');p.add_argument('--art-position',choices=('bottom','center','top'),default='bottom');a=p.parse_args()
+FOLDERS=('Game Boy','NES','PC Engine','Game Gear','R','Videos','Music')
+p=argparse.ArgumentParser();p.add_argument('--scene',type=int,default=0,choices=range(14));p.add_argument('--art-dir',type=Path);p.add_argument('--art-style',choices=('title','box'),default='title');p.add_argument('--folder-art-archive',type=Path);p.add_argument('--games-file',type=Path,help='JSON list of five {"name","slug"} entries staged with --art-dir (showcase sets)');p.add_argument('--theme',type=int,default=0);p.add_argument('--dark',action='store_true');p.add_argument('--art-position',choices=('bottom','center','top'),default='bottom');a=p.parse_args()
 DEFAULT_GAMES=[{"name":"Tiny Digger (USA).gba","slug":"tiny-digger"},{"name":"Dino Splash (USA).gba","slug":"dino-splash"},{"name":"Solar Knight (USA).gba","slug":"solar-knight"},{"name":"Cyber Fox (USA).nes","slug":"cyber-fox"},{"name":"Space Marauder (USA).gbc","slug":"space-marauder"}]
 games=json.loads(a.games_file.read_text()) if a.games_file else DEFAULT_GAMES
 assert len(games)==5 and all(set(g)=={"name","slug"} for g in games),games
@@ -14,6 +15,7 @@ art+='#define PREVIEW_FOLDER_ART '+str(int(bool(a.folder_art_archive)))+'\n'
 art+='#define PREVIEW_FOLDER_IN_ROM 0\n'
 art+='#define PREVIEW_FOLDER_ROM_ADDR 0x08ff0258u\n'
 art+='#define PREVIEW_FOLDER_PIXEL_COUNT '+str((80 if a.art_style=='box' else 120)*80)+'\n'
+art+='#define PREVIEW_FOLDER_COUNT '+str(len(FOLDERS))+'\n'
 art+='#define PREVIEW_ART_POSITION '+str({'center':0,'top':1,'bottom':2}[a.art_position])+'\n'
 if a.art_dir:
  from PIL import Image
@@ -46,7 +48,7 @@ if a.folder_art_archive:
  folder_prefix='SYSTEM/IMGS2/CUSTOM/' if a.art_style=='box' else 'SYSTEM/IMGS/CUSTOM/'
  assert len(data)==0xff0258
  with zipfile.ZipFile(a.folder_art_archive) as archive:
-  for folder_name in ('Game Boy','NES','PC Engine','Game Gear','R'):
+  for folder_name in FOLDERS:
    bmp=archive.read(folder_prefix+folder_name+'.bmp')
    assert bmp[:2]==b'BM',folder_name
    assert struct.unpack_from('<iiHHI',bmp,18)==(width,-80,1,16,0),folder_name
