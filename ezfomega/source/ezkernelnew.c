@@ -16793,6 +16793,10 @@ re_showfile:
 						else{
 							if(launcher_reopen_sd_menu_after_redraw)
 								goto re_showfile;
+							/* A launch-error panel may have been drawn;
+							   restore its full region on the redraw below
+							   instead of leaving its margins as artifacts. */
+							launcher_restore_popup_region = 1;
 							launcher_force_full_redraw = 0;
 							updata = 1;
 							continue;
@@ -16809,6 +16813,8 @@ re_showfile:
 							goto refind_file ;
 						}
 						else{
+							/* Same launch-error panel restore as the SD path. */
+							launcher_restore_popup_region = 1;
 							launcher_force_full_redraw = 0;
 							updata = 1;
 							continue;
