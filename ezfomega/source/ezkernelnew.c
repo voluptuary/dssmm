@@ -6650,12 +6650,16 @@ static u32 Launcher_LoadDefaultMediaArt(const TCHAR *name, u8 *bmp_buffer)
 	u32 size, dib = 40, data_off = LAUNCHER_THUMB_BMP_HEADER, img_size;
 	s32 neg_h = -80;
 	u16 planes = 1, bpp = 16;
+	int is_video = 0;
 
 	width = (launcher_thumbnail_style == LAUNCHER_THUMB_STYLE_BOX) ? 80 : 120;
 	if(len >= 3 && !strcasecmp(name + len - 3, "mp3"))
 		blob = (width == 80) ? launcher_media_music_box_lz : launcher_media_music_title_lz;
 	else if(len >= 3 && !strcasecmp(name + len - 3, "agv"))
+	{
 		blob = (width == 80) ? launcher_media_video_box_lz : launcher_media_video_title_lz;
+		is_video = 1;
+	}
 	else
 		return 0;
 	size = LAUNCHER_THUMB_BMP_HEADER + width * 80 * 2;
@@ -6671,6 +6675,14 @@ static u32 Launcher_LoadDefaultMediaArt(const TCHAR *name, u8 *bmp_buffer)
 	memcpy(header + 28, &bpp, 2);
 	memcpy(header + 34, &img_size, 4);
 	LZ77UnCompWram(blob, bmp_buffer + LAUNCHER_THUMB_BMP_HEADER);
+	if(is_video)
+	{
+		/* Video art carries transparent sprocket holes (0x0000 disk
+		   pixels). Mark DST1 and tag them to the RAM sentinel exactly
+		   like the file loader does for marked artwork. */
+		memcpy(header + 6, "DST1", 4);
+		Launcher_TagTransparentThumbnailPixels(bmp_buffer, size);
+	}
 	return 1;
 }
 
