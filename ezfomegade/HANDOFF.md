@@ -177,3 +177,19 @@ Verified on the pogo.gba card runner with an 82 MiB sample
 with real ROMs. Corrected binaries republished in place under the
 8.5.0 tags (assets rebuilt from e41a4d2, downloads verified);
 see docs/releases/v8.5.0*-publication.json.
+
+## 2026-12-12 — Built-in music/video default art unreachable on DE (fixed)
+
+Owner hardware report: .mp3 files showed NOTFOUND instead of the
+embedded default music art (video likewise). Cause:
+Launcher_LoadThumbnailForPath returned the NOTFOUND placeholder as a
+successful load for launchable files, so the media fallback in
+Launcher_LoadThumbDataForIndex (which ran only when nothing loaded)
+was unreachable. Fix: call Launcher_LoadDefaultMediaArt inside
+Launcher_LoadThumbnailForPath after the CUSTOM/<ext>.bmp check and
+before the NOTFOUND fallback (OMEGA/AIR already ordered this way).
+make verify-ezfomegade PASS (72s; native mGBA launch fixtures incl.
+gbamp3/gbavid). Gap: the menu-preview fixture bypasses the real
+loader and the launch fixture auto-launches before capture, so no
+pixel screenshot of the default art through the production loader
+exists yet; owner hardware test is the pending check.
