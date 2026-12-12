@@ -1,46 +1,50 @@
 {
   "sources": [
     {
-      "name": "ez2-h-title.gif",
-      "sha256": "554a94c8daedd1eb02c3b9b91e45646ee65ef4f56ca0952197585797a2f74bdb"
+      "name": "ez3-h-title-A2.gif",
+      "sha256": "77c3a8e3d036b7c15f65716b6714eeee533149bd7f117873ba0804f82eed1ef5"
     },
     {
-      "name": "ez2-h-box.gif",
-      "sha256": "ffb6f2646798e39c955d76c0b1f846d49bc1fa564688ac845b2b2a9d6196d95d"
+      "name": "ez3-h-box-A2.gif",
+      "sha256": "8ddcf43c39eb0aec0b10db17c96b255784456570f9daa44f1187d10982966b5d"
     },
     {
-      "name": "ez2-v-title.gif",
-      "sha256": "54e82c3a39f5c1730b8f4b2007990dedb0ce96863bb63444b37abca5edc173a3"
+      "name": "ez3-v-title-B.gif",
+      "sha256": "de9f5c26f1b8ab836ac2e5f07c249bb824b03ee6756b7c4e0cca77fc5da01e38"
     },
     {
-      "name": "ez2-v-box.gif",
-      "sha256": "e0aa517bf5fc1516aa9937671fd416c0e0f0a0cef076c51964651c53e794eb19"
+      "name": "ez3-v-box-B.gif",
+      "sha256": "7dac9b422120e3781afe4b92fab066b389f2d6d777e6e65595da9f0eb234664f"
     },
     {
-      "name": "ez2-folder-box.gif",
-      "sha256": "0a97b1d793d46043b5bb5b3b0118a38e5186571543db0d2e5ab2fd9481f3974b"
+      "name": "ez3-h-title-C.gif",
+      "sha256": "dd98ff528c24a2ad07e98443cec5f49a3c5b7cb2200213d7fcd68f9116d5812c"
     },
     {
-      "name": "ez2-folder-title.gif",
-      "sha256": "c754e0223e89abd264954d9fe7e523f1e3d90f752ddc274a3b601fcff53f1c62"
+      "name": "ez3-folder-title.gif",
+      "sha256": "0204893d5ad6f993deda7d597e7af94a57ce425a58da51603cb2ff1c3d21f3d0"
     },
     {
-      "name": "ez2-dark.gif",
-      "sha256": "e9795a5580d1d8e7389b094b92d1141ad6ca5b21c69676d9667d5b750afb530f"
+      "name": "ez3-folder-box.gif",
+      "sha256": "e28d85d4d545ff71e675aaf55538c0dadbf7d7e85a1a873a612f6c70514658a5"
     },
     {
-      "name": "ez2-theme.gif",
-      "sha256": "0c1bb63d759681a4f5d9a6bc2e51d73ae45761c439a0ef1dbfba2306ae853534"
+      "name": "ez3-videos.gif",
+      "sha256": "ca07b58c41811f2b3ee1103ab73b65c25c6532a274cda4b91c1ca72c1f6ef2b2"
+    },
+    {
+      "name": "ez3-listart-B.gif",
+      "sha256": "7cb8aaa07d090c029b069bd9cf413895558f1302c30513bc90b420cd84867158"
     }
   ],
   "size": [
     480,
     320
   ],
-  "duration_ms": 32400,
-  "frames": 113,
-  "unique_frames": 92,
-  "longest_identical_run_ms": 700,
-  "sha256": "ddc08343702214206c4811e45df220caf6c2432fecab8646db922de715a3af0c",
-  "presentation": "Native menu captures (stock SDL mGBA 0.10.1, nearest-neighbor 2x, no generated in-between frames); identical-frame holds capped (menus 900 ms / carousels 700 ms, clip edges 300 ms) so no scene sits static"
+  "duration_ms": 28630,
+  "frames": 119,
+  "unique_frames": 116,
+  "longest_identical_run_ms": 450,
+  "sha256": "70d3fb813efa7d83d41938457d71968866ac1bbdd167e36a978708ffbcc08ea3",
+  "presentation": "Native menu captures (stock SDL mGBA 0.10.1, nearest-neighbor 2x, no generated in-between frames); identical-frame holds capped at 450 ms so no scene sits static"
 }

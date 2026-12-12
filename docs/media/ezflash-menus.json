@@ -1,26 +1,46 @@
 {
   "sources": [
     {
-      "name": "ezflash-menus.gif",
-      "sha256": "3e64530f53bb3b7b0753bbecc3a3ffa7fa93b1762c56ece30792e3591c6f1c20"
+      "name": "ez3-start.gif",
+      "sha256": "0d74bd076b782997d8c656642a236c651b92eee43feabb9c7146904760266c43"
     },
     {
-      "name": "ez2-h-title.gif",
-      "sha256": "554a94c8daedd1eb02c3b9b91e45646ee65ef4f56ca0952197585797a2f74bdb"
+      "name": "ez3-settings.gif",
+      "sha256": "7aa79a0e4dffcec9ad15f5adb822ebdfd1e3aba46c943134d2d0c08cbcaf8035"
     },
     {
-      "name": "ez2-v-title.gif",
-      "sha256": "54e82c3a39f5c1730b8f4b2007990dedb0ce96863bb63444b37abca5edc173a3"
+      "name": "ez3-interface.gif",
+      "sha256": "61eb599b37c2fc985ec6036d24c476e2e78534b87ce779bf2db6bf98f0bd1c6b"
+    },
+    {
+      "name": "ez3-games.gif",
+      "sha256": "03925150714850b39490245b9b2d3abf637a578e8dfd84cfab5cda17ce3a728f"
+    },
+    {
+      "name": "ez3-hardware.gif",
+      "sha256": "11148165d822635c18130e40512a8903a772c1a33dbfa04bb2ecee0ea479c983"
+    },
+    {
+      "name": "ez3-view.gif",
+      "sha256": "94e43fda55aeb6b647971d32718a40ba672680a95d16eb1da687992f638b2825"
+    },
+    {
+      "name": "ez3-help.gif",
+      "sha256": "b6d6956f84b2ad4f75eb8709256b073d8fec938d78b378e1de62a7aed7daa1ad"
+    },
+    {
+      "name": "ez3-h-excerpt.gif",
+      "sha256": "b584b5c9b483ae2b7e5f5b654dbd525585b2eb0457e4c2c5b4df170ade9925e1"
     }
   ],
   "size": [
     480,
     320
   ],
-  "duration_ms": 24870,
-  "frames": 61,
-  "unique_frames": 47,
-  "longest_identical_run_ms": 900,
-  "sha256": "c9a2cfe4af39a4bf6f79ae40e46119b408de77ea60021aad49bd0f5d88d1b77f",
-  "presentation": "Native menu captures (stock SDL mGBA 0.10.1, nearest-neighbor 2x, no generated in-between frames); identical-frame holds capped (menus 900 ms / carousels 700 ms, clip edges 300 ms) so no scene sits static"
+  "duration_ms": 14930,
+  "frames": 41,
+  "unique_frames": 30,
+  "longest_identical_run_ms": 500,
+  "sha256": "b99dcceb224487a1a96adf9d849b52133cbf3f159561ad5c2b23d86ffd90ad10",
+  "presentation": "Native menu captures (stock SDL mGBA 0.10.1, nearest-neighbor 2x, no generated in-between frames); identical-frame holds capped at 500 ms so no scene sits static"
 }
