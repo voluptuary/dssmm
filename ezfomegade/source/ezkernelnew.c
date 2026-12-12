@@ -11093,6 +11093,20 @@ static void Launcher_SettingsDrawRowValueOnly(u32 item, u32 selected, u32 top, v
 
 static void Launcher_DrawSettingsClock(u32 force);
 
+/* Filled-triangle scroll arrows (SuperFW parity): bitmap glyphs
+   instead of the ^/v text characters. */
+static void Launcher_DrawScrollArrow(u32 x, u32 y, u32 down)
+{
+    static const u16 arrow_up[7] = {0x010,0x038,0x07C,0x0FE,0x1FF,0x1FF,0x1FF};
+    static const u16 arrow_down[7] = {0x1FF,0x1FF,0x1FF,0x0FE,0x07C,0x038,0x010};
+    const u16 *glyph = down ? arrow_down : arrow_up;
+    u32 row, col;
+    for(row = 0; row < 7; row++)
+        for(col = 0; col < 9; col++)
+            if(glyph[row] & (1u << (8 - col)))
+                ((u16 *)VideoBuffer)[(y + row) * 240 + x + col] = gl_color_text;
+}
+
 static void Launcher_SettingsDrawArrows(u32 total, u32 top)
 {
     const u32 visible = 9;
@@ -11112,9 +11126,9 @@ static void Launcher_SettingsDrawArrows(u32 total, u32 top)
         Launcher_ClearWithThemeBG((const u16*)gImage_SET, arrow_x - 4, 136, 14, 15);
 
     if(show_top)
-        DrawHZText12("^", 0, arrow_x, 25, gl_color_text, 1);
+        Launcher_DrawScrollArrow(arrow_x - 2, 27, 0);
     if(show_bottom)
-        DrawHZText12("v", 0, arrow_x, 137, gl_color_text, 1);
+        Launcher_DrawScrollArrow(arrow_x - 2, 140, 1);
 }
 
 static void Launcher_SettingsDrawRowsOnly(u32 total, u32 selected, u32 top, void (*get_line)(u32,char*,u32))
@@ -11175,9 +11189,9 @@ static void Launcher_SettingsDrawPopupEx(const char *title, u32 total, u32 selec
     DrawHZText12((TCHAR*)title, 0, x + (w - DrawText12VisibleLength((char*)title) * 6) / 2, y + 7, gl_color_text, 1);
 
     if(top > 0)
-        DrawHZText12("^", 0, x + w - 17, y + 20, gl_color_text, 1);
+        Launcher_DrawScrollArrow(x + w - 19, y + 21, 0);
     if(top + visible < total)
-        DrawHZText12("v", 0, x + w - 17, y + h - 17, gl_color_text, 1);
+        Launcher_DrawScrollArrow(x + w - 19, y + h - 16, 1);
 
     for(i = 0; i < visible && (top + i) < total; i++)
     {
