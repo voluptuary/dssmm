@@ -303,6 +303,7 @@ u32 Check_file_type(TCHAR *pfilename);
 #include "icon_EXE.h"
 #include "icon_mod.h"
 #include "icon_video.h"
+#include "icon_music.h"
 #include "icon_other.h"
 #include "Chinese_manual.h"
 #include "English_manual.h"
@@ -310,6 +311,7 @@ u32 Check_file_type(TCHAR *pfilename);
 #include "nor_icon.h"
 #include "NOTFOUND.h"
 #include "NOTFOUNDsquare.h"
+#include "launcher_media_art.h"
 #include "launcher_splash_lz.h"
 
 
@@ -6637,6 +6639,41 @@ static u32 Launcher_LoadFilenameThumbnail(const char *filename, u8 *dst)
 	return Launcher_LoadFilenameThumbnailAt(filename, currentpath, dst);
 }
 
+/* Default music/video artwork when no matched art exists (folder-art
+   style placeholders), LZ77-decompressed into the thumbnail cache. */
+static u32 Launcher_LoadDefaultMediaArt(const TCHAR *name, u8 *bmp_buffer)
+{
+	const u8 *blob;
+	u32 width;
+	u32 len = strlen(name);
+	u8 *header = bmp_buffer;
+	u32 size, dib = 40, data_off = LAUNCHER_THUMB_BMP_HEADER, img_size;
+	s32 neg_h = -80;
+	u16 planes = 1, bpp = 16;
+
+	width = (launcher_thumbnail_style == LAUNCHER_THUMB_STYLE_BOX) ? 80 : 120;
+	if(len >= 3 && !strcasecmp(name + len - 3, "mp3"))
+		blob = (width == 80) ? launcher_media_music_box_lz : launcher_media_music_title_lz;
+	else if(len >= 3 && !strcasecmp(name + len - 3, "agv"))
+		blob = (width == 80) ? launcher_media_video_box_lz : launcher_media_video_title_lz;
+	else
+		return 0;
+	size = LAUNCHER_THUMB_BMP_HEADER + width * 80 * 2;
+	img_size = width * 80 * 2;
+	memset(header, 0, LAUNCHER_THUMB_BMP_HEADER);
+	header[0] = 'B'; header[1] = 'M';
+	memcpy(header + 2, &size, 4);
+	memcpy(header + 10, &data_off, 4);
+	memcpy(header + 14, &dib, 4);
+	memcpy(header + 18, &width, 4);
+	memcpy(header + 22, &neg_h, 4);
+	memcpy(header + 26, &planes, 2);
+	memcpy(header + 28, &bpp, 2);
+	memcpy(header + 34, &img_size, 4);
+	LZ77UnCompWram(blob, bmp_buffer + LAUNCHER_THUMB_BMP_HEADER);
+	return 1;
+}
+
 static u32 Launcher_LoadExtensionDefaultThumbnail(const char *filename, u8 *dst)
 {
 	char picpath[160];
@@ -6668,7 +6705,9 @@ static u32 Launcher_LoadExtensionDefaultThumbnail(const char *filename, u8 *dst)
 	written = snprintf(picpath, sizeof(picpath), "%s/CUSTOM/%s.bmp", Launcher_ThumbnailFolder(), extension);
 	if(written <= 0 || (u32)written >= sizeof(picpath))
 		return 0;
-	return Launcher_LoadOmegaArtworkPath(picpath, dst);
+	if(Launcher_LoadOmegaArtworkPath(picpath, dst))
+		return 1;
+	return Launcher_LoadDefaultMediaArt(filename, dst);
 }
 
 static u32 Launcher_LoadMissingThumbnail(const char *filename, u8 *dst)
@@ -8184,6 +8223,8 @@ static const u16 *Launcher_GetFileIcon(const TCHAR *pfilename)
 		return (u16*)gImage_icon_mod;
 	else if ((strlen8 >= 3) && !strcasecmp(&(pfilename[strlen8 - 3]), "wav"))
 		return (u16*)gImage_icon_wav;
+	else if ((strlen8 >= 3) && !strcasecmp(&(pfilename[strlen8 - 3]), "mp3"))
+		return (u16*)gImage_icon_music;
 	else if ((strlen8 >= 3) && !strcasecmp(&(pfilename[strlen8 - 3]), "nsf"))
 		return (u16*)gImage_icon_mod;
 	else if ((strlen8 >= 3) && !strcasecmp(&(pfilename[strlen8 - 3]), "k3m"))
