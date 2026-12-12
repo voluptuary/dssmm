@@ -56,4 +56,4 @@ See `docs/plugins/IMAGE.md` for the source pin, launch policy and
 the `icon_IMG` system icon. Run the linked payload test and project
 verifier after changing the core.
 
-2026-11-29 current stable: v8.4.2, source `0667532b`, includes the alias-free/clipped-name SD-launch fix and MiGoomba. Full local/source/native mGBA checks passed; no affected physical-card confirmation claimed. Preserve card-specific hardware protocols and release evidence under docs/releases/.
+Current stable: v8.5.0, source `b675fb7` (tag `v8.5.0`); adds Satoru refresh and built-in PCEAdvance/GBAvid/S8GBA/NGPGBA plugins. 2026-11-29 current stable: v8.4.2, source `0667532b`, includes the alias-free/clipped-name SD-launch fix and MiGoomba. Full local/source/native mGBA checks passed; no affected physical-card confirmation claimed. Preserve card-specific hardware protocols and release evidence under docs/releases/.

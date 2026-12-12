@@ -193,3 +193,18 @@ gbamp3/gbavid). Gap: the menu-preview fixture bypasses the real
 loader and the launch fixture auto-launches before capture, so no
 pixel screenshot of the default art through the production loader
 exists yet; owner hardware test is the pending check.
+
+## 2026-12-12 — Uploaded media masters, DST1 header, popup-restore fix, audit
+
+- Owner-uploaded music/video masters regenerated into the embedded blobs
+  (sentinel-encoded transparency); the embedded loader now marks video art
+  DST1 so carousel motion treats sentinel sprocket holes as transparent
+  (verified in the mGBA light-theme preview through the real embedded
+  loader; blob words verified byte-exact against the masters).
+- Fixed the launch-error panel artifact: SD/NOR launch-failure returns now
+  set `launcher_restore_popup_region` so the panel region is restored on
+  redraw instead of leaving its top bar/margins while scrolling in
+  horizontal/vertical carousel. Full `make verify-ezfomegade` PASS;
+  hardware retest pending.
+- Adversarial audit baseline: shared pointer/isolation/merge checks pass;
+  see root HANDOFF §7.
