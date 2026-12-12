@@ -150,3 +150,17 @@ Verified on the pogo.gba card runner with an 82 MiB sample
 with real ROMs. Corrected binaries republished in place under the
 8.5.0 tags (assets rebuilt from e41a4d2, downloads verified);
 see docs/releases/v8.5.0*-publication.json.
+
+## 2026-12-12 — Built-in music/video default art unreachable on BLUE (fixed)
+
+Same ordering bug as DE: Launcher_LoadThumbnailForPath returned the
+NOTFOUND placeholder as a successful load for launchable files,
+making the media fallback in Launcher_LoadThumbDataForIndex
+unreachable, so .mp3/.agv showed NOTFOUND instead of the embedded
+default art. Fix: call Launcher_LoadDefaultMediaArt inside
+Launcher_LoadThumbnailForPath after the CUSTOM/<ext>.bmp check and
+before the NOTFOUND fallback. make verify-ezfblue PASS (native mGBA
+launch fixtures incl. gbamp3/gbavid). Gap: no pixel screenshot of
+the default art through the production loader (preview fixture
+bypasses the loader; launch fixture auto-launches before capture);
+BLUE remains hardware-untested.
