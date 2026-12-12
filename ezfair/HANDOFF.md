@@ -511,3 +511,13 @@ ezfomegade/images, first-party DSSMM assets) with extension-aware
 selection. Corrected binaries republished in place under v8.5.0-air
 (assets rebuilt from e41a4d2, downloads verified); AIR remains
 hardware-untested.
+
+## 2026-12-12 — Embedded video art DST1/transparency (audit)
+
+- Owner-uploaded music/video masters are embedded lane-wide. For AIR the
+  embedded loader now marks video art DST1 and reports transparency for
+  file type 11 so both scaled draw paths skip the 0x8000 sentinel
+  sprocket holes (music type 13 unchanged). Sentinel encoding lives in
+  the blob; the EZ lanes needed no tagging call for it.
+- Adversarial audit baseline: `make verify-ezfair` PASS on this change
+  set; hardware remains untested (owner cannot qualify AIR on hardware).
