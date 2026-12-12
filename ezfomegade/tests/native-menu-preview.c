@@ -59,7 +59,7 @@ static void preview_artwork(unsigned center,unsigned scene) {
     folder_total=scene==9?(PREVIEW_FOLDER_ART?PREVIEW_FOLDER_COUNT:1):0;game_total_SD=scene==9?4:5;
 #if !PREVIEW_FOLDER_IN_ROM
     if(scene==9) {
-        static const char *const console_folders[]={"Game Boy","NES","PC Engine","Game Gear","R","Videos","Music"};
+        static const char *const console_folders[]={"Game Boy","NES","PC Engine","Game Gear","Videos","Music"};
         if(PREVIEW_FOLDER_ART) {
             for(unsigned i=0;i<PREVIEW_FOLDER_COUNT;++i)Launcher_StoreFolderRecord(i,console_folders[i],console_folders[i]);
         } else Launcher_StoreFolderRecord(0,"RETRO GAMES","RETRO GAMES");
@@ -158,8 +158,8 @@ int main(void) {
         VBlankIntrWait();scanKeys();u16 keys=keysDown();
         if(keys&KEY_R)scene=(scene+1)%14,selected=scene==9?0:(scene==10?3:(scene>=7?1:0));
         if(keys&KEY_L)scene=(scene+13)%14,selected=scene==9?0:(scene==10?3:(scene>=7?1:0));
-        if(scene==9 && (keys&KEY_A)){scene=(PREVIEW_FOLDER_ART&&selected==5)?13:10;selected=scene==13?1:3;}
-        else if((scene==10||scene==13) && (keys&KEY_B))scene=9,selected=scene==13?5:0;
+        if(scene==9 && (keys&KEY_A)){scene=(PREVIEW_FOLDER_ART&&selected==4)?13:10;selected=scene==13?1:3;}
+        else if((scene==10||scene==13) && (keys&KEY_B))scene=9,selected=scene==13?4:0;
         if(scene>=7 && (keys&(KEY_DOWN|KEY_UP|KEY_LEFT|KEY_RIGHT))) {
             int move=(keys&(KEY_DOWN|KEY_RIGHT))?1:-1;
             unsigned total=(scene==9&&PREVIEW_FOLDER_ART)?PREVIEW_FOLDER_COUNT:5;

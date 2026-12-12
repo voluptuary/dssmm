@@ -3,7 +3,7 @@
 from pathlib import Path
 import argparse,os,subprocess,struct,json,hashlib
 root=Path(__file__).resolve().parents[1]
-FOLDERS=('Game Boy','NES','PC Engine','Game Gear','R','Videos','Music')
+FOLDERS=('Game Boy','NES','PC Engine','Game Gear','Videos','Music')
 p=argparse.ArgumentParser();p.add_argument('--scene',type=int,default=0,choices=range(14));p.add_argument('--art-dir',type=Path);p.add_argument('--art-style',choices=('title','box'),default='title');p.add_argument('--folder-art-archive',type=Path);p.add_argument('--games-file',type=Path,help='JSON list of five {"name","slug"} entries staged with --art-dir (showcase sets)');p.add_argument('--theme',type=int,default=0);p.add_argument('--dark',action='store_true');p.add_argument('--art-position',choices=('bottom','center','top'),default='bottom');a=p.parse_args()
 DEFAULT_GAMES=[{"name":"Tiny Digger (USA).gba","slug":"tiny-digger"},{"name":"Dino Splash (USA).gba","slug":"dino-splash"},{"name":"Solar Knight (USA).gba","slug":"solar-knight"},{"name":"Cyber Fox (USA).nes","slug":"cyber-fox"},{"name":"Space Marauder (USA).gbc","slug":"space-marauder"}]
 games=json.loads(a.games_file.read_text()) if a.games_file else DEFAULT_GAMES
