@@ -2664,20 +2664,7 @@ static u16 Air_LoadDefaultMediaArt(u32 file_type, int *transparent)
     memcpy(header + 28, &bpp, 2);
     memcpy(header + 34, &img_size, 4);
     LZ77UnCompWram(blob, bitmap + THUMBNAIL_HEADER);
-    if(file_type == 11)
-    {
-        /* Video art carries transparent sprocket holes (0x0000 disk
-           pixels). Mark DST1 and tag them to the RAM sentinel exactly
-           like Read_thumbnail_file does for marked artwork. */
-        u16 *pixels = (u16 *)(bitmap + THUMBNAIL_HEADER);
-        u32 count = (u32)width * THUMBNAIL_HEIGHT;
-        memcpy(header + 6, "DST1", 4);
-        for(u32 i = 0; i < count; i++)
-            if(!pixels[i])
-                pixels[i] = 0x8000;
-        if(transparent) *transparent = 1;
-    }
-    else if(transparent) *transparent = 0;
+    if(transparent) *transparent = 0;
     thumb_load_generation++;
     return width;
 }
