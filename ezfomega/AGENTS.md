@@ -56,4 +56,4 @@ See `docs/plugins/IMAGE.md` for the source pin, launch policy and
 the `icon_IMG` system icon. Run the linked payload test and project
 verifier after changing the core.
 
-current normal release: v8.4.3-omega, source `dcc53bc` (8.4.2 `v8.4.2-omega` historical), including the clipped alias-free SD-launch fix. Full local/source/native mGBA checks passed; physical hardware untested. Evidence under docs/releases/. Keep Original OMEGA drivers and hardware limits isolated.
+current normal release: v8.5.0-omega, source `b675fb7` (8.4.3 source `dcc53bc` and 8.4.2 `v8.4.2-omega`/`0667532b` historical), including the clipped alias-free SD-launch fix and built-in PCEAdvance/GBAvid/S8GBA/NGPGBA plugins. Full local/source/native mGBA checks passed; physical hardware untested. Evidence under docs/releases/. Keep Original OMEGA drivers and hardware limits isolated.
