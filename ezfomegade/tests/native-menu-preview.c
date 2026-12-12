@@ -140,6 +140,9 @@ int main(void) {
 #ifdef PREVIEW_DARK
     launcher_dark_mode=PREVIEW_DARK;
 #endif
+#ifdef PREVIEW_ART_POSITION
+    launcher_list_art_position=PREVIEW_ART_POSITION;
+#endif
     preview_seed_start_game();
     unsigned scene=PREVIEW_SCENE,selected=PREVIEW_SCENE==9?0:(PREVIEW_SCENE==10?3:(PREVIEW_SCENE>=7?1:0));
     const volatile u8 *request=(const volatile u8*)0x0e000000;
