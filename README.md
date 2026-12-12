@@ -78,7 +78,7 @@ compatible with OMEGA-family cards.
 
 ## SuperCard and SuperChis
 
-**[Download SuperFW 8.5.0 (Build 1672)](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-superfw)**
+**[Download SuperFW 8.5.0 (Build 1865)](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-superfw)**
 for **SuperChis/SuperChis Prime**, **SuperCard SD** or **SuperCard Lite**. Choose
 the file for your exact card. The optional folder-art pack is included.
 

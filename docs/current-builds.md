@@ -40,7 +40,7 @@ in the integration worktree and hosted CI.
 | Original OMEGA | 8.5.0, source `b675fb7` | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-omega); full local/hosted verification and downloaded asset match; hardware untested; adds Satoru refresh + built-in PCEAdvance/GBAvid/S8GBA/NGPGBA |
 | BLUE | 8.5.0, source `b675fb7` | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-blue); sealed stock-size image, full local/hosted verification and downloaded asset match; hardware untested; adds Satoru refresh + built-in PCEAdvance/GBAvid/S8GBA/NGPGBA |
 | AIR | 8.5.0, source `b675fb7` | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-air); experimental DSSMM-themed update; adds built-in PCEAdvance/GBAvid/S8GBA (NGPGBA deferred at the 1 MiB kernel boundary); hardware untested |
-| SuperFW SD/Lite/Chis | 8.5.0 Build 1672, source `b675fb7` | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-superfw); local all-board verification passed and downloaded firmware hashes match; software-qualified, no board-specific physical qualification recorded for 8.5.0; SD/Lite unqualified; 8.4.3 Build 1259 and 8.4.2 Build 928 `4093e38` are historical |
+| SuperFW SD/Lite/Chis | 8.5.0 Build 1865, source `e6df6d1` | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-superfw); local all-board verification passed and downloaded firmware hashes match; software-qualified, no board-specific physical qualification recorded for 8.5.0; SD/Lite unqualified; 8.4.3 Build 1259 and 8.4.2 Build 928 `4093e38` are historical |
 
 To reproduce a checkpoint's exact build stamp, make a detached worktree at the
 full source commit recorded in its JSON report and run the matching project
