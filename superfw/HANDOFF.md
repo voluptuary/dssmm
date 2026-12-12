@@ -516,3 +516,15 @@ A26 v0.3.15, S8GBA). PCEAdvance unchanged (pogo.gba binary is
 byte-identical on both branches; the scptch conversion stands).
 Build/test evidence for the rebuilt release is recorded in
 `docs/releases/v8.5.0-superfw-publication.json`.
+
+## 2026-12-12 — CUSTOM/<extension>.bmp artwork fallback (audit)
+
+- Adversarial audit found SuperFW had no EZ-style extension-default artwork
+  candidate: CUSTOM name and mirrored name were tried, then (Title) the GBA
+  game-code path, but never `CUSTOM/<extension>.bmp`. Added that candidate
+  last in `artwork_load` (lowercased, EZ-validated extension characters;
+  provenance flagged non-custom, mirroring DE). `scripts/test-artwork.sh`
+  passes including new title/box extension cases and an invalid-extension
+  case; all three board builds pass their size gates.
+- Known remaining gap: no dedicated .mp3 list icon (falls back to the
+  generic file icon); the ICN1 tile resource has no music-note tile.

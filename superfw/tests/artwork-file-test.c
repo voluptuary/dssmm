@@ -7,6 +7,7 @@ static unsigned opens, closes, seeks, fail_read, fail_seek, fail_close;
 static unsigned image_reads, fail_tail, rom_opens;
 static bool folder_title,folder_box;
 static int gamecode_header, rom_file, filename_custom, filename_mirror, box_custom, gamecode_art, gamecode_flat_art;
+static int extension_art;
 static char last_path[288], last_rom_path[288];
 static char rom_code[5]="BPRE";
 static uint8_t bmp[54+120*160];
@@ -38,6 +39,8 @@ FRESULT f_open(FIL *fp, const TCHAR *path, BYTE mode) {
   if(box_custom && !strcmp(path,"/SYSTEM/IMGS2/CUSTOM/Game.bmp")) goto image;
   if(gamecode_art && (!strcmp(path,"/SYSTEM/IMGS/B/P/BPRE.bmp") || !strcmp(path,"/SYSTEM/IMGS/T/C/TCHK.bmp"))) goto image;
   if(gamecode_flat_art && (!strcmp(path,"/SYSTEM/IMGS/BPRE.bmp") || !strcmp(path,"/SYSTEM/IMGS/TCHK.bmp"))) goto image;
+  if(extension_art && !strcmp(path,"/SYSTEM/IMGS/CUSTOM/gg.bmp")) goto image;
+  if(extension_art && !strcmp(path,"/SYSTEM/IMGS2/CUSTOM/mp3.bmp")) goto image;
   return FR_NO_FILE;
 image:
   fp->obj.objsize=image_size; fp->fptr=0; return FR_OK;
@@ -99,7 +102,7 @@ int main(void) {
   opens=closes=0;
   unsigned reads_before_oversize = image_reads;
   assert(!artwork_load("/Game.gba",1,pixels,sizeof(pixels),bmp_buffer,BMP_BUFFER_SIZE-1,&info));
-  assert(opens==2 && closes==1 && image_reads==reads_before_oversize);
+  assert(opens==3 && closes==1 && image_reads==reads_before_oversize); /* CUSTOM, mirrored, extension probes */
 
   /* Original EZ-FLASH Title art uses the ROM game code at 0xAC. */
   box_custom=0; gamecode_header=1; gamecode_art=1; opens=closes=seeks=0;
@@ -215,6 +218,20 @@ int main(void) {
   fail_close=1;
   assert(!artwork_load_gamecode("BPRE",pixels,sizeof(pixels),bmp_buffer,BMP_BUFFER_SIZE,&info));
   assert(rom_opens==before_folder_rom);
+  /* Extension-default CUSTOM/<ext>.bmp fallback (EZ parity), after name
+     and game-code candidates; provenance stays non-custom like DE. */
+  extension_art=1; fail_close=0; opens=closes=seeks=0;
+  assert(artwork_load("/Game Boy Advance/P/Sonic.GG",0,pixels,sizeof(pixels),bmp_buffer,BMP_BUFFER_SIZE,&info));
+  assert(opens==3 && closes==1 && info.width==120 && !info.custom);
+  assert(!strcmp(last_path,"/SYSTEM/IMGS/CUSTOM/gg.bmp"));
+  put32(18,80);put32(34,12800); opens=closes=0;
+  assert(artwork_load("/Games/Song.mp3",1,pixels,sizeof(pixels),bmp_buffer,BMP_BUFFER_SIZE,&info));
+  assert(opens==3 && closes==1 && info.width==80 && !info.custom);
+  assert(!strcmp(last_path,"/SYSTEM/IMGS2/CUSTOM/mp3.bmp"));
+  put32(18,120);put32(34,19200); opens=closes=0;
+  assert(!artwork_load("/Games/Song.g!",0,pixels,sizeof(pixels),bmp_buffer,BMP_BUFFER_SIZE,&info));
+  assert(opens==2 && closes==0); /* invalid extension char: no extension probe */
+  extension_art=0;
   unsigned invalid_opens=opens;
   assert(!artwork_load("/../Game.gba",0,pixels,sizeof(pixels),bmp_buffer,BMP_BUFFER_SIZE,&info));
   assert(opens==invalid_opens);

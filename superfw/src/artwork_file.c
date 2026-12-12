@@ -165,6 +165,32 @@ bool artwork_load_named(const char *rom, unsigned style, uint8_t *pixels, size_t
   return false;
 }
 
+/* EZ extension-default candidate: CUSTOM/<lowercase-extension>.bmp.
+   File previews only; extension characters mirror the EZ loader. */
+static bool artwork_extension_path(char *out, size_t capacity, const char *rom, unsigned style) {
+  if (!out || !capacity || !rom || rom[0] != '/' || !rom[1] || style > 1) return false;
+  const char *component = strrchr(rom, '/') + 1;
+  const char *dot = strrchr(component, '.');
+  if (!dot || dot == component || !dot[1]) return false;
+  size_t en = strlen(dot + 1);
+  if (en >= 24) return false;
+  for (size_t i = 0; i < en; ++i) {
+    char c = dot[1 + i];
+    if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+          (c >= '0' && c <= '9') || c == '_' || c == '-')) return false;
+  }
+  const char *prefix = style ? "/SYSTEM/IMGS2/" : "/SYSTEM/IMGS/";
+  size_t pn = strlen(prefix);
+  if (pn + 7 + en + 5 > capacity) return false;
+  memcpy(out, prefix, pn);
+  memcpy(out + pn, "CUSTOM/", 7);
+  for (size_t i = 0; i < en; ++i) {
+    char c = dot[1 + i];
+    out[pn + 7 + i] = (c >= 'A' && c <= 'Z') ? (char)(c - 'A' + 'a') : c;
+  }
+  memcpy(out + pn + 7 + en, ".bmp", 5);
+  return true;
+}
 bool artwork_load(const char *rom,unsigned style,uint8_t *pixels,size_t capacity,
                   uint8_t *bmp,size_t bmp_capacity,artwork_info *info) {
   char checked_path[288];
@@ -182,6 +208,21 @@ bool artwork_load(const char *rom,unsigned style,uint8_t *pixels,size_t capacity
                        f_read(&source, gamecode, sizeof(gamecode), &got) == FR_OK && got == sizeof(gamecode);
         (void)f_close(&source);
         if(read_ok && artwork_load_gamecode(gamecode,pixels,capacity,bmp,bmp_capacity,info))return true;
+      }
+    }
+  }
+  /* Extension-default art follows the EZ order: after name and game-code
+     candidates, CUSTOM/<extension>.bmp. Like DE, this provenance is not
+     flagged custom (CUSTOM Only rounding does not apply to it). */
+  char ext_path[288];
+  if (artwork_extension_path(ext_path, sizeof(ext_path), rom, style)) {
+    FIL file;
+    if (f_open(&file, ext_path, FA_READ) == FR_OK) {
+      bool ok = artwork_decode_file(&file, bmp, bmp_capacity, pixels, capacity, info, false);
+      FRESULT closed = f_close(&file);
+      if (ok && closed == FR_OK && info->width == (style ? 80 : 120)) {
+        info->custom = false;
+        return true;
       }
     }
   }

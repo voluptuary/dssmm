@@ -12,10 +12,11 @@ Preserve upstream copyright headers, `COPYING`, component notices and attributio
 
 ## Current published checkpoint
 
-`v8.4.3-superfw` is Build 1259 from firmware source `db2fff9` (binaries
-updated in place: 1096 → 1255 → 1259); its release tag
-still points to `dcc53bc`. See `docs/releases/v8.4.3-superfw.md` and the
-publication record `docs/releases/v8.4.3-superfw-publication.json`. The owner
+`v8.5.0-superfw` is Build 1865 (assets corrected in place from source
+`e41a4d2` at natural build number 1865, correction source `e6df6d1`); its
+release tag still points to `b675fb7`. See `docs/releases/v8.5.0-superfw.md` and the
+publication record `docs/releases/v8.5.0-superfw-publication.json` (original
+Build 1672 record plus dated correction sections). The owner
 reports Build 1096 fixes the Recents 128 KiB flash-save issue, but the test
 board, save settings and sequence were not recorded. Only earlier Build 822
 has board-identified owner Chis observations; SD/Lite remain physically
