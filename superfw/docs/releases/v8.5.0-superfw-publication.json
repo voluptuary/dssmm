@@ -93,5 +93,26 @@
         "sha256": "8eaafa6b091ea0a65ac2f507b3a9193ac02ddee8ac1b8d9e5da8de2551bdfa8a"
       }
     ]
+  },
+  "asset_correction_2026_12_12_build1865": {
+    "source_commit": "e6df6d114bdc62fbf4e6fa667e9608db6b02f4f7",
+    "note": "Assets rebuilt at the natural source build number (1865, no DSSMM_BUILD_NUMBER override) and the release title updated to 'SuperFW Build 1865'. Content otherwise identical to the 2026-12-12 correction above (17 stamp/sighash bytes differ from the 1861 test build; no functional change). Downloaded assets sha256 verified after upload.",
+    "assets": [
+      {
+        "name": "superfw-sd.fw",
+        "size": 508416,
+        "sha256": "bb84caa55e1d3b0abcd94ae0ab2dc5e45dc6b79000051cea07cd67352ac3b737"
+      },
+      {
+        "name": "superfw-lite.fw",
+        "size": 486400,
+        "sha256": "8d6cbb7ef92fd31d226a53fc05eca747624db648a443b76f653c8cecd1d2749a"
+      },
+      {
+        "name": "superfw-chis.fw",
+        "size": 2042368,
+        "sha256": "71b8b2f203c2e22a76c7dea7de77d97cca6b804fd00dcb418083b99d1a344696"
+      }
+    ]
   }
 }
