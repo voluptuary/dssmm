@@ -2666,6 +2666,8 @@ static u16 Air_LoadDefaultMediaArt(u32 file_type, int *transparent)
     LZ77UnCompWram(blob, bitmap + THUMBNAIL_HEADER);
     /* Video blobs encode transparent sprocket holes as 0x8000
        sentinels; report transparency so draws skip them. */
+    if(file_type == 11)
+        memcpy(header + 6, "DST1", 4);
     if(transparent) *transparent = (file_type == 11);
     thumb_load_generation++;
     return width;
