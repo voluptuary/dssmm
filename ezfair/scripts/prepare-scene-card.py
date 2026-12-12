@@ -3,7 +3,7 @@
 
 Copies the `--box --favorites` fixture card built by build-air-mgba.py and:
 - installs retail-style showcase art cut from the owner sheets
-  (flat docs/media/demo-art/ BMP pairs; Box art has transparent
+  (flat docs/media/game-art/ BMP pairs; Box art has transparent
   margins via the DST1 method; 240x160 Title masters are downscaled
   to the firmware's 120x80 title size when staged) into the mirrored
   TITLE/BOX artwork paths the SD browser and the synthetic NOR
@@ -22,7 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PROJECT = Path(__file__).resolve().parents[1]
-CONSOLES = ROOT / "docs" / "media" / "demo-art"
+CONSOLES = ROOT / "docs" / "media" / "game-art"
 MIRROR_TITLE = "Z Mirrored Game " + "Artwork " * 14 + "Title"
 
 # (console-art BMP relative to consoles/, fixture destination)
@@ -59,7 +59,7 @@ COPIES = [
     ("thunder-shark-box.bmp", "::/SYSTEM/IMGS2/ROMS/TURBO.bmp"),
 ]
 
-# Extra /ROMS entries (name, demo-art slug already mapped above) so the
+# Extra /ROMS entries (name, game-art slug already mapped above) so the
 # carousel side/centre previews show a wider variety of artwork.
 EXTRA_ROMS = [
     "BONK.NES", "CYBER.GBA", "DUNGEON.NES", "IRON.NES",
@@ -68,7 +68,7 @@ EXTRA_ROMS = [
 
 
 def stage_artwork(rel, staged):
-    """Copy a demo-art BMP to the staging path.
+    """Copy a game-art BMP to the staging path.
 
     Title masters are 240x160; the AIR firmware reads titles at
     120x80 (TITLE_WIDTH), so downscale those when staging. Box BMPs
