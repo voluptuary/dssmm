@@ -49,7 +49,10 @@ if a.folder_art_archive:
  assert len(data)==0xff0258
  with zipfile.ZipFile(a.folder_art_archive) as archive:
   for folder_name in FOLDERS:
-   bmp=archive.read(folder_prefix+folder_name+'.bmp')
+   try:
+    bmp=archive.read(folder_prefix+folder_name+'.bmp')
+   except KeyError: # folders without dedicated art use their first-letter art
+    bmp=archive.read(folder_prefix+folder_name[0].upper()+'.bmp')
    assert bmp[:2]==b'BM',folder_name
    assert struct.unpack_from('<iiHHI',bmp,18)==(width,-80,1,16,0),folder_name
    offset=struct.unpack_from('<I',bmp,10)[0]
