@@ -2,27 +2,27 @@
   "sources": [
     {
       "name": "ez3-start.gif",
-      "sha256": "0d74bd076b782997d8c656642a236c651b92eee43feabb9c7146904760266c43"
+      "sha256": "0566403eea03893b6e7ba965bfe0562e8aa4467f4e8eceea2f026a608e677b8a"
     },
     {
       "name": "ez3-settings.gif",
-      "sha256": "7aa79a0e4dffcec9ad15f5adb822ebdfd1e3aba46c943134d2d0c08cbcaf8035"
+      "sha256": "6e2965c91491c1f76b89bea23b3166feb85eefc1f7750f4a74f502879895f782"
     },
     {
       "name": "ez3-interface.gif",
-      "sha256": "61eb599b37c2fc985ec6036d24c476e2e78534b87ce779bf2db6bf98f0bd1c6b"
+      "sha256": "fa1c81b1248a50e42bc2b8ffc13fb974dc0fac36ac9470219113433e51a42883"
     },
     {
       "name": "ez3-games.gif",
-      "sha256": "03925150714850b39490245b9b2d3abf637a578e8dfd84cfab5cda17ce3a728f"
+      "sha256": "b1659acf5dc88c6f9582421770c35731da245150a96d271a0bef66fa490ce4ad"
     },
     {
       "name": "ez3-hardware.gif",
-      "sha256": "11148165d822635c18130e40512a8903a772c1a33dbfa04bb2ecee0ea479c983"
+      "sha256": "14711557291c96a10b9e4dbbc6a4156994be72ac2da837e075c0f2a3c06624fd"
     },
     {
       "name": "ez3-view.gif",
-      "sha256": "94e43fda55aeb6b647971d32718a40ba672680a95d16eb1da687992f638b2825"
+      "sha256": "99e9dbbc2fd7423f9ee977193dc3d0630107b82e17b7448d4d9300cc9213a256"
     },
     {
       "name": "ez3-help.gif",
@@ -37,10 +37,10 @@
     480,
     320
   ],
-  "duration_ms": 14930,
-  "frames": 41,
-  "unique_frames": 30,
+  "duration_ms": 10250,
+  "frames": 29,
+  "unique_frames": 22,
   "longest_identical_run_ms": 500,
-  "sha256": "b99dcceb224487a1a96adf9d849b52133cbf3f159561ad5c2b23d86ffd90ad10",
+  "sha256": "51145cd14f9f5c375183c70b564ab3c11f36d7af5eebf3d5347b559f1c24d822",
   "presentation": "Native menu captures (stock SDL mGBA 0.10.1, nearest-neighbor 2x, no generated in-between frames); identical-frame holds capped at 500 ms so no scene sits static"
 }
