@@ -166,8 +166,7 @@ def main():
         "presentation": (
             "Native menu captures (stock SDL mGBA 0.10.1, nearest-neighbor 2x, "
             "no generated in-between frames); identical-frame holds capped "
-            "(menus 900 ms / carousels 700 ms, clip edges 300 ms) so no scene "
-            "sits static"
+            f"at {a.cap_ms} ms so no scene sits static"
         ),
     }
     a.out.with_suffix(".json").write_text(json.dumps(record, indent=2) + "\n")
