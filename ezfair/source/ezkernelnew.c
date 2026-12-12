@@ -2664,7 +2664,9 @@ static u16 Air_LoadDefaultMediaArt(u32 file_type, int *transparent)
     memcpy(header + 28, &bpp, 2);
     memcpy(header + 34, &img_size, 4);
     LZ77UnCompWram(blob, bitmap + THUMBNAIL_HEADER);
-    if(transparent) *transparent = 0;
+    /* Video blobs encode transparent sprocket holes as 0x8000
+       sentinels; report transparency so draws skip them. */
+    if(transparent) *transparent = (file_type == 11);
     thumb_load_generation++;
     return width;
 }
