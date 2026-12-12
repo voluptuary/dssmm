@@ -35,5 +35,5 @@ loads the game-sheet PNGs (tiny-digger/dino-splash/solar-knight/…) in
 Title120x80 or Box80x80 form — 240x160 title masters are downscaled to
 120x80 for the preview; use `--art-style box` for square covers. These are
 visual-only decoded-cache inputs, not firmware assets or filesystem-driver
-changes. Root docs/media/demo-art contains the sample artwork used in
+changes. Root docs/media/game-art contains the sample artwork used in
 README captures.
