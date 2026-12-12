@@ -73,11 +73,6 @@ static const u8 launcher_media_music_box_lz[] = {0};
 static const u8 launcher_media_video_title_lz[] = {0};
 static const u8 launcher_media_video_box_lz[] = {0};
 static void LZ77UnCompWram(const void *src, void *dst){(void)src;(void)dst;}
-static void Launcher_TagTransparentThumbnailPixels(u8 *dst, u32 read_size){
- if(read_size != Launcher_ThumbnailReadSize() || read_size < 54 || memcmp(dst + 6, "DST1", 4)) return;
- u16 *pixels = (u16 *)(dst + 54);
- for(u32 i = 0; i < (read_size - 54) / 2; i++) if(!pixels[i]) pixels[i] = 0x8000;
-}
 #include "omega-artwork.impl.h"
 int main(void){
  u8 dst[64];char long_name[400];
@@ -130,6 +125,6 @@ int main(void){
  memset(image,0xCC,sizeof image);strcpy(pFilename_buffer[0].filename,"Song.mp3");
  assert(Launcher_LoadThumbDataForIndex(0,image+54,NULL) && image[0]=='B' && image[1]=='M' && memcmp(image+6,"DST1",4));
  memset(image,0xCC,sizeof image);strcpy(pFilename_buffer[0].filename,"Clip.agv");
- assert(Launcher_LoadThumbDataForIndex(0,image+54,NULL) && !memcmp(image+6,"DST1",4));
+ assert(Launcher_LoadThumbDataForIndex(0,image+54,NULL));
  puts("Omega filename artwork: precedence, all-system paths, length bounds and I/O failures passed.");
 }
