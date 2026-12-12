@@ -104,6 +104,32 @@ static void preview_artwork(unsigned center,unsigned scene) {
 #endif
     }
 }
+#if PREVIEW_EXTERNAL_ART
+/* The list-art scaled slot normally loads via SD (the seam misses
+   in this fixture); seed it from the demo pixels exactly as the
+   loader would after a successful read. Called after workspace
+   activation: switching modes memsets the workspace and
+   invalidates the slots, so seeding must happen post-activation. */
+static void preview_seed_list_art_slot(unsigned center)
+{
+    int x,y,w,h;
+    Launcher_GetListArtRect(&x,&y,&w,&h);
+    int slot=Launcher_FindListArtScaledSlot(center,w,h);
+    if(slot<0)slot=Launcher_ChooseListArtScaledSlot(center);
+    if(slot<0)return;
+    Launcher_ScaleThumbToBox(preview_artwork_pixels[center],
+        Launcher_ThumbnailSourceWidth(),Launcher_ThumbnailSourceHeight(),
+        Launcher_ListArtScaledBuffer((u32)slot),w,h);
+    launcher_list_art_scaled_index[slot]=center;
+    launcher_list_art_scaled_valid[slot]=1;
+    launcher_list_art_scaled_has_art[slot]=1;
+    launcher_list_art_scaled_custom[slot]=1;
+    launcher_list_art_scaled_sig_w[slot]=(u8)w;
+    launcher_list_art_scaled_sig_h[slot]=(u8)h;
+    launcher_list_art_scaled_sig_style[slot]=(u8)launcher_thumbnail_style;
+    Launcher_TouchListArtScaledSlot((u32)slot);
+}
+#endif
 static void preview_draw(unsigned scene,unsigned selected) {
     Launcher_ApplyThemeColours();
     if(scene==0){Launcher_DrawStartWindow(selected%4);Launcher_DrawStartClock(1); }
@@ -120,7 +146,13 @@ static void preview_draw(unsigned scene,unsigned selected) {
         launcher_effective_show_thumbnail=gl_show_Thumbnail;
         unsigned total=(scene==9&&PREVIEW_FOLDER_ART)?PREVIEW_FOLDER_COUNT:5;
         preview_artwork(selected%total,scene);Launcher_DrawThemeBGFull(Launcher_GetBGImage());
-        if(scene==11){Launcher_PreScaleListArtCache();Draw_ModernLauncher_SD(0,selected%total,1);}
+        if(scene==11){
+            Launcher_ActivateThumbnailWorkspace(LAUNCHER_VIEW_LIST_ART);
+#if PREVIEW_EXTERNAL_ART
+            preview_seed_list_art_slot(selected%total);
+#endif
+            Launcher_DrawListBodyFromCache(0,selected%total,1);
+        }
         else if(scene==12){Draw_ModernLauncher_SD(0,selected%total,1);}
         else if(scene!=8){Launcher_PreScaleHorzCache();Draw_ModernLauncher_SD(0,selected%total,1);}
         else {Launcher_PreScaleVertCache();Draw_ModernLauncher_SD_Vertical_State(0,selected%total);}
@@ -160,7 +192,7 @@ int main(void) {
         if(keys&KEY_L)scene=(scene+13)%14,selected=scene==9?0:(scene==10?3:(scene>=7?1:0));
         if(scene==9 && (keys&KEY_A)){scene=(PREVIEW_FOLDER_ART&&selected==4)?13:10;selected=scene==13?1:3;}
         else if((scene==10||scene==13) && (keys&KEY_B))scene=9,selected=scene==13?4:0;
-        if(scene>=7 && (keys&(KEY_DOWN|KEY_UP|KEY_LEFT|KEY_RIGHT))) {
+        if(scene>=7 && scene!=11 && (keys&(KEY_DOWN|KEY_UP|KEY_LEFT|KEY_RIGHT))) {
             int move=(keys&(KEY_DOWN|KEY_RIGHT))?1:-1;
             unsigned total=(scene==9&&PREVIEW_FOLDER_ART)?PREVIEW_FOLDER_COUNT:5;
             unsigned next=(selected+total+move)%total;
