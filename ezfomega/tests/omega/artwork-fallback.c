@@ -4,6 +4,7 @@
 #include <strings.h>
 #include <stdint.h>
 typedef uint32_t u32;
+typedef int32_t s32;
 typedef uint16_t u16;
 typedef unsigned char u8;
 typedef unsigned int UINT;
@@ -11,6 +12,7 @@ typedef char TCHAR;
 #define MAX_path_len 256
 #define MAX_NOR 64
 #define LAUNCHER_THUMB_BMP_HEADER 54
+#define LAUNCHER_THUMB_STYLE_BOX 1
 #define FA_READ 1
 #define EWRAM_BSS
 #define AM_DIR 16
@@ -18,6 +20,7 @@ typedef char TCHAR;
 typedef struct {char fname[256];unsigned char fattrib;} FILINFO;
 static char currentpath[256]="/";
 static int missing_mirror, failed_opens, no_images, extension_available;
+static unsigned launcher_thumbnail_style;
 static unsigned stats;
 static int f_stat(const char *path,FILINFO *info){
  stats++;
@@ -65,6 +68,16 @@ static const char *nor_source;
 static char captured_source[514];
 static const char *Omega_ReadNorArtworkPath(unsigned slot){assert(slot<64);return nor_source;}
 static void Omega_SaveNorArtworkPath(unsigned slot,const char *path){assert(slot<64);snprintf(captured_source,sizeof captured_source,"%s",path);}
+static const u8 launcher_media_music_title_lz[] = {0};
+static const u8 launcher_media_music_box_lz[] = {0};
+static const u8 launcher_media_video_title_lz[] = {0};
+static const u8 launcher_media_video_box_lz[] = {0};
+static void LZ77UnCompWram(const void *src, void *dst){(void)src;(void)dst;}
+static void Launcher_TagTransparentThumbnailPixels(u8 *dst, u32 read_size){
+ if(read_size != Launcher_ThumbnailReadSize() || read_size < 54 || memcmp(dst + 6, "DST1", 4)) return;
+ u16 *pixels = (u16 *)(dst + 54);
+ for(u32 i = 0; i < (read_size - 54) / 2; i++) if(!pixels[i]) pixels[i] = 0x8000;
+}
 #include "omega-artwork.impl.h"
 int main(void){
  u8 dst[64];char long_name[400];
@@ -114,5 +127,9 @@ int main(void){
  assert(!memcmp(image+54,notfound_pixels,sizeof notfound_pixels));
  assert(image[54+sizeof notfound_pixels]==0xCC);
  strcpy(pFilename_buffer[0].filename,"Notes.txt");assert(!Launcher_LoadThumbDataForIndex(0,image+54,NULL));
+ memset(image,0xCC,sizeof image);strcpy(pFilename_buffer[0].filename,"Song.mp3");
+ assert(Launcher_LoadThumbDataForIndex(0,image+54,NULL) && image[0]=='B' && image[1]=='M' && memcmp(image+6,"DST1",4));
+ memset(image,0xCC,sizeof image);strcpy(pFilename_buffer[0].filename,"Clip.agv");
+ assert(Launcher_LoadThumbDataForIndex(0,image+54,NULL) && !memcmp(image+6,"DST1",4));
  puts("Omega filename artwork: precedence, all-system paths, length bounds and I/O failures passed.");
 }
