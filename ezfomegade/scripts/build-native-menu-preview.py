@@ -3,7 +3,10 @@
 from pathlib import Path
 import argparse,os,subprocess,struct,json,hashlib
 root=Path(__file__).resolve().parents[1]
-p=argparse.ArgumentParser();p.add_argument('--scene',type=int,default=0,choices=range(13));p.add_argument('--art-dir',type=Path);p.add_argument('--art-style',choices=('title','box'),default='title');p.add_argument('--folder-art-archive',type=Path);p.add_argument('--theme',type=int,default=0);p.add_argument('--dark',action='store_true');a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--scene',type=int,default=0,choices=range(13));p.add_argument('--art-dir',type=Path);p.add_argument('--art-style',choices=('title','box'),default='title');p.add_argument('--folder-art-archive',type=Path);p.add_argument('--games-file',type=Path,help='JSON list of five {"name","slug"} entries staged with --art-dir (showcase sets)');p.add_argument('--theme',type=int,default=0);p.add_argument('--dark',action='store_true');a=p.parse_args()
+DEFAULT_GAMES=[{"name":"Tiny Digger (USA).gba","slug":"tiny-digger"},{"name":"Dino Splash (USA).gba","slug":"dino-splash"},{"name":"Solar Knight (USA).gba","slug":"solar-knight"},{"name":"Cyber Fox (USA).nes","slug":"cyber-fox"},{"name":"Space Marauder (USA).gbc","slug":"space-marauder"}]
+games=json.loads(a.games_file.read_text()) if a.games_file else DEFAULT_GAMES
+assert len(games)==5 and all(set(g)=={"name","slug"} for g in games),games
 preview=root/'build-preview';preview.mkdir(exist_ok=True)
 art='#define PREVIEW_EXTERNAL_ART '+str(int(bool(a.art_dir)))+'\n'
 art+='#define PREVIEW_ART_STYLE '+('LAUNCHER_THUMB_STYLE_BOX' if a.art_style=='box' else 'LAUNCHER_THUMB_STYLE_TITLE')+'\n'
@@ -14,7 +17,7 @@ art+='#define PREVIEW_FOLDER_PIXEL_COUNT '+str((80 if a.art_style=='box' else 12
 if a.art_dir:
  from PIL import Image
  values=[]
- for name in ('tiny-digger','dino-splash','solar-knight','cyber-fox','space-marauder'):
+ for name in (g['slug'] for g in games):
   image=Image.open(a.art_dir/(name+'-'+a.art_style+'.png')).convert('RGBA')
   if image.size==(240,160): image=image.resize((120,80),Image.Resampling.LANCZOS)
   assert image.size==((80,80) if a.art_style=='box' else (120,80))
@@ -33,7 +36,7 @@ for suffix in ('elf','gba'):
 rom=root/'build/native-preview.gba'
 data=bytearray(rom.read_bytes());assert len(data)<0xff0000
 data+=b'\xff'*(0xff0000-len(data))
-names=('Tiny Digger (USA).gba','Dino Splash (USA).gba','Solar Knight (USA).gba','Cyber Fox (USA).nes','Space Marauder (USA).gbc') if a.art_dir else ('First game (USA).gba','Native menu test ROM (USA).gba','Third game (USA).gba','Fourth game (USA).nes','Fifth game (USA).gbc')
+names=tuple(g['name'] for g in games) if a.art_dir else ('First game (USA).gba','Native menu test ROM (USA).gba','Third game (USA).gba','Fourth game (USA).nes','Fifth game (USA).gbc')
 for name in names:
  data+=struct.pack('<100sI13sB2x',name.encode(),32768,b'FAKE.GBA',0)
 if a.folder_art_archive:
@@ -52,5 +55,5 @@ if a.folder_art_archive:
     pixels=tuple(0x8000 if pixel==0 else pixel for pixel in pixels)
    data+=struct.pack('<'+str(len(pixels))+'H',*pixels)
 rom.write_bytes(data)
-(root/'build/native-preview.json').write_text(json.dumps({'art_style':a.art_style,'external_sample_art':bool(a.art_dir),'folder_letter_art':bool(a.folder_art_archive),'scene':a.scene,'source_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),'source_dirty':bool(subprocess.check_output(['git','status','--porcelain','--','.'],cwd=root,text=True).strip()),'renderer':'actual project kernel translation unit; deterministic clock and filesystem seams','fixture':'ROM-backed read-only PSRAM directory, synthetic decoded artwork cache and folder navigation','limits':'visual tests only; folder navigation is simulated in fixture, no flash/save/SD protocol qualification','sha256':hashlib.sha256(data).hexdigest()},indent=2)+'\n')
+(root/'build/native-preview.json').write_text(json.dumps({'art_style':a.art_style,'external_sample_art':bool(a.art_dir),'games':[g['name'] for g in games] if a.art_dir else [],'folder_letter_art':bool(a.folder_art_archive),'scene':a.scene,'source_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),'source_dirty':bool(subprocess.check_output(['git','status','--porcelain','--','.'],cwd=root,text=True).strip()),'renderer':'actual project kernel translation unit; deterministic clock and filesystem seams','fixture':'ROM-backed read-only PSRAM directory, synthetic decoded artwork cache and folder navigation','limits':'visual tests only; folder navigation is simulated in fixture, no flash/save/SD protocol qualification','sha256':hashlib.sha256(data).hexdigest()},indent=2)+'\n')
 print(rom)
