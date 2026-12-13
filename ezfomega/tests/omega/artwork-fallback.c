@@ -68,7 +68,6 @@ static const char *nor_source;
 static char captured_source[514];
 static const char *Omega_ReadNorArtworkPath(unsigned slot){assert(slot<64);return nor_source;}
 static void Omega_SaveNorArtworkPath(unsigned slot,const char *path){assert(slot<64);snprintf(captured_source,sizeof captured_source,"%s",path);}
-static u16 gl_color_body_fill = 0x1234;
 static u16 mock_icon[16*14];
 static const u16 *Launcher_GetFileIcon(const char *n){(void)n;return mock_icon;}
 #include "omega-artwork.impl.h"
