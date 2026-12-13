@@ -11,6 +11,7 @@ assert len(games)==5 and all(set(g)=={"name","slug"} for g in games),games
 preview=root/'build-preview';preview.mkdir(exist_ok=True)
 art='#define PREVIEW_EXTERNAL_ART '+str(int(bool(a.art_dir)))+'\n'
 if a.language=='us': art+='#define PREVIEW_LANGUAGE_INDEX 1\n'
+if not a.games_file: art+='#define PREVIEW_GAMES_ARE_DEFAULT 1\n'
 art+='#define PREVIEW_ART_STYLE '+('LAUNCHER_THUMB_STYLE_BOX' if a.art_style=='box' else 'LAUNCHER_THUMB_STYLE_TITLE')+'\n'
 art+='#define PREVIEW_FOLDER_ART '+str(int(bool(a.folder_art_archive)))+'\n'
 art+='#define PREVIEW_FOLDER_IN_ROM 0\n'
