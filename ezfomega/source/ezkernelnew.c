@@ -6698,15 +6698,15 @@ static u32 Launcher_LoadSystemIconThumbnail(const char *filename, u8 *dst)
 	pixels = (u16 *)(dst + LAUNCHER_THUMB_BMP_HEADER);
 	for(i = 0; i < width * height; i++)
 		pixels[i] = gl_color_body_fill;
-	for(y = 0; y < 14 * 4; y++)
-		for(x = 0; x < 16 * 4; x++)
+	for(y = 0; y < 14; y++)
+		for(x = 0; x < 16; x++)
 		{
-			int tx = (int)width / 2 - 32 + x;
-			int ty = (int)height / 2 - 28 + y;
+			int tx = (int)width / 2 - 8 + x;
+			int ty = (int)height / 2 - 7 + y;
 
 			if(tx < 0 || ty < 0 || tx >= (int)width || ty >= (int)height)
 				continue;
-			pixels[ty * width + tx] = icon[(y / 4) * 16 + (x / 4)];
+			pixels[ty * width + tx] = icon[y * 16 + x];
 		}
 	return 1;
 }
