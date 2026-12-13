@@ -385,7 +385,7 @@ bool load_mem_snapshot(const void *buffer) {
   for (unsigned i = 0; i < 4; i++)                 // Timers
     curr_ro_io->tms[i].tm_cnth  = saved_io->tms[i].tm_cnth;
 
-  // TODO: Restore SIO registers too?
+  // TODO: Determine whether the SIO registers also need restoring here.
 
   // Register restore
   memory_copy32(spill_ptr->cpu_regs, save_ptr->regs.cpu_regs, sizeof(save_ptr->regs.cpu_regs) / 4);

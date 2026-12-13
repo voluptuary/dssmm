@@ -155,7 +155,7 @@ bool load_ingame_menu(
   set_supercard_mode(MAPPED_SDRAM, true, false);
 
   // Copy the font pack first, using memmove to handle collisions properly.
-  // TODO: Allow partial font copying, to reduce memory usage (ie. in 32MiB ROMs)
+  // TODO: Allow partial font copying to reduce memory use in 32 MiB ROMs.
   uint8_t *ptr = (uint8_t*)base_addr;
   uint8_t *font_ptr = (uint8_t*)ROM_FONTBASE_U8;
   // Copy fonts, and cheats (appended right after the cheat buffer)
@@ -559,11 +559,8 @@ static unsigned load_pogo_plugin(const char *fn, uint32_t fs, progress_fn progre
   const char *ext=pogo_plugin_extension(fn);
   if(!ext || strlen(ext)>16)return ERR_LOAD_NOEMU;
   char path[64];FIL file;bool found=false;unsigned mode=0;
-  const char *suffixes[]={".bin",".gba",".mb",".mbz"};
   for(unsigned i=0;i<4;i++) {
-    strcpy(path,EMULATORS_PATH);char *p=path+strlen(path);
-    for(const char *e=ext;*e;e++)*p++=(*e>='A'&&*e<='Z')?*e+32:*e;
-    strcpy(p,suffixes[i]);
+    pogo_plugin_candidate_path(path,ext,i);
     FRESULT r=f_open(&file,path,FA_READ);
     if(r==FR_OK){found=true;mode=i<2?0:i-1;break;}
     if(r!=FR_NO_FILE && r!=FR_NO_PATH)return pogo_fail(PogoOpen,r,path,0,fs);
@@ -709,9 +706,8 @@ static bool native_emulator_copy(FIL *file,void *destination,uint32_t size,progr
 NOINLINE
 unsigned load_extemu_rom(const char *fn,uint32_t fs,const t_emu_loader *ldinfo,progress_fn progress) {
   if(ldinfo==&pogo_plugin_loader)return load_pogo_plugin(fn,fs,progress);
-  enum { PayloadLimit=14*1024*1024 };
   if(!fs || fs>8*1024*1024 || !ldinfo || !ldinfo->emu_name)return ERR_LOAD_BADROM;
-  unsigned room=PayloadLimit-((fs+3)&~3u)-EMU_HEADER_MAX_BYTES;
+  unsigned room=POGO_PAYLOAD_LIMIT-((fs+3)&~3u)-EMU_HEADER_MAX_BYTES;
   uint32_t emulator_size;FIL file;
   if(!memcmp(ldinfo->emu_name,"vfs:",4)) {
     set_supercard_mode(MAPPED_SDRAM,true,false);

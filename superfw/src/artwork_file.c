@@ -43,13 +43,18 @@ bool artwork_path(char *out, size_t capacity, const char *rom, unsigned style, u
 bool artwork_directory_path(char *out, size_t capacity, const char *directory, unsigned style) {
   return artwork_named_path(out,capacity,directory,style,1,true);
 }
-static bool artwork_gamecode_path(char *out, size_t capacity, const char gamecode[4]) {
-  static const char prefix[] = "/SYSTEM/IMGS/";
-  if (!out || !gamecode || capacity < sizeof(prefix) + 12) return false;
+static bool artwork_gamecode_valid(const char gamecode[4]) {
   for (unsigned i = 0; i < 4; ++i) {
     unsigned char c = (unsigned char)gamecode[i];
     if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'))) return false;
   }
+  return true;
+}
+
+static bool artwork_gamecode_path(char *out, size_t capacity, const char gamecode[4]) {
+  static const char prefix[] = "/SYSTEM/IMGS/";
+  if (!out || !gamecode || capacity < sizeof(prefix) + 12) return false;
+  if (!artwork_gamecode_valid(gamecode)) return false;
   size_t pos = sizeof(prefix) - 1;
   memcpy(out, prefix, pos);
   out[pos++] = gamecode[0]; out[pos++] = '/';
@@ -61,10 +66,7 @@ static bool artwork_gamecode_path(char *out, size_t capacity, const char gamecod
 static bool artwork_gamecode_root_path(char *out, size_t capacity, const char gamecode[4]) {
   static const char prefix[] = "/SYSTEM/IMGS/";
   if (!out || !gamecode || capacity < sizeof(prefix) + 8) return false;
-  for (unsigned i = 0; i < 4; ++i) {
-    unsigned char c = (unsigned char)gamecode[i];
-    if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'))) return false;
-  }
+  if (!artwork_gamecode_valid(gamecode)) return false;
   memcpy(out, prefix, sizeof(prefix) - 1);
   memcpy(out + sizeof(prefix) - 1, gamecode, 4);
   memcpy(out + sizeof(prefix) + 3, ".bmp", 5);
@@ -193,6 +195,8 @@ static bool artwork_extension_path(char *out, size_t capacity, const char *rom, 
 }
 bool artwork_load(const char *rom,unsigned style,uint8_t *pixels,size_t capacity,
                   uint8_t *bmp,size_t bmp_capacity,artwork_info *info) {
+  /* Reject invalid ROM paths before any file access (the game-code
+     fallback below would otherwise open them). */
   char checked_path[288];
   if(!artwork_path(checked_path,sizeof(checked_path),rom,style,0))return false;
   if(artwork_load_named(rom,style,pixels,capacity,bmp,bmp_capacity,info))return true;

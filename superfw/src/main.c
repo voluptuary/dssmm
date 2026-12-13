@@ -116,7 +116,7 @@ void init_sdcard_and_mount() {
 
 bool check_pending_saves() {
   // Check if there's a pending save in the SRAM, and dump it.
-  // TODO: add some key combo to skip this?
+  // TODO: Add a key combo to skip dumping the pending save.
   if (FR_OK == f_stat(PENDING_SAVE_FILEPATH, NULL)) {
     if (isgba) {
       menu_render_pending_save(NULL, false, NULL);

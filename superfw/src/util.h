@@ -60,9 +60,6 @@ bool check_file_exists(const char *fn);
 void create_basepath(const char *fn);
 
 // Parses a LE 32 bit unsigned int
-static inline uint32_t parse32le(const uint8_t *d) {
-  return (d[0]) | (d[1] << 8) | (d[2] << 16) | (d[3] << 24);
-}
 
 // Aligned copying routines (for SDRAM and similar RAMs)
 void memcpy32(void *restrict dst, const void *restrict src, unsigned count);

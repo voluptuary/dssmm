@@ -235,25 +235,6 @@ void crc16_nibble_512_8bit(const uint8_t *buf, uint8_t *crcout) {
   }
 }
 
-/* Uses 64 bit register and interleaves the bits. The poly constant is expanded to 64 bits.
-void crc16_nibble_512_nolut_A(const uint8_t *buf, uint8_t *crcout) {
-  uint64_t crc = 0;
-  for (unsigned i = 0; i < 512; i++) {
-    uint64_t lf = (crc >> 60) ^ (buf[i] >> 4);
-    crc = (crc << 4);
-    for (unsigned j = 0; j < 4; j++)
-      if (lf & (1 << j))
-        crc ^= 0x0001000000100001ULL << j;
-
-    uint64_t hf = (crc >> 60) ^ (buf[i] & 0xF);
-    crc = (crc << 4);
-    for (unsigned j = 0; j < 4; j++)
-      if (hf & (1 << j))
-        crc ^= 0x0001000000100001ULL << j;
-  }
-  for (int i = 0; i < 8; i++)
-    crcout[i] = crc >> ((7-i) * 8);
-} */
 
 /*  Same as above, but work one byte at a time.
     Instead of xor-ing with the poly, we iterate poly bits (only 3 bits)

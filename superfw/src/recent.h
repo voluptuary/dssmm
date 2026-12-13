@@ -47,7 +47,6 @@ unsigned delete_recent(t_rentry *rentries, unsigned rcount, unsigned entry_num);
 unsigned recent_load_merged(t_rentry *entries,t_rentry *scratch);
 
 // Loads entries from disk
-unsigned recent_load(const char *fpath, t_rentry *rentries);
 
 #endif
 

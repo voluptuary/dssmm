@@ -7,7 +7,11 @@ import argparse,hashlib,json,struct,subprocess,tempfile
 from unicorn import Uc,UC_ARCH_ARM,UC_MODE_ARM,UC_HOOK_MEM_WRITE
 from unicorn.arm_const import UC_ARM_REG_R0,UC_ARM_REG_R1,UC_ARM_REG_SP,UC_ARM_REG_LR,UC_ARM_REG_PC
 root=Path(__file__).resolve().parents[1]
-p=argparse.ArgumentParser();p.add_argument('plugin_directory',type=Path);args=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('plugin_directory',type=Path,nargs='?',default=None);args=p.parse_args()
+if args.plugin_directory is None:
+    default_dir=Path(__file__).resolve().parents[2]/'ezfomegade/docs/manager/packages/current/common/SYSTEM/PLUG'
+    if not (default_dir/'sms.mb').exists(): p.error('plugin_directory required (no in-repo default PLUG dir with sms.mb found)')
+    args.plugin_directory=default_dir
 with tempfile.TemporaryDirectory() as temporary:
  work=Path(temporary);elf=work/'patch.elf'
  subprocess.run(['arm-none-eabi-gcc','-O2','-mcpu=arm7tdmi','-mthumb','-ffunction-sections','-fdata-sections','-nostdlib','-Wl,--gc-sections','-Wl,-Ttext=0x03000000','-Wl,-e,pogo_fix_waitcnt',str(root/'src/pogo_plugin.c'),'-o',str(elf)],check=True)

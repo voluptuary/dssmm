@@ -528,3 +528,21 @@ Build/test evidence for the rebuilt release is recorded in
   case; all three board builds pass their size gates.
 - Known remaining gap: no dedicated .mp3 list icon (falls back to the
   generic file icon); the ICN1 tile resource has no music-note tile.
+
+## 2026-12-13 — Audit #2 cleanup (dead code, error returns, test gating)
+
+Removed dead unpackers (`upkrunpack.S`/`unpack.S`) and other dead
+functions/decls (`get_vfile_size`, `recent_load`, `parse32le`,
+`draw_text_idx8`, `sdcard_side_init`, commented crc block); guarded
+log.c backends (no-op `write_log` stub keeps direct callers linking);
+checked save/settings/flash-backup close+rename results so failures
+report honestly; deduped pogo candidate paths, single
+`POGO_PAYLOAD_LIMIT` + layout core, artwork game-code validation;
+fixed the broken `test-carousel-cache.sh` stub; wired
+test-artwork-cart-bus, test-background-video-bus, test-carousel-cart-bus,
+test-migoomba-bundle, test-plugin-waitcnt-arm and start-motion into
+`verify.sh`; display US spellings (`Color`/`Gray`/`Favorites`, legacy
+spellings still parsed). `make verify-superfw` PASS (932-line log).
+Note: an early attempt also removed `artwork_load`'s path pre-check as
+"redundant"; the ARM cart-bus test proved it is a real guard (invalid
+paths must fail with zero opens) — restored before commit.

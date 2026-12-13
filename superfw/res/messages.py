@@ -217,7 +217,7 @@ en_strings = [
   "MSG_FWUP_ERRPG":   "Flashing error!",                   # alertmsg
   "MSG_FWUP_ERRVR":   "Verification failed!",              # alertmsg
 
-  "MSG_ERR_GENERIC": "An error occured!",                  # alertmsg
+  "MSG_ERR_GENERIC": "An error occurred!",                  # alertmsg
   "MSG_ERR_SETSAVE": "Error saving settings!",             # alertmsg
   "MSG_ERR_DELFILE": "Error deleting file!",               # alertmsg
   "MSG_ERR_READ":    "Error: could not load ROM!",         # alertmsg
@@ -292,7 +292,7 @@ en_menu_strings = [
   "IMENU_SSTATE_QN":        "Memory Slot %d",
 
   "IMENU_MSG_SAVEC":        "Save completed",            # igm-alertmsg
-  "IMENU_MSG_SAVEERR":      "A save error occured!",     # igm-alertmsg
+  "IMENU_MSG_SAVEERR":      "A save error occurred!",     # igm-alertmsg
   "IMENU_MSG_RTCWR":        "RTC data was updated",      # igm-alertmsg
 
   "IMENU_ST_OVER":          "Overwrite savestate?",      # igm-alertmsg

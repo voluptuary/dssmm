@@ -41,7 +41,6 @@ unsigned font_width_lcap(const char *s, unsigned max_width);
 unsigned font_width_cap_space(const char *s, unsigned max_width, unsigned *outwidth);
 
 // Renders some text in a framebuffer (8bit color)
-void draw_text_idx8(const char *s, uint8_t *buffer, unsigned pitch, uint8_t color);
 
 // Same as above but with 16bit bus support (for GBA VRAM-like buffers)
 void draw_text_idx8_bus16(const char *s, uint8_t *buffer, unsigned pitch, uint8_t color);

@@ -98,7 +98,10 @@ NOINLINE bool recent_flush(const t_rentry *entries,unsigned count) {
   FRESULT result=f_mkdir(SYSTEM_DIR);
   if(result!=FR_OK && result!=FR_EXIST)return false;
   if(!recent_flush_file(RECENT_FILEPATH,entries,count))return false;
-  /* Retire the old sidecar only after the canonical replacement commits. */
+  /* Retire the old sidecar only after the canonical replacement commits.
+     Unlink failures are deliberately ignored here: the canonical file has
+     already committed, a stranded sidecar is deduped on next load
+     (insert_recent_fn), and reporting failure now would be wrong. */
   f_unlink(LEGACY_RECENT_FILEPATH);
   f_unlink(LEGACY_RECENT_FILEPATH ".bak");
   return true;
@@ -214,10 +217,6 @@ static unsigned read_recent(const char *path, t_rentry *entries, bool *ok) {
   return count;
 }
 
-NOINLINE unsigned recent_load(const char *path, t_rentry *entries) {
-  bool ok;
-  return read_recent(path, entries, &ok);
-}
 
 /* Import the old sidecar once, keeping canonical RECENT.TXT newest-first.
  * NOR records retain their existing nor: encoding in the single history file. */

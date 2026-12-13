@@ -664,7 +664,8 @@ bool dump_flashmem_backup() {
     loadrom_progress(i >> 10, fsize >> 10);
   }
 
-  f_close(&fd);
+  if (f_close(&fd) != FR_OK)
+    return false;
 
   // Calculate the final hash, use a hash prefix as the filename.
   uint8_t h256[32];
@@ -673,7 +674,8 @@ bool dump_flashmem_backup() {
   char finalfn[64];
   npf_snprintf(finalfn, sizeof(finalfn), FLASHBACKUP_FILEPTRN,
                h256[0], h256[1], h256[2], h256[3]);
-  f_rename(FLASHBACKUPTMP_FILEPATH, finalfn);
+  if (f_rename(FLASHBACKUPTMP_FILEPATH, finalfn) != FR_OK)
+    return false;
 
   return true;
 }
@@ -2998,7 +3000,7 @@ void render_ui_settings(volatile uint8_t *frame) {
     case UiSetTopBar: value=topbar_names[menu_topbar<TOPBAR_COUNT?menu_topbar:0];break;
     case UiSetAccent: value = accent_names[menu_accent < ACCENT_COUNT ? menu_accent : 0]; break;
     }
-    draw_text_ovf(option==UiSetTheme&&ds_style?"Theme":option==UiSetAccent&&ds_style?"Colour":option==UiSetHid&&ds_style?"Hide system":labels[option],frame,ds_style?19:8,y,ds_style?93:116);
+    draw_text_ovf(option==UiSetTheme&&ds_style?"Theme":option==UiSetAccent&&ds_style?"Color":option==UiSetHid&&ds_style?"Hide system":labels[option],frame,ds_style?19:8,y,ds_style?93:116);
     /* DE parity: DS-style values carry no < > arrows (native themes keep them);
        the View options row keeps its bare ">" submenu indicator. */
     if(option==UiSetViewOptions || option==UiSetTimeSettings) memcpy(tmpbuf,">",2);
@@ -3719,7 +3721,7 @@ void menu_init(int sram_testres) {
       boot_select_last_game();
       break;
     case 4: /* Recents */
-    case 5: /* Favourites (no favourites page on SuperFW; Recents substitute) */
+    case 5: /* Favorites (no favorites page on SuperFW; Recents substitute) */
       launcher_page=0;
       if(smenu.recent.maxentries)smenu.menu_tab=MENUTAB_RECENT;
       break;

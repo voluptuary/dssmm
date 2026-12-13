@@ -1,25 +1,34 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include <string.h>
 #include "pogo_plugin.h"
+#include "config.h"
 
 #pragma GCC optimize ("Os")
 #define ROM_BASE 0x08000000u
 /* Keep clear of the existing menu/font resource region beginning at 14MiB. */
-#define PAYLOAD_LIMIT (14u*1024*1024)
-bool pogo_layout(uint32_t ps,uint32_t fs,uint32_t *fo,uint32_t *to) {
-  if (!ps || !fs || ps>PAYLOAD_LIMIT || fs>PAYLOAD_LIMIT) return false;
+bool pogo_plugin_candidate_path(char *path, const char *ext, unsigned i) {
+  static const char *suffixes[]={".bin",".gba",".mb",".mbz"};
+  if (i > 3) return false;
+  strcpy(path,EMULATORS_PATH); char *p=path+strlen(path);
+  for(const char *e=ext; *e; e++) *p++=(*e>='A'&&*e<='Z')?*e+32:*e;
+  strcpy(p,suffixes[i]);
+  return true;
+}
+
+static bool pogo_layout_core(uint32_t ps,uint32_t fs,uint32_t *fo,uint32_t *to) {
+  if (!ps || ps>POGO_PAYLOAD_LIMIT) return false;
   uint32_t start=(ps+3)&~3u;
-  if (fs>PAYLOAD_LIMIT-start) return false;
+  if (fs>POGO_PAYLOAD_LIMIT-start) return false;
   uint32_t table=(start+fs+32767)&~32767u;
-  if (table>PAYLOAD_LIMIT-88) return false;
+  if (table>POGO_PAYLOAD_LIMIT-88) return false;
   *fo=start;*to=table;return true;
 }
+bool pogo_layout(uint32_t ps,uint32_t fs,uint32_t *fo,uint32_t *to) {
+  if (!fs) return false;
+  return pogo_layout_core(ps,fs,fo,to);
+}
 bool pogo_layout_plugin_only(uint32_t ps,uint32_t *fo,uint32_t *to) {
-  if (!ps || ps>PAYLOAD_LIMIT) return false;
-  uint32_t start=(ps+3)&~3u;
-  uint32_t table=(start+32767)&~32767u;
-  if (table>PAYLOAD_LIMIT-88) return false;
-  *fo=start;*to=table;return true;
+  return pogo_layout_core(ps,0,fo,to);
 }
 /* PCEAdvance-family payloads write WAITCNT=0x14 on entry, which makes cartridge
  * reads too fast for SuperCard SDRAM. Match the complete ARM instruction chain

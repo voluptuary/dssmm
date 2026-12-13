@@ -46,7 +46,6 @@ void reset_superchis_normap();
 // Full SD card init
 unsigned sdcard_init(t_card_info *info);
 unsigned sdcard_reinit();
-void sdcard_side_init(bool _issdhc, uint16_t _rca);
 
 bool sc_issdhc();
 uint16_t sc_rca();

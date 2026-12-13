@@ -21,6 +21,7 @@
 #include <string.h>
 
 #include "emu.h"
+#include "pogo_plugin.h"
 #include "util.h"
 #include "config.h"
 #include "fatfs/ff.h"
@@ -291,11 +292,8 @@ const char *pogo_plugin_extension(const char *filename) {
 bool find_pogo_plugin(const char *filename,char path[64]) {
   const char *ext=pogo_plugin_extension(filename);
   if(!ext || !*ext || strlen(ext)>16)return false;
-  const char *suffixes[]={".bin",".gba",".mb",".mbz"};
   for(unsigned i=0;i<4;i++) {
-    strcpy(path,EMULATORS_PATH);char *p=path+strlen(path);
-    for(const char *e=ext;*e;e++)*p++=(*e>='A'&&*e<='Z')?*e+32:*e;
-    strcpy(p,suffixes[i]);FILINFO info;
+    pogo_plugin_candidate_path(path,ext,i);FILINFO info;
     if(f_stat(path,&info)==FR_OK && !(info.fattrib&AM_DIR))return true;
   }
   return false;

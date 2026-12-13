@@ -26,8 +26,8 @@
 // the ROMs into an SRAM-based storage type.
 // There are two routines to patch for EEPROM storage: read and program.
 
-// TODO: Emulate bad arguments/inputs are return proper error codes?
-// Could be that some game relies on them or something.
+// TODO: Return proper error codes for bad arguments/inputs;
+// some games may depend on them.
 
 .text
 .balign 4

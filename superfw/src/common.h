@@ -54,7 +54,6 @@
 #define BM_TEST(bm, n)         ((bm)[BM_IDX(bm, n)] &   BMMASK(bm, n))
 
 extern const uint8_t  dldi_payload[];
-extern const uint32_t dldi_payload_size;
 
 extern const uint8_t  ingame_trampoline_payload[];
 extern const uint32_t ingame_trampoline_payload_size;
@@ -182,12 +181,9 @@ void set_undef_lrsp(uint32_t lr, uint32_t sp);
 void set_abort_lr(uint32_t value);
 
 // Decompress (WRAM version), returns written bytes
-unsigned apunpack8(const uint8_t *src, uint8_t *dst);
 // Decompress (VRAM version), returns written bytes
-unsigned apunpack16(const uint8_t *src, uint8_t *dst);
 
 // Decompress (WRAM version), returns written bytes
-unsigned upkr_unpack(uint8_t *dst, const uint8_t *src);
 // Decompress (VRAM version), returns written bytes
 unsigned upkr_unpack16(uint8_t *dst, const uint8_t *src);
 
@@ -305,7 +301,6 @@ unsigned load_nds(const char *filename, const void *dldi_driver);
 
 // Asset management
 const void *get_vfile_ptr(const char *fname);
-int get_vfile_size(const char *fname);
 
 // Test/validation stuff
 unsigned sram_test();

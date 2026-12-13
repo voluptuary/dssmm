@@ -7,6 +7,8 @@
  * DSSMM/DS Style on EZ-FLASH. No EZ-FLASH storage protocol is used. */
 /* Recognized FluBBa ARM startup: retain safe SuperCard ROM wait states. */
 bool pogo_fix_waitcnt(uint32_t *data,uint32_t size);
+bool pogo_plugin_candidate_path(char *path, const char *ext, unsigned i);
+#define POGO_PAYLOAD_LIMIT (14u*1024*1024)
 bool pogo_layout(uint32_t plugin_size, uint32_t file_size,
                  uint32_t *file_offset, uint32_t *table_offset);
 /* Plugin-only layout used when the game does not fit the appended

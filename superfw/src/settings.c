@@ -219,13 +219,13 @@ const char * const artpos_names[]={
 "Top","Center","Bottom"
 };
 const char * const art_border_names[]={
-"Off","Accent","Black","Grey","White"
+"Off","Accent","Black","Gray","White"
 };
 const char * const art_rounded_names[]={
 "Off","Full","No Start","CUSTOM Only"
 };
 const char * const boot_to_names[]={
-"Start","SD","NOR","Last game","Recents","Favourites"
+"Start","SD","NOR","Last game","Recents","Favorites"
 };
 const char * const vertical_side_names[]={
 "Left","Right","Center","Custom"
@@ -447,7 +447,7 @@ static void read_setting(const char *key,const char *value) {
       case SharedArtBorder:art_border_mode=!strcasecmp(value,"Accent")?1:!strcasecmp(value,"Black")?2:!strcasecmp(value,"Grey")||!strcasecmp(value,"Gray")?3:!strcasecmp(value,"White")?4:0;break;
       case SharedRounded:art_rounded_corners=!strcasecmp(value,"Full")?1:!strcasecmp(value,"No Start")?2:!strcasecmp(value,"CUSTOM Only")?3:art_rounded_corners;break;
       case SharedBootTo:{
-        for(unsigned i=0;i<6;i++)if(!strcasecmp(value,boot_to_names[i]))menu_boot_to=i;
+        for(unsigned i=0;i<6;i++)if(!strcasecmp(value,boot_to_names[i])||(i==5&&!strcasecmp(value,"Favourites")))menu_boot_to=i;
         break;}
       case SharedWrapList:{
         for(unsigned i=0;i<3;i++)if(!strcasecmp(value,wrap_names[i]))wrap_list_mode=i;
@@ -671,7 +671,8 @@ bool save_rom_settings(const char *fn, const t_rom_load_settings *rld, const t_r
 
     UINT wrbytes;
     res = f_write(&fd, buf, strlen(buf), &wrbytes);
-    f_close(&fd);
+    if (res == FR_OK && f_close(&fd) != FR_OK)
+      res = FR_DISK_ERR;
   }
 
   return FR_OK == res;

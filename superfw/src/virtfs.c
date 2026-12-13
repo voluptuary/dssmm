@@ -38,14 +38,4 @@ const void *get_vfile_ptr(const char *fname) {
   return NULL;
 }
 
-int get_vfile_size(const char *fname) {
-  const vf_header *ptr = (vf_header*)ROM_ASSETS_U8;
-  while (ptr->size) {
-    if (!memcmp(ptr->fn, fname, sizeof(ptr->fn)))
-      return (int)ptr->size;
-    ptr = (vf_header*)&ptr->payload[ROUND_UP2(ptr->size, 4)];
-  }
-
-  return -1;
-}
 

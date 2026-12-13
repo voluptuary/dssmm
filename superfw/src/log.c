@@ -6,13 +6,22 @@
 #include "nanoprintf.h"
 #include "fatfs/ff.h"
 
+#if defined(ENABLE_DISK_LOGGING) || defined(ENABLE_EMU_LOGGING)
 typedef struct { char *dst; size_t cap; size_t cur; } log_buf_t;
 
 static void log_putc(int c, void *ctx) {
   log_buf_t *b = (log_buf_t *)ctx;
   if (b->cur < b->cap) b->dst[b->cur++] = (char)c;
 }
+#endif
 
+#if !defined(ENABLE_DISK_LOGGING)
+/* Direct write_log callers (menu/loader error paths) link against this
+ * no-op when disk logging is off; WRITE_LOG itself expands away. */
+void write_log(const char *fname, int line, const char *format, ...) {
+  (void)fname; (void)line; (void)format;
+}
+#else
 void write_log(const char *fname, int line, const char *format, ...) {
   char buffer[256];
   log_buf_t buf = { buffer, sizeof(buffer) - 1, 0 };  /* -1 reserves the '\n' */
@@ -34,7 +43,9 @@ void write_log(const char *fname, int line, const char *format, ...) {
   f_write(&fil, buffer, buf.cur, &written);
   f_close(&fil);
 }
+#endif
 
+#if defined(ENABLE_EMU_LOGGING)
 void write_log_emu(const char *fname, int line, const char *format, ...) {
   char buffer[256];
   log_buf_t buf = { buffer, sizeof(buffer) - 2, 0 };
@@ -49,10 +60,13 @@ void write_log_emu(const char *fname, int line, const char *format, ...) {
   buffer[buf.cur++] = 0;
 
   // This is the Write Debug string for gpsp (supercard/chis branch)
-  // Ensure GCC doesnt optimize it all away the little fucker
+  /* Ensure GCC does not optimize it all away. */
   asm volatile("str %0, [%1]" :: "r"(buffer), "r"(0x04000324) : "memory");
 }
 
+#endif
+
+#if defined(ENABLE_UART_LOGGING)
 static void uart_putc(int c, void *ctx) {
   while (REG_SIOCNT & (1<<4));     // Wait while send buffer is full
   REG_SIODATA8 = (unsigned char)c;
@@ -70,5 +84,4 @@ void write_log_uart(const char *fname, int line, const char *format, ...) {
   uart_putc('\r', NULL);
   uart_putc('\n', NULL);
 }
-
-
+#endif

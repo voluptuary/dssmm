@@ -80,7 +80,7 @@ void dldi_stub_patch(t_dldi_driver *stub, const t_dldi_driver *driver) {
     }
   }
 
-  // TODO: Implement GLUE/ALL if ever needed.
+  // TODO: Implement the DLDI GLUE/ALL modes if a game ever needs them.
 
   // Patch function pointers.
   uintptr_t off = (uint32_t)((uintptr_t)dldi_stub_base - (uintptr_t)driver->h.addr_start);

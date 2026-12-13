@@ -448,7 +448,10 @@ bool write_save_sram_safe_overwrite(const char *templ_fn) {
 
   // No way to do this atomic/safe, this is the closest probably :P
   f_unlink(finalfn);
-  f_rename(tmpfn, finalfn);
+  /* A failed rename must not report success (callers branch on this
+     for the saved/failed popup and the .tmp.sav would be stranded). */
+  if(f_rename(tmpfn, finalfn) != FR_OK)
+    return false;
 
   return true;
 }

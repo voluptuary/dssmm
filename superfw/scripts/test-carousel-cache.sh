@@ -40,11 +40,9 @@ preamble=r'''
 static unsigned menu_theme,clean_list;
 static unsigned browser_view=1,side_size;
 static unsigned art_border_mode,art_rounded_corners;
-static bool thumb_pixel_visible(int dx,int dy,int w,int h){(void)dx;(void)dy;(void)w;(void)h;return true;}
 static void thumb_corner_transfer(volatile uint8_t *f,int x,int y,int w,int h,uint8_t *s,bool r){(void)f;(void)x;(void)y;(void)w;(void)h;(void)s;(void)r;}
 static uint8_t art_border_color(bool s){(void)s;return 0;}
 static void thumb_draw_border(volatile uint8_t *f,int x,int y,int w,int h,uint8_t c,bool r){(void)f;(void)x;(void)y;(void)w;(void)h;(void)c;(void)r;}
-static bool thumb_rounded_applies(bool s){(void)s;return false;}
 static bool thumb_rounded_for(const artwork_info *info){(void)info;return art_rounded_corners!=0;}
 static unsigned wrap_list_mode=1;
 static bool wrap_enabled_for(const char*p){(void)p;return wrap_list_mode!=0;}
@@ -88,6 +86,7 @@ static browser_carousel_item carousel_prev_items[2][3];
 static unsigned carousel_prev_count[2];
 static int carousel_prev_kind[2];
 static void carousel_background_restore_rects(volatile uint8_t *f,const browser_carousel_item *i,unsigned c){(void)f;(void)i;(void)c;}
+static void carousel_background_restore_rect(volatile uint8_t *f,int x0,int y0,int x1,int y1){(void)f;(void)x0;(void)y0;(void)x1;(void)y1;}
 static bool workspace_busy;
 static uint16_t *menu_workspace_artwork(unsigned *generation) {
  *generation=workspace_generation;return workspace_busy?NULL:carousel_hot_pixels;
