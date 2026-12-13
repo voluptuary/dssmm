@@ -1,0 +1,12 @@
+VIDEO folder art (video-folder-title.{png,-master.png},
+video-folder-box.{png,-master.png}) is a derivative of:
+
+  "Sharp TV and VCR combo unit (8049817804) (cropped).jpg"
+  by US Embassy Sweden, via Flickr / Wikimedia Commons
+  https://commons.wikimedia.org/wiki/File:Sharp_TV_and_VCR_combo_unit_(8049817804)_(cropped).jpg
+  License: Creative Commons Attribution 2.0 Generic (CC BY 2.0)
+
+Modifications: background keyed out and replaced with the flat beige
+used by the custom console folder art, slight counter-clockwise tilt,
+and a flat italic VIDEO title added. The remaining default-art images
+in this folder are original DSSMM work.
