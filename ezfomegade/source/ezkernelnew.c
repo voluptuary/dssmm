@@ -6803,17 +6803,22 @@ static u32 Launcher_LoadThumbnailFromRomHeaderPath(const char *rom_dir, const ch
 	return Launcher_LoadThumbnailFromRomHeaderIndexedPath(rom_dir, filename, dst, 0);
 }
 
-/* Music/video files without matched artwork report no thumbnail
+/* Music, video and image files without matched artwork report no thumbnail
    (like folders) so callers draw their system icon. */
-static u32 Launcher_IsMediaFilename(const char *filename)
+static u32 Launcher_UsesSystemIconFilename(const char *filename)
 {
 	size_t len;
 
 	if(!filename)
 		return 0;
 	len = strlen(filename);
-	return len >= 3 && (!strcasecmp(filename + len - 3, "mp3") ||
-	                    !strcasecmp(filename + len - 3, "agv"));
+	return (len >= 3 && (!strcasecmp(filename + len - 3, "mp3") ||
+	                     !strcasecmp(filename + len - 3, "agv") ||
+	                     !strcasecmp(filename + len - 3, "jpg") ||
+	                     !strcasecmp(filename + len - 3, "png") ||
+	                     !strcasecmp(filename + len - 3, "gif") ||
+	                     !strcasecmp(filename + len - 3, "bmp"))) ||
+	       (len >= 4 && !strcasecmp(filename + len - 4, "jpeg"));
 }
 
 
@@ -6857,7 +6862,7 @@ static u32 Launcher_LoadThumbnailForPath(const char *filename, const char *rom_d
 
 	/* Music/video files without matched or CUSTOM/<ext> art report
 	   no thumbnail (like folders) so callers draw their system icon. */
-	if(Launcher_IsMediaFilename(filename))
+	if(Launcher_UsesSystemIconFilename(filename))
 		return 0;
 
 	/* ROMs/plugins with no matching file art still use the existing full-size
@@ -8433,7 +8438,7 @@ static u32 Launcher_ShouldUsePreviewPanel(const LauncherEntryInfo *info)
 		return 0;
 	if(info->is_folder)
 		return 0;
-	if(Launcher_IsMediaFilename(info->identity ? info->identity : info->name))
+	if(Launcher_UsesSystemIconFilename(info->identity ? info->identity : info->name))
 		return 0;
 	return Launcher_IsLaunchableFilename(info->identity ? info->identity : info->name);
 }
@@ -8444,7 +8449,7 @@ static const u16 *Launcher_GetPreviewSourceForEntry(const LauncherEntryInfo *inf
 		return 0;
 	if(info->has_thumbnail)
 		return (const u16*)info->thumb_data;
-	if(Launcher_IsMediaFilename(info->identity ? info->identity : info->name))
+	if(Launcher_UsesSystemIconFilename(info->identity ? info->identity : info->name))
 		return 0;
 	if(!info->is_folder && Launcher_IsLaunchableFilename(info->identity ? info->identity : info->name))
 		return Launcher_NotFoundImage();
