@@ -372,126 +372,6 @@ static void Clean_cheat_title(char s[])
     Trim(s);
 }
 //------------------------------------------------------------------
-void Get_KEY_val(FIL* file,char*KEY_section,char*KEY_secval,char getbuff[])
-{
-    int text_comment = 0;
-
-    int in_section=0;
-    //int keyval_count=0;
-
-    char section[MAX_KEY_LEN] = {0};
-
-    f_lseek(&gfile, 0x0);
-    while(f_gets(buf, MAX_KEY_LEN, &gfile) != NULL)
-    {
-        Trim(buf);
-    // to skip text comment with flags /* ...*/
-    if (buf[0] != '#' && (buf[0] != '/' || buf[1] != '/'))
-    {
-            if (strstr(buf, "/*") != NULL)
-            {
-                text_comment = 1;
-                continue;
-            }
-            else if (strstr(buf, "*/") != NULL)
-            {
-                text_comment = 0;
-                continue;
-            }
-    }
-    if (text_comment == 1)
-      {
-            continue;
-    }
-
-        int buf_len = strlen(buf);
-
-    // ignore and skip the line with first chracter '#', '=' or '/'
-    if (buf_len <= 1 || buf[0] == '#' || buf[0] == '=' || buf[0] == '/')
-    {
-        in_section =0;
-        continue;
-    }
-
-        char _paramk[MAX_KEY_LEN] = {0};
-        char _paramv[/*MAX_VAL_LEN*/MAX_KEY_LEN] = {0};
-
-    int _kv=0, _klen=0, _vlen=0;
-    int i = 0;
-
-    int is_section=0;
-    int section_len=0;
-    //int _val_len=0;
-
-    for (i=0; i<buf_len; ++i)
-    {
-      if (buf[i] == ' ')
-          continue;
-
-            if (buf[i] == '[')
-            {
-                is_section = 1;
-                in_section = 0;
-
-                memset(section,0,MAX_KEY_LEN);
-                section_len = 0;
-                continue;
-            }
-
-            if(is_section == 1 && buf[i] != ']')
-            {
-                if(section_len < MAX_KEY_LEN - 1)
-                    if(section_len < MAX_KEY_LEN - 1) section[section_len++] = buf[i];
-                continue;
-            }
-      else if (buf[i] == ']')
-      {
-          is_section = 0;
-          in_section = 1;
-          //_val_len = 0;
-          break;
-      }
-
-            if(in_section ==1)
-            {
-                // scan param key name
-        if (_kv == 0 && buf[i] != '=')
-        {
-            if (_klen >= MAX_KEY_LEN - 1)
-                break;
-            _paramk[_klen++] = buf[i];
-            continue;
-        }
-        else if (buf[i] == '=')
-        {
-            _kv = 1;
-            continue;
-        }
-
-          // scan param key value
-          if (_vlen >= MAX_KEY_LEN - 1 || buf[i] == '#')
-                    break;
-
-          _paramv[_vlen++] = buf[i];
-        }
-
-      }
-     //DEBUG_printf("KEY_section %s, section %s",KEY_section,section);
-        if( strcmp(KEY_section,section)== 0)
-        {
-            if( strcmp(KEY_secval,_paramk) == 0)
-            {
-                strcpy(getbuff,_paramv);
-
-                return ;
-            }
-        }
-        if (strcmp(_paramk, "")==0 || strcmp(_paramv, "")==0)
-            continue;
-
-        memset(buf,0,MAX_KEY_LEN) ;
-  }
-}
 //------------------------------------------------------------------
 u32 Get_CHT_val(FIL* file,char*KEY_section,char*KEY_secval/*,char getbuff[]*/)
 {
@@ -526,7 +406,6 @@ u32 Get_CHT_val(FIL* file,char*KEY_section,char*KEY_secval/*,char getbuff[]*/)
     }
 
         int buf_len = strlen(buf);
-        //DEBUG_printf("cht buf_len %x",buf_len);
 
     // ignore and skip the line with first chracter '#', '=' or '/'
     if (buf_len <= 1 || buf[0] == '#' || buf[0] == '=' || buf[0] == '/')
@@ -602,7 +481,6 @@ u32 Get_CHT_val(FIL* file,char*KEY_section,char*KEY_secval/*,char getbuff[]*/)
         _vlen--; //remove 0xd
         _paramv[_vlen] = '\0';
 
-     //DEBUG_printf("KEY_section %s, section %s",KEY_section,section);
         if( strcmp(KEY_section,section)== 0)
         {
             if( strcmp(KEY_secval,_paramk) == 0)
@@ -631,7 +509,6 @@ u32 Get_CHT_val(FIL* file,char*KEY_section,char*KEY_secval/*,char getbuff[]*/)
                 }
 
                     int buf_len = strlen(buf);
-                    //DEBUG_printf("cht buf_len %x",buf_len);
 
                 // ignore and skip the line with first chracter '#', '=' or '/'
                 if (buf_len <= 1 || buf[0] == '#' || buf[0] == '=' || buf[0] == '/')
@@ -651,8 +528,6 @@ u32 Get_CHT_val(FIL* file,char*KEY_section,char*KEY_secval/*,char getbuff[]*/)
               }
                _vlen--; //remove 0xd
                _paramv[_vlen] = '\0';
-              //DEBUG_printf("%x %x %x %x %x %x %x %x", buf[0],buf[1], buf[2],buf[3], buf[4],buf[5], buf[6],buf[7]);
-              //wait_btn();
 
               }
               endcht:
@@ -776,7 +651,6 @@ u32 Get_all_Section_val(FIL* file)
         }
         else if (buf[i] == '=')
         {
-            //DEBUG_printf(":%s ",_paramk);
             memcpy(tmpCHTFS.LINEname,_paramk,_klen);
         tmpCHTFS.LINEname[_klen] = '\0';
             tmpCHTFS.is_section = 0;
@@ -1041,7 +915,6 @@ void Analyze_KEYVAL(FIL* file,u32 total)
     u32 cheat_start_count;
     //char BUF_val[256];
 
-    //DEBUG_printf("total %x  ",total);
     gl_cheat_count=0;
     gl_cheat_selected_count=0;
     CheatSelectionRemember(total);
@@ -1065,7 +938,6 @@ void Analyze_KEYVAL(FIL* file,u32 total)
             }
             if(((FM_CHT_LINE*)pCHTbuffer)[current_select].is_section != 1)
                 continue;
-            //DEBUG_printf("section %s  ", ((FM_CHT_LINE*)pCHTbuffer)[current_select].LINEname);
                     buflen= Get_CHT_val(file,((FM_CHT_LINE*)pCHTbuffer)[current_select].LINEname,((FM_CHT_LINE*)pCHTbuffer)[tol].LINEname);
                     if(buflen == 0)
                         continue;
@@ -1089,7 +961,6 @@ void Analyze_KEYVAL(FIL* file,u32 total)
                         is_address = 0;
                     }
                     else{	//next ','
-                        //DEBUG_printf(",0x%x =%x", str2hex(address_buf)+address_add,str2hex(val_buf));
                         ST_entry cheat = { str2hex(address_buf)+address_add,str2hex(val_buf) };
                         if(!malformed_code && gl_cheat_count < MAX_CHEAT_ENTRIES)
                             pCHEAT[gl_cheat_count++] = cheat;
@@ -1186,7 +1057,6 @@ u32 Change2cht_folder(u32 chtname)
     memset(chtnamebuf,0x00,100);
     sprintf(chtnamebuf,"%d%d%d%d",HexToChar(((u8*)&chtname)[0]),HexToChar(((u8*)&chtname)[1]),HexToChar(((u8*)&chtname)[2]),HexToChar(  ((u8*)&chtname)[3] )  );
     u32 num=atoi(chtnamebuf);
-    //DEBUG_printf("num =%d", num);
     if(num < 200){
         folder_name = (TCHAR*)"0000";
     }

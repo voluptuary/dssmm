@@ -23,7 +23,6 @@
 #include "lang.h"
 #include "GBApatch.h"
 #include "showcht.h"
-#include "helpwindow.h"
 #include "launcher_version.h"
 #include "launcher_text.h"
 #include "savefile_policy.h"
@@ -761,7 +760,6 @@ static u16 gl_color_title_fill = RGB(31, 31, 31);
 static u16 gl_color_title_stripe = RGB(29, 29, 29);
 static u16 gl_color_body_fill = RGB(31, 31, 31);
 static u16 gl_color_body_stripe = RGB(28, 28, 28);
-u16 gl_color_cheat_count = RGB(00, 31, 00);
 u16 gl_color_cheat_black = RGB(00, 00, 00);
 u16 gl_color_NORFULL = RGB(31, 00, 00);
 u16 gl_color_btn_clean = RGB(10, 14, 17);
@@ -2449,110 +2447,6 @@ void Get_file_size(u32 num,char*str)
 		}
 }
 //---------------------------------------------------------------------------------
-void Show_ICON_filename_SD(u32 show_offset,u32 file_select,u32 haveThumbnail)
-{
-	u32 need_show_game;
-	u32 need_show_folder;
-	u32 line;
-	u32 char_num;
-
-	if(show_offset >= folder_total)
-	{
-		need_show_folder = 0;
-	}
-	else
-	{
-		need_show_folder = folder_total-show_offset;
-		if(need_show_folder > 10)
-			need_show_folder = 10;
-	}
-	need_show_game = 10-need_show_folder;
-	if(need_show_game > game_total_SD)
-		need_show_game = game_total_SD;
-
-
-	u32 y_offset= 20;
-
-	for(line=0;line<need_show_folder;line++)
-	{
-		u16 row_color = (line == file_select) ? LAUNCHER_SELECTED_TEXT : gl_color_text;
-		char_num = Launcher_ListTextCharsForRow(haveThumbnail, line, line == file_select);
-
-		if(line== file_select)
-		{
-			Launcher_DrawListSelectBGScreen(line, Launcher_ListSelectWidth(haveThumbnail, line, char_num));
-		}
-
-		DrawPic((u16*)(gImage_icon_folder/*gImage_icons+0*16*14*2*/),
-			0,
-			y_offset + line*14,
-			16,
-			14,
-			1,
-			0x0000,
-			1);
-
-		{
-			char list_name[256];
-			Launcher_GetFolderListDisplayName(show_offset+line, 32, list_name, sizeof(list_name));
-			DrawHZText12(list_name, char_num, 1+16, y_offset + line*14, row_color,1);
-		}
-
-		if(!Launcher_ShowListMetaForRow(haveThumbnail, line, line == file_select))
-		{}
-		else
-		{
-			char msg[20];
-			sprintf(msg,"%s","DIR");
-			DrawHZText12(msg,0,221,y_offset + line*14, row_color,1);
-		}
-	}
-
-
-	u32 offset=0;
-	const TCHAR *pfilename;
-	if(show_offset >= folder_total)
-		offset = show_offset - folder_total;
-
-	for(line=need_show_folder;line < need_show_folder+need_show_game;line++)
-	{
-		u16 row_color = (line == file_select) ? LAUNCHER_SELECTED_TEXT : gl_color_text;
-		char_num = Launcher_ListTextCharsForRow(haveThumbnail, line, line == file_select);
-
-		if(line== file_select)
-		{
-			Launcher_DrawListSelectBGScreen(line, Launcher_ListSelectWidth(haveThumbnail, line, char_num));
-		}
-
-		u32 showy = y_offset +(line)*14;
-		pfilename = Launcher_FileIdentityName(&pFilename_buffer[offset+line-need_show_folder]);
-		u16* icon = (u16*)Launcher_GetFileIcon(pfilename);
-		DrawPic(icon,
-			0,
-			showy,
-			16,
-			14,
-			1,
-			0x0000,
-			1);
-
-			{
-			char fav_name[256];
-			Launcher_GetSDListDisplayNameWithFavourite(offset+line-need_show_folder, fav_name, sizeof(fav_name));
-			DrawHZText12(fav_name, char_num, 1+16, showy, row_color,1);
-		}
-		if(recents_view_active)
-		{}
-		else if(!Launcher_ShowListMetaForRow(haveThumbnail, line, line == file_select))
-		{}
-		else
-		{
-			char msg[20];
-			Get_file_size(offset+line-need_show_folder,msg);
-			DrawHZText12(msg,0,208,showy, row_color,1);
-		}
-	}
-}
 
 static void Launcher_DrawSDListRow(u32 show_offset, u32 line, u32 file_select, u32 haveThumbnail)
 {
@@ -3508,101 +3402,7 @@ static void Launcher_GetDisplayTitleBounded(const TCHAR *src, char *dst, u32 dst
 }
 
 //---------------------------------------------------------------------------------
-void Show_ICON_filename_NOR(u32 show_offset,u32 file_select)
-{
-	int need_show;
-	int line;
-	char msg[20];
-	u32 y_offset= 20;
-	u32 char_num = launcher_clean_list ? 37 : 32;
-
-	if(game_total_NOR<10)
-		need_show = game_total_NOR;
-	else
-		need_show = 10;
-
-	for(line=0;line<need_show;line++)
-	{
-		u16 row_color = (line == file_select) ? LAUNCHER_SELECTED_TEXT : gl_color_text;
-		if(line== file_select){
-			Clear(17,20 + file_select*14,240-17,13,gl_color_selectBG_nor,1);
-		}
-
-		DrawPic((u16*)gImage_icon_nor/*(gImage_icons+2*16*14*2)*/,
-			0,
-			y_offset + line*14,
-			16,
-			14,
-			1,
-			0x0000,
-			1);
-
-		{
-			char list_name[256];
-			Launcher_GetListDisplayName(pNorFS[show_offset+line].filename, list_name, sizeof(list_name));
-			DrawHZText12(list_name, char_num, 1+16, y_offset + line*14, row_color,1);
-		}
-		if(!launcher_clean_list)
-		{
-			sprintf(msg,"%4luM",pNorFS[show_offset+line].filesize >>20 );
-			DrawHZText12(msg,0,208,y_offset + line*14, row_color,1);
-		}
-
-	}
-}
 //---------------------------------------------------------------------------------
-void Refresh_filename_NOR(u32 show_offset,u32 file_select,u32 updown)
-{
-	char msg[20];
-	u16 name_color1;
-	u16 name_color2;
-	u32 xx1;
-	u32 xx2;
-	u32 showy1;
-	u32 showy2;
-	u32 y_offset= 20;
-	u32 char_num;
-	u32 clean_len;
-
-	char_num = launcher_clean_list ? 37 : 32;
-	clean_len = 240-17;
-
-	name_color1 = gl_color_text;
-	name_color2 = gl_color_text;
-
-	if(updown ==2) //down
-	{
-		xx1 = file_select-1;
-		xx2 = file_select;
-		showy1 = y_offset +(file_select-1)*14;
-		showy2 = y_offset +(file_select)*14;
-		Launcher_ClearTextBodyBackgroundRegion(17, 20 + xx1*14, clean_len, 13);
-		Clear(17,20 + xx2*14,clean_len,13,gl_color_selectBG_nor,1);
-		name_color2 = LAUNCHER_SELECTED_TEXT;
-	}
-	else //if(updown ==3)//up
-	{
-		xx1 = file_select;
-		xx2 = file_select+1;
-		showy1 = y_offset +(file_select)*14;
-		showy2 = y_offset +(file_select+1)*14;
-		Clear(17,20 + xx1*14,clean_len,13,gl_color_selectBG_nor,1);
-		Launcher_ClearTextBodyBackgroundRegion(17, 20 + xx2*14, clean_len, 13);
-		name_color1 = LAUNCHER_SELECTED_TEXT;
-	}
-
-	{ char list_name1[256]; Launcher_GetListDisplayName(pNorFS[show_offset+xx1].filename, list_name1, sizeof(list_name1)); DrawHZText12(list_name1, char_num, 1+16, showy1, name_color1,1); }
-	{ char list_name2[256]; Launcher_GetListDisplayName(pNorFS[show_offset+xx2].filename, list_name2, sizeof(list_name2)); DrawHZText12(list_name2, char_num, 1+16, showy2, name_color2,1); }
-
-	if(!launcher_clean_list)
-	{
-		sprintf(msg,"%4luM",(pNorFS[show_offset+xx1].filesize) >>20 );
-		DrawHZText12(msg,0,208,showy1, name_color1,1);
-		sprintf(msg,"%4luM",(pNorFS[show_offset+xx2].filesize) >>20 );
-		DrawHZText12(msg,0,208,showy2, name_color2,1);
-	}
-
-}
 //---------------------------------------------------------------------------------
 void Show_game_num(u32 count,u32 list,u32 force)
 {
@@ -4022,36 +3822,6 @@ static void Recent_GetDisplayName(const char *fullpath, char *dst, u32 dst_size)
 	}
 }
 
-void Show_game_name(u32 total,u32 Select)
-{
-	u32 need_show;
-	u32 line;
-	char msg[256];
-	u32 X_offset=1;
-	u32 Y_offset=20;
-	u32 line_x = 14;
-	const u16 *icon;
-
-	if(total<10)
-		need_show = total;
-	else
-		need_show = 10;
-
-	for(line=0; line<need_show; line++)
-	{
-		u32 showy = Y_offset + line*line_x;
-
-		Launcher_ClearTextBodyBackgroundRegion(0, showy, 240, 13);
-		if(line == Select)
-			Clear(17, showy, 240-17, 13, gl_color_selectBG_sd, 1);
-
-		icon = Launcher_GetFileIcon(p_recently_play[line]);
-		DrawPic((u16*)icon, 0, showy, 16, 14, 1, 0x0000, 1);
-
-		Recent_GetDisplayName(p_recently_play[line], msg, sizeof(msg));
-		DrawHZText12(msg, 32, X_offset+16, showy, (line == Select) ? LAUNCHER_SELECTED_TEXT : gl_color_text, 1);
-	}
-}
 //---------------------------------------------------------------------------------
 u32  get_count(void)
 {
@@ -4213,8 +3983,8 @@ static void Launcher_LoadFavourites(void)
 	}
 	else
 	{
-		f_open(&gfile, FAVOURITES_FILE, FA_WRITE | FA_CREATE_ALWAYS);
-		f_close(&gfile);
+		if(f_open(&gfile, FAVOURITES_FILE, FA_WRITE | FA_CREATE_ALWAYS) == FR_OK)
+			f_close(&gfile);
 	}
 	Launcher_LoadFavouriteIndex();
 	if(launcher_favourite_count == 0)
@@ -4813,83 +4583,6 @@ static u32 Build_recent_virtual_list(void)
 }
 
 //---------------------------------------------------------------------------------
-u32 show_recently_play(void)
-{
-	//u32 res;
-	u32 all_count=0;
-	u32 Select = 0;
-	u32 re_show = 1;
-	u32 return_val=0xBB;
-	//u32 firsttime = 1;
-
-	Launcher_DrawThemeBGFull((const u16*)gImage_SD_LIST);
-	Launcher_DrawTopbarName(SD_list);
-	Launcher_DrawTopbarTitle(SD_list, gl_recently_play);//TITLE
-
-	all_count = get_count();
-	if(all_count)
-	{
-		setRepeat(15,1);
-		while(1)
-		{
-			VBlankIntrWait();
-			VBlankIntrWait();
-
-			if(re_show)
-			{
-				Show_game_name(all_count,Select);
-				re_show = 0;
-			}
-			scanKeys();
-			u16 keysdown = keysDown();
-			u16 keysrepeat = keysDownRepeat();
-			u16 keysup = keysUp();
-			UIAudio_HandleKeysEx(keysdown, 0, 0, 0);
-			if (keysrepeat & KEY_DOWN) {
-				if(Select < (all_count-1)){
-					Select++;
-					re_show=1;
-					UIAudio_PlaySfx(UI_SFX_MOVE);
-				}
-			}
-			else if(keysrepeat & KEY_UP){
-				if(Select){
-					Select--;
-					re_show=1;
-					UIAudio_PlaySfx(UI_SFX_MOVE);
-				}
-			}
-			else if(keysup & KEY_B){
-				return_val = 0xBB;
-				break;
-			}
-			else if(keysup & KEY_A){
-				return_val = Select;
-				break;
-			}
-		}
-	}
-	else{
-
-		DrawHZText12(gl_no_game_played,0,1,20, gl_color_text,1);
-		while(1)
-		{
-			VBlankIntrWait();
-			VBlankIntrWait();
-			scanKeys();
-			u16 keysdown = keysDown();
-			u16 keysup = keysUp();
-			UIAudio_HandleKeysEx(keysdown, 0, 0, 0);
-			if(keysup & KEY_B){
-				UIAudio_PlayBack();
-				return_val = 0xBB;
-				break;
-			}
-		}
-
-	}
-	return return_val;
-}
 //------------------------------------------------------------------
 void Make_recently_play_file(TCHAR* path,TCHAR* gamefilename)
 {
@@ -4979,8 +4672,6 @@ u32 Check_game_RTS_FAT(TCHAR *filename,u32 game_save_rts)
 
 
 	#ifdef DEBUG
-		//DEBUG_printf("first clust %x;  sec=%x ",(&file)->obj.sclust,	ClustToSect(&EZcardFs,(&file)->obj.sclust)	);
-		//DEBUG_printf("fs->fs_type %x",(&EZcardFs)->fs_type);
 	#endif
 	if((&EZcardFs)->fs_type == FS_FAT16)
 	{
@@ -5019,7 +4710,6 @@ u32 Check_game_RTS_FAT(TCHAR *filename,u32 game_save_rts)
 		cluster_num++;
 		if(getcluster != (getcluster_old+1)) {
 			#ifdef DEBUG
-				//DEBUG_printf("getcluster = %x",getcluster);
 			#endif
             if(!Launcher_FatTableAppendPair(&FAT_table_P, FAT_table_end,
                     cluster_num * (&EZcardFs)->csize, ClustToSect(&EZcardFs,getcluster)))
@@ -5496,10 +5186,12 @@ static void Launcher_ReadSystemName(void)
     if(fres == FR_OK)
     {
         memset(launcher_system_name, 0, sizeof(launcher_system_name));
-        f_read(&name_file, launcher_system_name, sizeof(launcher_system_name) - 1, &br);
+        if(f_read(&name_file, launcher_system_name, sizeof(launcher_system_name) - 1, &br) == FR_OK)
+        {
+            launcher_system_name[sizeof(launcher_system_name) - 1] = '\0';
+            Launcher_StripNameLine(launcher_system_name);
+        }
         f_close(&name_file);
-        launcher_system_name[sizeof(launcher_system_name) - 1] = '\0';
-        Launcher_StripNameLine(launcher_system_name);
     }
     else
     {
@@ -6028,12 +5720,15 @@ u32 IWRAM_CODE LoadEMU2PSRAM(TCHAR *filename,u32 is_EMU)
 				goto load_failed;
 			SetPSRampage(plan.page);
 			char fullpath[256];
+			int fullpath_len;
 			if(filename[0] == '/')
-				snprintf(fullpath, sizeof(fullpath), "%s", filename);
+				fullpath_len = snprintf(fullpath, sizeof(fullpath), "%s", filename);
 			else if(currentpath[0] && strcmp(currentpath, "/"))
-				snprintf(fullpath, sizeof(fullpath), "%s/%s", currentpath, filename);
+				fullpath_len = snprintf(fullpath, sizeof(fullpath), "%s/%s", currentpath, filename);
 			else
-				snprintf(fullpath, sizeof(fullpath), "/%s", filename);
+				fullpath_len = snprintf(fullpath, sizeof(fullpath), "/%s", filename);
+			if(fullpath_len < 0 || (u32)fullpath_len >= sizeof(fullpath))
+				goto close_failed;
 			make_pogoshell_arguments(strrchr(plugin, '/') ? strrchr(plugin, '/') + 1 : plugin, filename, fullpath, rom_start_address, abi_filesize,
 				plan.window_offset, offset);
 		}
@@ -6052,23 +5747,16 @@ load_failed:
 	return 1;
 }
 //---------------------------------------------------------------------------------
-extern u16 SET_info_buffer [0x200]EWRAM_BSS;
-void save_set_info_SELECT(void)
-{
-	u32 address;
-	for(address=0;address < assress_max;address++)
-	{
-		SET_info_buffer[address] = Read_SET_info(address);
-	}
-	SET_info_buffer[assress_show_Thumbnail] = gl_show_Thumbnail;
-	/*for(address=13;address < 22;address++)
-	{
-		SET_info_buffer[address] = Read_SET_info(address);
-	}	*/
+u16 SET_info_buffer [0x200]EWRAM_BSS; /* definition relocated from deleted setwindow.c */
 
-	//save to nor
-	Launcher_PrepareSettingsFlashWrite();
-	Save_SET_info(SET_info_buffer,0x200);
+//---------------------------------------------------------------------------------
+void Draw_select_icon(u32 X,u32 Y,u32 mode)
+{
+
+	Clear(X+2, Y+2, 8, 8, gl_color_text, 1);
+	Clear(X+3, Y+3, 6, 6, RGB(4,8,12), 1);
+	if(mode)
+		Clear(X+4, Y+4, 4, 4, gl_color_selected, 1);
 }
 //---------------------------------------------------------------------------------
 //Sort folder
@@ -6735,6 +6423,7 @@ static u32 Launcher_LoadOmegaThumbnailForDirectory(TCHAR *pfilename_pic, const c
     return Launcher_LoadMissingThumbnail(pfilename_pic, dst);
 }
 
+/* Production-dead wrapper target: exercised only by tests/omega/artwork-fallback.c. */
 u32 Load_ThumbnailEx(TCHAR *pfilename_pic, u8 *dst)
 {
 	if(dst == pReadCache + 0x10000)
@@ -6742,11 +6431,6 @@ u32 Load_ThumbnailEx(TCHAR *pfilename_pic, u8 *dst)
 	return Launcher_LoadOmegaThumbnailForDirectory(pfilename_pic, currentpath, dst);
 }
 
-u32 Load_Thumbnail(TCHAR *pfilename_pic)
-{
-	Launcher_InvalidateMaterializedBG();
-	return Load_ThumbnailEx(pfilename_pic, pReadCache+0x10000);
-}
 
 //---------------------------------------------------------------------------------
 static void Launcher_CleanTitle(const TCHAR *src, char *dst, u32 dst_size)
@@ -10055,9 +9739,6 @@ u8 Process_savefile(u32 is_EMU,TCHAR *pfilename,u32 gamefilesize,BYTE saveMODE)
 		strcpy(last_period + 1, "sav");
 	}
 	//#ifdef DEBUG
-		//DEBUG_printf("sav %s",savfilename);
-		//DEBUG_printf("saveMODE %x",saveMODE);
-		//wait_btn();
 	//#endif
 
 	res = f_open(&gfile,savfilename, FA_OPEN_EXISTING);
@@ -10105,13 +9786,6 @@ u8 Process_savefile(u32 is_EMU,TCHAR *pfilename,u32 gamefilesize,BYTE saveMODE)
 	FAT_table_buffer[0x1F4/4] = DMA_COPY_MODE;  //rom copy to psram
 	FAT_table_buffer[0x1F8/4] = (&EZcardFs)->csize;//0x40;  //secort of cluster
 	FAT_table_buffer[0x1FC/4] = (saveMODE<<24) | savefilesize;  //save mode and save file size
-	//DEBUG_printf(" %08X %08X ", FAT_table_buffer[0],FAT_table_buffer[1]);
-	//DEBUG_printf(" %08X %08X ", FAT_table_buffer[2],FAT_table_buffer[3]);
-	//DEBUG_printf(" %08X %08X ", FAT_table_buffer[4],FAT_table_buffer[5]);
-	//DEBUG_printf(" %08X %08X ", FAT_table_buffer[0x200/4],FAT_table_buffer[0x204/4]);
-	//DEBUG_printf(" %08X %08X ", FAT_table_buffer[0x208/4],FAT_table_buffer[0x20C/4]);
-	//DEBUG_printf(" %08X %08X ", FAT_table_buffer[0x1F0/4],FAT_table_buffer[0x1F4/4]);
-	//DEBUG_printf(" %08X %08X ", FAT_table_buffer[0x1F8/4],FAT_table_buffer[0x1FC/4]);
 
 	return 0;
 }
@@ -10136,7 +9810,7 @@ void Set_saveMODE(BYTE saveMODE)
 
 	//save to nor
 	Launcher_PrepareSettingsFlashWrite();
-	Save_SET_info(SET_info_buffer,0x200);
+	if(!Save_SET_info(SET_info_buffer,0x200)) Show_error_num(1);
 }
 
 
@@ -10253,7 +9927,7 @@ static void Launcher_SaveSettingsInfo(void)
     SET_info_buffer[assress_toggle_backup] = gl_toggle_backup;
 
     Launcher_PrepareSettingsFlashWrite();
-    Save_SET_info(SET_info_buffer, 0x200);
+    if(!Save_SET_info(SET_info_buffer, 0x200)) Show_error_num(1);
 
 }
 
@@ -10272,7 +9946,7 @@ static void Launcher_SaveHotkeys(const u8 *sleep_keys, const u8 *addon_keys)
     SET_info_buffer[assress_edit_rtshotkey_2] = addon_keys[2];
 
     Launcher_PrepareSettingsFlashWrite();
-    Save_SET_info(SET_info_buffer, 0x200);
+    if(!Save_SET_info(SET_info_buffer, 0x200)) Show_error_num(1);
 }
 
 const char *Launcher_OnOffText(u16 value)
@@ -15217,7 +14891,7 @@ int main(void) {
 	if(game_total_NOR==0)
 	{
 		memset(pNorFS,00,sizeof(FM_NOR_FS)*MAX_NOR);
-		Save_NOR_info((u16*)pNorFS,sizeof(FM_NOR_FS)*MAX_NOR);
+		if(!Save_NOR_info((u16*)pNorFS,sizeof(FM_NOR_FS)*MAX_NOR)) Show_error_num(1);
 	}
 
 refind_file:
@@ -15251,8 +14925,6 @@ refind_file:
 				{
 					DWORD entry_offset = LAUNCHER_FILE_DIRENT_INVALID;
 					res = f_readdir_with_offset(&dir, &fileinfo, &entry_offset); // read next
-					//DEBUG_printf("=%x %s %x %x",res, fileinfo.fname,fileinfo.fname[0],fileinfo.fattrib);
-					//wait_btn();
 					if (res != FR_OK || fileinfo.fname[0] == 0) break;
 					if(Launcher_ShouldHideSystemEntry(currentpath, fileinfo.fname, fileinfo.fattrib))
 						continue;
@@ -16940,7 +16612,6 @@ void Boot_NOR_game(u32 show_offset,	u32 file_select,u32 key_L)
 
 	FAT_table_buffer[0x1F4/4] = SET_PARAMETER_MODE;
 	Send_FATbuffer(FAT_table_buffer,1); //only RTS FAT and some parameter
-	//wait_btn();
 	u8 reset_choice;
 	if(key_L)
 		reset_choice = !gl_toggle_reset;
@@ -16951,88 +16622,6 @@ void Boot_NOR_game(u32 show_offset,	u32 file_select,u32 key_L)
 	while(1);
 }
 //---------------------------------------------------------------
-u8 FRAM_save_op(u8 OP)
-{
-	u32 res;
-	u32 savefilesize=0;
-	TCHAR savfilename[100];
-	u32 strlen8;
-
-	TCHAR *pfilename;
-	BYTE SAVEMODE;
-	u32 name_len;
-
-	res = f_mkdir(SAVER_FOLDER);//"/SAVER"
-	if((res != FR_OK) && (res != FR_EXIST)){
-		return 2;
-	}
-	res=f_chdir(SAVER_FOLDER);
-	if(res != FR_OK){
-		return 2;
-	}
-
-	pfilename = pNorFS[0].filename;
-	memcpy(GAMECODE, &pNorFS[0].gamename[0xC], 4);
-	SAVEMODE = Check_saveMODE(GAMECODE);
-
-	name_len = 0;
-	while(name_len < sizeof(savfilename) && pfilename[name_len])
-		name_len++;
-	if(name_len >= sizeof(savfilename) || name_len < 3)
-		return 3;
-	memcpy(savfilename,pfilename,name_len + 1);
-	strlen8 = name_len;
-	(savfilename)[strlen8-3] = 's';
-	(savfilename)[strlen8-2] = 'a';
-	(savfilename)[strlen8-1] = 'v';
-
-	res = f_open(&gfile,savfilename, FA_OPEN_EXISTING);
-
-	if(OP ==1){ //load to fram
-		if(res == FR_OK)//have a old save file
-		{
-			f_close(&gfile);
-			Bank_Switching(0);
-			res = Loadsavefile(savfilename);
-			if(!res)
-				return 5;
-			DrawHZText12(gl_save_loaded,0,66,118-15,RGB(00,31,00),1);
-		}
-		else {
-			DrawHZText12(gl_file_noexist,0,66,118-15,RGB(31,00,00),1);
-		}
-	}
-	else if(OP ==2){ //bak fram save
-		if(res == FR_OK)//have a old save file
-		{
-			DrawHZText12(gl_file_exist,0,66,118-15,RGB(31,00,00),1);
-			while(1){
-				VBlankIntrWait();
-				scanKeys();
-				u16 keysdown  = keysDown();
-				UIAudio_HandleKeys(keysdown, 0);
-				if (keysdown & KEY_A) {
-					UIAudio_PlayAccept();
-					Launcher_DrawPopupPanel(36, 25);//show menu pic
-					break;
-				}
-				else if(keysdown & KEY_B){
-					UIAudio_PlayBack();
-					return 0;
-					//break;
-				}
-			}
-		}
-		savefilesize =Get_savefilesize(SAVEMODE);
-		res = Save_savefile(savfilename,savefilesize);
-		if(!res)
-			return 5;
-		DrawHZText12(gl_save_saved,0,66,118-15,RGB(00,31,00),1);
-	}
-	wait_btn();
-	return 0;
-
-}
 //---------------------------------------------------------------
 u8 NOR_list_MENU(u32 show_offset,	u32 file_select)
 {
@@ -17365,13 +16954,11 @@ if (is_EMU == 0xff)
 			{
 				UIAudio_PlayBack();
 				launcher_force_full_redraw = 1;
-				launcher_force_full_redraw = 1;
 				return 0;
 			}
 		}
 	}
 
-    launcher_force_full_redraw = 1;
     launcher_force_full_redraw = 1;
     return 0;
 }
@@ -17671,7 +17258,6 @@ load_file:
 
 				Send_FATbuffer(FAT_table_buffer,0);
 				GBApatch_Cleanrom(PSRAMBase_S98,gamefilesize);
-				//wait_btn();
 			if(key_L)
 				reset_choice = !gl_toggle_reset;
 			else
@@ -17743,7 +17329,6 @@ load_file:
 				else{//no select switch ,CLEAN
 					Send_FATbuffer(FAT_table_buffer,0);//Loading rom
 				}
-				//wait_btn();
 			if(key_L)
 				reset_choice = !gl_toggle_reset;
 			else
@@ -17807,7 +17392,6 @@ load_file:
                     needpatch = 1;
 				}
 				res = Loadfile2NOR(pfilename, gl_norOffset,needpatch);
-				//wait_btn();
 				if(res==0)
 				{
                     Launcher_SaveNorArtworkSource(game_total_NOR, currentpath, pfilename);

@@ -28,6 +28,12 @@ bash scripts/test-marked-artwork-host.sh
 bash scripts/test-oem-path-host.sh
 bash scripts/test-save-load-host.sh
 bash scripts/test-omega-trim-host.sh
+bash scripts/test-help-background-host.sh
+bash scripts/test-interaction-background-host.sh
+bash scripts/test-launcher-auto-theme-host.sh
+bash scripts/test-launcher-artwork-draw-host.sh
+bash scripts/test-native-menu-preview-mgba.sh
+python3 tests/test-cppcheck-input.py
 bash scripts/test-omega-nor-scan-host.sh
 bash scripts/test-omega-nor-load-host.sh
 bash scripts/test-omega-nor-progress-host.sh

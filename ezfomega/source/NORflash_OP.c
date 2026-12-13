@@ -28,7 +28,7 @@ extern u32 game_total_NOR;
 extern u32 iTrimSize;
 
 //---------------------------------------------------------------
-void Chip_Reset()
+void IWRAM_CODE Chip_Reset()
 {
     *((vu16 *)(FlashBase_S98)) = 0xF0 ;
 }
@@ -40,7 +40,7 @@ void Chip_Reset()
    (Block_Erase/WriteFlash also moved to IWRAM for the same reason).
    Bound raised to 16M double-reads (seconds-scale, above worst-case
    sector erase); timeouts reset the chip and propagate as errors. */
-static inline int __attribute__((always_inline)) NorPollStable(volatile u16 *addr)
+__attribute__((noinline)) int IWRAM_CODE NorPollStable(volatile u16 *addr)
 {
 	u32 tries = 0;
 	vu16 v1, v2;
@@ -53,7 +53,7 @@ static inline int __attribute__((always_inline)) NorPollStable(volatile u16 *add
 }
 int IWRAM_CODE Block_Erase(u32 blockAdd) //0x20000 BYTE pre block
 {
-    vu16 page,v1,v2;
+    vu16 page;
     u32 Address;
     u32 loop;
     page=gl_currentpage;
@@ -66,27 +66,21 @@ int IWRAM_CODE Block_Erase(u32 blockAdd) //0x20000 BYTE pre block
     SetRompage(page);
     //u16 norid = Read_S98NOR_ID();
     Chip_Reset();
-    v1=0;
-    v2=1;
     if((blockAdd==0) || (blockAdd==0x3FE0000)) {
         //Address=blockAdd;
         for(loop=0; loop<0x20000; loop+=0x8000) {
-            *((vu16 *)(FlashBase_S98+0x555*2)) = 0xAA ;
-            *((vu16 *)(FlashBase_S98+0x2AA*2)) = 0x55 ;
+            FlashUnlock((uintptr_t)FlashBase_S98);
             *((vu16 *)(FlashBase_S98+0x555*2)) = 0x80 ;
-            *((vu16 *)(FlashBase_S98+0x555*2)) = 0xAA ;
-            *((vu16 *)(FlashBase_S98+0x2AA*2)) = 0x55 ;
+            FlashUnlock((uintptr_t)FlashBase_S98);
             *((vu16 *)(FlashBase_S98+Address+loop)) = 0x30 ;
             if(!NorPollStable((volatile u16 *)(FlashBase_S98+Address+loop))) { Chip_Reset(); SetRompage(gl_currentpage); return 0; }
         }
     }
     else {
         loop=Address;
-        *((vu16 *)(FlashBase_S98+0x555*2)) = 0xAA ;
-        *((vu16 *)(FlashBase_S98+0x2AA*2)) = 0x55 ;
+        FlashUnlock((uintptr_t)FlashBase_S98);
         *((vu16 *)(FlashBase_S98+0x555*2)) = 0x80 ;
-        *((vu16 *)(FlashBase_S98+0x555*2)) = 0xAA ;
-        *((vu16 *)(FlashBase_S98+0x2AA*2)) = 0x55 ;
+        FlashUnlock((uintptr_t)FlashBase_S98);
         *((vu16 *)(FlashBase_S98+loop)) = 0x30 ;
         if(!NorPollStable((volatile u16 *)(FlashBase_S98+loop))) { Chip_Reset(); SetRompage(gl_currentpage); return 0; }
     }
@@ -100,11 +94,9 @@ void Chip_Erase()
     u32 count=0;
     vu16 v1,v2=0 ;
     REG_IME = 0 ;
-    *((vu16 *)(FlashBase_S98+0x555*2)) = 0xAA ;
-    *((vu16 *)(FlashBase_S98+0x2AA*2)) = 0x55 ;
+    FlashUnlock((uintptr_t)FlashBase_S98);
     *((vu16 *)(FlashBase_S98+0x555*2)) = 0x80 ;
-    *((vu16 *)(FlashBase_S98+0x555*2)) = 0xAA ;
-    *((vu16 *)(FlashBase_S98+0x2AA*2)) = 0x55 ;
+    FlashUnlock((uintptr_t)FlashBase_S98);
     *((vu16 *)(FlashBase_S98+0x555*2)) = 0x10 ;
 	DrawPic((u16*)gImage_MENU, 36, 25, 168, 110, 1, 0, 1);//show menu pic
     do {
@@ -125,8 +117,6 @@ void Chip_Erase()
 //-----------------------------------------------------------
 void FormatNor()
 {
-    char msg[128];
-    sprintf(msg,"%s",gl_formatnor_info1);
     DrawHZText12(gl_formatnor_info1,0,80,80,gl_color_text,1);
     DrawHZText12(gl_formatnor_info2,0,52,95,gl_color_text,1);
     while(1) {
@@ -147,7 +137,7 @@ void FormatNor()
 //---------------------------------------------------------------
 int IWRAM_CODE WriteFlash(u32 address,u8 *buffer,u32 size)
 {
-    vu16 page,v1,v2;
+    vu16 page;
     register u32 loopwrite ;
     vu16* buf = (vu16*)buffer ;
     page=gl_currentpage;
@@ -157,11 +147,8 @@ int IWRAM_CODE WriteFlash(u32 address,u8 *buffer,u32 size)
     }
     SetRompage(page);
     Chip_Reset();
-    v1=0;
-    v2=1;
     for(loopwrite=0; loopwrite<(size/2); loopwrite++) {
-        *((vu16 *)(FlashBase_S98+0x555*2)) = 0xAA ;
-        *((vu16 *)(FlashBase_S98+0x2AA*2)) = 0x55 ;
+        FlashUnlock((uintptr_t)FlashBase_S98);
         *((vu16 *)(FlashBase_S98+0x555*2)) = 0xA0 ;
         *((vu16 *)(FlashBase_S98+address+loopwrite*2)) = buf[loopwrite];
         if(!NorPollStable((volatile u16 *)(FlashBase_S98+address+loopwrite*2))) { Chip_Reset(); SetRompage(gl_currentpage); return 0; }
@@ -175,7 +162,7 @@ int IWRAM_CODE WriteFlash(u32 address,u8 *buffer,u32 size)
 //---------------------------------------------------------------
 int IWRAM_CODE WriteFlash_with32word(u32 address,u8 *buffer,u32 size)
 {
-    vu16 page,v1,v2;
+    vu16 page;
     register u32 loopwrite ;
     vu16* buf = (vu16*)buffer ;
     u32 i;
@@ -186,11 +173,8 @@ int IWRAM_CODE WriteFlash_with32word(u32 address,u8 *buffer,u32 size)
     }
     SetRompage(page);
     Chip_Reset();
-    v1=0;
-    v2=1;
     for(loopwrite=0; loopwrite<(size/32); loopwrite++) {
-        *((vu16 *)(FlashBase_S98+0x555*2)) = 0xAA ;
-        *((vu16 *)(FlashBase_S98+0x2AA*2)) = 0x55 ;
+        FlashUnlock((uintptr_t)FlashBase_S98);
         *((vu16 *)(FlashBase_S98+address+loopwrite*32)) = 0x25;
         *((vu16 *)(FlashBase_S98+address+loopwrite*32)) = 15;
         for(i=0; i<=15; i++) {
@@ -274,8 +258,7 @@ u32 Loadfile2NOR(TCHAR *filename, u32 NORaddress,u32 have_patch)
     strcpy(tmpNorFS.filename, filename);
         ////////////////// erase all BBP
         *((vu16 *)(FlashBase_S98)) = 0xF0 ;
-        *((vu16 *)(FlashBase_S98+0x555*2)) = 0xAA ;
-        *((vu16 *)(FlashBase_S98+0x2AA*2)) = 0x55 ;
+        FlashUnlock((uintptr_t)FlashBase_S98);
         *((vu16 *)(FlashBase_S98+0x555*2)) = 0xC0 ;
         *((vu16 *)(FlashBase_S98+0x000*2)) = 0x80 ;
         *((vu16 *)(FlashBase_S98+0x000*2)) = 0x30 ;
@@ -333,7 +316,7 @@ u32 Loadfile2NOR(TCHAR *filename, u32 NORaddress,u32 have_patch)
     /* Flash erase/program results are checked above; reaching here
        means every block was erased and programmed successfully. */
     dmaCopy(&tmpNorFS,&pNorFS[game_total_NOR],sizeof(tmpNorFS));
-    Save_NOR_info((u16*)pNorFS,sizeof(FM_NOR_FS)*MAX_NOR);
+    if(!Save_NOR_info((u16*)pNorFS,sizeof(FM_NOR_FS)*MAX_NOR)) goto device_failed;
     NOR_DrawWriteProgress(progress_blocks, progress_blocks, &last_percent);
     return 0;
 full:
@@ -360,14 +343,11 @@ u32 GetFileListFromNor(void)
     SetRompage(gl_currentpage);
     Value = *(vu16 *)(StartAddress + 0xbe);
     u16 x24 = *(vu16 *)(StartAddress + 0x6);
-    //DEBUG_printf(" %x %x %x",StartAddress,Value,x24);
     while( ((Value&0xFF)==0xCE) || ((Value&0xFF)==0xCF)|| ((Value&0xFF)==0x00)|| (x24==0x51ae)) {
         if(count >= MAX_NOR) break;
-        //DEBUG_printf(" %x %x %x",StartAddress,Value,x24);
         if(*(vu8 *)(StartAddress+0xb2) == 0x96) {
             memcpy(temp,(char*)(StartAddress+0xa0),0x10);
             //temp[12] = 0 ;
-            //DEBUG_printf("  %s VS %s",temp ,pNorFS[count].gamename);
             if(pNorFS[count].filesize < 0x20000 ||
                 (pNorFS[count].filesize & 0x1FFFF) ||
                 pNorFS[count].filesize > 0x4000000 - gl_norOffset) break;

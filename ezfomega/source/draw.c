@@ -13,7 +13,6 @@
 #include "lang.h"
 #include "launcher_font_extended.h"
 
-int current_y = 1;
 extern u8 pReadCache [MAX_pReadCache_size]EWRAM_BSS;
 //******************************************************************************
 void IWRAM_CODE Clear(u16 x, u16 y, u16 w, u16 h, u16 c, u8 isDrawDirect)
@@ -619,32 +618,6 @@ void DrawHZText12ToBuffer(char *str, u16 len, u16 x, u16 y, u16 c, u16 *buffer)
 		DrawHZText12Surface(str, len, x, y, c, buffer);
 }
 //---------------------------------------------------------------------------------
-void DEBUG_printf(const char *format, ...)
-{
-    char str[128];
-    va_list va;
-    va_start(va, format);
-    //vasprintf(str, format, va);
-    vsnprintf(str, sizeof(str), format, va);
-    va_end(va);
-
-		if(current_y==1)
-			{
-				
-				Clear(0, 0, 240, 160, 0x0000, 1);
-			}
-
-    DrawHZText12(str,0,0,current_y, RGB(31,31,31),1);
-    
-    //free(str);
-
-    current_y += 12;
-    if(current_y>150) 
-    {
-    	wait_btn();
-    	current_y=1;
-    }
-}
 //---------------------------------------------------------------------------------
 extern u32 Launcher_DrawLaunchProgress(const char *str) __attribute__((weak));
 void ShowbootProgress(char *str)

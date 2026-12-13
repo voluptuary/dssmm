@@ -24,7 +24,6 @@ typedef struct ST_entry_{
 /* gba_rts_patch.s reserves 0x400 bytes for 8-byte cheat entries. */
 #define MAX_CHEAT_ENTRIES 128
 
-//int Get_KEY_val(FIL* file,char*KEY_section,char*KEY_secval,char getbuff[]);
 int Show_all_KEY_val(FIL* file);
 u32 Check_cht_file(TCHAR *gamefilename);
 void Open_cht_file(TCHAR *gamefilename,u32 havecht);

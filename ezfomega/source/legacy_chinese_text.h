@@ -43,9 +43,7 @@ const char zh_check_RTS[]="\274\354\262\351RTS\316\304\274\376";
 const char zh_make_RTS[]="\264\264\275\250RTS\316\304\274\376";
 const char zh_check_pat[]="\274\354\262\351PAT\316\304\274\376";
 const char zh_make_pat[]="\264\264\275\250PAT\316\304\274\376";
-const char zh_please_wait[]="\307\353\311\324\272\362...";
 const char zh_loading_game[]="\274\323\324\330\323\316\317\267";
-const char zh_no_roms[]="\325\322\262\273\265\275.gba\316\304\274\376!";
 
 const char zh_engine[]="     \322\375\307\346";
 const char zh_use_engine[]="\277\354\313\331\262\271\266\241\322\375\307\346";
@@ -55,7 +53,6 @@ const char zh_START_help[]="\264\362\277\252\327\356\275\374\323\316\317\267\301
 const char zh_SELECT_help[]="\313\365\302\324\315\274\277\252\271\330";
 const char zh_L_A_help[]="\300\344\306\364\266\257";
 const char zh_LSTART_help[]="\311\276\263\375\316\304\274\376";
-const char zh_LSELECT_help[]="\311\276\263\375\264\346\265\265";
 const char zh_online_manual[]="  \324\332\317\337\313\265\303\367\312\351";
 
 const char zh_no_game_played[]="\273\271\303\273\315\346\271\375\323\316\317\267";

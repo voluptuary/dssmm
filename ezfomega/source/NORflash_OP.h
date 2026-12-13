@@ -5,7 +5,7 @@
 /* Preserve legacy 0=success, 1=device, 2=full; distinguish SD input failure. */
 #define NOR_WRITE_FILE_ERROR 3
 //---------------------------------------------------------------
-void Chip_Reset();
+void IWRAM_CODE Chip_Reset();
 int IWRAM_CODE Block_Erase(u32 blockAdd);
 void Chip_Erase();
 void FormatNor();

@@ -42,7 +42,8 @@ static int WriteFlash_with32word(u32 address,u8 *p,u32 n){writes++;expect(n==NOR
 static void PatchInternal(u32 *p,int n,u32 b){}
 static void GBApatch_NOR(u32 *p,int n,u32 b){}
 static void GBApatch_Cleanrom_NOR(u32 *p,u32 b){}
-static void Save_NOR_info(u16 *p,u32 n){publishes++;}
+static int Save_NOR_info(u16 *p,u32 n){(void)p;(void)n;publishes++;return 1;}
+static inline void FlashUnlock(uintptr_t base){*(volatile u16 *)(base + 0x555*2) = 0xAA;*(volatile u16 *)(base + 0x2AA*2) = 0x55;}
 #include "omega-nor.impl.h"
 static void reset(void){input_size=0x20001;open_failure=close_failure=seek_failure=short_call=read_failure=reads=closes=erases=writes=publishes=0;game_total_NOR=iTrimSize=0;chip=0x223d;memset(pNorFS,0x33,sizeof(pNorFS));memset(pReadCache,0xa7,sizeof(pReadCache));}
 int main(void){

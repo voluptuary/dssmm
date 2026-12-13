@@ -25,6 +25,7 @@ void rtc_cmd(int v)
 	int l;
 	u16 b;
 	v = v<<1;
+	/* RTC SIO hold pattern: 3 idle writes (bit|4) then data-valid (bit|5); do not dedupe. */
 	for(l=7; l>=0; l--)
 	{
 		b = (v>>l) & 0x2;
@@ -40,6 +41,7 @@ void rtc_data(int v)
 	int l;
 	u16 b;
 	v = v<<1;
+	/* RTC SIO hold pattern: 3 idle writes (bit|4) then data-valid (bit|5); do not dedupe. */
 	for(l=0; l<8; l++)
 	{
 		b = (v>>l) & 0x2;

@@ -1,4 +1,4 @@
-//�ֿ�ṹ  12*8 ����12����6 ��ǰ6bit
+/* ASC 12x8 font data (legacy set; see lang.c loaders). */
 
 const unsigned char ASC_DATA_OLD[] = {
 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,

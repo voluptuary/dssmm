@@ -388,7 +388,6 @@ void SetTrimSize(u8* buffer,u32 romsize,u32 iSize,u32 mode,BYTE saveMODE)
 			}
 	  }
   }
-	//DEBUG_printf("iTrimSize %08X ", iTrimSize);
 	if(mode ==1)//nor
 	{
 		if( ((iTrimSize&0x1FFFF)+PATCH_LENGTH)  > 0x20000)//Greater than one flash sector
@@ -451,6 +450,18 @@ void Patch_B_address(void)
 	}
 }
 //------------------------------------------------------------------
+static void Patch_ReadHotkeyMasks(u16 *sleep_key, u16 *reset_key)
+{
+	u16 read5 = Read_SET_info(assress_edit_sleephotkey_0);
+	u16 read6 = Read_SET_info(assress_edit_sleephotkey_1);
+	u16 read7 = Read_SET_info(assress_edit_sleephotkey_2);
+	u16 read8 = Read_SET_info(assress_edit_rtshotkey_0);
+	u16 read9 = Read_SET_info(assress_edit_rtshotkey_1);
+	u16 read10 = Read_SET_info(assress_edit_rtshotkey_2);
+	*sleep_key = ~((1<< read5) | (1<< read6) | (1<< read7));
+	*reset_key = ~((1<< read8) | (1<< read9) | (1<< read10));
+}
+
 void Patch_Reset_Sleep(u32 *Data)
 {
 	Patch_B_address();
@@ -466,14 +477,7 @@ void Patch_Reset_Sleep(u32 *Data)
   dmaCopy((void*)p_patch_start,patchbuffer, p_patch_end-p_patch_start);
   *(vu32*)(patchbuffer+Return_address_offset) = Return_address;//�޸�gba_sleep_patch_bin����ķ��ص�ַ
 
-	u16 read5 = Read_SET_info(assress_edit_sleephotkey_0);
-	u16 read6 = Read_SET_info(assress_edit_sleephotkey_1);
-	u16 read7 = Read_SET_info(assress_edit_sleephotkey_2);
-	u16 read8 = Read_SET_info(assress_edit_rtshotkey_0);
-	u16 read9 = Read_SET_info(assress_edit_rtshotkey_1);
-	u16 read10 = Read_SET_info(assress_edit_rtshotkey_2);
-	u16 sleep_key = ~((1<< read5) | (1<< read6) | (1<< read7));
-  u16 reset_key = ~((1<< read8) | (1<< read9) | (1<< read10));
+u16 sleep_key, reset_key; Patch_ReadHotkeyMasks(&sleep_key, &reset_key);
 
   u32 Reset_key_offset = (u8*)Reset_key - p_patch_start;
  	u32 Sleep_key_offset = (u8*)Sleep_key - p_patch_start;
@@ -514,14 +518,7 @@ void Patch_RTS_Cheat(u32 *Data)
   	*(vu32*)(patchbuffer+Return_address_offset+4) = spend_address;
 	}
 
-	u16 read5 = Read_SET_info(assress_edit_sleephotkey_0);
-	u16 read6 = Read_SET_info(assress_edit_sleephotkey_1);
-	u16 read7 = Read_SET_info(assress_edit_sleephotkey_2);
-	u16 read8 = Read_SET_info(assress_edit_rtshotkey_0);
-	u16 read9 = Read_SET_info(assress_edit_rtshotkey_1);
-	u16 read10 = Read_SET_info(assress_edit_rtshotkey_2);
-	u16 RTS_sleep_key_val = ~((1<< read5) | (1<< read6) | (1<< read7));
-  u16 RTS_reset_key_val = ~((1<< read8) | (1<< read9) | (1<< read10));
+u16 RTS_sleep_key_val, RTS_reset_key_val; Patch_ReadHotkeyMasks(&RTS_sleep_key_val, &RTS_reset_key_val);
 
   u32 RTS_Reset_key_offset = (u8*)RTS_Reset_key - p_patch_start;
  	u32 RTS_Sleep_key_offset = (u8*)RTS_Sleep_key - p_patch_start;
@@ -557,7 +554,6 @@ void Patch_RTS_Cheat(u32 *Data)
 			*(vu32*)(patchbuffer+cheat_offset+8*ii) = ((pCHEAT[ii].address)&0x3FFFF) + 0x2000000;
 		}
 		*(vu32*)(patchbuffer+cheat_offset+8*ii+4) = pCHEAT[ii].VAL;
-		//DEBUG_printf("%x=%x", *(vu32*)(patchbuffer+cheat_offset+8*ii),*(vu32*)(patchbuffer+cheat_offset+8*ii+4));
 	}
 
 	u32 copysize = p_no_cheat_end-p_patch_start ;
@@ -566,7 +562,6 @@ void Patch_RTS_Cheat(u32 *Data)
 	if(	iTrimSize+copysize > 0x2000000){
 		copysize = 0x2000000 - iTrimSize;
 	}
-	//DEBUG_printf("iTrimSize =%x %x", iTrimSize,copysize);
 
 	Write(iTrimSize, patchbuffer,copysize);
 }
@@ -590,14 +585,7 @@ void Patch_RTS_only(u32 *Data)
   	*(vu32*)(patchbuffer+Return_address_offset+4) = spend_address;
 	}
 
-	u16 read5 = Read_SET_info(assress_edit_sleephotkey_0);
-	u16 read6 = Read_SET_info(assress_edit_sleephotkey_1);
-	u16 read7 = Read_SET_info(assress_edit_sleephotkey_2);
-	u16 read8 = Read_SET_info(assress_edit_rtshotkey_0);
-	u16 read9 = Read_SET_info(assress_edit_rtshotkey_1);
-	u16 read10 = Read_SET_info(assress_edit_rtshotkey_2);
-	u16 RTS_only_SAVE_key_val = ~((1<< read5) | (1<< read6) | (1<< read7));
-  u16 RTS_only_LOAD_key_val = ~((1<< read8) | (1<< read9) | (1<< read10));
+u16 RTS_only_SAVE_key_val, RTS_only_LOAD_key_val; Patch_ReadHotkeyMasks(&RTS_only_SAVE_key_val, &RTS_only_LOAD_key_val);
 
   u32 RTS_only_SAVE_key_offset = (u8*)RTS_only_SAVE_key - p_patch_start;
  	u32 RTS_only_LOAD_key_offset = (u8*)RTS_only_LOAD_key - p_patch_start;
@@ -610,7 +598,6 @@ void Patch_RTS_only(u32 *Data)
 	if(	iTrimSize+copysize > 0x2000000){
 		copysize = 0x2000000 - iTrimSize; //????
 	}
-	//DEBUG_printf("iTrimSize =%x %x", iTrimSize,copysize);
 
 	Write(iTrimSize, patchbuffer,copysize);
 }
@@ -687,7 +674,6 @@ void GBApatch_PSRAM(u32* address,int filesize)//Only once
 	else if((gl_rts_on==1) ||  ((gl_cheat_on==1)&& (gl_cheat_count>0) ) )
 	{
 		spend_address = Get_spend_address(address);
-		//DEBUG_printf("spend_address =%x",spend_address);
 		Patch_RTS_Cheat(address);
 	}
 	else
@@ -810,9 +796,12 @@ u32 Check_pat(TCHAR* gamefilename)
 		if(res == FR_OK)//have a old file
 		{
 			patfilesize = f_size(&gfile);
-			f_read(&gfile, pReadCache, patfilesize, &ret);
+			if(patfilesize <= MAX_pReadCache_size &&
+			   f_read(&gfile, pReadCache, patfilesize, &ret) == FR_OK && ret == patfilesize)
+				find_the_patfile = 1;
+			else
+				find_the_patfile = 0;
 			f_close(&gfile);
-			find_the_patfile = 1;
 		}
 		else
 		{
@@ -912,7 +901,6 @@ u8 Check_mde_file(TCHAR* gamefilename)
 
 		if(res == FR_OK)//have a old file
 		{
-			f_open(&gfile,mdenamebuf, FA_READ);
 			mdefilesize = f_size(&gfile);
 			if(mdefilesize <= MAX_pReadCache_size &&
 			   f_read(&gfile, pReadCache, mdefilesize, &ret) == FR_OK && ret == mdefilesize)
@@ -1067,8 +1055,6 @@ u32 use_internal_engine(u8 gamecode[])
 	if(result == 0) return 0;
 
 	#ifdef DEBUG
-		//DEBUG_printf("%d: %X VS %X %x",i,((vu32*)pReadCache)[i],*(vu32*)gamecode,count0x3007FFC);
-		//wait_btn();
 	#endif
 	i += 2;
 	iCount2 = 0;
