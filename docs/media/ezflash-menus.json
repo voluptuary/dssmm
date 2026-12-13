@@ -1,19 +1,19 @@
 {
   "sources": [
     {
-      "name": "menus-v8.gif",
-      "sha256": "e6d939d1db6a0cb148d050cf61a8df1ca03c0002c59e01feb759588a0b9fe657"
+      "name": "menus-v5.gif",
+      "sha256": "2cab203c935fba950500ecea3d76111169f5a0e3ad1b5194b6ffbc8c63e14730"
     }
   ],
   "size": [
     480,
     320
   ],
-  "duration_ms": 32440,
-  "frames": 38,
-  "unique_frames": 38,
-  "longest_identical_run_ms": 2620,
-  "sha256": "362b834a01671ede39b1df838f0828e0539289086545de4335ef0b7d22ebcbf0",
-  "presentation": "Native menu captures (stock SDL mGBA 0.10.1, nearest-neighbor 2x, no generated in-between frames); identical-frame holds capped at 1500 ms. Single continuous browsing-session tour in box-art style: Start screen selection, brief Settings transit (Interface language row), horizontal then vertical carousels, folders with custom art, folder contents, list-with-art, list, Videos, back to Start. US English throughout; the preview fixture Info page is not a hardware screen and scene cycling skips it. Carousel scenes are static holds.",
-  "builders": "build-native-menu-preview.py --scene 0 --theme 0 --language us --art-dir docs/media/game-art --art-style box --folder-art-archive .release-assets/folder-art.zip (default five-game set; single continuous take)"
+  "duration_ms": 39920,
+  "frames": 46,
+  "unique_frames": 46,
+  "longest_identical_run_ms": 1400,
+  "sha256": "6bbdadfa21c7c42d96c3ca82a1df1973842460be397857eb4119e67d7c944eb8",
+  "presentation": "Native menu captures (stock SDL mGBA 0.10.1, nearest-neighbor 2x, no generated in-between frames); identical-frame holds capped at 1500 ms. Tour of real kernel screens only (start, settings + subpages, horizontal/vertical carousels, folders, lists, videos, back to start) in US English, spliced at the View-to-Horizontal cut; the preview fixture Info page is not a hardware screen and is omitted. Carousel scenes are static holds (fixture animation path unresolved).",
+  "builders": "build-native-menu-preview.py --scene 0 --theme 0 --language us --art-dir docs/media/game-art --art-style title --folder-art-archive .release-assets/folder-art.zip (default five-game set; single continuous take)"
 }
