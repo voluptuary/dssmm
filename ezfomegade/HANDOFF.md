@@ -226,3 +226,114 @@ SD carousel -> console folders -> Videos movie art -> back) with
 transitional-frame filtering; docs/media/ezflash-menus.gif replaced with
 that live take (83 frames, 29.4 s, sha256 42dd4651...). Emulator/visual
 evidence only; no hardware qualification implied.
+
+## 2026-12-13 — Walkthrough GIF replacement (native-menu-walkthrough fixture)
+
+Supersedes the live-capture take above. New fixture
+(tests/native-menu-walkthrough.c + scripts/build-native-menu-walkthrough.py,
+no kernel source changes): production Launcher_StartWindow /
+Launcher_SettingsWindow / SettingsCategoryWindow drive one natural session;
+SD/Videos browsing uses the production ShiftThumbCache +
+DrawModernLauncher_SD path (Launcher_AnimateCarouselMove presents the motion
+steps, DrawMotionRest avoids the preview fixture's full-redraw head).
+Records/artwork use the established preview seams (pre-written FM_FILE_FS
+packs at the PSRAM tail window --mode G/M/R boot byte, BMP f_open seam,
+CUSTOM manifest listing, seeded Start preview from Title art). Because the
+mGBA PSRAM window is read-only, one ROM holds one record set, so the GIF is
+three sessions (G full flow, M boot-into-Videos, R boot-at-Videos->Start)
+recorded with scripts/record-menu-walkthrough.py (tight distinct-frame
+window grabs, redraw-head drop, shared palette, holds capped 1000 ms) and
+spliced at the Videos entry/exit. docs/media/ezflash-menus.gif replaced
+(134 frames, 45.1 s): Start (Tiny Digger Title thumb) -> Settings
+(Games Auto-save toggle; Interface clock 12h / English (US) / Color; View
+options Box/Bottom/Animations On/Small) -> back to Start -> SD horizontal
+carousel (folder-art console folders, Videos=V thumb) -> movie-art
+carousel -> back out to Start. Visual evidence only; no hardware
+qualification implied. The earlier live scripts remain in tree unused.
+
+## 2026-12-13 — Walkthrough GIF colour fix (per-frame palettes, Pale Blue throughout)
+
+The shared-palette take shifted Videos poster colours green (poster
+reds/blacks quantized to the nearest settings entries; measured: 300
+poster region mean (78,89,72) vs unquantized reference (104,78,63)) and
+the mid-gif Color cycle (Pale Blue -> Light Blue in session G only) made
+the spliced Videos segment jump accent. Fixed in the recorder only:
+per-frame adaptive palettes (as in ezfair record-scene-walk.py) and the
+Color cycle removed -- Pale Blue (theme index 0) throughout, topbar
+accent pixel identical across G/M/R sessions. Poster mean now matches
+the F12 reference exactly. Final take: docs/media/ezflash-menus.gif
+(134 frames, 44.5 s). Full final method + G/M/R scene progression for
+future recaptures: docs/media/README.md, "Final working method"
+paragraph; scripts/record-menu-walkthrough.py docstring.
+
+## 2026-12-13 — Walkthrough GIF Game Gear art corruption fixed (DST1 normalization)
+
+The Game Gear folder wordmark rendered with transparent holes: the
+fixture seam marks every served BMP DST1, and the loader tags all
+0x0000 pixels transparent in DST1 files, but the builder arrays kept
+opaque black as 0x0000 (non-DST1 sources such as Game Gear.bmp).
+Removing DST1 instead broke sentinel transparency (V-folder padding
+rendered black). Final normalization (builder + seam): intended
+transparency stored as 0x0000 (loader tags it), opaque black stored as
+0x0001 (survives tagging), DST1 sources keep 0x0000 transparency,
+non-DST1 sources map 0x0000 -> 0x0001. Verified on the re-recorded
+take: Game Gear wordmark solid, V padding transparent, 300 poster mean
+still exact vs F12 reference. docs/media/ezflash-menus.gif replaced
+(128 frames, 44.5 s); pitfall also documented in docs/media/README.md.
+
+## 2026-12-13 — ezflash-carousels rebuilt with walkthrough framework; .agv fix
+
+Movie entries corrected .agy -> .agv (kernel GBAvid extension check);
+menus GIF re-recorded (121 frames, 44.4 s, .agv captions). Carousels GIF
+rebuilt with record-menu-walkthrough.py --carousels: walkthrough fixture
+gained tour boot modes H/T/V/F/L/S (horizontal Box/Title, vertical Box,
+folders-only, list-art with seeded scaled slot, list) browsed through the
+same production draw + ShiftThumbCache motion path; seven sessions
+(H/T/V/F/M/L/S) spliced in order (147 frames, 37.4 s). Head-drop pass now
+iterates until stable with an ink-collapse condition (multi-frame caption
+redraws survived the single-pass subset test as partial/blank caption
+flashes). Verified: per-segment contact sheets, GG wordmark solid, V/M
+letter folders transparent, poster mean exact vs F12 reference, no
+low-caption frames, sidecar SHAs match. Method: docs/media/README.md
+walkthrough + carousels paragraphs. Visual evidence only.
+
+## 2026-12-13 — Carousels S-mode draw-function bug found/fixed; L verified unaffected
+
+Owner spotted the final (S) segment's abnormal layout: vertical-like
+stack with no art/panel and the filename at horizontal-caption
+coordinates. Cause was fixture-side, not kernel: tour mode S preset
+LAUNCHER_VIEW_LIST but walk_draw_center_ex fell through to
+Draw_ModernLauncher_SD (the horizontal draw only; no view branching
+inside it), with the LIST thumbnail workspace active so horizontal
+scaled buffers were invalid. Production draws LIST via
+Launcher_DrawListBodyFromCache(show_offset, file_select, 0) text rows
+(main loop), so View mode = List on hardware shows rows -- not
+reproducible as a kernel bug. Fixed S to DrawListBodyFromCache(...,0)
+and re-recorded carousels (149 frames, 37.4 s). L (list-art) verified
+unaffected: it already used DrawListBodyFromCache(...,1) (production
+LIST_ART path) and its settled preview bbox x176..231 y92..151 matches
+Launcher_GetListArtRect (172,92,60x60 Box/Bottom). The old shipped
+carousels never included a plain-list clip (sources end at listart-B).
+View->draw mapping + pitfall documented in docs/media/README.md and at
+the LIST branch in native-menu-walkthrough.c. Do not call
+Draw_ModernLauncher_SD with a list view active in any fixture.
+
+## 2026-12-13 — List-art preview black canvas fixed (sentinel seed variants); EWRAM scratch crash
+
+Owner spotted black side bars on the Space Marauder list-art preview
+(the only demo game whose box PNG has transparent padding, 1440 px).
+Cause: walk_seed_list_art_slot scales builder arrays directly,
+bypassing loader DST1 tagging, while ScaleThumbToBox keys transparency
+on the 0x8000 sentinel and the loader-path arrays store transparency
+as 0x0000. First fix attempt (19.2 KiB EWRAM scratch copy converting
+0 -> sentinel) crashed the title-mode ROM at boot ("Jumped to invalid
+address" in mGBA): EWRAM BSS is full, and the added scratch overflowed
+into the stack/heap area. Final fix: builder emits ROM-resident
+*_sentinel variants (transparency 0x8000, black 0x0000) used by both
+direct-seed paths (list-art slot, Start thumb); loader arrays
+unchanged. Verified: Space Marauder preview margins now show theme
+background, GG wordmark still solid, posters exact, both GIFs
+re-recorded from rebuilt ROMs (menus 112f/44.3s, carousels 128f/37.3s).
+Lesson recorded in docs/media/README.md (DST1 normalization bullet):
+no RAM scratch copies of artwork in this fixture; scaler seeding uses
+sentinel variants, loader paths use 0x0000-transparency variants.
