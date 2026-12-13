@@ -264,8 +264,7 @@ u32 Get_CHT_val(FIL* file,char*KEY_section,char*KEY_secval/*,char getbuff[]*/)
 	    }
 	          
 	  }
-	  _vlen--; //remove 0xd
-	  _paramv[_vlen] = '\0';
+	  if(_vlen > 0 && _paramv[_vlen-1] == '\r') _paramv[--_vlen] = '\0'; else if(_vlen < MAX_BUF_LEN) _paramv[_vlen] = '\0'; /* strip CR only; never underflow on section/empty lines */
 	    
      //DEBUG_printf("KEY_section %s, section %s",KEY_section,section);	     
 		if( strcmp(KEY_section,section)== 0)
@@ -312,8 +311,7 @@ u32 Get_CHT_val(FIL* file,char*KEY_section,char*KEY_secval/*,char getbuff[]*/)
 		    	{
 						if(_vlen < MAX_BUF_LEN - 1) _paramv[_vlen++] = buf[i];
 		      }
-		       _vlen--; //remove 0xd
-		       _paramv[_vlen] = '\0';
+		       if(_vlen > 0 && _paramv[_vlen-1] == '\r') _paramv[--_vlen] = '\0'; else if(_vlen < MAX_BUF_LEN) _paramv[_vlen] = '\0'; /* strip CR only; never underflow on section/empty lines */
 		      //DEBUG_printf("%x %x %x %x %x %x %x %x", buf[0],buf[1], buf[2],buf[3], buf[4],buf[5], buf[6],buf[7]);	
 		      //wait_btn();
 			    

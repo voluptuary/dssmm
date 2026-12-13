@@ -247,7 +247,18 @@ static int Store_file_record(FM_FILE_FS *file, const char *name,
 			launcher_longname_file_slot[file - pFilename_buffer] = (u8)(slot + 1);
 		}
 		else
-			return 0;
+		{
+			/* Table full (or len >= 256): stay visible with the truncated
+			   display name and no slot (open fails) instead of vanishing. */
+			if(len) {
+				memcpy(file->filename, name, sizeof(file->filename) - 1);
+				file->filename[sizeof(file->filename) - 1] = 0;
+			} else {
+				file->filename[0] = 0;
+			}
+			file->altname[0] = 0;
+			launcher_longname_file_slot[file - pFilename_buffer] = 0;
+		}
 	}
 	file->filesize = filesize;
 	return 1;
@@ -270,6 +281,18 @@ static int Store_folder_record(FM_Folder_FS *folder, const char *name,
 			folder->filename[sizeof(folder->filename) - 1] = 0;
 			folder->altname[0] = 0;
 			launcher_longname_folder_slot[folder - pFolder] = (u8)(slot + 1);
+			return 1;
+		}
+		{
+			/* Table full (or len >= 256): stay visible truncated, no slot. */
+			if(len) {
+				memcpy(folder->filename, name, sizeof(folder->filename) - 1);
+				folder->filename[sizeof(folder->filename) - 1] = 0;
+			} else {
+				folder->filename[0] = 0;
+			}
+			folder->altname[0] = 0;
+			launcher_longname_folder_slot[folder - pFolder] = 0;
 			return 1;
 		}
 	}
@@ -1731,7 +1754,7 @@ static u32 Air_LoadBuiltinPlugin2NOR(TCHAR *filename, u32 is_EMU,
 	tmpNorFS.savemode = 0xee;
 	tmpNorFS.reserved1 = (u8)is_EMU;
 	tmpNorFS.reserved2 = (u16)(abi_filesize >> 16);
-	sprintf(tmpNorFS.filename, "%s", filename);
+	snprintf(tmpNorFS.filename, sizeof(tmpNorFS.filename), "%s", filename);
 	memcpy(tmpNorFS.gamename, gamename, 16);
 	{
 		char fullpath[256];
@@ -1757,7 +1780,7 @@ static u32 Air_LoadBuiltinPlugin2NOR(TCHAR *filename, u32 is_EMU,
 		if(!br)
 			break;
 		pos += br; remaining -= br;
-		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; }
+		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; } if(air_nor_flush_failed) { f_close(&gfile); return 3; }
 	}
 	f_close(&gfile);
 	}
@@ -1766,17 +1789,17 @@ static u32 Air_LoadBuiltinPlugin2NOR(TCHAR *filename, u32 is_EMU,
 	{
 		u32 chunk = remaining < 0x20000 - pos ? remaining : 0x20000 - pos;
 		pos += chunk; remaining -= chunk;
-		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; }
+		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; } if(air_nor_flush_failed) { f_close(&gfile); return 3; }
 	}
 	memcpy(block + pos, args_block, 0x58);
 	pos += 0x58;
-	if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; }
+	if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; } if(air_nor_flush_failed) { f_close(&gfile); return 3; }
 	remaining = need - (args_offset + 0x58);
 	while(remaining)
 	{
 		u32 chunk = remaining < 0x20000 - pos ? remaining : 0x20000 - pos;
 		pos += chunk; remaining -= chunk;
-		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; }
+		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; } if(air_nor_flush_failed) { f_close(&gfile); return 3; }
 	}
 	if(pos && !Air_FlushNorBlock(nor_addr, block)) return 3;
 	if(air_nor_flush_failed) return 3;
@@ -1821,7 +1844,7 @@ static u32 Air_LoadSatoru2NOR(TCHAR *filename, u32 is_EMU)
 	tmpNorFS.is_64MBrom = 0;
 	tmpNorFS.savemode = 0xee;
 	tmpNorFS.reserved1 = (u8)is_EMU;
-	sprintf(tmpNorFS.filename, "%s", filename);
+	snprintf(tmpNorFS.filename, sizeof(tmpNorFS.filename), "%s", filename);
 	memcpy(tmpNorFS.gamename, "SATORU GB/GBC   ", 16);
 	dmaCopy(&tmpNorFS, &pNorFS[game_total_NOR], sizeof(FM_NOR_FS));
 	memset(block, 0xFF, 0x20000);
@@ -1839,7 +1862,7 @@ static u32 Air_LoadSatoru2NOR(TCHAR *filename, u32 is_EMU)
 		if(!br)
 			break;
 		pos += br; remaining -= br;
-		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; }
+		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; } if(air_nor_flush_failed) { f_close(&gfile); return 3; }
 	}
 	f_close(&gfile);
 	remaining = need - (rom_start + filesize);
@@ -1847,7 +1870,7 @@ static u32 Air_LoadSatoru2NOR(TCHAR *filename, u32 is_EMU)
 	{
 		u32 chunk = remaining < 0x20000 - pos ? remaining : 0x20000 - pos;
 		pos += chunk; remaining -= chunk;
-		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; }
+		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; } if(air_nor_flush_failed) { f_close(&gfile); return 3; }
 	}
 	if(pos && !Air_FlushNorBlock(nor_addr, block)) return 3;
 	if(air_nor_flush_failed) return 3;
@@ -1934,6 +1957,7 @@ u32 IWRAM_CODE LoadEMU2NOR(TCHAR *filename, u32 NORaddress,u32 is_EMU)
 	}
 
 	{		 		 
+		memset(&tmpNorFS, 0, sizeof(tmpNorFS));
 		tmpNorFS.rompage = Write2Addr >> 17;
 		tmpNorFS.filesize = fileneedsize;
 		tmpNorFS.have_patch = 0;
@@ -1941,7 +1965,7 @@ u32 IWRAM_CODE LoadEMU2NOR(TCHAR *filename, u32 NORaddress,u32 is_EMU)
 		tmpNorFS.savemode = 0xee;
 		tmpNorFS.reserved1 = is_EMU;
 		
-		sprintf(tmpNorFS.filename,"%s",filename);
+		snprintf(tmpNorFS.filename, sizeof(tmpNorFS.filename), "%s", filename);
 		dmaCopy(&tmpNorFS,&pNorFS[game_total_NOR], sizeof(FM_NOR_FS));
 			
 		f_lseek(&gfile, 0x0000);		
@@ -2129,7 +2153,7 @@ u32 IWRAM_CODE LoadPlugin2NOR(TCHAR *filename, u32 is_EMU)
 	tmpNorFS.savemode = 0xee;
 	tmpNorFS.reserved1 = (u8)is_EMU;
 	tmpNorFS.reserved2 = (u16)(filesize >> 16);
-	sprintf(tmpNorFS.filename, "%s", filename);
+	snprintf(tmpNorFS.filename, sizeof(tmpNorFS.filename), "%s", filename);
 	{
 		const char *base = strrchr(air_plugin, '/');
 		base = base ? base + 1 : air_plugin;
@@ -2157,7 +2181,7 @@ u32 IWRAM_CODE LoadPlugin2NOR(TCHAR *filename, u32 is_EMU)
 		if(!br)
 			break;
 		pos += br; remaining -= br;
-		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; }
+		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; } if(air_nor_flush_failed) { f_close(&gfile); return 3; }
 	}
 	f_close(&gfile);
 	remaining = rom_start - plugin_size;
@@ -2165,7 +2189,7 @@ u32 IWRAM_CODE LoadPlugin2NOR(TCHAR *filename, u32 is_EMU)
 	{
 		u32 chunk = remaining < 0x20000 - pos ? remaining : 0x20000 - pos;
 		pos += chunk; remaining -= chunk;
-		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; }
+		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; } if(air_nor_flush_failed) { f_close(&gfile); return 3; }
 	}
 	res = f_open(&gfile, filename, FA_READ);
 	if(res != FR_OK)
@@ -2178,7 +2202,7 @@ u32 IWRAM_CODE LoadPlugin2NOR(TCHAR *filename, u32 is_EMU)
 		if(!br)
 			break;
 		pos += br; remaining -= br;
-		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; }
+		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; } if(air_nor_flush_failed) { f_close(&gfile); return 3; }
 	}
 	f_close(&gfile);
 	remaining = args_offset - (rom_start + filesize);
@@ -2186,17 +2210,17 @@ u32 IWRAM_CODE LoadPlugin2NOR(TCHAR *filename, u32 is_EMU)
 	{
 		u32 chunk = remaining < 0x20000 - pos ? remaining : 0x20000 - pos;
 		pos += chunk; remaining -= chunk;
-		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; }
+		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; } if(air_nor_flush_failed) { f_close(&gfile); return 3; }
 	}
 	memcpy(block + pos, args_block, 0x58);
 	pos += 0x58;
-	if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; }
+	if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; } if(air_nor_flush_failed) { f_close(&gfile); return 3; }
 	remaining = need - (args_offset + 0x58);
 	while(remaining)
 	{
 		u32 chunk = remaining < 0x20000 - pos ? remaining : 0x20000 - pos;
 		pos += chunk; remaining -= chunk;
-		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; }
+		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; } if(air_nor_flush_failed) { f_close(&gfile); return 3; }
 	}
 	if(pos && !Air_FlushNorBlock(nor_addr, block)) return 3;
 	if(air_nor_flush_failed) return 3;
@@ -2235,17 +2259,21 @@ void Sort_folder(u32 folder_total)
 	{
 		for(i = gap; i < folder_total; i++)
 		{
+			const char *temp_name = Folder_io_name(&pFolder[i]);
+			u8 temp_slot = launcher_longname_folder_slot[i];
 			dmaCopy(&pFolder[i], &pFolder_temp, sizeof(FM_Folder_FS));
 			for(j = i; j >= gap; j -= gap)
 			{
 				int get = strcmp(pFolder[j - gap].filename, pFolder_temp.filename);
 				if(get == 0)
-					get = strcmp(Folder_io_name(&pFolder[j - gap]), Folder_io_name(&pFolder_temp));
+					get = strcmp(Folder_io_name(&pFolder[j - gap]), temp_name);
 				if(get <= 0)
 					break;
 				dmaCopy(&pFolder[j - gap], &pFolder[j], sizeof(FM_Folder_FS));
+				launcher_longname_folder_slot[j] = launcher_longname_folder_slot[j - gap];
 			}
 			dmaCopy(&pFolder_temp, &pFolder[j], sizeof(FM_Folder_FS));
+			launcher_longname_folder_slot[j] = temp_slot;
 		}
 	}
 }
@@ -2263,17 +2291,21 @@ void Sort_file(u32 game_total_SD)
 	{
 		for(i = gap; i < game_total_SD; i++)
 		{
+			const char *temp_name = File_io_name(&pFilename_buffer[i]);
+			u8 temp_slot = launcher_longname_file_slot[i];
 			dmaCopy(&pFilename_buffer[i], &pFilename_temp, sizeof(FM_FILE_FS));
 			for(j = i; j >= gap; j -= gap)
 			{
 				int get = strcmp(pFilename_buffer[j - gap].filename, pFilename_temp.filename);
 				if(get == 0)
-					get = strcmp(File_io_name(&pFilename_buffer[j - gap]), File_io_name(&pFilename_temp));
+					get = strcmp(File_io_name(&pFilename_buffer[j - gap]), temp_name);
 				if(get <= 0)
 					break;
 				dmaCopy(&pFilename_buffer[j - gap], &pFilename_buffer[j], sizeof(FM_FILE_FS));
+				launcher_longname_file_slot[j] = launcher_longname_file_slot[j - gap];
 			}
 			dmaCopy(&pFilename_temp, &pFilename_buffer[j], sizeof(FM_FILE_FS));
+			launcher_longname_file_slot[j] = temp_slot;
 		}
 	}
 }	
@@ -5723,8 +5755,9 @@ refind_file:
 					if(Store_file_record(&pFilename_buffer[game_total_SD], fileinfo.fname,
 						fileinfo.altname, fileinfo.fsize))
 					{
-						if(Check_file_type(File_io_name(&pFilename_buffer[game_total_SD])) != 0xff)
-							air_sd_launchable_file_count++;
+						{ u8 ft = Check_file_type(File_io_name(&pFilename_buffer[game_total_SD]));
+						  if(ft != 0xff && ft != 14)
+							air_sd_launchable_file_count++; }
 						game_total_SD++;
 					}
 				}
@@ -6902,7 +6935,7 @@ u8 SD_list_MENU(u32 show_offset, u32 file_select)
 
 	is_EMU=Check_file_type(pfilename);
 	gl_cheat_count = 0; /* no carry-over from the previous game's menu */
-	if(is_EMU == 0xff) //can not boot
+	if(is_EMU == 0xff || is_EMU == 14) //can not boot (14 = .txt document icon only; a /SYSTEM/PLUG txt plugin returns 4-7 instead)
 	{
 		return 0;
 	}							

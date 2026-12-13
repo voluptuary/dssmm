@@ -46,12 +46,13 @@ void IWRAM_CODE Chip_Reset()
 	
 }
 //---------------------------------------------------------------
-/* Must stay inline in the IWRAM_CODE callers: after SetRompage_MODE the
-   ROM aperture shows the NOR data page, so an out-of-line ROM copy of
-   this loop would execute from the wrong page on hardware. The bound
+/* Single IWRAM-resident copy shared with Ezcard_OP.c's Save_info_2_NOR:
+   after SetRompage_MODE the ROM aperture shows the NOR data page, so an
+   out-of-line ROM copy of this loop would execute from the wrong page on
+   hardware -- this copy executes from IWRAM like its callers. The bound
    (16M double-reads, seconds-scale) exceeds worst-case sector erase;
    timeouts are reported to callers, never treated as success. */
-static inline int __attribute__((always_inline)) NorPollStable(volatile u16 *addr)
+__attribute__((noinline)) int IWRAM_CODE NorPollStable(volatile u16 *addr)
 {
 	u32 tries = 0;
 	vu16 v1, v2;
@@ -350,6 +351,7 @@ u32 IWRAM_CODE Loadfile2NOR(TCHAR *filename, u32 NORaddress,u16 have_patch,u8 SA
 	u32 blocknum;
 	char msg[128];	
 	FM_NOR_FS tmpNorFS ;
+	memset(&tmpNorFS, 0, sizeof(tmpNorFS));
 	char temp[50];
 	//char flag[4];
 	u16 flag_64MBrom=0;
@@ -401,7 +403,7 @@ u32 IWRAM_CODE Loadfile2NOR(TCHAR *filename, u32 NORaddress,u16 have_patch,u8 SA
 		tmpNorFS.savemode = SAVEMODE;
 		tmpNorFS.reserved1 = 0;//is_EMU;
 		
-		sprintf(tmpNorFS.filename,"%s",filename);
+		snprintf(tmpNorFS.filename, sizeof(tmpNorFS.filename), "%s", filename);
 		u32 entry_index = game_total_NOR;
 		dmaCopy(&tmpNorFS,&pNorFS[entry_index], sizeof(FM_NOR_FS));
  		//DEBUG_printf("44");

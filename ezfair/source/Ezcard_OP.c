@@ -314,19 +314,10 @@ void IWRAM_CODE Bank_Switching(u8 bank)
 	*((vu8 *)(SAVE_sram_base+0x0000)) = bank ;	
 }
 // --------------------------------------------------------------------
-/* Keep inline in the IWRAM_CODE Save_info_2_NOR caller (see the
-   NORflash_OP.c audit note): an out-of-line ROM copy must not be
-   called across cartridge page switches. Unbounded, as upstream. */
-static inline int __attribute__((always_inline)) NorPollStable(volatile u16 *addr)
-{
-	vu16 v1, v2;
-	do
-	{
-		v1 = *addr;
-		v2 = *addr;
-	}while(v1!=v2);
-	return v1 == v2;
-}
+/* NorPollStable is defined once in NORflash_OP.c (single IWRAM-resident
+   copy shared by both TUs; inlining it per call site overflowed the
+   harness IWRAM layout). */
+int NorPollStable(volatile u16 *addr);
 void IWRAM_CODE Save_info_2_NOR(u32 info_offset, u16 * info_buffer,u32 buffersize)
 {
 	u32 offset;
