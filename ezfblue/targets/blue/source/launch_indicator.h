@@ -29,7 +29,7 @@ static void Launcher_LaunchVBlank(void)
     }
 }
 
-/* Doubled coordinates preserve the artwork's integer/half-pixel centre.
+/* Doubled coordinates preserve the artwork's integer/half-pixel center.
    Six 50-degree arcs leave consistent ten-degree gaps, with no backing. */
 static void Launcher_PrepareLaunchRing(int x, int y, int w, int h)
 {

@@ -4,7 +4,6 @@
 //---------------------------------------------------------------
 void Chip_Reset();
 void BlueVendor_Block_Erase(u32 blockAdd);
-void BlueVendor_Chip_Erase();
 u8 FormatNor(void);
 void BlueVendor_WriteFlash(u32 address,u8 *buffer,u32 size);
 void IWRAM_CODE BlueVendor_WriteFlash_with32word(u32 address,u8 *buffer,u32 size);

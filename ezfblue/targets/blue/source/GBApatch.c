@@ -342,11 +342,6 @@ void SetTrimSize(u8* buffer,u32 romsize,u32 iSize,u32 mode,BYTE saveMODE)
 	if(buffer == NULL || romsize == 0 || iSize == 0)
 		return;
 
-  if(0)
-  {
-	  iTrimSize = 0x1fff000;
-  }
-  else
   {
 	  bottom=(romsize-1)%iSize;
 	  if(bottom > 0)
@@ -372,7 +367,6 @@ void SetTrimSize(u8* buffer,u32 romsize,u32 iSize,u32 mode,BYTE saveMODE)
 			}
 	  }
   }
-	//DEBUG_printf("iTrimSize %08X ", iTrimSize);
 	if(mode ==1)//nor
 	{
 		if( ((iTrimSize&0x1FFFF)+PATCH_LENGTH)  > 0x20000)//Greater than one flash sector
@@ -1096,8 +1090,6 @@ u32 use_internal_engine(u8 gamecode[])
 	if(result==0)	return 0;
 		
 	#ifdef DEBUG
-		//DEBUG_printf("%d: %X VS %X %x",i,((vu32*)pReadCache)[i],*(vu32*)gamecode,count0x3007FFC);
-		//wait_btn();	
 	#endif
 	i += 2;
 	iCount2 = 0;

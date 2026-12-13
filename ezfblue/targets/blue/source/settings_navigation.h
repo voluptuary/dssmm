@@ -21,7 +21,7 @@ static u32 Launcher_MenuTop(u32 selected, u32 top, u32 visible)
 }
 
 /* Preserve stored Centre=0/Left-or-Top=1 values while presenting the natural
-   Left/Top, Centre, Right/Bottom order. A custom alignment remains last. */
+   Left/Top, Center, Right/Bottom order. A custom alignment remains last. */
 static u32 Launcher_MenuNextAlignment(u32 value, u32 count, int direction)
 {
     u32 index = value < 2 ? 1 - value : value;

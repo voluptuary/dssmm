@@ -68,7 +68,7 @@
 #define DSTEXT_SETTINGS_THEME "Theme"
 #endif
 #ifndef DSTEXT_SETTINGS_COLOUR
-#define DSTEXT_SETTINGS_COLOUR "Colour"
+#define DSTEXT_SETTINGS_COLOUR "Color"
 #endif
 #ifndef DSTEXT_SETTINGS_LOAD_STYLE
 #define DSTEXT_SETTINGS_LOAD_STYLE "Load style"
@@ -167,7 +167,7 @@
 #define DSTEXT_BORDER_BLACK "Black"
 #endif
 #ifndef DSTEXT_BORDER_GREY
-#define DSTEXT_BORDER_GREY "Grey"
+#define DSTEXT_BORDER_GREY "Gray"
 #endif
 #ifndef DSTEXT_BORDER_WHITE
 #define DSTEXT_BORDER_WHITE "White"

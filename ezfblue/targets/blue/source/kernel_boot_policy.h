@@ -19,7 +19,7 @@ static inline int KernelPluginRangeFits(uint32_t address, uint32_t bytes)
 
 static inline int KernelPluginPayloadValid(const unsigned char *data, uint32_t bytes, uint32_t mode)
 {
-    if(mode != 2 && mode != 4) return 1;
+    if(mode != 2 && mode != 4) return 0; /* fail closed: callers pass only 2/4 */
     if(!data || !bytes) return 0;
     if(mode == 2) return bytes <= KERNEL_MB_WRAP_LIMIT;
     if(bytes < 4 || data[0] != 0x10) return 0;

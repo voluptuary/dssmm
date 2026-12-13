@@ -1,5 +1,4 @@
 #include <gba_interrupt.h>
-#include <gba_input.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <gba_base.h>
@@ -8,6 +7,7 @@
 #include <gba_systemcalls.h>
 
 #include "ez_define.h"
+#include "nor_poll.h"
 #include "NORflash_OP.h"
 #include "ezkernel.h"
 #include "draw.h"
@@ -44,24 +44,7 @@ void IWRAM_CODE Chip_Reset()
     REG_IME = saved_ime;
 }
 //---------------------------------------------------------------
-/* Audit fix 2026-12-10 (same class as ezfair/ezfomega): keep this poll
-   always-inline in the IWRAM_CODE writers — after SetRompage_MODE the
-   ROM aperture shows the NOR data page, so an out-of-line ROM copy
-   executes from the wrong page on hardware. Bound raised to 16M
-   double-reads (above worst-case sector erase); the frontend adapter
-   already verifies every vendor erase/program by readback, so a
-   timeout here surfaces as a write failure there. */
-static inline int __attribute__((always_inline)) NorPollStable(volatile u16 *addr)
-{
-	u32 tries = 0;
-	vu16 v1, v2;
-	do
-	{
-		v1 = *addr;
-		v2 = *addr;
-	}while(v1!=v2 && ++tries < 0x1000000);
-	return v1 == v2;
-}
+/* NorPollStable: see ez_define.h (shared bounded poll). */
 void IWRAM_CODE BlueVendor_Block_Erase(u32 blockAdd) //0x20000 BYTE pre block
 {
     Blue_PrepareFlashAccess();
@@ -115,36 +98,7 @@ void IWRAM_CODE BlueVendor_Block_Erase(u32 blockAdd) //0x20000 BYTE pre block
     REG_IME = saved_ime;
 }
 //-----------------------------------------------------------
-/*void BlueVendor_Chip_Erase()
-{
-	char msg[128];
-	u32 count=0;
-	vu16 v1,v2=0 ;
-	REG_IME = 0 ;
-	*((vu16 *)(FlashBase_S98+0x555*2)) = 0xAA ;
-	*((vu16 *)(FlashBase_S98+0x2AA*2)) = 0x55 ;
-	*((vu16 *)(FlashBase_S98+0x555*2)) = 0x80 ;
-	*((vu16 *)(FlashBase_S98+0x555*2)) = 0xAA ;
-	*((vu16 *)(FlashBase_S98+0x2AA*2)) = 0x55 ;
-	*((vu16 *)(FlashBase_S98+0x555*2)) = 0x10 ;
-	do
-	{
-		VBlankIntrWait();		
-		VBlankIntrWait();	
-		ShowTime(NOR_list,0);
-		DrawPic((u16*)(gImage_MENU+78*128*2), 56, 90+13, 128, 13, 0, 0, 1);//show menu pic
-		
-		itoa(count,msg,2);
-		DrawHZText12(msg,0,60,90+13,gl_color_text,1);
-		count++;
 
-		VBlankIntrWait();
-		v1 = *((vu16 *)(FlashBase_S98)) ;
-		v2 = *((vu16 *)(FlashBase_S98)) ;		
-	}while(v1!=v2 && count < 0x10000);
-	REG_IME = 1 ;
-}
-*/
 //-----------------------------------------------------------
 void IWRAM_CODE WriteFlash_with64word(u32 address,u8 *buffer,u32 size)
 {
@@ -406,30 +360,7 @@ done:
     return result;
 }
 //-----------------------------------------------------------
-void* IWRAM_CODE my_memcpy(void *destination, const void *source, u32 num)
-{
-    u8 *dest = destination;
-    u8 *src  = (u8*)source;
-    while (num) {
-        *dest++ = *src++;
-        num--;
-    }
-    return destination;
-}
 
-int IWRAM_CODE my_memcmp(void *ptr, const void *ptr2, u32 size)
-{
-  u8 *p1 = (u8 *)ptr;
-  u8 *p2 = (u8 *)ptr2;
-  u8 *p3 = (u8 *)ptr + size;
-
-  while(p1 != p3) {
-    if (*p1 != *p2) return 1;
-    p1++;
-    p2++;
-  }
-    return 0;
-}
 
 //-----------------------------------------------------------
 u32 IWRAM_CODE GetFileListFromNor(void)
@@ -463,7 +394,7 @@ u32 IWRAM_CODE GetFileListFromNor(void)
             if(*(vu8 *)(header + 0xA0 + index) != (u8)entry->gamename[index]) valid = 0;
         SetRompage_MODE(gl_currentpage, SYSTEM_MODE_OS);
         if(!valid) continue;
-        if(count != slot) my_memcpy(&pNorFS[count], entry, sizeof(FM_NOR_FS));
+        if(count != slot) memmove(&pNorFS[count], entry, sizeof(FM_NOR_FS));
         used += pNorFS[count].filesize;
         count++;
     }

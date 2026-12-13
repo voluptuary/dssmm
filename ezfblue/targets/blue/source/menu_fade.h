@@ -15,7 +15,7 @@ static void Launcher_FadeTo(u32 white)
         REG_BLDY = brightness[frame];
     }
     VBlankIntrWait();
-    /* Commit the terminal colour before restoring effects. No blend register
+    /* Commit the terminal color before restoring effects. No blend register
        may leak into the loading screen, an error dialog, or the launched game. */
     {
         volatile u32 fill = white ? 0x7FFF7FFF : 0;

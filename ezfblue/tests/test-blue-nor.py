@@ -8,7 +8,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 source = (ROOT / 'targets/blue/source/NORflash_OP.c').read_text()
 start = source.index('u32 BlueVendor_Loadfile2NOR(')
-end = source.index('void* IWRAM_CODE my_memcpy', start)
+end = source.index('u32 IWRAM_CODE GetFileListFromNor(void)', start)
 function = source[source.index('u8 Blue_NorCatalogMatchesMap('):source.index('//-----------------------------------------------------------',source.index('void Check_NOR_flash('))] + source[start:end]
 header = (ROOT / 'targets/blue/source/ezkernel.h').read_text()
 catalog = header[header.index('typedef struct FM_NOR_FILE_SECT'):header.index('typedef struct FM_Folder_SECT')]

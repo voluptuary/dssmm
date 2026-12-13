@@ -1,7 +1,6 @@
 #include "lang.h"
 #include "launcher_text.h"
 
-#include "asc126_old.h"
 #include "asc126_new.h"
 
 char* gl_init_error;
@@ -505,7 +504,7 @@ void LoadChinese(void)
 	gl_enabled = (char*)zh_enabled;
 	gl_disabled = (char*)zh_disabled;
 
-	// For Chinese, Use old font
+	// For Chinese, use the new font (all loaders assign ASC_DATA_NEW)
 	gl_font_above_extent = 0;
 	ASC_DATA = (unsigned char*)ASC_DATA_NEW;
 

@@ -36,7 +36,6 @@ MOCK=r'''
 static struct { u32 before; FM_NOR_FS entries[64]; u32 after; } guarded;
 #define pNorFS (guarded.entries)
 static void Blue_PrepareFlashAccess(void) { assert(last_page==gl_currentpage); }
-static void *my_memcpy(void *dst, const void *src, u32 size) {return memmove(dst,src,size);}
 static void SetRompage_MODE(u16 page,u16 mode) {
     assert(mode==SYSTEM_MODE_OS && !(page%0x1000) && page<=0xF000 && REG_IME==0);
     last_page=page; page_calls++;

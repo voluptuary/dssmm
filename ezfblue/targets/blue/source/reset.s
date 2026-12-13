@@ -13,7 +13,7 @@ SoftReset_now16:
 	adr r1,SoftReset
 	adr r3,SoftReset_end
 	mov r2,#0x02000000
-	add r2,#0x1000 @;533
+	add r2,#0x1000 @ copy destination offset
 copy_loop:
 	ldr r0,[r1],#4
 	str r0,[r2],#4
@@ -54,10 +54,6 @@ SoftReset:
 		ldr		r3, =0x04000208
 		mov		r2, #0
 		str		r2, [r3, #0]
-		@;ldr		r3, =0x03007FFA
-		@;mov		r0, #0x2 @;FD
-		@;strb		r0, [r3, #0]
-		@;swi		0x1
 		ldr		r6, =0x03007F00
 		mov		r5,#1
 		str		r5, [r6]
@@ -99,7 +95,15 @@ SoftReset_end:
     .align 2
     .code 16
     .thumb_func
-    .global Blue_BootHandoff
+    @ Blue_BootHandoff mode table (must match ezbluekernel.c assignments):
+@   0 = Blue_NativeSoft (clear + soft reset to ROM entry)
+@   6 = Blue_NativeHard (clear + hard reset)
+@   1 = Blue_PluginHard (hard reset, EWRAM preserved)
+@   5 = Blue_PluginSoft (soft reset, EWRAM preserved; PocketNES)
+@   2 = Blue_CopyPlugin (copy ROM window to EWRAM, then run it)
+@   4 = Blue_ExpandPlugin (SWI 0x11 LZ expand to EWRAM, then run it)
+@   any other (incl. 3) = clear plugin RAM, then SoftReset_now (ROM entry)
+.global Blue_BootHandoff
     .type Blue_BootHandoff, %function
 Blue_BootHandoff:
     movs r4, r0
