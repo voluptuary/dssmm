@@ -337,3 +337,12 @@ re-recorded from rebuilt ROMs (menus 112f/44.3s, carousels 128f/37.3s).
 Lesson recorded in docs/media/README.md (DST1 normalization bullet):
 no RAM scratch copies of artwork in this fixture; scaler seeding uses
 sentinel variants, loader paths use 0x0000-transparency variants.
+
+## 2026-12-13 — Audit #2 cleanup (dead renderers, dedups, test hygiene)
+
+Removed dead `Refresh_filename` (984 B IWRAM), legacy renderers, the
+stale `Draw_ModernLauncher_SD_State` fork, helpwindow/setwindow2;
+slimmed setwindow, removed the live-capture fixture trio, deduped
+poll/progress/thumb-offset helpers, added `plugin-cache-lib.sh` for
+7 build scripts, snprintf/help/spelling fixes. `make verify-ezfomegade`
+PASS. Commit `c5c3183`.

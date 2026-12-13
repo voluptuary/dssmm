@@ -166,3 +166,14 @@ see docs/releases/v8.5.0*-publication.json.
   set `launcher_restore_popup_region` so the panel region is restored on
   redraw instead of leaving its top bar/margins while scrolling.
   `make verify-ezfomega` PASS; hardware remains untested.
+
+## 2026-12-13 — Audit #2 cleanup (dead code, dedups, test gating)
+
+Removed dead TUs/headers/functions/globals and the stale MiGoomba
+bundle, shared `NorPollStable`, `Chip_Reset` IWRAM, `EzFpgaWrite`/
+`FlashUnlock` dedups, Save_info status propagation, GBApatch read
+checks and snprintf guards; renamed `rtc_disenable`->`rtc_disable`
+and `assress_*`->`address_*` mechanically; five passing tests wired
+into the verifier, stale tests deleted. `make verify-ezfomega` PASS
+(twice, incl. after renames). Commits `abcf6c9`, `94164a8`.
+Hardware remains untested.

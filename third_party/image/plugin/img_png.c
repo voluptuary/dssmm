@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
-/* image plugin: PNG decoder (zlib-inflate stream, all colour types,
+/* image plugin: PNG decoder (zlib-inflate stream, all color types,
  * 1/2/4/8/16-bit samples, Adam7 interlace). Transparency composites
  * over black. Modified in this repository; see Git history for
  * details. Date: 2026-12-08. */

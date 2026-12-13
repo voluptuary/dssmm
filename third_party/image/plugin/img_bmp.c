@@ -56,7 +56,7 @@ static int bmp_read_head(ImgReader *r, BmpHead *bh)
          * header (file offset 54): after a 40-byte DIB they're the
          * external masks, and V2-V5 headers embed them there too.
          * (Reading at 14+dibsize read pixel data for V4/V5 files and
-         * inverted their colours.) */
+         * inverted their colors.) */
         if (img_seek(r, 54) != 0 ||
             img_read_exact(r, m, sizeof(m)) != 0)
             return IMG_ERR_FORMAT;

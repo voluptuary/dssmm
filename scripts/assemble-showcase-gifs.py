@@ -34,13 +34,18 @@ def parse_segment(spec):
         path, _, rng = spec.rpartition("#")
         start, _, end = rng.partition("-")
         try:
-            return Path(path), int(start), int(end)
+            start_i, end_i = int(start), int(end)
+            if start_i < 0 or end_i <= start_i:
+                raise SystemExit(f"bad segment range in {spec!r} (need 0 <= start < end)")
+            return Path(path), start_i, end_i
         except ValueError:
             raise SystemExit(f"bad segment range in {spec!r} (expected path#start-end)")
     return Path(spec), 0, None
 
 
 def frame_range(im, start, end):
+    if start < 0 or start >= im.n_frames:
+        raise SystemExit(f"segment start {start} out of range (clip has {im.n_frames} frames)")
     stop = im.n_frames if end is None else min(end, im.n_frames)
     return range(start, stop)
 
@@ -145,6 +150,13 @@ def main():
     ]
     workdir = Path(tempfile.mkdtemp(prefix=f"assemble-{a.out.stem}-"))
 
+    try:
+        return run(a, segments, sources, workdir)
+    finally:
+        shutil.rmtree(workdir, ignore_errors=True)
+
+
+def run(a, segments, sources, workdir):
     palette = build_palette(segments)
     hashes, durations = collect_frames(segments, palette, a.cap_ms, a.drop_blank, workdir)
     unique = len(set(hashes))
@@ -163,7 +175,6 @@ def main():
     )
     for im in images:
         im.close()
-    shutil.rmtree(workdir, ignore_errors=True)
 
     record = {
         "sources": sources,

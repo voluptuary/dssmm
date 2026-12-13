@@ -381,7 +381,7 @@ def write_exfat_file(img, name, data):
     blob = bytes(file_entry) + bytes(stream) + b"".join(name_entries)
 
     needed = 2 + len(name_entries)  # file entry + stream entry + name entries
-    for index, (offset, entry) in enumerate(slots):
+    for index, (_offset, entry) in enumerate(slots):
         if entry[0] == 0x00 and index + needed <= len(slots):
             for slot in range(needed):
                 target = slots[index + slot][0]

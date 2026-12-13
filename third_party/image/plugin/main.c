@@ -49,7 +49,7 @@
 #define KEY_L      (1 << 9)
 #define RGB15(r, g, b) ((uint16_t)((r) | ((g) << 5) | ((b) << 10)))
 /* PocketNES palette 4 normal and palette 5 highlight (0x7fff/0x7ff7),
- * the exact text colours the verified a26 and PocketNES menus use. */
+ * the exact text colors the verified a26 and PocketNES menus use. */
 #define TEXT_NORMAL RGB15(31, 31, 31)
 #define TEXT_HILITE RGB15(23, 31, 31)
 #define MENU_BG RGB15(1, 2, 6)
@@ -212,7 +212,7 @@ static const uint8_t font8x8n[86][32] = {
  * a26 and PocketNES menus use: 1 is the black anti-alias edge and
  * 2..8 step up to white. Scaling by 15 (the nibble type's range) rather
  * than 8 made every glyph render at ~half brightness, which read as a
- * dark grey-green against the menu background. */
+ * dark gray-green against the menu background. */
 static uint16_t shade15(uint16_t c, unsigned n)
 {
     static const uint8_t ramp[16] = {

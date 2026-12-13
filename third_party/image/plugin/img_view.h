@@ -124,7 +124,7 @@ static inline int img_dims_too_large(int w, int h)
     return 0;
 }
 
-/* GBA framebuffer colour: BGR555 (red in the low bits, as in the
+/* GBA framebuffer color: BGR555 (red in the low bits, as in the
  * RGB15 macro the other plugins use). */
 static inline uint16_t img_rgb565(uint32_t r, uint32_t g, uint32_t b)
 {

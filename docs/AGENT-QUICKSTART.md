@@ -89,9 +89,9 @@ A root `.ignore` excludes junk from ripgrep/fd-style searches:
 
 Use `rg --no-ignore` (or `rg -uu`) only when you deliberately need the archives.
 
-Do **not** open `source/fw.h` (≈59,500 lines), `HZK12.h`, `Newest_FW_ver.h`,
-`ffunicode.c`, or font packs: they are generated/vendor data, not logic, and a
-single match can flood context.
+Do **not** open `**/source/fw.h` (≈59,500 lines), `**/source/HZK12.h`,
+`**/source/Newest_FW_ver.h`, `**/ff15/ffunicode.c`, or font packs: they are
+generated/vendor data, not logic, and a single match can flood context.
 
 ## 5. Current state pointers
 

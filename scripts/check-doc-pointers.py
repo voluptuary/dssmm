@@ -12,7 +12,6 @@ import json
 from pathlib import Path
 import re
 import subprocess
-import sys
 from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]

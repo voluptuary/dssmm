@@ -174,3 +174,12 @@ BLUE remains hardware-untested.
   set `launcher_restore_popup_region` so the panel region is restored on
   redraw instead of leaving its top bar/margins while scrolling.
   `make verify-ezfblue` PASS; hardware remains untested.
+
+## 2026-12-13 — Audit #2 cleanup (dead code, dedups, fail-closed fixes)
+
+Post-8.5.0 dead/redundant-code audit: removed dead IWRAM/ROM functions
+plus dead headers/TUs, shared `nor_poll.h` bounded `NorPollStable`,
+snprintf/Save_SET/fail-closed fixes, `EzFpgaWrite` dedup; IWRAM gap
+grew 2032 -> 3496 B. `make verify-ezfblue` PASS. Commit `fddf642`.
+BLUE remains hardware-untested; closest harness is the native mGBA
+fixtures in the verifier.

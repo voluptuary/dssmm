@@ -269,7 +269,7 @@ def render_title_screen(console: str, slug: str, l1: str, l2: str, theme: str, p
     """120x80 sharp-cornered, full-bleed title screen with fitted pixel text."""
     canvas = Image.new("RGBA", (120, 80), (0, 0, 0, 255))
     d = ImageDraw.Draw(canvas)
-    c_bg, c_pri, c_sec = pal
+    _c_bg, c_pri, c_sec = pal
 
     draw_scene(d, 0, 0, 119, 79, theme, pal, zlib.crc32(slug.encode()) + 99)
 

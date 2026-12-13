@@ -521,3 +521,12 @@ hardware-untested.
   the blob; the EZ lanes needed no tagging call for it.
 - Adversarial audit baseline: `make verify-ezfair` PASS on this change
   set; hardware remains untested (owner cannot qualify AIR on hardware).
+
+## 2026-12-13 — Audit #2 cleanup (dead Setting_window, dedups, format fixes)
+
+Removed dead `Setting_window` (kept `save_setw_info`/buffer globals),
+`WriteFlash`/`WriteFlash_with32word`/`Set_NOR_status`, dead carousel
+helpers, unused vars; `DrawHZText12` const-corrected, format/snprintf
+fixes (incl. `pagemsg[24]`), shared stream/pad ND loops, arg-name and
+page-normalize helpers, mGBA test-script dedup, comment/header
+hygiene. `make verify-ezfair` PASS. Commit `0c96896`.

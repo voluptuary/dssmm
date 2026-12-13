@@ -276,7 +276,7 @@ int main(void)
         }
     }
 
-    /* extra PNG colour types */
+    /* extra PNG color types */
     test_quadrants("quad_pal.png", 0);
     rc = decode_view(tp("quad_rgba.png"), 0, 0, 0, 0, &info, &view);
     CHECK(rc == IMG_OK, "quad_rgba.png rc=%d", rc);
