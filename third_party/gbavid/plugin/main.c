@@ -600,19 +600,6 @@ static int menu_lr_combo(uint16_t keys, uint16_t prev)
            ((prev & (KEY_L | KEY_R)) != (KEY_L | KEY_R));
 }
 
-static int menu_draw_u32(int x, int y, uint32_t v, uint16_t fg)
-{
-    char tmp[11];
-    char rev[11];
-    int n = 0, i;
-    if (v == 0) rev[n++] = '0';
-    while (v) { rev[n++] = (char)('0' + v % 10); v /= 10; }
-    for (i = 0; i < n; i++) tmp[i] = rev[n - 1 - i];
-    tmp[n] = 0;
-    draw_str(x, y, tmp, fg, 1);
-    return x + n * 8;
-}
-
 /* PocketNES-style bottom line: plugin name, version and build
  * (standardized across this repository's plugins). */
 static void menu_bottom(void)
@@ -1297,6 +1284,25 @@ static void draw_browser(int sel, int top)
     draw_str(8, 150, "A PLAY  B EXIT  L+R MENU", TEXT_NORMAL, 1);
 }
 
+/* Plain-English failure screen for an explicit play attempt (browser
+ * selection or kernel-passed path) that could not start. */
+static void show_play_error(void)
+{
+    uint16_t prev = keys_now();
+    for (;;) {
+        wait_vblank();
+        fill_rect(0, 0, 240, 160, RGB15(0, 0, 0));
+        draw_str(20, 70, "VIDEO COULD NOT BE PLAYED", TEXT_NORMAL, 1);
+        draw_str(44, 86, "FILE MAY BE CORRUPT", TEXT_NORMAL, 1);
+        draw_str(72, 102, "OR TRUNCATED", TEXT_NORMAL, 1);
+        draw_str(88, 126, "PRESS B", TEXT_NORMAL, 1);
+        uint16_t keys = keys_now();
+        uint16_t pressed = (uint16_t)(keys & ~(uint16_t)prev);
+        prev = keys;
+        if (pressed & KEY_B) return;
+    }
+}
+
 /* Play one SD file through the streaming backend (FatFs + gbaSD).
  * Returns 1 when playback actually started. */
 static int play_sd_entry(const char *path, const char *name)
@@ -1343,7 +1349,8 @@ static void run_browser(void)
         else if (pressed & KEY_L) { sel -= 11; if (sel < 0) sel = 0; }
         else if (pressed & KEY_R) { sel += 11; if (sel >= entry_count) sel = entry_count - 1; if (sel < 0) sel = 0; }
         else if ((pressed & KEY_A) && entry_count > 0) {
-            play_sd_entry(entries[sel].path, entries[sel].name);
+            if (!play_sd_entry(entries[sel].path, entries[sel].name))
+                show_play_error();
             prev = keys_now();
             draw_browser(sel, top);
             continue;
@@ -1410,7 +1417,7 @@ int main(void)
 
     /* DSSMM appended-file autoplay: kernel appends the selected ROM
      * after the plugin in the ROM window (same ABI as a26 loadCart).
-     * The SD-autplay test variant skips this to force SD streaming. */
+     * The SD-autoplay test variant skips this to force SD streaming. */
 #ifndef GBAVID_SD_AUTOPLAY_LARGEST
     const volatile uint32_t *abi = (const volatile uint32_t *)0x0203FBF8;
     uint32_t size = abi[0], addr = abi[1];
@@ -1439,6 +1446,8 @@ int main(void)
             draw_scanning();
             scan_card(NULL);
             run_browser();
+        } else if (abi_path[0]) {
+            show_play_error();
         }
 #endif
         draw_scanning();
@@ -1463,7 +1472,8 @@ int main(void)
         if (found) {
             /* Kernel-selected oversize file: play it now, then rescan
              * for the browser list. */
-            play_sd_entry(found_entry.path, found_entry.name);
+            if (!play_sd_entry(found_entry.path, found_entry.name))
+                show_play_error();
             draw_scanning();
             scan_card(NULL);
         }

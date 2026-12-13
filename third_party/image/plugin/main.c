@@ -502,14 +502,21 @@ static void show_message_screen(const char *line1, const char *line2)
 
 /* Error screen loop. Returns only when leaving back to the SD
  * browser (from_browser); otherwise exits to the kernel. */
-static void show_error_and_wait(int rc)
+static void show_error_screen(int rc)
 {
     if (rc == IMG_ERR_TOO_LARGE)
         show_message_screen("IMAGE TOO LARGE TO DISPLAY", 0);
+    else if (rc == IMG_ERR_IO)
+        show_message_screen("IMAGE COULD NOT BE READ", "CHECK THE CARD");
     else if (rc == IMG_ERR_UNSUPPORTED)
-        show_message_screen("UNSUPPORTED IMAGE FORMAT", "JPEG: BASELINE COLOR ONLY");
+        show_message_screen("UNSUPPORTED IMAGE FORMAT", "THIS IMAGE TYPE IS NOT SUPPORTED");
     else
         show_message_screen("IMAGE COULD NOT BE LOADED", "CORRUPT OR TRUNCATED FILE");
+}
+
+static void show_error_and_wait(int rc)
+{
+    show_error_screen(rc);
     {
         uint16_t prev = keys_now();
         for (;;) {
@@ -519,12 +526,7 @@ static void show_error_and_wait(int rc)
             if (menu_lr_combo(keys, prev)) {
                 if (run_image_menu()) img_exit();
                 /* Resume redraws the message screen. */
-                if (rc == IMG_ERR_TOO_LARGE)
-                    show_message_screen("IMAGE TOO LARGE TO DISPLAY", 0);
-                else if (rc == IMG_ERR_UNSUPPORTED)
-                    show_message_screen("UNSUPPORTED IMAGE FORMAT", "JPEG: BASELINE COLOR ONLY");
-                else
-                    show_message_screen("IMAGE COULD NOT BE LOADED", "CORRUPT OR TRUNCATED FILE");
+                show_error_screen(rc);
                 prev = keys_now();
                 continue;
             }
@@ -1032,6 +1034,7 @@ static int view_sd_entry(const char *path, int from_browser)
     if (r.size <= IMG_MAX_FILE_SIZE &&
         img_probe(&r, &info) == IMG_ERR_FORMAT) {
         f_close(&fil);
+        if (from_browser) show_error_and_wait(IMG_ERR_FORMAT);
         return 0;
     }
     run_viewer(&r, from_browser);

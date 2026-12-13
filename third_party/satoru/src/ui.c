@@ -1,4 +1,7 @@
-/* Modified in this repository; see Git history for details. */
+/* Original project: Satoru GB/GBC emulator (upstream Satoru v1.02 subtree,
+ * via pogo.gba v1.02; see ../UPSTREAM.md). License: GNU GPL v2 (see LICENSE
+ * in the satoru directory). DSSMM modification: pogo.gba/DSSMM conversion
+ * in this repository (see Git history). Date: 2026-12-11. */
 #include "includes.h"
 #include "rtcmenu.h"
 
@@ -6,22 +9,20 @@ EWRAM_BSS u8 autoA,autoB;				//0=off, 1=on, 2=R
 EWRAM_BSS u8 stime=0;
 EWRAM_BSS u8 autostate=0;
 EWRAM_BSS int main_ui_selection;
-//EWRAM_BSS int selected;//selected menuitem.  used by all menus.
-//EWRAM_BSS u32 oldkey;//init this before using getmenuinput
 
 #ifndef ARRSIZE
 #define ARRSIZE(xxxx) (sizeof((xxxx))/sizeof((xxxx)[0]))
 #endif
 
+#if !defined(SAVESTATES) || !SAVESTATES
+/* Real savestate/loadstate live in cart.s under SAVESTATES; stub only
+ * when the feature is off so enabling it cannot duplicate symbols. */
 int savestate(void* dest){return 0;}
 void loadstate(int foo, void* dest){}
+#endif
 
 #if !CARTSRAM
-//void savestatemenu(){} void loadstatemenu(){} void managesram(){}
 void quicksave(){} void quickload(){}
-#endif
-#if !MULTIBOOT
-//void multiboot(){}
 #endif
 
 EWRAM_BSS char str[32]; //ZOMG global variable!
@@ -598,7 +599,7 @@ void strmerge(char *dst,char *src1,char *src2)
 char *const brightxt[]={"I","II","III","IIII","IIIII"};
 char *const hostname[]={"?","Prot","GBA","GBP","NDS"};
 char *const ctrltxt[]={"1P","2P","Link2P","Link3P","Link4P"};
-char *const bordtxt[]={"Black","Grey","Blue","None"};
+char *const bordtxt[]={"Black","Gray","Blue","None"};
 char *const paltxt[]=
 {
 "Pea Soup",
