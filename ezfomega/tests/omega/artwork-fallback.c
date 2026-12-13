@@ -12,6 +12,7 @@ typedef char TCHAR;
 #define MAX_path_len 256
 #define MAX_NOR 64
 #define LAUNCHER_THUMB_BMP_HEADER 54
+#define LAUNCHER_THUMB_TRANSPARENT_SENTINEL 0x8000
 #define LAUNCHER_THUMB_STYLE_BOX 1
 #define FA_READ 1
 #define EWRAM_BSS
