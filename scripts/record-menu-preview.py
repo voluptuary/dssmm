@@ -72,7 +72,7 @@ def main():
                     emulator.kill()
                     emulator.wait()
     assert len(set(image.tobytes() for image in frames)) > 1 or not keys, "Input produced no visible change"
-    samples = frames[::max(1, len(frames) // 16)]
+    samples = frames[::max(1, len(frames) // 64)]
     sheet = Image.new("RGB", (240, 160 * len(samples)))
     for index, frame in enumerate(samples):
         sheet.paste(frame, (0, index * 160))
