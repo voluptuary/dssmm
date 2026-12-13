@@ -1,19 +1,203 @@
 {
   "sources": [
     {
-      "name": "menus-v8.gif",
-      "sha256": "e6d939d1db6a0cb148d050cf61a8df1ca03c0002c59e01feb759588a0b9fe657"
+      "name": "native-live.gba",
+      "sha256": "bb443bdd719ef6863acba7796ee0c36b4c78a8b76b2ed5f8d9913e8fbbde4470"
     }
   ],
   "size": [
     480,
     320
   ],
-  "duration_ms": 32440,
-  "frames": 38,
-  "unique_frames": 38,
-  "longest_identical_run_ms": 2620,
-  "sha256": "362b834a01671ede39b1df838f0828e0539289086545de4335ef0b7d22ebcbf0",
-  "presentation": "Native menu captures (stock SDL mGBA 0.10.1, nearest-neighbor 2x, no generated in-between frames); identical-frame holds capped at 1500 ms. Single continuous browsing-session tour in box-art style: Start screen selection, brief Settings transit (Interface language row), horizontal then vertical carousels, folders with custom art, folder contents, list-with-art, list, Videos, back to Start. US English throughout; the preview fixture Info page is not a hardware screen and scene cycling skips it. Carousel scenes are static holds.",
-  "builders": "build-native-menu-preview.py --scene 0 --theme 0 --language us --art-dir docs/media/game-art --art-style box --folder-art-archive .release-assets/folder-art.zip (default five-game set; single continuous take)"
+  "duration_ms": 29400,
+  "frames": 83,
+  "unique_frames": 73,
+  "longest_identical_run_ms": 1500,
+  "sha256": "42dd4651370fa4b105144a84f69c6854c26e604c5a4bca9f1bb97ba1f89fedb6",
+  "presentation": "Live capture (stock SDL mGBA 0.10.1, nearest-neighbor 2x, no generated in-between frames) of the real EZ-FLASH OMEGA DE kernel main loop under mGBA using the native-menu-live fixture (virtual SD behind FatFs seams; all navigation through the kernel's own Start/Settings/SD functions with real button input): Start screen, Settings categories and Games/Interface submenus browsed then backed out with B, back at Start enter SD Card, horizontal carousel past games (wrap-around) and console folders into the Videos folder to show movie art, then back to root. US English. Identical-frame holds capped at 1500 ms.",
+  "builders": "build-native-menu-live.py (native-live.gba from current source) + record-menu-live.py sequence (see inputs)",
+  "inputs": [
+    {
+      "frame": 195,
+      "key": "Down",
+      "label": "Start: select SD Card"
+    },
+    {
+      "frame": 231,
+      "key": "Down",
+      "label": "Start: select Settings"
+    },
+    {
+      "frame": 267,
+      "key": "x",
+      "label": "Settings categories (A)"
+    },
+    {
+      "frame": 311,
+      "key": "Down",
+      "label": "Settings: Games"
+    },
+    {
+      "frame": 338,
+      "key": "Down",
+      "label": "Settings: Hardware"
+    },
+    {
+      "frame": 365,
+      "key": "Down",
+      "label": "Settings: Open SYSTEM"
+    },
+    {
+      "frame": 394,
+      "key": "Up",
+      "label": "Settings: Hardware"
+    },
+    {
+      "frame": 418,
+      "key": "Up",
+      "label": "Settings: Games"
+    },
+    {
+      "frame": 442,
+      "key": "x",
+      "label": "Games submenu (A)"
+    },
+    {
+      "frame": 487,
+      "key": "Down",
+      "label": "Games: Auto save"
+    },
+    {
+      "frame": 513,
+      "key": "Down",
+      "label": "Games: Quick start"
+    },
+    {
+      "frame": 540,
+      "key": "Down",
+      "label": "Games: Addon settings"
+    },
+    {
+      "frame": 570,
+      "key": "z",
+      "label": "Back to categories (B)"
+    },
+    {
+      "frame": 608,
+      "key": "Up",
+      "label": "Settings: Interface"
+    },
+    {
+      "frame": 635,
+      "key": "x",
+      "label": "Interface submenu (A)"
+    },
+    {
+      "frame": 680,
+      "key": "Down",
+      "label": "Interface: Clock format"
+    },
+    {
+      "frame": 703,
+      "key": "Down",
+      "label": "Interface: Language"
+    },
+    {
+      "frame": 727,
+      "key": "Down",
+      "label": "Interface: Sounds"
+    },
+    {
+      "frame": 751,
+      "key": "Down",
+      "label": "Interface: Theme"
+    },
+    {
+      "frame": 780,
+      "key": "z",
+      "label": "Back to categories (B)"
+    },
+    {
+      "frame": 819,
+      "key": "z",
+      "label": "Back to Start screen (B)"
+    },
+    {
+      "frame": 864,
+      "key": "Up",
+      "label": "Start: select SD Card"
+    },
+    {
+      "frame": 900,
+      "key": "x",
+      "label": "SD Card carousel (A)"
+    },
+    {
+      "frame": 950,
+      "key": "Left",
+      "label": "Carousel: wrap to last game"
+    },
+    {
+      "frame": 983,
+      "key": "Left",
+      "label": "Carousel: previous game"
+    },
+    {
+      "frame": 1016,
+      "key": "Right",
+      "label": "Carousel: next game"
+    },
+    {
+      "frame": 1045,
+      "key": "Right",
+      "label": "Carousel: wrap to first folder"
+    },
+    {
+      "frame": 1075,
+      "key": "Right",
+      "label": "Carousel: Game Gear folder"
+    },
+    {
+      "frame": 1102,
+      "key": "Right",
+      "label": "Carousel: Music folder"
+    },
+    {
+      "frame": 1129,
+      "key": "Right",
+      "label": "Carousel: NES folder"
+    },
+    {
+      "frame": 1155,
+      "key": "Right",
+      "label": "Carousel: PC Engine folder"
+    },
+    {
+      "frame": 1182,
+      "key": "Right",
+      "label": "Carousel: Videos folder"
+    },
+    {
+      "frame": 1215,
+      "key": "x",
+      "label": "Videos folder (A)"
+    },
+    {
+      "frame": 1265,
+      "key": "Right",
+      "label": "Videos: next movie"
+    },
+    {
+      "frame": 1304,
+      "key": "Left",
+      "label": "Videos: previous movie"
+    },
+    {
+      "frame": 1337,
+      "key": "z",
+      "label": "Back to SD root (B)"
+    }
+  ],
+  "renderer": "stock SDL mGBA0.10.1, live kernel main-loop fixture; no BIOS supplied",
+  "limits": "Synthetic artwork/storage. Showcase, not cartridge timing or hardware qualification."
 }
