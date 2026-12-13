@@ -1,0 +1,38 @@
+{
+  "credit": "Original DSSMM music-file icon in the native SuperFW style: beamed quavers, drawn for .mp3 files. No third-party artwork is used.",
+  "license": "GPL-3.0-or-later",
+  "dimensions": [
+    16,
+    16
+  ],
+  "sprite_canvas": [
+    16,
+    16
+  ],
+  "placement": "16x16 file icon; transparent canvas, gold beamed quavers with dark outlines. Default icon for .mp3 audio files.",
+  "references": [],
+  "pixels_sha256": "59a59b62f2ce98831e7d1d04d431e1672ca36b2a9f81c3488306e4145e699aed",
+  "pixel_rows": [
+    "................",
+    ".....yd.........",
+    ".....ydyyyyyyd..",
+    ".....yd.....yd..",
+    ".....yd.....yd..",
+    ".....yd.....yd..",
+    ".....yd.....yd..",
+    ".....yd.....yd..",
+    ".....yd.....yd..",
+    ".....yd...dddd..",
+    "..dddyd.ddyyydd.",
+    "ddyyydd.dyyyyyd.",
+    "dyyyyyd.ddyyydd.",
+    "ddyyydd...ddd...",
+    "..ddd...........",
+    "................"
+  ],
+  "rgb555_palette": {
+    ".": "0000",
+    "d": "2108",
+    "y": "139e"
+  }
+}

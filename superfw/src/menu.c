@@ -69,6 +69,7 @@
 #include "res/icon-sg.h"
 #include "res/icon-sc.h"
 #include "res/icon-col.h"
+#include "res/icon-music.h"
 #include "res/sfx-de.h"
 #include "res/logo.h"
 #include "res/dssmm-panel.h"
@@ -1451,6 +1452,7 @@ static unsigned guessicon(const char *path) {
       {"ngpc", ICON_NGPCCART},
       {"a26", ICON_A26CART},
       {"agv", ICON_VIDEO},
+      {"mp3", ICON_MUSIC},
       {"jpg", ICON_IMAGE},
       {"jpeg", ICON_IMAGE},
       {"png", ICON_IMAGE},
