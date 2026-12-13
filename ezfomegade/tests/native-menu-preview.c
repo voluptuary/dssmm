@@ -65,6 +65,17 @@ static void preview_artwork(unsigned center,unsigned scene) {
         } else Launcher_StoreFolderRecord(0,"RETRO GAMES","RETRO GAMES");
     }
 #endif
+    /* Populate file records once (default game set only) so carousel
+       motion image resolution works in this fixture like on hardware. */
+    {
+        static int preview_records_ready;
+        if(!preview_records_ready) {
+#ifdef PREVIEW_GAMES_ARE_DEFAULT
+            for(unsigned i=0;i<5;i++) Launcher_StoreFileRecord(i,preview_dir_names[i],NULL,32768);
+#endif
+            preview_records_ready=1;
+        }
+    }
     launcher_active_page=SD_list;launcher_thumbnail_style=PREVIEW_ART_STYLE;
     Launcher_ResetThumbCache();launcher_cache_center_index=center;
     LauncherThumbCache *cache[]={&launcher_cache_prev,&launcher_cache_selected,&launcher_cache_next};
@@ -191,8 +202,10 @@ int main(void) {
     preview_draw(scene,selected);
     while(1) {
         VBlankIntrWait();scanKeys();u16 keys=keysDown();
-        if(keys&KEY_R)scene=(scene+1)%14,selected=scene==9?0:(scene==10?3:(scene>=7?1:0));
-        if(keys&KEY_L)scene=(scene+13)%14,selected=scene==9?0:(scene==10?3:(scene>=7?1:0));
+        /* Scene 6 is a fixture-only Info page, not a hardware screen:
+           scene cycling skips it so recordings only show real screens. */
+        if(keys&KEY_R){scene=(scene+1)%14; if(scene==6)scene=7; selected=scene==9?0:(scene==10?3:(scene>=7?1:0));}
+        if(keys&KEY_L){scene=(scene+13)%14; if(scene==6)scene=5; selected=scene==9?0:(scene==10?3:(scene>=7?1:0));}
         if(scene==9 && (keys&KEY_A)){scene=(PREVIEW_FOLDER_ART&&selected==4)?13:10;selected=scene==13?1:3;}
         else if((scene==10||scene==13) && (keys&KEY_B))scene=9,selected=scene==13?4:0;
         if(scene>=7 && scene!=11 && (keys&(KEY_DOWN|KEY_UP|KEY_LEFT|KEY_RIGHT))) {
