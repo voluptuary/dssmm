@@ -336,7 +336,6 @@ u32 Check_file_type(TCHAR *pfilename);
 #include "nor_icon.h"
 #include "NOTFOUND.h"
 #include "NOTFOUNDsquare.h"
-#include "launcher_media_art.h"
 #include "launcher_splash_lz.h"
 
 
@@ -6804,7 +6803,45 @@ static u32 Launcher_LoadThumbnailFromRomHeaderPath(const char *rom_dir, const ch
 	return Launcher_LoadThumbnailFromRomHeaderIndexedPath(rom_dir, filename, dst, 0);
 }
 
-static u32 Launcher_LoadDefaultMediaArt(const TCHAR *name, u8 *bmp_buffer);
+/* Music/video files with no matched or CUSTOM/<ext> art fall back to
+   their system icon (centered, body-fill background) instead of a
+   placeholder picture. */
+static u32 Launcher_LoadSystemIconThumbnail(const char *filename, u8 *dst)
+{
+	const u16 *icon;
+	u16 *pixels;
+	u32 width, height, i;
+	int x, y;
+	size_t len;
+
+	if(!filename || !dst)
+		return 0;
+	len = strlen(filename);
+	if(!((len >= 3 && !strcasecmp(filename + len - 3, "mp3")) ||
+	     (len >= 3 && !strcasecmp(filename + len - 3, "agv"))))
+		return 0;
+	icon = Launcher_GetFileIcon(filename);
+	if(!icon)
+		return 0;
+	width = Launcher_ThumbnailSourceWidth();
+	height = Launcher_ThumbnailSourceHeight();
+	memset(dst, 0, LAUNCHER_THUMB_BMP_HEADER);
+	pixels = (u16 *)(dst + LAUNCHER_THUMB_BMP_HEADER);
+	for(i = 0; i < width * height; i++)
+		pixels[i] = gl_color_body_fill;
+	for(y = 0; y < 14 * 4; y++)
+		for(x = 0; x < 16 * 4; x++)
+		{
+			int tx = (int)width / 2 - 32 + x;
+			int ty = (int)height / 2 - 28 + y;
+
+			if(tx < 0 || ty < 0 || tx >= (int)width || ty >= (int)height)
+				continue;
+			pixels[ty * width + tx] = icon[(y / 4) * 16 + (x / 4)];
+		}
+	return 1;
+}
+
 
 /* Used by the list/carousel as well as the start-screen preview.  Thumbnail
    data is kept in the launcher's existing three-slot PSRAM cache; navigation
@@ -6844,10 +6881,9 @@ static u32 Launcher_LoadThumbnailForPath(const char *filename, const char *rom_d
 	if(Launcher_LoadExtensionDefaultThumbnail(filename, dst))
 		return 1;
 
-	/* Built-in music/video placeholders must precede the NOTFOUND
-	   fallback below, which reports success for launchable files and
-	   would otherwise make this fallback unreachable. */
-	if(Launcher_LoadDefaultMediaArt(filename, dst))
+	/* Music/video files with no matched or CUSTOM/<ext> art show
+	   their system icon instead of the NOTFOUND placeholder below. */
+	if(Launcher_LoadSystemIconThumbnail(filename, dst))
 		return 1;
 
 	/* ROMs/plugins with no matching file art still use the existing full-size
@@ -8290,50 +8326,6 @@ static int Launcher_ResolveIndexedName(void *opaque, const char *identity,
 	return ((attributes & AM_DIR) != 0) == (context->expect_directory != 0);
 }
 
-/* Default music/video artwork when no matched art exists (folder-art
-   style placeholders), LZ77-decompressed into the thumbnail cache. */
-static u32 Launcher_LoadDefaultMediaArt(const TCHAR *name, u8 *bmp_buffer)
-{
-	const u8 *blob;
-	u32 width;
-	u32 len = strlen(name);
-	u8 *header = bmp_buffer;
-	u32 size, dib = 40, data_off = LAUNCHER_THUMB_BMP_HEADER, img_size;
-	s32 neg_h = -80;
-	u16 planes = 1, bpp = 16;
-	int is_video = 0;
-
-	width = (launcher_thumbnail_style == LAUNCHER_THUMB_STYLE_BOX) ? 80 : 120;
-	if(len >= 3 && !strcasecmp(name + len - 3, "mp3"))
-		blob = (width == 80) ? launcher_media_music_box_lz : launcher_media_music_title_lz;
-	else if(len >= 3 && !strcasecmp(name + len - 3, "agv"))
-	{
-		blob = (width == 80) ? launcher_media_video_box_lz : launcher_media_video_title_lz;
-		is_video = 1;
-	}
-	else
-		return 0;
-	size = LAUNCHER_THUMB_BMP_HEADER + width * 80 * 2;
-	img_size = width * 80 * 2;
-	memset(header, 0, LAUNCHER_THUMB_BMP_HEADER);
-	header[0] = 'B'; header[1] = 'M';
-	memcpy(header + 2, &size, 4);
-	memcpy(header + 10, &data_off, 4);
-	memcpy(header + 14, &dib, 4);
-	memcpy(header + 18, &width, 4);
-	memcpy(header + 22, &neg_h, 4);
-	memcpy(header + 26, &planes, 2);
-	memcpy(header + 28, &bpp, 2);
-	memcpy(header + 34, &img_size, 4);
-	LZ77UnCompWram(blob, bmp_buffer + LAUNCHER_THUMB_BMP_HEADER);
-	/* Video blobs encode transparent sprocket holes as 0x8000
-	   sentinels; the DST1 header marks this as transparent artwork
-	   for the draw/scale paths, exactly like marked file artwork. */
-	if(is_video)
-		memcpy(header + 6, "DST1", 4);
-	return 1;
-}
-
 static u32 Launcher_LoadThumbDataForIndex(u32 absolute_index, u8 *thumb_data, u32 *custom_thumbnail)
 {
 	TCHAR *name = 0;
@@ -8429,8 +8421,6 @@ static u32 Launcher_LoadThumbDataForIndex(u32 absolute_index, u8 *thumb_data, u3
 		u32 loaded = Launcher_LoadThumbnailForPath(name, rom_dir,
 			thumb_data - LAUNCHER_THUMB_BMP_HEADER, known_gamecode, custom_thumbnail,
 			dirent_hint_ptr);
-		if(!loaded)
-			loaded = Launcher_LoadDefaultMediaArt(name, thumb_data - LAUNCHER_THUMB_BMP_HEADER);
 		return loaded;
 	}
 }
