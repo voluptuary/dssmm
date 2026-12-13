@@ -10,13 +10,15 @@
 #define f_stat preview_f_stat
 #define f_chdir preview_f_chdir
 #define f_getcwd preview_f_getcwd
+#define f_read preview_f_read
+#define f_close preview_f_close
 #include "../source/ezkernelnew.c"
 #undef main
 
 void preview_rtc_enable(void) {}
 void preview_rtc_disable(void) {}
 int preview_rtc_gettime(u8 *time) {time[0]=0x10;time[1]=0x47;time[2]=0x23;return 0;}
-FRESULT preview_f_open(FIL *file,const TCHAR *path,BYTE mode) {(void)file;(void)path;(void)mode;return FR_NO_FILE;}
+FRESULT preview_f_open(FIL *file,const TCHAR *path,BYTE mode);
 FRESULT preview_f_stat(const TCHAR *path,FILINFO *info) {(void)path;(void)info;return FR_NO_FILE;}
 FRESULT preview_f_chdir(const TCHAR *path) {(void)path;return FR_NO_PATH;}
 FRESULT preview_f_getcwd(TCHAR *path,UINT size) {if(size>1){path[0]='/';path[1]=0;}return FR_OK;}
@@ -26,6 +28,70 @@ FRESULT preview_f_getcwd(TCHAR *path,UINT size) {if(size>1){path[0]='/';path[1]=
  * not enumerate, so the names only matter for path resolution here. */
 static const char *const preview_dir_names[]={"Tiny Digger (USA).gba","Dino Splash (USA).gba","Solar Knight (USA).gba","Cyber Fox (USA).nes","Space Marauder (USA).gbc"};
 static unsigned preview_dir_cursor;
+/* Serve builder artwork as BMP files through the FatFs seams so every
+   production thumbnail load path (including carousel incoming slots
+   during animation) receives real art in this fixture. */
+static uint8_t preview_bmp_buffer[54 + 120 * 80 * 2] EWRAM_BSS;
+static uint32_t preview_bmp_total;
+static int preview_serving;
+FRESULT preview_f_open(FIL *file,const TCHAR *path,BYTE mode) {
+    (void)mode;
+    if(!file || !path) return FR_NO_FILE;
+#if PREVIEW_EXTERNAL_ART
+    {
+        const char *base = strrchr(path, '/');
+        size_t blen;
+        base = base ? base + 1 : path;
+        blen = strlen(base);
+        if(blen > 4 && !strcasecmp(base + blen - 4, ".bmp")) {
+            char stem[256];
+            size_t sl = blen - 4;
+            if(sl < sizeof(stem)) {
+                memcpy(stem, base, sl); stem[sl] = 0;
+                for(unsigned i = 0; i < 5; i++) {
+                    const char *dot = strrchr(preview_dir_names[i], '.');
+                    size_t nl = dot ? (size_t)(dot - preview_dir_names[i]) : strlen(preview_dir_names[i]);
+                    if(strlen(stem) == nl && !strncasecmp(stem, preview_dir_names[i], nl)) {
+                        uint32_t w = PREVIEW_ART_STYLE == LAUNCHER_THUMB_STYLE_BOX ? 80 : 120;
+                        uint32_t total = 54 + w * 80 * 2;
+                        s32 neg_h = -80;
+                        u16 planes = 1, bpp = 16;
+                        uint32_t dib = 40, off = 54, img_size = w * 80 * 2;
+                        memset(preview_bmp_buffer, 0, total);
+                        preview_bmp_buffer[0] = 'B'; preview_bmp_buffer[1] = 'M';
+                        memcpy(preview_bmp_buffer + 2, &total, 4);
+                        memcpy(preview_bmp_buffer + 10, &off, 4);
+                        memcpy(preview_bmp_buffer + 14, &dib, 4);
+                        memcpy(preview_bmp_buffer + 18, &w, 4);
+                        memcpy(preview_bmp_buffer + 22, &neg_h, 4);
+                        memcpy(preview_bmp_buffer + 26, &planes, 2);
+                        memcpy(preview_bmp_buffer + 28, &bpp, 2);
+                        memcpy(preview_bmp_buffer + 34, &img_size, 4);
+                        memcpy(preview_bmp_buffer + 54, preview_artwork_pixels[i], w * 80 * 2);
+                        preview_bmp_total = total;
+                        preview_serving = 1;
+                        file->fptr = 0;
+                        return FR_OK;
+                    }
+                }
+            }
+        }
+    }
+#endif
+    return FR_NO_FILE;
+}
+FRESULT preview_f_read(FIL *fp, void *dest, UINT size, UINT *got) {
+    if(!preview_serving || !fp || !dest) return FR_DISK_ERR;
+    {
+        uint32_t avail = fp->fptr < preview_bmp_total ? preview_bmp_total - fp->fptr : 0;
+        UINT n = size < avail ? size : avail;
+        memcpy(dest, preview_bmp_buffer + fp->fptr, n);
+        fp->fptr += n;
+        if(got) *got = n;
+        return FR_OK;
+    }
+}
+FRESULT preview_f_close(FIL *fp) { (void)fp; preview_serving = 0; return FR_OK; }
 FRESULT preview_f_opendir(DIR *dir,const TCHAR *path){(void)dir;(void)path;preview_dir_cursor=0;return FR_OK;}
 FRESULT preview_f_readdir(DIR *dir,FILINFO *info){(void)dir;memset(info,0,sizeof(*info));if(preview_dir_cursor<5){strcpy(info->fname,preview_dir_names[preview_dir_cursor++]);info->fsize=32768;}return FR_OK;}
 FRESULT preview_f_closedir(DIR *dir){(void)dir;return FR_OK;}
