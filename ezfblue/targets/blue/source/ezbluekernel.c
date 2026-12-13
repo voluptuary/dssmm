@@ -6817,6 +6817,7 @@ static u32 Launcher_LoadSystemIconThumbnail(const char *filename, u8 *dst)
 	width = Launcher_ThumbnailSourceWidth();
 	height = Launcher_ThumbnailSourceHeight();
 	memset(dst, 0, LAUNCHER_THUMB_BMP_HEADER);
+	memcpy(dst + 6, "DST1", 4);
 	pixels = (u16 *)(dst + LAUNCHER_THUMB_BMP_HEADER);
 	for(i = 0; i < width * height; i++)
 		pixels[i] = gl_color_body_fill;
@@ -6828,7 +6829,7 @@ static u32 Launcher_LoadSystemIconThumbnail(const char *filename, u8 *dst)
 
 			if(tx < 0 || ty < 0 || tx >= (int)width || ty >= (int)height)
 				continue;
-			pixels[ty * width + tx] = icon[y * 16 + x];
+			pixels[ty * width + tx] = icon[y * 16 + x] ? icon[y * 16 + x] : LAUNCHER_THUMB_TRANSPARENT_SENTINEL;
 		}
 	return 1;
 }
