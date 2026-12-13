@@ -455,3 +455,10 @@ PocketNES now verifies + stages the vendored release binary
 Full `make verify-ezfomegade` PASS incl. payload tests and gated
 boot harness. Kernel sha256 `e650d9bb…`. Software/emulator
 evidence only; DE hardware retest of PCE exit still requested.
+
+## 2026-12-13 — Live-capture launch fixture; menus GIF redone as one session
+
+Added the live menu-flow fixture and recorder described in HANDOFF
+(2026-12-13) and replaced docs/media/ezflash-menus.gif with a single live
+30 fps capture through the real kernel main loop. Software/emulator
+evidence only.

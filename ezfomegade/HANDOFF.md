@@ -208,3 +208,21 @@ exists yet; owner hardware test is the pending check.
   hardware retest pending.
 - Adversarial audit baseline: shared pointer/isolation/merge checks pass;
   see root HANDOFF §7.
+
+## 2026-12-13 — Live menu-flow capture fixture + replacement ezflash-menus.gif
+
+New live fixture (tests/native-menu-live.c + scripts/build-native-menu-live.py):
+the real kernel main() runs under mGBA with a virtual SD behind the FatFs
+seams (folders/games/movies, /SYSTEM/SETTINGS.TXT US+Horizontal+Wrap,
+NAME.TXT, FAVOURITES/RECENT.TXT, BMP art synthesized from the preview art
+sets, CUSTOM manifest directory listing). Navigation is entirely through
+Launcher_StartWindow/SettingsWindow/SD_list_MENU with real button input.
+Fixture-only kernel-copy patches (build-preview/live-kernel.c): the
+PSRAM file-record list is backed by an EWRAM buffer (mGBA maps PSRAM to
+ROM here) with byte-copy staging; NOR-info save seam stubbed (its flash
+poll never settles in emulation). scripts/record-menu-live.py captures
+one continuous 30 fps session (Start -> Settings browse -> back out ->
+SD carousel -> console folders -> Videos movie art -> back) with
+transitional-frame filtering; docs/media/ezflash-menus.gif replaced with
+that live take (83 frames, 29.4 s, sha256 42dd4651...). Emulator/visual
+evidence only; no hardware qualification implied.
