@@ -5,19 +5,19 @@
       "sha256": "987a8a0884d9e7514f4270c35fc29527372ab379d23b236d47e311014f2b8327"
     },
     {
-      "name": "menus-seg2static.gif",
-      "sha256": "2afaee6a9a861e8f270ea8de53075ef443f4a0932302901826679b1c2a59ec0d"
+      "name": "menus-seg2v4.gif",
+      "sha256": "bd2bb62e40765db2fa942c57b0cec3ee9ad96997b322d57af6e1858ad364e389"
     }
   ],
   "size": [
     480,
     320
   ],
-  "duration_ms": 13430,
-  "frames": 23,
-  "unique_frames": 23,
-  "longest_identical_run_ms": 870,
-  "sha256": "91d9bc390283cbd46822d6369368e77c270cc19e045a7a534edcf6c24a386d2e",
-  "presentation": "Native menu captures (stock SDL mGBA 0.10.1, nearest-neighbor 2x, no generated in-between frames); identical-frame holds capped at 500 ms so no scene sits static. Two-segment tour of real kernel screens only (start, settings + subpages, horizontal/vertical carousels, folders, lists, videos) in US English; the preview fixture Info page is not a hardware screen and is omitted.",
-  "builders": "build-native-menu-preview.py --theme 0 --language us --art-dir docs/media/game-art --art-style title (default five-game set)"
+  "duration_ms": 20350,
+  "frames": 34,
+  "unique_frames": 34,
+  "longest_identical_run_ms": 1120,
+  "sha256": "81fe2d62132f91dcb822effcf83df1c17770aa1b92346cc3c51c73f25502c947",
+  "presentation": "Native menu captures (stock SDL mGBA 0.10.1, nearest-neighbor 2x, no generated in-between frames); identical-frame holds capped at 1500 ms. Tour of real kernel screens only (start, settings + subpages, horizontal/vertical carousels, folders, lists, videos, back to start) in US English, spliced at the View-to-Horizontal cut; the preview fixture Info page is not a hardware screen and is omitted. Carousel scenes are static holds (fixture animation path unresolved).",
+  "builders": "build-native-menu-preview.py --scene 0 --theme 0 --language us --art-dir docs/media/game-art --art-style title --folder-art-archive .release-assets/folder-art.zip (default five-game set; seg1 scenes 0-5, seg2 scenes 7-13+start)"
 }
