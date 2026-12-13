@@ -6817,7 +6817,8 @@ static u32 Launcher_UsesSystemIconFilename(const char *filename)
 	                     !strcasecmp(filename + len - 3, "jpg") ||
 	                     !strcasecmp(filename + len - 3, "png") ||
 	                     !strcasecmp(filename + len - 3, "gif") ||
-	                     !strcasecmp(filename + len - 3, "bmp"))) ||
+	                     !strcasecmp(filename + len - 3, "bmp") ||
+	                     !strcasecmp(filename + len - 3, "txt"))) ||
 	       (len >= 4 && !strcasecmp(filename + len - 4, "jpeg"));
 }
 
