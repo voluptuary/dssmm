@@ -55,6 +55,7 @@ extern const u32 gbamp3_lz[]; /* LZ77 GBAmp3 plugin (see gbamp3_payload.s). */
 #include "icon_PCE.h" /* DSSMM system icon for .pce files (type 10). */
 #include "icon_video.h" /* DSSMM system icon for .agv files (type 11). */
 #include "icon_music.h" /* DSSMM system icon for .mp3 files (type 13). */
+#include "icon_TXT.h" /* DSSMM system icon for .txt files (type 14). */
 #include "icon_SMS.h" /* DSSMM system icon for SEGA 8-bit files (type 12). */
 #include "icon_GBC.h" /* DSSMM system icon for type 1 (.gbc) files. */
 #include "icon_GG.h" /* DSSMM system icon for type 12 (.gg) files. */
@@ -75,6 +76,7 @@ static const u16 *Air_FileTypeIcon(const char *filename, u32 type)
 		case 10: return (u16*)gImage_icon_PCE;
 		case 11: return (u16*)gImage_icon_video;
 		case 13: return (u16*)gImage_icon_music;
+		case 14: return (u16*)gImage_icon_TXT;
 		case 12: {
 			const char *ext = filename ? strrchr(filename, '.') : NULL;
 			ext = ext ? ext + 1 : "";
@@ -381,6 +383,8 @@ static u32 Check_file_type(const TCHAR *pfilename)
 		return 12; /* built-in S8GBA; /SYSTEM/PLUG still wins above */
 	else if(!strcasecmp(ext, "mp3"))
 		return 13; /* built-in GBAmp3; /SYSTEM/PLUG still wins above */
+	else if(!strcasecmp(ext, "txt"))
+		return 14; /* document icon; /SYSTEM/PLUG still wins above */
 	return 0xff;
 }
 //---------------------------------------------------------------------------------
