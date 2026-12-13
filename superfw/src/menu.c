@@ -1453,6 +1453,7 @@ static unsigned guessicon(const char *path) {
       {"a26", ICON_A26CART},
       {"agv", ICON_VIDEO},
       {"mp3", ICON_MUSIC},
+      {"txt", ICON_BINFILE},
       {"jpg", ICON_IMAGE},
       {"jpeg", ICON_IMAGE},
       {"png", ICON_IMAGE},
