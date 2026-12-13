@@ -6672,17 +6672,23 @@ static u32 Launcher_LoadExtensionDefaultThumbnail(const char *filename, u8 *dst)
 	return Launcher_LoadOmegaArtworkPath(picpath, dst);
 }
 
-/* Music/video files without matched artwork report no thumbnail
+/* Music, video and image files without matched artwork report no thumbnail
    (like folders) so callers draw their system icon. */
-static u32 Launcher_IsMediaFilename(const char *filename)
+static u32 Launcher_UsesSystemIconFilename(const char *filename)
 {
 	size_t len;
 
 	if(!filename)
 		return 0;
 	len = strlen(filename);
-	return len >= 3 && (!strcasecmp(filename + len - 3, "mp3") ||
-	                    !strcasecmp(filename + len - 3, "agv"));
+	return (len >= 3 && (!strcasecmp(filename + len - 3, "mp3") ||
+	                     !strcasecmp(filename + len - 3, "agv") ||
+	                     !strcasecmp(filename + len - 3, "jpg") ||
+	                     !strcasecmp(filename + len - 3, "png") ||
+	                     !strcasecmp(filename + len - 3, "gif") ||
+	                     !strcasecmp(filename + len - 3, "bmp") ||
+	                     !strcasecmp(filename + len - 3, "txt"))) ||
+	       (len >= 4 && !strcasecmp(filename + len - 4, "jpeg"));
 }
 
 static u32 Launcher_LoadMissingThumbnail(const char *filename, u8 *dst)
@@ -6690,7 +6696,7 @@ static u32 Launcher_LoadMissingThumbnail(const char *filename, u8 *dst)
     if(!filename || !dst) return 0;
     const char *base = strrchr(filename, '/');
     base = base ? base + 1 : filename;
-    if(Launcher_IsMediaFilename(base)) return 0; /* system icon shown like folders */
+    if(Launcher_UsesSystemIconFilename(base)) return 0; /* system icon shown like folders */
     if(!Launcher_IsLaunchableFilename(base)) return 0;
     u32 bytes = Launcher_ThumbnailSourceWidth() * Launcher_ThumbnailSourceHeight() * 2;
     memset(dst, 0, LAUNCHER_THUMB_BMP_HEADER);

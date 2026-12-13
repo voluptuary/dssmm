@@ -121,5 +121,7 @@ int main(void){
  assert(!Launcher_LoadThumbDataForIndex(0,image+54,NULL));
  memset(image,0xCC,sizeof image);strcpy(pFilename_buffer[0].filename,"Clip.agv");
  assert(!Launcher_LoadThumbDataForIndex(0,image+54,NULL));
+ memset(image,0xCC,sizeof image);strcpy(pFilename_buffer[0].filename,"Photo.JPG");
+ assert(!Launcher_LoadThumbDataForIndex(0,image+54,NULL));
  puts("Omega filename artwork: precedence, all-system paths, length bounds and I/O failures passed.");
 }
