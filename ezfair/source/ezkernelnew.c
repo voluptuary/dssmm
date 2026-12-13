@@ -55,7 +55,6 @@ extern const u32 gbamp3_lz[]; /* LZ77 GBAmp3 plugin (see gbamp3_payload.s). */
 #include "icon_PCE.h" /* DSSMM system icon for .pce files (type 10). */
 #include "icon_video.h" /* DSSMM system icon for .agv files (type 11). */
 #include "icon_music.h" /* DSSMM system icon for .mp3 files (type 13). */
-#include "launcher_media_art.h"
 #include "icon_SMS.h" /* DSSMM system icon for SEGA 8-bit files (type 12). */
 #include "icon_GBC.h" /* DSSMM system icon for type 1 (.gbc) files. */
 #include "icon_GG.h" /* DSSMM system icon for type 12 (.gg) files. */
@@ -2632,47 +2631,6 @@ static u16 Read_mirrored_thumbnail(const TCHAR *filename, int *transparent)
 	return Read_thumbnail_file(image_path, Thumbnail_width(), transparent);
 }
 
-void LZ77UnCompWram(const void *source, void *destination); /* libgba BIOS SWI wrapper */
-/* Default music/video artwork when no matched art exists (folder-art
-   style placeholders), LZ77-decompressed into the thumbnail cache
-   buffer (pReadCache + 0x10000, as in Read_thumbnail_file). */
-static u16 Air_LoadDefaultMediaArt(u32 file_type, int *transparent)
-{
-    const u8 *blob;
-    u16 width = Thumbnail_width();
-    u8 *bitmap = pReadCache + 0x10000;
-    u8 *header = bitmap;
-    u32 size, dib = 40, data_off = THUMBNAIL_HEADER, img_size;
-    s32 neg_h = -(s32)THUMBNAIL_HEIGHT;
-    u16 planes = 1, bpp = 16;
-
-    if(file_type == 13)
-        blob = (width == BOX_WIDTH) ? launcher_media_music_box_lz : launcher_media_music_title_lz;
-    else if(file_type == 11)
-        blob = (width == BOX_WIDTH) ? launcher_media_video_box_lz : launcher_media_video_title_lz;
-    else return 0;
-    size = THUMBNAIL_HEADER + (u32)width * THUMBNAIL_HEIGHT * 2;
-    img_size = (u32)width * THUMBNAIL_HEIGHT * 2;
-    memset(header, 0, THUMBNAIL_HEADER);
-    header[0] = 'B'; header[1] = 'M';
-    memcpy(header + 2, &size, 4);
-    memcpy(header + 10, &data_off, 4);
-    memcpy(header + 14, &dib, 4);
-    memcpy(header + 18, &width, 2);
-    memcpy(header + 22, &neg_h, 4);
-    memcpy(header + 26, &planes, 2);
-    memcpy(header + 28, &bpp, 2);
-    memcpy(header + 34, &img_size, 4);
-    LZ77UnCompWram(blob, bitmap + THUMBNAIL_HEADER);
-    /* Video blobs encode transparent sprocket holes as 0x8000
-       sentinels; report transparency so draws skip them. */
-    if(file_type == 11)
-        memcpy(header + 6, "DST1", 4);
-    if(transparent) *transparent = (file_type == 11);
-    thumb_load_generation++;
-    return width;
-}
-
 static u16 Load_Thumbnail(TCHAR *filename, u32 file_type, int *transparent)
 {
 	if(file_type == 0xff)
@@ -2680,8 +2638,6 @@ static u16 Load_Thumbnail(TCHAR *filename, u32 file_type, int *transparent)
 	u16 width = Read_mirrored_thumbnail(filename, transparent);
 	if(width)
 		return width;
-	if(file_type == 11 || file_type == 13)
-		return Air_LoadDefaultMediaArt(file_type, transparent);
 	if(file_type != 0)
 		return width;
 
