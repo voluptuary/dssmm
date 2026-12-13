@@ -6672,44 +6672,17 @@ static u32 Launcher_LoadExtensionDefaultThumbnail(const char *filename, u8 *dst)
 	return Launcher_LoadOmegaArtworkPath(picpath, dst);
 }
 
-/* Music/video files with no matched or CUSTOM/<ext> art fall back to
-   their system icon (centered, transparent background) instead of a
-   placeholder picture. */
-static u32 Launcher_LoadSystemIconThumbnail(const char *filename, u8 *dst)
+/* Music/video files without matched artwork report no thumbnail
+   (like folders) so callers draw their system icon. */
+static u32 Launcher_IsMediaFilename(const char *filename)
 {
-	const u16 *icon;
-	u16 *pixels;
-	u32 width, height, i;
-	int x, y;
 	size_t len;
 
-	if(!filename || !dst)
+	if(!filename)
 		return 0;
 	len = strlen(filename);
-	if(!((len >= 3 && !strcasecmp(filename + len - 3, "mp3")) ||
-	     (len >= 3 && !strcasecmp(filename + len - 3, "agv"))))
-		return 0;
-	icon = Launcher_GetFileIcon(filename);
-	if(!icon)
-		return 0;
-	width = Launcher_ThumbnailSourceWidth();
-	height = Launcher_ThumbnailSourceHeight();
-	memset(dst, 0, LAUNCHER_THUMB_BMP_HEADER);
-	memcpy(dst + 6, "DST1", 4);
-	pixels = (u16 *)(dst + LAUNCHER_THUMB_BMP_HEADER);
-	for(i = 0; i < width * height; i++)
-		pixels[i] = LAUNCHER_THUMB_TRANSPARENT_SENTINEL;
-	for(y = 0; y < 14; y++)
-		for(x = 0; x < 16; x++)
-		{
-			int tx = (int)width / 2 - 8 + x;
-			int ty = (int)height / 2 - 7 + y;
-
-			if(tx < 0 || ty < 0 || tx >= (int)width || ty >= (int)height)
-				continue;
-			pixels[ty * width + tx] = icon[y * 16 + x] ? icon[y * 16 + x] : LAUNCHER_THUMB_TRANSPARENT_SENTINEL;
-		}
-	return 1;
+	return len >= 3 && (!strcasecmp(filename + len - 3, "mp3") ||
+	                    !strcasecmp(filename + len - 3, "agv"));
 }
 
 static u32 Launcher_LoadMissingThumbnail(const char *filename, u8 *dst)
@@ -6717,7 +6690,7 @@ static u32 Launcher_LoadMissingThumbnail(const char *filename, u8 *dst)
     if(!filename || !dst) return 0;
     const char *base = strrchr(filename, '/');
     base = base ? base + 1 : filename;
-    if(Launcher_LoadSystemIconThumbnail(base, dst)) return 1;
+    if(Launcher_IsMediaFilename(base)) return 0; /* system icon shown like folders */
     if(!Launcher_IsLaunchableFilename(base)) return 0;
     u32 bytes = Launcher_ThumbnailSourceWidth() * Launcher_ThumbnailSourceHeight() * 2;
     memset(dst, 0, LAUNCHER_THUMB_BMP_HEADER);
