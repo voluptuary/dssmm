@@ -4719,6 +4719,7 @@ static u32 Launcher_StartPreviewIndexPath(u32 index, TCHAR *out_path, u32 out_pa
 	return 1;
 }
 
+static u32 Launcher_UsesSystemIconFilename(const char *filename);
 static u32 Launcher_StartPreviewEnsureCached(u32 index)
 {
 	TCHAR path[MAX_path_len];
@@ -4763,6 +4764,13 @@ static u32 Launcher_StartPreviewEnsureCached(u32 index)
 		LAUNCHER_START_THUMB_W,
 		LAUNCHER_START_THUMB_H);
 		launcher_start_preview_mode[slot] = 1;
+	}
+	else if(Launcher_UsesSystemIconFilename(name))
+	{
+		/* System-icon types draw their icon in the thumb box (list/carousel
+		   behaviour); do not poison the preview cache with NOTFOUND. */
+		launcher_start_preview_valid[slot] = 0;
+		return 0;
 	}
 	else
 	{
@@ -11217,11 +11225,6 @@ static void Launcher_SettingsDrawPopupEx(const char *title, u32 total, u32 selec
     Launcher_DrawPopupPanel(x, y);
     DrawHZText12((TCHAR*)title, 0, x + (w - DrawText12VisibleLength((char*)title) * 6) / 2, y + 7, gl_color_text, 1);
 
-    if(top > 0)
-        Launcher_DrawScrollArrow(x + w - 19, y + 21, 0);
-    if(top + visible < total)
-        Launcher_DrawScrollArrow(x + w - 19, y + h - 16, 1);
-
     for(i = 0; i < visible && (top + i) < total; i++)
     {
         u32 item = top + i;
@@ -11231,6 +11234,12 @@ static void Launcher_SettingsDrawPopupEx(const char *title, u32 total, u32 selec
             Clear(x + 12, yy, w - 24, 11, gl_color_selectBG_sd, 1);
         DrawHZText12(msg, 32, x + 18, yy, (item == selected) ? LAUNCHER_SELECTED_TEXT : gl_color_text, 1);
     }
+
+    /* Arrows after rows: the selected-row clear would erase them. */
+    if(top > 0)
+        Launcher_DrawScrollArrow(x + w - 19, y + 21, 0);
+    if(top + visible < total)
+        Launcher_DrawScrollArrow(x + w - 19, y + h - 16, 1);
 }
 
 
@@ -13976,7 +13985,7 @@ static void Launcher_DrawStartLastThumb(int x, int y)
         else
             Launcher_DrawPicClipStride(launcher_side_preview_left, thumb_w, x, y, thumb_w, thumb_h);
     }
-    else if(recent_name[0] && !Launcher_IsLaunchableFilename(recent_name))
+    else if(recent_name[0] && (!Launcher_IsLaunchableFilename(recent_name) || Launcher_UsesSystemIconFilename(recent_name)))
     {
         /* Non-launchable files retain their normal icon.  Supported ROMs and
            plugins use mirrored artwork or the full-size fallback above. */
@@ -17733,7 +17742,7 @@ load_file:
 
 	SAVEMODE = Get_saveMODE(Save_num,gamefilesize);
 	if(MENU_line<2){//work for psram
-		if(gamefilesize > PSRAM_CAPACITY_BYTES && is_EMU != 10){
+		if(gamefilesize > PSRAM_CAPACITY_BYTES && is_EMU != 10 && is_EMU != 15){
 			Launcher_ShowLaunchError(gl_file_overflow);
 			wait_btn();
 			return 0;

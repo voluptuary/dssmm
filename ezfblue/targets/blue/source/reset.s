@@ -146,10 +146,10 @@ Blue_CopyPlugin:
     ldr r2, [r1]
     ldr r3, =0x07FFFFFF
     ands r2, r3
-    @ .mb wrap-load cap (DE parity, reset.s DE_BootHandoff): valid
-    @ .mb images are <= 0x80000 bytes; anything larger, unaligned or
-    @ zero is a corrupt size word -- fail-stop instead of copy-wrapping
-    @ through the EWRAM mirror.
+    @ .mb wrap-load cap (DE parity, reset.s DE_BootHandoff): sizes in
+    @ (256 KiB, 512 KiB] wrap-load through the EWRAM mirror by design
+    @ (legacy FluBBa .mb convention, e.g. PCEAdvance pce.mb); anything
+    @ larger, unaligned or zero is a corrupt size word -- fail-stop.
     ldr r3, =0x80000
     cmp r2, r3
     bhi Blue_CopyPluginHang

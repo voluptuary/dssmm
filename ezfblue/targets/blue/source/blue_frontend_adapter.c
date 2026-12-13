@@ -269,7 +269,7 @@ u8 Blue_ReadLaunchMetadata(const char *name, u32 is_plugin, u32 *bytes,
     memset(gamecode, 'F', 4);
     if(f_open(&file, name, FA_READ) != FR_OK) return 0;
     FSIZE_t size = f_size(&file);
-    u8 good = size && size <= (is_plugin ? KERNEL_PLUGIN_ROM_LIMIT : PSRAM_CAPACITY_BYTES);
+    u8 good = size && size <= ((is_plugin == 10 || is_plugin == 15) ? PSRAM_CAPACITY_BYTES : (is_plugin ? KERNEL_PLUGIN_ROM_LIMIT : PSRAM_CAPACITY_BYTES)); /* types 10/15 stream from SD in omit mode; the 32 MiB plugin cap must not reject their metadata */
     if(good && !is_plugin) {
         good = size >= sizeof(header) &&
                f_read(&file, header, sizeof(header), &received) == FR_OK && received == sizeof(header);

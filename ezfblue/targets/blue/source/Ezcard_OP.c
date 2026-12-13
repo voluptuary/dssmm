@@ -237,19 +237,26 @@ void IWRAM_CODE Send_FATbuffer(u32*buffer,u32 mode)
 		return;
 	}
 			
+	/* Generous caps (16x the old bound): legit drain completes far
+	   sooner; a wedged response must reach SetbufferControl(0) instead
+	   of hanging the launch forever. */
 	u16 res;
-	while(1)
+	u32 tries = 0;
+	while(tries < 0x1000000)
 	{
 		res = SD_Response();
 		if(res != 0x0000)
 			break;
+		tries++;
 	}
 
-	while(1)
+	tries = 0;
+	while(tries < 0x1000000)
 	{
 		res = SD_Response();
 		if(res != 0x0001)
 			break;
+		tries++;
 	}
 	SetbufferControl(0);		
 }
@@ -302,15 +309,19 @@ void IWRAM_CODE Bank_Switching(u8 bank)
 }
 // --------------------------------------------------------------------
 /* Audit fix 2026-12-10: pin always-inline in the IWRAM_CODE
-   Save_info_2_NOR caller (see NORflash_OP.c). Unbounded, as before. */
+   Save_info_2_NOR caller (see NORflash_OP.c). Bounded at 16M
+   double-reads (matching NORflash_OP.c): timeout reaches the existing
+   error branches, which reset the chip and restore IME, instead of
+   hanging forever with IRQs off. */
 static inline int __attribute__((always_inline)) NorPollStable(volatile u16 *addr)
 {
+	u32 tries = 0;
 	vu16 v1, v2;
 	do
 	{
 		v1 = *addr;
 		v2 = *addr;
-	}while(v1!=v2);
+	}while(v1!=v2 && ++tries < 0x1000000);
 	return v1 == v2;
 }
 u8 IWRAM_CODE Save_info_2_NOR(u32 info_offset, const void * info_buffer,u32 buffersize)
