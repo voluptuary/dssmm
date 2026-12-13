@@ -148,7 +148,7 @@ u8 __wrap_Save_sav_info(u16 *buffer, u32 size)
    default key script (B) dismisses it exactly as a user would. */
 
 void __wrap_rtc_enable(void) {}
-void __wrap_rtc_disenable(void) {}
+void __wrap_rtc_disable(void) {}
 
 int __wrap_rtc_gettime(u8 *time)
 {

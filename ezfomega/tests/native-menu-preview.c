@@ -1,7 +1,7 @@
 /* Actual kernel renderer with deterministic clock/filesystem seams; no card IO. */
 #define main dssmm_kernel_main
 #define rtc_enable preview_rtc_enable
-#define rtc_disenable preview_rtc_disable
+#define rtc_disable preview_rtc_disable
 #define rtc_gettime preview_rtc_gettime
 #define f_open preview_f_open
 #define f_stat preview_f_stat

@@ -452,12 +452,12 @@ void Patch_B_address(void)
 //------------------------------------------------------------------
 static void Patch_ReadHotkeyMasks(u16 *sleep_key, u16 *reset_key)
 {
-	u16 read5 = Read_SET_info(assress_edit_sleephotkey_0);
-	u16 read6 = Read_SET_info(assress_edit_sleephotkey_1);
-	u16 read7 = Read_SET_info(assress_edit_sleephotkey_2);
-	u16 read8 = Read_SET_info(assress_edit_rtshotkey_0);
-	u16 read9 = Read_SET_info(assress_edit_rtshotkey_1);
-	u16 read10 = Read_SET_info(assress_edit_rtshotkey_2);
+	u16 read5 = Read_SET_info(address_edit_sleephotkey_0);
+	u16 read6 = Read_SET_info(address_edit_sleephotkey_1);
+	u16 read7 = Read_SET_info(address_edit_sleephotkey_2);
+	u16 read8 = Read_SET_info(address_edit_rtshotkey_0);
+	u16 read9 = Read_SET_info(address_edit_rtshotkey_1);
+	u16 read10 = Read_SET_info(address_edit_rtshotkey_2);
 	*sleep_key = ~((1<< read5) | (1<< read6) | (1<< read7));
 	*reset_key = ~((1<< read8) | (1<< read9) | (1<< read10));
 }

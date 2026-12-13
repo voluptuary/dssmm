@@ -1061,7 +1061,7 @@ static void Launcher_SetThemeModeName(const char *name)
 	if(launcher_auto_theme)
     {
         u8 time[3]; u32 hour;
-        rtc_enable(); rtc_gettime(time); rtc_disenable();
+        rtc_enable(); rtc_gettime(time); rtc_disable();
         hour = UNBCD(time[0] & 0x3F);
         launcher_dark_mode = hour < 24 && (hour >= 20 || hour < 8);
         return;
@@ -1418,7 +1418,7 @@ void Launcher_UpdateNORWriteClock(unsigned int force)
 	char text[16];
 	rtc_enable();
 	rtc_gettime(datetime);
-	rtc_disenable();
+	rtc_disable();
 	delay(5);
 	hh = UNBCD(datetime[0] & 0x3F);
 	mm = UNBCD(datetime[1] & 0x7F);
@@ -5033,16 +5033,16 @@ load_failed:
 void CheckLanguage(void)
 {
 	//read setting
-	gl_select_lang =  Read_SET_info(assress_language);
+	gl_select_lang =  Read_SET_info(address_language);
 	Launcher_ApplyLanguageIndex(Launcher_LanguageIndexFromStored(gl_select_lang));
 }
 //---------------------------------------------------------------------------------
 void CheckSwitch(void)
 {
-	gl_reset_on = Read_SET_info(assress_v_reset);
-	gl_rts_on = Read_SET_info(assress_v_rts);
-	gl_sleep_on = Read_SET_info(assress_v_sleep);
-	gl_cheat_on = Read_SET_info(assress_v_cheat);
+	gl_reset_on = Read_SET_info(address_v_reset);
+	gl_rts_on = Read_SET_info(address_v_rts);
+	gl_sleep_on = Read_SET_info(address_v_sleep);
+	gl_cheat_on = Read_SET_info(address_v_cheat);
 	if( (gl_reset_on != 0x0) && (gl_reset_on != 0x1))
 	{
 		gl_reset_on = 0x0;
@@ -5060,13 +5060,13 @@ void CheckSwitch(void)
 		gl_cheat_on = 0x0;
 	}
 
-	gl_engine_sel = Read_SET_info(assress_engine_sel);
+	gl_engine_sel = Read_SET_info(address_engine_sel);
 	if( (gl_engine_sel != 0x0) && (gl_engine_sel != 0x1))
 	{
 		gl_engine_sel = 0x1;
 	}
 
-	gl_show_Thumbnail = Read_SET_info(assress_show_Thumbnail);
+	gl_show_Thumbnail = Read_SET_info(address_show_Thumbnail);
 	if( (gl_show_Thumbnail != LAUNCHER_VIEW_LIST) &&
 		(gl_show_Thumbnail != LAUNCHER_VIEW_HORIZONTAL) &&
 		(gl_show_Thumbnail != LAUNCHER_VIEW_VERTICAL) &&
@@ -5075,14 +5075,14 @@ void CheckSwitch(void)
 		gl_show_Thumbnail = LAUNCHER_VIEW_LIST;
 	}
 
-	gl_ingame_RTC_open_status = Read_SET_info(assress_ingame_RTC_open_status);
+	gl_ingame_RTC_open_status = Read_SET_info(address_ingame_RTC_open_status);
 	if( (gl_ingame_RTC_open_status != 0x0) && (gl_ingame_RTC_open_status != 0x1))
 	{
 		gl_ingame_RTC_open_status = 0x1;
 	}
 
 	{
-		u16 autosave_raw = Read_SET_info(assress_auto_save_sel);
+		u16 autosave_raw = Read_SET_info(address_auto_save_sel);
 		gl_auto_save_sel = autosave_raw & 0x00FF;
 		gl_resume_last_on = (autosave_raw >> 8) & 0x00FF;
 		if( (gl_auto_save_sel != 0x0) && (gl_auto_save_sel != 0x1))
@@ -5096,7 +5096,7 @@ void CheckSwitch(void)
 	}
 
 	{
-		u16 modeb_raw = Read_SET_info(assress_ModeB_INIT);
+		u16 modeb_raw = Read_SET_info(address_ModeB_INIT);
 		gl_ModeB_init = modeb_raw & 0x00FF;
 		gl_boot_mode_pref = (modeb_raw >> 8) & 0x00FF;
 		if( (gl_ModeB_init != 0x0) && (gl_ModeB_init != 0x1)  && (gl_ModeB_init != 0x2))
@@ -5109,47 +5109,47 @@ void CheckSwitch(void)
 		}
 	}
 
-	gl_led_open_sel = Read_SET_info(assress_led_open_sel);
+	gl_led_open_sel = Read_SET_info(address_led_open_sel);
 	if( (gl_led_open_sel != 0x0) && (gl_led_open_sel != 0x1))
 	{
 		gl_led_open_sel = 0x1;
 	}
-	gl_Breathing_R = Read_SET_info(assress_Breathing_R);
+	gl_Breathing_R = Read_SET_info(address_Breathing_R);
 	if( (gl_Breathing_R != 0x0) && (gl_Breathing_R != 0x1))
 	{
 		gl_Breathing_R = 0x1;
 	}
-	gl_Breathing_G = Read_SET_info(assress_Breathing_G);
+	gl_Breathing_G = Read_SET_info(address_Breathing_G);
 	if( (gl_Breathing_G != 0x0) && (gl_Breathing_G != 0x1))
 	{
 		gl_Breathing_G = 0x1;
 	}
-	gl_Breathing_B = Read_SET_info(assress_Breathing_B);
+	gl_Breathing_B = Read_SET_info(address_Breathing_B);
 	if( (gl_Breathing_B != 0x0) && (gl_Breathing_B != 0x1))
 	{
 		gl_Breathing_B = 0x1;
 	}
-	gl_SD_R = Read_SET_info(assress_SD_R);
+	gl_SD_R = Read_SET_info(address_SD_R);
 	if( (gl_SD_R != 0x0) && (gl_SD_R != 0x1))
 	{
 		gl_SD_R = 0x0;
 	}
-	gl_SD_G = Read_SET_info(assress_SD_G);
+	gl_SD_G = Read_SET_info(address_SD_G);
 	if( (gl_SD_G != 0x0) && (gl_SD_G != 0x1))
 	{
 		gl_SD_G = 0x0;
 	}
-	gl_SD_B = Read_SET_info(assress_SD_B);
+	gl_SD_B = Read_SET_info(address_SD_B);
 	if( (gl_SD_B != 0x0) && (gl_SD_B != 0x1))
 	{
 		gl_SD_B = 0x0;
 	}
-	gl_toggle_reset = Read_SET_info(assress_toggle_reset);
+	gl_toggle_reset = Read_SET_info(address_toggle_reset);
 	if( (gl_toggle_reset != 0x0) && (gl_toggle_reset != 0x1))
 	{
 		gl_toggle_reset = 0x0;
 	}
-	gl_toggle_backup = Read_SET_info(assress_toggle_backup);
+	gl_toggle_backup = Read_SET_info(address_toggle_backup);
 	if( (gl_toggle_backup != 0x0) && (gl_toggle_backup != 0x1))
 	{
 		gl_toggle_backup = 0x0;
@@ -5351,7 +5351,7 @@ void ShowTime(u32 page_num ,u32 page_mode)
 	show_folder_title = ((page_num == SD_list) || (page_num == NOR_list)) && !show_recent_title;
 	rtc_enable();
 	rtc_gettime(datetime);
-	rtc_disenable();
+	rtc_disable();
 	delay(5);
 
 	HH = UNBCD(datetime[0]&0x3F);
@@ -9799,12 +9799,12 @@ void Check_save_flag(void)
 void Set_saveMODE(BYTE saveMODE)
 {
 	u32 address;
-	for(address=0;address < assress_max;address++)
+	for(address=0;address < address_max;address++)
 	{
 		SET_info_buffer[address] = Read_SET_info(address);
 	}
 
-	SET_info_buffer[assress_saveMODE] = saveMODE;
+	SET_info_buffer[address_saveMODE] = saveMODE;
 
 
 
@@ -9903,28 +9903,28 @@ static void Launcher_SaveSettingsInfo(void)
 {
     u32 address;
 
-    for(address = 0; address < assress_max; address++)
+    for(address = 0; address < address_max; address++)
         SET_info_buffer[address] = Read_SET_info(address);
 
-    SET_info_buffer[assress_language] = gl_select_lang;
-    SET_info_buffer[assress_v_reset] = gl_reset_on;
-    SET_info_buffer[assress_v_rts] = gl_rts_on;
-    SET_info_buffer[assress_v_sleep] = gl_sleep_on;
-    SET_info_buffer[assress_v_cheat] = gl_cheat_on;
-    SET_info_buffer[assress_engine_sel] = gl_engine_sel;
-    SET_info_buffer[assress_show_Thumbnail] = gl_show_Thumbnail;
-    SET_info_buffer[assress_ingame_RTC_open_status] = gl_ingame_RTC_open_status;
-    SET_info_buffer[assress_auto_save_sel] = (u16)((gl_resume_last_on << 8) | gl_auto_save_sel);
-    SET_info_buffer[assress_ModeB_INIT] = (u16)((gl_boot_mode_pref << 8) | gl_ModeB_init);
-    SET_info_buffer[assress_led_open_sel] = gl_led_open_sel;
-    SET_info_buffer[assress_Breathing_R] = gl_Breathing_R;
-    SET_info_buffer[assress_Breathing_G] = gl_Breathing_G;
-    SET_info_buffer[assress_Breathing_B] = gl_Breathing_B;
-    SET_info_buffer[assress_SD_R] = gl_SD_R;
-    SET_info_buffer[assress_SD_G] = gl_SD_G;
-    SET_info_buffer[assress_SD_B] = gl_SD_B;
-    SET_info_buffer[assress_toggle_reset] = gl_toggle_reset;
-    SET_info_buffer[assress_toggle_backup] = gl_toggle_backup;
+    SET_info_buffer[address_language] = gl_select_lang;
+    SET_info_buffer[address_v_reset] = gl_reset_on;
+    SET_info_buffer[address_v_rts] = gl_rts_on;
+    SET_info_buffer[address_v_sleep] = gl_sleep_on;
+    SET_info_buffer[address_v_cheat] = gl_cheat_on;
+    SET_info_buffer[address_engine_sel] = gl_engine_sel;
+    SET_info_buffer[address_show_Thumbnail] = gl_show_Thumbnail;
+    SET_info_buffer[address_ingame_RTC_open_status] = gl_ingame_RTC_open_status;
+    SET_info_buffer[address_auto_save_sel] = (u16)((gl_resume_last_on << 8) | gl_auto_save_sel);
+    SET_info_buffer[address_ModeB_INIT] = (u16)((gl_boot_mode_pref << 8) | gl_ModeB_init);
+    SET_info_buffer[address_led_open_sel] = gl_led_open_sel;
+    SET_info_buffer[address_Breathing_R] = gl_Breathing_R;
+    SET_info_buffer[address_Breathing_G] = gl_Breathing_G;
+    SET_info_buffer[address_Breathing_B] = gl_Breathing_B;
+    SET_info_buffer[address_SD_R] = gl_SD_R;
+    SET_info_buffer[address_SD_G] = gl_SD_G;
+    SET_info_buffer[address_SD_B] = gl_SD_B;
+    SET_info_buffer[address_toggle_reset] = gl_toggle_reset;
+    SET_info_buffer[address_toggle_backup] = gl_toggle_backup;
 
     Launcher_PrepareSettingsFlashWrite();
     if(!Save_SET_info(SET_info_buffer, 0x200)) Show_error_num(1);
@@ -9935,15 +9935,15 @@ static void Launcher_SaveHotkeys(const u8 *sleep_keys, const u8 *addon_keys)
 {
     u32 address;
 
-    for(address = 0; address < assress_max; address++)
+    for(address = 0; address < address_max; address++)
         SET_info_buffer[address] = Read_SET_info(address);
 
-    SET_info_buffer[assress_edit_sleephotkey_0] = sleep_keys[0];
-    SET_info_buffer[assress_edit_sleephotkey_1] = sleep_keys[1];
-    SET_info_buffer[assress_edit_sleephotkey_2] = sleep_keys[2];
-    SET_info_buffer[assress_edit_rtshotkey_0] = addon_keys[0];
-    SET_info_buffer[assress_edit_rtshotkey_1] = addon_keys[1];
-    SET_info_buffer[assress_edit_rtshotkey_2] = addon_keys[2];
+    SET_info_buffer[address_edit_sleephotkey_0] = sleep_keys[0];
+    SET_info_buffer[address_edit_sleephotkey_1] = sleep_keys[1];
+    SET_info_buffer[address_edit_sleephotkey_2] = sleep_keys[2];
+    SET_info_buffer[address_edit_rtshotkey_0] = addon_keys[0];
+    SET_info_buffer[address_edit_rtshotkey_1] = addon_keys[1];
+    SET_info_buffer[address_edit_rtshotkey_2] = addon_keys[2];
 
     Launcher_PrepareSettingsFlashWrite();
     if(!Save_SET_info(SET_info_buffer, 0x200)) Show_error_num(1);
@@ -11750,12 +11750,12 @@ static void Launcher_HotkeyPopup(const char *title, u32 sleep_hotkey)
     u32 dirty = 1;
     u32 scroll_delay = 0;
 
-    sleep_keys[0] = Launcher_ReadKeySetting(assress_edit_sleephotkey_0, LAUNCHER_KEY_L);
-    sleep_keys[1] = Launcher_ReadKeySetting(assress_edit_sleephotkey_1, LAUNCHER_KEY_R);
-    sleep_keys[2] = Launcher_ReadKeySetting(assress_edit_sleephotkey_2, LAUNCHER_KEY_SELECT);
-    addon_keys[0] = Launcher_ReadKeySetting(assress_edit_rtshotkey_0, LAUNCHER_KEY_L);
-    addon_keys[1] = Launcher_ReadKeySetting(assress_edit_rtshotkey_1, LAUNCHER_KEY_R);
-    addon_keys[2] = Launcher_ReadKeySetting(assress_edit_rtshotkey_2, LAUNCHER_KEY_START);
+    sleep_keys[0] = Launcher_ReadKeySetting(address_edit_sleephotkey_0, LAUNCHER_KEY_L);
+    sleep_keys[1] = Launcher_ReadKeySetting(address_edit_sleephotkey_1, LAUNCHER_KEY_R);
+    sleep_keys[2] = Launcher_ReadKeySetting(address_edit_sleephotkey_2, LAUNCHER_KEY_SELECT);
+    addon_keys[0] = Launcher_ReadKeySetting(address_edit_rtshotkey_0, LAUNCHER_KEY_L);
+    addon_keys[1] = Launcher_ReadKeySetting(address_edit_rtshotkey_1, LAUNCHER_KEY_R);
+    addon_keys[2] = Launcher_ReadKeySetting(address_edit_rtshotkey_2, LAUNCHER_KEY_START);
     Launcher_NormaliseHotkey(sleep_keys);
     Launcher_NormaliseHotkey(addon_keys);
     memcpy(launcher_key_popup_keys, sleep_hotkey ? sleep_keys : addon_keys, 3);
@@ -11978,7 +11978,7 @@ static void Launcher_TimePopup(void)
 
     rtc_enable();
     rtc_get(datetime);
-    rtc_disenable();
+    rtc_disable();
 
     launcher_time_dt[0] = Launcher_DecodeBCD(datetime[0]);
     launcher_time_dt[1] = Launcher_DecodeBCD(datetime[1] & 0x1F);
@@ -12009,7 +12009,7 @@ static void Launcher_TimePopup(void)
             {
                 rtc_enable();
                 rtc_set(launcher_time_dt);
-                rtc_disenable();
+                rtc_disable();
                 delay(0x200);
                 UIAudio_PlayBack();
                 return;
@@ -12018,7 +12018,7 @@ static void Launcher_TimePopup(void)
             {
                 rtc_enable();
                 rtc_set(launcher_time_dt);
-                rtc_disenable();
+                rtc_disable();
                 delay(0x200);
                 Launcher_RequestSettingsTab(2);
                 return;
@@ -12027,7 +12027,7 @@ static void Launcher_TimePopup(void)
             {
                 rtc_enable();
                 rtc_set(launcher_time_dt);
-                rtc_disenable();
+                rtc_disable();
                 delay(0x200);
                 Launcher_RequestSettingsTab(0);
                 return;
@@ -12287,7 +12287,7 @@ static void Launcher_DrawHelpClock(u32 force)
 
     rtc_enable();
     rtc_gettime(datetime);
-    rtc_disenable();
+    rtc_disable();
     delay(5);
 
     HH = UNBCD(datetime[0]&0x3F);
@@ -13915,7 +13915,7 @@ static void Launcher_DrawStartClock(u32 force)
 
     rtc_enable();
     rtc_gettime(datetime);
-    rtc_disenable();
+    rtc_disable();
     delay(5);
 
     HH = UNBCD(datetime[0] & 0x3F);
@@ -13953,7 +13953,7 @@ static void Launcher_DrawSettingsClock(u32 force)
 
     rtc_enable();
     rtc_gettime(datetime);
-    rtc_disenable();
+    rtc_disable();
     delay(5);
 
     HH = UNBCD(datetime[0] & 0x3F);
@@ -17267,10 +17267,10 @@ load_file:
 			break;
 	case 1://PSRAM BOOT WITH ADDON
 		ShowbootProgress(gl_loading_game);
-		gl_reset_on = Read_SET_info(assress_v_reset);
-				gl_rts_on 	= Read_SET_info(assress_v_rts);
-				gl_sleep_on = Read_SET_info(assress_v_sleep);
-				gl_cheat_on = Read_SET_info(assress_v_cheat);
+		gl_reset_on = Read_SET_info(address_v_reset);
+				gl_rts_on 	= Read_SET_info(address_v_rts);
+				gl_sleep_on = Read_SET_info(address_v_sleep);
+				gl_cheat_on = Read_SET_info(address_v_cheat);
 				if((gl_reset_on==1) || (gl_rts_on==1) || (gl_sleep_on==1) || (gl_cheat_on==1))
 				{
 					if(gl_rts_on==1)
@@ -17371,10 +17371,10 @@ load_file:
 		break;
 	case 3://WRITE TO NOR ADDON
 		UIAudio_StopForSharedBufferUse();
-		gl_reset_on = Read_SET_info(assress_v_reset);
-				gl_rts_on = Read_SET_info(assress_v_rts);
-				gl_sleep_on = Read_SET_info(assress_v_sleep);
-				gl_cheat_on = Read_SET_info(assress_v_cheat);
+		gl_reset_on = Read_SET_info(address_v_reset);
+				gl_rts_on = Read_SET_info(address_v_rts);
+				gl_sleep_on = Read_SET_info(address_v_sleep);
+				gl_cheat_on = Read_SET_info(address_v_cheat);
 
 				f_chdir(currentpath);//return to game folder
 				u32 needpatch = 0;

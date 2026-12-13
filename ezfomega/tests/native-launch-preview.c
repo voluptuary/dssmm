@@ -52,7 +52,7 @@ void __wrap_Send_FATbuffer(u32 *buffer,u32 mode){(void)buffer;TRACE[5]=mode;phas
 void __wrap_GBApatch_Cleanrom(u32 *address,int size){if(address==(u32*)PSRAMBase_S98&&size==32768)phase(64);}
 void __wrap_GBApatch_DDR(u32 *address,int size,u32 page){if(address==(u32*)PSRAMBase_S98&&size==32768&&page==0x200)phase(64);}
 void __wrap_rtc_enable(void){}
-void __wrap_rtc_disenable(void){}
+void __wrap_rtc_disable(void){}
 int __wrap_rtc_gettime(u8 *time){time[0]=0x12;time[1]=0x34;time[2]=0x56;return 0;}
 u8 Process_savefile(u32 emu,TCHAR *name,u32 size,BYTE mode){(void)mode;if((!emu||plugin_scene())&&is_test_name(name)&&size==32768)phase(8);return 0;}
 void init_FAT_table(void){memset(FAT_table_buffer,0,sizeof(FAT_table_buffer));}

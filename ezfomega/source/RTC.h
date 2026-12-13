@@ -11,7 +11,7 @@
 
 // --------------------------------------------------------------------
 void rtc_enable(void);
-void rtc_disenable(void);
+void rtc_disable(void);
 void rtc_cmd(int v);
 void rtc_data(int v);
 int rtc_read(void);

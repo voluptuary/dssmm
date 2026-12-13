@@ -15,7 +15,7 @@ void rtc_enable(void)
 	*RTC_ENABLE = 1;
 }
 // --------------------------------------------------------------------
-void rtc_disenable(void)
+void rtc_disable(void)
 {
 	*RTC_ENABLE = 0;
 }

@@ -24,7 +24,7 @@ WRAPS = (
     "disk_initialize disk_status disk_read disk_write SD_Disable "
     "Set_RTC_status SD_Response Read_FPGA_ver Check_FW_update "
     "Read_SET_info Save_SET_info Read_sav_info Save_sav_info "
-    "rtc_enable rtc_disenable rtc_gettime "
+    "rtc_enable rtc_disable rtc_gettime "
     "scanKeys keysDown keysUp keysDownRepeat keysHeld"
 ).split()
 
