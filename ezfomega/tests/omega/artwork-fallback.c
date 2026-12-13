@@ -20,7 +20,6 @@ typedef char TCHAR;
 typedef struct {char fname[256];unsigned char fattrib;} FILINFO;
 static char currentpath[256]="/";
 static int missing_mirror, failed_opens, no_images, extension_available;
-static unsigned launcher_thumbnail_style;
 static unsigned stats;
 static int f_stat(const char *path,FILINFO *info){
  stats++;
@@ -68,11 +67,9 @@ static const char *nor_source;
 static char captured_source[514];
 static const char *Omega_ReadNorArtworkPath(unsigned slot){assert(slot<64);return nor_source;}
 static void Omega_SaveNorArtworkPath(unsigned slot,const char *path){assert(slot<64);snprintf(captured_source,sizeof captured_source,"%s",path);}
-static const u8 launcher_media_music_title_lz[] = {0};
-static const u8 launcher_media_music_box_lz[] = {0};
-static const u8 launcher_media_video_title_lz[] = {0};
-static const u8 launcher_media_video_box_lz[] = {0};
-static void LZ77UnCompWram(const void *src, void *dst){(void)src;(void)dst;}
+static u16 gl_color_body_fill = 0x1234;
+static u16 mock_icon[16*14];
+static const u16 *Launcher_GetFileIcon(const char *n){(void)n;return mock_icon;}
 #include "omega-artwork.impl.h"
 int main(void){
  u8 dst[64];char long_name[400];
@@ -123,8 +120,13 @@ int main(void){
  assert(image[54+sizeof notfound_pixels]==0xCC);
  strcpy(pFilename_buffer[0].filename,"Notes.txt");assert(!Launcher_LoadThumbDataForIndex(0,image+54,NULL));
  memset(image,0xCC,sizeof image);strcpy(pFilename_buffer[0].filename,"Song.mp3");
- assert(Launcher_LoadThumbDataForIndex(0,image+54,NULL) && image[0]=='B' && image[1]=='M' && memcmp(image+6,"DST1",4));
+ for(unsigned i=0;i<16*14;i++) mock_icon[i]=0x7777;
+ assert(Launcher_LoadThumbDataForIndex(0,image+54,NULL));
+ int found_icon=0; for(unsigned i=0;i<sizeof(image)/2;i++) if(((u16*)image)[i]==0x7777) found_icon=1;
+ assert(found_icon);
  memset(image,0xCC,sizeof image);strcpy(pFilename_buffer[0].filename,"Clip.agv");
- assert(Launcher_LoadThumbDataForIndex(0,image+54,NULL) && !memcmp(image+6,"DST1",4));
+ assert(Launcher_LoadThumbDataForIndex(0,image+54,NULL));
+ found_icon=0; for(unsigned i=0;i<sizeof(image)/2;i++) if(((u16*)image)[i]==0x7777) found_icon=1;
+ assert(found_icon);
  puts("Omega filename artwork: precedence, all-system paths, length bounds and I/O failures passed.");
 }
