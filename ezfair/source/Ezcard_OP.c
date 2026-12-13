@@ -247,19 +247,26 @@ void IWRAM_CODE Send_FATbuffer(u32*buffer,u32 mode)
 		return;
 	}
 			
+	/* Generous caps: mode 0 is currently unreachable (all callers use
+	   modes 1/2), but a wedged response must not hang forever if a
+	   mode-0 caller is ever added. */
 	u16 res;
-	while(1)
+	u32 tries = 0;
+	while(tries < 0x1000000)
 	{
 		res = SD_Response();
 		if(res != 0x0000)
 			break;
+		tries++;
 	}
 
-	while(1)
+	tries = 0;
+	while(tries < 0x1000000)
 	{
-		res = SD_Response();	
+		res = SD_Response();
 		if(res != 0x0001)
 			break;
+		tries++;
 	}
 	SetbufferControl(0);		
 }
