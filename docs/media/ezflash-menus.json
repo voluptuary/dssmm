@@ -1,203 +1,397 @@
 {
   "sources": [
     {
-      "name": "native-live.gba",
-      "sha256": "bb443bdd719ef6863acba7796ee0c36b4c78a8b76b2ed5f8d9913e8fbbde4470"
+      "name": "native-walkthrough-g.gba",
+      "sha256": "215fd12bcec2ab0cea4a42cc09aa8f03d5a1af315498996eaf577f32bcf348e0"
+    },
+    {
+      "name": "native-walkthrough-m.gba",
+      "sha256": "92f1a7408068a45bcca90d1a0fa7d2d728cbbf79f111b6aff80bfca3888f75cb"
+    },
+    {
+      "name": "native-walkthrough-r.gba",
+      "sha256": "aaec13a9c49b63c962898ad6bc0c631859e483144a316f0a3f4cfa44195a5567"
     }
   ],
+  "builders": "ezfomegade/scripts/build-native-menu-walkthrough.py (--records games|movies --mode G|M|R|H|T|V|F|L|S) + ezfomegade/scripts/record-menu-walkthrough.py",
   "size": [
     480,
     320
   ],
-  "duration_ms": 29400,
-  "frames": 83,
-  "unique_frames": 73,
-  "longest_identical_run_ms": 1500,
-  "sha256": "42dd4651370fa4b105144a84f69c6854c26e604c5a4bca9f1bb97ba1f89fedb6",
-  "presentation": "Live capture (stock SDL mGBA 0.10.1, nearest-neighbor 2x, no generated in-between frames) of the real EZ-FLASH OMEGA DE kernel main loop under mGBA using the native-menu-live fixture (virtual SD behind FatFs seams; all navigation through the kernel's own Start/Settings/SD functions with real button input): Start screen, Settings categories and Games/Interface submenus browsed then backed out with B, back at Start enter SD Card, horizontal carousel past games (wrap-around) and console folders into the Videos folder to show movie art, then back to root. US English. Identical-frame holds capped at 1500 ms.",
-  "builders": "build-native-menu-live.py (native-live.gba from current source) + record-menu-live.py sequence (see inputs)",
+  "duration_ms": 44290,
+  "frames": 112,
+  "unique_frames": 106,
+  "longest_identical_run_ms": 1000,
+  "sha256": "a6375a3e4288e4951c464cd9b0b44865c6bb832392c0fa42caad395a962399dd",
+  "presentation": "Continuous walkthrough capture (stock SDL mGBA 0.10.1, nearest-neighbor 2x, no generated in-between frames) of the production EZ-FLASH DE windows in the native-menu-walkthrough fixture: Start screen (Tiny Digger last played, Title art at native aspect) -> Settings categories -> Games submenu (Auto save toggled) -> Interface (Clock format 24h->12h, Language English (US), Color Pale Blue throughout) -> View options (Thumbnails Title->Box, Art position Center->Bottom; Animations On, Side size Small) -> back out to Start -> SD Card horizontal carousel (custom folder-art console folders, Videos = custom V thumb) -> Videos folder movie-art carousel (.agv entries) -> back out to the SD root -> back out to the Start screen (per-frame adaptive palettes preserve poster colours). Three mGBA sessions spliced at the Videos entry/exit (G/M/R fixture builds; see builders): the PSRAM record window is read-only under mGBA, so each ROM image pre-writes one record set. Carousel motion is the production Launcher_AnimateCarouselMove path; identical-frame holds are measured and capped at 1000 ms; single redraw-head frames are dropped.",
   "inputs": [
     {
-      "frame": 195,
+      "session": "g",
+      "frame": 1,
       "key": "Down",
       "label": "Start: select SD Card"
     },
     {
-      "frame": 231,
+      "session": "g",
+      "frame": 6,
       "key": "Down",
       "label": "Start: select Settings"
     },
     {
-      "frame": 267,
+      "session": "g",
+      "frame": 10,
       "key": "x",
       "label": "Settings categories (A)"
     },
     {
-      "frame": 311,
+      "session": "g",
+      "frame": 11,
       "key": "Down",
       "label": "Settings: Games"
     },
     {
-      "frame": 338,
+      "session": "g",
+      "frame": 12,
       "key": "Down",
       "label": "Settings: Hardware"
     },
     {
-      "frame": 365,
+      "session": "g",
+      "frame": 13,
       "key": "Down",
       "label": "Settings: Open SYSTEM"
     },
     {
-      "frame": 394,
+      "session": "g",
+      "frame": 14,
+      "key": "Down",
+      "label": "Settings: Help"
+    },
+    {
+      "session": "g",
+      "frame": 15,
+      "key": "Up",
+      "label": "Settings: Open SYSTEM"
+    },
+    {
+      "session": "g",
+      "frame": 16,
       "key": "Up",
       "label": "Settings: Hardware"
     },
     {
-      "frame": 418,
+      "session": "g",
+      "frame": 17,
       "key": "Up",
       "label": "Settings: Games"
     },
     {
-      "frame": 442,
+      "session": "g",
+      "frame": 18,
       "key": "x",
-      "label": "Games submenu (A)"
+      "label": "Games settings (A)"
     },
     {
-      "frame": 487,
+      "session": "g",
+      "frame": 19,
       "key": "Down",
       "label": "Games: Auto save"
     },
     {
-      "frame": 513,
+      "session": "g",
+      "frame": 20,
+      "key": "Right",
+      "label": "Auto save: Off -> On"
+    },
+    {
+      "session": "g",
+      "frame": 21,
       "key": "Down",
       "label": "Games: Quick start"
     },
     {
-      "frame": 540,
+      "session": "g",
+      "frame": 23,
       "key": "Down",
       "label": "Games: Addon settings"
     },
     {
-      "frame": 570,
+      "session": "g",
+      "frame": 24,
       "key": "z",
-      "label": "Back to categories (B)"
+      "label": "Back to Settings categories (B)"
     },
     {
-      "frame": 608,
+      "session": "g",
+      "frame": 25,
       "key": "Up",
       "label": "Settings: Interface"
     },
     {
-      "frame": 635,
+      "session": "g",
+      "frame": 27,
       "key": "x",
-      "label": "Interface submenu (A)"
+      "label": "Interface settings (A)"
     },
     {
-      "frame": 680,
+      "session": "g",
+      "frame": 28,
       "key": "Down",
       "label": "Interface: Clock format"
     },
     {
-      "frame": 703,
-      "key": "Down",
-      "label": "Interface: Language"
+      "session": "g",
+      "frame": 29,
+      "key": "Right",
+      "label": "Clock format: 24 hour -> 12 hour"
     },
     {
-      "frame": 727,
+      "session": "g",
+      "frame": 30,
+      "key": "Down",
+      "label": "Interface: Language (English (US))"
+    },
+    {
+      "session": "g",
+      "frame": 31,
       "key": "Down",
       "label": "Interface: Sounds"
     },
     {
-      "frame": 751,
+      "session": "g",
+      "frame": 32,
       "key": "Down",
       "label": "Interface: Theme"
     },
     {
-      "frame": 780,
-      "key": "z",
-      "label": "Back to categories (B)"
+      "session": "g",
+      "frame": 33,
+      "key": "Down",
+      "label": "Interface: Color (Pale Blue throughout)"
     },
     {
-      "frame": 819,
+      "session": "g",
+      "frame": 34,
+      "key": "Down",
+      "label": "Interface: Load style"
+    },
+    {
+      "session": "g",
+      "frame": 35,
+      "key": "Down",
+      "label": "Interface: View mode"
+    },
+    {
+      "session": "g",
+      "frame": 36,
+      "key": "Down",
+      "label": "Interface: View options"
+    },
+    {
+      "session": "g",
+      "frame": 37,
+      "key": "Down",
+      "label": "Interface: Wrap list"
+    },
+    {
+      "session": "g",
+      "frame": 40,
+      "key": "Down",
+      "label": "Interface: Start screen"
+    },
+    {
+      "session": "g",
+      "frame": 42,
+      "key": "Down",
+      "label": "Interface: Boot to"
+    },
+    {
+      "session": "g",
+      "frame": 45,
+      "key": "Down",
+      "label": "Interface: Featured"
+    },
+    {
+      "session": "g",
+      "frame": 47,
+      "key": "Up",
+      "label": "Interface: Boot to"
+    },
+    {
+      "session": "g",
+      "frame": 48,
+      "key": "Up",
+      "label": "Interface: Start screen"
+    },
+    {
+      "session": "g",
+      "frame": 49,
+      "key": "Up",
+      "label": "Interface: Wrap list"
+    },
+    {
+      "session": "g",
+      "frame": 50,
+      "key": "Up",
+      "label": "Interface: View options"
+    },
+    {
+      "session": "g",
+      "frame": 51,
+      "key": "x",
+      "label": "View options (A)"
+    },
+    {
+      "session": "g",
+      "frame": 52,
+      "key": "Down",
+      "label": "View options: Clean list"
+    },
+    {
+      "session": "g",
+      "frame": 53,
+      "key": "Down",
+      "label": "View options: List folders"
+    },
+    {
+      "session": "g",
+      "frame": 54,
+      "key": "Down",
+      "label": "View options: Thumbnails"
+    },
+    {
+      "session": "g",
+      "frame": 55,
+      "key": "Right",
+      "label": "Thumbnails: Title -> Box"
+    },
+    {
+      "session": "g",
+      "frame": 56,
+      "key": "Down",
+      "label": "View options: Art position"
+    },
+    {
+      "session": "g",
+      "frame": 57,
+      "key": "Right",
+      "label": "Art position: Center -> Bottom"
+    },
+    {
+      "session": "g",
+      "frame": 58,
+      "key": "Down",
+      "label": "View options: Art border"
+    },
+    {
+      "session": "g",
+      "frame": 59,
+      "key": "Down",
+      "label": "View options: Rounded corners"
+    },
+    {
+      "session": "g",
+      "frame": 60,
+      "key": "Down",
+      "label": "View options: Animations (On)"
+    },
+    {
+      "session": "g",
+      "frame": 61,
+      "key": "Down",
+      "label": "View options: Side size (Small)"
+    },
+    {
+      "session": "g",
+      "frame": 62,
+      "key": "z",
+      "label": "Back to Interface (B)"
+    },
+    {
+      "session": "g",
+      "frame": 63,
+      "key": "z",
+      "label": "Back to Settings categories (B)"
+    },
+    {
+      "session": "g",
+      "frame": 64,
       "key": "z",
       "label": "Back to Start screen (B)"
     },
     {
-      "frame": 864,
+      "session": "g",
+      "frame": 65,
       "key": "Up",
       "label": "Start: select SD Card"
     },
     {
-      "frame": 900,
+      "session": "g",
+      "frame": 69,
       "key": "x",
       "label": "SD Card carousel (A)"
     },
     {
-      "frame": 950,
-      "key": "Left",
-      "label": "Carousel: wrap to last game"
-    },
-    {
-      "frame": 983,
-      "key": "Left",
-      "label": "Carousel: previous game"
-    },
-    {
-      "frame": 1016,
-      "key": "Right",
-      "label": "Carousel: next game"
-    },
-    {
-      "frame": 1045,
-      "key": "Right",
-      "label": "Carousel: wrap to first folder"
-    },
-    {
-      "frame": 1075,
-      "key": "Right",
-      "label": "Carousel: Game Gear folder"
-    },
-    {
-      "frame": 1102,
-      "key": "Right",
-      "label": "Carousel: Music folder"
-    },
-    {
-      "frame": 1129,
+      "session": "g",
+      "frame": 72,
       "key": "Right",
       "label": "Carousel: NES folder"
     },
     {
-      "frame": 1155,
+      "session": "g",
+      "frame": 73,
       "key": "Right",
       "label": "Carousel: PC Engine folder"
     },
     {
-      "frame": 1182,
+      "session": "g",
+      "frame": 78,
+      "key": "Right",
+      "label": "Carousel: Game Gear folder"
+    },
+    {
+      "session": "g",
+      "frame": 83,
       "key": "Right",
       "label": "Carousel: Videos folder"
     },
     {
-      "frame": 1215,
-      "key": "x",
-      "label": "Videos folder (A)"
-    },
-    {
-      "frame": 1265,
+      "session": "m",
+      "frame": 89,
       "key": "Right",
       "label": "Videos: next movie"
     },
     {
-      "frame": 1304,
+      "session": "m",
+      "frame": 90,
+      "key": "Right",
+      "label": "Videos: next movie"
+    },
+    {
+      "session": "m",
+      "frame": 95,
+      "key": "Right",
+      "label": "Videos: next movie"
+    },
+    {
+      "session": "m",
+      "frame": 100,
+      "key": "Right",
+      "label": "Videos: Fight Club"
+    },
+    {
+      "session": "m",
+      "frame": 105,
       "key": "Left",
       "label": "Videos: previous movie"
     },
     {
-      "frame": 1337,
+      "session": "r",
+      "frame": 111,
       "key": "z",
-      "label": "Back to SD root (B)"
+      "label": "Back to Start screen (B)"
     }
   ],
-  "renderer": "stock SDL mGBA0.10.1, live kernel main-loop fixture; no BIOS supplied",
+  "renderer": "stock SDL mGBA 0.10.1, native-menu-walkthrough fixture (production Start/Settings windows and carousel motion; seeded records/artwork seams); no BIOS supplied",
   "limits": "Synthetic artwork/storage. Showcase, not cartridge timing or hardware qualification."
 }

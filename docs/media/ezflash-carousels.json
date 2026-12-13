@@ -1,46 +1,269 @@
 {
   "sources": [
     {
-      "name": "ez3-h-title-A2.gif",
-      "sha256": "05164245fae8f6b7d323799529eea7284c698cf27d5a0a393fc85fa56103cafe"
+      "name": "native-walkthrough-h.gba",
+      "sha256": "3653288c69bacf77419197b0322a82d57f61bb1a0fe07f5636b147abe463f798"
     },
     {
-      "name": "ez3-h-box-A2.gif",
-      "sha256": "f0568463aa3a5531ffc51499a5531680150ed24c13c8a19d8da3c856fed38358"
+      "name": "native-walkthrough-t.gba",
+      "sha256": "ce5c165a9840fd148e97baa76c7337b803ec6eae24ac26052d5d70f9636db613"
     },
     {
-      "name": "ez3-v-title-B.gif",
-      "sha256": "b1184e10718503e57ab307de699e5762a7c9a6b2f45398b262ea0f4b73278acf"
+      "name": "native-walkthrough-v.gba",
+      "sha256": "4651a1efe90b2b7c99f0fbe79ba4a8a7b15cde4bfb86bd8c558fe194ad66bab9"
     },
     {
-      "name": "ez3-v-box-B.gif",
-      "sha256": "983636ec497826d36aa9f08ecb5ea539c20b6fbaf0e38afb6261d5c507c41028"
+      "name": "native-walkthrough-f.gba",
+      "sha256": "82057f79d252874e2dddbc2478387f4ff2c7c422df8344f8a79571d65ff872fe"
     },
     {
-      "name": "ez3-h-title-C.gif",
-      "sha256": "e7ea8f829d6f496eeba54d73ef7a934e589cf8bcaff9d5e131e08ccedab23b16"
+      "name": "native-walkthrough-m.gba",
+      "sha256": "92f1a7408068a45bcca90d1a0fa7d2d728cbbf79f111b6aff80bfca3888f75cb"
     },
     {
-      "name": "ez3-folder-box.gif",
-      "sha256": "7b7a2771dc6e0ef15a66e4430fd14ad2299c69508128d1203baef03aed2665b4"
+      "name": "native-walkthrough-l.gba",
+      "sha256": "495618a3d5852f91b392c47fa53907c1649f4d852b88d32be9659c0b00d5eb90"
     },
     {
-      "name": "ez3-videos.gif",
-      "sha256": "f6c5c30099daaf55f8152f1021cf72780d7d029e755da17bc90ce0fe80509ea9"
-    },
-    {
-      "name": "ez3-listart-B.gif",
-      "sha256": "99ccd8db2c5a935121b8dde4c0aaf1b0adb7947970291b6428027eff26d833a5"
+      "name": "native-walkthrough-s.gba",
+      "sha256": "bc3b526c269995f2d3c07752527df15d59bf7f9f701913da9a8000f551cc526c"
     }
   ],
+  "builders": "ezfomegade/scripts/build-native-menu-walkthrough.py (--records games|movies --mode G|M|R|H|T|V|F|L|S) + ezfomegade/scripts/record-menu-walkthrough.py --carousels",
   "size": [
     480,
     320
   ],
-  "duration_ms": 20410,
-  "frames": 94,
-  "unique_frames": 92,
-  "longest_identical_run_ms": 450,
-  "sha256": "de7c5901ea3dd417e31bdb22918b43f85f1b451a9589789de73ddc2a5f60db18",
-  "presentation": "Native menu captures (stock SDL mGBA 0.10.1, nearest-neighbor 2x, no generated in-between frames); identical-frame holds capped at 450 ms so no scene sits static"
+  "duration_ms": 37300,
+  "frames": 128,
+  "unique_frames": 113,
+  "longest_identical_run_ms": 1000,
+  "sha256": "e9003cb1bb733037e5d288462b1b70e24bee14be24f0d5222058437335a42248",
+  "presentation": "Carousel tour capture (stock SDL mGBA 0.10.1, nearest-neighbor 2x, no generated in-between frames) of the production EZ-FLASH DE SD browser in the native-menu-walkthrough fixture, one session per view spliced in order: horizontal Box carousel over the demo games (small side art, bottom aligned), horizontal Title carousel (equal sides), vertical Box carousel, horizontal custom-folder carousel (folder-art.zip console folders; Videos = custom V thumb; Music = M letter thumb), Videos movie-art carousel (.agv entries, all IMGS2 movie art), list-art view and list view. Pale Blue accent throughout; carousel motion is the production Launcher_AnimateCarouselMove path (horizontal/vertical); holds are measured distinct-frame durations capped at 1000 ms with single redraw-head frames dropped; per-frame adaptive palettes preserve artwork colours. Sessions are fixture boot modes H/T/V/F/M/L/S (build-native-menu-walkthrough.py --mode); the PSRAM record window is read-only under mGBA, so each ROM pre-writes one record set.",
+  "inputs": [
+    {
+      "session": "h",
+      "frame": 1,
+      "key": "Right",
+      "label": "Horizontal Box: Dino Splash"
+    },
+    {
+      "session": "h",
+      "frame": 2,
+      "key": "Right",
+      "label": "Horizontal Box: Solar Knight"
+    },
+    {
+      "session": "h",
+      "frame": 7,
+      "key": "Right",
+      "label": "Horizontal Box: Cyber Fox"
+    },
+    {
+      "session": "h",
+      "frame": 12,
+      "key": "Right",
+      "label": "Horizontal Box: Space Marauder"
+    },
+    {
+      "session": "h",
+      "frame": 17,
+      "key": "Left",
+      "label": "Horizontal Box: Cyber Fox"
+    },
+    {
+      "session": "h",
+      "frame": 22,
+      "key": "Right",
+      "label": "Horizontal Box: Space Marauder"
+    },
+    {
+      "session": "t",
+      "frame": 28,
+      "key": "Right",
+      "label": "Horizontal Title: Dino Splash"
+    },
+    {
+      "session": "t",
+      "frame": 29,
+      "key": "Right",
+      "label": "Horizontal Title: Solar Knight"
+    },
+    {
+      "session": "t",
+      "frame": 34,
+      "key": "Right",
+      "label": "Horizontal Title: Cyber Fox"
+    },
+    {
+      "session": "t",
+      "frame": 39,
+      "key": "Right",
+      "label": "Horizontal Title: Space Marauder"
+    },
+    {
+      "session": "t",
+      "frame": 43,
+      "key": "Left",
+      "label": "Horizontal Title: Cyber Fox"
+    },
+    {
+      "session": "t",
+      "frame": 48,
+      "key": "Right",
+      "label": "Horizontal Title: Space Marauder"
+    },
+    {
+      "session": "v",
+      "frame": 53,
+      "key": "Down",
+      "label": "Vertical Box: Dino Splash"
+    },
+    {
+      "session": "v",
+      "frame": 54,
+      "key": "Down",
+      "label": "Vertical Box: Solar Knight"
+    },
+    {
+      "session": "v",
+      "frame": 58,
+      "key": "Down",
+      "label": "Vertical Box: Cyber Fox"
+    },
+    {
+      "session": "v",
+      "frame": 61,
+      "key": "Up",
+      "label": "Vertical Box: Solar Knight"
+    },
+    {
+      "session": "f",
+      "frame": 65,
+      "key": "Right",
+      "label": "Folders: NES"
+    },
+    {
+      "session": "f",
+      "frame": 66,
+      "key": "Right",
+      "label": "Folders: PC Engine"
+    },
+    {
+      "session": "f",
+      "frame": 72,
+      "key": "Right",
+      "label": "Folders: Game Gear"
+    },
+    {
+      "session": "f",
+      "frame": 78,
+      "key": "Right",
+      "label": "Folders: Videos"
+    },
+    {
+      "session": "f",
+      "frame": 81,
+      "key": "Right",
+      "label": "Folders: Music"
+    },
+    {
+      "session": "f",
+      "frame": 87,
+      "key": "Left",
+      "label": "Folders: Videos"
+    },
+    {
+      "session": "m",
+      "frame": 93,
+      "key": "Right",
+      "label": "Videos: next movie"
+    },
+    {
+      "session": "m",
+      "frame": 94,
+      "key": "Right",
+      "label": "Videos: next movie"
+    },
+    {
+      "session": "m",
+      "frame": 99,
+      "key": "Right",
+      "label": "Videos: next movie"
+    },
+    {
+      "session": "m",
+      "frame": 104,
+      "key": "Right",
+      "label": "Videos: Fight Club"
+    },
+    {
+      "session": "m",
+      "frame": 109,
+      "key": "Left",
+      "label": "Videos: previous movie"
+    },
+    {
+      "session": "l",
+      "frame": 115,
+      "key": "Down",
+      "label": "List art: Dino Splash"
+    },
+    {
+      "session": "l",
+      "frame": 116,
+      "key": "Down",
+      "label": "List art: Solar Knight"
+    },
+    {
+      "session": "l",
+      "frame": 118,
+      "key": "Down",
+      "label": "List art: Cyber Fox"
+    },
+    {
+      "session": "l",
+      "frame": 119,
+      "key": "Down",
+      "label": "List art: Space Marauder"
+    },
+    {
+      "session": "l",
+      "frame": 121,
+      "key": "Up",
+      "label": "List art: Cyber Fox"
+    },
+    {
+      "session": "s",
+      "frame": 123,
+      "key": "Down",
+      "label": "List: Dino Splash"
+    },
+    {
+      "session": "s",
+      "frame": 124,
+      "key": "Down",
+      "label": "List: Solar Knight"
+    },
+    {
+      "session": "s",
+      "frame": 125,
+      "key": "Down",
+      "label": "List: Cyber Fox"
+    },
+    {
+      "session": "s",
+      "frame": 126,
+      "key": "Down",
+      "label": "List: Space Marauder"
+    },
+    {
+      "session": "s",
+      "frame": 127,
+      "key": "Up",
+      "label": "List: Cyber Fox"
+    }
+  ],
+  "renderer": "stock SDL mGBA 0.10.1, native-menu-walkthrough fixture (production Start/Settings windows and carousel motion; seeded records/artwork seams); no BIOS supplied",
+  "limits": "Synthetic artwork/storage. Showcase, not cartridge timing or hardware qualification."
 }
