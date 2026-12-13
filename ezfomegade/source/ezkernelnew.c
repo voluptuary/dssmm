@@ -26,7 +26,6 @@
 #include "lang.h"
 #include "GBApatch.h"
 #include "showcht.h"
-#include "helpwindow.h"
 #include "launcher_version.h"
 #include "launcher_text.h"
 #include "launcher_navigation.h"
@@ -140,6 +139,10 @@ static u32 launcher_start_title_scroll_frame = 0;
 #define LAUNCHER_LIST_ART_INPUT_QUEUE_SIZE 4
 #define LAUNCHER_LIST_ART_BUFFERABLE_KEYS (KEY_A | KEY_B)
 #define LAUNCHER_THUMB_BMP_HEADER 0x36
+#define LAUNCHER_THUMB_STRIDE (120 * 80 * 2)
+#define LAUNCHER_THUMB_SELECTED_OFFSET (0x10000 + LAUNCHER_THUMB_BMP_HEADER)
+#define LAUNCHER_THUMB_PREV_OFFSET (LAUNCHER_THUMB_SELECTED_OFFSET + LAUNCHER_THUMB_STRIDE)
+#define LAUNCHER_THUMB_NEXT_OFFSET (LAUNCHER_THUMB_SELECTED_OFFSET + 2 * LAUNCHER_THUMB_STRIDE)
 /* Marked artwork stores "DST1" in the BMP reserved header bytes (6..9).
    Tagged pixels use 0x8000 in RAM as a transparent sentinel; ordinary BMPs
    and the existing GBA/CUSTOM collections are left byte-for-byte unchanged. */
@@ -151,10 +154,6 @@ static u32 launcher_start_title_scroll_frame = 0;
 #define LAUNCHER_THUMB_TRANSPARENT_SENTINEL 0x8000
 #define LAUNCHER_CUSTOM_THUMB_MANIFEST_MAX 256
 #define LAUNCHER_SYSTEM_NAME_DISPLAY_MAX 11
-#define LAUNCHER_THEME_MODE_LIGHT 0
-#define LAUNCHER_THEME_MODE_DARK 1
-#define LAUNCHER_THEME_MODE_AUTO 2
-#define LAUNCHER_THEME_MODE_CUSTOM 3
 #define LAUNCHER_BOOT_TO_START 0
 #define LAUNCHER_BOOT_TO_SD 1
 #define LAUNCHER_BOOT_TO_NOR 2
@@ -371,7 +370,6 @@ extern const u32 gbamp3_lz[];	//built-in GBAmp3 player (gbamp3_payload.s)
 #endif
 
 #ifndef LAUNCHER_THUMB_BORDER_ENABLED
-#define LAUNCHER_THUMB_BORDER_ENABLED 0
 #endif
 #ifndef LAUNCHER_VERT_SIDE_CUSTOM_ENABLED
 #define LAUNCHER_VERT_SIDE_CUSTOM_ENABLED 0
@@ -423,8 +421,6 @@ static void Launcher_DrawThumbBorderEx(int x, int y, int w, int h, u32 selected)
 #define LAUNCHER_START_LAST_TEXT_X 93
 #define LAUNCHER_START_LAST_TEXT_Y 49
 #define LAUNCHER_START_LAST_TEXT_W 114
-#define LAUNCHER_START_LAST_TEXT_H 42
-#define LAUNCHER_START_LAST_TEXT_CY 66
 #define LAUNCHER_START_LAST_TEXT_LINES 3
 #define LAUNCHER_START_LAST_TEXT_ALIGN 1
 #define LAUNCHER_START_SD_X 25
@@ -2427,110 +2423,6 @@ void Get_file_size(u32 num,char*str)
 		}
 }
 //---------------------------------------------------------------------------------
-void Show_ICON_filename_SD(u32 show_offset,u32 file_select,u32 haveThumbnail)
-{
-	u32 need_show_game;
-	u32 need_show_folder;
-	u32 line;
-	u32 char_num;
-
-	if(show_offset >= folder_total)
-	{
-		need_show_folder = 0;
-	}
-	else
-	{
-		need_show_folder = folder_total-show_offset;
-		if(need_show_folder > 10)
-			need_show_folder = 10;
-	}
-	need_show_game = 10-need_show_folder;
-	if(need_show_game > game_total_SD)
-		need_show_game = game_total_SD;
-
-
-	u32 y_offset= 20;
-
-	for(line=0;line<need_show_folder;line++)
-	{
-		u16 row_color = (line == file_select) ? LAUNCHER_SELECTED_TEXT : gl_color_text;
-		char_num = Launcher_ListTextCharsForRow(haveThumbnail, line, line == file_select);
-
-		if(line== file_select)
-		{
-			Launcher_DrawListSelectBGScreen(line, Launcher_ListSelectWidth(haveThumbnail, line, char_num));
-		}
-
-		DrawPic((u16*)(gImage_icon_folder/*gImage_icons+0*16*14*2*/),
-			0,
-			y_offset + line*14,
-			16,
-			14,
-			1,
-			0x0000,
-			1);
-
-		{
-			char list_name[256];
-		Launcher_GetFolderListDisplayName(show_offset + line, char_num, list_name, sizeof(list_name));
-		DrawHZText12(list_name, char_num, 1+16, y_offset + line*14, row_color,1);
-		}
-
-		if(!Launcher_ShowListMetaForRow(haveThumbnail, line, line == file_select))
-		{}
-		else
-		{
-			char msg[20];
-			sprintf(msg,"%s","DIR");
-			DrawHZText12(msg,0,221,y_offset + line*14, row_color,1);
-		}
-	}
-
-
-	u32 offset=0;
-	TCHAR *pfilename;
-	if(show_offset >= folder_total)
-		offset = show_offset - folder_total;
-
-	for(line=need_show_folder;line < need_show_folder+need_show_game;line++)
-	{
-		u16 row_color = (line == file_select) ? LAUNCHER_SELECTED_TEXT : gl_color_text;
-		char_num = Launcher_ListTextCharsForRow(haveThumbnail, line, line == file_select);
-
-		if(line== file_select)
-		{
-			Launcher_DrawListSelectBGScreen(line, Launcher_ListSelectWidth(haveThumbnail, line, char_num));
-		}
-
-		u32 showy = y_offset +(line)*14;
-		pfilename = (TCHAR*)Launcher_FileIdentityName(&pFilename_buffer[offset+line-need_show_folder]);
-		u16* icon = (u16*)Launcher_GetFileIcon(pfilename);
-		DrawPic(icon,
-			0,
-			showy,
-			16,
-			14,
-			1,
-			0x0000,
-			1);
-
-			{
-			char fav_name[256];
-			Launcher_GetSDListDisplayNameWithFavourite(offset+line-need_show_folder, char_num, fav_name, sizeof(fav_name));
-			DrawHZText12(fav_name, char_num, 1+16, showy, row_color,1);
-		}
-		if(recents_view_active)
-		{}
-		else if(!Launcher_ShowListMetaForRow(haveThumbnail, line, line == file_select))
-		{}
-		else
-		{
-			char msg[20];
-			Get_file_size(offset+line-need_show_folder,msg);
-			DrawHZText12(msg,0,208,showy, row_color,1);
-		}
-	}
-}
 
 static void Launcher_DrawSDListRow(u32 show_offset, u32 line, u32 file_select, u32 haveThumbnail)
 {
@@ -3095,200 +2987,6 @@ void Backup_savefile(const char* filename)
 static u32 Launcher_IsNORPage(void);
 static const u16 *Launcher_GetBGImage(void);
 
-void IWRAM_CODE Refresh_filename(u32 show_offset,u32 file_select,u32 updown,u32 haveThumbnail)
-{
-	u32 need_show_game;
-	u32 need_show_folder;
-	char msg[20];
-	u32 y_offset= 20;
-
-	u32 char_num1;
-	u32 char_num2;
-	u32 clean_len1;
-	u32 clean_len2;
-
-	if(show_offset >= folder_total)
-	{
-		need_show_folder = 0;
-	}
-	else
-	{
-		need_show_folder = folder_total-show_offset;
-		if(need_show_folder > 10)
-			need_show_folder = 10;
-	}
-	need_show_game = 10-need_show_folder;
-	if(need_show_game > game_total_SD)
-		need_show_game = game_total_SD;
-
-	u32 offset=0;
-	if(show_offset >= folder_total)
-		offset = show_offset - folder_total;
-
-	u16 name_color1;
-	u16 name_color2;
-	//u16 name_color2;
-	u32 xx1;
-	u32 xx2;
-	u32 showy1;
-	u32 showy2;
-
-	if(haveThumbnail)
-	{
-		switch(file_select)
-		{
-			case 0:
-			case 1:
-			case 2:
-				char_num1 = 32;
-				char_num2 = 32;
-				clean_len1 = 240-17;
-				clean_len2 = 240-17;
-				break;
-			case 3:
-				if(updown ==3){
-					char_num1 = 32;
-					char_num2 = 17;
-					clean_len1 = 240-17;
-					clean_len2 = 17*6+1;
-				}
-				else{
-					char_num1 = 32;
-					char_num2 = 32;
-					clean_len1 = 240-17;
-					clean_len2 = 240-17;
-				}
-				break;
-			case 4:
-				if(updown ==2){
-					char_num1 = 32;
-					char_num2 = 17;
-					clean_len1 = 240-17;
-					clean_len2 = 17*6+1;
-				}
-				else{
-					char_num1 = 17;
-					char_num2 = 17;
-					clean_len1 = 17*6+1;
-					clean_len2 = 17*6+1;
-				}
-				break;
-			case 5:
-				if(updown ==2){
-					char_num1 = 17;
-					char_num2 = 17;
-					clean_len1 = 240-17;
-					clean_len2 = 17*6+1;
-				}
-				else{
-					char_num1 = 17;
-					char_num2 = 17;
-					clean_len1 = 17*6+1;
-					clean_len2 = 17*6+1;
-				}
-				break;
-			default:
-				char_num1 = 17;
-				char_num2 = 17;
-				clean_len1 = 17*6+1;
-				clean_len2 = 17*6+1;
-				break;
-		}
-	}
-	else{
-		char_num1 = 32;
-		char_num2 = 32;
-		clean_len1 = 240-17;
-		clean_len2 = 240-17;
-	}
-
-	if(launcher_clean_list)
-	{
-		if(char_num1 == 32)
-			char_num1 = 36;
-		if(char_num2 == 32)
-			char_num2 = 36;
-	}
-
-	name_color1 = gl_color_text;
-	name_color2 = gl_color_text;
-	if(updown ==2) //down
-	{
-		xx1 = file_select-1;
-		xx2 = file_select;
-		showy1 = y_offset +(file_select-1)*14;
-		showy2 = y_offset +(file_select)*14;
-		Launcher_ClearTextBodyBackgroundRegion(17, 20 + xx1*14, clean_len1, 13);
-		Clear(17,20 + xx2*14,clean_len2,13,gl_color_selectBG_sd,1);
-		name_color2 = LAUNCHER_SELECTED_TEXT;
-	}
-	else// if(updown ==3)//up
-	{
-		xx1 = file_select;
-		xx2 = file_select+1;
-		showy1 = y_offset +(file_select)*14;
-		showy2 = y_offset +(file_select+1)*14;
-		Clear(17,20 + xx1*14,clean_len1,13,gl_color_selectBG_sd,1);
-		Launcher_ClearTextBodyBackgroundRegion(17, 20 + xx2*14, clean_len2, 13);
-		name_color1 = LAUNCHER_SELECTED_TEXT;
-	}
-
-	if((file_select == (need_show_folder-1)) && (updown ==3))
-	{
-		{ char list_name1[256]; Launcher_GetFolderListDisplayName(show_offset+xx1, char_num1, list_name1, sizeof(list_name1)); DrawHZText12(list_name1, char_num1, 1+16, showy1, name_color1,1); }
-		{ char fav_name2[256]; Launcher_GetSDListDisplayNameWithFavourite(0, char_num2, fav_name2, sizeof(fav_name2)); DrawHZText12(fav_name2, char_num2, 1+16, showy2, name_color2,1); }
-
-		if(!launcher_clean_list && char_num1==32){
-			sprintf(msg,"%s","DIR");
-			DrawHZText12(msg,0,221,showy1, name_color1,1);
-		}
-		if(!launcher_clean_list && char_num2==32){
-			Get_file_size(0,msg);
-			DrawHZText12(msg,0,208,showy2, name_color2,1);
-		}
-	}
-	else if(file_select < need_show_folder)
-	{
-		{ char list_name1[256]; Launcher_GetFolderListDisplayName(show_offset+xx1, char_num1, list_name1, sizeof(list_name1)); DrawHZText12(list_name1, char_num1, 1+16, showy1, name_color1,1); }
-		{ char list_name2[256]; Launcher_GetFolderListDisplayName(show_offset+xx2, char_num2, list_name2, sizeof(list_name2)); DrawHZText12(list_name2, char_num2, 1+16, showy2, name_color2,1); }
-
-		sprintf(msg,"%s","DIR");
-		if(!launcher_clean_list && char_num1==32){
-			DrawHZText12(msg,0,221,showy1, name_color1,1);
-		}
-		if(!launcher_clean_list && char_num2==32){
-			DrawHZText12(msg,0,221,showy2, name_color2,1);
-		}
-	}
-	else if((file_select == need_show_folder)&& (updown ==2))
-	{
-		{ char list_name1[256]; Launcher_GetFolderListDisplayName(show_offset+xx1, char_num1, list_name1, sizeof(list_name1)); DrawHZText12(list_name1, char_num1, 1+16, showy1, name_color1,1); }
-		{ char fav_name2[256]; Launcher_GetSDListDisplayNameWithFavourite(0, char_num2, fav_name2, sizeof(fav_name2)); DrawHZText12(fav_name2, char_num2, 1+16, showy2, name_color2,1); }
-
-		if(!launcher_clean_list && char_num1==32){
-			sprintf(msg,"%s","DIR");
-			DrawHZText12(msg,0,221,showy1, name_color1,1);
-		}
-		if(!recents_view_active && !launcher_clean_list && char_num2==32){
-			Get_file_size(0,msg);
-			DrawHZText12(msg,0,208,showy2, name_color2,1);
-		}
-	}
-	else
-	{
-		{ char fav_name1[256]; Launcher_GetSDListDisplayNameWithFavourite(offset+xx1-need_show_folder, char_num1, fav_name1, sizeof(fav_name1)); DrawHZText12(fav_name1, char_num1, 1+16, showy1, name_color1,1); }
-		{ char fav_name2[256]; Launcher_GetSDListDisplayNameWithFavourite(offset+xx2-need_show_folder, char_num2, fav_name2, sizeof(fav_name2)); DrawHZText12(fav_name2, char_num2, 1+16, showy2, name_color2,1); }
-
-		if(!recents_view_active && !launcher_clean_list && char_num1==32){
-			Get_file_size(offset+xx1-need_show_folder,msg);
-			DrawHZText12(msg,0,208,showy1, name_color1,1);
-		}
-		if(!recents_view_active && !launcher_clean_list && char_num2==32){
-			Get_file_size(offset+xx2-need_show_folder,msg);
-			DrawHZText12(msg,0,208,showy2, name_color2,1);
-		}
-	}
-}
 static void Launcher_CleanTitle(const TCHAR *src, char *dst, u32 dst_size);
 static void Launcher_GetDisplayTitleBounded(const TCHAR *src, char *dst, u32 dst_size)
 {
@@ -3307,101 +3005,7 @@ static void Launcher_GetDisplayTitleBounded(const TCHAR *src, char *dst, u32 dst
 }
 
 //---------------------------------------------------------------------------------
-void Show_ICON_filename_NOR(u32 show_offset,u32 file_select)
-{
-	int need_show;
-	int line;
-	char msg[20];
-	u32 y_offset= 20;
-	u32 char_num = launcher_clean_list ? 37 : 32;
-
-	if(game_total_NOR<10)
-		need_show = game_total_NOR;
-	else
-		need_show = 10;
-
-	for(line=0;line<need_show;line++)
-	{
-		u16 row_color = (line == file_select) ? LAUNCHER_SELECTED_TEXT : gl_color_text;
-		if(line== file_select){
-			Clear(17,20 + file_select*14,240-17,13,gl_color_selectBG_nor,1);
-		}
-
-		DrawPic((u16*)gImage_icon_nor/*(gImage_icons+2*16*14*2)*/,
-			0,
-			y_offset + line*14,
-			16,
-			14,
-			1,
-			0x0000,
-			1);
-
-		{
-			char list_name[256];
-			Launcher_GetListDisplayName(pNorFS[show_offset+line].filename, list_name, sizeof(list_name));
-			DrawHZText12(list_name, char_num, 1+16, y_offset + line*14, row_color,1);
-		}
-		if(!launcher_clean_list)
-		{
-			sprintf(msg,"%4luM",pNorFS[show_offset+line].filesize >>20 );
-			DrawHZText12(msg,0,208,y_offset + line*14, row_color,1);
-		}
-
-	}
-}
 //---------------------------------------------------------------------------------
-void Refresh_filename_NOR(u32 show_offset,u32 file_select,u32 updown)
-{
-	char msg[20];
-	u16 name_color1;
-	u16 name_color2;
-	u32 xx1;
-	u32 xx2;
-	u32 showy1;
-	u32 showy2;
-	u32 y_offset= 20;
-	u32 char_num;
-	u32 clean_len;
-
-	char_num = launcher_clean_list ? 37 : 32;
-	clean_len = 240-17;
-
-	name_color1 = gl_color_text;
-	name_color2 = gl_color_text;
-
-	if(updown ==2) //down
-	{
-		xx1 = file_select-1;
-		xx2 = file_select;
-		showy1 = y_offset +(file_select-1)*14;
-		showy2 = y_offset +(file_select)*14;
-		Launcher_ClearTextBodyBackgroundRegion(17, 20 + xx1*14, clean_len, 13);
-		Clear(17,20 + xx2*14,clean_len,13,gl_color_selectBG_nor,1);
-		name_color2 = LAUNCHER_SELECTED_TEXT;
-	}
-	else //if(updown ==3)//up
-	{
-		xx1 = file_select;
-		xx2 = file_select+1;
-		showy1 = y_offset +(file_select)*14;
-		showy2 = y_offset +(file_select+1)*14;
-		Clear(17,20 + xx1*14,clean_len,13,gl_color_selectBG_nor,1);
-		Launcher_ClearTextBodyBackgroundRegion(17, 20 + xx2*14, clean_len, 13);
-		name_color1 = LAUNCHER_SELECTED_TEXT;
-	}
-
-	{ char list_name1[256]; Launcher_GetListDisplayName(pNorFS[show_offset+xx1].filename, list_name1, sizeof(list_name1)); DrawHZText12(list_name1, char_num, 1+16, showy1, name_color1,1); }
-	{ char list_name2[256]; Launcher_GetListDisplayName(pNorFS[show_offset+xx2].filename, list_name2, sizeof(list_name2)); DrawHZText12(list_name2, char_num, 1+16, showy2, name_color2,1); }
-
-	if(!launcher_clean_list)
-	{
-		sprintf(msg,"%4luM",(pNorFS[show_offset+xx1].filesize) >>20 );
-		DrawHZText12(msg,0,208,showy1, name_color1,1);
-		sprintf(msg,"%4luM",(pNorFS[show_offset+xx2].filesize) >>20 );
-		DrawHZText12(msg,0,208,showy2, name_color2,1);
-	}
-
-}
 //---------------------------------------------------------------------------------
 void Show_game_num(u32 count,u32 list,u32 force)
 {
@@ -4737,7 +4341,7 @@ static u32 Launcher_StartPreviewEnsureCached(u32 index)
 
 	if(have_thumb)
 	{
-		Launcher_ScaleThumbToBox((u16*)(pReadCache + 0x10036),
+		Launcher_ScaleThumbToBox((u16*)(pReadCache + LAUNCHER_THUMB_SELECTED_OFFSET),
 		Launcher_ThumbnailSourceWidth(),
 		Launcher_ThumbnailSourceHeight(),
 		launcher_start_preview_cache[slot],
@@ -4921,83 +4525,6 @@ static u32 Build_recent_virtual_list(void)
 }
 
 //---------------------------------------------------------------------------------
-u32 show_recently_play(void)
-{
-	//u32 res;
-	u32 all_count=0;
-	u32 Select = 0;
-	u32 re_show = 1;
-	u32 return_val=0xBB;
-	//u32 firsttime = 1;
-
-	Launcher_DrawThemeBGFull((const u16*)gImage_SD_LIST);
-	Launcher_DrawTopbarName(SD_list);
-	Launcher_DrawTopbarTitle(SD_list, gl_recently_play);//TITLE
-
-	all_count = get_count();
-	if(all_count)
-	{
-		setRepeat(15,1);
-		while(1)
-		{
-			VBlankIntrWait();
-			VBlankIntrWait();
-
-			if(re_show)
-			{
-				Show_game_name(all_count,Select);
-				re_show = 0;
-			}
-			scanKeys();
-			u16 keysdown = keysDown();
-			u16 keysrepeat = keysDownRepeat();
-			u16 keysup = keysUp();
-			UIAudio_HandleKeysEx(keysdown, 0, 0, 0);
-			if (keysrepeat & KEY_DOWN) {
-				if(Select < (all_count-1)){
-					Select++;
-					re_show=1;
-					UIAudio_PlaySfx(UI_SFX_MOVE);
-				}
-			}
-			else if(keysrepeat & KEY_UP){
-				if(Select){
-					Select--;
-					re_show=1;
-					UIAudio_PlaySfx(UI_SFX_MOVE);
-				}
-			}
-			else if(keysup & KEY_B){
-				return_val = 0xBB;
-				break;
-			}
-			else if(keysup & KEY_A){
-				return_val = Select;
-				break;
-			}
-		}
-	}
-	else{
-
-		DrawHZText12(gl_no_game_played,0,1,20, gl_color_text,1);
-		while(1)
-		{
-			VBlankIntrWait();
-			VBlankIntrWait();
-			scanKeys();
-			u16 keysdown = keysDown();
-			u16 keysup = keysUp();
-			UIAudio_HandleKeysEx(keysdown, 0, 0, 0);
-			if(keysup & KEY_B){
-				UIAudio_PlayBack();
-				return_val = 0xBB;
-				break;
-			}
-		}
-
-	}
-	return return_val;
-}
 //------------------------------------------------------------------
 void Make_recently_play_file(TCHAR* path,TCHAR* gamefilename)
 {
@@ -5632,8 +5159,6 @@ static const u16 *Launcher_GetTopbarBG(u32 page_num)
         return (const u16*)gImage_SET;
     if(page_num == START_win)
         return (const u16*)gImage_START;
-    if(page_num == HELP)
-        return (const u16*)gImage_HELP;
     if((page_num == SD_list) && recents_view_active)
         return (const u16*)Launcher_GetBGImage();
     return (const u16*)Launcher_GetBGImage();
@@ -5669,7 +5194,7 @@ static void Launcher_DrawTopbarTitle(u32 page_num, const char *title)
     if(!title || !title[0])
         return;
 
-    /* Page titles should be visually centred in the top bar.  The
+    /* Page titles should be visually centered in the top bar.  The
        caller should have already drawn the top-bar background, so avoid
        clearing here as well. */
     len = DrawText12VisibleLength((char*)title);
@@ -6138,12 +5663,15 @@ u32 IWRAM_CODE LoadEMU2PSRAM(TCHAR *filename,u32 is_EMU)
 				goto load_failed;
 			SetPSRampage(plan.page);
 			char fullpath[256];
+			int fullpath_len;
 			if(filename[0] == '/')
-				snprintf(fullpath, sizeof(fullpath), "%s", filename);
+				fullpath_len = snprintf(fullpath, sizeof(fullpath), "%s", filename);
 			else if(currentpath[0] && strcmp(currentpath, "/"))
-				snprintf(fullpath, sizeof(fullpath), "%s/%s", currentpath, filename);
+				fullpath_len = snprintf(fullpath, sizeof(fullpath), "%s/%s", currentpath, filename);
 			else
-				snprintf(fullpath, sizeof(fullpath), "/%s", filename);
+				fullpath_len = snprintf(fullpath, sizeof(fullpath), "/%s", filename);
+			if(fullpath_len < 0 || (u32)fullpath_len >= sizeof(fullpath))
+				goto close_failed;
 			make_pogoshell_arguments(strrchr(plugin, '/') ? strrchr(plugin, '/') + 1 : plugin, filename, fullpath, rom_start_address, abi_filesize,
 				plan.window_offset, offset);
 		}
@@ -6163,23 +5691,6 @@ load_failed:
 }
 //---------------------------------------------------------------------------------
 extern u16 SET_info_buffer [0x200]EWRAM_BSS;
-void save_set_info_SELECT(void)
-{
-	u32 address;
-	for(address=0;address < assress_max;address++)
-	{
-		SET_info_buffer[address] = Read_SET_info(address);
-	}
-	SET_info_buffer[assress_show_Thumbnail] = gl_show_Thumbnail;
-	/*for(address=13;address < 22;address++)
-	{
-		SET_info_buffer[address] = Read_SET_info(address);
-	}	*/
-
-	//save to nor
-	Launcher_PrepareSettingsFlashWrite();
-	Save_SET_info(SET_info_buffer,0x200);
-}
 //---------------------------------------------------------------------------------
 //Sort folder
 void Sort_folder(u32 folder_total)
@@ -6910,10 +6421,6 @@ u32 Load_ThumbnailEx(TCHAR *pfilename_pic, u8 *dst)
 	return Launcher_LoadThumbnailForPath(filename, rom_dir, dst, 0, 0, 0);
 }
 
-u32 Load_Thumbnail(TCHAR *pfilename_pic)
-{
-	return Load_ThumbnailEx(pfilename_pic, pReadCache+0x10000);
-}
 
 //---------------------------------------------------------------------------------
 static void Launcher_CleanTitle(const TCHAR *src, char *dst, u32 dst_size)
@@ -7067,9 +6574,9 @@ static void Launcher_MotionLoadIncoming(LauncherThumbCache *cache, u32 index);
 
 static void Launcher_SetThumbCachePointers(void)
 {
-	launcher_cache_prev.thumb_data = pReadCache + 0x14C36;
-	launcher_cache_selected.thumb_data = pReadCache + 0x10036;
-	launcher_cache_next.thumb_data = pReadCache + 0x19836;
+	launcher_cache_prev.thumb_data = pReadCache + LAUNCHER_THUMB_PREV_OFFSET;
+	launcher_cache_selected.thumb_data = pReadCache + LAUNCHER_THUMB_SELECTED_OFFSET;
+	launcher_cache_next.thumb_data = pReadCache + LAUNCHER_THUMB_NEXT_OFFSET;
 }
 
 static void Launcher_InvalidateThumbCacheEntries(void)
@@ -7094,14 +6601,14 @@ static u32 Launcher_ThumbCachePointersValid(void)
 	u8 *prev = launcher_cache_prev.thumb_data;
 	u8 *selected = launcher_cache_selected.thumb_data;
 	u8 *next = launcher_cache_next.thumb_data;
-	u32 prev_valid = prev == (pReadCache + 0x10036) || prev == (pReadCache + 0x14C36) || prev == (pReadCache + 0x19836);
-	u32 selected_valid = selected == (pReadCache + 0x10036) || selected == (pReadCache + 0x14C36) || selected == (pReadCache + 0x19836);
-	u32 next_valid = next == (pReadCache + 0x10036) || next == (pReadCache + 0x14C36) || next == (pReadCache + 0x19836);
+	u32 prev_valid = prev == (pReadCache + LAUNCHER_THUMB_SELECTED_OFFSET) || prev == (pReadCache + LAUNCHER_THUMB_PREV_OFFSET) || prev == (pReadCache + LAUNCHER_THUMB_NEXT_OFFSET);
+	u32 selected_valid = selected == (pReadCache + LAUNCHER_THUMB_SELECTED_OFFSET) || selected == (pReadCache + LAUNCHER_THUMB_PREV_OFFSET) || selected == (pReadCache + LAUNCHER_THUMB_NEXT_OFFSET);
+	u32 next_valid = next == (pReadCache + LAUNCHER_THUMB_SELECTED_OFFSET) || next == (pReadCache + LAUNCHER_THUMB_PREV_OFFSET) || next == (pReadCache + LAUNCHER_THUMB_NEXT_OFFSET);
 
 	if(!Launcher_IsListArtMode())
-		return prev == (pReadCache + 0x14C36) &&
-		selected == (pReadCache + 0x10036) &&
-		next == (pReadCache + 0x19836);
+		return prev == (pReadCache + LAUNCHER_THUMB_PREV_OFFSET) &&
+		selected == (pReadCache + LAUNCHER_THUMB_SELECTED_OFFSET) &&
+		next == (pReadCache + LAUNCHER_THUMB_NEXT_OFFSET);
 	return prev_valid && selected_valid && next_valid &&
 	prev != selected && prev != next && selected != next;
 }
@@ -8602,7 +8109,7 @@ static void Launcher_QueueListArtLoad(u32 absolute_index)
 static int Launcher_LoadListArtScaledSlot(u32 absolute_index, int w, int h)
 {
 	int slot;
-	u8 *thumb_data = pReadCache + 0x10036;
+	u8 *thumb_data = pReadCache + LAUNCHER_THUMB_SELECTED_OFFSET;
 	u32 has_art;
 	u32 custom_thumbnail = 0;
 
@@ -9084,160 +8591,6 @@ static u32 Launcher_ListNavRepeatDelay(void)
 	return 1;
 }
 
-static void __attribute__((unused)) Draw_ModernLauncher_SD_State(u32 show_offset, u32 file_select, int x_shift)
-{
-	LauncherEntryInfo selected;
-	LauncherEntryInfo prev;
-	LauncherEntryInfo next;
-	const u16 *selected_icon;
-	const u16 *prev_icon;
-	const u16 *next_icon;
-	char cleaned[128];
-	char lines[3][32];
-	int line_count;
-	int i;
-	int thumb_x = LAUNCHER_HORZ_THUMB_X + x_shift;
-	int thumb_y = LAUNCHER_HORZ_THUMB_Y;
-	int thumb_w = LAUNCHER_HORZ_THUMB_W;
-	int thumb_h = LAUNCHER_HORZ_THUMB_H;
-	int side_w = LAUNCHER_HORZ_SIDE_W;
-	int side_h = LAUNCHER_HORZ_SIDE_H;
-	int left_y = Launcher_HorizontalSideY(LAUNCHER_HORZ_LEFT_Y);
-	int right_y = Launcher_HorizontalSideY(LAUNCHER_HORZ_RIGHT_Y);
-	int left_x = LAUNCHER_HORZ_LEFT_X + x_shift;
-	int right_x = LAUNCHER_HORZ_RIGHT_X + x_shift;
-	int btn_x = LAUNCHER_HORZ_TITLE_X + x_shift;
-	int btn_y = LAUNCHER_HORZ_TITLE_Y;
-	int btn_w = LAUNCHER_HORZ_TITLE_W;
-	int btn_h = LAUNCHER_HORZ_TITLE_H;
-	int line_h = 12;
-	int text_y;
-	int text_x;
-	u16 outline;
-	u16 panel_fill = gl_color_body_fill;
-	u16 title_text_color;
-
-	Launcher_GetLabelBoxColours(&outline, 0, &title_text_color);
-	u32 absolute_index = show_offset + file_select;
-	u32 total_entries = Launcher_GetTotalEntries();
-	u32 prev_index = absolute_index ? (absolute_index - 1) :
-		((Launcher_BrowserWrapAroundEnabled() && total_entries > 1) ? (total_entries - 1) : 0xFFFFFFFF);
-	u32 next_index = ((absolute_index + 1) < total_entries) ? (absolute_index + 1) :
-		((Launcher_BrowserWrapAroundEnabled() && total_entries > 1) ? 0 : 0xFFFFFFFF);
-	u32 prev_use_preview_panel;
-	u32 next_use_preview_panel;
-	u32 selected_use_preview_panel;
-
-	memset(&selected, 0, sizeof(selected));
-	memset(&prev, 0, sizeof(prev));
-	memset(&next, 0, sizeof(next));
-	selected.thumb_data = pReadCache + 0x10036;
-	prev.thumb_data = pReadCache + 0x14C36;
-	next.thumb_data = pReadCache + 0x19836;
-
-	if(launcher_cache_center_index != absolute_index)
-		Launcher_BuildThumbCache(absolute_index);
-
-	Launcher_GetEntryInfo(absolute_index, &selected);
-	if(prev_index != 0xFFFFFFFF)
-		Launcher_GetEntryInfo(prev_index, &prev);
-	if(next_index != 0xFFFFFFFF)
-		Launcher_GetEntryInfo(next_index, &next);
-
-	if(launcher_cache_selected.valid && launcher_cache_selected.absolute_index == absolute_index)
-		selected.has_thumbnail = launcher_cache_selected.has_thumbnail;
-	if((prev_index != 0xFFFFFFFF) && launcher_cache_prev.valid && launcher_cache_prev.absolute_index == prev_index)
-		prev.has_thumbnail = launcher_cache_prev.has_thumbnail;
-	if((next_index != 0xFFFFFFFF) && launcher_cache_next.valid && launcher_cache_next.absolute_index == next_index)
-		next.has_thumbnail = launcher_cache_next.has_thumbnail;
-
-	if(!selected.name)
-		return;
-
-	launcher_carousel_art_draw = 1;
-	selected_icon = Launcher_IsNORPage() ? (u16*)(gImage_icon_nor) : (selected.is_folder ? (u16*)(gImage_icon_folder) : Launcher_GetFileIcon(selected.name));
-	prev_icon = Launcher_IsNORPage() ? (u16*)(gImage_icon_nor) : (prev.is_folder ? (u16*)(gImage_icon_folder) : Launcher_GetFileIcon(prev.name));
-	next_icon = Launcher_IsNORPage() ? (u16*)(gImage_icon_nor) : (next.is_folder ? (u16*)(gImage_icon_folder) : Launcher_GetFileIcon(next.name));
-	prev_use_preview_panel = Launcher_ShouldUsePreviewPanel(&prev);
-	next_use_preview_panel = Launcher_ShouldUsePreviewPanel(&next);
-	selected_use_preview_panel = Launcher_ShouldUsePreviewPanel(&selected);
-
-	memset(cleaned, 0, sizeof(cleaned));
-	Launcher_GetBrowserDisplayTitle(selected.name, cleaned, sizeof(cleaned));
-	line_count = Launcher_SplitTitle(cleaned, lines);
-
-	if(!Launcher_DrawMotionRest())
-	{
-	if(prev.name)
-	{
-		launcher_carousel_art_custom = launcher_cache_prev.custom_thumbnail;
-		if(prev_use_preview_panel)
-		{
-			Launcher_DrawPreparedHorizontalSidePreview(launcher_side_preview_left, left_x, left_y, side_w, side_h, outline, panel_fill);
-		}
-		else if(prev_icon)
-		{
-			Launcher_PrepareSideIconPanel60x40(prev_icon, launcher_side_preview_left, (u16*)Launcher_GetBGImage(), left_x, left_y);
-			Launcher_RestoreHorizontalOuterBorder(left_x, left_y, side_w, side_h);
-			Launcher_DrawPicClipStride(launcher_side_preview_left, 60, left_x, left_y, side_w, side_h);
-		}
-	}
-
-	if(next.name)
-	{
-		launcher_carousel_art_custom = launcher_cache_next.custom_thumbnail;
-		if(next_use_preview_panel)
-		{
-			Launcher_DrawPreparedHorizontalSidePreview(launcher_side_preview_right, right_x, right_y, side_w, side_h, outline, panel_fill);
-		}
-		else if(next_icon)
-		{
-			Launcher_PrepareSideIconPanel60x40(next_icon, launcher_side_preview_right, (u16*)Launcher_GetBGImage(), right_x, right_y);
-			Launcher_RestoreHorizontalOuterBorder(right_x, right_y, side_w, side_h);
-			Launcher_DrawPicClipStride(launcher_side_preview_right, 60, right_x, right_y, side_w, side_h);
-		}
-	}
-
-	Launcher_RestoreBGClip((u16*)Launcher_GetBGImage(), btn_x - 1, btn_y - 1, btn_w + 2, btn_h + 2);
-
-	if(selected_use_preview_panel)
-	{
-		launcher_carousel_art_custom = launcher_cache_selected.custom_thumbnail;
-		const u16 *src = Launcher_GetPreviewSourceForEntry(&selected);
-		Launcher_DrawHorizontalSelectedPreview(src,
-		selected.has_thumbnail ? Launcher_ThumbnailSourceWidth() : Launcher_NotFoundWidth(),
-		selected.has_thumbnail ? Launcher_ThumbnailSourceHeight() : Launcher_NotFoundHeight(),
-		thumb_x, thumb_y, thumb_w, thumb_h, outline, panel_fill);
-	}
-	else if(selected_icon)
-	{
-		Launcher_RestoreBGClip((u16*)Launcher_GetBGImage(), thumb_x - 1, thumb_y - 1, thumb_w + 2, thumb_h + 2);
-		Launcher_DrawIconCenteredClip2x(selected_icon, thumb_x, thumb_y, thumb_w, thumb_h);
-	}
-
-	}
-	else Launcher_RestoreBGClip((u16*)Launcher_GetBGImage(), btn_x - 1, btn_y - 1, btn_w + 2, btn_h + 2);
-	text_y = btn_y + ((btn_h - (line_count * line_h)) / 2);
-	if(text_y < btn_y + 2)
-		text_y = btn_y + 2;
-
-	for(i = 0; i < line_count; i++)
-	{
-		int max_chars = strlen(lines[i]);
-		if(max_chars > 31)
-			max_chars = 31;
-		text_x = btn_x + ((btn_w - (strlen(lines[i]) * 6)) / 2);
-		if(text_x < btn_x + 4)
-			text_x = btn_x + 4;
-		DrawHZText12(lines[i], max_chars, text_x, text_y + (i * line_h), title_text_color, 1);
-	}
-
-	if(!Launcher_IsNORPage() && !selected.is_folder && Launcher_IsFavouriteSDIndex(absolute_index))
-		Launcher_DrawFavouriteHeart(LAUNCHER_HORZ_HEART_X + x_shift, LAUNCHER_HORZ_HEART_Y, gl_color_heart);
-
-	launcher_carousel_art_draw = 0;
-	launcher_carousel_art_custom = 0;
-}
 
 static void Draw_ModernLauncher_SD(u32 show_offset, u32 file_select, u32 haveThumbnail)
 {
@@ -9287,9 +8640,9 @@ static void Draw_ModernLauncher_SD(u32 show_offset, u32 file_select, u32 haveThu
 	memset(&selected, 0, sizeof(selected));
 	memset(&prev, 0, sizeof(prev));
 	memset(&next, 0, sizeof(next));
-	selected.thumb_data = pReadCache + 0x10036;
-	prev.thumb_data = pReadCache + 0x14C36;
-	next.thumb_data = pReadCache + 0x19836;
+	selected.thumb_data = pReadCache + LAUNCHER_THUMB_SELECTED_OFFSET;
+	prev.thumb_data = pReadCache + LAUNCHER_THUMB_PREV_OFFSET;
+	next.thumb_data = pReadCache + LAUNCHER_THUMB_NEXT_OFFSET;
 
 	if(launcher_cache_center_index != absolute_index)
 		Launcher_BuildThumbCache(absolute_index);
@@ -9449,9 +8802,9 @@ static void Draw_ModernLauncher_SD_Vertical_State(u32 show_offset, u32 file_sele
 	memset(&selected, 0, sizeof(selected));
 	memset(&prev, 0, sizeof(prev));
 	memset(&next, 0, sizeof(next));
-	selected.thumb_data = pReadCache + 0x10036;
-	prev.thumb_data = pReadCache + 0x14C36;
-	next.thumb_data = pReadCache + 0x19836;
+	selected.thumb_data = pReadCache + LAUNCHER_THUMB_SELECTED_OFFSET;
+	prev.thumb_data = pReadCache + LAUNCHER_THUMB_PREV_OFFSET;
+	next.thumb_data = pReadCache + LAUNCHER_THUMB_NEXT_OFFSET;
 
 	if(launcher_cache_center_index != absolute_index)
 		Launcher_BuildThumbCache(absolute_index);
@@ -10632,7 +9985,7 @@ static void Launcher_ReadMotionSettings(void)
 
 /*
  * Enum settings: a value chosen by name in SETTINGS.TXT. Words match case-insensitively like every other
- * setting: the English spellings, the localised word (LTXT id) and an optional leading digit. Choices are
+ * setting: the English spellings, the localized word (LTXT id) and an optional leading digit. Choices are
  * tried in order and the first match wins. To add a setting, add a table and a descriptor below.
  */
 typedef struct
@@ -13195,11 +12548,11 @@ static void Launcher_ShowHelpTopic(u32 topic)
         "- Art position changes with",
         "  the selected View mode.",
         "  Only relevant options show.",
-        "- Vertical: Left, Centre or",
+        "- Vertical: Left, Center or",
         "  Right. Other artwork views:",
-        "  Top, Centre or Bottom.",
+        "  Top, Center or Bottom.",
         "- Equal side artwork is",
-        "  always centred.",
+        "  always centered.",
         "Artwork display",
         "- Art border draws a fine",
         "  outline around selected art.",
@@ -13247,12 +12600,12 @@ static void Launcher_ShowHelpTopic(u32 topic)
         "  of save files in BACKUP.",
         "Hardware",
         "- Mode B chooses Rumble, RAM",
-        "  or Link behaviour with the",
+        "  or Link behavior with the",
         "  rear switch.",
         "- In-game RTC supports clocks",
         "  in compatible games.",
         "- LED settings changes the",
-        "  cartridge light behaviour.",
+        "  cartridge light behavior.",
         ""
     };
     static const char *const artwork_lines[] =
@@ -13980,7 +13333,7 @@ static void Launcher_DrawStartLastThumb(int x, int y)
     else if(have_thumb)
     {
 		Launcher_ActivateThumbnailWorkspace(0xFE);
-        Launcher_ScaleThumbToBox((u16*)(pReadCache + 0x10036),
+        Launcher_ScaleThumbToBox((u16*)(pReadCache + LAUNCHER_THUMB_SELECTED_OFFSET),
                                  Launcher_ThumbnailSourceWidth(),
                                  Launcher_ThumbnailSourceHeight(),
                                  launcher_side_preview_left,
@@ -14184,7 +13537,7 @@ static void Launcher_DrawStartLastTitleEx(u32 selected, u32 redraw_marker)
     }
     if(line_count == 3)
     {
-        /* Three-line titles are centred by the drawn middle line itself,
+        /* Three-line titles are centered by the drawn middle line itself,
            not by the top of that middle line.  DrawHZText12 is 12px high,
            so lift the block by half a glyph height. */
         text_y = centre_y - line_h - 6;
@@ -15599,7 +14952,7 @@ re_showfile:
 				LauncherEntryInfo selected_info;
 
 				memset(&selected_info, 0, sizeof(selected_info));
-				selected_info.thumb_data = pReadCache + 0x10036;
+				selected_info.thumb_data = pReadCache + LAUNCHER_THUMB_SELECTED_OFFSET;
 				if(launcher_cache_center_index != absolute_index)
 					Launcher_BuildThumbCache(absolute_index);
 				Launcher_GetEntryInfo(absolute_index, &selected_info);
@@ -15838,15 +15191,7 @@ re_showfile:
 					launcher_vertical_folder_label_dirty = 1;
 					goto re_showfile;
 		}
-		else if(page_num==HELP)//legacy help window, no longer reachable by shoulder navigation
-		{
-					UIAudio_StopForSharedBufferUse();
-					Launcher_ShowHelpBOnly();
-					Launcher_DrawThemeBGFull((const u16*)gImage_SET);
-					page_num = SET_win;//
-					goto re_showfile;
-		}
-		else
+				else
 		{
 			if(launcher_restore_popup_region)
 			{

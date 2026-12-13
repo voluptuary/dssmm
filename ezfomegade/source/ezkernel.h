@@ -65,8 +65,6 @@ extern u16 gl_color_cheat_black;
 extern u16 gl_color_NORFULL;
 extern u16 gl_color_btn_clean;
 
-u32 Setting_window(void);
-u32 Setting_window2(void);
 
 void delay(u32 R0);
 u32 LoadRTSfile(TCHAR *filename);

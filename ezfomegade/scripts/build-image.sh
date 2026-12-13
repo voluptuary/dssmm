@@ -16,32 +16,12 @@ if [ ! -f "$vendor/plugin/Makefile" ] || [ ! -d "$gbavid_vendor/gbaSD" ]; then
     exit 2
 fi
 
-# Reuse an identical build when the script, vendored sources and revisions
-# match. The key covers every build input (the image tree plus the gbaSD
-# tree the plugin Makefile reaches via ../../gbavid/gbaSD), so a source
-# change always produces a fresh build.
-vendor_hash=$( { cd -- "$vendor" && find . -type f -print0 | sort -z |
-    xargs -0 sha256sum;
-    cd -- "$gbavid_vendor/gbaSD" && find . -type f -print0 | sort -z |
-    xargs -0 sha256sum; } | sha256sum | cut -d' ' -f1 )
-cache_root=${DSSMM_IMAGE_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/dssmm/image}
-cache_key=$( { cat -- "$0"; printf '%s\n%s\n%s\n' \
-    "$revision" "$gbasd_revision" "$vendor_hash"; } | sha256sum | cut -d' ' -f1 )
-cache_dir=$cache_root/$cache_key
-use_cache=1
-[ -n "${DSSMM_IMAGE_NO_CACHE:-}" ] && use_cache=0
-if [ "$use_cache" = 1 ]; then
-    mkdir -p -- "$cache_root"
-    if command -v flock >/dev/null 2>&1; then
-        exec 9>"$cache_root/$cache_key.lock"
-        flock 9
-    fi
-    if [ -f "$cache_dir/image.gba" ] && [ -f "$cache_dir/image.elf" ]; then
-        cp -- "$cache_dir/image.elf" "${output%.gba}.elf"
-        cp -- "$cache_dir/image.gba" "$output"
-        exit 0
-    fi
-fi
+PLUGIN_NAME=image
+PLUGIN_REVISIONS=$revision
+PLUGIN_KEY_EXTRA=$gbasd_revision
+. "$script_dir/plugin-cache-lib.sh"
+plugin_cache_setup IMAGE "$vendor" "$gbavid_vendor/gbaSD"
+plugin_cache_try_hit "$output"
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/dssmm-image.XXXXXX")
 trap 'rm -rf -- "$work"' EXIT
@@ -52,17 +32,9 @@ mkdir -p -- "$work/image" "$work/gbavid"
 cp -a -- "$vendor/." "$work/image/"
 cp -a -- "$gbavid_vendor/." "$work/gbavid/"
 
-export DEVKITPRO="${DEVKITPRO:-/opt/devkitpro}"
-export DEVKITARM="${DEVKITARM:-$DEVKITPRO/devkitARM}"
-export PATH="$DEVKITARM/bin:$PATH"
+plugin_env_setup
 env -u MAKEFLAGS -u MFLAGS make -C "$work/image/plugin" --no-print-directory
 
-if [ "$use_cache" = 1 ]; then
-    mkdir -p -- "$cache_dir"
-    cp -- "$work/image/plugin/image.elf" "$cache_dir/image.elf.tmp"
-    cp -- "$work/image/plugin/image.gba" "$cache_dir/image.gba.tmp"
-    mv -- "$cache_dir/image.elf.tmp" "$cache_dir/image.elf"
-    mv -- "$cache_dir/image.gba.tmp" "$cache_dir/image.gba"
-fi
+plugin_cache_store "$work/image/plugin/image.elf" "$work/image/plugin/image.gba"
 cp "$work/image/plugin/image.elf" "${output%.gba}.elf"
 mv "$work/image/plugin/image.gba" "$output"

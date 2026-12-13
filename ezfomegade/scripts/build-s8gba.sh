@@ -11,29 +11,11 @@ if [ ! -f "$vendor/Makefile" ] || [ ! -d "$vendor/source" ]; then
     exit 2
 fi
 
-# Reuse an identical build when the script, vendored source and revision
-# match. The key covers every build input, so a source change always
-# produces a fresh build.
-vendor_hash=$( { cd -- "$vendor" && find . -type f -print0 | sort -z |
-    xargs -0 sha256sum; } | sha256sum | cut -d' ' -f1 )
-cache_root=${DSSMM_S8GBA_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/dssmm/s8gba}
-cache_key=$( { cat -- "$0"; printf '%s\n%s\n' \
-    "$revision" "$vendor_hash"; } | sha256sum | cut -d' ' -f1 )
-cache_dir=$cache_root/$cache_key
-use_cache=1
-[ -n "${DSSMM_S8GBA_NO_CACHE:-}" ] && use_cache=0
-if [ "$use_cache" = 1 ]; then
-    mkdir -p -- "$cache_root"
-    if command -v flock >/dev/null 2>&1; then
-        exec 9>"$cache_root/$cache_key.lock"
-        flock 9
-    fi
-    if [ -f "$cache_dir/s8gba.gba" ] && [ -f "$cache_dir/s8gba.elf" ]; then
-        cp -- "$cache_dir/s8gba.elf" "${output%.gba}.elf"
-        cp -- "$cache_dir/s8gba.gba" "$output"
-        exit 0
-    fi
-fi
+PLUGIN_NAME=s8gba
+PLUGIN_REVISIONS=$revision
+. "$script_dir/plugin-cache-lib.sh"
+plugin_cache_setup S8GBA "$vendor"
+plugin_cache_try_hit "$output"
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/dssmm-s8gba.XXXXXX")
 trap 'rm -rf -- "$work"' EXIT
@@ -44,16 +26,9 @@ mkdir -p -- "$work/s8gba"
 cp -a -- "$vendor/." "$work/s8gba/"
 
 # The enclosing kernel's recursive make flags do not apply to S8GBA.
-export DEVKITARM="${DEVKITARM:-${DEVKITPRO:-/opt/devkitpro}/devkitARM}"
-export LIBGBA="${LIBGBA:-${DEVKITPRO:-/opt/devkitpro}/libgba}"
+plugin_env_setup
 env -u MAKEFLAGS -u MFLAGS make -C "$work/s8gba" --no-print-directory
 
-if [ "$use_cache" = 1 ]; then
-    mkdir -p -- "$cache_dir"
-    cp -- "$work/s8gba/s8gba.elf" "$cache_dir/s8gba.elf.tmp"
-    cp -- "$work/s8gba/s8gba.gba" "$cache_dir/s8gba.gba.tmp"
-    mv -- "$cache_dir/s8gba.elf.tmp" "$cache_dir/s8gba.elf"
-    mv -- "$cache_dir/s8gba.gba.tmp" "$cache_dir/s8gba.gba"
-fi
+plugin_cache_store "$work/s8gba/s8gba.elf" "$work/s8gba/s8gba.gba"
 cp "$work/s8gba/s8gba.elf" "${output%.gba}.elf"
 mv "$work/s8gba/s8gba.gba" "$output"

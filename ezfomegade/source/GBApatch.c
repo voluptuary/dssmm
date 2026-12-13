@@ -358,11 +358,6 @@ void SetTrimSize(u8* buffer,u32 romsize,u32 iSize,u32 mode,BYTE saveMODE)
 	if(buffer == NULL || romsize == 0 || iSize == 0)
 		return;
 
-  if(0)
-  {
-	  iTrimSize = 0x1fff000;
-  }
-  else
   {
 	  bottom=(romsize-1)%iSize;
 	  if(bottom > 0)

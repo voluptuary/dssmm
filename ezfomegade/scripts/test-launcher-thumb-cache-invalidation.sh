@@ -40,7 +40,7 @@ if any(position < 0 for position in positions) or positions != sorted(positions)
     raise SystemExit("FAIL: list-like transition must invalidate metadata before list-art redraw")
 
 scratch = "#define LAUNCHER_LIST_SELECTED_ROW_SCRATCH 0x14C00"
-previous_slot = "launcher_cache_prev.thumb_data = pReadCache + 0x14C36;"
+previous_slot = "launcher_cache_prev.thumb_data = pReadCache + LAUNCHER_THUMB_PREV_OFFSET;"
 if scratch not in source or previous_slot not in source:
     raise SystemExit("FAIL: expected row-scratch/previous-image overlap is missing")
 PY

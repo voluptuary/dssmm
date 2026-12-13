@@ -356,37 +356,6 @@ u8 FormatNor()
 	}
 }
 //---------------------------------------------------------------
-u8 WriteFlash(u32 address,u8 *buffer,u32 size)
-{
-	vu16 page;
-	register u32 loopwrite ;
-	vu16* buf = (vu16*)buffer ;
-
-	page=gl_currentpage;
-	while(address>=0x800000)
-	{
-		address-=0x800000;
-		page+=0x1000;
-	}
-	SetRompage(page);
-
-	Chip_Reset();
-	for(loopwrite=0;loopwrite<(size/2);loopwrite++)
-	{
-		*((vu16 *)(FlashBase_S98+0x555*2)) = 0xAA ;
-		*((vu16 *)(FlashBase_S98+0x2AA*2)) = 0x55 ;
-		*((vu16 *)(FlashBase_S98+0x555*2)) = 0xA0 ;
-		*((vu16 *)(FlashBase_S98+address+loopwrite*2)) = buf[loopwrite];
-		if(!Wait_Flash_Operation((vu16*)FlashBase_S98,
-			(vu16*)(FlashBase_S98+address+loopwrite*2), buf[loopwrite], 0, 0, 0))
-		{
-			SetRompage(gl_currentpage);
-			return 0;
-		}
-	}
-	SetRompage(gl_currentpage);
-	return 1;
-}
 //---------------------------------------------------------------
 u8 WriteFlash_with32word(u32 address,u8 *buffer,u32 size)
 {

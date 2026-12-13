@@ -19,8 +19,10 @@ grep -Fq 'Launcher_SetCleanListEnabled(!launcher_clean_list);' "$repo_root/sourc
 	echo "FAIL: Clean list setting toggle does not use cache-aware setter" >&2
 	exit 1
 }
+# Live renderers only (horizontal + vertical); the dead _State fork that
+# made this count 3 was removed in the 2026-12-13 audit-2 cleanup.
 grep -Fc 'Launcher_GetBrowserDisplayTitle(selected.name, cleaned, sizeof(cleaned));' "$repo_root/source/ezkernelnew.c" |
-	grep -qx '3' || {
+	grep -qx '2' || {
 	echo "FAIL: all browser title renderers must honor Clean list" >&2
 	exit 1
 }
