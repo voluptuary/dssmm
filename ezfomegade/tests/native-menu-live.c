@@ -41,10 +41,14 @@
 #define GetFileListFromNor live_get_file_list_from_nor
 #define Save_NOR_info_with_art_path live_save_nor_info_with_art_path
 /* File-record list backing store for the patched kernel copy (see
- * build-native-menu-live.py). The fixture's virtual directories hold at
- * most 6 files, so 1 KiB of records plus the dirent index behind it fits. */
-static unsigned char live_file_list_ram[0x800] __attribute__((section(".sbss")));
+ * build-native-menu-live.py). Sized for the full MAX_files record array
+ * (120 B each = 0xF000) plus the u32 dirent-offset index behind it; the
+ * earlier 0x800 sizing corrupted neighbouring globals for any directory
+ * entry past index 8 (static asserts below pin the layout). */
+static unsigned char live_file_list_ram[0x10000] __attribute__((section(".sbss")));
 #include "../build-preview/live-kernel.c"
+_Static_assert(sizeof(FM_FILE_FS) * MAX_files <= 0xF000, "live record area too small for MAX_files");
+_Static_assert(0xF000 + sizeof(u32) * MAX_files <= 0x10000, "live dirent index does not fit backing store");
 #undef main
 #include <stdarg.h>
 #include "../build-preview/live-artwork.h"

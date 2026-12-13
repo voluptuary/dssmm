@@ -19,6 +19,10 @@ art+='#define PREVIEW_FOLDER_ROM_ADDR 0x08ff0258u\n'
 art+='#define PREVIEW_FOLDER_PIXEL_COUNT '+str((80 if a.art_style=='box' else 120)*80)+'\n'
 art+='#define PREVIEW_FOLDER_COUNT '+str(len(FOLDERS))+'\n'
 art+='#define PREVIEW_ART_POSITION '+str({'center':0,'top':1,'bottom':2}[a.art_position])+'\n'
+c_names=tuple(g['name'] for g in games) if a.art_dir else ('First game (USA).gba','Native menu test ROM (USA).gba','Third game (USA).gba','Fourth game (USA).nes','Fifth game (USA).gbc')
+art+='static const char *const preview_dir_names[]={'+','.join(json.dumps(n) for n in c_names)+'};\n'
+art+='#define PREVIEW_GAME_COUNT '+str(len(c_names))+'\n'
+art+=f"#define PREVIEW_START_PATH \"/{c_names[0]}\"\n"
 if a.art_dir:
  from PIL import Image
  values=[]
@@ -41,7 +45,7 @@ for suffix in ('elf','gba'):
 rom=root/'build/native-preview.gba'
 data=bytearray(rom.read_bytes());assert len(data)<0xff0000
 data+=b'\xff'*(0xff0000-len(data))
-names=tuple(g['name'] for g in games) if a.art_dir else ('First game (USA).gba','Native menu test ROM (USA).gba','Third game (USA).gba','Fourth game (USA).nes','Fifth game (USA).gbc')
+names=c_names
 for name in names:
  data+=struct.pack('<100sI13sB2x',name.encode(),32768,b'FAKE.GBA',0)
 if a.folder_art_archive:

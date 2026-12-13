@@ -23,10 +23,11 @@ FRESULT preview_f_stat(const TCHAR *path,FILINFO *info) {(void)path;(void)info;r
 FRESULT preview_f_chdir(const TCHAR *path) {(void)path;return FR_NO_PATH;}
 FRESULT preview_f_getcwd(TCHAR *path,UINT size) {if(size>1){path[0]='/';path[1]=0;}return FR_OK;}
 #include "../build-preview/preview-artwork.h"
-/* Directory seam names match the builder's game-art set (the seeded
- * Start favourite below); scenes 7-10 preset their cache indices and do
- * not enumerate, so the names only matter for path resolution here. */
-static const char *const preview_dir_names[]={"Tiny Digger (USA).gba","Dino Splash (USA).gba","Solar Knight (USA).gba","Cyber Fox (USA).nes","Space Marauder (USA).gbc"};
+/* Directory seam names + Start favourite path come from the builder
+ * (preview_dir_names / PREVIEW_START_PATH in preview-artwork.h) so
+ * --games-file showcase sets match the artwork arrays and ROM packs;
+ * scenes 7-10 preset their cache indices and do not enumerate, so the
+ * names only matter for path resolution here. */
 static unsigned preview_dir_cursor;
 /* Serve builder artwork as BMP files through the FatFs seams so every
    production thumbnail load path (including carousel incoming slots
@@ -93,14 +94,14 @@ FRESULT preview_f_read(FIL *fp, void *dest, UINT size, UINT *got) {
 }
 FRESULT preview_f_close(FIL *fp) { (void)fp; preview_serving = 0; return FR_OK; }
 FRESULT preview_f_opendir(DIR *dir,const TCHAR *path){(void)dir;(void)path;preview_dir_cursor=0;return FR_OK;}
-FRESULT preview_f_readdir(DIR *dir,FILINFO *info){(void)dir;memset(info,0,sizeof(*info));if(preview_dir_cursor<5){strcpy(info->fname,preview_dir_names[preview_dir_cursor++]);info->fsize=32768;}return FR_OK;}
+FRESULT preview_f_readdir(DIR *dir,FILINFO *info){(void)dir;memset(info,0,sizeof(*info));if(preview_dir_cursor<PREVIEW_GAME_COUNT){strcpy(info->fname,preview_dir_names[preview_dir_cursor++]);info->fsize=32768;}return FR_OK;}
 FRESULT preview_f_closedir(DIR *dir){(void)dir;return FR_OK;}
 /* Seed the Start screen's last-played entry (favourite 0) and its preview
  * cache slot with the first demo game's artwork, scaled like the real
  * thumbnail path. The favourites cache-valid flag stops the loader from
  * wiping the seeded buffer when the FAT seams miss. */
 static void preview_seed_start_game(void) {
-    strcpy(Launcher_FavouritesBuffer()[0],"/Tiny Digger (USA).gba");
+    strcpy(Launcher_FavouritesBuffer()[0],PREVIEW_START_PATH);
     launcher_favourite_count=1;
     launcher_favourites_cache_valid=1;
     launcher_start_uses_favourites=1;
@@ -108,7 +109,7 @@ static void preview_seed_start_game(void) {
     launcher_start_preview_valid[0]=1;
     launcher_start_preview_mode[0]=1;
     launcher_start_preview_index[0]=0;
-    strcpy(launcher_start_preview_path[0],"/Tiny Digger (USA).gba");
+    strcpy(launcher_start_preview_path[0],PREVIEW_START_PATH);
 #if PREVIEW_EXTERNAL_ART
     Launcher_ScaleThumbToBox(preview_artwork_pixels[0],PREVIEW_ART_STYLE==LAUNCHER_THUMB_STYLE_BOX?80:120,80,launcher_start_preview_cache[0],LAUNCHER_START_THUMB_W,LAUNCHER_START_THUMB_H);
 #else
@@ -137,7 +138,7 @@ static void preview_artwork(unsigned center,unsigned scene) {
         static int preview_records_ready;
         if(!preview_records_ready) {
 #ifdef PREVIEW_GAMES_ARE_DEFAULT
-            for(unsigned i=0;i<5;i++) Launcher_StoreFileRecord(i,preview_dir_names[i],NULL,32768);
+            for(unsigned i=0;i<PREVIEW_GAME_COUNT;i++) Launcher_StoreFileRecord(i,preview_dir_names[i],NULL,32768);
 #endif
             preview_records_ready=1;
         }
@@ -273,7 +274,7 @@ int main(void) {
         if(keys&KEY_R){scene=(scene+1)%14; if(scene==6)scene=7; selected=scene==9?0:(scene==10?3:(scene>=7?1:0));}
         if(keys&KEY_L){scene=(scene+13)%14; if(scene==6)scene=5; selected=scene==9?0:(scene==10?3:(scene>=7?1:0));}
         if(scene==9 && (keys&KEY_A)){scene=(PREVIEW_FOLDER_ART&&selected==4)?13:10;selected=scene==13?1:3;}
-        else if((scene==10||scene==13) && (keys&KEY_B))scene=9,selected=scene==13?4:0;
+        else if((scene==10||scene==13) && (keys&KEY_B)){int was_videos=(scene==13);scene=9;selected=was_videos?4:0;}
         if(scene>=7 && scene!=11 && (keys&(KEY_DOWN|KEY_UP|KEY_LEFT|KEY_RIGHT))) {
             int move=(keys&(KEY_DOWN|KEY_RIGHT))?1:-1;
             unsigned total=(scene==9&&PREVIEW_FOLDER_ART)?PREVIEW_FOLDER_COUNT:5;

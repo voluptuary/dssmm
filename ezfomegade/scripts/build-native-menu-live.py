@@ -79,7 +79,7 @@ assert kernel_src.count(old_addr) == 1
 kernel_src = kernel_src.replace(old_addr, '#define LAUNCHER_FILE_LIST_PSRAM_ADDRESS ((u32)live_file_list_ram)')
 old_dirent = '(LAUNCHER_FILE_LIST_PSRAM_ADDRESS + (sizeof(FM_FILE_FS) * MAX_files))'
 assert kernel_src.count(old_dirent) == 1
-kernel_src = kernel_src.replace(old_dirent, '(LAUNCHER_FILE_LIST_PSRAM_ADDRESS + 0x400)')
+kernel_src = kernel_src.replace(old_dirent, '(LAUNCHER_FILE_LIST_PSRAM_ADDRESS + 0xF000)')
 def byte_copy(dst, src):
     return ('{const u8 *live_s=(const u8*)' + src + ';u8 *live_d=(u8*)' + dst +
             ';u32 live_n=sizeof(FM_FILE_FS);while(live_n--)*live_d++=*live_s++;}')
@@ -91,9 +91,13 @@ for old, new in [
     ('dmaCopy(&pFilename_buffer[j - gap], &pFilename_sort_probe, sizeof(FM_FILE_FS));', byte_copy('&pFilename_sort_probe', '&pFilename_buffer[j - gap]')),
     ('dmaCopy(&pFilename_sort_probe, &pFilename_buffer[j], sizeof(FM_FILE_FS));', byte_copy('&pFilename_buffer[j]', '&pFilename_sort_probe')),
     ('dmaCopy(&pFilename_temp, &pFilename_buffer[j], sizeof(FM_FILE_FS));', byte_copy('&pFilename_buffer[j]', '&pFilename_temp')),
+    ('dmaCopy(&pFilename_buffer[index], &pFilename_temp, sizeof(pFilename_temp));', byte_copy('&pFilename_temp', '&pFilename_buffer[index]')),
 ]:
     assert kernel_src.count(old) == 1, old
     kernel_src = kernel_src.replace(old, new)
+# Any further record staging/sorting DMA site would silently lose records
+# against the read-only ROM window; fail the fixture build instead.
+assert 'dmaCopy(&pFilename' not in kernel_src, 'unpatched pFilename dmaCopy site in kernel copy'
 kernel_src = re.sub(r'#include "([^"]+)"', lambda m: '#include "' + str((root / 'source' / m[1]).resolve()) + '"' if (root / 'source' / m[1]).is_file() else m[0], kernel_src)
 (preview / 'live-kernel.c').write_text(kernel_src)
 

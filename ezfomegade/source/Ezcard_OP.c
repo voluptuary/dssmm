@@ -329,19 +329,26 @@ void IWRAM_CODE Send_FATbuffer(u32*buffer,u32 mode)
 		return;
 	}
 
+	/* Generous caps (16x the pre-8.5.0 bound): legit drain completes far
+	   sooner; a wedged response must reach SetbufferControl(0) instead
+	   of hanging the launch forever. */
 	u16 res;
-	while(1)
+	u32 tries = 0;
+	while(tries < 0x1000000)
 	{
 		res = SD_Response();
 		if(res != 0x0000)
 			break;
+		tries++;
 	}
 
-	while(1)
+	tries = 0;
+	while(tries < 0x1000000)
 	{
 		res = SD_Response();
 		if(res != 0x0001)
 			break;
+		tries++;
 	}
 	SetbufferControl(0);
 }
@@ -402,6 +409,7 @@ u8 IWRAM_CODE Save_info(u32 info_offset, u16 * info_buffer,u32 buffersize, u8 le
 	register u32 loopwrite ;
 	u16 old_ie = REG_IE;
 	vu16 v1,v2;
+	u32 poll_tries;
 	u8 succeeded = 0;
 
 	/* The default VBlank handler is in S71 ROM, which is busy during these commands. */
@@ -419,11 +427,13 @@ u8 IWRAM_CODE Save_info(u32 info_offset, u16 * info_buffer,u32 buffersize, u8 le
 	*((vu16 *)(FlashBase_S71+offset)) = 0x30 ;//erase
 	if(legacy_polling)
 	{
-				do
+		poll_tries = 0;
+		do
 		{
 			v1 = *((vu16 *)(FlashBase_S71+offset)) ;
 			v2 = *((vu16 *)(FlashBase_S71+offset)) ;
-		}while(v1!=v2);
+		}while(v1!=v2 && ++poll_tries < 0x100000);
+		if(v1!=v2) goto save_info_done;
 			}
 	else
 	{
@@ -444,11 +454,13 @@ u8 IWRAM_CODE Save_info(u32 info_offset, u16 * info_buffer,u32 buffersize, u8 le
 			*((vu16 *)(FlashBase_S71+offset+loopwrite*2)) = buf[loopwrite];
 			if(legacy_polling)
 			{
-								do
+				poll_tries = 0;
+				do
 				{
 					v1 = *((vu16 *)(FlashBase_S71+offset+loopwrite*2)) ;
 					v2 = *((vu16 *)(FlashBase_S71+offset+loopwrite*2)) ;
-				}while(v1!=v2);
+				}while(v1!=v2 && ++poll_tries < 0x100000);
+				if(v1!=v2) goto save_info_done;
 							}
 			else if(!Wait_Flash_Operation((vu16*)FlashBase_S71,
 				(vu16*)(FlashBase_S71+offset+loopwrite*2), buf[loopwrite], 0, 0, 0))
@@ -470,11 +482,13 @@ u8 IWRAM_CODE Save_info(u32 info_offset, u16 * info_buffer,u32 buffersize, u8 le
 			*((vu16 *)(FlashBase_S71+offset+loopwrite*32)) = 0x29;
 			if(legacy_polling)
 			{
-								do
+				poll_tries = 0;
+				do
 				{
 					v1 = *((vu16 *)(FlashBase_S71+offset+loopwrite*32)) ;
 					v2 = *((vu16 *)(FlashBase_S71+offset+loopwrite*32)) ;
-				}while(v1!=v2);
+				}while(v1!=v2 && ++poll_tries < 0x100000);
+				if(v1!=v2) goto save_info_done;
 							}
 			else
 			{

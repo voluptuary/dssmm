@@ -17790,7 +17790,7 @@ load_file:
 
 	SAVEMODE = Get_saveMODE(Save_num,gamefilesize);
 	if(MENU_line<2){//work for psram
-		if(gamefilesize > 0x2000000 && is_EMU != 10){
+		if(gamefilesize > 0x2000000 && is_EMU != 10 && is_EMU != 15){
 			Launcher_ShowLaunchError(gl_file_overflow);
 			wait_btn();
 			return 0;
