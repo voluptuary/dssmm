@@ -6794,44 +6794,23 @@ static u32 Launcher_LoadThumbnailFromRomHeaderPath(const char *rom_dir, const ch
 	return Launcher_LoadThumbnailFromRomHeaderIndexedPath(rom_dir, filename, dst, 0);
 }
 
-/* Music/video files with no matched or CUSTOM/<ext> art fall back to
-   their system icon (centered, transparent background) instead of a
-   placeholder picture. */
-static u32 Launcher_LoadSystemIconThumbnail(const char *filename, u8 *dst)
+/* Music, video and image files without matched artwork report no thumbnail
+   (like folders) so callers draw their system icon. */
+static u32 Launcher_UsesSystemIconFilename(const char *filename)
 {
-	const u16 *icon;
-	u16 *pixels;
-	u32 width, height, i;
-	int x, y;
 	size_t len;
 
-	if(!filename || !dst)
+	if(!filename)
 		return 0;
 	len = strlen(filename);
-	if(!((len >= 3 && !strcasecmp(filename + len - 3, "mp3")) ||
-	     (len >= 3 && !strcasecmp(filename + len - 3, "agv"))))
-		return 0;
-	icon = Launcher_GetFileIcon(filename);
-	if(!icon)
-		return 0;
-	width = Launcher_ThumbnailSourceWidth();
-	height = Launcher_ThumbnailSourceHeight();
-	memset(dst, 0, LAUNCHER_THUMB_BMP_HEADER);
-	memcpy(dst + 6, "DST1", 4);
-	pixels = (u16 *)(dst + LAUNCHER_THUMB_BMP_HEADER);
-	for(i = 0; i < width * height; i++)
-		pixels[i] = LAUNCHER_THUMB_TRANSPARENT_SENTINEL;
-	for(y = 0; y < 14; y++)
-		for(x = 0; x < 16; x++)
-		{
-			int tx = (int)width / 2 - 8 + x;
-			int ty = (int)height / 2 - 7 + y;
-
-			if(tx < 0 || ty < 0 || tx >= (int)width || ty >= (int)height)
-				continue;
-			pixels[ty * width + tx] = icon[y * 16 + x] ? icon[y * 16 + x] : LAUNCHER_THUMB_TRANSPARENT_SENTINEL;
-		}
-	return 1;
+	return (len >= 3 && (!strcasecmp(filename + len - 3, "mp3") ||
+	                     !strcasecmp(filename + len - 3, "agv") ||
+	                     !strcasecmp(filename + len - 3, "jpg") ||
+	                     !strcasecmp(filename + len - 3, "png") ||
+	                     !strcasecmp(filename + len - 3, "gif") ||
+	                     !strcasecmp(filename + len - 3, "bmp") ||
+	                     !strcasecmp(filename + len - 3, "txt"))) ||
+	       (len >= 4 && !strcasecmp(filename + len - 4, "jpeg"));
 }
 
 
@@ -6873,10 +6852,10 @@ static u32 Launcher_LoadThumbnailForPath(const char *filename, const char *rom_d
 	if(Launcher_LoadExtensionDefaultThumbnail(filename, dst))
 		return 1;
 
-	/* Music/video files with no matched or CUSTOM/<ext> art show
-	   their system icon instead of the NOTFOUND placeholder below. */
-	if(Launcher_LoadSystemIconThumbnail(filename, dst))
-		return 1;
+	/* Music/video files without matched or CUSTOM/<ext> art report
+	   no thumbnail (like folders) so callers draw their system icon. */
+	if(Launcher_UsesSystemIconFilename(filename))
+		return 0;
 
 	/* ROMs/plugins with no matching file art still use the existing full-size
 	   NOTFOUND asset, not the tiny system icon.  Pixel data starts after the
@@ -8452,6 +8431,8 @@ static u32 Launcher_ShouldUsePreviewPanel(const LauncherEntryInfo *info)
 		return 0;
 	if(info->is_folder)
 		return 0;
+	if(Launcher_UsesSystemIconFilename(info->identity ? info->identity : info->name))
+		return 0;
 	return Launcher_IsLaunchableFilename(info->identity ? info->identity : info->name);
 }
 
@@ -8461,6 +8442,8 @@ static const u16 *Launcher_GetPreviewSourceForEntry(const LauncherEntryInfo *inf
 		return 0;
 	if(info->has_thumbnail)
 		return (const u16*)info->thumb_data;
+	if(Launcher_UsesSystemIconFilename(info->identity ? info->identity : info->name))
+		return 0;
 	if(!info->is_folder && Launcher_IsLaunchableFilename(info->identity ? info->identity : info->name))
 		return Launcher_NotFoundImage();
 	return 0;
