@@ -220,7 +220,7 @@ Launcher_StartWindow/SettingsWindow/SD_list_MENU with real button input.
 Fixture-only kernel-copy patches (build-preview/live-kernel.c): the
 PSRAM file-record list is backed by an EWRAM buffer (mGBA maps PSRAM to
 ROM here) with byte-copy staging; NOR-info save seam stubbed (its flash
-poll never settles in emulation). scripts/record-menu-live.py captures
+poll never settles in emulation). ezfomegade/scripts/record-menu-live.py captures
 one continuous 30 fps session (Start -> Settings browse -> back out ->
 SD carousel -> console folders -> Videos movie art -> back) with
 transitional-frame filtering; docs/media/ezflash-menus.gif replaced with
