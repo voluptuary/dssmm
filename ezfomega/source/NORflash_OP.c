@@ -165,6 +165,9 @@ int IWRAM_CODE WriteFlash(u32 address,u8 *buffer,u32 size)
         *((vu16 *)(FlashBase_S98+0x555*2)) = 0xA0 ;
         *((vu16 *)(FlashBase_S98+address+loopwrite*2)) = buf[loopwrite];
         if(!NorPollStable((volatile u16 *)(FlashBase_S98+address+loopwrite*2))) { Chip_Reset(); SetRompage(gl_currentpage); return 0; }
+        /* Readback verify: a protected/aborted program also reads stable,
+           so stability alone must not report success. */
+        if(*((volatile u16 *)(FlashBase_S98+address+loopwrite*2)) != buf[loopwrite]) { Chip_Reset(); SetRompage(gl_currentpage); return 0; }
     }
     SetRompage(gl_currentpage);
     return 1;
@@ -195,6 +198,11 @@ int IWRAM_CODE WriteFlash_with32word(u32 address,u8 *buffer,u32 size)
         }
         *((vu16 *)(FlashBase_S98+address+loopwrite*32)) = 0x29;
         if(!NorPollStable((volatile u16 *)(FlashBase_S98+address+loopwrite*32+0xF*2))) { Chip_Reset(); SetRompage(gl_currentpage); return 0; }
+        /* Readback verify the buffered chunk: a protected/aborted program
+           reads stable old data and must not report success. */
+        for(i=0; i<=15; i++) {
+            if(*((volatile u16 *)(FlashBase_S98+address+loopwrite*32+2*i)) != buf[loopwrite*16+i]) { Chip_Reset(); SetRompage(gl_currentpage); return 0; }
+        }
     }
     SetRompage(gl_currentpage);
     return 1;

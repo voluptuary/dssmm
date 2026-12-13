@@ -6505,8 +6505,11 @@ static u32 Launcher_LoadThumbnailFromRomHeader(const TCHAR *filename, const char
     if(result != FR_OK) {
         char joined[MAX_path_len * 2];
         const char *open_path = filename;
-        if(rom_dir && rom_dir[0] && filename[0] != '/' && strcmp(rom_dir, "/") != 0) {
-            snprintf(joined, sizeof(joined), "%s/%s", rom_dir, filename);
+        if(rom_dir && rom_dir[0] && filename[0] != '/') {
+            if(strcmp(rom_dir, "/") == 0)
+                snprintf(joined, sizeof(joined), "/%s", filename);
+            else
+                snprintf(joined, sizeof(joined), "%s/%s", rom_dir, filename);
             open_path = joined;
         }
         result = f_open(&gfile, open_path, FA_READ);
@@ -8614,6 +8617,7 @@ static int Launcher_LoadListArtScaledSlot(u32 absolute_index, int w, int h)
 		Launcher_ThumbnailSourceWidth(),
 		Launcher_ThumbnailSourceHeight(),
 		Launcher_ListArtScaledBuffer((u32)slot), w, h);
+		Launcher_InvalidateMaterializedBG();
 	}
 	launcher_list_art_scaled_index[slot] = absolute_index;
 	launcher_list_art_scaled_valid[slot] = 1;
@@ -17260,7 +17264,7 @@ u8 SD_list_MENU(u32 show_offset,	u32 file_select,u32 play_re )
 		strncpy(currentpath_temp, currentpath, 256);//old
 		memset(currentpath,00,256);
 		{ size_t dirlen = (size_t)(p - p_recently_play[play_re]);
-		  if(dirlen >= sizeof(currentpath)) dirlen = sizeof(currentpath) - 1;
+		  if(dirlen >= sizeof(currentpath)) return 0; /* crafted over-long dir: reject, never truncate into a wrong-directory launch */
 		  memcpy(currentpath, p_recently_play[play_re], dirlen);
 		  currentpath[dirlen] = '\0'; }
 		if(currentpath[0]==0){
@@ -17589,7 +17593,7 @@ load_file:
 
 	SAVEMODE = Get_saveMODE(Save_num,gamefilesize);
 	if(MENU_line<2){//work for psram
-		if(gamefilesize > 0x2000000 && is_EMU != 10){
+		if(gamefilesize > 0x2000000 && is_EMU != 10 && is_EMU != 15){
 			Launcher_ShowLaunchError(gl_file_overflow);
 			wait_btn();
 			return 0;
@@ -17626,7 +17630,7 @@ load_file:
 			int bootmode = ((is_EMU > 3) && (is_EMU < 16)) ?
 				((is_EMU == 6) ? 2
 					: (is_EMU == 7) ? 4
-					: (is_EMU == 8) ? 5 /* PocketNES: preserve EWRAM across exit */
+					: (is_EMU == 8) ? 3 /* PocketNES: ROM entry (crt0 self-copies). NOT 5: Omega bootmode 5 aP-depacks the cart window, which would expand the raw nes.gba header bytes unbounded into EWRAM (DE bootmode-5 semantics do not transfer across lanes). */
 					: 3) : gl_toggle_reset;
 			Launcher_FinishLaunch();
 			SetRompageWithHardReset(0x200,bootmode);
@@ -17765,6 +17769,11 @@ load_file:
 					wait_btn();
 					return 1;
 				}
+				else /* res==1: NOR device failure (erase/program/verify) */
+				{
+					Show_error_num(1);
+					return 0;
+				}
 		break;
 	case 3://WRITE TO NOR ADDON
 		UIAudio_StopForSharedBufferUse();
@@ -17811,6 +17820,11 @@ load_file:
 			Clear(0,160-15,200,15,gl_color_cheat_black,1);
 					DrawHZText12(gl_NOR_full,0,0,160-15, gl_color_NORFULL,1);//"NOR FULL!"
 					wait_btn();
+					return 0;
+				}
+				else /* res==1: NOR device failure (erase/program/verify) */
+				{
+					Show_error_num(1);
 					return 0;
 				}
 		break;
