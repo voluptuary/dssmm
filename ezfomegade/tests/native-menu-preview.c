@@ -169,6 +169,9 @@ int main(void) {
     SetMode(MODE_3|BG2_ON);
     REG_BG2PA=REG_BG2PD=256;REG_BG2PB=REG_BG2PC=0;REG_BG2X=REG_BG2Y=0;
     LoadEnglish();
+#ifdef PREVIEW_LANGUAGE_INDEX
+    Launcher_ApplyLanguageIndex(PREVIEW_LANGUAGE_INDEX);
+#endif
     strcpy(launcher_system_name,"User");
 #ifndef PREVIEW_THEME_INDEX
 #define PREVIEW_THEME_INDEX 0
