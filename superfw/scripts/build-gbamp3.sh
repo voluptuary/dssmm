@@ -23,7 +23,7 @@ vendor_hash=$( { cd -- "$vendor" && find . -type f -print0 | sort -z |
     xargs -0 sha256sum;
     cd -- "$gbavid_vendor/gbaSD" && find . -type f -print0 | sort -z |
     xargs -0 sha256sum; } | sha256sum | cut -d' ' -f1 )
-cache_root=${DSSMM_GBAMP3_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/dssmm/gbamp3}
+cache_root=${DSSMM_GBAMP3_CACHE:-${XDG_CACHE_HOME:-${HOME:-/tmp}/.cache}/dssmm/gbamp3}
 cache_key=$( { cat -- "$0"; printf '%s\n%s\n' \
     "$revision" "$vendor_hash"; } | sha256sum | cut -d' ' -f1 )
 cache_dir=$cache_root/$cache_key

@@ -798,6 +798,14 @@ START_FUNC(patch_rtc_setdatetime)
 
   ldrb r0, [r4, #1]
   bl 8f                        // r0 = month (1-12)
+  movs r0, r0                  // clamp invalid months: 0 would wrap the
+  bne 9f                       // countdown below to 0xFFFFFFFF (hang);
+  mov r0, $1                   // >12 would run past the LUT
+  9:
+  cmp r0, $12
+  bls 9f
+  mov r0, $12
+  9:
   1:
     sub r0, $1
     beq 2f                     // end when month cnt reaches zero
@@ -811,6 +819,14 @@ START_FUNC(patch_rtc_setdatetime)
 
   ldrb r0, [r4, #2]
   bl 8f                        // r0 = day (1-31)
+  movs r0, r0                  // clamp invalid days: 0 would wrap to -1 day
+  bne 9f
+  mov r0, $1
+  9:
+  cmp r0, $31
+  bls 9f
+  mov r0, $31
+  9:
   sub r0, $1
   add r5, r0                   // r5 = days since 2000-01-01
 

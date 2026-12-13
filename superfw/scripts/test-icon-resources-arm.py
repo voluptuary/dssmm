@@ -18,6 +18,20 @@ with tempfile.TemporaryDirectory() as tmp:
   assert packed[:native.stat().st_size]==native.read_bytes(),'Native font prefix changed'
   tag=packed.rfind(b'ICN1');size=struct.unpack_from('<I',packed,tag+4)[0]
   assert size==(7168 if flags else 6912) and tag+8+size==len(packed)
+  # Regression guard: menu.c's MenuIconBytes enum (the size menu_init
+  # passes to dssmm_icon_pixels) must equal the packed icon stream size;
+  # a missing sizeof() term makes every boot take the restart-required
+  # failure branch even though this oracle lookup itself succeeds.
+  menu_src=(root/'src/menu.c').read_text()
+  import re
+  enum_names=re.search(r'MenuIconBytes=([^;]+);',menu_src).group(1)
+  enum_syms=re.findall(r'sizeof\((\w+)\)',enum_names)
+  sizes={}
+  for line in subprocess.check_output(['arm-none-eabi-nm','-S',str(elf)],text=True).splitlines():
+   parts=line.split()
+   if len(parts)==4: sizes[parts[3]]=int(parts[1],16)
+  enum_total=sum(sizes[s] for s in enum_syms)
+  assert enum_total==size,(flavor,enum_syms,enum_total,size)
   bg=(native.stat().st_size+3)&~3
   for case in ('valid','bad-bg','bad-icon','bad-size','wrong-request'):
    cpu=Uc(UC_ARCH_ARM,UC_MODE_THUMB)

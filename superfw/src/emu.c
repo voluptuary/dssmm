@@ -67,8 +67,19 @@ unsigned s8gba_header(uint8_t *buffer, const char *fn, unsigned fs) {
     hdr.flags = 1u << 4;    // SC_MODE
   else if (ext && !strcasecmp(ext, "col"))
     hdr.flags = 1u << 8;    // COL_MODE
-  if (strstr(fn, "(j)"))
-    hdr.flags |= 1u << 1;   // COUNTRY (Japan)
+  {
+    /* Japan flag from the basename only (a "(j)" directory earlier in the
+       path must not mislabel a USA ROM), case-insensitive. */
+    const char *base = strrchr(fn, '/');
+    const char *p;
+    base = base ? base + 1 : fn;
+    for (p = base; p[0] && p[1] && p[2]; p++) {
+      if (p[0] == '(' && (p[1] == 'j' || p[1] == 'J') && p[2] == ')') {
+        hdr.flags |= 1u << 1;   // COUNTRY (Japan)
+        break;
+      }
+    }
+  }
   memcpy32(buffer, &hdr, sizeof(hdr));
 
   return sizeof(hdr);

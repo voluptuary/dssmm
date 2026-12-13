@@ -2107,6 +2107,9 @@ static bool carousel_background_frame(volatile uint8_t *frame, bool dark, unsign
 }
 
 static void render_browser_carousel(volatile uint8_t *frame, bool vertical) {
+  /* Native themes never populate the DS background cache; drop any stale
+     DS entry so motion restores cannot replay it under a native theme. */
+  if(menu_theme<THEME_DSSMM_LIGHT) carousel_bg_cache_kind = -1;
   unsigned count=carousel_source_count();
   int selected=carousel_source_selected();
   if (!browser_fast_reuse) {
@@ -3744,7 +3747,7 @@ void menu_init(int sram_testres) {
   }
 
   // One read-only tile stream; extended cards reuse the native palette.
-  enum { MenuIconBytes=sizeof(icons_img)+sizeof(gamegear_pixels)+sizeof(pce_pixels)+sizeof(ngp_pixels)+sizeof(ngpc_pixels)+sizeof(a26_pixels)+sizeof(video_pixels)+sizeof(image_pixels)+sizeof(sg_pixels)+sizeof(sc_pixels)+sizeof(col_pixels) };
+  enum { MenuIconBytes=sizeof(icons_img)+sizeof(gamegear_pixels)+sizeof(pce_pixels)+sizeof(ngp_pixels)+sizeof(ngpc_pixels)+sizeof(a26_pixels)+sizeof(video_pixels)+sizeof(image_pixels)+sizeof(sg_pixels)+sizeof(sc_pixels)+sizeof(col_pixels)+sizeof(music_pixels) };
 #ifdef DSSMM_EXTERNAL_BACKGROUNDS
   const uint8_t *icon_pixels=dssmm_icon_pixels(MenuIconBytes);
   if(icon_pixels)dma_memcpy16(MEM_VRAM_OBJS,icon_pixels,MenuIconBytes/2);
@@ -3758,6 +3761,10 @@ void menu_init(int sram_testres) {
   dma_memcpy16(MEM_VRAM_OBJS+sizeof(icons_img)+sizeof(gamegear_pixels)+sizeof(pce_pixels)+sizeof(ngp_pixels)+sizeof(ngpc_pixels),a26_pixels,sizeof(a26_pixels)/2);
   dma_memcpy16(MEM_VRAM_OBJS+sizeof(icons_img)+sizeof(gamegear_pixels)+sizeof(pce_pixels)+sizeof(ngp_pixels)+sizeof(ngpc_pixels)+sizeof(a26_pixels),video_pixels,sizeof(video_pixels)/2);
   dma_memcpy16(MEM_VRAM_OBJS+sizeof(icons_img)+sizeof(gamegear_pixels)+sizeof(pce_pixels)+sizeof(ngp_pixels)+sizeof(ngpc_pixels)+sizeof(a26_pixels)+sizeof(video_pixels),image_pixels,sizeof(image_pixels)/2);
+  dma_memcpy16(MEM_VRAM_OBJS+sizeof(icons_img)+sizeof(gamegear_pixels)+sizeof(pce_pixels)+sizeof(ngp_pixels)+sizeof(ngpc_pixels)+sizeof(a26_pixels)+sizeof(video_pixels)+sizeof(image_pixels),sg_pixels,sizeof(sg_pixels)/2);
+  dma_memcpy16(MEM_VRAM_OBJS+sizeof(icons_img)+sizeof(gamegear_pixels)+sizeof(pce_pixels)+sizeof(ngp_pixels)+sizeof(ngpc_pixels)+sizeof(a26_pixels)+sizeof(video_pixels)+sizeof(image_pixels)+sizeof(sg_pixels),sc_pixels,sizeof(sc_pixels)/2);
+  dma_memcpy16(MEM_VRAM_OBJS+sizeof(icons_img)+sizeof(gamegear_pixels)+sizeof(pce_pixels)+sizeof(ngp_pixels)+sizeof(ngpc_pixels)+sizeof(a26_pixels)+sizeof(video_pixels)+sizeof(image_pixels)+sizeof(sg_pixels)+sizeof(sc_pixels),col_pixels,sizeof(col_pixels)/2);
+  dma_memcpy16(MEM_VRAM_OBJS+sizeof(icons_img)+sizeof(gamegear_pixels)+sizeof(pce_pixels)+sizeof(ngp_pixels)+sizeof(ngpc_pixels)+sizeof(a26_pixels)+sizeof(video_pixels)+sizeof(image_pixels)+sizeof(sg_pixels)+sizeof(sc_pixels)+sizeof(col_pixels),music_pixels,sizeof(music_pixels)/2);
 #endif
   dma_memcpy16(&MEM_PALETTE[256], icons_pal, sizeof(icons_pal) / 2);
   dma_memcpy16(&MEM_PALETTE[256+sizeof(icons_pal)/2],gamegear_palette,sizeof(gamegear_palette)/2);
@@ -5190,6 +5197,7 @@ static uint16_t menu_sfx_last_tm1;
    The bounce buffer above remains the per-clip staging area. */
 #define MENU_SFXD_RAM_ADDR 0x08E20000u
 static bool menu_sfxd_ready;
+static bool menu_sfxd_tried;
 static void menu_sfx_stop_hw(void)
 {
 	*(volatile uint32_t *)0x040000C4 = 0; /* DMA1CNT off */
@@ -5259,9 +5267,14 @@ static void menu_sfx_play(unsigned id)
 	   today (max 36704) — this guards future asset changes. */
 	if(((e->length + 15) & ~15u) > 65520) return;
 	set_supercard_mode(MAPPED_SDRAM, true, false);
-	if(!menu_sfxd_ready)
+	if(!menu_sfxd_ready && !menu_sfxd_tried)
 	{
+		/* The unpacker has no output bound; the packed asset is pinned
+		   and byte-verified at build/test time to exactly 49200 bytes
+		   (capacity to the next SDRAM block is 131072). Attempt once:
+		   a length mismatch must not re-decode on every keypress. */
 		const void *packed = get_vfile_ptr("SFXD");
+		menu_sfxd_tried = true;
 		if(packed && upkr_unpack16((uint8_t *)MENU_SFXD_RAM_ADDR,
 			(const uint8_t *)packed) == 49200)
 			menu_sfxd_ready = true;
@@ -5286,7 +5299,9 @@ static void menu_sfx_play(unsigned id)
 	   off->on sequence when the master bit is actually clear
 	   (first play, or after the in-game menu restored sound
 	   registers); toggling master on every retrigger pops. */
-	if(!(*(volatile uint16_t *)0x04000084 & 0x0080))
+	if(!(*(volatile uint16_t *)0x04000084 & 0x0080) ||
+	   *(volatile uint16_t *)0x04000082 != 0x0B04 ||
+	   *(volatile uint16_t *)0x04000080 != 0)
 	{
 		*(volatile uint16_t *)0x04000084 = 0;      /* SOUNDCNT_X off while reconfiguring */
 		*(volatile uint16_t *)0x04000080 = 0;      /* SOUNDCNT_L */
