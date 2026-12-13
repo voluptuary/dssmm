@@ -6804,7 +6804,7 @@ static u32 Launcher_LoadThumbnailFromRomHeaderPath(const char *rom_dir, const ch
 }
 
 /* Music/video files with no matched or CUSTOM/<ext> art fall back to
-   their system icon (centered, body-fill background) instead of a
+   their system icon (centered, transparent background) instead of a
    placeholder picture. */
 static u32 Launcher_LoadSystemIconThumbnail(const char *filename, u8 *dst)
 {
@@ -6829,7 +6829,7 @@ static u32 Launcher_LoadSystemIconThumbnail(const char *filename, u8 *dst)
 	memcpy(dst + 6, "DST1", 4);
 	pixels = (u16 *)(dst + LAUNCHER_THUMB_BMP_HEADER);
 	for(i = 0; i < width * height; i++)
-		pixels[i] = gl_color_body_fill;
+		pixels[i] = LAUNCHER_THUMB_TRANSPARENT_SENTINEL;
 	for(y = 0; y < 14; y++)
 		for(x = 0; x < 16; x++)
 		{
