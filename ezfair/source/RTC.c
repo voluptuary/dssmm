@@ -1,3 +1,6 @@
+/* Original project: EZ-FLASH AIR kernel (EZ-FLASH team), Apache-2.0 (see
+ * LICENSE in the ezfair directory). DSSMM modification: see Git history
+ * in this repository. Date: 2026-12-03. */
 #include <gba_video.h>
 #include <gba_interrupt.h>
 #include <gba_systemcalls.h>

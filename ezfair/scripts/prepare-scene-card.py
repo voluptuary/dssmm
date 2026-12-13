@@ -60,7 +60,7 @@ COPIES = [
 ]
 
 # Extra /ROMS entries (name, game-art slug already mapped above) so the
-# carousel side/centre previews show a wider variety of artwork.
+# carousel side/center previews show a wider variety of artwork.
 EXTRA_ROMS = [
     "BONK.NES", "CYBER.GBA", "DUNGEON.NES", "IRON.NES",
     "KART.NES", "STARLANCE.GBA", "TINY.NES", "TURBO.GBA",

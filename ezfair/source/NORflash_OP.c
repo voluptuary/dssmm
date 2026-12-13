@@ -63,21 +63,21 @@ __attribute__((noinline)) int IWRAM_CODE NorPollStable(volatile u16 *addr)
 	}while(v1!=v2 && ++tries < 0x1000000);
 	return v1 == v2;
 }
+static inline __attribute__((always_inline)) u16 NorPageForAddress(u32 *addr_io)
+{
+	u16 page = gl_currentpage;
+	while(*addr_io >= 0x800000) { *addr_io -= 0x800000; page += 0x1000; }
+	return page;
+}
+
 int IWRAM_CODE Block_Erase(u32 blockAdd) //0x20000 BYTE pre block
 {
 	vu16 page,v1,v2;
 	u32 Address;
 	u32 loop;
 
-	page=gl_currentpage;
 	Address=blockAdd;
-	while(Address>=0x800000)
-	{
-		Address-=0x800000;
-		page+=0x1000;
-		
-		
-	}
+	page = NorPageForAddress(&Address);
 
 	SetRompage_MODE(page,SYSTEM_MODE_OS);
 	//u16 norid = Read_S98NOR_ID();
@@ -148,15 +148,6 @@ u8 IWRAM_CODE FormatNor(void)
 }
 //---------------------------------------------------------------
 // --------------------------------------------------------------------
-void IWRAM_CODE Set_NOR_status(u16  status)
-{
-	*(u16 *)0x9fe0000 = 0xd200;
-	*(u16 *)0x8000000 = 0x1500;
-	*(u16 *)0x8020000 = 0xd200;
-	*(u16 *)0x8040000 = 0x1500;
-	*(u16 *)0x9820000 = status;
-	*(u16 *)0x9fc0000 = 0x1500;
-}
 // --------------------------------------------------------------------
 int IWRAM_CODE WriteFlash_with64word(u32 address,u8 *buffer,u32 size)
 {
@@ -166,12 +157,7 @@ int IWRAM_CODE WriteFlash_with64word(u32 address,u8 *buffer,u32 size)
 	u32 i;
 
 	Chip_Reset();
-	page=gl_currentpage;
-	while(address>=0x800000)
-	{
-		address-=0x800000;
-		page+=0x1000;
-	}
+	page = NorPageForAddress(&address);
 	SetRompage_MODE(page,SYSTEM_MODE_OS);
 
 	//
@@ -182,12 +168,10 @@ int IWRAM_CODE WriteFlash_with64word(u32 address,u8 *buffer,u32 size)
 		*((vu16 *)(FlashBase_S98+0x2AA*2)) = 0x55 ;
 		*((vu16 *)(FlashBase_S98+address+loopwrite*64)) = 0x25;
 		*((vu16 *)(FlashBase_S98+address+loopwrite*64)) = 31;
-		//Set_NOR_status(1);
 		for(i=0;i<=31;i++)
 		{
 			*((vu16 *)(FlashBase_S98+address+loopwrite*64 +2*i )) = buf[loopwrite*32+i];
 		}	
-		//Set_NOR_status(0);
 		*((vu16 *)(FlashBase_S98+address+loopwrite*64)) = 0x29;
 		if(!NorPollStable((volatile u16 *)(FlashBase_S98+address+loopwrite*64))) { *((vu16 *)(FlashBase_S98)) = 0xF0; SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS); return 0; }
 
@@ -198,68 +182,7 @@ int IWRAM_CODE WriteFlash_with64word(u32 address,u8 *buffer,u32 size)
 	return 1;
 }
 //---------------------------------------------------------------
-int IWRAM_CODE WriteFlash_with32word(u32 address,u8 *buffer,u32 size)
-{
-	vu16 page,v1,v2;
-	register u32 loopwrite ;
-	vu16* buf = (vu16*)buffer ;
-	u32 i;
-
-	page=gl_currentpage;
-	while(address>=0x800000)
-	{
-		address-=0x800000;
-		page+=0x1000;
-	}
-	SetRompage_MODE(page,SYSTEM_MODE_OS);
-
-	//Chip_Reset();
-	v1=0;v2=1;
-	for(loopwrite=0;loopwrite<(size/32);loopwrite++)
-	{
-		*((vu16 *)(FlashBase_S98+0x555*2)) = 0xAA ;
-		*((vu16 *)(FlashBase_S98+0x2AA*2)) = 0x55 ;
-		*((vu16 *)(FlashBase_S98+address+loopwrite*32)) = 0x25;
-		*((vu16 *)(FlashBase_S98+address+loopwrite*32)) = 15;
-		for(i=0;i<=15;i++)
-		{
-			*((vu16 *)(FlashBase_S98+address+loopwrite*32 +2*i )) = buf[loopwrite*16+i];
-		}	
-		*((vu16 *)(FlashBase_S98+address+loopwrite*32)) = 0x29;
-		
-		if(!NorPollStable((volatile u16 *)(FlashBase_S98+address+loopwrite*32+0xF*2))) { *((vu16 *)(FlashBase_S98)) = 0xF0; SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS); return 0; }
-	}
-	SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS);
-	return 1;
-}
 //---------------------------------------------------------------
-int IWRAM_CODE WriteFlash(u32 address,u8 *buffer,u32 size)
-{
-	vu16 page,v1,v2;
-	register u32 loopwrite ;
-	vu16* buf = (vu16*)buffer ;
-
-	page=gl_currentpage;
-	while(address>=0x800000)
-	{
-		address-=0x800000;
-		page+=0x1000;
-	}
-	SetRompage_MODE(page,SYSTEM_MODE_OS);
-
-	//Chip_Reset();
-	v1=0;v2=1;
-	for(loopwrite=0;loopwrite<(size/2);loopwrite++)
-	{
-		*((vu16 *)(FlashBase_S98+0x555*2)) = 0xAA ;
-		*((vu16 *)(FlashBase_S98+0x2AA*2)) = 0x55 ;
-		*((vu16 *)(FlashBase_S98+0x555*2)) = 0xA0 ;
-		*((vu16 *)(FlashBase_S98+address+loopwrite*2)) = buf[loopwrite];
-		if(!NorPollStable((volatile u16 *)(FlashBase_S98+address+loopwrite*2))) { *((vu16 *)(FlashBase_S98)) = 0xF0; SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS); return 0; }
-	}
-	SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS);
-	return 1;
-}
 //-----------------------------------------------------------
 u32 Find_NOR_space(u32 needsize)
 {
@@ -269,17 +192,13 @@ u32 Find_NOR_space(u32 needsize)
 	u32 start_addr=0;
 	
 	needpage = needsize >> 17;
-	//DEBUG_printf("needpage  =%x",needpage);
 	
-	//DEBUG_printf("NOR_FAT_buffer = %x %x %x %x",NOR_FAT_buffer[0x1f],NOR_FAT_buffer[0x20],NOR_FAT_buffer[0x3f],NOR_FAT_buffer[0x40]);
 	
 	for(i=0;i<NOR_FAT_SIZE;i++){			
 		if(NOR_FAT_buffer[i] == 0x00){
 			page++;	
 			if(page == needpage){
-				//DEBUG_printf("have page  =%x, end i=%x",page,i);
 				start_addr = First_game_address + ((i+1-needpage)<<17);
-				//DEBUG_printf("W FF from i-needpage  =%x 2 %x",i+1-needpage,i);
 				break;
 			}		
 	
@@ -289,12 +208,9 @@ u32 Find_NOR_space(u32 needsize)
 		}
 	}
 	/*if(i==NOR_FAT_SIZE){
-		//DEBUG_printf("  page  =%x, needpage  =%x ",page,needpage);
 		DEBUG_printf("no enage space");
 	}*/
 	
-	//DEBUG_printf("start_addr  =%x",start_addr);
-	//wait_btn();	
 	
 	if(start_addr){
 		for(j=i+1-needpage;j<i+1;j++ ){
@@ -366,7 +282,6 @@ u32 IWRAM_CODE Loadfile2NOR(TCHAR *filename, u32 NORaddress,u16 have_patch,u8 SA
 		if(res != FR_OK)
 				return 0;
 		
-		//DEBUG_printf("11");
 		filesize = f_size(&gfile);		
 		f_lseek(&gfile, 0xa0);		
 		f_read(&gfile, temp, 0x10, (UINT *)&ret);//read game name
@@ -406,7 +321,6 @@ u32 IWRAM_CODE Loadfile2NOR(TCHAR *filename, u32 NORaddress,u16 have_patch,u8 SA
 		snprintf(tmpNorFS.filename, sizeof(tmpNorFS.filename), "%s", filename);
 		u32 entry_index = game_total_NOR;
 		dmaCopy(&tmpNorFS,&pNorFS[entry_index], sizeof(FM_NOR_FS));
- 		//DEBUG_printf("44");
 		Clear(60,160-15,120,15,gl_color_cheat_black,1);	
 		DrawHZText12(gl_writing,0,70,160-15,gl_color_text,1);	
 
@@ -416,7 +330,6 @@ u32 IWRAM_CODE Loadfile2NOR(TCHAR *filename, u32 NORaddress,u16 have_patch,u8 SA
 		f_lseek(&gfile, 00);	
 		for(blocknum=0;blocknum<filesize;blocknum+=0x20000)
 		{		
-			//DEBUG_printf("55");
 		
 			sprintf(msg,"%luMb/%luMb",(blocknum)/0x20000,filesize/0x20000);
 			Clear(70+54,160-15,100,15,gl_color_cheat_black,1);
@@ -451,7 +364,6 @@ u32 IWRAM_CODE Loadfile2NOR(TCHAR *filename, u32 NORaddress,u16 have_patch,u8 SA
 		{
 			if(add_patch)
 			{
-				//wait_btn();
 				GBApatch_NOR((u32*)pReadCache,0x20000,blocknum);
 				if(!Block_Erase(blocknum+Write2Addr) ||
 				   !WriteFlash_with64word(blocknum+Write2Addr,pReadCache,0x20000))
@@ -469,7 +381,6 @@ u32 IWRAM_CODE Loadfile2NOR(TCHAR *filename, u32 NORaddress,u16 have_patch,u8 SA
 	else
 	{
 		#ifdef DEBUG
-			//DEBUG_printf("Bad NOR ID");
 		#endif
 		return 1;
 	}
@@ -512,7 +423,6 @@ u32 IWRAM_CODE GetFileListFromNor(void)
 	u16 x24;
 	
 	FM_NOR_FS tmpNorFS ;	
-	char tempgame[50];
 	u32 checkAddress;
 	for(StartAddress = First_game_address; StartAddress< NOR_end_address;StartAddress+=0x20000){
 		checkAddress = 	StartAddress;
@@ -528,8 +438,6 @@ u32 IWRAM_CODE GetFileListFromNor(void)
 		x24 = *(vu16 *)(FlashBase_S98+checkAddress + 0x6);//3	
 							//////////////
 							//SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS); //from 8M start
-							//DEBUG_printf("StartAdd=%x,page=%x,V=%x",StartAddress,page,Value);
-							//DEBUG_printf("CheckAdd 1 =%x",checkAddress);
 							//SetRompage_MODE(page,SYSTEM_MODE_OS); //from 8M start
 							///////////////////														
 			if(	 ((Value&0xFF)==0xCE) || ((Value&0xFF)==0xCF)|| ((Value&0xFF)==0x00)|| (x24==0x51ae) ){
@@ -537,8 +445,6 @@ u32 IWRAM_CODE GetFileListFromNor(void)
 				u16 b2val = *(vu16 *)(FlashBase_S98+checkAddress+0xb2);
 							//////////////
 							//SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS); //from 8M start
-							//DEBUG_printf("StartAdd=%x,page=%x,0xb2=%x",StartAddress,page,*(vu8 *)(FlashBase_S98+checkAddress+0xb2));
-							//DEBUG_printf(" 0xb2=%x",b2val);
 							//SetRompage_MODE(gl_currentpage+page,SYSTEM_MODE_OS); //from 8M start
 							////////////////////
 				if(b2val == 0x0096)
@@ -549,15 +455,12 @@ u32 IWRAM_CODE GetFileListFromNor(void)
 							SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS); //from 8M start
 							DEBUG_printf("get %x temp name=%s",StartAddress,temp);
 							
-							//DEBUG_printf(" ",temp  );			
 							wait_btn();
 							SetRompage_MODE(page,SYSTEM_MODE_OS); //from 8M start
 							////////////////////*/							
 					for(u32 index_i=0;index_i<MAX_NOR;index_i++){		
 															//////////////
 															//SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS); //from 8M start
-															//DEBUG_printf("pNorFS[%d].rompage=%x,page=%x",index_i,pNorFS[index_i].rompage,(StartAddress)>>17 );
-															//DEBUG_printf("pNorFS[%d].gamename=%s",index_i,pNorFS[index_i].gamename);
 															//SetRompage_MODE(page,SYSTEM_MODE_OS); //from 8M start
 															///////////////////													
 						if((my_memcmp(temp,pNorFS[index_i].gamename,0x9) ==0)  && (pNorFS[index_i].rompage == ((StartAddress)>>17)) )
@@ -565,14 +468,7 @@ u32 IWRAM_CODE GetFileListFromNor(void)
 								//////////////
 								//SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS); //from 8M start
 
-								//for(int i;i<50;i++) tempgame[i]=0;
-								//my_memcpy(tempgame,pNorFS[index_i].gamename,0x10);
-								//DEBUG_printf("index_i %x,filesize=%x",index_i, pNorFS[index_i].filesize  );
-								//DEBUG_printf("tempgame= %s",tempgame  );	
-								//DEBUG_printf(" rompage:%x, VS 17:%x",pNorFS[index_i].rompage ,(StartAddress)>>17);	
 								
-								//wait_btn();
-								//DEBUG_printf("StartAddress1 =%x",StartAddress);
 								//SetRompage_MODE(page,SYSTEM_MODE_OS); //from 8M start	
 								//////////////						
 							

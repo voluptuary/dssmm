@@ -217,8 +217,8 @@ int __wrap_rtc_gettime(u8 *time) {
 		memset(time, 0, 3);
 	return 0;
 }
-void __real_DrawHZText12(char *str, u16 len, u16 x, u16 y, u16 c, u8 isDrawDirect);
-void __wrap_DrawHZText12(char *str, u16 len, u16 x, u16 y, u16 c, u8 isDrawDirect)
+void __real_DrawHZText12(const char *str, u16 len, u16 x, u16 y, u16 c, u8 isDrawDirect);
+void __wrap_DrawHZText12(const char *str, u16 len, u16 x, u16 y, u16 c, u8 isDrawDirect)
 {
 	/* Showcase captures only: topbar shows the generic user name. */
 	if(CARD_META[3] == 20 && str && !strcmp(str, "DS Style"))
@@ -822,8 +822,8 @@ void AirCarouselMotionFixtureObserve(void)
 static int header_matches(const volatile u16 *pixels, const u16 *background)
 {
 	// Strip-only window between the runtime DS Style name (ends ~55)
-	// and the centred title/free-space text (starts ~84+).
-	// (the centred free-space text starts at x=87).
+	// and the centered title/free-space text (starts ~84+).
+	// (the centered free-space text starts at x=87).
 	for(unsigned int y = 2; y < 14; y++)
 		for(unsigned int x = 62; x < 84; x++)
 			if(pixels[y * 240 + x] != background[y * 240 + x])

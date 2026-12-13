@@ -78,8 +78,6 @@ u32 IWRAM_CODE Wait_SD_Response()
 		count++;
 		if(count>0x100000)
 		{
-			//DEBUG_printf("time out %x",res);	
-			//wait_btn();
 			return 1;
 		}
 	}	
@@ -210,15 +208,6 @@ void  IWRAM_CODE SetbufferControl(u16  control)
 	*(u16 *)0x9fc0000 = 0x1500;
 }
 // --------------------------------------------------------------------
-void IWRAM_CODE SetPSRampage(u16 page)
-{
-	*(vu16 *)0x9fe0000 = 0xd200;
-	*(vu16 *)0x8000000 = 0x1500;
-	*(vu16 *)0x8020000 = 0xd200;
-	*(vu16 *)0x8040000 = 0x1500;
-	*(vu16 *)0x9860000 = page;//C3
-	*(vu16 *)0x9fc0000 = 0x1500;
-}
 // --------------------------------------------------------------------
 void IWRAM_CODE SetRampage(u16 page)
 {
@@ -334,7 +323,7 @@ void IWRAM_CODE Save_info_2_NOR(u32 info_offset, u16 * info_buffer,u32 buffersiz
 
 	*((vu16 *)(FlashBase_S98)) = 0xF0 ;	
 	
-	offset= info_offset;//0x780000 0x7A0000/0x7C0000 ; S98 128KB /sec
+	offset= info_offset;
 	
 	*((vu16 *)(FlashBase_S98+0x555*2)) = 0xAA ;
 	*((vu16 *)(FlashBase_S98+0x2AA*2)) = 0x55 ;
@@ -401,15 +390,7 @@ void IWRAM_CODE Read_NOR_FAT_info(void)
 	}
 }
 // --------------------------------------------------------------------
-void IWRAM_CODE Set_NOR_FAT_info(u32 offset,u8 v)
-{
-	NOR_FAT_buffer[offset] = v;
-}
 // --------------------------------------------------------------------
-u8 IWRAM_CODE Get_NOR_FAT_info(u32 offset)
-{
-	return NOR_FAT_buffer[offset];
-}
 // --------------------------------------------------------------------
 void IWRAM_CODE Save_NOR_FAT_info(void)
 {
@@ -444,7 +425,7 @@ u16 IWRAM_CODE Read_FPGA_ver(void)
 	SPI_Enable();	
 	Read_SPI =  *(vu16 *)0x9E00000; 
 	SPI_Disable();
-	//SetRompage_MODE(0x0040,SYSTEM_MODE_GAME);//select flash0
+	//SetRompage_MODE(0x0040,SYSTEM_MODE_GAME);//select game page
 	return Read_SPI;
 }
 // --------------------------------------------------------------------
@@ -488,20 +469,16 @@ void IWRAM_CODE FW_update(u16 DEcard_FW_readver,u16 FW_built_in_ver,void* FWbina
 	u32 line_x = 17;
 	char msg[100];
 	
-	//DEBUG_printf("FW_update");
-	//wait_btn();
 	Clear(0, 0, 240, 160, RGB(0,18,24), 1);
 	
 	sprintf(msg,"Rev.Air FIRMWARE UPDATE");
 	DrawHZText12(msg,0,57,offset_Y+0*line_x, 0x7FFF,1);	
 	
 	u32 get_crc32 = crc32( FWbinaddress, FWsize);
-	//DEBUG_printf("get_crc32 %x ",get_crc32);
-	//wait_btn();
 	
 	if(get_crc32 != build_crc32)
 	{
-			sprintf(msg,"check crc32 error! crc32=%x",get_crc32);		
+			sprintf(msg,"check crc32 error! crc32=%lx",(unsigned long)get_crc32);		
 			DrawHZText12(msg,0,2,offset_Y+1*line_x, RGB(31,00,00),1);
 			sprintf(msg,"press [B] to return");
 			DrawHZText12(msg,0,2,offset_Y+2*line_x, 0x7FFF,1);	
@@ -580,7 +557,6 @@ void IWRAM_CODE FW_update(u16 DEcard_FW_readver,u16 FW_built_in_ver,void* FWbina
 					DrawHZText12(msg,0,2,offset_Y+8*line_x, 0x7FFF,1);
 					while(1);
 				}
-				//DEBUG_printf("count %x ",count);
 				//break;								
 			}		
 			sprintf(msg,"update finished,power off manual");

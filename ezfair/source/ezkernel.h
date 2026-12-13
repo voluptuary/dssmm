@@ -64,11 +64,9 @@ enum {
 	AIR_SETTINGS_CLOCK = 1, AIR_SETTINGS_ADDONS = 2, AIR_SETTINGS_LANGUAGE = 4,
 	AIR_SETTINGS_AUTOSAVE = 8, AIR_SETTINGS_MODE_B = 16
 };
-u32 Setting_window(u32 rows);
 
 
 void delay(u32 R0);
-u32 LoadRTSfile(TCHAR *filename);
 void ShowTime(u32 page_num ,u32 page_mode);
 u8 NOR_list_MENU(u32 show_offset,	u32 file_select);
 u8 SD_list_MENU(u32 show_offset, u32 file_select);

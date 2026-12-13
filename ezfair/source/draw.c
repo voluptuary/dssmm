@@ -1,4 +1,4 @@
-/* Origin: EZ-FLASH AIR (Apache-2.0). DSSMM runtime bitmap palettes, 2026-12-05., extended Latin glyphs, 2026-12-06.
+/* Origin: EZ-FLASH AIR (Apache-2.0). DSSMM runtime bitmap palettes, 2026-12-05, extended Latin glyphs, 2026-12-06.
  * Audit fix 2026-12-10: themed bitmap copies no longer run per-pixel
  * straight to VRAM (multi-frame tearing on hardware); identity/DSSMM-skin
  * cases DMA directly and remaining themed draws stage one row in EWRAM
@@ -299,7 +299,7 @@ static int Air_MapLatinGlyph12(u32 cp)
 	return -1;
 }
 
-void DrawHZText12(char *str, u16 len, u16 x, u16 y, u16 c, u8 isDrawDirect)
+void DrawHZText12(const char *str, u16 len, u16 x, u16 y, u16 c, u8 isDrawDirect)
 {
   u32 i,l,hi=0;
   u32 location;
@@ -449,32 +449,6 @@ void DrawHZText12(char *str, u16 len, u16 x, u16 y, u16 c, u8 isDrawDirect)
 	}
 }
 //---------------------------------------------------------------------------------
-void DEBUG_printf(const char *format, ...)
-{
-    char str[128];
-    va_list va;
-    va_start(va, format);
-    //vasprintf(str, format, va);
-    vsnprintf(str, sizeof(str), format, va);
-    va_end(va);
-
-		if(current_y==1)
-			{
-				
-				Clear(0, 0, 240, 160, 0x0000, 1);
-			}
-
-    DrawHZText12(str,0,0,current_y, RGB(31,31,31),1);
-    
-    //free(str);
-
-    current_y += 12;
-    if(current_y>150) 
-    {
-    	wait_btn();
-    	current_y=1;
-    }
-}
 //---------------------------------------------------------------------------------
 void ShowbootProgress(char *str)
 {

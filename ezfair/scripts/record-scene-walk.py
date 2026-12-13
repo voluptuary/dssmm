@@ -161,8 +161,8 @@ def main():
     # Natural pacing: linger on every settled scene for at least 500 ms
     # so key-step transitions read like real use instead of a rushed tour.
     durations = [min(max(duration, 500), 1500) for duration in durations]
-    # Per-frame palettes: one shared 256-colour palette cannot hold every
-    # accent gradient row colour plus the artwork, so cycling accents
+    # Per-frame palettes: one shared 256-color palette cannot hold every
+    # accent gradient row color plus the artwork, so cycling accents
     # shifted hue between frames. Each settled frame quantizes to its
     # own palette (no dithering), then upscales nearest-neighbour.
     encoded = [frame.quantize(colors=256, dither=Image.Dither.NONE)

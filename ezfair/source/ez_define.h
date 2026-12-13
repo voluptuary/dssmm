@@ -1,6 +1,6 @@
 /* EZ-FLASH AIR upstream (Apache-2.0); DSSMM matches the DE folder
    limit and adds long-name records, 2026-12-03. */
-/* DSSMM (2026-12-05): use runtime accent colours and reserve an AIR appearance word. */
+/* DSSMM (2026-12-05): use runtime accent colors and reserve an AIR appearance word. */
 #include "air_appearance.h"
 
 #define MAX_pReadCache_size 0x20000

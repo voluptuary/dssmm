@@ -3,6 +3,17 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 export SDL_AUDIODRIVER=dummy
+run_mgba_fixture() {
+    local secs=${1:-10}
+    SECONDS_TO_SLEEP=$secs xvfb-run -a bash -euc '
+    "${MGBA_BIN:-/usr/games/mgba}" -1 air-sd-fixture.gba >mgba.log 2>&1 &
+    pid=$!
+    trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
+    timeout 10 xdotool search --sync --limit 1 --pid "$pid" --onlyvisible >/dev/null
+    sleep "$SECONDS_TO_SLEEP"
+'
+}
+
 if [[ $# -eq 0 && -n "${AIR_TEST_ASSETS:-}" ]]; then
     set -- --assets "$AIR_TEST_ASSETS"
     echo "AIR mGBA: replaying verified packaged DSSMM assets"
@@ -14,13 +25,7 @@ for style in title box saved-title; do
     esac
     cd build-mgba
     rm -f air-sd-fixture.sav
-    xvfb-run -a bash -euc '
-    "${MGBA_BIN:-/usr/games/mgba}" -1 air-sd-fixture.gba >mgba.log 2>&1 &
-    pid=$!
-    trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
-    timeout 10 xdotool search --sync --limit 1 --pid "$pid" --onlyvisible >/dev/null
-    sleep 10
-'
+    run_mgba_fixture 10
     python3 - "$style" <<'PY'
 from pathlib import Path
 import sys
@@ -41,13 +46,7 @@ done
 python3 scripts/build-air-mgba.py --carousel "$@"
 cd build-mgba
 rm -f air-sd-fixture.sav
-xvfb-run -a bash -euc '
-"${MGBA_BIN:-/usr/games/mgba}" -1 air-sd-fixture.gba >mgba.log 2>&1 &
-pid=$!
-trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
-timeout 10 xdotool search --sync --limit 1 --pid "$pid" --onlyvisible >/dev/null
-sleep 10
-'
+run_mgba_fixture 10
 python3 - <<'PY'
 from pathlib import Path
 
@@ -62,13 +61,7 @@ cd ..
 python3 scripts/build-air-mgba.py --carousel-box "$@"
 cd build-mgba
 rm -f air-sd-fixture.sav
-xvfb-run -a bash -euc '
-"${MGBA_BIN:-/usr/games/mgba}" -1 air-sd-fixture.gba >mgba.log 2>&1 &
-pid=$!
-trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
-timeout 10 xdotool search --sync --limit 1 --pid "$pid" --onlyvisible >/dev/null
-sleep 10
-'
+run_mgba_fixture 10
 python3 - <<'PY'
 from pathlib import Path
 
@@ -84,13 +77,7 @@ for mode in nor-carousel nor-carousel-box nor-list-title nor-list-box; do
     python3 scripts/build-air-mgba.py "--$mode" "$@"
     cd build-mgba
     rm -f air-sd-fixture.sav
-    xvfb-run -a bash -euc '
-    "${MGBA_BIN:-/usr/games/mgba}" -1 air-sd-fixture.gba >mgba.log 2>&1 &
-    pid=$!
-    trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
-    timeout 10 xdotool search --sync --limit 1 --pid "$pid" --onlyvisible >/dev/null
-    sleep 10
-'
+    run_mgba_fixture 10
     python3 - "$mode" <<'PY'
 from pathlib import Path
 import sys
@@ -114,13 +101,7 @@ done
 python3 scripts/build-air-mgba.py --carousel-motion "$@"
 cd build-mgba
 rm -f air-sd-fixture.sav
-xvfb-run -a bash -euc '
-"${MGBA_BIN:-/usr/games/mgba}" -1 air-sd-fixture.gba >mgba.log 2>&1 &
-pid=$!
-trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
-timeout 10 xdotool search --sync --limit 1 --pid "$pid" --onlyvisible >/dev/null
-sleep 10
-'
+run_mgba_fixture 10
 python3 - <<'PY'
 from pathlib import Path
 
@@ -134,13 +115,7 @@ cd ..
 python3 scripts/build-air-mgba.py --favorites "$@"
 cd build-mgba
 rm -f air-sd-fixture.sav
-xvfb-run -a bash -euc '
-"${MGBA_BIN:-/usr/games/mgba}" -1 air-sd-fixture.gba >mgba.log 2>&1 &
-pid=$!
-trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
-timeout 10 xdotool search --sync --limit 1 --pid "$pid" --onlyvisible >/dev/null
-sleep 10
-'
+run_mgba_fixture 10
 python3 - <<'PY'
 from pathlib import Path
 
@@ -154,13 +129,7 @@ cd ..
 python3 scripts/build-air-mgba.py --favorites-write "$@"
 cd build-mgba
 rm -f air-sd-fixture.sav
-xvfb-run -a bash -euc '
-"${MGBA_BIN:-/usr/games/mgba}" -1 air-sd-fixture.gba >mgba.log 2>&1 &
-pid=$!
-trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
-timeout 10 xdotool search --sync --limit 1 --pid "$pid" --onlyvisible >/dev/null
-sleep 10
-'
+run_mgba_fixture 10
 python3 - <<'PY'
 from pathlib import Path
 
@@ -176,13 +145,7 @@ cd ..
 python3 scripts/build-air-mgba.py --favorites-add "$@"
 cd build-mgba
 rm -f air-sd-fixture.sav
-xvfb-run -a bash -euc '
-"${MGBA_BIN:-/usr/games/mgba}" -1 air-sd-fixture.gba >mgba.log 2>&1 &
-pid=$!
-trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
-timeout 10 xdotool search --sync --limit 1 --pid "$pid" --onlyvisible >/dev/null
-sleep 10
-'
+run_mgba_fixture 10
 python3 - <<'PY'
 from pathlib import Path
 
@@ -198,13 +161,7 @@ cd ..
 python3 scripts/build-air-mgba.py --plugin-launch "$@"
 cd build-mgba
 rm -f air-sd-fixture.sav
-xvfb-run -a bash -euc '
-"${MGBA_BIN:-/usr/games/mgba}" -1 air-sd-fixture.gba >mgba.log 2>&1 &
-pid=$!
-trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
-timeout 10 xdotool search --sync --limit 1 --pid "$pid" --onlyvisible >/dev/null
-sleep 10
-'
+run_mgba_fixture 10
 python3 - <<'PY'
 from pathlib import Path
 
@@ -218,13 +175,7 @@ cd ..
 python3 scripts/build-air-mgba.py --boot-last-game "$@"
 cd build-mgba
 rm -f air-sd-fixture.sav
-xvfb-run -a bash -euc '
-"${MGBA_BIN:-/usr/games/mgba}" -1 air-sd-fixture.gba >mgba.log 2>&1 &
-pid=$!
-trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
-timeout 10 xdotool search --sync --limit 1 --pid "$pid" --onlyvisible >/dev/null
-sleep 10
-'
+run_mgba_fixture 10
 python3 - <<'PY'
 from pathlib import Path
 
@@ -238,13 +189,7 @@ cd ..
 python3 scripts/build-air-mgba.py --quickstart-launch "$@"
 cd build-mgba
 rm -f air-sd-fixture.sav
-xvfb-run -a bash -euc '
-"${MGBA_BIN:-/usr/games/mgba}" -1 air-sd-fixture.gba >mgba.log 2>&1 &
-pid=$!
-trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
-timeout 10 xdotool search --sync --limit 1 --pid "$pid" --onlyvisible >/dev/null
-sleep 10
-'
+run_mgba_fixture 10
 python3 - <<'PY'
 from pathlib import Path
 
@@ -259,13 +204,7 @@ for emu_test in gb-test nes-test image-test a26-test pce-test gbavid-test s8gba-
     python3 scripts/build-air-mgba.py "--$emu_test" "$@"
     cd build-mgba
     rm -f air-sd-fixture.sav
-    xvfb-run -a bash -euc '
-"${MGBA_BIN:-/usr/games/mgba}" -1 air-sd-fixture.gba >mgba.log 2>&1 &
-pid=$!
-trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
-timeout 10 xdotool search --sync --limit 1 --pid "$pid" --onlyvisible >/dev/null
-sleep 12
-'
+    run_mgba_fixture 12
     python3 - "$emu_test" <<'PY'
 from pathlib import Path
 import sys

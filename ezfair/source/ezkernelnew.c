@@ -562,9 +562,7 @@ void Show_ICON_filename_SD(u32 show_offset,u32 file_select,u32 haveThumbnail)
 
 		DrawHZText12(pFolder[show_offset+line].filename, char_num, 1+16, y_offset + line*14, name_color,1);
 					
-		if((haveThumbnail==1)&&(line>3))
-		{}
-		else
+		if(!((haveThumbnail==1)&&(line>3)))
 		{
 			char msg[20];
 			sprintf(msg,"%s","DIR");
@@ -613,9 +611,7 @@ void Show_ICON_filename_SD(u32 show_offset,u32 file_select,u32 haveThumbnail)
 			1);
 
 		DrawHZText12(Air_DisplayName(pFilename_buffer[offset+line-need_show_folder].filename, cleanbuf, sizeof(cleanbuf), 0), char_num, 1+16, showy, name_color,1);
-		if((haveThumbnail==1)&&(line>3))
-		{}
-		else
+		if(!((haveThumbnail==1)&&(line>3)))
 		{		
 			char msg[20];
 			Get_file_size(offset+line-need_show_folder,msg);
@@ -937,7 +933,7 @@ void Show_game_num(u32 count,u32 page_num)
 void Show_free_space(void)
 {
 	char msg[20];
-	sprintf(msg,"[%s%dM]",gl_free,(0x8000000-gl_norOffset)/0x100000);
+	sprintf(msg,"[%s%luM]",gl_free,(unsigned long)((0x8000000-gl_norOffset)/0x100000));
 	ClearWithBG((u16*)gImage_NOR, 84, 2, 96, 13, 1);
 	DrawHZText12(msg,0,(240 - (int)strlen(msg) * 6) / 2,3, 0x7fff,1);
 }
@@ -1190,7 +1186,7 @@ void Show_NOR_fat_use(void)
 
 		}
 	}	
-	sprintf(msg,"[%dMB/120MB]",use/8);		
+	sprintf(msg,"[%luMB/120MB]",(unsigned long)(use/8));		
 	DrawHZText12(msg,0,140,6, 0x7fff,1);
 			
 	while(1)
@@ -1231,8 +1227,6 @@ u32 Check_game_RTS_FAT(TCHAR *filename,u32 game_save_rts)
 
 
 	#ifdef DEBUG
-		//DEBUG_printf("first clust %x;  sec=%x ",(&file)->obj.sclust,	ClustToSect(&EZcardFs,(&file)->obj.sclust)	);
-		//DEBUG_printf("fs->fs_type %x",(&EZcardFs)->fs_type);
 	#endif
 	if((&EZcardFs)->fs_type == FS_FAT16)
 	{
@@ -1264,7 +1258,6 @@ u32 Check_game_RTS_FAT(TCHAR *filename,u32 game_save_rts)
 		cluster_num++;
 		if(getcluster != (getcluster_old+1)) {
 			#ifdef DEBUG
-				//DEBUG_printf("getcluster = %x",getcluster);
 			#endif
 			*FAT_table_P = (cluster_num * (&EZcardFs)->csize);//sector_per_cluster
 			FAT_table_P++;
@@ -1691,6 +1684,28 @@ static int Air_LzStreamWrite(const u32 *lz, u8 *block, u32 *pos_io, u32 *nor_add
 }
 
 static u32 Air_AlignUp(u32 value, u32 alignment);
+/* Extension-preserving 31-char truncation for PogoShell ABI name
+ * strings (duplicated for cmdname and filename). */
+static void Air_CopyArgName(char *ptr, const char *src)
+{
+	if(strlen(src) > 31)
+	{
+		const char *ext = strrchr(src, '.');
+		if(!ext)
+		{ memcpy(ptr, src, 31); ptr[31] = '\0'; }
+		else if(strlen(ext) > 31)
+		{ memcpy(ptr, ext, 31); ptr[31] = '\0'; }
+		else
+		{
+			int extlen = strlen(ext);
+			memcpy(ptr, src, 31 - extlen);
+			memcpy(ptr + 31 - extlen, ext, extlen + 1);
+		}
+	}
+	else
+		strcpy(ptr, src);
+}
+
 static void Air_PogoShellArguments(const char *cmdname, const char *filename, const char *fullpath,
 	u32 cmdsize, u32 filesize, u32 args_offset, u32 *rom_block);
 /* Built-in plugin loader: an embedded LZ77 plugin payload plus the
@@ -1698,12 +1713,44 @@ static void Air_PogoShellArguments(const char *cmdname, const char *filename, co
    (same layout as LoadPlugin2NOR, payload from ROM instead of SD). */
 static void Air_BuildSelectedFullPath(const char *filename, char *out, size_t out_size)
 {
+	int len;
 	if(filename[0] == '/')
-		snprintf(out, out_size, "%s", filename);
+		len = snprintf(out, out_size, "%s", filename);
 	else if(currentpath[0] && strcmp(currentpath, "/"))
-		snprintf(out, out_size, "%s/%s", currentpath, filename);
+		len = snprintf(out, out_size, "%s/%s", currentpath, filename);
 	else
-		snprintf(out, out_size, "/%s", filename);
+		len = snprintf(out, out_size, "/%s", filename);
+	if(len < 0 || (size_t)len >= out_size)
+		out[0] = 0; /* truncated path: fail open downstream, never a wrong file */
+}
+
+/* Shared NOR streaming loops for the builtin/satoru/plugin loaders:
+ * file-fed blocks and zero-pad-to-boundary blocks, both latching the
+ * first flush failure so callers abort promptly with the file closed. */
+static int Air_StreamFileToNorBlock(FIL *fil, u32 remaining, u8 *block, u32 *pos_io, u32 *nor_addr_io)
+{
+	while(remaining)
+	{
+		u32 chunk = remaining < 0x20000 - *pos_io ? remaining : 0x20000 - *pos_io;
+		UINT br = 0;
+		f_read(fil, block + *pos_io, chunk, &br);
+		if(!br)
+			break;
+		*pos_io += br; remaining -= br;
+		if(*pos_io == 0x20000) { Air_FlushNorBlock(*nor_addr_io, block); *nor_addr_io += 0x20000; *pos_io = 0; if(air_nor_flush_failed) return 0; }
+	}
+	return 1;
+}
+
+static int Air_PadNorBlock(u32 remaining, u8 *block, u32 *pos_io, u32 *nor_addr_io)
+{
+	while(remaining)
+	{
+		u32 chunk = remaining < 0x20000 - *pos_io ? remaining : 0x20000 - *pos_io;
+		*pos_io += chunk; remaining -= chunk;
+		if(*pos_io == 0x20000) { Air_FlushNorBlock(*nor_addr_io, block); *nor_addr_io += 0x20000; *pos_io = 0; if(air_nor_flush_failed) return 0; }
+	}
+	return 1;
 }
 
 static u32 Air_LoadBuiltinPlugin2NOR(TCHAR *filename, u32 is_EMU,
@@ -1773,34 +1820,16 @@ static u32 Air_LoadBuiltinPlugin2NOR(TCHAR *filename, u32 is_EMU,
 	if(res != FR_OK)
 		return 1;
 	remaining = filesize;
-	while(remaining)
-	{
-		u32 chunk = remaining < 0x20000 - pos ? remaining : 0x20000 - pos;
-		f_read(&gfile, block + pos, chunk, &br);
-		if(!br)
-			break;
-		pos += br; remaining -= br;
-		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; } if(air_nor_flush_failed) { f_close(&gfile); return 3; }
-	}
+	if(!Air_StreamFileToNorBlock(&gfile, remaining, block, &pos, &nor_addr)) { f_close(&gfile); return 3; }
 	f_close(&gfile);
 	}
 	remaining = args_offset - (rom_start + abi_filesize);
-	while(remaining)
-	{
-		u32 chunk = remaining < 0x20000 - pos ? remaining : 0x20000 - pos;
-		pos += chunk; remaining -= chunk;
-		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; } if(air_nor_flush_failed) { f_close(&gfile); return 3; }
-	}
+	if(!Air_PadNorBlock(remaining, block, &pos, &nor_addr)) return 3;
 	memcpy(block + pos, args_block, 0x58);
 	pos += 0x58;
 	if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; } if(air_nor_flush_failed) { f_close(&gfile); return 3; }
 	remaining = need - (args_offset + 0x58);
-	while(remaining)
-	{
-		u32 chunk = remaining < 0x20000 - pos ? remaining : 0x20000 - pos;
-		pos += chunk; remaining -= chunk;
-		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; } if(air_nor_flush_failed) { f_close(&gfile); return 3; }
-	}
+	if(!Air_PadNorBlock(remaining, block, &pos, &nor_addr)) return 3;
 	if(pos && !Air_FlushNorBlock(nor_addr, block)) return 3;
 	if(air_nor_flush_failed) return 3;
 	Save_NORgame_info((u16*)pNorFS, sizeof(FM_NOR_FS)*0x40);
@@ -1855,23 +1884,10 @@ static u32 Air_LoadSatoru2NOR(TCHAR *filename, u32 is_EMU)
 	if(res != FR_OK)
 		return 1;
 	remaining = filesize;
-	while(remaining)
-	{
-		u32 chunk = remaining < 0x20000 - pos ? remaining : 0x20000 - pos;
-		f_read(&gfile, block + pos, chunk, &br);
-		if(!br)
-			break;
-		pos += br; remaining -= br;
-		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; } if(air_nor_flush_failed) { f_close(&gfile); return 3; }
-	}
+	if(!Air_StreamFileToNorBlock(&gfile, remaining, block, &pos, &nor_addr)) { f_close(&gfile); return 3; }
 	f_close(&gfile);
 	remaining = need - (rom_start + filesize);
-	while(remaining)
-	{
-		u32 chunk = remaining < 0x20000 - pos ? remaining : 0x20000 - pos;
-		pos += chunk; remaining -= chunk;
-		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; } if(air_nor_flush_failed) { f_close(&gfile); return 3; }
-	}
+	if(!Air_PadNorBlock(remaining, block, &pos, &nor_addr)) return 3;
 	if(pos && !Air_FlushNorBlock(nor_addr, block)) return 3;
 	if(air_nor_flush_failed) return 3;
 	Save_NORgame_info((u16*)pNorFS, sizeof(FM_NOR_FS)*0x40);
@@ -1932,10 +1948,7 @@ u32 IWRAM_CODE LoadEMU2NOR(TCHAR *filename, u32 NORaddress,u32 is_EMU)
 	{
 		filesize = f_size(&gfile);	
 		
-		if(is_EMU<3) 		
-			fileneedsize = 0;
-		else 	
-			fileneedsize = 0;
+		fileneedsize = 0;
 	}	
 	else 
 		return 1;
@@ -1950,11 +1963,7 @@ u32 IWRAM_CODE LoadEMU2NOR(TCHAR *filename, u32 NORaddress,u32 is_EMU)
 	if(game_total_NOR >= MAX_NOR)
 		return 2;
 			
-	switch(is_EMU)
-	{
-		default:
-			break;	
-	}
+	
 
 	{		 		 
 		memset(&tmpNorFS, 0, sizeof(tmpNorFS));
@@ -2023,41 +2032,11 @@ static void Air_PogoShellArguments(const char *cmdname, const char *filename, co
 	ptr = (char *)&p[2];
 	*ptr++ = '/';
 	cmdptr = ptr;
-	if(strlen(cmdname) > 31)
-	{
-		const char *ext = strrchr(cmdname, '.');
-		if(!ext)
-		{ memcpy(ptr, cmdname, 31); ptr[31] = '\0'; }
-		else if(strlen(ext) > 31)
-		{ memcpy(ptr, ext, 31); ptr[31] = '\0'; }
-		else
-		{
-			int extlen = strlen(ext);
-			memcpy(ptr, cmdname, 31 - extlen);
-			memcpy(ptr + 31 - extlen, ext, extlen + 1);
-		}
-	}
-	else
-		strcpy(ptr, cmdname);
+Air_CopyArgName(ptr, cmdname);
 	ptr += (strlen(ptr) + 1);
 	*ptr++ = '/';
 	fileptr = ptr;
-	if(strlen(filename) > 31)
-	{
-		const char *ext = strrchr(filename, '.');
-		if(!ext)
-		{ memcpy(ptr, filename, 31); ptr[31] = '\0'; }
-		else if(strlen(ext) > 31)
-		{ memcpy(ptr, ext, 31); ptr[31] = '\0'; }
-		else
-		{
-			int extlen = strlen(ext);
-			memcpy(ptr, filename, 31 - extlen);
-			memcpy(ptr + 31 - extlen, ext, extlen + 1);
-		}
-	}
-	else
-		strcpy(ptr, filename);
+Air_CopyArgName(ptr, filename);
 	ptr += (strlen(ptr) + 1);
 
 	/* Third string: the selected file's full path, bounded by the
@@ -2174,54 +2153,23 @@ u32 IWRAM_CODE LoadPlugin2NOR(TCHAR *filename, u32 is_EMU)
 	if(res != FR_OK)
 		return 1;
 	remaining = plugin_size;
-	while(remaining)
-	{
-		u32 chunk = remaining < 0x20000 - pos ? remaining : 0x20000 - pos;
-		f_read(&gfile, block + pos, chunk, &br);
-		if(!br)
-			break;
-		pos += br; remaining -= br;
-		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; } if(air_nor_flush_failed) { f_close(&gfile); return 3; }
-	}
+	if(!Air_StreamFileToNorBlock(&gfile, remaining, block, &pos, &nor_addr)) { f_close(&gfile); return 3; }
 	f_close(&gfile);
 	remaining = rom_start - plugin_size;
-	while(remaining)
-	{
-		u32 chunk = remaining < 0x20000 - pos ? remaining : 0x20000 - pos;
-		pos += chunk; remaining -= chunk;
-		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; } if(air_nor_flush_failed) { f_close(&gfile); return 3; }
-	}
+	if(!Air_PadNorBlock(remaining, block, &pos, &nor_addr)) return 3;
 	res = f_open(&gfile, filename, FA_READ);
 	if(res != FR_OK)
 		return 1;
 	remaining = filesize;
-	while(remaining)
-	{
-		u32 chunk = remaining < 0x20000 - pos ? remaining : 0x20000 - pos;
-		f_read(&gfile, block + pos, chunk, &br);
-		if(!br)
-			break;
-		pos += br; remaining -= br;
-		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; } if(air_nor_flush_failed) { f_close(&gfile); return 3; }
-	}
+	if(!Air_StreamFileToNorBlock(&gfile, remaining, block, &pos, &nor_addr)) { f_close(&gfile); return 3; }
 	f_close(&gfile);
 	remaining = args_offset - (rom_start + filesize);
-	while(remaining)
-	{
-		u32 chunk = remaining < 0x20000 - pos ? remaining : 0x20000 - pos;
-		pos += chunk; remaining -= chunk;
-		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; } if(air_nor_flush_failed) { f_close(&gfile); return 3; }
-	}
+	if(!Air_PadNorBlock(remaining, block, &pos, &nor_addr)) return 3;
 	memcpy(block + pos, args_block, 0x58);
 	pos += 0x58;
 	if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; } if(air_nor_flush_failed) { f_close(&gfile); return 3; }
 	remaining = need - (args_offset + 0x58);
-	while(remaining)
-	{
-		u32 chunk = remaining < 0x20000 - pos ? remaining : 0x20000 - pos;
-		pos += chunk; remaining -= chunk;
-		if(pos == 0x20000) { Air_FlushNorBlock(nor_addr, block); nor_addr += 0x20000; pos = 0; } if(air_nor_flush_failed) { f_close(&gfile); return 3; }
-	}
+	if(!Air_PadNorBlock(remaining, block, &pos, &nor_addr)) return 3;
 	if(pos && !Air_FlushNorBlock(nor_addr, block)) return 3;
 	if(air_nor_flush_failed) return 3;
 	Save_NORgame_info((u16*)pNorFS, sizeof(FM_NOR_FS)*0x40);
@@ -2821,7 +2769,7 @@ static void Draw_ScaledThumb(int x, int y, int w, int h, const u16 *source,
 }
 
 /* Draw a scaled thumbnail inside the box at its native aspect ratio, */
-/* centred, instead of squishing it to fill the box (DE ScaleThumbToBox). */
+/* centered, instead of squishing it to fill the box (DE ScaleThumbToBox). */
 static void Draw_ScaledThumbFit(int x, int y, int w, int h, const u16 *source,
 	int src_w, int src_h, int transparent, int rounded, int border_selected)
 {
@@ -2948,14 +2896,6 @@ static void Draw_CarouselTitleInBox(const char *text, int box_x, int box_y,
 	}
 }
 
-static void Draw_CarouselBorder(int x, int y, int w, int h)
-{
-	u16 color = RGB(7, 11, 14);
-	Clear(x, y, w, 1, color, 1);
-	Clear(x, y + h - 1, w, 1, color, 1);
-	Clear(x, y, 1, h, color, 1);
-	Clear(x + w - 1, y, 1, h, color, 1);
-}
 
 static int init_favourites(void);
 
@@ -2964,7 +2904,8 @@ static int Air_IsFavouriteFile(const char *filename)
 	static char path[256];
 	if(!filename || !init_favourites())
 		return 0;
-	snprintf(path, sizeof(path), "%s%s%s", currentpath, currentpath[1] ? "/" : "", filename);
+	if(snprintf(path, sizeof(path), "%s%s%s", currentpath, currentpath[1] ? "/" : "", filename) >= (int)sizeof(path))
+		return 0;
 	for(unsigned i = 0; i < air_favourite_total; i++)
 		if(!strcmp(air_favourites[i], path))
 			return 1;
@@ -2973,7 +2914,7 @@ static int Air_IsFavouriteFile(const char *filename)
 
 static void Draw_FavouriteHeart(int x, int y)
 {
-	/* DE 7x6 favourite heart in the carousel title boxes. */
+	/* DE 7x6 favorite heart in the carousel title boxes. */
 	u16 colour = RGB(31, 5, 10);
 	Clear(x + 1, y + 0, 2, 1, colour, 1);
 	Clear(x + 4, y + 0, 2, 1, colour, 1);
@@ -3106,7 +3047,7 @@ static void Draw_CarouselVerticalSideSD(u32 index, u32 total, int x, int y)
 	}
 }
 
-/* DE carousel motion compositor (adapted): four slots (prev, centre, next,
+/* DE carousel motion compositor (adapted): four slots (prev, center, next,
    incoming) lerp with DE ease-out progress; Side size picks the slot rects. */
 #define AIR_MOTION_PREV_OFFSET 0x0000
 #define AIR_MOTION_NEWCENTRE_OFFSET 0x4B00
@@ -3241,7 +3182,7 @@ static void Animate_Carousel_Move(u32 page, u32 selected, u32 total,
 		move = -1;
 	else
 		return;
-	/* Preserve the incoming centre (callers loaded it into the active
+	/* Preserve the incoming center (callers loaded it into the active
 	   buffer) before the capture loads reuse that buffer. */
 	memcpy(pReadCache + AIR_MOTION_NEWCENTRE_OFFSET, AIR_THUMB_PIXELS,
 		new_width * THUMBNAIL_HEIGHT * sizeof(u16));
@@ -3326,7 +3267,7 @@ static void Animate_Carousel_Move(u32 page, u32 selected, u32 total,
 		}
 		AIR_CAROUSEL_MOTION_OBSERVE();
 	}
-	/* Restore the incoming centre for the caller's rest draw. */
+	/* Restore the incoming center for the caller's rest draw. */
 	memcpy((u16 *)AIR_THUMB_PIXELS, pReadCache + AIR_MOTION_NEWCENTRE_OFFSET,
 		new_width * THUMBNAIL_HEIGHT * sizeof(u16));
 }
@@ -3427,7 +3368,7 @@ static void Draw_SD_Carousel(u32 show_offset, u32 file_select,
 	int file_index = LauncherNavigationFileIndex(selected, folder_total,
 		game_total_SD);
 	u16 center_width = Thumbnail_width();
-	int center_x = (240 - center_width) / 2;
+	int centre_x = (240 - center_width) / 2;
 
 	if(file_index >= 0 && air_animations && preview_width == center_width)
 		Animate_Carousel_Move(SD_list, selected, total, 0,
@@ -3436,16 +3377,16 @@ static void Draw_SD_Carousel(u32 show_offset, u32 file_select,
 	if(file_index >= 0)
 	{
 		if(preview_width && (air_art_border || air_rounded_corners))
-			Draw_ScaledThumbFit(center_x, 27, preview_width, THUMBNAIL_HEIGHT,
+			Draw_ScaledThumbFit(centre_x, 27, preview_width, THUMBNAIL_HEIGHT,
 				(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
 				preview_width, THUMBNAIL_HEIGHT, center_transparent,
 				air_rounded_corners != 0, 1);
 		else if(preview_width)
 			DrawPic((u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
-				center_x, 27, preview_width, THUMBNAIL_HEIGHT,
+				centre_x, 27, preview_width, THUMBNAIL_HEIGHT,
 				center_transparent, 0, 1);
 		else
-			DrawPic((u16 *)gImage_NOTFOUND, center_x, 27,
+			DrawPic((u16 *)gImage_NOTFOUND, centre_x, 27,
 				center_width, THUMBNAIL_HEIGHT, 0, 0, 1);
 		Cache_Carousel_Thumbnail(SD_list, selected, preview_width,
 			center_transparent);
@@ -3459,15 +3400,15 @@ static void Draw_SD_Carousel(u32 show_offset, u32 file_select,
 		u16 width = Load_FolderThumbnail(pFolder[selected].filename, &transparent);
 		Clear_Carousel_Thumbnail_Cache();
 		if(width && (air_art_border || air_rounded_corners))
-			Draw_ScaledThumbFit(center_x, 27, width, THUMBNAIL_HEIGHT,
+			Draw_ScaledThumbFit(centre_x, 27, width, THUMBNAIL_HEIGHT,
 				(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
 				width, THUMBNAIL_HEIGHT, transparent,
 				air_rounded_corners != 0, 1);
 		else if(width)
 			DrawPic((u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
-				center_x, 27, width, THUMBNAIL_HEIGHT, transparent, 0, 1);
+				centre_x, 27, width, THUMBNAIL_HEIGHT, transparent, 0, 1);
 		else
-			DrawPic((u16 *)gImage_icon_folder, center_x + (center_width - 16) / 2,
+			DrawPic((u16 *)gImage_icon_folder, centre_x + (center_width - 16) / 2,
 				60, 16, 14, 1, gl_color_text, 1);
 		Draw_CarouselTitleInBox(pFolder[selected].filename, 39, 115, 162, 39);
 	}
@@ -3530,7 +3471,7 @@ static void Draw_NOR_Carousel(u32 show_offset, u32 file_select)
 	u16 width;
 	u16 center_width = Thumbnail_width();
 	int transparent = 0;
-	int center_x = (240 - center_width) / 2;
+	int centre_x = (240 - center_width) / 2;
 	ClearWithBG((u16 *)gImage_SD_HORZ, 0, 20, 240, 140, 1);
 	if(!game_total_NOR || game_total_NOR > MAX_NOR || selected >= game_total_NOR)
 	{
@@ -3546,16 +3487,16 @@ static void Draw_NOR_Carousel(u32 show_offset, u32 file_select)
 		Animate_Carousel_Move(NOR_list, selected, game_total_NOR, 0,
 			width, transparent);
 	if(width && (air_art_border || air_rounded_corners))
-		Draw_ScaledThumbFit(center_x, 27, width, THUMBNAIL_HEIGHT,
+		Draw_ScaledThumbFit(centre_x, 27, width, THUMBNAIL_HEIGHT,
 			(const u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
 			width, THUMBNAIL_HEIGHT, transparent,
 			air_rounded_corners != 0, 1);
 	else if(width)
 		DrawPic((u16 *)(pReadCache + 0x10000 + THUMBNAIL_HEADER),
-			center_x, 27, width, THUMBNAIL_HEIGHT, transparent, 0, 1);
+			centre_x, 27, width, THUMBNAIL_HEIGHT, transparent, 0, 1);
 	else
 		DrawPic((u16 *)gImage_icon_nor,
-			center_x + (center_width - 16) / 2, 60, 16, 14,
+			centre_x + (center_width - 16) / 2, 60, 16, 14,
 			1, gl_color_text, 1);
 
 	Draw_CarouselTitleInBox(Air_DisplayName(pNorFS[selected].filename, cleanbuf, sizeof(cleanbuf), 0), 39, 115, 162, 39);
@@ -3563,8 +3504,8 @@ static void Draw_NOR_Carousel(u32 show_offset, u32 file_select)
 	{
 		int equal = air_side_equal && air_animations;
 		int srw = equal ? center_width : 60, srh = equal ? 80 : 40, sry = equal ? 27 : 47;
-		int prev_x = equal ? center_x - center_width - 5 : 0;
-		int next_x = equal ? center_x + center_width + 5 : 180;
+		int prev_x = equal ? centre_x - center_width - 5 : 0;
+		int next_x = equal ? centre_x + center_width + 5 : 180;
 		if(previous < game_total_NOR)
 			Draw_NORCarouselSide(previous, prev_x, sry, srw, srh, equal);
 		if(next < game_total_NOR)
@@ -4019,9 +3960,6 @@ u8 Process_savefile(u32 is_EMU,TCHAR *pfilename,u32 gamefilesize,BYTE saveMODE)
 		(savfilename)[strlen8-1] = 'v';
 	}
 	//#ifdef DEBUG
-		//DEBUG_printf("sav %s",savfilename);
-		//DEBUG_printf("saveMODE %x",saveMODE);	
-		//wait_btn();			
 	//#endif
 		
 	res = f_open(&gfile,savfilename, FA_OPEN_EXISTING);	
@@ -4065,14 +4003,6 @@ u8 Process_savefile(u32 is_EMU,TCHAR *pfilename,u32 gamefilesize,BYTE saveMODE)
 	FAT_table_buffer[0x1F4/4] = DMA_COPY_MODE;  //rom copy to psram
 	FAT_table_buffer[0x1F8/4] = (&EZcardFs)->csize;//0x40;  //secort of cluster
 	FAT_table_buffer[0x1FC/4] = (saveMODE<<24) | savefilesize;  //save mode and save file size
-	//DEBUG_printf(" %08X %08X ", FAT_table_buffer[0],FAT_table_buffer[1]);
-	//DEBUG_printf(" %08X %08X ", FAT_table_buffer[2],FAT_table_buffer[3]);
-	//DEBUG_printf(" %08X %08X ", FAT_table_buffer[4],FAT_table_buffer[5]);
-	//DEBUG_printf(" %08X %08X ", FAT_table_buffer[0x200/4],FAT_table_buffer[0x204/4]);		
-	//DEBUG_printf(" %08X %08X ", FAT_table_buffer[0x208/4],FAT_table_buffer[0x20C/4]);
-	//DEBUG_printf(" %08X %08X ", FAT_table_buffer[0x1F0/4],FAT_table_buffer[0x1F4/4]);
-	//DEBUG_printf(" %08X %08X ", FAT_table_buffer[0x1F8/4],FAT_table_buffer[0x1FC/4]);					
-	//wait_btn();
 	return 0;
 }
 //---------------------------------------------------------------------------------
@@ -4336,15 +4266,6 @@ static void Draw_TopBarGradient(int direct)
 	Clear(0, 18, 240, 1, 0, direct);
 }
 
-static void Draw_SD_Background(const char *title)
-{
-	const u16 *sd_bg = (const u16 *)gImage_SD;
-	for(int y = 0; y < 19; y++)
-		Clear(0, y, 240, 1, sd_bg[y * 240], 1);
-	ClearWithBG((u16 *)gImage_SD, 0, 19, 240, 141, 1);
-	if(title)
-		DrawHZText12((char *)title, 0, 7, 4, 0x7fff, 1);
-}
 
 static const char *const help_online_lines[] =
 {
@@ -4547,13 +4468,13 @@ static void Draw_Help_Text_Page(const char *title, const char *const *text_lines
 	const u32 lines_per_page = 9;
 	u32 start = page * lines_per_page;
 	u32 y = 24;
-	char pagemsg[12];
+	char pagemsg[24];
 	ClearWithBG((u16 *)gImage_SD, 0, 19, 240, 141, 1);
 	Draw_TopBarGradient(1);
 	DrawHZText12("DS Style", 0, 7, 4, 0x7fff, 1);
 	DrawHZText12((char *)title, 0, (240 - (int)strlen(title) * 6) / 2, 4, 0x7fff, 1);
-	snprintf(pagemsg, sizeof(pagemsg), "%u/%u", page + 1,
-		(line_count + lines_per_page - 1) / lines_per_page);
+	snprintf(pagemsg, sizeof(pagemsg), "%lu/%lu", (unsigned long)(page + 1),
+		(unsigned long)((line_count + lines_per_page - 1) / lines_per_page));
 	DrawHZText12(pagemsg, 0, 232 - (int)strlen(pagemsg) * 6, 4, 0x7fff, 1);
 	for(u32 i = 0; i < lines_per_page && start + i < line_count; i++)
 	{
@@ -4801,7 +4722,7 @@ static void Draw_StartCornersBetween(u32 from, u32 to, int step)
 
 /* DE blank START settings button, drawn procedurally instead of stored: */
 /* grey side edges, white face, dark top/left and black right/bottom */
-/* borders, plus motif, centre window, and bottom shading. */
+/* borders, plus motif, center window, and bottom shading. */
 static void Draw_StartSettingsButton(void)
 {
 	Clear(111, 145, 18, 11, RGB(air_dark ? AirAppearance_DarkShade(24) : 24, air_dark ? AirAppearance_DarkShade(24) : 24, air_dark ? AirAppearance_DarkShade(24) : 24), 1);
@@ -5128,7 +5049,7 @@ extern u16 ModeB_INIT;
 extern void save_setw_info(void);
 
 /* Persist the SET-info block with the setwindow.c globals synced from the */
-/* kernel runtime values, as Setting_window does for its legacy editors. */
+/* kernel runtime values, as save_setw_info does for its legacy editors. */
 static void Save_Synced_SetInfo(void)
 {
 	language_sel = (gl_select_lang == 0xE1E1) ? 0 : 1;
@@ -5227,7 +5148,6 @@ static int Show_Settings_menu(void)
 	static const char *const help_labels[] = {"Controls"};
 	static const char *const time_labels[] = {"Year", "Month", "Day", "Weekday", "Hour", "Minute", "Second"};
 	static const char *const opener_values[] = {">", ">"};
-	static const u32 category_counts[] = {8, 2, 1, 2, 1};
 	static u32 addon_option_sel;
 	static u32 time_option_sel;
 	int page = 0;
@@ -5733,8 +5653,6 @@ refind_file:
 			while(1)
 			{
 				res = f_readdir(&dir, &fileinfo);                   //read next
-				//DEBUG_printf("=%x %s %x %x",res, fileinfo.fname,fileinfo.fname[0],fileinfo.fattrib);
-				//wait_btn();								
 				if (res != FR_OK || fileinfo.fname[0] == 0) break;
 				if(air_hide_system_files && !strcmp(currentpath, "/") &&
 				   Air_Should_hide_system_entry(fileinfo.fname, fileinfo.fattrib))
@@ -5781,7 +5699,6 @@ refind_file:
 		DrawHZText12(gl_NOR_FAT_use2,0,(240-strlen(gl_NOR_FAT_use2)*6)/2,92, gl_color_text,1);
 		Check_NOR_flash();
 
-		//wait_btn();	
   }
   
   if(page_num == SD_list){
@@ -6601,8 +6518,6 @@ void Boot_NOR_game(u32 show_offset,	u32 file_select,u32 key_L)
 	
 	FAT_table_buffer[0x1F4/4] = SET_PARAMETER_MODE;
 	Send_FATbuffer(FAT_table_buffer,1); //only RTS FAT and some parameter
-	//DEBUG_printf("rompage=%x ,L %x",pNorFS[show_offset+file_select].rompage,key_L);
-	//wait_btn();
 	SetRompageWithHardReset(pNorFS[show_offset+file_select].rompage,key_L);
 	while(1);	
 }
@@ -6791,7 +6706,6 @@ u8 NOR_list_MENU(u32 show_offset,	u32 file_select)
 		scanKeys();
 		keysdown  = keysDown();
 		keysup  = keysUp();
-		//keys_released = keysUp();
 
 		if (keysdown & KEY_DOWN) {
 			if (MENU_line < MENU_max) {
@@ -7074,7 +6988,6 @@ air_sd_load_file:
 	else{
 		memset(GAMECODE,'F',4);
 	}	
-	//DEBUG_printf(" 01");									
 	//check
 	
 	SAVEMODE = Get_saveMODE(Save_num,gamefilesize);			
@@ -7117,7 +7030,6 @@ air_sd_load_file:
 			Show_error_num(error_num);
 			return 0;
 		}
-		//DEBUG_printf(" 03");
   	switch(MENU_line){
 	    case 0://WRITE TO NOR CLEAN    	   	
 	    	f_chdir(currentpath);//return to game folder

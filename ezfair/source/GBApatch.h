@@ -35,13 +35,11 @@ extern u32 gl_cheat_count;
 void GBApatch_Cleanrom_NOR(u32* address,u32 offset);
 void GBApatch_NOR(u32* address,int filesize,u32 offset);
 u32  Check_pat(TCHAR* gamefilename);
-void Make_pat_file(char* filename);
 
 u8 Check_mde_file(TCHAR* gamefilename);
 u8 Make_mde_file(TCHAR* gamefilename,u8 Save_num);
 
 void Patch_SpecialROM_sheepmode(void);
-u32 use_internal_engine(u8 gamecode[]);
 u32 Check_cheat_file(TCHAR *gamefilename);
 void SetTrimSize(u8* buffer,u32 romsize,u32 iSize,u32 mode,BYTE saveMODE);
 u32 Find_spend_address_SpecialROM(u32* Data);

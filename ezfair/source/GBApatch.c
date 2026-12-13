@@ -1,3 +1,6 @@
+/* Original project: EZ-FLASH AIR kernel (EZ-FLASH team), Apache-2.0 (see
+ * LICENSE in the ezfair directory). DSSMM modification: see Git history
+ * in this repository. Date: 2026-12-03. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <gba_base.h>
@@ -49,7 +52,6 @@ void Write(u32 romaddress, const u8* buffer, u32 size)
 			for(x=0;x<size/2;x++){
 				((vu16*)(pReadCache+romaddress-windows_offset))[x] = ((vu16*)buffer)[x];
 			}					
-			//DEBUG_printf("NORaddress{%x}:%x %x", romaddress,size ,((vu32*)buffer)[0]);			
 		}
 	}
 
@@ -354,7 +356,6 @@ void SetTrimSize(u8* buffer,u32 romsize,u32 iSize,u32 mode,BYTE saveMODE)
 	  }
 	}
   Patch_SpecialROM_TrimSize();
-  //DEBUG_printf("iTrimSize5 %08X ", iTrimSize);
 }
 //------------------------------------------------------------------
 void Patch_B_address(void)
@@ -406,7 +407,6 @@ void Patch_Reset_Cheat(u32 *Data)
 			*(vu32*)(patchbuffer+cheat_offset+8*ii) = ((pCHEAT[ii].address)&0x3FFFF) + 0x2000000;	
 		}
 		*(vu32*)(patchbuffer+cheat_offset+8*ii+4) = pCHEAT[ii].VAL;	
-		//DEBUG_printf("%x=%x", *(vu32*)(patchbuffer+cheat_offset+8*ii),*(vu32*)(patchbuffer+cheat_offset+8*ii+4));
 	}
 
 	u32 copysize = p_no_cheat_end-p_patch_start ;
@@ -415,7 +415,6 @@ void Patch_Reset_Cheat(u32 *Data)
 	if(	iTrimSize+copysize > 0x2000000){
 		copysize = 0x2000000 - iTrimSize;
 	}
-	//DEBUG_printf("iTrimSize =%x %x", iTrimSize,copysize);
 		
 	Write(iTrimSize, patchbuffer,copysize);
 }
@@ -503,58 +502,8 @@ void GBApatch_NOR(u32* address,int filesize,u32 offset)
 	}
 }
 //------------------------------------------------------------------
-void make_pat_name(TCHAR*patnamebuf,TCHAR* gamefilename)
-{
-	memcpy(patnamebuf,gamefilename,100);
-	patnamebuf[99] = 0;
-	u32 len=strlen(patnamebuf);
-	if(len < 4){patnamebuf[0] = 0;return;}
-	patnamebuf[len-3] = 'p';
-	patnamebuf[len-2] = 'a';
-	patnamebuf[len-1] = 't';	
-}
 //------------------------------------------------------------------
 //------------------------------------------------------------------
-void Make_pat_file(TCHAR* gamefilename)
-{
-	u32 res;
-	u32 written;
-	u32 w_buffer[16];
-	
-	res = f_mkdir("/PATCH");
-	res=f_chdir("/PATCH");
-	
-	memset(w_buffer, 0x00, sizeof(w_buffer));
-
-	if(res == FR_OK){
-		TCHAR patnamebuf[100];	
-		make_pat_name(patnamebuf,gamefilename);
-
-		res = f_open(&gfile,patnamebuf, FA_WRITE | FA_OPEN_ALWAYS);
-		if(res == FR_OK)
-		{	
-			f_lseek(&gfile, 0x0000);
-			res=f_write(&gfile, (void*)iPatchInfo2, sizeof(iPatchInfo2), (UINT*)&written);
-			w_buffer[0] = is_NORpatch;
-			w_buffer[1] = windows_offset;
-			w_buffer[2] = is_Nes;
-			w_buffer[3] = Nes_index;
-			w_buffer[4] = g_Offset;
-			w_buffer[5] = iCount2;
-			w_buffer[6] = iTrimSize;
-			w_buffer[7] = EA_offset;
-
-			w_buffer[8] = gl_reset_on;
-			//w_buffer[9] = gl_rts_on;
-			//w_buffer[10] = gl_sleep_on;
-			w_buffer[11] = gl_cheat_on;
-					
-			res=f_write(&gfile, (void*)w_buffer, sizeof(w_buffer), (UINT*)&written);
-			f_close(&gfile);
-		}
-	}
-	res=f_chdir("/");
-}
 //------------------------------------------------------------------
 void make_mde_name(TCHAR*mdenamebuf,TCHAR* gamefilename)
 {
@@ -650,40 +599,6 @@ u8 Make_mde_file(TCHAR* gamefilename,u8 Save_num)
 }
 //------------------------------------------------------------------
 //------------------------------------------------------------------
-u32 use_internal_engine(u8 gamecode[])
-{
-	u32 i;
-	u32 count0x3007FFC=0;
-	u32 result=0;
-	
-	g_Offset = 0;
-	
-	dmaCopy((void*)reset_table, (void*)pReadCache, sizeof(reset_table));
-	for(i=0;i<sizeof(reset_table)/4;i++)
-	{
-		count0x3007FFC = ((vu32*)pReadCache)[i+1];				
-
-		if( ((vu32*)pReadCache)[i] == *(vu32*)gamecode )
-		{	
-			result =1;			
-			break;
-		}
-		i += (count0x3007FFC+1);
-	}	
-	if(result==0)	return 0;
-		
-	#ifdef DEBUG
-		//DEBUG_printf("%d: %X VS %X %x",i,((vu32*)pReadCache)[i],*(vu32*)gamecode,count0x3007FFC);
-		//wait_btn();	
-	#endif
-	i += 2;
-	iCount2 = 0;
-  for(u32 ii=0;ii<count0x3007FFC;ii++)
-  {
-      Add2(((vu32*)pReadCache)[i+ii], 0x3007FF4);//0x3007FFC offset
-  }
-	return result;
-}
 //------------------------------------------------------------------
 //------------------------------------------------------------------
 void Patch_SpecialROM_TrimSize(void)
