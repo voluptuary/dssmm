@@ -1,3 +1,7 @@
+/* Original project: Satoru GB/GBC emulator (upstream Satoru v1.01 subtree,
+ * via pogo.gba; see ../UPSTREAM.md). License: GNU GPL v2 (see LICENSE in
+ * the satoru directory). DSSMM modification: pogo.gba/DSSMM conversion in
+ * this repository (see Git history). Date: 2026-11-30. */
 #ifndef __UI_H__
 #define __UI_H__
 

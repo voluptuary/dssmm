@@ -627,7 +627,7 @@ static void render_progress(void *ctx, uint32_t done, uint32_t total)
     /* Modified in this repository: throttle popup redraws to
      * ~10 fps by VCOUNT frame counting (previously every percent
      * change at decode speed, which flashed badly on small
-     * files). Key polling above stays unthrottled. */
+     * files). Key polling above stays unthrottled. Date: 2026-12-08. */
     vc = REG_VCOUNT;
     if (vc < g_spin_vc_prev) g_frame_count++;
     g_spin_vc_prev = vc;

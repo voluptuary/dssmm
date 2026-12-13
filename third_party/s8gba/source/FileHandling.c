@@ -1,3 +1,9 @@
+/* Original project: S8GBA (FluBBaOfWard/S8GBA), via the pogo.gba sdt-opt
+ * PogoShell/DSSMM conversion (see ../UPSTREAM.md provenance in this
+ * repository). License: see source/Shared/LICENSE.txt (MIT) and
+ * source/Shared/COPYING in this vendored tree.
+ * DSSMM modification: PogoShell/DSSMM conversion in this repository
+ * (see Git history). Date: 2026-12-09. */
 #include <gba.h>
 #include <string.h>
 

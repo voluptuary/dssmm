@@ -7,7 +7,7 @@
  * code for this repository. Modified in this repository; see Git
  * history for details. AGV format: 40-byte header, u32 frame index
  * (bit31 = keyframe), frames of 600-byte mode map + u16 payload,
- * 8-bit PCM audio region at audio_offset (see upstream-player/). */
+ * 8-bit PCM audio region at audio_offset (see upstream-player/). Date: 2026-12-07. */
 #include <stdint.h>
 #include <stddef.h>
 #include "ff.h"

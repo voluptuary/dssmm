@@ -16,6 +16,7 @@ import argparse
 import hashlib
 import json
 import shutil
+import tempfile
 from pathlib import Path
 
 from PIL import Image
@@ -32,7 +33,10 @@ def parse_segment(spec):
     if "#" in spec:
         path, _, rng = spec.rpartition("#")
         start, _, end = rng.partition("-")
-        return Path(path), int(start), int(end)
+        try:
+            return Path(path), int(start), int(end)
+        except ValueError:
+            raise SystemExit(f"bad segment range in {spec!r} (expected path#start-end)")
     return Path(spec), 0, None
 
 
@@ -41,10 +45,17 @@ def frame_range(im, start, end):
     return range(start, stop)
 
 
+def open_guarded(path):
+    im = Image.open(path)
+    if im.width * im.height > 64_000_000:
+        raise SystemExit(f"frame too large to assemble safely: {path} ({im.width}x{im.height})")
+    return im
+
+
 def build_palette(segments):
     samples = []
     for path, start, end in segments:
-        im = Image.open(path)
+        im = open_guarded(path)
         idx = list(frame_range(im, start, end))
         step = max(1, len(idx) // 4)
         for i in idx[::step][:4]:
@@ -66,7 +77,7 @@ def collect_frames(segments, palette, cap_ms, drop_blank, workdir):
     last_hash = None
     n = 0
     for path, start, end in segments:
-        im = Image.open(path)
+        im = open_guarded(path)
         for i in frame_range(im, start, end):
             im.seek(i)
             dur = im.info.get("duration", 50) or 50
@@ -132,10 +143,7 @@ def main():
         {"name": path.name, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
         for path, _, _ in segments
     ]
-    workdir = Path(f"/tmp/assemble-work-{a.out.stem}")
-    if workdir.exists():
-        shutil.rmtree(workdir)
-    workdir.mkdir(parents=True)
+    workdir = Path(tempfile.mkdtemp(prefix=f"assemble-{a.out.stem}-"))
 
     palette = build_palette(segments)
     hashes, durations = collect_frames(segments, palette, a.cap_ms, a.drop_blank, workdir)
@@ -144,6 +152,8 @@ def main():
         durations = [max(40, int(round(d * a.speed / 10.0)) * 10) for d in durations]
 
     chosen, out_durations = retime_indices(durations, a.retime_ms)
+    if not out_durations:
+        raise SystemExit("no usable frames in segments (all blank or empty ranges)")
     longest = max(out_durations) if (out_durations and a.retime_ms <= 0) else a.retime_ms
     paths = [workdir / f"f{i:05d}.png" for i in chosen]
     images = [Image.open(p) for p in paths]

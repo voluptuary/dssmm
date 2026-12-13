@@ -118,7 +118,7 @@ int img_view_emit_samples(ImgView *v, ImgSink sink, const int *xs, int n,
 
 static inline int img_dims_too_large(int w, int h)
 {
-    if (w <= 0 || h <= 0) return 0; /* corrupt dims are a format error */
+    if (w <= 0 || h <= 0) return 1; /* corrupt dims are a format error */
     if (w > IMG_MAX_DIM || h > IMG_MAX_DIM) return 1;
     if ((uint32_t)w * (uint32_t)h > IMG_MAX_PIXELS) return 1;
     return 0;

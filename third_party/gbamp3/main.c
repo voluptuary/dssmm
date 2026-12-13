@@ -6,7 +6,7 @@
  * browser-to-player flow, ID3 metadata and media controls are original
  * code for this repository. Modified in this repository; see Git history
  * for details. MP3 decoding: vendored fixed-point Helix decoder
- * (helix/, Lefucjusz wrapper over libhelix; GPL-3.0, see helix/LICENSE). */
+ * (helix/, Lefucjusz wrapper over libhelix; GPL-3.0, see helix/LICENSE). Date: 2026-12-11. */
 #include <stdint.h>
 #include <stddef.h>
 #include <math.h>
@@ -785,8 +785,11 @@ static void parse_id3(Mp3 *m)
                     fsize = ((uint32_t)fh[4] << 24) | ((uint32_t)fh[5] << 16) |
                             ((uint32_t)fh[6] << 8) | (uint32_t)fh[7];
                 const uint8_t *body = fh + 10;
-                uint32_t blen = fsize;
-                if (pos + 10 + blen > br) blen = (pos + 10 < br) ? (br - (pos + 10)) : 0;
+                /* Overflow-safe clamp: a crafted v2.3 frame size near
+                   0xFFFFFFFF wrapped pos+10+blen past the tag end and
+                   re-entered the loop reading before inbuf. */
+                uint32_t avail = br - (pos + 10);
+                uint32_t blen = fsize < avail ? fsize : avail;
                 char *dst = NULL;
                 int cap = 0;
                 if (memcmp(fh, "TIT2", 4) == 0) { dst = m->meta.title; cap = sizeof(m->meta.title); }
@@ -802,7 +805,7 @@ static void parse_id3(Mp3 *m)
                     str_copy(m->meta.genre, g, sizeof(m->meta.genre));
                 }
                 if (dst && blen > 0) id3_text_decode(body, blen, dst, cap);
-                if (fsize == 0) break;
+                if (fsize == 0 || fsize > avail) break;
                 pos += 10 + fsize;
             }
         }
@@ -1635,7 +1638,7 @@ int main(void)
 
     /* Selected-file strings from the kernel ABI ("plugin\0file\0path\0"
      * after the magic at 0x0203FBF8+8), same pattern as gbavid. */
-    char abi_file[40];
+    char abi_file[48]; /* matches dirent name capacity (char name[48]) */
     char abi_path[128];
     abi_file[0] = 0;
     abi_path[0] = 0;
@@ -1667,6 +1670,20 @@ int main(void)
                     o++;
                 }
                 abi_path[o] = 0;
+            }
+            /* The kernel truncates the second ABI string (filename) to
+               31 chars, which mangles long names for preselection. When
+               the full path string survived (shallow dirs), derive the
+               basename from it instead. */
+            if (abi_path[0]) {
+                const char *slash = NULL;
+                for (const char *s = abi_path; *s; s++) if (*s == '/') slash = s;
+                if (slash && slash[1]) {
+                    const char *base = slash + 1;
+                    int o = 0;
+                    while (base[o] && o < (int)sizeof(abi_file) - 1) { abi_file[o] = base[o]; o++; }
+                    abi_file[o] = 0;
+                }
             }
         }
     }

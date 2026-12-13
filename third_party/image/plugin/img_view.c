@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* image plugin: fit/stretch/zoom/scroll view mapping. Modified in this
- * repository; see Git history for details. */
+ * repository; see Git history for details. Date: 2026-12-08. */
 #include <string.h>
 #include "img_view.h"
 
@@ -263,7 +263,7 @@ int img_view_segment(void *ctx, int src_x, int src_y,
         int dstx = (int)(xrel0 >> 16);
         int soff = 0;
         int cnt2 = count;
-        if (dstx < 0) { soff = -dstx; dstx = 0; }
+        if (dstx < 0) { soff = -dstx; cnt2 -= soff; dstx = 0; }
         if (dstx + cnt2 > v->content_w) cnt2 = v->content_w - dstx;
         if (cnt2 > 0) {
             int sy;

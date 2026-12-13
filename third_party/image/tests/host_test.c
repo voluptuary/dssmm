@@ -141,6 +141,65 @@ static void test_stretch_zoom_scroll(const char *file)
           (long)view.scroll_x, (long)view.scroll_y);
 }
 
+static int null_sink(void *c, int x, int y, const uint16_t *p, int n)
+{
+    (void)c; (void)x; (void)y; (void)p; (void)n;
+    return 0;
+}
+
+/* Regression: BMP width INT_MIN must be rejected, not UB-wrapped past
+ * the dimension cap into a giant row read. */
+static void test_bmp_intmin_rejected(void)
+{
+    size_t sz = 62 + 200000;
+    uint8_t *buf = calloc(1, sz);
+    ImgReader r;
+    ImgInfo info;
+    int rc;
+    CHECK(buf != NULL, "intmin bmp alloc");
+    if (!buf) return;
+    buf[0] = 'B'; buf[1] = 'M';
+    buf[10] = 62;                 /* data_off: 54 header + 2-entry palette */
+    buf[14] = 40;                 /* DIB size */
+    buf[18] = 0; buf[19] = 0; buf[20] = 0; buf[21] = 0x80; /* width = INT_MIN */
+    buf[22] = 1;                  /* height = 1 */
+    buf[28] = 1;                  /* bpp = 1 */
+    memset(buf + 62, 0xFF, sz - 62);
+    img_reader_init_mem(&r, buf, (uint32_t)sz);
+    rc = img_bmp_probe(&r, &info);
+    CHECK(rc != IMG_OK, "INT_MIN width probe rc=%d (must reject)", rc);
+    img_reader_init_mem(&r, buf, (uint32_t)sz);
+    rc = img_bmp_decode(&r, null_sink, NULL, &info);
+    CHECK(rc != IMG_OK, "INT_MIN width decode rc=%d (must reject)", rc);
+    free(buf);
+}
+
+/* Regression: native 1:1 view left-clip must subtract the skipped source
+ * pixels from the copy count, not read past the delivered segment. */
+static void test_view_left_clip(void)
+{
+    uint16_t px[16];
+    ImgView v;
+    int i, rc;
+    for (i = 0; i < 16; i++) px[i] = (uint16_t)(0x1000 + i);
+    memset(fb, 0, sizeof(fb));
+    img_view_layout(&v, 480, 320, 0, 1, 100, 0, fb, BLACK);
+    /* Segment fully left of the scrolled view: nothing drawn. */
+    rc = img_view_segment(&v, 0, 0, px, 16);
+    CHECK(rc == 0, "left-clip fully-off rc=%d", rc);
+    CHECK(px565_at(0, 0) == BLACK && px565_at(8, 0) == BLACK,
+          "left-clip fully-off drew fb(%d)=%04x", 0, px565_at(0, 0));
+    /* Segment partially visible: src x=90..105 at scroll 100 -> dst 0..5
+     * must come from px[10..15], and nothing past dst 5. */
+    rc = img_view_segment(&v, 90, 0, px, 16);
+    CHECK(rc == 0, "left-clip partial rc=%d", rc);
+    CHECK(px565_at(0, 0) == 0x100A && px565_at(5, 0) == 0x100F,
+          "left-clip partial fb0=%04x fb5=%04x want 100a/100f",
+          px565_at(0, 0), px565_at(5, 0));
+    CHECK(px565_at(6, 0) == BLACK, "left-clip partial overran at fb6=%04x",
+          px565_at(6, 0));
+}
+
 int main(void)
 {
     ImgInfo info;
@@ -158,6 +217,8 @@ int main(void)
     test_stretch_zoom_scroll("quad.png");
     test_stretch_zoom_scroll("quad.bmp");
     test_stretch_zoom_scroll("quad.gif");
+    test_bmp_intmin_rejected();
+    test_view_left_clip();
 
     /* small image: fit stays native, centered */
     rc = decode_view(tp("small.png"), 0, 0, 0, 0, &info, &view);

@@ -21,7 +21,7 @@
 /----------------------------------------------------------------------------*/
 /* Modified in this repository: the RT-Thread packages copy's rt_inline
  * keyword is replaced with static; decoder logic is otherwise intact.
- * See THIRD_PARTY_NOTICES.md. */
+ * See THIRD_PARTY_NOTICES.md. Date: 2026-12-08. */
 
 #include "tjpgd.h"
 

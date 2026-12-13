@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* image plugin: sequential image-file reader over the DSSMM appended
  * ROM window (memory) or a FatFs SD file. Modified in this repository;
- * see Git history for details. */
+ * see Git history for details. Date: 2026-12-08. */
 #include <string.h>
 #include "img_reader.h"
 

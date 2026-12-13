@@ -1,3 +1,7 @@
+/* Original project: Helix MP3 Decoder (libhelix, RealNetworks), via the
+ * Lefucjusz fixed-point wrapper. License: GPL-3.0 (see LICENSE in this
+ * directory). DSSMM modification: GBA/PogoShell port glue in this
+ * repository (see Git history). Date: 2026-12-11. */
 #include "helix_mp3.h"
 #include <errno.h>
 #include <stdlib.h>

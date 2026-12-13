@@ -8,7 +8,7 @@
  * IMG_ERR_UNSUPPORTED from both). Grayscale JPEGs decode via
  * picojpeg. Output callbacks feed RGB565 (BGR555 on the GBA FB)
  * MCU rectangles straight into the view sink. Modified in this
- * repository; see Git history for details. */
+ * repository; see Git history for details. Date: 2026-12-08. */
 #include <string.h>
 #include "img_decoders.h"
 #include "tjpgd.h"

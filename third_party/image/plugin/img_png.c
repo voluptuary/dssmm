@@ -2,7 +2,7 @@
 /* image plugin: PNG decoder (zlib-inflate stream, all colour types,
  * 1/2/4/8/16-bit samples, Adam7 interlace). Transparency composites
  * over black. Modified in this repository; see Git history for
- * details. */
+ * details. Date: 2026-12-08. */
 #include <string.h>
 #include "img_decoders.h"
 
