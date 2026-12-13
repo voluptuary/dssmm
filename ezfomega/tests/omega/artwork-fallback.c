@@ -68,8 +68,6 @@ static const char *nor_source;
 static char captured_source[514];
 static const char *Omega_ReadNorArtworkPath(unsigned slot){assert(slot<64);return nor_source;}
 static void Omega_SaveNorArtworkPath(unsigned slot,const char *path){assert(slot<64);snprintf(captured_source,sizeof captured_source,"%s",path);}
-static u16 mock_icon[16*14];
-static const u16 *Launcher_GetFileIcon(const char *n){(void)n;return mock_icon;}
 #include "omega-artwork.impl.h"
 int main(void){
  u8 dst[64];char long_name[400];
@@ -120,13 +118,10 @@ int main(void){
  assert(image[54+sizeof notfound_pixels]==0xCC);
  strcpy(pFilename_buffer[0].filename,"Notes.txt");assert(!Launcher_LoadThumbDataForIndex(0,image+54,NULL));
  memset(image,0xCC,sizeof image);strcpy(pFilename_buffer[0].filename,"Song.mp3");
- for(unsigned i=0;i<16*14;i++) mock_icon[i]=0x7777;
- assert(Launcher_LoadThumbDataForIndex(0,image+54,NULL));
- int found_icon=0; for(unsigned i=0;i<sizeof(image)/2;i++) if(((u16*)image)[i]==0x7777) found_icon=1;
- assert(found_icon);
+ assert(!Launcher_LoadThumbDataForIndex(0,image+54,NULL));
  memset(image,0xCC,sizeof image);strcpy(pFilename_buffer[0].filename,"Clip.agv");
- assert(Launcher_LoadThumbDataForIndex(0,image+54,NULL));
- found_icon=0; for(unsigned i=0;i<sizeof(image)/2;i++) if(((u16*)image)[i]==0x7777) found_icon=1;
- assert(found_icon);
+ assert(!Launcher_LoadThumbDataForIndex(0,image+54,NULL));
+ memset(image,0xCC,sizeof image);strcpy(pFilename_buffer[0].filename,"Photo.JPG");
+ assert(!Launcher_LoadThumbDataForIndex(0,image+54,NULL));
  puts("Omega filename artwork: precedence, all-system paths, length bounds and I/O failures passed.");
 }
