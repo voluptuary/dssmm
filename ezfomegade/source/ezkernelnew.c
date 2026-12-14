@@ -574,6 +574,14 @@ static const TCHAR *Launcher_FileIdentityName(const FM_FILE_FS *record)
 {
 	if(!record)
 		return "";
+	/* DSSMM (2026-12-14): prefer the LFN for launch/navigation paths.
+	 * CP936 conversion is lossless now (private pairs for Latin-1),
+	 * and SD plugins open LFN directory paths reliably but not SFN
+	 * aliases (FR_NO_PATH), which broke staging for files under
+	 * aliased folders. Truncated catalog names keep the alias,
+	 * which ResolveDirectoryEntry matches directly. */
+	if(record->filename[0] && !(record->flags & FM_ENTRY_ALIAS_DISPLAY))
+		return record->filename;
 	return record->altname[0] ? record->altname : record->filename;
 }
 
@@ -581,6 +589,10 @@ static const TCHAR *Launcher_FolderIdentityName(const FM_Folder_FS *record)
 {
 	if(!record)
 		return "";
+	/* DSSMM (2026-12-14): LFN-first identity, same rationale as
+	 * Launcher_FileIdentityName above. */
+	if(record->filename[0] && !(record->flags & FM_ENTRY_ALIAS_DISPLAY))
+		return record->filename;
 	return record->altname[0] ? record->altname : record->filename;
 }
 
@@ -2126,7 +2138,7 @@ static void Launcher_GetSDListDisplayNameWithFavourite(u32 file_index, u32 max_g
 	identity = Launcher_FileIdentityName(record);
 	if(!recents_view_active && Launcher_BuildFullPath(currentpath, identity, full, sizeof(full)))
 		is_favourite = Launcher_FindFavouriteFullPath(full) >= 0;
-	Launcher_FormatIndexedDisplayName(record->filename, Launcher_FileIdentityName(record),
+	Launcher_FormatIndexedDisplayName(record->filename, record->altname,
 		record->flags, max_glyphs, file_index, is_favourite, out, out_size);
 }
 
@@ -2139,7 +2151,7 @@ static void Launcher_GetFolderListDisplayName(u32 folder_index, u32 max_glyphs, 
 	if(folder_index >= folder_total)
 		return;
 	record = &pFolder[folder_index];
-	Launcher_FormatIndexedDisplayName(record->filename, Launcher_FolderIdentityName(record),
+	Launcher_FormatIndexedDisplayName(record->filename, record->altname,
 		record->flags, max_glyphs, folder_index, 0, out, out_size);
 }
 
@@ -3561,7 +3573,9 @@ static u32 Launcher_BuildFullPath(const TCHAR *path, const TCHAR *name, char *ou
 
 static const TCHAR *Launcher_PathIdentity(const TCHAR *name, const TCHAR *alias)
 {
-	return alias[0] ? alias : name;
+	/* DSSMM (2026-12-14): LFN first, matching the identity helpers
+	 * above (full resolved names here are untruncated). */
+	return name[0] ? name : alias;
 }
 
 static u32 Launcher_ResolveDirectoryEntry(const TCHAR *path, const TCHAR *component,
@@ -5468,28 +5482,19 @@ void IWRAM_CODE make_pogoshell_arguments(TCHAR *cmdname, TCHAR *filename, const 
 	*ptr++ = '/';
 	fileptr = ptr;
 
-	/* DSSMM (2026-12-14): truncate in GBK as before, then convert to
-	 * UTF-8 for the plugin ABI (see helper above). */
+	/* DSSMM (2026-12-14): pass the filename untruncated (bounded by
+	 * the plugin's 47-char ABI name buffer and the remaining block
+	 * room), converting GBK to UTF-8. The historical 31-byte slot
+	 * truncation made preselection fail for long names: the plugin
+	 * then discarded the correctly staged folder for its search
+	 * fallback. The fixed 32-byte ROM-header copy below still
+	 * truncates for legacy plugins, unchanged. */
 	{
-		char gbk_name[32];
-		if (strlen(filename) > 31) {
-			TCHAR *ext = strrchr(filename, '.');
-			if (!ext) {
-				memcpy(gbk_name,filename,31);
-				gbk_name[31]='\0';
-			} else {
-				if (strlen(ext) > 31) {
-					memcpy(gbk_name,ext,31);
-					gbk_name[31]='\0';
-				} else {
-					int extlen=strlen(ext);
-					memcpy(gbk_name,filename,31-extlen);
-					memcpy(gbk_name+31-extlen,ext,extlen+1);
-				}
-			}
-		} else
-			strcpy(gbk_name, filename);
-		ptr += Launcher_GbkToUtf8Bounded(gbk_name, ptr, 32) + 1;
+		char *filename_end = (char*)p + 88;
+		u32 filename_room = (ptr < filename_end) ? (u32)(filename_end - ptr - 1) : 0;
+		if(filename_room > 47)
+			filename_room = 47;
+		ptr += Launcher_GbkToUtf8Bounded(filename, ptr, filename_room + 1) + 1;
 	}
 
 
@@ -10811,7 +10816,7 @@ static void Launcher_StyleGetLine(u32 item, char *out, u32 out_size)
 
 	record = &pFilename_buffer[item];
 	Launcher_StyleDisplayName(record->filename, display_name, sizeof(display_name));
-	Launcher_FormatIndexedDisplayName(display_name, Launcher_FileIdentityName(record),
+	Launcher_FormatIndexedDisplayName(display_name, record->altname,
 		record->flags, 32, item, 0, out, out_size);
 }
 
