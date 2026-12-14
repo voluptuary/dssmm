@@ -21,7 +21,7 @@ status=0
 # the small host checks. Keep each fixture transcript and exit status intact.
 for test_script in "${test_scripts[@]}"; do
     case "${test_script##*/}" in
-        test-launcher-artwork-draw-host.sh|test-native-launch-mgba.sh|test-native-menu-preview-mgba.sh)
+        test-launcher-artwork-draw-host.sh|test-native-launch-mgba.sh|test-native-menu-preview-mgba.sh|test-omega-transparency-host.sh)
             bash "$test_script" >"$logs/${test_script##*/}" 2>&1 &
             background_pids+=("$!")
             background_scripts+=("$test_script")
@@ -31,7 +31,7 @@ done
 
 for test_script in "${test_scripts[@]}"; do
     case "${test_script##*/}" in
-        test-launcher-artwork-draw-host.sh|test-native-launch-mgba.sh|test-native-menu-preview-mgba.sh) continue ;;
+        test-launcher-artwork-draw-host.sh|test-native-launch-mgba.sh|test-native-menu-preview-mgba.sh|test-omega-transparency-host.sh) continue ;;
     esac
     printf '\n[%ds elapsed] %s\n' "$((SECONDS - start_time))" "${test_script##*/}"
     bash "$test_script" || status=1

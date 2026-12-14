@@ -66,19 +66,28 @@ fi
 # references); the 2026-12-10 hardware audit found the SD fixture alone
 # cannot see page-remap, FPGA-update or install-path faults. Captures
 # always run under xvfb-run (never the caller's display).
+harness_pids=()
 if [ -n "${AIR_ASSETS:-}${AIR_UPSTREAM:-}" ] || [ -f .upstream/image.bin ]; then
     export SDL_AUDIODRIVER=dummy
-    xvfb-run -a python3 scripts/build-air-boot-harness.py \
-        --package build-verify/ezairkernel.bin \
-        --capture build-verify/boot-harness-capture.png
-    python3 scripts/build-air-boot-harness.py \
-        --package build-verify/ezairkernel.bin --fragment \
-        --out build-verify/boot-harness-fragmented.gba
-    xvfb-run -a python3 scripts/build-air-package-harness.py \
-        --package build-verify/ezairkernel.bin \
-        --payload-gba build-verify/ezairverify.gba \
-        --populated --fragment \
-        --capture build-verify/package-harness-capture.png
+    # Boot/package harness captures overlap the host suite below
+    # (separate build-verify outputs; same pattern as DE fixtures).
+    (
+        xvfb-run -a python3 scripts/build-air-boot-harness.py \
+            --package build-verify/ezairkernel.bin \
+            --capture build-verify/boot-harness-capture.png &&
+        python3 scripts/build-air-boot-harness.py \
+            --package build-verify/ezairkernel.bin --fragment \
+            --out build-verify/boot-harness-fragmented.gba
+    ) >build-verify/boot-harness.log 2>&1 &
+    harness_pids+=($!)
+    (
+        xvfb-run -a python3 scripts/build-air-package-harness.py \
+            --package build-verify/ezairkernel.bin \
+            --payload-gba build-verify/ezairverify.gba \
+            --populated --fragment \
+            --capture build-verify/package-harness-capture.png
+    ) >build-verify/package-harness.log 2>&1 &
+    harness_pids+=($!)
 fi
 
 # Pixel assertions assume the DSSMM theme. Replay its exact packaged bytes
@@ -86,6 +95,9 @@ fi
 AIR_TEST_ASSETS="$fixture_assets" bash scripts/run-host-test-suite.sh
 
 python3 tests/test-cppcheck-input.py
+for harness_pid in "${harness_pids[@]}"; do
+    wait "$harness_pid"
+done
 cppcheck_status=0
 wait "$cppcheck_pid" || cppcheck_status=$?
 cat build-verify/cppcheck.log
