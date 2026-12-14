@@ -6,7 +6,7 @@ script_dir=$(cd -- "$(dirname -- "$0")" && pwd)
 # Pinned upstream commit: gbamp3 v1.0.0 tag (voluptuary/pogo.gba gbamp3/).
 # The SD/FatFs layer is the vendored gbavid gbaSD tree (see
 # third_party/gbamp3/UPSTREAM.md).
-revision=cf555f99a492198423cb955146326739b31e0dc0
+revision=c08b1af0f4b2284260ecce29484c1ad68c906a94
 vendor=$(cd -- "$script_dir/../../third_party/gbamp3" && pwd)
 gbavid_vendor=$(cd -- "$script_dir/../../third_party/gbavid" && pwd)
 

@@ -401,14 +401,14 @@ source, comply with all applicable licenses.
 
 ## a26 / Atari 2600 GBA plugin
 
-- **Path:** `a26/`
+- **Path:** `2600gba/`
 - **License:** GPL-3.0-or-later for repository adaptations as stated in source
   headers; upstream Virtual VCS/x2600-derived sources retain their original GPL
-  notices. See `a26/COPYING` and `a26/NOTICE.txt`.
-- **Upstream provenance (from `a26/NOTICE.txt`):** Experimental DSSMM Atari2600
+  notices. See `2600gba/COPYING` and `2600gba/NOTICE.txt`.
+- **Upstream provenance (from `2600gba/NOTICE.txt`):** Experimental DSSMM Atari2600
   plugin based on MikeDX/2600_gba (upstream commit
   `2eb18dd8a5b832c939efe510b4e493ad4cf25437`). Virtual VCS/X2600: Alex Hornby,
-  Daniel Boris and the x64 contributors. See `a26/CREDITS` and notices retained
+  Daniel Boris and the x64 contributors. See `2600gba/CREDITS` and notices retained
   in each source file.
 - **Local modifications:** files modified in this repository carry a
   top-of-file notice where applicable; Git history records details.

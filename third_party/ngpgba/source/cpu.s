@@ -112,6 +112,18 @@ tlcs900hCyclesPerScanline:	.long 0
 z80CyclesPerScanline:	.long 0
 joyClick:			.long 0
 frameTotal:			.long 0		;@ Let Gui.c see frame count for savestates
+	.global z80SkipPrevState
+z80SkipPrevState:	.long 0
+	.global z80SkipStreak
+z80SkipStreak:	.long 0
+	.global z80WriteCounter
+z80WriteCounter:	.long 0
+	.global z80SkipPrevWrite
+z80SkipPrevWrite:	.long 0
+	.global z80SkipPrevState2
+z80SkipPrevState2:	.long 0
+	.global z80SkipPrevWrite2
+z80SkipPrevWrite2:	.long 0
 waitCountIn:		.byte 0
 waitMaskIn:			.byte 0
 waitCountOut:		.byte 0

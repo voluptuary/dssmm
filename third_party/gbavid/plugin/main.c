@@ -1256,13 +1256,13 @@ static int scan_card(const char *want)
 static void draw_scanning(void)
 {
     fill_rect(0, 0, 240, 160, RGB15(2, 2, 6));
-    draw_str(8, 6, "GBAVID", TEXT_NORMAL, 2);
+    draw_str(8, 6, "GBAvid", TEXT_NORMAL, 2);
     draw_str(8, 26, "SCANNING SD CARD...", TEXT_NORMAL, 1);
 }
 static void draw_browser(int sel, int top)
 {
     fill_rect(0, 0, 240, 160, RGB15(2, 2, 6));
-    draw_str(8, 6, "GBAVID", TEXT_NORMAL, 2);
+    draw_str(8, 6, "GBAvid", TEXT_NORMAL, 2);
     draw_str(8, 26, "SELECT VIDEO", TEXT_NORMAL, 1);
     if (entry_count == 0) {
         draw_str(8, 48, "NO .AGV FILES FOUND", RGB15(31, 18, 18), 1);

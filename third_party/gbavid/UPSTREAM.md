@@ -43,3 +43,12 @@ Generated outputs are never committed. Vendor history is a squashed
 copy from the pinned upstream tree; this note is the provenance
 record. The upstream offline encoder GUI (`exe/`, `converter/`) is
 excluded as host-side material, as before.
+
+Update (2026-12-14): `plugin/Makefile` BUILD_NUMBER pinned to
+the `gbavid-v1.0.3` tag count (1660) and the browser/scanning
+title casing set to "GBAvid", both from upstream `d862e2e`;
+lane build scripts pin `d862e2e...` as their revision label.
+The DSSMM modifications recorded above (charter date header,
+play-error screen, dead `menu_draw_u32` removal, comment
+spellings) are retained; no other upstream delta exists since
+the v1.0.3 tree.

@@ -8,7 +8,7 @@ source locations.
 
 | Path | Description |
 |---|---|
-| `a26/` | Atari 2600 GBA plugin source, build files, and notices. |
+| `2600gba/` | Atari 2600 GBA plugin source, build files, and notices. |
 | `scripts/` | Build, test, harness, image, and release scripts. |
 | `tests/` | Test fixtures and test sources. |
 | `harnesses/` | Harness code, card profiles, and local harness tooling. |

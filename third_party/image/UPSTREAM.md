@@ -41,3 +41,12 @@ copy from the pinned upstream tree; this note is the provenance
 record. DSSMM does not modify the vendored files; any future DSSMM
 change to a vendored file must carry the modification header the
 root charter requires.
+
+Update (2026-12-14): `plugin/Makefile` BUILD_NUMBER pinned to
+the `image-v1.0.3` tag count (1843), from upstream `d862e2e`;
+lane build scripts pin `d862e2e...` as their revision label.
+The DSSMM audit modifications to the vendored files (BMP
+dimension rejection, view clipping, IO/unsupported
+error-reporting honesty, charter date headers, host-test
+coverage) are retained; upstream added no functional change
+since the v1.0.3 tree.

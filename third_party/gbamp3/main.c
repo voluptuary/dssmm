@@ -6,9 +6,10 @@
  * browser-to-player flow, ID3 metadata and media controls are original
  * code for this repository. Modified in this repository; see Git history
  * for details. MP3 decoding: vendored fixed-point Helix decoder
- * (helix/, Lefucjusz wrapper over libhelix; GPL-3.0, see helix/LICENSE). Date: 2026-12-11. */
+ * (helix/, Lefucjusz wrapper over libhelix; GPL-3.0, see helix/LICENSE). Date: 2026-12-14. */
 #include <stdint.h>
 #include <stddef.h>
+#include <stdlib.h>
 #include <math.h>
 #include "ff.h"
 #include "diskio.h"
@@ -16,9 +17,12 @@
 #include "font8x8n.h"
 
 #include "helix_mp3.h"
+/* Album art is displayed only from the small BMP thumbnail the
+ * GBAmp3 Re-encoder embeds (APIC image/bmp): instant decode, no
+ * entropy coding, no big buffers. Files without it show no art. */
 
 #ifndef GBAMP3_VERSION_STRING
-#define GBAMP3_VERSION_STRING "1.0.0"
+#define GBAMP3_VERSION_STRING "1.0.1"
 #endif
 
 #define REG_DISPCNT   (*(volatile uint16_t *)0x04000000)
@@ -516,6 +520,16 @@ static uint8_t inbuf[INBUF_SIZE] __attribute__((section(".sbss"), aligned(4)));
 static int16_t pcm_frame[PCM_FRAME_MAX] __attribute__((section(".sbss"), aligned(4)));
 static int16_t eq_frame[1152] __attribute__((section(".sbss"), aligned(4)));
 
+/* Album art: scaled RGB555 cache (box right of the controls list,
+ * below the progress bar, above the bottom line). */
+#define ART_BOX_W 64
+#define ART_BOX_H 60
+#define ART_X1 232          /* right-justified edge */
+#define ART_Y0 88
+#define ART_MAX_LEN (8u * 1024u * 1024u)
+static uint16_t art_scaled[ART_BOX_W * ART_BOX_H]
+    __attribute__((section(".sbss"), aligned(4)));
+
 typedef struct {
     FIL fil;
     int open;
@@ -523,6 +537,10 @@ typedef struct {
     uint32_t audio_start;      /* first MP3 frame byte (after ID3v2) */
     int has_id3v1;
     Meta meta;
+    uint32_t art_off;       /* BMP thumbnail offset in file (streamed) */
+    uint32_t art_len;         /* BMP thumbnail length, 0 = none captured */
+    int art_has;
+    uint16_t art_w, art_h;  /* scaled dimensions in art_scaled */
     helix_mp3_t hx;
     int hx_open;
     int dec_eof;
@@ -753,6 +771,78 @@ static void samples_account(Mp3 *m)
     m->prev_tm1 = now;
 }
 
+/* Record an APIC/PIC frame's embedded BMP thumbnail (body at
+ * body_off, frame size fsize) for streamed decoding. Only BMP
+ * thumbnails (the kind the GBAmp3 Re-encoder embeds) are captured;
+ * JPEG/PNG covers are ignored by design. Nothing is copied to RAM.
+ * v22 = ID3v2.2 PIC layout (enc + 3-char format + type), else
+ * ID3v2.3+ APIC layout (enc + MIME string + type). */
+static void capture_apic(Mp3 *m, uint32_t body_off, uint32_t fsize, int v22)
+{
+    if (m->art_len || fsize < 12) return;
+    static uint8_t hdr_storage[512] __attribute__((section(".sbss")));
+    uint8_t *hdr = hdr_storage;
+    uint32_t hlen = fsize < sizeof(hdr_storage) ? fsize : (uint32_t)sizeof(hdr_storage);
+    UINT br = 0;
+    uint32_t img_len;
+    if (f_lseek(&m->fil, body_off) != FR_OK) return;
+    if (f_read(&m->fil, hdr, hlen, &br) != FR_OK || br < 8) return;
+    uint8_t enc = hdr[0];
+    uint32_t i;
+    if (v22) {
+        i = 5; /* enc + format(3) + type(1) */
+        if (i >= br) return;
+    } else {
+        i = 1;
+        while (i < br && hdr[i]) i++;
+        if (i >= br) return;
+        i += 2; /* NUL + picture type */
+        if (i >= br) return;
+    }
+    /* skip description terminator (encoding dependent) */
+    if (enc == 1 || enc == 2) {
+        uint32_t d = i;
+        int found = 0;
+        while (d + 1 < br) {
+            if (hdr[d] == 0 && hdr[d + 1] == 0) { found = 1; d += 2; break; }
+            d += 2;
+        }
+        if (!found) return;
+        i = d;
+    } else {
+        while (i < br && hdr[i]) i++;
+        if (i >= br) return;
+        i++; /* past NUL */
+    }
+    if (i >= fsize) return;
+    img_len = fsize - i;
+    if (img_len == 0 || img_len > ART_MAX_LEN) return;
+    /* sniff BMP magic at the image start */
+    {
+        uint8_t magic[2] = {0, 0};
+        UINT mr = 0;
+        if (i + 2 <= br) {
+            magic[0] = hdr[i];
+            magic[1] = hdr[i + 1];
+        } else {
+            if (f_lseek(&m->fil, body_off + i) != FR_OK) return;
+            if (f_read(&m->fil, magic, 2, &mr) != FR_OK || mr < 2) return;
+        }
+        if (magic[0] != 'B' || magic[1] != 'M') return;
+    }
+    m->art_off = body_off + i;
+    m->art_len = img_len;
+}
+
+static int id_is_frame_id(const uint8_t *p)
+{
+    int i;
+    for (i = 0; i < 4; i++)
+        if (!((p[i] >= 'A' && p[i] <= 'Z') || (p[i] >= '0' && p[i] <= '9')))
+            return 0;
+    return 1;
+}
+
 /* Parse ID3v2 (minimal) + ID3v1 into m->meta. Sets m->audio_start. */
 static void parse_id3(Mp3 *m)
 {
@@ -774,23 +864,51 @@ static void parse_id3(Mp3 *m)
         /* Parse frames from a bounded tag read (inbuf front). */
         if (f_lseek(&m->fil, 10) == FR_OK &&
             f_read(&m->fil, inbuf, to_read, &br) == FR_OK) {
-            uint32_t pos = 0;
-            while (pos + 10 <= br) {
+            /* Extended header (v2.3/v2.4 flag 0x40): frames start after
+             * it. v2.4 size is synchsafe including the size field; v2.3
+             * size excludes it — accept either when a frame id follows. */
+            uint32_t frames_start = 0;
+            if ((hdr[5] & 0x40) && ver_major >= 3 && br >= 4) {
+                if (ver_major >= 4) {
+                    uint32_t v = ((uint32_t)(inbuf[0] & 0x7F) << 21) | ((uint32_t)(inbuf[1] & 0x7F) << 14) |
+                                 ((uint32_t)(inbuf[2] & 0x7F) << 7) | (uint32_t)(inbuf[3] & 0x7F);
+                    if (v >= 10 && v <= br) frames_start = v;
+                } else {
+                    uint32_t v = ((uint32_t)inbuf[0] << 24) | ((uint32_t)inbuf[1] << 16) |
+                                 ((uint32_t)inbuf[2] << 8) | inbuf[3];
+                    uint32_t c1 = 4 + v, c2 = v;
+                    if (c1 + 4 <= br && (inbuf[c1] == 0 || id_is_frame_id(inbuf + c1)))
+                        frames_start = c1;
+                    else if (c2 + 4 <= br && (inbuf[c2] == 0 || id_is_frame_id(inbuf + c2)))
+                        frames_start = c2;
+                }
+            }
+            uint32_t hdrlen = (ver_major == 2) ? 6 : 10;
+            uint32_t pos = frames_start;
+            while (pos + hdrlen <= br) {
                 const uint8_t *fh = inbuf + pos;
                 if (fh[0] == 0) break;
                 uint32_t fsize;
-                if (ver_major >= 4)
+                if (ver_major == 2)
+                    fsize = ((uint32_t)fh[3] << 16) | ((uint32_t)fh[4] << 8) | fh[5];
+                else if (ver_major >= 4)
                     fsize = ((uint32_t)(fh[4] & 0x7F) << 21) | ((uint32_t)(fh[5] & 0x7F) << 14) |
                             ((uint32_t)(fh[6] & 0x7F) << 7) | (uint32_t)(fh[7] & 0x7F);
                 else
                     fsize = ((uint32_t)fh[4] << 24) | ((uint32_t)fh[5] << 16) |
                             ((uint32_t)fh[6] << 8) | (uint32_t)fh[7];
-                const uint8_t *body = fh + 10;
-                /* Overflow-safe clamp: a crafted v2.3 frame size near
-                   0xFFFFFFFF wrapped pos+10+blen past the tag end and
+                const uint8_t *body = fh + hdrlen;
+                /* Overflow-safe clamp (DSSMM): a crafted frame size near
+                   0xFFFFFFFF wrapped pos+hdrlen+blen past the tag end and
                    re-entered the loop reading before inbuf. */
-                uint32_t avail = br - (pos + 10);
+                uint32_t avail = br - (pos + hdrlen);
                 uint32_t blen = fsize < avail ? fsize : avail;
+                if (!m->art_len && fsize > 0) {
+                    if (ver_major == 2 && memcmp(fh, "PIC", 3) == 0)
+                        capture_apic(m, 10 + pos + hdrlen, fsize, 1);
+                    else if (ver_major >= 3 && memcmp(fh, "APIC", 4) == 0)
+                        capture_apic(m, 10 + pos + hdrlen, fsize, 0);
+                }
                 char *dst = NULL;
                 int cap = 0;
                 if (memcmp(fh, "TIT2", 4) == 0) { dst = m->meta.title; cap = sizeof(m->meta.title); }
@@ -805,9 +923,53 @@ static void parse_id3(Mp3 *m)
                     id3_genre_name(raw, g, sizeof(g));
                     str_copy(m->meta.genre, g, sizeof(m->meta.genre));
                 }
+                if (!dst && ver_major == 2) {
+                    if (!memcmp(fh, "TT2", 3)) { dst = m->meta.title; cap = sizeof(m->meta.title); }
+                    else if (!memcmp(fh, "TP1", 3)) { dst = m->meta.artist; cap = sizeof(m->meta.artist); }
+                    else if (!memcmp(fh, "TAL", 3)) { dst = m->meta.album; cap = sizeof(m->meta.album); }
+                    else if (!memcmp(fh, "TYE", 3)) { dst = m->meta.year; cap = sizeof(m->meta.year); }
+                    else if (!memcmp(fh, "TCO", 3)) {
+                        char raw[32];
+                        char g[24];
+                        id3_text_decode(body, blen, raw, sizeof(raw));
+                        id3_genre_name(raw, g, sizeof(g));
+                        str_copy(m->meta.genre, g, sizeof(m->meta.genre));
+                    }
+                }
                 if (dst && blen > 0) id3_text_decode(body, blen, dst, cap);
                 if (fsize == 0 || fsize > avail) break;
-                pos += 10 + fsize;
+                pos += hdrlen + fsize;
+            }
+            /* APIC beyond the bounded window: seek-scan frame headers. */
+            if (!m->art_len && tag_size > to_read) {
+                uint32_t pos2 = frames_start;
+                for (int iter = 0; iter < 512 && pos2 + hdrlen <= tag_size; iter++) {
+                    uint8_t fh2[10];
+                    UINT br2 = 0;
+                    if (f_lseek(&m->fil, 10 + pos2) != FR_OK) break;
+                    if (f_read(&m->fil, fh2, hdrlen, &br2) != FR_OK || br2 < hdrlen) break;
+                    if (fh2[0] == 0) break;
+                    uint32_t fs2;
+                    if (ver_major == 2)
+                        fs2 = ((uint32_t)fh2[3] << 16) | ((uint32_t)fh2[4] << 8) | fh2[5];
+                    else if (ver_major >= 4)
+                        fs2 = ((uint32_t)(fh2[4] & 0x7F) << 21) | ((uint32_t)(fh2[5] & 0x7F) << 14) |
+                              ((uint32_t)(fh2[6] & 0x7F) << 7) | (uint32_t)(fh2[7] & 0x7F);
+                    else
+                        fs2 = ((uint32_t)fh2[4] << 24) | ((uint32_t)fh2[5] << 16) |
+                              ((uint32_t)fh2[6] << 8) | (uint32_t)fh2[7];
+                    if (fs2 == 0) break;
+                    if (ver_major == 2) {
+                        if (memcmp(fh2, "PIC", 3) == 0) {
+                            capture_apic(m, 10 + pos2 + 6, fs2, 1);
+                            if (m->art_len) break;   /* BMP thumb captured */
+                        }
+                    } else if (memcmp(fh2, "APIC", 4) == 0) {
+                        capture_apic(m, 10 + pos2 + 10, fs2, 0);
+                        if (m->art_len) break;   /* BMP thumb captured */
+                    }
+                    pos2 += hdrlen + fs2;
+                }
             }
         }
     }
@@ -833,6 +995,119 @@ static void parse_id3(Mp3 *m)
     }
     if (!m->meta.title[0]) {
         /* Fallback: filename without extension (filled by caller via entry). */
+    }
+}
+
+/* --- album art (embedded BMP thumbnail in APIC, scaled to the box) --- */
+/* Buffered file reader shared by capture/decode. */
+typedef struct {
+    FIL *fil;
+    uint8_t buf[4096];
+    int have, pos;
+} ArtFileRd;
+static ArtFileRd art_frd __attribute__((section(".sbss")));
+static int art_file_read(void *ctx, uint8_t *dst, int n)
+{
+    ArtFileRd *r = (ArtFileRd *)ctx;
+    int done = 0;
+    while (done < n) {
+        int chunk;
+        if (r->pos >= r->have) {
+            UINT br = 0;
+            if (f_read(r->fil, r->buf, sizeof(r->buf), &br) != FR_OK || br == 0) break;
+            r->have = (int)br;
+            r->pos = 0;
+        }
+        chunk = r->have - r->pos;
+        if (chunk > n - done) chunk = n - done;
+        memcpy(dst + done, r->buf + r->pos, (size_t)chunk);
+        r->pos += chunk;
+        done += chunk;
+    }
+    return done;
+}
+static uint16_t art_rd16le(const uint8_t *p)
+{
+    return (uint16_t)(p[0] | (p[1] << 8));
+}
+static uint32_t art_rd32le(const uint8_t *p)
+{
+    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) |
+           ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+}
+/* Decode the BMP thumbnail at m->art_off into art_scaled. BMP rows are
+ * bottom-up (negative height = top-down) and padded to 4 bytes; only
+ * sampled rows/columns are read, one row at a time. */
+static uint8_t bmp_row[2048 * 4] __attribute__((section(".sbss")));
+static void art_decode_scaled(Mp3 *m)
+{
+    uint8_t hdr[54];
+    int w, h, step, ow, oh, topdown, bpp_bytes, oy;
+    uint32_t data_off, stride;
+    uint16_t bitcount;
+    m->art_has = 0;
+    if (!m->art_len) return;
+    if (f_lseek(&m->fil, m->art_off) != FR_OK) return;
+    art_frd.fil = &m->fil;
+    art_frd.have = 0;
+    art_frd.pos = 0;
+    if (art_file_read(&art_frd, hdr, 54) != 54) return;
+    if (hdr[0] != 'B' || hdr[1] != 'M') return;
+    data_off = art_rd32le(hdr + 10);
+    if (art_rd32le(hdr + 14) != 40) return;              /* BITMAPINFOHEADER */
+    w = (int)(int32_t)art_rd32le(hdr + 18);
+    {
+        int hraw = (int)(int32_t)art_rd32le(hdr + 22);
+        topdown = hraw < 0;
+        h = topdown ? -hraw : hraw;
+    }
+    if (art_rd16le(hdr + 26) != 1) return;                /* planes */
+    bitcount = art_rd16le(hdr + 28);
+    if (bitcount != 24 && bitcount != 32) return;
+    if (art_rd32le(hdr + 30) != 0) return;                /* BI_RGB only */
+    if (w < 1 || h < 1 || w > 2048 || h > 2048) return;
+    bpp_bytes = bitcount / 8;
+    stride = (((uint32_t)w * bitcount) + 31) / 32 * 4;
+    step = 1;
+    while ((w + step - 1) / step > ART_BOX_W || (h + step - 1) / step > ART_BOX_H)
+        step++;
+    ow = (w + step - 1) / step;
+    oh = (h + step - 1) / step;
+    for (oy = 0; oy < oh; oy++) {
+        int y = oy * step;
+        int srow = topdown ? y : (h - 1 - y);
+        int x, rowbytes = w * bpp_bytes;
+        if (f_lseek(&m->fil, (FSIZE_t)(m->art_off + data_off +
+                    (uint32_t)srow * stride)) != FR_OK) return;
+        art_frd.have = 0;
+        art_frd.pos = 0;
+        if (art_file_read(&art_frd, bmp_row, rowbytes) != rowbytes) return;
+        for (x = 0; x < w; x += step) {
+            const uint8_t *px = bmp_row + x * bpp_bytes;
+            int ox = x / step;
+            if (ox >= ART_BOX_W) break;
+            art_scaled[oy * ART_BOX_W + ox] =
+                (uint16_t)(((px[0] >> 3) << 10) | ((px[1] >> 3) << 5) | (px[2] >> 3));
+        }
+    }
+    m->art_w = (uint16_t)ow;
+    m->art_h = (uint16_t)oh;
+    m->art_has = 1;
+}
+static void draw_album_art(Mp3 *m)
+{
+    int x0, y0, x, y;
+    if (!m->art_has || !m->art_w || !m->art_h) return;
+    x0 = ART_X1 - (int)m->art_w;
+    y0 = ART_Y0 + (ART_BOX_H - (int)m->art_h) / 2;
+    fill_rect(x0 - 1, y0 - 1, m->art_w + 2, 1, RGB15(16, 20, 28));
+    fill_rect(x0 - 1, y0 + m->art_h, m->art_w + 2, 1, RGB15(16, 20, 28));
+    fill_rect(x0 - 1, y0, 1, m->art_h, RGB15(16, 20, 28));
+    fill_rect(x0 + m->art_w, y0, 1, m->art_h, RGB15(16, 20, 28));
+    for (y = 0; y < m->art_h; y++) {
+        uint16_t *row = &VRAM_FB[(y0 + y) * 240 + x0];
+        const uint16_t *src = &art_scaled[y * ART_BOX_W];
+        for (x = 0; x < m->art_w; x++) row[x] = src[x];
     }
 }
 
@@ -908,6 +1183,10 @@ static int load_track(Mp3 *m, BrowserEntry *e)
         int L = (int)strlen(m->meta.title);
         if (L > 4 && ends_with_ci(m->meta.title, ".mp3")) m->meta.title[L - 4] = 0;
     }
+    /* Decode art now, before the MP3 decoder allocates its state:
+     * the PNG path mallocs ~48KB of work RAM and the heap must hold
+     * either that or Helix's buffers, never both at once. */
+    art_decode_scaled(m);
     if (f_lseek(&m->fil, m->audio_start) != FR_OK) { f_close(&m->fil); m->open = 0; return -1; }
     hx_setup_io(m);
     if (helix_mp3_init(&m->hx, &hx_io_inst) != 0) { f_close(&m->fil); m->open = 0; return -1; }
@@ -951,6 +1230,8 @@ static int load_track(Mp3 *m, BrowserEntry *e)
 static void unload_track(Mp3 *m)
 {
     stop_audio();
+    m->art_len = 0;
+    m->art_has = 0;
     if (m->hx_open) { helix_mp3_deinit(&m->hx); m->hx_open = 0; }
     if (m->open) { f_close(&m->fil); m->open = 0; }
 }
@@ -997,44 +1278,73 @@ static int32_t eq_coeff_q12[EQ_BANDS] __attribute__((section(".sbss")));
 static int8_t eq_last_h[EQ_BANDS] __attribute__((section(".sbss")));
 static int8_t eq_last_pk[EQ_BANDS] __attribute__((section(".sbss")));
 static uint32_t eq_coeff_rate;
-static float eq_decay = 0.92f; /* per-update peak falloff (scheduler-set) */
+static uint64_t eq_last_decoded; /* decoded_total at last eq_update (smoothing clock) */
 static void eq_update(Mp3 *m)
 {
     /* Fixed-point Goertzel (Q12 coefficients, input prescaled >>6,
-     * int32-only inner loop): the previous all-float version cost
-     * ~10-20% CPU in software floating point, forcing slow update
-     * rates. Displayed magnitudes are smoothed toward the target
-     * each update (eq_disp) so motion stays fluid between the
-     * ~14-19 chunk/sec analysis refreshes. */
+     * int32-only inner loop). Low bands (40-230 Hz) are decimated 4x
+     * with a boxcar average: same selectivity at 1/4 the MACs, and
+     * the 230 Hz top low-band stays far below the decimated Nyquist
+     * even at 8 kHz source rate. Display smoothing (eq_disp) and peak
+     * decay are driven by samples decoded since the last update, so
+     * motion looks the same at any poll rate. */
     static const uint16_t band_hz[EQ_BANDS] = { 40, 65, 100, 150, 230, 400, 800, 2400 };
+    float alpha, decayf;
+    uint64_t dt64;
+    int b;
     if (m->rate == 0) return;
+    dt64 = m->decoded_total - eq_last_decoded;
+    if (dt64 > 8192u) dt64 = 8192u;
+    eq_last_decoded = m->decoded_total;
+    if (dt64 == 0) { alpha = 0.55f; decayf = 0.97f; }
+    else {
+        alpha = (float)dt64 / ((float)dt64 + 1024.0f);
+        decayf = expf(-(float)dt64 * 2.64e-5f); /* 0.97 per 1152 samples */
+    }
     if (eq_coeff_rate != m->rate) {
         eq_coeff_rate = m->rate;
-        for (int b = 0; b < EQ_BANDS; b++) {
-            float w = 6.283185307f * (float)band_hz[b] / (float)m->rate;
+        for (b = 0; b < EQ_BANDS; b++) {
+            float eff_rate = (b < 5) ? (float)m->rate * 0.25f : (float)m->rate;
+            float w = 6.283185307f * (float)band_hz[b] / eff_rate;
             eq_coeff_q12[b] = (int32_t)lrintf(2.0f * cosf(w) * 4096.0f);
         }
     }
-    for (int b = 0; b < EQ_BANDS; b++) {
+    for (b = 0; b < EQ_BANDS; b++) {
         int32_t cq = eq_coeff_q12[b];
         int32_t q0 = 0, q1 = 0, q2 = 0;
         float mag;
         int i;
-        const int N = (b < 5) ? 512 : (b < 7 ? 256 : 128); /* low bands: longer windows */
-        for (i = 0; i < N; i++) {
-            q0 = (eq_frame[i] >> 6) + ((cq * q1) >> 12) - q2;
-            q2 = q1; q1 = q0;
-        }
-        {
-            float fq1 = (float)q1, fq2 = (float)q2;
-            float pw = fq1 * fq1 + fq2 * fq2 -
-                       ((float)cq * (1.0f / 4096.0f)) * fq1 * fq2;
-            mag = sqrtf(pw > 0.0f ? pw : 0.0f) * (2.0f / (float)N) * 64.0f;
+        if (b < 5) {
+            const int N = 512;
+            for (i = 0; i < N; i += 4) {
+                int32_t s = (int32_t)eq_frame[i] + eq_frame[i + 1] +
+                            eq_frame[i + 2] + eq_frame[i + 3];
+                q0 = (s >> 8) + ((cq * q1) >> 12) - q2;
+                q2 = q1; q1 = q0;
+            }
+            {
+                float fq1 = (float)q1, fq2 = (float)q2;
+                float pw = fq1 * fq1 + fq2 * fq2 -
+                           ((float)cq * (1.0f / 4096.0f)) * fq1 * fq2;
+                mag = sqrtf(pw > 0.0f ? pw : 0.0f) * (2.0f / (float)(N / 4)) * 64.0f;
+            }
+        } else {
+            const int N = (b < 7) ? 256 : 128;
+            for (i = 0; i < N; i++) {
+                q0 = (eq_frame[i] >> 6) + ((cq * q1) >> 12) - q2;
+                q2 = q1; q1 = q0;
+            }
+            {
+                float fq1 = (float)q1, fq2 = (float)q2;
+                float pw = fq1 * fq1 + fq2 * fq2 -
+                           ((float)cq * (1.0f / 4096.0f)) * fq1 * fq2;
+                mag = sqrtf(pw > 0.0f ? pw : 0.0f) * (2.0f / (float)N) * 64.0f;
+            }
         }
         eq_mag[b] = mag;
-        eq_disp[b] += (mag - eq_disp[b]) * 0.55f;
+        eq_disp[b] += (mag - eq_disp[b]) * alpha;
         if (eq_disp[b] > eq_peak[b]) eq_peak[b] = eq_disp[b];
-        else eq_peak[b] *= eq_decay;
+        else eq_peak[b] *= decayf;
     }
 }
 static void eq_draw(void)
@@ -1152,6 +1462,7 @@ static void draw_player_meta(Mp3 *m, uint32_t frame_no)
     draw_meta_line(2, 22, m->meta.artist, frame_no);
     draw_player_info(m);
     menu_bottom();
+    draw_album_art(m);
 }
 static void draw_player_progress(Mp3 *m)
 {
@@ -1318,6 +1629,7 @@ static int player_loop(void)
     draw_player_meta(&mp3, 0);
     menu_lines_invalidate();
     for (int b = 0; b < EQ_BANDS; b++) { eq_mag[b] = 0; eq_disp[b] = 0; eq_peak[b] = 0; eq_last_h[b] = -1; eq_last_pk[b] = -1; }
+    eq_last_decoded = 0;
     eq_draw();
     draw_player_progress(&mp3);
     if (!mp3.playing && !mp3.ended) audio_hardware_start(&mp3);
@@ -1423,6 +1735,7 @@ static int player_loop(void)
             for (int i = 0; i < CTRL_COUNT; i++)
                 menu_line(4 + i, 88 + i * 9, items[i], i == sel);
         }
+        draw_album_art(&mp3);
         /* EQ Goertzel is software-float heavy on ARM7; at high decode
          * load it alone can push total CPU over 100% and starve the
          * ring, so drop it under load (bars simply stop updating). */
@@ -1438,9 +1751,8 @@ static int player_loop(void)
          * 85%. Display smoothing in eq_update interpolates motion
          * between chunk-rate analyses. */
         if (mp3.playing && mp3.load_permille < 850u) {
-            int every2 = mp3.load_permille >= 750u;
+            int every2 = mp3.load_permille >= 800u;
             if (!every2 || (frame_no & 1u) == 0) {
-                eq_decay = every2 ? 0.92f : 0.97f;
                 eq_update(&mp3);
                 eq_draw();
             }
@@ -1664,7 +1976,7 @@ int main(void)
                 q++;
             }
             int o = 0;
-            while (base[o] && o < 39) { abi_file[o] = base[o]; o++; }
+            while (base[o] && o < (int)sizeof(abi_file) - 1) { abi_file[o] = base[o]; o++; }
             abi_file[o] = 0;
             if (q < buf + 159) {
                 const char *full = q + 1;
@@ -1675,20 +1987,6 @@ int main(void)
                     o++;
                 }
                 abi_path[o] = 0;
-            }
-            /* The kernel truncates the second ABI string (filename) to
-               31 chars, which mangles long names for preselection. When
-               the full path string survived (shallow dirs), derive the
-               basename from it instead. */
-            if (abi_path[0]) {
-                const char *slash = NULL;
-                for (const char *s = abi_path; *s; s++) if (*s == '/') slash = s;
-                if (slash && slash[1]) {
-                    const char *base = slash + 1;
-                    int o = 0;
-                    while (base[o] && o < (int)sizeof(abi_file) - 1) { abi_file[o] = base[o]; o++; }
-                    abi_file[o] = 0;
-                }
             }
         }
     }

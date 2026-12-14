@@ -18,7 +18,7 @@
 /* Keep in sync with the ngpgba-v<version> release tag and
  * EMUVERSION in Gui.c. */
 #ifndef NGPGBA_VERSION_STRING
-#define NGPGBA_VERSION_STRING "0.6.3"
+#define NGPGBA_VERSION_STRING "0.6.4"
 #endif
 
 extern const Menu *const menus[];

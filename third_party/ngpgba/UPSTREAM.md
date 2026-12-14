@@ -45,3 +45,15 @@ flags, bios byte, 32-byte name at offset 24) is unchanged from the blob
 build, so the existing SuperFW loader header applies unchanged.
 Generated outputs are never committed. Vendor history is a squashed
 copy from the pinned upstream tree; this note is the provenance record.
+
+Update (2026-12-14): refreshed to the pogo.gba `ngpgba-v0.6.4` tag
+`a8f7bf8acc021fcd5f81937338f1ef5b4e062ae9` (supersedes the
+`572487a`/`bbaa1ca` v0.6.3 tree above; the `feed8c7` Makefile is
+already byte-identical upstream). The delta is the Z80 poll-slice
+skip (`d2e02c5`: `source/ARMZ80/ARMZ80.s`, `source/cpu.s`,
+`source/io.s`, `source/Memory.s`) plus the v0.6.4 version strings
+(`source/Gui.c`, `source/Shared/EmuMenu.c`, `README.md`); the
+sdt-opt second-pass audit fixes are already in both trees. Lane
+build scripts pin `a8f7bf8...`. The container build is 124,004
+bytes, the same size as the upstream release binary (bytes differ
+by toolchain codegen drift).

@@ -14,9 +14,12 @@ CFLAGS	:= -mcpu=arm7tdmi -mthumb -mthumb-interwork -O2 -std=gnu99 -Wall -fno-bui
 			-Wno-unused-parameter -ffunction-sections -fdata-sections \
 			-I. -I../gbaSD/include -I../gbaSD/fatfs
 ASFLAGS	:= -mcpu=arm7tdmi -mthumb -mthumb-interwork -I. -I../gbaSD/include -I../gbaSD/fatfs
-BUILD_NUMBER := $(shell git -C ../.. rev-list --count HEAD 2>/dev/null)
+# BUILD_NUMBER pinned to the v1.0.3 release tag count (1660) so
+# rebuilds stay byte-identical from any later HEAD. Update
+# tag/count with each gbavid release.
+BUILD_NUMBER := $(shell git -C ../.. rev-list --count gbavid-v1.0.3 2>/dev/null)
 ifeq ($(strip $(BUILD_NUMBER)),)
-BUILD_NUMBER := 0
+BUILD_NUMBER := 1660
 endif
 CFLAGS	+= -DGBAVID_BUILD_NUMBER=$(BUILD_NUMBER)
 ifdef AUTOPLAY_SD

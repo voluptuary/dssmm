@@ -15,9 +15,12 @@ CFLAGS	:= -mcpu=arm7tdmi -mthumb -mthumb-interwork -O2 -std=gnu99 -Wall -fno-bui
 			-Wno-unused-parameter -ffunction-sections -fdata-sections \
 			-I. -I$(GBASD_DIR)/include -I$(GBASD_DIR)/fatfs
 ASFLAGS	:= -mcpu=arm7tdmi -mthumb -mthumb-interwork -I. -I$(GBASD_DIR)/include -I$(GBASD_DIR)/fatfs
-BUILD_NUMBER := $(shell git -C ../.. rev-list --count HEAD 2>/dev/null)
+# BUILD_NUMBER pinned to the v1.0.3 release tag count (1843, shown
+# in About) so rebuilds of the published binary stay byte-identical
+# from any later HEAD. Update tag/count with each image release.
+BUILD_NUMBER := $(shell git -C ../.. rev-list --count image-v1.0.3 2>/dev/null)
 ifeq ($(strip $(BUILD_NUMBER)),)
-BUILD_NUMBER := 0
+BUILD_NUMBER := 1843
 endif
 CFLAGS	+= -DIMAGE_BUILD_NUMBER=$(BUILD_NUMBER)
 

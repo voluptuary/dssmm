@@ -3646,6 +3646,62 @@ Z80CheckIRQs:
 ;@----------------------------------------------------------------------------
 Z80Go:						;@ Continue running
 ;@----------------------------------------------------------------------------
+;@ Poll-loop slice skip: if the Z80 re-enters a slice with identical
+;@ PC/register state and no IRQ pending (see Z80CheckIRQs above), it is
+;@ spinning without observable progress (e.g. waiting for a TLCS sound
+;@ command). Defer execution: unconsumed cycles stay in z80cyc and run
+;@ in a later burst, so guest time remains exact. Bounded to 8 slices.
+	tst z80cyc,#0xC0000000
+	bne fetchNow
+	eor r0,z80pc,z80a
+	eor r0,r0,z80bc
+	eor r0,r0,z80hl
+	ldr r1,=z80WriteCounter
+	ldr r3,[r1]
+	ldr r1,=z80SkipPrevState
+	ldr r2,[r1]
+	cmp r0,r2
+	beq skipCand1
+	ldr r1,=z80SkipPrevState2
+	ldr r2,[r1]
+	cmp r0,r2
+	bne skipResetState
+	ldr r1,=z80SkipPrevWrite2
+	ldr r2,[r1]
+	cmp r3,r2
+	bne skipResetState
+	b skipCand
+skipCand1:
+	ldr r1,=z80SkipPrevWrite
+	ldr r2,[r1]
+	cmp r3,r2
+	bne skipResetState
+skipCand:
+	ldr r1,=z80SkipStreak
+	ldr r2,[r1]
+	cmp r2,#4
+	bhs skipResetState
+	add r2,r2,#1
+	str r2,[r1]
+	and z80cyc,z80cyc,#0xC0000000
+	b returnToCaller
+skipResetState:
+	ldr r1,=z80SkipStreak
+	mov r2,#0
+	str r2,[r1]
+	ldr r1,=z80SkipPrevState
+	ldr r2,[r1]
+	ldr r1,=z80SkipPrevState2
+	str r2,[r1]
+	ldr r1,=z80SkipPrevWrite
+	ldr r2,[r1]
+	ldr r1,=z80SkipPrevWrite2
+	str r2,[r1]
+	ldr r1,=z80SkipPrevState
+	str r0,[r1]
+	ldr r1,=z80SkipPrevWrite
+	str r3,[r1]
+fetchNow:
 	fetch 0
 ;@----------------------------------------------------------------------------
 handleResetAndNMI:

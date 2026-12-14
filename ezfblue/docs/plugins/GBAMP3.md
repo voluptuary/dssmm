@@ -1,15 +1,14 @@
 # Built-in GBAmp3 player (.mp3)
 
-Development builds embed the pogo.gba GBAmp3 v1.0.0 MP3 player
+Development builds embed the pogo.gba GBAmp3 v1.0.1 MP3 player
 from the vendored source in `third_party/gbamp3`
-(voluptuary/pogo.gba `gbamp3-v1.0.0`; see
+(voluptuary/pogo.gba `gbamp3-v1.0.1`; see
 `third_party/gbamp3/UPSTREAM.md`) as a built-in payload, like
 Satoru, PocketNES, the image viewer, GBAviad, the Atari 2600
 player, PCEAdvance, S8GBA and NGPGBA. `scripts/build-gbamp3.sh`
 builds it with devkitARM in a temporary copy staged next to the
-vendored gbaSD tree (144,456-byte ROM, 93,320-byte LZ77 payload;
-the container build reproduces the upstream release binary
-byte-exact). Generated plugin images stay in the build directory.
+vendored gbaSD tree (152,720-byte ROM as built by the lane script, including
+the DSSMM modifications recorded in `third_party/gbamp3/UPSTREAM.md`). Generated plugin images stay in the build directory.
 
 - `.mp3` files are typed as built-in plugin type 15 by
   `Check_file_type()` with no `/SYSTEM/PLUG` lookup. Type 15
@@ -26,7 +25,7 @@ byte-exact). Generated plugin images stay in the build directory.
 ## Software verification
 
 - `make verify-ezfblue` passes and includes
-  `tests/test-gbamp3-payload.py`: exact linked 144,456-byte
+  `tests/test-gbamp3-payload.py`: exact linked 152,720-byte
   payload after LZ77 decode, type-15 loader bounds and the
   `.mp3` mapping.
 - `scripts/test-native-launch-mgba.sh` includes a `gbamp3-plugin`
