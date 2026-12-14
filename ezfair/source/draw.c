@@ -204,6 +204,21 @@ static u32 Air_DecodeCp936LatinText12(char *str, u32 l, u32 *hi, u8 c1, u32 *cod
 {
 	u8 c2;
 
+	/* DSSMM (2026-12-14): private GBK pairs 0xF8A1+ carry the Latin-1
+	 * Supplement characters GBK cannot map (see ffunicode.c). The table
+	 * lists, in pair order, each assigned codepoint minus 0xA0. */
+	static const unsigned char latin1_priv_cp[76] = {0,1,2,3,5,6,9,10,11,12,13,14,15,18,19,20,21,22,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,56,57,58,59,60,61,62,63,66,67,68,69,70,71,75,78,79,80,81,84,85,86,88,91,93,94,95};
+	if((c1 == 0xF8) && (*hi < l))
+	{
+		u8 pc2 = (u8)str[*hi];
+		if((pc2 >= 0xA1) && ((pc2 - 0xA1) < sizeof(latin1_priv_cp)))
+		{
+			*codepoint = 0xA0 + latin1_priv_cp[pc2 - 0xA1];
+			(*hi)++;
+			return 1;
+		}
+		return 0;
+	}
 	if((c1 != 0xA8) || (*hi >= l))
 		return 0;
 
@@ -293,6 +308,14 @@ static int Air_MapLatinGlyph12(u32 cp)
 		case 0x0131: return 57;
 		case 0x015E: return 58;
 		case 0x015F: return 59;
+		case 0x00C6: return 60;
+		case 0x00D0: return 61;
+		case 0x00D8: return 62;
+		case 0x00DE: return 63;
+		case 0x00E6: return 64;
+		case 0x00F0: return 65;
+		case 0x00F8: return 66;
+		case 0x00FE: return 67;
 		default: break;
 	}
 

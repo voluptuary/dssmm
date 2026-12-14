@@ -190,6 +190,26 @@ static u32 DecodeUtf8Text12(char *str, u32 l, u32 *hi, u8 c1, u32 *codepoint)
 	return 0;
 }
 
+static u32 DecodeCp936PrivateText12(char *str, u32 l, u32 *hi, u8 c1, u32 *codepoint)
+{
+	u8 c2;
+
+	/* DSSMM (2026-12-14): private GBK pairs 0xF8A1+ carry the Latin-1
+	 * Supplement characters GBK cannot map (see ffunicode.c). The table
+	 * lists, in pair order, each assigned codepoint minus 0xA0. These
+	 * pairs have no HZK12 glyph, so they decode in every language mode.
+	 * */
+	static const unsigned char latin1_priv_cp[76] = {0,1,2,3,5,6,9,10,11,12,13,14,15,18,19,20,21,22,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,56,57,58,59,60,61,62,63,66,67,68,69,70,71,75,78,79,80,81,84,85,86,88,91,93,94,95};
+	if((c1 != 0xF8) || (*hi >= l))
+		return 0;
+	c2 = (u8)str[*hi];
+	if((c2 < 0xA1) || ((c2 - 0xA1) >= sizeof(latin1_priv_cp)))
+		return 0;
+	*codepoint = 0xA0 + latin1_priv_cp[c2 - 0xA1];
+	(*hi)++;
+	return 1;
+}
+
 static u32 DecodeCp936LatinText12(char *str, u32 l, u32 *hi, u8 c1, u32 *codepoint)
 {
 	u8 c2;
@@ -341,6 +361,14 @@ static int MapLatinGlyph12(u32 cp)
 		case 0x0131: return 57;
 		case 0x015E: return 58;
 		case 0x015F: return 59;
+		case 0x00C6: return 60;
+		case 0x00D0: return 61;
+		case 0x00D8: return 62;
+		case 0x00DE: return 63;
+		case 0x00E6: return 64;
+		case 0x00F0: return 65;
+		case 0x00F8: return 66;
+		case 0x00FE: return 67;
 		default: break;
 	}
 
@@ -377,9 +405,10 @@ u16 DrawText12VisibleLength(char *str)
 			else
 			{
 				hi = hi_save;
-				if((gl_select_lang != 0xE2E2) &&
+				if(((gl_select_lang != 0xE2E2) &&
 				   (DecodeUtf8Text12(str, l, &hi, c1, &codepoint) ||
-				    DecodeCp936LatinText12(str, l, &hi, c1, &codepoint)))
+				    DecodeCp936LatinText12(str, l, &hi, c1, &codepoint))) ||
+				   DecodeCp936PrivateText12(str, l, &hi, c1, &codepoint))
 					shown++;
 				else if(hi < l)
 				{
@@ -425,9 +454,10 @@ u16 DrawText12ByteOffsetForGlyphs(char *str, u16 glyphs)
 			else
 			{
 				hi = hi_save;
-				if((gl_select_lang != 0xE2E2) &&
+				if(((gl_select_lang != 0xE2E2) &&
 				   (DecodeUtf8Text12(str, l, &hi, c1, &codepoint) ||
-				    DecodeCp936LatinText12(str, l, &hi, c1, &codepoint)))
+				    DecodeCp936LatinText12(str, l, &hi, c1, &codepoint))) ||
+				   DecodeCp936PrivateText12(str, l, &hi, c1, &codepoint))
 					shown++;
 				else if(hi < l)
 				{
@@ -520,9 +550,10 @@ static void DrawHZText12Surface(char *str, u16 len, u16 x, u16 y, u16 c, u16 *v)
 			}
 			hi = hi_save;
 
-			if((gl_select_lang != 0xE2E2) &&
+			if(((gl_select_lang != 0xE2E2) &&
 			   (DecodeUtf8Text12(str, l, &hi, c1, &codepoint) ||
-			    DecodeCp936LatinText12(str, l, &hi, c1, &codepoint)))
+			    DecodeCp936LatinText12(str, l, &hi, c1, &codepoint))) ||
+			   DecodeCp936PrivateText12(str, l, &hi, c1, &codepoint))
 			{
 				latin_index = MapLatinGlyph12(codepoint);
 				if(latin_index >= 0)
