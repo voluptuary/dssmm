@@ -7,6 +7,12 @@ python3 tests/test-latin1-lfn.py
 python3 tests/test-gbk-utf8-abi.py
 python3 tests/test-plugin-priority.py
 make
+
+# Full ARM-preprocessed cppcheck overlaps the rest of the verifier
+# (the giant kernel unit takes minutes single-threaded; AIR parity).
+mkdir -p targets/blue/build
+python3 scripts/check-kernel-cppcheck.py >targets/blue/build/cppcheck.log 2>&1 &
+cppcheck_pid=$!
 # Closest-to-hardware boot pipeline (host bootloader extraction +
 # cart-boundary bridge in mGBA with memory canaries). Previously
 # ungated; gated 2026-12-10 per the repo-wide harness audit. Captures
@@ -71,3 +77,9 @@ irq_gap = symbols['__sp_irq'] - iwram_end
 print(f'BLUE static layout: EWRAM heap {heap_end - heap_start}; IWRAM-to-IRQ-SP gap {irq_gap}.')
 print('Not a runtime allocation/stack bound or hardware compatibility result.')
 PY
+cppcheck_status=0
+wait "$cppcheck_pid" || cppcheck_status=$?
+cat targets/blue/build/cppcheck.log
+if ((cppcheck_status)); then
+    exit "$cppcheck_status"
+fi

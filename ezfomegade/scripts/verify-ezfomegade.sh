@@ -4,6 +4,12 @@ root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 python3 tests/test-de-launch-paths.py
 make
+
+# Full ARM-preprocessed cppcheck overlaps the rest of the verifier
+# (the giant kernel unit takes minutes single-threaded; AIR parity).
+mkdir -p build
+python3 scripts/check-kernel-cppcheck.py >build/cppcheck.log 2>&1 &
+cppcheck_pid=$!
 # Closest-to-hardware boot pipeline (host bootloader extraction +
 # cart-boundary bridge in mGBA with memory canaries). Previously
 # ungated; gated 2026-12-10 per the repo-wide harness audit. Captures
@@ -27,3 +33,9 @@ bash scripts/run-host-test-suite.sh
 node tests/browser-installer.mjs
 for file in docs/manager/js/*.js; do node --check "$file"; done
 python3 tests/test-cppcheck-input.py
+cppcheck_status=0
+wait "$cppcheck_pid" || cppcheck_status=$?
+cat build/cppcheck.log
+if ((cppcheck_status)); then
+    exit "$cppcheck_status"
+fi

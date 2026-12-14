@@ -29,7 +29,8 @@ tests=(
     launcher-thumb-cache-invalidation launcher-wrap-system-host nor-thumbnail-fallback-host
     popup-button-hints-host psram-load-policy save-popup-artwork-host
     savefile-host upstream-ui-host help-background-host
-    interaction-background-host
+    interaction-background-host carousel-incoming-header-host
+    nor-write-result-host
 )
 # Optional focused checks retain the complete list as the default verifier.
 if (( $# )); then

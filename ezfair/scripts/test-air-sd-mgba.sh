@@ -276,7 +276,7 @@ run_case() {
     done
 }
 
-CASE_JOBS=${AIR_FIXTURE_JOBS:-2}
+CASE_JOBS=${AIR_FIXTURE_JOBS:-3}
 case_queue=()
 failures=()
 

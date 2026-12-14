@@ -11,6 +11,12 @@ python3 tests/test-plugin-priority.py
 # replaces the former pair of full builds (default make plus a
 # separate BUILD=build-omega compile of the same sources).
 make BUILD=build-omega TARGET=omega-port
+
+# Full ARM-preprocessed cppcheck overlaps the rest of the verifier
+# (the giant kernel unit takes minutes single-threaded; AIR parity).
+mkdir -p build-omega
+python3 scripts/check-kernel-cppcheck.py >build-omega/cppcheck.log 2>&1 &
+cppcheck_pid=$!
 # Closest-to-hardware boot pipeline (host bootloader extraction +
 # cart-boundary bridge in mGBA with memory canaries). Previously
 # ungated; gated 2026-12-10 per the repo-wide harness audit. Captures
@@ -49,3 +55,9 @@ size=Path('omega-port.gba').stat().st_size
 assert 0 < size <= 2097152
 print(f'Original Omega development image: {size} bytes, {2097152-size} bytes headroom; hardware untested.')
 PY
+cppcheck_status=0
+wait "$cppcheck_pid" || cppcheck_status=$?
+cat build-omega/cppcheck.log
+if ((cppcheck_status)); then
+    exit "$cppcheck_status"
+fi

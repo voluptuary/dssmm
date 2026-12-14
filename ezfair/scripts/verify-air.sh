@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 
 # Build the isolated payload first so layout and linked-symbol checks run
 # against the same bytes as the structural verifier.
-make -B BUILD=build-verify TARGET=ezairverify \
+make BUILD=build-verify TARGET=ezairverify \
     OUTPUT="$PWD/build-verify/ezairverify"
 python3 scripts/verify_air_payload.py build-verify/ezairverify.gba \
     --elf build-verify/ezairverify.elf
@@ -13,6 +13,13 @@ python3 tests/test-air-payload.py
 python3 tests/test-latin1-lfn.py
 python3 tests/test-gbk-utf8-abi.py
 python3 tests/test-plugin-priority.py
+
+# Full ARM-preprocessed cppcheck overlaps the rest of the verifier:
+# the giant kernel unit alone takes ~2 minutes single-threaded, which
+# otherwise serializes at the end. Same analysis, same failure gate.
+mkdir -p build-verify
+python3 scripts/check-kernel-cppcheck.py >build-verify/cppcheck.log 2>&1 &
+cppcheck_pid=$!
 
 # Test real package bytes when a local input is present. The host suite
 # covers synthetic inputs; this verifier never downloads assets.
@@ -79,4 +86,9 @@ fi
 AIR_TEST_ASSETS="$fixture_assets" bash scripts/run-host-test-suite.sh
 
 python3 tests/test-cppcheck-input.py
-python3 scripts/check-kernel-cppcheck.py
+cppcheck_status=0
+wait "$cppcheck_pid" || cppcheck_status=$?
+cat build-verify/cppcheck.log
+if ((cppcheck_status)); then
+    exit "$cppcheck_status"
+fi
