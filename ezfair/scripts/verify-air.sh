@@ -10,6 +10,9 @@ make -B BUILD=build-verify TARGET=ezairverify \
 python3 scripts/verify_air_payload.py build-verify/ezairverify.gba \
     --elf build-verify/ezairverify.elf
 python3 tests/test-air-payload.py
+python3 tests/test-latin1-lfn.py
+python3 tests/test-gbk-utf8-abi.py
+python3 tests/test-plugin-priority.py
 
 # Test real package bytes when a local input is present. The host suite
 # covers synthetic inputs; this verifier never downloads assets.

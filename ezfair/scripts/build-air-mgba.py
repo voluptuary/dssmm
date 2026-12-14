@@ -22,10 +22,10 @@ WRAPS = (
 ).split()
 
 
-def build_kernel():
+def build_kernel(build_dir=None):
     dirs = ("source", "source/ff16")
     sources = sorted(p.name for directory in dirs for p in (ROOT / directory).glob("*.c"))
-    output = BUILD / "air-mgba-payload"
+    output = (build_dir or BUILD) / "air-mgba-payload"
     subprocess.run([
         "make", "AIR_MGBA_FIXTURE=1", "BUILD=build-mgba", "TARGET=air-mgba-payload", f"OUTPUT={output}",
         "SOURCES=source source/ff16 tests",
@@ -92,7 +92,7 @@ def make_fixture_card(payload, card, box, favorites, empty_favorites=False,
                       nor_carousel_box=False, start_screen=False, saved_appearance=False,
                       boot_last_game=False, gb_test=False, nes_test=False, image_test=False,
                       a26_test=False, pce_test=False, gbavid_test=False,
-                      s8gba_test=False, gbamp3_test=False):
+                      s8gba_test=False, gbamp3_test=False, build_dir=None):
     # Copy the standard GBA header and give our synthetic ROM a distinct game
     # code. Its only instruction is a branch to itself.
     game = bytearray(payload[:0xc0])
@@ -241,6 +241,10 @@ def embed_card(rom, card, automated):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sd-image", type=Path, help="use an existing image instead of building the fixture")
+    parser.add_argument("--payload", type=Path, default=None,
+                        help="reuse an already-built kernel payload instead of rebuilding (test script builds once)")
+    parser.add_argument("--out-dir", type=Path, default=None,
+                        help="per-run output directory for fixture ROM/card (parallel fixture runs)")
     parser.add_argument("--assets", type=Path, help="use a verified stock or custom image.bin instead of synthetic assets")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--box", action="store_true", help="seed shared Box artwork settings and assets")
@@ -274,7 +278,9 @@ def main():
     parser.add_argument("--scenario", type=int, default=None,
                         help="override the fixture scenario (test-only showcase capture)")
     args = parser.parse_args()
-    payload = build_kernel()
+    out_dir = args.out_dir or BUILD
+    out_dir.mkdir(parents=True, exist_ok=True)
+    payload = args.payload.read_bytes() if args.payload else build_kernel(out_dir if args.out_dir else None)
     validate(payload)
     if args.assets:
         rom = assemble(payload, args.assets.read_bytes())
@@ -284,7 +290,7 @@ def main():
         rom = payload.ljust(ASSET_OFFSET, b"\0") + apply_theme(assets)
     card = args.sd_image
     if card is None:
-        card = BUILD / "fixture-sd.img"
+        card = out_dir / "fixture-sd.img"
         favorites = args.favorites or args.favorites_write or args.favorites_add
         make_fixture_card(payload, card, args.box or args.saved_title or args.carousel_box or
                           args.nor_carousel_box or args.nor_list_box, favorites,
@@ -293,8 +299,8 @@ def main():
                           args.start_screen_saved, args.boot_last_game,
                           args.gb_test, args.nes_test, args.image_test, args.a26_test,
                           args.pce_test, args.gbavid_test, args.s8gba_test,
-                          args.gbamp3_test)
-    output = BUILD / "air-sd-fixture.gba"
+                          args.gbamp3_test, build_dir=out_dir)
+    output = out_dir / "air-sd-fixture.gba"
     scenario = args.scenario if args.scenario is not None else (0 if args.sd_image else (
         31 if args.gbamp3_test else 30 if args.s8gba_test else 29 if args.gbavid_test else 28 if args.pce_test else 27 if args.a26_test else 26 if args.image_test else 25 if args.nes_test else 24 if args.gb_test else
         23 if args.quickstart_launch else

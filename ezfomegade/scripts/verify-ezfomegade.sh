@@ -20,6 +20,9 @@ python3 tests/test-pceadvance-payload.py source/ezkernelnew.c ezfomegade.gba bui
 python3 tests/test-s8gba-payload.py source/ezkernelnew.c ezfomegade.gba build
 python3 tests/test-ngpgba-payload.py source/ezkernelnew.c ezfomegade.gba build
 python3 tests/test-gbamp3-payload.py source/ezkernelnew.c ezfomegade.gba build
+python3 tests/test-latin1-lfn.py
+python3 tests/test-gbk-utf8-abi.py
+python3 tests/test-plugin-priority.py
 bash scripts/run-host-test-suite.sh
 node tests/browser-installer.mjs
 for file in docs/manager/js/*.js; do node --check "$file"; done

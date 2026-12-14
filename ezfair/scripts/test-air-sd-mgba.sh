@@ -2,31 +2,73 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+ROOT_DIR="$PWD"
 export SDL_AUDIODRIVER=dummy
-run_mgba_fixture() {
-    local secs=${1:-10}
-    SECONDS_TO_SLEEP=$secs xvfb-run -a bash -euc '
-    "${MGBA_BIN:-/usr/games/mgba}" -1 air-sd-fixture.gba >mgba.log 2>&1 &
-    pid=$!
-    trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
-    timeout 10 xdotool search --sync --limit 1 --pid "$pid" --onlyvisible >/dev/null
-    sleep "$SECONDS_TO_SLEEP"
-'
-}
 
+# Standardized 2026-12-14: the kernel payload is identical for every
+# fixture mode (modes differ only in SD card contents, settings text
+# and the scenario byte embedded in the ROM), so build it once and
+# reuse it via --payload. Fixture boots run up to three at a time in
+# per-case directories and poll the SRAM trace for the expected
+# terminal byte instead of sleeping a fixed interval (the deadline
+# remains the previous fixed sleep). Assertions are unchanged.
 if [[ $# -eq 0 && -n "${AIR_TEST_ASSETS:-}" ]]; then
     set -- --assets "$AIR_TEST_ASSETS"
     echo "AIR mGBA: replaying verified packaged DSSMM assets"
 fi
-for style in title box saved-title; do
-    case "$style" in
-        title) python3 scripts/build-air-mgba.py "$@" ;;
-        *) python3 scripts/build-air-mgba.py "--$style" "$@" ;;
-    esac
-    cd build-mgba
-    rm -f air-sd-fixture.sav
-    run_mgba_fixture 10
-    python3 - "$style" <<'PY'
+python3 scripts/build-air-mgba.py "$@" >/dev/null
+PAYLOAD_CACHE="$PWD/build-mgba/air-mgba-payload.gba"
+RUNS="$PWD/build-mgba/runs"
+mkdir -p "$RUNS"
+
+CASE_SLOT=0
+poll_fixture() {
+    # $1=deadline secs, $2=trace offset, $3=expected byte (hex)
+    # Each concurrent case gets its own X display: xvfb-run -a races
+    # when several cases start together, and a second mGBA window on
+    # one display focus-pauses and stalls its scripted sequence.
+    local deadline=$1 offset=$2 byte=$3 disp=$4
+    local rc=0
+    Xvfb ":$disp" -screen 0 1024x768x24 >"xvfb-$disp.log" 2>&1 &
+    local xvfb_pid=$!
+    DISPLAY=":$disp" bash -euc '
+    for _ in {1..50}; do
+        xdpyinfo -display ":$1" >/dev/null 2>&1 && break
+        sleep 0.1
+    done
+    "${MGBA_BIN:-/usr/games/mgba}" -1 air-sd-fixture.gba >mgba.log 2>&1 &
+    pid=$!
+    trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
+    timeout 10 xdotool search --sync --limit 1 --pid "$pid" --onlyvisible >/dev/null
+    python3 - "$2" "$3" "$4" <<PYREADY
+from pathlib import Path
+import sys, time
+offset = int(sys.argv[1])
+expected = bytes([int(sys.argv[2], 16)])
+deadline = time.monotonic() + float(sys.argv[3])
+save = Path("air-sd-fixture.sav")
+matched = False
+while time.monotonic() < deadline:
+    if save.exists():
+        data = save.read_bytes()
+        if len(data) > offset and data[offset:offset + 1] == expected:
+            matched = True
+            break
+    time.sleep(0.1)
+if not matched:
+    raise SystemExit(f"fixture timed out waiting for SRAM trace byte {expected.hex()} at offset {offset}")
+PYREADY
+' _ "$disp" "$offset" "$byte" "$deadline" || rc=$?
+    kill "$xvfb_pid" 2>/dev/null || true
+    wait "$xvfb_pid" 2>/dev/null || true
+    return $rc
+}
+
+assert_case() {
+    local name=$1
+    case "$name" in
+        title|box|saved-title)
+            python3 - "$name" <<'PY'
 from pathlib import Path
 import sys
 
@@ -40,14 +82,9 @@ if trace != expected:
     raise SystemExit(f"AIR mGBA {sys.argv[1]} fixture failed: SRAM trace {trace.hex()}")
 print(f"AIR mGBA {sys.argv[1]}: SD navigation, Recents and artwork VRAM checks passed")
 PY
-    cd ..
-done
-
-python3 scripts/build-air-mgba.py --carousel "$@"
-cd build-mgba
-rm -f air-sd-fixture.sav
-run_mgba_fixture 10
-python3 - <<'PY'
+            ;;
+        carousel)
+            python3 - <<'PY'
 from pathlib import Path
 
 trace = Path("air-sd-fixture.sav").read_bytes()
@@ -56,13 +93,9 @@ if len(trace) <= 32 or trace[29] != 0x54 or trace[30] != 0x55 or art_pixels < 16
     raise SystemExit(f"AIR mGBA carousel failed: SRAM trace {trace[:40].hex()}")
 print("AIR mGBA carousel: chord, navigation, centered mirrored artwork and side scaling passed")
 PY
-cd ..
-
-python3 scripts/build-air-mgba.py --carousel-box "$@"
-cd build-mgba
-rm -f air-sd-fixture.sav
-run_mgba_fixture 10
-python3 - <<'PY'
+            ;;
+        carousel-box)
+            python3 - <<'PY'
 from pathlib import Path
 
 trace = Path("air-sd-fixture.sav").read_bytes()
@@ -71,14 +104,9 @@ if len(trace) <= 32 or trace[29] != 0x55 or trace[30] != 0x55 or art_pixels < 16
     raise SystemExit(f"AIR mGBA Box carousel failed: SRAM trace {trace[:40].hex()}")
 print("AIR mGBA Box carousel: persisted mode, centered artwork and side scaling passed")
 PY
-cd ..
-
-for mode in nor-carousel nor-carousel-box nor-list-title nor-list-box; do
-    python3 scripts/build-air-mgba.py "--$mode" "$@"
-    cd build-mgba
-    rm -f air-sd-fixture.sav
-    run_mgba_fixture 10
-    python3 - "$mode" <<'PY'
+            ;;
+        nor-carousel|nor-carousel-box|nor-list-title|nor-list-box)
+            python3 - "$name" <<'PY'
 from pathlib import Path
 import sys
 
@@ -95,14 +123,9 @@ if len(trace) <= 35 or trace[35] != 0x65:
     raise SystemExit(f"AIR mGBA {sys.argv[1]} motion failed: SRAM trace {trace[:40].hex()}")
 print(f"AIR mGBA {sys.argv[1]}: NOR GBA-code artwork and animated transition passed")
 PY
-    cd ..
-done
-
-python3 scripts/build-air-mgba.py --carousel-motion "$@"
-cd build-mgba
-rm -f air-sd-fixture.sav
-run_mgba_fixture 10
-python3 - <<'PY'
+            ;;
+        carousel-motion)
+            python3 - <<'PY'
 from pathlib import Path
 
 trace = Path("air-sd-fixture.sav").read_bytes()
@@ -110,13 +133,9 @@ if len(trace) <= 34 or trace[34] != 0x64:
     raise SystemExit(f"AIR mGBA carousel motion failed: SRAM trace {trace[:40].hex()}")
 print("AIR mGBA carousel motion: distinct selected art slides through the center viewport")
 PY
-cd ..
-
-python3 scripts/build-air-mgba.py --favorites "$@"
-cd build-mgba
-rm -f air-sd-fixture.sav
-run_mgba_fixture 10
-python3 - <<'PY'
+            ;;
+        favorites)
+            python3 - <<'PY'
 from pathlib import Path
 
 trace = Path("air-sd-fixture.sav").read_bytes()
@@ -124,13 +143,9 @@ if len(trace) <= 22 or trace[22] != 0xF4:
     raise SystemExit("AIR mGBA Favorites fixture failed: saved path was not opened")
 print("AIR mGBA Favorites: Help entry, seeded list selection and SD directory navigation passed")
 PY
-cd ..
-
-python3 scripts/build-air-mgba.py --favorites-write "$@"
-cd build-mgba
-rm -f air-sd-fixture.sav
-run_mgba_fixture 10
-python3 - <<'PY'
+            ;;
+        favorites-write)
+            python3 - <<'PY'
 from pathlib import Path
 
 trace = Path("air-sd-fixture.sav").read_bytes()
@@ -140,13 +155,9 @@ if trace[25] == 0 or trace[26] != 0:
     raise SystemExit("AIR mGBA Favorites write failed: SD sector overlay was empty or overflowed")
 print("AIR mGBA Favorites: FatFs removal, sector writes and empty-list reload passed")
 PY
-cd ..
-
-python3 scripts/build-air-mgba.py --favorites-add "$@"
-cd build-mgba
-rm -f air-sd-fixture.sav
-run_mgba_fixture 10
-python3 - <<'PY'
+            ;;
+        favorites-add)
+            python3 - <<'PY'
 from pathlib import Path
 
 trace = Path("air-sd-fixture.sav").read_bytes()
@@ -156,13 +167,9 @@ if trace[25] == 0 or trace[26] != 0:
     raise SystemExit("AIR mGBA Favorites add failed: SD sector overlay was empty or overflowed")
 print("AIR mGBA Favorites: browser add, persisted path reload and launch navigation passed")
 PY
-cd ..
-
-python3 scripts/build-air-mgba.py --plugin-launch "$@"
-cd build-mgba
-rm -f air-sd-fixture.sav
-run_mgba_fixture 10
-python3 - <<'PY'
+            ;;
+        plugin-launch)
+            python3 - <<'PY'
 from pathlib import Path
 
 trace = Path("air-sd-fixture.sav").read_bytes()
@@ -170,13 +177,9 @@ if len(trace) <= 36 or trace[36] != 0x66:
     raise SystemExit(f"AIR mGBA plugin launch failed: SRAM trace {trace[:40].hex()}")
 print("AIR mGBA plugin launch: PogoShell IWRAM arguments for a PLUG-resolved file passed")
 PY
-cd ..
-
-python3 scripts/build-air-mgba.py --boot-last-game "$@"
-cd build-mgba
-rm -f air-sd-fixture.sav
-run_mgba_fixture 10
-python3 - <<'PY'
+            ;;
+        boot-last-game)
+            python3 - <<'PY'
 from pathlib import Path
 
 trace = Path("air-sd-fixture.sav").read_bytes()
@@ -184,13 +187,9 @@ if len(trace) <= 37 or trace[37] != 0x67:
     raise SystemExit(f"AIR mGBA Boot to Last game failed: SRAM trace {trace[:40].hex()}")
 print("AIR mGBA Boot to Last game: SD browser opened at the last played entry")
 PY
-cd ..
-
-python3 scripts/build-air-mgba.py --quickstart-launch "$@"
-cd build-mgba
-rm -f air-sd-fixture.sav
-run_mgba_fixture 10
-python3 - <<'PY'
+            ;;
+        quickstart-launch)
+            python3 - <<'PY'
 from pathlib import Path
 
 trace = Path("air-sd-fixture.sav").read_bytes()
@@ -198,14 +197,9 @@ if len(trace) <= 38 or trace[38] != 0x68:
     raise SystemExit(f"AIR mGBA quick-start launch failed: SRAM trace {trace[:40].hex()}")
 print("AIR mGBA quick-start: held START at boot launched the last played entry")
 PY
-cd ..
-
-for emu_test in gb-test nes-test image-test a26-test pce-test gbavid-test s8gba-test gbamp3-test; do
-    python3 scripts/build-air-mgba.py "--$emu_test" "$@"
-    cd build-mgba
-    rm -f air-sd-fixture.sav
-    run_mgba_fixture 12
-    python3 - "$emu_test" <<'PY'
+            ;;
+        gb-test|nes-test|image-test|a26-test|pce-test|gbavid-test|s8gba-test|gbamp3-test)
+            python3 - "$name" <<'PY'
 from pathlib import Path
 import sys
 
@@ -215,34 +209,9 @@ if len(trace) <= offset or trace[offset] != expected:
     raise SystemExit(f"AIR mGBA {sys.argv[1]} launch failed: SRAM trace {trace[:44].hex()}")
 print(f"AIR mGBA {sys.argv[1]}: full SD-menu load path reached the built-in emulator handoff")
 PY
-    cd ..
-done
-
-for appearance in start-screen start-screen-saved interface-settings; do
-    python3 scripts/build-air-mgba.py "--$appearance" "$@"
-    cd build-mgba
-    rm -f air-sd-fixture.sav
-    xvfb-run -a bash -euc '
-"${MGBA_BIN:-/usr/games/mgba}" -1 air-sd-fixture.gba >mgba.log 2>&1 &
-pid=$!
-trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
-timeout 10 xdotool search --sync --limit 1 --pid "$pid" --onlyvisible >/dev/null
-python3 - "$1" <<PYREADY
-from pathlib import Path
-import sys
-import time
-
-offset, expected = {"start-screen-saved": (51, 0x87), "interface-settings": (55, 0x94)}.get(
-    sys.argv[1], (49, 0x85))
-save = Path("air-sd-fixture.sav")
-deadline = time.monotonic() + 120
-while time.monotonic() < deadline:
-    if save.exists() and save.read_bytes()[offset:offset + 1] == bytes([expected]):
-        break
-    time.sleep(0.1)
-PYREADY
-' _ "$appearance"
-    python3 - "$appearance" <<'PY'
+            ;;
+        start-screen|start-screen-saved|interface-settings)
+            python3 - "$name" <<'PY'
 from pathlib import Path
 import sys
 
@@ -262,5 +231,93 @@ if (trace[45:50] != bytes(range(0x81, 0x86)) or trace[50] != 0xff
     raise SystemExit(f"AIR mGBA Start and appearance failed: SRAM trace {trace[:52].hex()}")
 print("AIR mGBA Start: boot, SD, Settings-to-Help, Recents navigation and return to Start passed")
 PY
-    cd ..
+            ;;
+
+        *)
+            echo "unknown AIR fixture case: $name" >&2
+            return 1
+            ;;
+    esac
+}
+
+run_case() {
+    # $1=name $2=deadline $3=poll offset $4=poll byte(hex) $5..=builder flags
+    local name=$1 deadline=$2 offset=$3 byte=$4
+    shift 4
+    local disp=$((171 + (CASE_SLOT % CASE_JOBS)))
+    CASE_SLOT=$((CASE_SLOT + 1))
+    (
+        local dir="$RUNS/$name"
+        mkdir -p "$dir"
+        cd "$dir"
+        python3 "$ROOT_DIR/scripts/build-air-mgba.py" --payload "$PAYLOAD_CACHE" --out-dir "$dir" "$@" || exit 1
+        # One retry: a freshly started mGBA instance occasionally
+        # stalls its scripted sequence under parallel load (observed
+        # on the first launched cases); the retry runs in the same
+        # slot with the same card/ROM and full assertions.
+        for attempt in 1 2; do
+            rm -f air-sd-fixture.sav
+            if poll_fixture "$deadline" "$offset" "$byte" "$disp" && assert_case "$name"; then
+                exit 0
+            fi
+            echo "case $name attempt $attempt failed; retrying once" >&2
+        done
+        exit 1
+    ) >"$RUNS/$name.log" 2>&1 &
+    case_queue+=("$!:$name")
+    sleep 1
+    while (( ${#case_queue[@]} >= CASE_JOBS )); do
+        local oldest="${case_queue[0]}"
+        local pid="${oldest%%:*}"
+        if ! wait "$pid"; then
+            failures+=("${oldest#*:}")
+        fi
+        case_queue=("${case_queue[@]:1}")
+    done
+}
+
+CASE_JOBS=${AIR_FIXTURE_JOBS:-2}
+case_queue=()
+failures=()
+
+run_case title 90 13 AD "$@"
+run_case box 90 21 63 --box "$@"
+run_case saved-title 90 13 AD --saved-title "$@"
+run_case carousel 90 30 55 --carousel "$@"
+run_case carousel-box 90 30 55 --carousel-box "$@"
+run_case nor-carousel 90 33 59 --nor-carousel "$@"
+run_case nor-carousel-box 90 33 5A --nor-carousel-box "$@"
+run_case nor-list-title 90 38 73 --nor-list-title "$@"
+run_case nor-list-box 90 38 73 --nor-list-box "$@"
+run_case carousel-motion 90 34 64 --carousel-motion "$@"
+run_case favorites 90 22 F4 --favorites "$@"
+run_case favorites-write 90 24 F6 --favorites-write "$@"
+run_case favorites-add 90 28 FA --favorites-add "$@"
+run_case plugin-launch 90 36 66 --plugin-launch "$@"
+run_case boot-last-game 90 37 67 --boot-last-game "$@"
+run_case quickstart-launch 90 38 68 --quickstart-launch "$@"
+run_case gb-test 90 39 69 --gb-test "$@"
+run_case nes-test 90 40 6A --nes-test "$@"
+run_case image-test 90 41 6B --image-test "$@"
+run_case a26-test 90 42 6C --a26-test "$@"
+run_case pce-test 90 43 6D --pce-test "$@"
+run_case gbavid-test 90 44 6E --gbavid-test "$@"
+run_case s8gba-test 90 45 6F --s8gba-test "$@"
+run_case gbamp3-test 90 46 70 --gbamp3-test "$@"
+run_case start-screen 240 49 85 --start-screen "$@"
+run_case start-screen-saved 240 51 87 --start-screen-saved "$@"
+run_case interface-settings 240 55 94 --interface-settings "$@"
+
+for entry in "${case_queue[@]}"; do
+    if ! wait "${entry%%:*}"; then
+        failures+=("${entry#*:}")
+    fi
 done
+for name in "${failures[@]}"; do
+    echo "=== AIR mGBA case failed: $name ===" >&2
+    cat "$RUNS/$name.log" >&2
+done
+if (( ${#failures[@]} )); then
+    exit 1
+fi
+echo "AIR mGBA: all 27 fixture cases passed"

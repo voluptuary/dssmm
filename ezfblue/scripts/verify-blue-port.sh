@@ -3,6 +3,9 @@ set -euo pipefail
 repo_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_dir"
 python3 tests/test-blue-launch-paths.py
+python3 tests/test-latin1-lfn.py
+python3 tests/test-gbk-utf8-abi.py
+python3 tests/test-plugin-priority.py
 make
 # Closest-to-hardware boot pipeline (host bootloader extraction +
 # cart-boundary bridge in mGBA with memory canaries). Previously
@@ -28,11 +31,16 @@ python3 tests/test-ngpgba-payload.py targets/blue/source/ezbluekernel.c \
     targets/blue/ezbluekernel-development.gba targets/blue/build
 python3 tests/test-gbamp3-payload.py targets/blue/source/ezbluekernel.c \
     targets/blue/ezbluekernel-development.gba targets/blue/build
+# `make check` gates the BLUE-specific python checks plus the
+# nes-patch/patch-write host scripts.
 make check
+# Shared DE-layout host tests run inside test-blue-ui.sh's staged
+# DE-layout root (BLUE sources copied to source/, ezbluekernel.c
+# aliased to ezkernelnew.c) -- the lane's standardized suite entry.
 bash scripts/test-blue-ui.sh
-bash scripts/test-marked-artwork-host.sh
-bash scripts/test-oem-path-host.sh
-bash scripts/test-save-load-host.sh
+# Native mGBA fixtures (poll-based waits; see DE equivalents).
+bash scripts/test-native-launch-mgba.sh
+bash scripts/test-native-menu-preview-mgba.sh
 python3 - <<'PY'
 from pathlib import Path
 import importlib.util
@@ -63,5 +71,3 @@ irq_gap = symbols['__sp_irq'] - iwram_end
 print(f'BLUE static layout: EWRAM heap {heap_end - heap_start}; IWRAM-to-IRQ-SP gap {irq_gap}.')
 print('Not a runtime allocation/stack bound or hardware compatibility result.')
 PY
-
-bash scripts/test-native-launch-mgba.sh

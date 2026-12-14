@@ -17,9 +17,27 @@ PY
   "$2" -1 native-preview.gba >/dev/null 2>&1 &
   preview_pid=$!
   trap "kill $preview_pid 2>/dev/null || true; wait $preview_pid 2>/dev/null || true" EXIT
-  sleep 3
-  xdotool key F12
-  sleep 0.5
+  window=$(timeout 12 xdotool search --sync --limit 1 --pid "$preview_pid" --onlyvisible)
+  python3 - "$3" <<PYREADY
+from pathlib import Path
+import sys,time
+expected=bytes([0xd5,int(sys.argv[1]),0xaa])
+save=Path("native-preview.sav")
+deadline=time.monotonic()+15
+while time.monotonic()<deadline:
+    if save.read_bytes()[:3]==expected:
+        break
+    time.sleep(0.1)
+else:
+    raise SystemExit("Native renderer did not reach the requested scene")
+PYREADY
+  rm -f native-preview-*.png
+  sleep 0.1
+  xdotool key --window "$window" F12
+  for attempt in {1..40}; do
+    compgen -G "native-preview-*.png" >/dev/null && break
+    sleep 0.1
+  done
   python3 - "$3" <<PY
 from pathlib import Path
 import sys,struct
