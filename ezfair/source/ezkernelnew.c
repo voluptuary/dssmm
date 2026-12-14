@@ -2020,6 +2020,64 @@ static u32 Air_AlignUp(u32 value, u32 alignment)
 	return (value + alignment - 1) & ~(alignment - 1);
 }
 
+/* DSSMM (2026-12-14): convert a CP936 (GBK) string to UTF-8 for the
+ * PogoShell ABI argument block. Built-in SD plugins (GBAmp3, GBAvid,
+ * image viewer) open files through their own UTF-8 FatFs (gbaSD
+ * FF_LFN_UNICODE=2), so raw kernel GBK bytes garble any non-ASCII
+ * path segment and such files fail to open in the plugin. ASCII is
+ * unchanged. Writes at most cap-1 chars plus NUL and never splits a
+ * UTF-8 sequence. Returns chars written excluding the NUL. */
+static u32 Air_GbkToUtf8Bounded(const char *src, char *dst, u32 cap)
+{
+	u32 o = 0;
+	if(!cap)
+		return 0;
+	while((*src != '\0') && (o + 1 < cap))
+	{
+		unsigned char b0 = (unsigned char)*src;
+		if(b0 < 0x80)
+		{
+			dst[o++] = (char)b0;
+			src++;
+			continue;
+		}
+		if(src[1] == '\0')
+			break;
+		{
+			WCHAR wc = ff_oem2uni((WCHAR)((b0 << 8) | (unsigned char)src[1]), 936);
+			char enc[3];
+			u32 n;
+			if(!wc)
+				wc = '?';
+			if(wc < 0x80)
+			{
+				enc[0] = (char)wc;
+				n = 1;
+			}
+			else if(wc < 0x800)
+			{
+				enc[0] = (char)(0xC0 | (wc >> 6));
+				enc[1] = (char)(0x80 | (wc & 0x3F));
+				n = 2;
+			}
+			else
+			{
+				enc[0] = (char)(0xE0 | (wc >> 12));
+				enc[1] = (char)(0x80 | ((wc >> 6) & 0x3F));
+				enc[2] = (char)(0x80 | (wc & 0x3F));
+				n = 3;
+			}
+			if(o + n >= cap)
+				break;
+			memcpy(dst + o, enc, n);
+			o += n;
+			src += 2;
+		}
+	}
+	dst[o] = '\0';
+	return o;
+}
+
 static void Air_PogoShellArguments(const char *cmdname, const char *filename, const char *fullpath,
 	u32 cmdsize, u32 filesize, u32 args_offset, u32 *rom_block)
 {
@@ -2036,7 +2094,11 @@ Air_CopyArgName(ptr, cmdname);
 	ptr += (strlen(ptr) + 1);
 	*ptr++ = '/';
 	fileptr = ptr;
-Air_CopyArgName(ptr, filename);
+{
+		char gbk_name[32];
+		Air_CopyArgName(gbk_name, filename);
+		ptr += Air_GbkToUtf8Bounded(gbk_name, ptr, 32) + 1;
+	}
 	ptr += (strlen(ptr) + 1);
 
 	/* Third string: the selected file's full path, bounded by the
@@ -2049,10 +2111,9 @@ Air_CopyArgName(ptr, filename);
 		if(fullpath && ptr < end)
 		{
 			size_t room = (size_t)(end - ptr - 1);
-			size_t n = strlen(fullpath);
-			if(n > room) n = room;
-			memcpy(ptr, fullpath, n);
-			ptr += n;
+			/* DSSMM (2026-12-14): deliver the full path as UTF-8;
+			 * storage plugins open it through their UTF-8 FatFs. */
+			ptr += Air_GbkToUtf8Bounded(fullpath, ptr, room + 1);
 		}
 		if(ptr < end) *ptr = '\0';
 	}

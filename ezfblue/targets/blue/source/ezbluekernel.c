@@ -5370,6 +5370,64 @@ void ShowTime(u32 page_num ,u32 page_mode)
 		last_recent_favourites = 0xFFFFFFFF;
 }
 //---------------------------------------------------------------
+/* DSSMM (2026-12-14): convert a CP936 (GBK) string to UTF-8 for the
+ * PogoShell ABI argument block. Built-in SD plugins (GBAmp3, GBAvid,
+ * image viewer) open files through their own UTF-8 FatFs (gbaSD
+ * FF_LFN_UNICODE=2), so raw kernel GBK bytes garble any non-ASCII
+ * path segment and such files fail to open in the plugin. ASCII is
+ * unchanged. Writes at most cap-1 chars plus NUL and never splits a
+ * UTF-8 sequence. Returns chars written excluding the NUL. */
+static u32 Launcher_GbkToUtf8Bounded(const char *src, char *dst, u32 cap)
+{
+	u32 o = 0;
+	if(!cap)
+		return 0;
+	while((*src != '\0') && (o + 1 < cap))
+	{
+		unsigned char b0 = (unsigned char)*src;
+		if(b0 < 0x80)
+		{
+			dst[o++] = (char)b0;
+			src++;
+			continue;
+		}
+		if(src[1] == '\0')
+			break;
+		{
+			WCHAR wc = ff_oem2uni((WCHAR)((b0 << 8) | (unsigned char)src[1]), 936);
+			char enc[3];
+			u32 n;
+			if(!wc)
+				wc = '?';
+			if(wc < 0x80)
+			{
+				enc[0] = (char)wc;
+				n = 1;
+			}
+			else if(wc < 0x800)
+			{
+				enc[0] = (char)(0xC0 | (wc >> 6));
+				enc[1] = (char)(0x80 | (wc & 0x3F));
+				n = 2;
+			}
+			else
+			{
+				enc[0] = (char)(0xE0 | (wc >> 12));
+				enc[1] = (char)(0x80 | ((wc >> 6) & 0x3F));
+				enc[2] = (char)(0x80 | (wc & 0x3F));
+				n = 3;
+			}
+			if(o + n >= cap)
+				break;
+			memcpy(dst + o, enc, n);
+			o += n;
+			src += 2;
+		}
+	}
+	dst[o] = '\0';
+	return o;
+}
+
 void make_pogoshell_arguments(TCHAR *cmdname, TCHAR *filename, const TCHAR *fullpath, u32 cmdsize, u32 filesize, u32 Address, u32 offset)
 {
 	u32 *p, addr;
@@ -5408,25 +5466,30 @@ void make_pogoshell_arguments(TCHAR *cmdname, TCHAR *filename, const TCHAR *full
 	*ptr++ = '/';
 	fileptr = ptr;
 
-	if (strlen(filename) > 31) {
-		TCHAR *ext = strrchr(filename, '.');
-		if (!ext) {
-			memcpy(ptr,filename,31);
-			ptr[31]='\0';
-		} else {
-			if (strlen(ext) > 31) {
-				memcpy(ptr,ext,31);
-				ptr[31]='\0';
+	/* DSSMM (2026-12-14): truncate in GBK as before, then convert to
+	 * UTF-8 for the plugin ABI (see helper above). */
+	{
+		char gbk_name[32];
+		if (strlen(filename) > 31) {
+			TCHAR *ext = strrchr(filename, '.');
+			if (!ext) {
+				memcpy(gbk_name,filename,31);
+				gbk_name[31]='\0';
 			} else {
-				int extlen=strlen(ext);
-				memcpy(ptr,filename,31-extlen);
-				memcpy(ptr+31-extlen,ext,extlen+1);
+				if (strlen(ext) > 31) {
+					memcpy(gbk_name,ext,31);
+					gbk_name[31]='\0';
+				} else {
+					int extlen=strlen(ext);
+					memcpy(gbk_name,filename,31-extlen);
+					memcpy(gbk_name+31-extlen,ext,extlen+1);
+				}
 			}
-		}
-	} else
-		strcpy(ptr, filename);
+		} else
+			strcpy(gbk_name, filename);
+		ptr += Launcher_GbkToUtf8Bounded(gbk_name, ptr, 32) + 1;
+	}
 
-	ptr += (strlen(ptr)+1);
 
 	/* Third string: the selected file's full path, bounded by the
 	   96-byte ABI block at 0x0203FBF8. Storage plugins launched
@@ -5438,10 +5501,9 @@ void make_pogoshell_arguments(TCHAR *cmdname, TCHAR *filename, const TCHAR *full
 		if(fullpath && ptr < end)
 		{
 			size_t room = (size_t)(end - ptr - 1);
-			size_t n = strlen(fullpath);
-			if(n > room) n = room;
-			memcpy(ptr, fullpath, n);
-			ptr += n;
+			/* DSSMM (2026-12-14): deliver the full path as UTF-8;
+			 * storage plugins open it through their UTF-8 FatFs. */
+			ptr += Launcher_GbkToUtf8Bounded(fullpath, ptr, room + 1);
 		}
 		if(ptr < end) *ptr = '\0';
 	}
@@ -9270,69 +9332,9 @@ u32 Check_file_type(TCHAR *pfilename)
 		return 0xff;
 
 	ext++;
-
-	if(!strcasecmp(ext, "nes"))
-		return 8;	//built-in PocketNES payload (pocketnes_lz); no /SYSTEM/PLUG lookup
-
-	if(!strcasecmp(ext, "jpg") || !strcasecmp(ext, "jpeg") ||
-		!strcasecmp(ext, "png") || !strcasecmp(ext, "gif") ||
-		!strcasecmp(ext, "bmp"))
-	{
-		/* Built-in image viewer payload (image_lz); no /SYSTEM/PLUG
-		   lookup. The plugin name only fills the PogoShell command
-		   string in the argument block. */
-		snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/image.gba");
-		return 9;
-	}
-
-	if(!strcasecmp(ext, "agv"))
-	{
-		/* Built-in GBAvid payload (gbavid_lz); no /SYSTEM/PLUG lookup. */
-		snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/agv.gba");
-		return 10;
-	}
-
-	if(!strcasecmp(ext, "a26"))
-	{
-		/* Built-in Atari 2600 payload (a26_lz), as bundled on SuperFW;
-		   no /SYSTEM/PLUG lookup. */
-		snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/a26.gba");
-		return 11;
-	}
-
-	if(!strcasecmp(ext, "pce"))
-	{
-		/* Built-in PCEAdvance ROM payload (pceadvance_lz), as bundled
-		   on SuperFW; no /SYSTEM/PLUG lookup. Bootmode 3 ROM entry:
-		   boot.s self-copies RO/RW to RAM (the .mb build hangs under
-		   wrap-load; see third_party/pceadvance/UPSTREAM.md). */
-		snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/pce.gba");
-		return 12;
-	}
-
-	if(!strcasecmp(ext, "sms") || !strcasecmp(ext, "gg") ||
-		!strcasecmp(ext, "sg") || !strcasecmp(ext, "sc") ||
-		!strcasecmp(ext, "col"))
-	{
-		/* Built-in S8GBA payload (s8gba_lz); no /SYSTEM/PLUG lookup. */
-		snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/s8gba.gba");
-		return 13;
-	}
-
-	if(!strcasecmp(ext, "ngp") || !strcasecmp(ext, "ngc"))
-	{
-		/* Built-in NGPGBA payload (ngpgba_lz); no /SYSTEM/PLUG lookup. */
-		snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/ngpgba.gba");
-		return 14;
-	}
-
-	if(!strcasecmp(ext, "mp3"))
-	{
-		/* Built-in GBAmp3 payload (gbamp3_lz); no /SYSTEM/PLUG lookup. */
-		snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/mp3.gba");
-		return 15;
-	}
-
+	/* DSSMM (2026-12-14): a user plugin in /SYSTEM/PLUG wins per
+	 * extension over every built-in payload (DE parity with AIR and
+	 * SuperFW); probe before the built-in type branches below. */
 	snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/%s.bin", ext);
 	res = f_stat(plugin, NULL);
 	if(res == FR_OK)
@@ -9349,6 +9351,69 @@ u32 Check_file_type(TCHAR *pfilename)
 	res = f_stat(plugin, NULL);
 	if(res == FR_OK)
 		return 7;
+
+	if(!strcasecmp(ext, "nes"))
+		return 8;	//built-in PocketNES payload (pocketnes_lz); /SYSTEM/PLUG still wins above
+
+	if(!strcasecmp(ext, "jpg") || !strcasecmp(ext, "jpeg") ||
+		!strcasecmp(ext, "png") || !strcasecmp(ext, "gif") ||
+		!strcasecmp(ext, "bmp"))
+	{
+		/* Built-in image viewer payload (image_lz); no /SYSTEM/PLUG
+		   lookup. The plugin name only fills the PogoShell command
+		   string in the argument block. */
+		snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/image.gba");
+		return 9;
+	}
+
+	if(!strcasecmp(ext, "agv"))
+	{
+		/* Built-in GBAvid payload (gbavid_lz); /SYSTEM/PLUG still wins above. */
+		snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/agv.gba");
+		return 10;
+	}
+
+	if(!strcasecmp(ext, "a26"))
+	{
+		/* Built-in Atari 2600 payload (a26_lz), as bundled on SuperFW;
+		   /SYSTEM/PLUG still wins above. */
+		snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/a26.gba");
+		return 11;
+	}
+
+	if(!strcasecmp(ext, "pce"))
+	{
+		/* Built-in PCEAdvance ROM payload (pceadvance_lz), as bundled
+		   on SuperFW; /SYSTEM/PLUG still wins above. Bootmode 3 ROM entry:
+		   boot.s self-copies RO/RW to RAM (the .mb build hangs under
+		   wrap-load; see third_party/pceadvance/UPSTREAM.md). */
+		snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/pce.gba");
+		return 12;
+	}
+
+	if(!strcasecmp(ext, "sms") || !strcasecmp(ext, "gg") ||
+		!strcasecmp(ext, "sg") || !strcasecmp(ext, "sc") ||
+		!strcasecmp(ext, "col"))
+	{
+		/* Built-in S8GBA payload (s8gba_lz); /SYSTEM/PLUG still wins above. */
+		snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/s8gba.gba");
+		return 13;
+	}
+
+	if(!strcasecmp(ext, "ngp") || !strcasecmp(ext, "ngc"))
+	{
+		/* Built-in NGPGBA payload (ngpgba_lz); /SYSTEM/PLUG still wins above. */
+		snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/ngpgba.gba");
+		return 14;
+	}
+
+	if(!strcasecmp(ext, "mp3"))
+	{
+		/* Built-in GBAmp3 payload (gbamp3_lz); /SYSTEM/PLUG still wins above. */
+		snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/mp3.gba");
+		return 15;
+	}
+
 
 	//u32 is_EMU;
 	if(!strcasecmp(ext, "gba") || !strcasecmp(ext, "agb"))
