@@ -545,3 +545,21 @@ asset-correction paragraph added); downloaded asset
 sha256-verified. `make verify-ezfair` PASS. Hardware remains
 untested; the SD/font-load glitch reported 2026-12-10 predates
 this roll and is not explained by it.
+
+## 2026-12-14 — Latin-1 filenames, plugin ABI/PLUG fixes, test standardization, GBAmp3 v1.0.2 correction
+
+- Latin-1 filenames round-trip through CP936 FatFs via private
+  GBK pairs (0xF8A1+) with extended Latin glyphs
+  (`test-latin1-lfn`); plugin ABI strings convert GBK→UTF-8
+  (`test-gbk-utf8-abi`); `/SYSTEM/PLUG` already won on AIR and is
+  now regression-locked (`test-plugin-priority`).
+- Verifier standardized: payload-reuse + poll-based parallel
+  SD-mGBA fixtures (27 cases, per-case X displays, one retry),
+  parallel host suite, boot/package harnesses overlapped,
+  backgrounded full cppcheck. AIR verify 631s → 151s with
+  identical assertions. AIR remains emulator-only; the
+  2026-12-10 glitched-screen photo predates these fixes and is
+  not explained by them.
+- Rolled GBAmp3 v1.0.2 (`9889c1c`) and replaced the `v8.5.0-air`
+  kernel asset in place from `f030d80`; downloaded asset
+  sha256-verified.

@@ -65,5 +65,16 @@
         "sha256": "bef7ff351e432d9f10f04c0c8ed9fadcca2d9cc291f32b9203f3965e47a7e375"
       }
     ]
+  },
+  "asset_correction_2026_12_14_gbamp3fix": {
+    "source_commit": "f030d807e30b858348384640754c44403f7634f5",
+    "note": "Kernel asset replaced in place on the unchanged 8.5.0 release (same version): GBAmp3 v1.0.2 (depth-first browser staging search fixes missing subfolder albums on full cards, e.g. /Music/Tool/<album>/track.mp3 reported NO .MP3 FILES FOUND; key-press latching and analyzer vblank updates). Downloaded asset sha256 verified after upload.",
+    "assets": [
+      {
+        "name": "ezbluekernel.bin",
+        "size": 2124252,
+        "sha256": "cb4db57ef50689e04bb8cf743a137cfd9a7fc4b151e0bbdca3ebfabd86ed2e5b"
+      }
+    ]
   }
 }

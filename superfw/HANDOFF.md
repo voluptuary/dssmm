@@ -559,3 +559,15 @@ title updated from Build 1865; release notes: version digits
 adjusted, fix bullets and asset-correction paragraph appended);
 downloaded assets sha256-verified. `make verify-superfw` PASS.
 Software-qualified only; SD/Lite remain physically unqualified.
+
+## 2026-12-14 — GBAmp3 v1.0.2 correction republished at Build 2120; test parity
+
+- Rolled GBAmp3 v1.0.2 (`9889c1c`: depth-first staging search
+  fixes subfolder albums missed on full cards — the
+  /Music/Tool/Ænima failure, pogo.gba issue #2 — plus key latching
+  and analyzer vblank updates). All board assets replaced in
+  place on `v8.5.0-superfw` from `f030d80` at natural build
+  number 2120 (release title updated); downloaded assets
+  sha256-verified. `test-latin1-lfn` (UTF-8 variant) added to
+  the verifier queue. Software-qualified only; SD/Lite remain
+  physically unqualified.

@@ -191,3 +191,27 @@ appended, asset-correction paragraph added) from source `f88307e`;
 downloaded assets sha256-verified. Local verifier PASS for every
 lane (Omega rerun after a parallel-make race in the NGPGBA plugin
 build; standalone uncached build passes). Roll commit `f88307e`.
+
+## 2026-12-14 — Latin-1 filenames, plugin ABI/PLUG fixes, test standardization, GBAmp3 v1.0.2 correction
+
+- Latin-1 Supplement filenames (ñ, ë, Æ…) now round-trip through
+  CP936 FatFs via private GBK pairs (0xF8A1+) and render with
+  extended Latin glyphs in all language modes
+  (`test-latin1-lfn` FatFs round-trip test).
+- Plugin ABI strings are converted GBK→UTF-8 (deep/accented MP3
+  paths reach GBAmp3 staging; `test-gbk-utf8-abi`), and a staged
+  `/SYSTEM/PLUG` plugin now wins over built-ins per extension
+  (`test-plugin-priority`).
+- Verifier structure standardized across EZ lanes (parallel host
+  suite, poll-based fixture waits, backgrounded full cppcheck);
+  documented exclusions where features are absent (Omega NOR
+  write-result family, BLUE NOR-catalog headers, DE-only
+  launch-io/kernel-boot with lane equivalents). Times now:
+  DE ~67s, Omega ~117s, BLUE ~107s, AIR ~151s.
+- Rolled GBAmp3 v1.0.2 (`9889c1c`: depth-first staging search
+  fixes subfolder albums missed on full cards — the
+  /Music/Tool/Ænima failure, pogo.gba issue #2 — plus key latching
+  and analyzer vblank updates). 8.5.0 assets replaced in place
+  from `f030d80`; downloaded assets sha256-verified. Commits
+  `6aa72184`, `4bee5f8a`, `5c600ca4`, `fb05e3ac`, `ee759e04`,
+  `f030d807`.
