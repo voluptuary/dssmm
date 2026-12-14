@@ -22,7 +22,7 @@
  * entropy coding, no big buffers. Files without it show no art. */
 
 #ifndef GBAMP3_VERSION_STRING
-#define GBAMP3_VERSION_STRING "1.0.1"
+#define GBAMP3_VERSION_STRING "1.0.2"
 #endif
 
 #define REG_DISPCNT   (*(volatile uint16_t *)0x04000000)
@@ -138,6 +138,37 @@ static void wait_vblank(void)
     while (REG_VCOUNT < 160) {}
 }
 static uint16_t keys_now(void) { return (uint16_t)(~REG_KEYINPUT & 0x03FF); }
+
+/* Polling key latch: the player loop can go several vblanks without
+ * reaching its key check (decode bursts: one 1152-sample chunk is
+ * ~90 ms of decode on a 16 kHz file at high load), so a tap that
+ * starts and ends between loop polls was silently dropped -- buttons
+ * felt like they needed repeat presses. key_poll() samples the keys
+ * and accumulates press edges; it is called between decode chunks
+ * and from hx_read (the decoder's file-read callback, several times
+ * per frame decode), shrinking the blind window to the gaps between
+ * decoder input reads. Loops consume the accumulated edges each
+ * iteration (ORed with the polled edge) and reset the latch on
+ * screen transitions so menu-time presses cannot leak elsewhere. */
+static uint16_t key_poll_prev;
+static uint16_t key_edge_acc;
+static void key_poll(void)
+{
+    uint16_t cur = keys_now();
+    key_edge_acc |= (uint16_t)(cur & ~key_poll_prev);
+    key_poll_prev = cur;
+}
+static uint16_t take_key_edges(void)
+{
+    uint16_t e = key_edge_acc;
+    key_edge_acc = 0;
+    return e;
+}
+static void key_poll_reset(void)
+{
+    key_poll_prev = keys_now();
+    key_edge_acc = 0;
+}
 
 static void fill_rect(int x, int y, int w, int h, uint16_t color)
 {
@@ -288,6 +319,120 @@ typedef struct {
     char genre[24];
 } Meta;
 
+/* Transliterate a Latin letter codepoint to ASCII base letter(s)
+ * (ñ->n, ë->e, Æ->AE, Œ->OE, ß->ss, Þ->TH, ...). Writes 1-2 chars
+ * into out2 and returns the count, or 0 when unmapped. */
+static int translit_cp(uint32_t cp, char *out2)
+{
+    char up = 0;
+    const char *pair = NULL;
+    if (cp >= 0xC0 && cp <= 0xC5) up = 'A';
+    else if (cp == 0xC6) pair = "AE";
+    else if (cp == 0xC7) up = 'C';
+    else if (cp >= 0xC8 && cp <= 0xCB) up = 'E';
+    else if (cp >= 0xCC && cp <= 0xCF) up = 'I';
+    else if (cp == 0xD0) up = 'D';
+    else if (cp == 0xD1) up = 'N';
+    else if ((cp >= 0xD2 && cp <= 0xD6) || cp == 0xD8) up = 'O';
+    else if (cp >= 0xD9 && cp <= 0xDC) up = 'U';
+    else if (cp == 0xDD) up = 'Y';
+    else if (cp == 0xDE) pair = "TH";
+    else if (cp == 0xDF) pair = "ss";
+    else if (cp >= 0xE0 && cp <= 0xE5) up = 'a';
+    else if (cp == 0xE6) pair = "ae";
+    else if (cp == 0xE7) up = 'c';
+    else if (cp >= 0xE8 && cp <= 0xEB) up = 'e';
+    else if (cp >= 0xEC && cp <= 0xEF) up = 'i';
+    else if (cp == 0xF0) up = 'd';
+    else if (cp == 0xF1) up = 'n';
+    else if ((cp >= 0xF2 && cp <= 0xF6) || cp == 0xF8) up = 'o';
+    else if (cp >= 0xF9 && cp <= 0xFC) up = 'u';
+    else if (cp == 0xFD || cp == 0xFF) up = 'y';
+    else if (cp == 0xFE) pair = "th";
+    else if (cp == 0x130) up = 'I';
+    else if (cp == 0x131) up = 'i';
+    else if (cp == 0x132) pair = "IJ";
+    else if (cp == 0x133) pair = "ij";
+    else if (cp == 0x138) up = 'k';
+    else if (cp == 0x149) up = 'n';
+    else if (cp == 0x152) pair = "OE";
+    else if (cp == 0x153) pair = "oe";
+    else if (cp == 0x17F) up = 's';
+    else if (cp == 0x192) up = 'f';
+    else if (cp >= 0x100 && cp <= 0x17E) {
+        static const struct { uint16_t lo, hi; char base; } ranges[] = {
+            {0x100, 0x105, 'A'}, {0x106, 0x10D, 'C'}, {0x10E, 0x111, 'D'},
+            {0x112, 0x11B, 'E'}, {0x11C, 0x123, 'G'}, {0x124, 0x127, 'H'},
+            {0x128, 0x12F, 'I'}, {0x134, 0x137, 'J'}, {0x139, 0x142, 'L'},
+            {0x143, 0x14B, 'N'}, {0x14C, 0x151, 'O'}, {0x154, 0x159, 'R'},
+            {0x15A, 0x161, 'S'}, {0x162, 0x167, 'T'}, {0x168, 0x173, 'U'},
+            {0x174, 0x175, 'W'}, {0x176, 0x178, 'Y'}, {0x179, 0x17E, 'Z'},
+        };
+        size_t q;
+        for (q = 0; q < sizeof(ranges) / sizeof(ranges[0]); q++) {
+            if (cp >= ranges[q].lo && cp <= ranges[q].hi) {
+                char b = ranges[q].base;
+                up = (cp & 1) ? (char)(b - 'A' + 'a') : b;
+                break;
+            }
+        }
+    }
+    if (pair) { out2[0] = pair[0]; out2[1] = pair[1]; return 2; }
+    if (up) { out2[0] = up; return 1; }
+    return 0;
+}
+
+/* Sanitize a byte string for the ASCII-only font: UTF-8 sequences and
+ * Latin-1 bytes are decoded to codepoints and transliterated to their
+ * base letters (unmapped -> '?'). src/dst may overlap via tmp use by
+ * callers (dst must not alias src here). */
+static void sanitize_to_ascii(char *dst, size_t dstcap, const char *src)
+{
+    const unsigned char *s = (const unsigned char *)src;
+    size_t o = 0, i = 0, len = strlen(src);
+    if (!dstcap) return;
+    while (s[i] && o + 1 < dstcap) {
+        unsigned char c = s[i];
+        uint32_t cp;
+        int adv;
+        char tmp2[2];
+        int n;
+        if (c < 0x80) {
+            dst[o++] = (c >= 32 && c < 127) ? (char)c : (c == '\t' ? ' ' : '?');
+            i++;
+            continue;
+        }
+        if (c >= 0xC2 && c <= 0xDF && i + 1 < len && (s[i + 1] & 0xC0) == 0x80) {
+            cp = ((uint32_t)(c & 0x1F) << 6) | (s[i + 1] & 0x3F);
+            adv = 2;
+        } else if (c >= 0xE0 && c <= 0xEF && i + 2 < len &&
+                   (s[i + 1] & 0xC0) == 0x80 && (s[i + 2] & 0xC0) == 0x80) {
+            cp = ((uint32_t)(c & 0x0F) << 12) | ((uint32_t)(s[i + 1] & 0x3F) << 6) |
+                 (s[i + 2] & 0x3F);
+            adv = 3;
+        } else if (c >= 0xF0 && c <= 0xF4 && i + 3 < len &&
+                   (s[i + 1] & 0xC0) == 0x80 && (s[i + 2] & 0xC0) == 0x80 &&
+                   (s[i + 3] & 0xC0) == 0x80) {
+            cp = ((uint32_t)(c & 0x07) << 18) | ((uint32_t)(s[i + 1] & 0x3F) << 12) |
+                 ((uint32_t)(s[i + 2] & 0x3F) << 6) | (s[i + 3] & 0x3F);
+            adv = 4;
+        } else {
+            cp = c;   /* Latin-1 byte */
+            adv = 1;
+        }
+        if (cp < 128) {
+            if (o + 1 < dstcap) dst[o++] = (char)cp;
+        } else if ((n = translit_cp(cp, tmp2)) > 0) {
+            int q;
+            for (q = 0; q < n && o + 1 < dstcap; q++) dst[o++] = tmp2[q];
+        } else if (o + 1 < dstcap) {
+            dst[o++] = '?';
+        }
+        i += adv;
+    }
+    dst[o] = 0;
+}
+
 /* Decode an ID3v2 text frame body (first byte = encoding) to ASCII. */
 static void id3_text_decode(const uint8_t *p, uint32_t len, char *out, int cap)
 {
@@ -304,15 +449,62 @@ static void id3_text_decode(const uint8_t *p, uint32_t len, char *out, int cap)
         }
         for (uint32_t i = 0; i + 1 < len && o < cap - 1; i += 2) {
             uint32_t u = be ? ((p[i] << 8) | p[i + 1]) : (p[i] | (p[i + 1] << 8));
+            char tmp2[2];
+            int n;
             if (u == 0) break;
-            out[o++] = (u >= 32 && u < 127) ? (char)u : '?';
+            if (u >= 0xD800 && u <= 0xDBFF && i + 3 < len) {
+                uint32_t u2 = be ? ((p[i + 2] << 8) | p[i + 3]) : (p[i + 2] | (p[i + 3] << 8));
+                if (u2 >= 0xDC00 && u2 <= 0xDFFF) {
+                    out[o++] = '?';   /* astral plane: single replacement */
+                    i += 2;
+                    continue;
+                }
+            }
+            if (u >= 32 && u < 127) {
+                out[o++] = (char)u;
+            } else if (u >= 127 && (n = translit_cp(u, tmp2)) > 0) {
+                int q;
+                for (q = 0; q < n && o < cap - 1; q++) out[o++] = tmp2[q];
+            } else if (o < cap - 1) {
+                out[o++] = '?';
+            }
         }
-    } else { /* Latin-1 (0) or UTF-8 (3): keep printable ASCII */
-        for (uint32_t i = 0; i < len && o < cap - 1; i++) {
+    } else { /* Latin-1 (0) or UTF-8 (3): transliterate to ASCII */
+        uint32_t i = 0;
+        while (i < len && o < cap - 1) {
             uint8_t c = p[i];
+            uint32_t cp;
+            int adv;
+            char tmp2[2];
+            int n;
             if (c == 0) break;
-            if (enc == 3 && (c & 0xC0) == 0x80) continue; /* UTF-8 continuation */
-            out[o++] = (c >= 32 && c < 127) ? (char)c : '?';
+            if (enc == 3 && c >= 0xC2 && c <= 0xDF && i + 1 < len && (p[i + 1] & 0xC0) == 0x80) {
+                cp = ((uint32_t)(c & 0x1F) << 6) | (p[i + 1] & 0x3F);
+                adv = 2;
+            } else if (enc == 3 && c >= 0xE0 && c <= 0xEF && i + 2 < len &&
+                       (p[i + 1] & 0xC0) == 0x80 && (p[i + 2] & 0xC0) == 0x80) {
+                cp = ((uint32_t)(c & 0x0F) << 12) | ((uint32_t)(p[i + 1] & 0x3F) << 6) |
+                     (p[i + 2] & 0x3F);
+                adv = 3;
+            } else if (enc == 3 && c >= 0xF0 && c <= 0xF4 && i + 3 < len &&
+                       (p[i + 1] & 0xC0) == 0x80 && (p[i + 2] & 0xC0) == 0x80 &&
+                       (p[i + 3] & 0xC0) == 0x80) {
+                cp = ((uint32_t)(c & 0x07) << 18) | ((uint32_t)(p[i + 1] & 0x3F) << 12) |
+                     ((uint32_t)(p[i + 2] & 0x3F) << 6) | (p[i + 3] & 0x3F);
+                adv = 4;
+            } else {
+                cp = c;
+                adv = 1;
+            }
+            if (cp >= 32 && cp < 127) {
+                out[o++] = (char)cp;
+            } else if (cp >= 127 && (n = translit_cp(cp, tmp2)) > 0) {
+                int q;
+                for (q = 0; q < n && o < cap - 1; q++) out[o++] = tmp2[q];
+            } else if (o < cap - 1) {
+                out[o++] = '?';
+            }
+            i += (uint32_t)adv;
         }
     }
     out[o] = 0;
@@ -468,42 +660,70 @@ static int slash_count(const char *s)
 }
 
 /* Stage the browser in the directory containing `want` (or the first
- * directory with any .mp3 when want is empty). Returns scan count. */
+ * directory with any .mp3 when want is empty). Returns scan count.
+ *
+ * Depth-first search (depth limited by slash_count <= 3, as before):
+ * the named music roots' subtrees are searched first, then the rest of
+ * the tree from "/". The previous 24-entry breadth-first queue filled
+ * with root-level folders on real cards before /MUSIC's children were
+ * enqueued, so mp3s in subfolders (e.g. /Music/Tool/<album>) were
+ * never reached and the browser came up empty. Children are collected
+ * into the stack and the directory closed before descending --
+ * FatFs DIRs share the FS sector window, so nested iteration would
+ * corrupt the parent listing. */
 static int find_music_dir(const char *want)
 {
-    static char queue[24][PATH_CAP] __attribute__((section(".sbss")));
+    static char stack[128][PATH_CAP] __attribute__((section(".sbss")));
     static char fallback[PATH_CAP] __attribute__((section(".sbss")));
-    static const char *const roots[] = { "/", "/ROMS", "/MUSIC", "/MP3", "/MEDIA", "/AUDIO" };
-    int qh = 0, qt = 0, have_fallback = 0;
-    for (unsigned i = 0; i < sizeof(roots) / sizeof(roots[0]) && qt < 24; i++)
-        str_copy(queue[qt++], roots[i], PATH_CAP);
-    while (qh < qt) {
-        char *dir = queue[qh++];
-        if (dir_has_mp3(dir, want)) return scan_dir(dir);
-        if (!have_fallback && dir_has_mp3(dir, "")) {
-            str_copy(fallback, dir, PATH_CAP);
-            have_fallback = 1;
+    static const char *const roots[] = { "/MUSIC", "/MP3", "/MEDIA", "/AUDIO", "/ROMS" };
+    int have_fallback = 0, visited = 0;
+    for (int phase = 0; phase <= 1; phase++) {
+        int sp = 0;
+        if (phase == 0) {
+            /* reverse order: LIFO stack pops /MUSIC first */
+            for (int i = (int)(sizeof(roots) / sizeof(roots[0])) - 1; i >= 0; i--)
+                str_copy(stack[sp++], roots[i], PATH_CAP);
+        } else {
+            str_copy(stack[sp++], "/", PATH_CAP);
         }
-        if (slash_count(dir) >= 3 || qt >= 24) continue;
-        DIR d;
-        FILINFO fno;
-        if (f_opendir(&d, dir) != FR_OK) continue;
-        for (;;) {
-            FRESULT fr = f_readdir(&d, &fno);
-            if (fr != FR_OK || fno.fname[0] == 0) break;
-            if (!(fno.fattrib & AM_DIR)) continue;
-            if (fno.fname[0] == '.') continue;
-            char *dst = queue[qt];
-            int o = 0;
-            for (const char *s = dir; *s && o < PATH_CAP - 2; s++) dst[o++] = *s;
-            if (o && dst[o - 1] != '/') dst[o++] = '/';
-            for (const char *s = fno.fname; *s && o < PATH_CAP - 1; s++) dst[o++] = *s;
-            dst[o] = 0;
-            if ((int)strlen(dst) >= PATH_CAP) continue; /* does not fit: skip */
-            qt++;
-            if (qt >= 24) break;
+        while (sp > 0 && visited < 4096) {
+            char cur[PATH_CAP];
+            str_copy(cur, stack[--sp], PATH_CAP);
+            visited++;
+            if (dir_has_mp3(cur, want)) return scan_dir(cur);
+            if (!have_fallback && dir_has_mp3(cur, "")) {
+                str_copy(fallback, cur, PATH_CAP);
+                have_fallback = 1;
+            }
+            if (slash_count(cur) >= 3) continue;
+            DIR d;
+            FILINFO fno;
+            if (f_opendir(&d, cur) != FR_OK) continue;
+            for (;;) {
+                FRESULT fr = f_readdir(&d, &fno);
+                if (fr != FR_OK || fno.fname[0] == 0) break;
+                if (!(fno.fattrib & AM_DIR)) continue;
+                if (fno.fname[0] == '.') continue;
+                if (sp >= 128) break; /* stack full: drop remaining siblings */
+                char *dst = stack[sp];
+                int o = 0;
+                for (const char *s = cur; *s && o < PATH_CAP - 2; s++) dst[o++] = *s;
+                if (o && dst[o - 1] != '/') dst[o++] = '/';
+                for (const char *s = fno.fname; *s && o < PATH_CAP - 1; s++) dst[o++] = *s;
+                dst[o] = 0;
+                if ((int)strlen(dst) >= PATH_CAP) continue; /* does not fit: skip */
+                if (phase == 1) {
+                    /* skip named roots already searched in phase 0 */
+                    unsigned i;
+                    int dup = 0;
+                    for (i = 0; i < sizeof(roots) / sizeof(roots[0]); i++)
+                        if (name_equal_ci(dst, roots[i])) { dup = 1; break; }
+                    if (dup) continue;
+                }
+                sp++;
+            }
+            f_closedir(&d);
         }
-        f_closedir(&d);
     }
     return have_fallback ? scan_dir(fallback) : 0;
 }
@@ -518,7 +738,6 @@ static int8_t audio_ring[AUDIO_RING_PERIOD + AUDIO_MIRROR_SIZE]
     __attribute__((section(".sbss"), aligned(16)));
 static uint8_t inbuf[INBUF_SIZE] __attribute__((section(".sbss"), aligned(4)));
 static int16_t pcm_frame[PCM_FRAME_MAX] __attribute__((section(".sbss"), aligned(4)));
-static int16_t eq_frame[1152] __attribute__((section(".sbss"), aligned(4)));
 
 /* Album art: scaled RGB555 cache (box right of the controls list,
  * below the progress bar, above the bottom line). */
@@ -601,6 +820,7 @@ static size_t hx_read(void *ud, void *buf, size_t size)
 {
     Mp3 *m = (Mp3 *)ud;
     UINT br = 0;
+    key_poll(); /* sample keys between decoder input reads (see key latch) */
     if (f_read(&m->fil, buf, (UINT)size, &br) != FR_OK) return 0;
     return br;
 }
@@ -644,7 +864,6 @@ static void write_ring(Mp3 *m, const int16_t *pcm, int nframes)
             int32_t s = ((int32_t)p[0] + (int32_t)p[1]) >> 1;
             int32_t u;
             p += 2;
-            eq_frame[done + i] = (int16_t)s;
             u = (s * vol_q) >> 7 >> 8;
             if (u < -128) u = -128;
             if (u > 127) u = 127;
@@ -697,6 +916,7 @@ static void mp3_fill_ring(Mp3 *m)
      * chunks only fire when the ring is nearly empty, where losing
      * a key tap beats losing audio continuity. */
     for (int i = 0; i < 6; i++) {
+        key_poll(); /* poll between decode chunks (see key latch) */
         /* Signed: when starved, samples_played runs ahead of write_head
          * (timers keep counting) and unsigned ahead would wrap huge and
          * permanently stall refill. Fill target is most of the ring:
@@ -993,6 +1213,21 @@ static void parse_id3(Mp3 *m)
             if (!m->meta.genre[0]) id3v1_genre_name(tag[127], m->meta.genre, sizeof(m->meta.genre));
         }
     }
+    /* Transliterate any remaining non-ASCII (ID3v1 Latin-1 fields) so
+     * accented letters render as their base letters (ñ->n, Æ->AE...). */
+    {
+        char tmp[96];
+        sanitize_to_ascii(tmp, sizeof(tmp), m->meta.title);
+        str_copy(m->meta.title, tmp, sizeof(m->meta.title));
+        sanitize_to_ascii(tmp, sizeof(tmp), m->meta.artist);
+        str_copy(m->meta.artist, tmp, sizeof(m->meta.artist));
+        sanitize_to_ascii(tmp, sizeof(tmp), m->meta.album);
+        str_copy(m->meta.album, tmp, sizeof(m->meta.album));
+        sanitize_to_ascii(tmp, sizeof(tmp), m->meta.year);
+        str_copy(m->meta.year, tmp, sizeof(m->meta.year));
+        sanitize_to_ascii(tmp, sizeof(tmp), m->meta.genre);
+        str_copy(m->meta.genre, tmp, sizeof(m->meta.genre));
+    }
     if (!m->meta.title[0]) {
         /* Fallback: filename without extension (filled by caller via entry). */
     }
@@ -1179,7 +1414,9 @@ static int load_track(Mp3 *m, BrowserEntry *e)
     if (m->fsize < 512) { f_close(&m->fil); m->open = 0; return -1; }
     parse_id3(m);
     if (!m->meta.title[0]) {
-        str_copy(m->meta.title, e->name, sizeof(m->meta.title));
+        char tmp[96];
+        sanitize_to_ascii(tmp, sizeof(tmp), e->name);
+        str_copy(m->meta.title, tmp, sizeof(m->meta.title));
         int L = (int)strlen(m->meta.title);
         if (L > 4 && ends_with_ci(m->meta.title, ".mp3")) m->meta.title[L - 4] = 0;
     }
@@ -1265,7 +1502,7 @@ static void seek_to_sample(Mp3 *m, uint64_t target)
     }
 }
 
-/* ---------------- EQ (8-band Goertzel over last decoded frame) ---------------- */
+/* ---------------- EQ (8-band Goertzel at the playback position) ---------------- */
 /* 8 bands, same count as the original layout but respaced
  * (owner rebalance): the low region is spread over five
  * sub-bands (40-230 Hz, longer windows for selectivity), and
@@ -1278,24 +1515,35 @@ static int32_t eq_coeff_q12[EQ_BANDS] __attribute__((section(".sbss")));
 static int8_t eq_last_h[EQ_BANDS] __attribute__((section(".sbss")));
 static int8_t eq_last_pk[EQ_BANDS] __attribute__((section(".sbss")));
 static uint32_t eq_coeff_rate;
-static uint64_t eq_last_decoded; /* decoded_total at last eq_update (smoothing clock) */
+static uint64_t eq_last_played; /* samples_played at last eq_update (smoothing clock) */
 static void eq_update(Mp3 *m)
 {
     /* Fixed-point Goertzel (Q12 coefficients, input prescaled >>6,
      * int32-only inner loop). Low bands (40-230 Hz) are decimated 4x
      * with a boxcar average: same selectivity at 1/4 the MACs, and
      * the 230 Hz top low-band stays far below the decimated Nyquist
-     * even at 8 kHz source rate. Display smoothing (eq_disp) and peak
-     * decay are driven by samples decoded since the last update, so
-     * motion looks the same at any poll rate. */
+     * even at 8 kHz source rate. The analyzed window starts at the
+     * playback position (samples_played, the samples being heard now)
+     * in the ring -- NOT the latest decoded chunk, which the fill
+     * target keeps up to ~49k samples ahead of playback and made the
+     * bars lead the audio by up to ~1-3 s. Display smoothing (eq_disp)
+     * and peak decay are driven by samples played since the last
+     * update, so motion looks the same at any poll rate and new data
+     * arrives every vblank instead of stepping at decode-chunk pace. */
     static const uint16_t band_hz[EQ_BANDS] = { 40, 65, 100, 150, 230, 400, 800, 2400 };
     float alpha, decayf;
     uint64_t dt64;
+    uint32_t pos;
     int b;
-    if (m->rate == 0) return;
-    dt64 = m->decoded_total - eq_last_decoded;
+    if (m->rate == 0 || !m->playing) return;
+    /* The 512-sample window at the playback position must already be
+     * written (near EOF / starved: hold the last bars instead). */
+    if ((int32_t)(m->write_head - m->samples_played) < 512) return;
+    pos = m->samples_played & (AUDIO_RING_PERIOD - 1u);
+    dt64 = (m->samples_played >= eq_last_played)
+               ? (m->samples_played - eq_last_played) : 8192u; /* seek reset */
     if (dt64 > 8192u) dt64 = 8192u;
-    eq_last_decoded = m->decoded_total;
+    eq_last_played = m->samples_played;
     if (dt64 == 0) { alpha = 0.55f; decayf = 0.97f; }
     else {
         alpha = (float)dt64 / ((float)dt64 + 1024.0f);
@@ -1317,8 +1565,11 @@ static void eq_update(Mp3 *m)
         if (b < 5) {
             const int N = 512;
             for (i = 0; i < N; i += 4) {
-                int32_t s = (int32_t)eq_frame[i] + eq_frame[i + 1] +
-                            eq_frame[i + 2] + eq_frame[i + 3];
+                /* ring samples (int8, volume applied) scaled to s16 range */
+                int32_t s = ((int32_t)audio_ring[(pos + i) & (AUDIO_RING_PERIOD - 1u)] +
+                             (int32_t)audio_ring[(pos + i + 1) & (AUDIO_RING_PERIOD - 1u)] +
+                             (int32_t)audio_ring[(pos + i + 2) & (AUDIO_RING_PERIOD - 1u)] +
+                             (int32_t)audio_ring[(pos + i + 3) & (AUDIO_RING_PERIOD - 1u)]) << 8;
                 q0 = (s >> 8) + ((cq * q1) >> 12) - q2;
                 q2 = q1; q1 = q0;
             }
@@ -1331,7 +1582,8 @@ static void eq_update(Mp3 *m)
         } else {
             const int N = (b < 7) ? 256 : 128;
             for (i = 0; i < N; i++) {
-                q0 = (eq_frame[i] >> 6) + ((cq * q1) >> 12) - q2;
+                int32_t v = (int32_t)audio_ring[(pos + i) & (AUDIO_RING_PERIOD - 1u)] << 8;
+                q0 = (v >> 6) + ((cq * q1) >> 12) - q2;
                 q2 = q1; q1 = q0;
             }
             {
@@ -1624,12 +1876,14 @@ static int player_loop(void)
     int sel = 0;
     int starved = 0;
     uint16_t prev = keys_now();
+    uint16_t prev_eff = prev;
+    key_poll_reset(); /* discard presses made before entering */
     uint32_t frame_no = 0;
     uint32_t last_load_shown = 0xFFFFFFFFu;
     draw_player_meta(&mp3, 0);
     menu_lines_invalidate();
     for (int b = 0; b < EQ_BANDS; b++) { eq_mag[b] = 0; eq_disp[b] = 0; eq_peak[b] = 0; eq_last_h[b] = -1; eq_last_pk[b] = -1; }
-    eq_last_decoded = 0;
+    eq_last_played = 0;
     eq_draw();
     draw_player_progress(&mp3);
     if (!mp3.playing && !mp3.ended) audio_hardware_start(&mp3);
@@ -1655,6 +1909,7 @@ static int player_loop(void)
         }
         if (starved) {
             for (int i = 0; i < 4; i++) {
+                key_poll();
                 if (mp3_decode_one(&mp3) == 0) break;
             }
             if (mp3.dec_eof ||
@@ -1672,14 +1927,19 @@ static int player_loop(void)
             if (opt_auto_next) return PA_NEXT;
         }
         uint16_t keys = keys_now();
-        int combo = menu_lr_combo(keys, prev);
-        uint16_t pressed = (uint16_t)(keys & ~(uint16_t)prev);
+        key_poll();
+        uint16_t latched = take_key_edges();
+        uint16_t eff = (uint16_t)(keys | latched);
+        int combo = menu_lr_combo(eff, prev_eff);
+        uint16_t pressed = (uint16_t)((keys & ~(uint16_t)prev) | latched);
         if (combo) {
             int was_playing = mp3.playing;
             stop_audio();
             mp3.playing = 0;
             if (run_main_menu()) gbamp3_exit();
             prev = keys_now();
+            prev_eff = prev;
+            key_poll_reset(); /* discard menu-time presses */
             if (was_playing) audio_restart_at_current(&mp3);
             /* Menu painted over the screen: redraw player. */
             draw_player_meta(&mp3, frame_no);
@@ -1689,6 +1949,7 @@ static int player_loop(void)
             continue;
         }
         prev = keys;
+        prev_eff = eff;
         if (pressed & KEY_B) { stop_audio(); mp3.playing = 0; return PA_BROWSER; }
         if (pressed & KEY_L) { stop_audio(); mp3.playing = 0; return PA_PREV; }
         if (pressed & KEY_R) { stop_audio(); mp3.playing = 0; return PA_NEXT; }
@@ -1745,12 +2006,12 @@ static int player_loop(void)
          * exactly the moments it should stay fluid. ~60 fps when load
          * is low, ~30 fps mid-range, off above 85% (fixed-point
          * Goertzel keeps the cost small in either case). */
-        /* Cranked analyzer: update every loop iteration while load
-         * is low (fixed-point Goertzel + per-band redraw skip keeps
-         * it cheap), every 2nd iteration at mid load, off above
-         * 85%. Display smoothing in eq_update interpolates motion
-         * between chunk-rate analyses. */
-        if (mp3.playing && mp3.load_permille < 850u) {
+        /* Analyzer reads the ring at the playback position, so every
+         * vblank brings genuinely new samples (no chunk-rate stepping).
+         * Update every vblank while decode load is low, every 2nd
+         * vblank (~30 fps) up to 95% load, off only near saturation
+         * where the fixed-point Goertzel could starve the ring. */
+        if (mp3.playing && mp3.load_permille < 950u) {
             int every2 = mp3.load_permille >= 800u;
             if (!every2 || (frame_no & 1u) == 0) {
                 eq_update(&mp3);
@@ -1880,17 +2141,24 @@ static void draw_browser(int sel, int top, int full)
         strcmp_n(br_last_status, status) == 0)
         return; /* nothing changed: repaint nothing */
     if (full) {
+        char dtmp[PATH_CAP];
         menu_lines_invalidate();
         fill_rect(0, 0, 240, 160, MENU_BG);
-        draw_str(8, 6, cur_dir, TEXT_NORMAL, 1);
+        sanitize_to_ascii(dtmp, sizeof(dtmp), cur_dir);
+        draw_str(8, 6, dtmp, TEXT_NORMAL, 1);
         menu_bottom();
     } else if (strcmp_n(br_last_dir, cur_dir) != 0) {
+        char dtmp[PATH_CAP];
         fill_rect(0, 4, 240, 11, MENU_BG);
-        draw_str(8, 6, cur_dir, TEXT_NORMAL, 1);
+        sanitize_to_ascii(dtmp, sizeof(dtmp), cur_dir);
+        draw_str(8, 6, dtmp, TEXT_NORMAL, 1);
     }
     for (int i = 0; i < 11; i++) {
-        if (top + i < entry_count)
-            menu_line(i, 20 + i * 10, entries[top + i].name, top + i == sel);
+        if (top + i < entry_count) {
+            char ntmp[96];
+            sanitize_to_ascii(ntmp, sizeof(ntmp), entries[top + i].name);
+            menu_line(i, 20 + i * 10, ntmp, top + i == sel);
+        }
         else
             menu_line(i, 20 + i * 10, "", 0); /* clear stale rows */
     }
@@ -1916,19 +2184,27 @@ static int run_browser(int sel)
     int top = 0;
     if (sel >= 11) top = sel - 10;
     uint16_t prev = keys_now();
+    uint16_t prev_eff = prev;
+    key_poll_reset(); /* discard presses made before entering */
     draw_browser(sel, top, 1);
     for (;;) {
         wait_vblank();
         uint16_t keys = keys_now();
-        int combo = menu_lr_combo(keys, prev);
-        uint16_t pressed = (uint16_t)(keys & ~(uint16_t)prev);
+        key_poll();
+        uint16_t latched = take_key_edges();
+        uint16_t eff = (uint16_t)(keys | latched);
+        int combo = menu_lr_combo(eff, prev_eff);
+        uint16_t pressed = (uint16_t)((keys & ~(uint16_t)prev) | latched);
         if (combo) {
             if (run_main_menu()) gbamp3_exit();
             prev = keys_now();
+            prev_eff = prev;
+            key_poll_reset(); /* discard menu-time presses */
             draw_browser(sel, top, 1);
             continue;
         }
         prev = keys;
+        prev_eff = eff;
         browser_status[0] = 0;
         if (pressed & KEY_B) gbamp3_exit();
         else if (entry_count == 0) { /* nothing to navigate */ }
@@ -1952,6 +2228,7 @@ int main(void)
     REG_SOUNDCNT_L = 0;
     REG_SOUNDCNT_H = 0;
     memset((void *)VRAM_FB, 0, 240 * 160 * 2);
+    key_poll_reset();
 
     /* Selected-file strings from the kernel ABI ("plugin\0file\0path\0"
      * after the magic at 0x0203FBF8+8), same pattern as gbavid. */
