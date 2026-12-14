@@ -2,7 +2,7 @@
   "recorded_utc": "2026-12-10T08:08:53.083177+00:00",
   "release_url": "https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-superfw",
   "release_id": 476086208,
-  "release_name": "DS Style Merkin's Mix 8.5.0 \u2014 SuperFW Build 1672",
+  "release_name": "DS Style Merkin's Mix 8.5.0 \u2014 SuperFW Build 2113",
   "tag": "v8.5.0-superfw",
   "tag_commit": "b675fb73d4391bfcd4a760653419f88be969eca7",
   "source_commit": "e41a4d275e2afa3c001a561b862fbddbf6f48e6a",
@@ -112,6 +112,27 @@
         "name": "superfw-chis.fw",
         "size": 2042368,
         "sha256": "71b8b2f203c2e22a76c7dea7de77d97cca6b804fd00dcb418083b99d1a344696"
+      }
+    ]
+  },
+  "asset_correction_2026_12_14": {
+    "source_commit": "f88307e5dd609969151c736ebc7f5b202926a295",
+    "note": "Firmware assets replaced in place on the unchanged 8.5.0 release and rebuilt at the natural source build number (2113; release title updated to 'SuperFW Build 2113'): GBAmp3 v1.0.1 (stereo/high-bitrate freeze, album-subfolder launches, signed-audio pitch/volume, browser flicker, album-cover thumbnails) and NGPGBA v0.6.4 (Sonic save-data check, hardware sprite glitches, Reset Console freeze, sound-CPU idle skip). Downloaded assets sha256 verified after upload.",
+    "assets": [
+      {
+        "name": "superfw-sd.fw",
+        "size": 507392,
+        "sha256": "f9db1318322022eb53c4f0e3017e58ec7d59813063dc59bc2f700e935815fe24"
+      },
+      {
+        "name": "superfw-lite.fw",
+        "size": 485376,
+        "sha256": "4b10bc9a964a798f1765fcb401b78633344144eac90c386e10fbc76c714ea0b7"
+      },
+      {
+        "name": "superfw-chis.fw",
+        "size": 2042368,
+        "sha256": "c190d1d75d190d2ebc319f4686c0203ada591a3f6dfe2e34225013679c9cfd65"
       }
     ]
   }

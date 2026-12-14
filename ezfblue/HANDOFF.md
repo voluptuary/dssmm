@@ -183,3 +183,17 @@ snprintf/Save_SET/fail-closed fixes, `EzFpgaWrite` dedup; IWRAM gap
 grew 2032 -> 3496 B. `make verify-ezfblue` PASS. Commit `fddf642`.
 BLUE remains hardware-untested; closest harness is the native mGBA
 fixtures in the verifier.
+
+## 2026-12-14 — Plugin roll correction (GBAmp3 v1.0.1, NGPGBA v0.6.4) republished
+
+Reintegrated the new pogo.gba releases into the vendored trees
+(`third_party/gbamp3` at `gbamp3-v1.0.1` `c08b1af` with the DSSMM
+modifications reapplied; `third_party/ngpgba` at `ngpgba-v0.6.4`
+`a8f7bf8`), plus the GBAvid/Image build-number pins and GBAvid
+title casing (`d862e2e`). Lane build-script revisions bumped.
+8.5.0 kernel assets replaced in place on the unchanged tags
+(release notes: version digits adjusted, NGPGBA/GBAmp3 fix bullets
+appended, asset-correction paragraph added) from source `f88307e`;
+downloaded assets sha256-verified. Local verifier PASS for every
+lane (Omega rerun after a parallel-make race in the NGPGBA plugin
+build; standalone uncached build passes). Roll commit `f88307e`.

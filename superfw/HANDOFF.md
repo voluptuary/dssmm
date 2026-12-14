@@ -546,3 +546,16 @@ spellings still parsed). `make verify-superfw` PASS (932-line log).
 Note: an early attempt also removed `artwork_load`'s path pre-check as
 "redundant"; the ARM cart-bus test proved it is a real guard (invalid
 paths must fail with zero opens) — restored before commit.
+
+## 2026-12-14 — Plugin roll correction (GBAmp3 v1.0.1, NGPGBA v0.6.4) republished at Build 2113
+
+Reintegrated GBAmp3 v1.0.1 (`c08b1af`, DSSMM modifications
+reapplied; SuperFW payload byte-identical to the EZ lanes at
+152,720 bytes) and NGPGBA v0.6.4 (`a8f7bf8`: Z80 poll-slice skip
+plus version strings), plus GBAvid/Image build-number pins.
+All three board assets were replaced in place on `v8.5.0-superfw`
+from source `f88307e` at the natural build number 2113 (release
+title updated from Build 1865; release notes: version digits
+adjusted, fix bullets and asset-correction paragraph appended);
+downloaded assets sha256-verified. `make verify-superfw` PASS.
+Software-qualified only; SD/Lite remain physically unqualified.

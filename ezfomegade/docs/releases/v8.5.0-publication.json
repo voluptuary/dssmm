@@ -54,5 +54,16 @@
         "sha256": "ad34e06e8dd982f206f309369e8487db85021dd6e8aa678636978039a5660fba"
       }
     ]
+  },
+  "asset_correction_2026_12_14": {
+    "source_commit": "f88307e5dd609969151c736ebc7f5b202926a295",
+    "note": "Kernel asset replaced in place on the unchanged 8.5.0 release (same version): GBAmp3 v1.0.1 (stereo/high-bitrate freeze, album-subfolder launches, signed-audio pitch/volume, browser flicker, album-cover thumbnails), NGPGBA v0.6.4 (Sonic save-data check, hardware sprite glitches, Reset Console freeze, sound-CPU idle skip), and GBAvid/Image build-number pins with GBAvid title casing (no functional change). Downloaded asset sha256 verified after upload.",
+    "assets": [
+      {
+        "name": "ezkernelnew.bin",
+        "size": 2056384,
+        "sha256": "43ec14ffd1ef342bfb8e811202b89851245dc7362ebb55fc9b8030199491eb4c"
+      }
+    ]
   }
 }

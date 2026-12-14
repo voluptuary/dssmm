@@ -530,3 +530,18 @@ helpers, unused vars; `DrawHZText12` const-corrected, format/snprintf
 fixes (incl. `pagemsg[24]`), shared stream/pad ND loops, arg-name and
 page-normalize helpers, mGBA test-script dedup, comment/header
 hygiene. `make verify-ezfair` PASS. Commit `0c96896`.
+
+## 2026-12-14 — Plugin roll correction (GBAmp3 v1.0.1) republished
+
+Reintegrated GBAmp3 v1.0.1 (`c08b1af`) into `third_party/gbamp3`
+with the DSSMM modifications reapplied (upstream v1.0.1 already
+contains the basename-from-ABI-path preselection; the 48-char
+`abi_file` capacity, ID3 clamp, browser-status and Xing seek
+check were carried over), plus the GBAvid/Image build-number
+pins. NGPGBA is not embedded on AIR and is unchanged. The 8.5.0
+kernel asset was replaced in place on `v8.5.0-air` from source
+`f88307e` (release notes: GBAmp3 fix bullet appended,
+asset-correction paragraph added); downloaded asset
+sha256-verified. `make verify-ezfair` PASS. Hardware remains
+untested; the SD/font-load glitch reported 2026-12-10 predates
+this roll and is not explained by it.
