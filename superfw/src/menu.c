@@ -2899,7 +2899,7 @@ static int interface_motion_y(void) {
 
 /* DE-ordered Interface pane (SF-only rows trail the DE block) and
    the View options sub-pane, mirroring ezfomegade's categories. */
-static const uint8_t ui_interface_items[]={UiSetTimeSettings,UiSetClock,UiSetLang,UiSetSounds,UiSetTheme,UiSetAccent,UiSetLoadStyle,UiSetView,UiSetViewOptions,UiSetWrap,UiSetStartScreen,UiSetBootTo,UiSetRect,UiSetASpd,UiSetTopBar,UiSetBootMode,UiSetQuickStart,UiSetLastLaunch};
+static const uint8_t ui_interface_items[]={UiSetTimeSettings,UiSetClock,UiSetLang,UiSetSounds,UiSetTheme,UiSetTopBar,UiSetAccent,UiSetLoadStyle,UiSetView,UiSetViewOptions,UiSetWrap,UiSetStartScreen,UiSetBootTo,UiSetRect,UiSetASpd,UiSetBootMode,UiSetQuickStart,UiSetLastLaunch};
 static const uint8_t ui_view_options_items[]={UiSetHid,UiSetClean,UiSetListFolders,UiSetArtwork,UiSetArtPos,UiSetSideSize,UiSetVertSide,UiSetHorizSide,UiSetArtBorder,UiSetRounded,UiSetAnimations};
 /* DE View options filtering: carousel-only rows, art-position rows only
    with side art, art border hidden in plain list view. */
@@ -3000,7 +3000,7 @@ void render_ui_settings(volatile uint8_t *frame) {
     case UiSetTopBar: value=topbar_names[menu_topbar<TOPBAR_COUNT?menu_topbar:0];break;
     case UiSetAccent: value = accent_names[menu_accent < ACCENT_COUNT ? menu_accent : 0]; break;
     }
-    draw_text_ovf(option==UiSetTheme&&ds_style?"Theme":option==UiSetAccent&&ds_style?"Color":option==UiSetHid&&ds_style?"Hide system":labels[option],frame,ds_style?19:8,y,ds_style?93:116);
+    draw_text_ovf(option==UiSetTheme&&ds_style?"Theme":option==UiSetAccent&&ds_style?"Accent color":option==UiSetHid&&ds_style?"Hide system":labels[option],frame,ds_style?19:8,y,ds_style?93:116);
     /* DE parity: DS-style values carry no < > arrows (native themes keep them);
        the View options row keeps its bare ">" submenu indicator. */
     if(option==UiSetViewOptions || option==UiSetTimeSettings) memcpy(tmpbuf,">",2);
