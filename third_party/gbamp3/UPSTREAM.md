@@ -2,8 +2,8 @@
 
 This directory contains the build inputs from
 [voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba)
-at commit `9889c1ced6454603cda2c38dc422169c6756d6b3`
-(`gbamp3-v1.0.2` tag; imported 2026-12-11, refreshed 2026-12-14), directory
+at commit `67fc24333008d052c9952bf829d858b853153bd8`
+(`gbamp3-v1.0.4` tag; imported 2026-12-11, refreshed 2026-12-14), directory
 `gbamp3/`: the MP3 player PogoShell plugin (`main.c`, `startup.S`,
 `sc_disk.c`, `ffconf.h`, `font8x8n.h`, `Makefile`) with the vendored
 fixed-point Helix decoder (`helix/`, GPL-3.0-or-later). Like the
@@ -21,10 +21,10 @@ License texts from the v1.0.1 release zip are retained in
 
 In DSSMM the plugin is built from this checked-in source by each
 lane's `scripts/build-gbamp3.sh` (devkitARM, no network); the
-container build with the DSSMM modifications below is 156,296
+container build with the DSSMM modifications below is 157,832
 bytes, sha256
-`e485ab51d47e8241244560323903f038c87fcb88b581177d43b041dcf6d283cb`
-(upstream v1.0.2 release binary: 156,136 bytes). Vendor history
+`5027544bf5c868694484050f9917621e1962da9a0438246893b845f26d74d894`
+(upstream v1.0.4 release binary: 157,640 bytes). Vendor history
 is a squashed copy from the pinned upstream tree; this note is
 the provenance record.
 
@@ -65,3 +65,11 @@ Container build with DSSMM modifications: 157,256 bytes,
 sha256 `c04f54427414a46c0ea6179fb3fe15e5684da64b114538725fa52704e55976c9`
 (upstream v1.0.3 release binary: 157,064 bytes,
 `5c3296383dcf358b3e9592f54be8c9d779e7f373e48bd0363ca6171d2db66514`).
+
+Refresh (2026-12-15): rolled to `gbamp3-v1.0.4` (`67fc243`):
+the beyond-window seek-scan now also harvests TIT2/TPE1/TALB
+(and v2.2 TT2/TP1/TAL) text frames missed when a large embedded
+cover pushed them past the 16KB first-pass window (aMOTION
+originals fell back to the 30-char ID3v1 title). The DSSMM
+modifications above were reapplied (ID3 clamp adapted to the
+new loop); LICENSES are identical to the v1.0.3 zip.

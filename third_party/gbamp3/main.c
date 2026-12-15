@@ -6,7 +6,7 @@
  * browser-to-player flow, ID3 metadata and media controls are original
  * code for this repository. Modified in this repository; see Git history
  * for details. MP3 decoding: vendored fixed-point Helix decoder
- * (helix/, Lefucjusz wrapper over libhelix; GPL-3.0, see helix/LICENSE). Date: 2026-12-14. */
+ * (helix/, Lefucjusz wrapper over libhelix; GPL-3.0, see helix/LICENSE). Date: 2026-12-15. */
 #include <stdint.h>
 #include <stddef.h>
 #include <stdlib.h>
@@ -22,7 +22,7 @@
  * entropy coding, no big buffers. Files without it show no art. */
 
 #ifndef GBAMP3_VERSION_STRING
-#define GBAMP3_VERSION_STRING "1.0.3"
+#define GBAMP3_VERSION_STRING "1.0.4"
 #endif
 
 #define REG_DISPCNT   (*(volatile uint16_t *)0x04000000)
@@ -1192,8 +1192,14 @@ static void parse_id3(Mp3 *m)
                 if (fsize > avail) break; /* DSSMM: would wrap pos past the tag end */
                 pos += hdrlen + fsize;
             }
-            /* APIC beyond the bounded window: seek-scan frame headers. */
-            if (!m->art_len && tag_size > to_read) {
+            /* Beyond the bounded window: seek-scan frame headers for a
+             * BMP thumbnail and for text frames the first pass could not
+             * reach. Tags over 16 KB with cover art before TIT2 (e.g.
+             * aMOTION originals: ~37 KB JPEG in a ~46 KB tag) were missed
+             * entirely, falling back to the 30-char ID3v1 title. */
+            if (tag_size > to_read &&
+                (!m->art_len || !m->meta.title[0] || !m->meta.artist[0] || !m->meta.album[0])) {
+                static uint8_t tbuf[1024] __attribute__((section(".sbss")));
                 uint32_t pos2 = frames_start;
                 for (int iter = 0; iter < 512 && pos2 + hdrlen <= tag_size; iter++) {
                     uint8_t fh2[10];
@@ -1210,16 +1216,36 @@ static void parse_id3(Mp3 *m)
                     else
                         fs2 = ((uint32_t)fh2[4] << 24) | ((uint32_t)fh2[5] << 16) |
                               ((uint32_t)fh2[6] << 8) | (uint32_t)fh2[7];
-                    if (fs2 == 0) break;
+                    if (fs2 == 0) { pos2 += hdrlen; continue; }
                     if (ver_major == 2) {
-                        if (memcmp(fh2, "PIC", 3) == 0) {
+                        if (memcmp(fh2, "PIC", 3) == 0)
                             capture_apic(m, 10 + pos2 + 6, fs2, 1);
-                            if (m->art_len) break;   /* BMP thumb captured */
-                        }
                     } else if (memcmp(fh2, "APIC", 4) == 0) {
                         capture_apic(m, 10 + pos2 + 10, fs2, 0);
-                        if (m->art_len) break;   /* BMP thumb captured */
                     }
+                    /* Text harvest: field still empty, or this frame was
+                     * cut by the first-pass window (re-decode it whole). */
+                    {
+                        char *dst = NULL;
+                        int cap = 0;
+                        if (ver_major == 2) {
+                            if (!memcmp(fh2, "TT2", 3)) { dst = m->meta.title; cap = sizeof(m->meta.title); }
+                            else if (!memcmp(fh2, "TP1", 3)) { dst = m->meta.artist; cap = sizeof(m->meta.artist); }
+                            else if (!memcmp(fh2, "TAL", 3)) { dst = m->meta.album; cap = sizeof(m->meta.album); }
+                        } else {
+                            if (!memcmp(fh2, "TIT2", 4)) { dst = m->meta.title; cap = sizeof(m->meta.title); }
+                            else if (!memcmp(fh2, "TPE1", 4)) { dst = m->meta.artist; cap = sizeof(m->meta.artist); }
+                            else if (!memcmp(fh2, "TALB", 4)) { dst = m->meta.album; cap = sizeof(m->meta.album); }
+                        }
+                        if (dst && fs2 > 0 && (!dst[0] || pos2 + hdrlen + fs2 > to_read)) {
+                            UINT want = fs2 < sizeof(tbuf) ? fs2 : (UINT)sizeof(tbuf);
+                            UINT br3 = 0;
+                            if (f_lseek(&m->fil, 10 + pos2 + hdrlen) == FR_OK &&
+                                f_read(&m->fil, tbuf, want, &br3) == FR_OK && br3 > 0)
+                                id3_text_decode(tbuf, br3, dst, cap);
+                        }
+                    }
+                    if (m->art_len && m->meta.title[0] && m->meta.artist[0] && m->meta.album[0]) break;
                     pos2 += hdrlen + fs2;
                 }
             }
