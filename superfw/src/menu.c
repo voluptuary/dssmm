@@ -1833,7 +1833,9 @@ static void thumb_draw_border(volatile uint8_t *frame, int x, int y, int w, int 
 
 
 static void render_browser_list(volatile uint8_t *frame) {
-  unsigned list_width = artwork_mode ? 112 : SCREEN_WIDTH;
+  /* The list always spans the full width; the artwork preview below is
+     drawn over the list instead of reserving the right half for it. */
+  unsigned list_width = SCREEN_WIDTH;
   // Render bar below to show path URI
   dma_memset16(&frame[240*144], dup8(FG_COLOR), 240*16/2);
 
@@ -1856,7 +1858,7 @@ static void render_browser_list(volatile uint8_t *frame) {
         draw_menu_selection(frame, row_y, 0, list_width);
       render_icon(2, row_y, iconidx);
 
-      if (!artwork_mode && !(e->attr & AM_DIR)) {
+      if (!(e->attr & AM_DIR)) {
         human_size(szstr, sizeof(szstr), e->filesize);
         draw_rightj_text(szstr, frame, SCREEN_WIDTH - 2, row_y);
       }
