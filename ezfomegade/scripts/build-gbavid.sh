@@ -3,7 +3,7 @@ set -euo pipefail
 
 output=$(realpath -m "$1")
 script_dir=$(cd -- "$(dirname -- "$0")" && pwd)
-revision=d862e2e83229a963f0a81806dd8a8739163b826b
+revision=2f94e12843296873231ed4a268475f9800ca19eb
 vendor=$(cd -- "$script_dir/../../third_party/gbavid" && pwd)
 
 if [ ! -f "$vendor/plugin/Makefile" ] || [ ! -d "$vendor/gbaSD" ]; then

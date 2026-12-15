@@ -2094,12 +2094,16 @@ Air_CopyArgName(ptr, cmdname);
 	ptr += (strlen(ptr) + 1);
 	*ptr++ = '/';
 	fileptr = ptr;
-{
-		char gbk_name[32];
-		Air_CopyArgName(gbk_name, filename);
-		ptr += Air_GbkToUtf8Bounded(gbk_name, ptr, 32) + 1;
+/* DSSMM (2026-12-14): pass the filename untruncated (bounded by
+	 * the plugin's 47-char ABI name buffer and the remaining block
+	 * room), converting GBK to UTF-8; see the DE lane rationale. */
+	{
+		char *filename_end = (char*)p + 88;
+		u32 filename_room = (ptr < filename_end) ? (u32)(filename_end - ptr - 1) : 0;
+		if(filename_room > 47)
+			filename_room = 47;
+		ptr += Air_GbkToUtf8Bounded(filename, ptr, filename_room + 1) + 1;
 	}
-	ptr += (strlen(ptr) + 1);
 
 	/* Third string: the selected file's full path, bounded by the
 	   96-byte ABI block at 0x0203FBF8 (AIR port of SuperFW PR #34).

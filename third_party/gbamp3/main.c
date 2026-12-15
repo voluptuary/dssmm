@@ -22,7 +22,7 @@
  * entropy coding, no big buffers. Files without it show no art. */
 
 #ifndef GBAMP3_VERSION_STRING
-#define GBAMP3_VERSION_STRING "1.0.2"
+#define GBAMP3_VERSION_STRING "1.0.3"
 #endif
 
 #define REG_DISPCNT   (*(volatile uint16_t *)0x04000000)
@@ -312,9 +312,9 @@ static void stop_audio(void)
 
 /* ---------------- ID3 metadata ---------------- */
 typedef struct {
-    char title[40];
-    char artist[40];
-    char album[40];
+    char title[64];
+    char artist[64];
+    char album[64];
     char year[8];
     char genre[24];
 } Meta;
@@ -589,6 +589,27 @@ static int name_equal_ci(const char *a, const char *b)
     }
     return *a == 0 && *b == 0;
 }
+/* Match a directory entry against the wanted filename from the kernel ABI.
+ * Kernels truncate the filename string (historically to 31 bytes; issue #2),
+ * so a truncated want can be a pure prefix of the real name, or the real
+ * prefix with ".mp3" kept ("head+ext" truncation). Accept those only when
+ * the shared prefix is long enough to be specific (>= 8 chars). */
+static int name_matches_want(const char *fname, const char *want)
+{
+    if (!want[0]) return 0;
+    if (name_equal_ci(fname, want)) return 1;
+    int wl = (int)strlen(want);
+    if (wl >= 4 && ends_with_ci(want, ".mp3")) wl -= 4;
+    if (wl < 8) return 0;
+    for (int i = 0; i < wl; i++) {
+        char ca = fname[i], cb = want[i];
+        if (!ca) return 0;
+        if (ca >= 'a' && ca <= 'z') ca -= 32;
+        if (cb >= 'a' && cb <= 'z') cb -= 32;
+        if (ca != cb) return 0;
+    }
+    return 1;
+}
 /* Scan one directory for .mp3 files into entries[] (sorted by name).
  * Returns count added. dir must be "/..." form (leading slash). */
 static int scan_dir(const char *dir)
@@ -646,7 +667,7 @@ static int dir_has_mp3(const char *dir, const char *want)
         if (fr != FR_OK || fno.fname[0] == 0) break;
         if (fno.fattrib & AM_DIR) continue;
         if (!ends_with_ci(fno.fname, ".mp3")) continue;
-        if (!want[0] || name_equal_ci(fno.fname, want)) { f_closedir(&d); return 1; }
+        if (!want[0] || name_matches_want(fno.fname, want)) { f_closedir(&d); return 1; }
     }
     f_closedir(&d);
     return 0;
@@ -661,6 +682,12 @@ static int slash_count(const char *s)
 
 /* Stage the browser in the directory containing `want` (or the first
  * directory with any .mp3 when want is empty). Returns scan count.
+ * When want is non-empty and no directory matches it, the fallback
+ * (first .mp3 directory) is only staged when allow_fallback is set:
+ * the caller passes 0 when it already staged a valid directory from
+ * the ABI path, so a failed search (e.g. the kernel truncated the
+ * wanted filename, issue #2) never overwrites the correct listing
+ * with an unrelated fallback directory.
  *
  * Depth-first search (depth limited by slash_count <= 3, as before):
  * the named music roots' subtrees are searched first, then the rest of
@@ -671,7 +698,7 @@ static int slash_count(const char *s)
  * into the stack and the directory closed before descending --
  * FatFs DIRs share the FS sector window, so nested iteration would
  * corrupt the parent listing. */
-static int find_music_dir(const char *want)
+static int find_music_dir(const char *want, int allow_fallback)
 {
     static char stack[128][PATH_CAP] __attribute__((section(".sbss")));
     static char fallback[PATH_CAP] __attribute__((section(".sbss")));
@@ -725,7 +752,7 @@ static int find_music_dir(const char *want)
             f_closedir(&d);
         }
     }
-    return have_fallback ? scan_dir(fallback) : 0;
+    return allow_fallback && have_fallback ? scan_dir(fallback) : 0;
 }
 
 /* ---------------- MP3 player ---------------- */
@@ -1106,8 +1133,12 @@ static void parse_id3(Mp3 *m)
             uint32_t hdrlen = (ver_major == 2) ? 6 : 10;
             uint32_t pos = frames_start;
             while (pos + hdrlen <= br) {
+                /* Padding between frame groups: skip zero bytes to the
+                 * next frame header instead of ending the parse (a TIT2
+                 * after padding was missed, falling back to ID3v1). */
+                while (pos < br && inbuf[pos] == 0) pos++;
+                if (pos + hdrlen > br) break;
                 const uint8_t *fh = inbuf + pos;
-                if (fh[0] == 0) break;
                 uint32_t fsize;
                 if (ver_major == 2)
                     fsize = ((uint32_t)fh[3] << 16) | ((uint32_t)fh[4] << 8) | fh[5];
@@ -1157,7 +1188,8 @@ static void parse_id3(Mp3 *m)
                     }
                 }
                 if (dst && blen > 0) id3_text_decode(body, blen, dst, cap);
-                if (fsize == 0 || fsize > avail) break;
+                if (fsize == 0) { pos += hdrlen; continue; } /* skip, don't end parse */
+                if (fsize > avail) break; /* DSSMM: would wrap pos past the tag end */
                 pos += hdrlen + fsize;
             }
             /* APIC beyond the bounded window: seek-scan frame headers. */
@@ -1666,14 +1698,13 @@ static void draw_player_info(Mp3 *m)
 #define META_HOLD 8        /* scroll ticks to hold at each end */
 static char meta_shown[3][64] __attribute__((section(".sbss")));
 static int meta_last_off[3] = { -1, -1, -1 };
-static uint32_t meta_base_frame;
-static void draw_meta_line(int idx, int y, const char *s, uint32_t frame_no)
+static uint64_t meta_base_samp;
+static void draw_meta_line(int idx, int y, const char *s, uint32_t tick)
 {
     int len = (int)strlen(s);
     int off = 0;
     if (len > META_FIT) {
         int maxoff = len - META_FIT;
-        uint32_t tick = (frame_no - meta_base_frame) / 9u;
         uint32_t cyc = (uint32_t)(maxoff + 2 * META_HOLD);
         uint32_t pos = cyc ? tick % cyc : 0;
         if (pos >= (uint32_t)META_HOLD)
@@ -1695,23 +1726,32 @@ static void draw_meta_line(int idx, int y, const char *s, uint32_t frame_no)
     str_copy(meta_shown[idx], s, sizeof(meta_shown[idx]));
     meta_last_off[idx] = off;
 }
-static void player_meta_scroll_update(Mp3 *m, uint32_t frame_no)
+static void player_meta_scroll_update(Mp3 *m)
 {
     static const int ys[3] = { 4, 13, 22 };
     int i;
     if (!m->playing) return; /* scroll only while playing */
+    /* Pace by elapsed playback samples (~150 ms per step), not loop
+     * iterations: under decode load one loop iteration spans several
+     * vblanks, so iteration-counted ticks crawled (a long title sat at
+     * offset 0/1 for many seconds on hardware). */
+    uint32_t tick = 0;
+    if (m->rate) {
+        uint64_t d = elapsed_samples(m) - meta_base_samp;
+        tick = (uint32_t)((d * 7ull) / m->rate);
+    }
     for (i = 0; i < 3; i++)
-        draw_meta_line(i, ys[i], meta_shown[i], frame_no);
+        draw_meta_line(i, ys[i], meta_shown[i], tick);
 }
-static void draw_player_meta(Mp3 *m, uint32_t frame_no)
+static void draw_player_meta(Mp3 *m)
 {
     fill_rect(0, 0, 240, 160, MENU_BG);
-    meta_base_frame = frame_no;
+    meta_base_samp = elapsed_samples(m);
     meta_last_off[0] = meta_last_off[1] = meta_last_off[2] = -1;
     /* Line order: title, album name only (no year/genre), artist. */
-    draw_meta_line(0, 4, m->meta.title, frame_no);
-    draw_meta_line(1, 13, m->meta.album, frame_no);
-    draw_meta_line(2, 22, m->meta.artist, frame_no);
+    draw_meta_line(0, 4, m->meta.title, 0);
+    draw_meta_line(1, 13, m->meta.album, 0);
+    draw_meta_line(2, 22, m->meta.artist, 0);
     draw_player_info(m);
     menu_bottom();
     draw_album_art(m);
@@ -1880,7 +1920,7 @@ static int player_loop(void)
     key_poll_reset(); /* discard presses made before entering */
     uint32_t frame_no = 0;
     uint32_t last_load_shown = 0xFFFFFFFFu;
-    draw_player_meta(&mp3, 0);
+    draw_player_meta(&mp3);
     menu_lines_invalidate();
     for (int b = 0; b < EQ_BANDS; b++) { eq_mag[b] = 0; eq_disp[b] = 0; eq_peak[b] = 0; eq_last_h[b] = -1; eq_last_pk[b] = -1; }
     eq_last_played = 0;
@@ -1942,7 +1982,7 @@ static int player_loop(void)
             key_poll_reset(); /* discard menu-time presses */
             if (was_playing) audio_restart_at_current(&mp3);
             /* Menu painted over the screen: redraw player. */
-            draw_player_meta(&mp3, frame_no);
+            draw_player_meta(&mp3);
             menu_lines_invalidate();
             eq_draw();
             draw_player_progress(&mp3);
@@ -2018,7 +2058,7 @@ static int player_loop(void)
                 eq_draw();
             }
         }
-        player_meta_scroll_update(&mp3, frame_no);
+        player_meta_scroll_update(&mp3);
         if ((frame_no % 15u) == 0) {
             load_meter_update(mp3.decoded_total);
             if (mp3.load_permille / 10u != last_load_shown) {
@@ -2232,7 +2272,7 @@ int main(void)
 
     /* Selected-file strings from the kernel ABI ("plugin\0file\0path\0"
      * after the magic at 0x0203FBF8+8), same pattern as gbavid. */
-    char abi_file[48]; /* matches dirent name capacity (char name[48]) */
+    char abi_file[48];
     char abi_path[128];
     abi_file[0] = 0;
     abi_path[0] = 0;
@@ -2253,7 +2293,7 @@ int main(void)
                 q++;
             }
             int o = 0;
-            while (base[o] && o < (int)sizeof(abi_file) - 1) { abi_file[o] = base[o]; o++; }
+            while (base[o] && o < 47) { abi_file[o] = base[o]; o++; }
             abi_file[o] = 0;
             if (q < buf + 159) {
                 const char *full = q + 1;
@@ -2295,18 +2335,37 @@ int main(void)
         /* The ABI path string is empty for appended launches and
          * the derived dir may simply not contain the file (album
          * subfolders): if the selected file is not in the staged
-         * listing, search the tree for its directory. */
-        int have_sel = 0;
-        if (abi_file[0])
-            for (int i = 0; i < entry_count; i++)
-                if (name_equal_ci(entries[i].name, abi_file)) { have_sel = 1; break; }
-        if (!found || (abi_file[0] && !have_sel))
-            found = find_music_dir(abi_file);
-        int sel = 0;
-        if (abi_file[0]) {
-            for (int i = 0; i < entry_count; i++)
-                if (name_equal_ci(entries[i].name, abi_file)) { sel = i; break; }
+         * listing, search the tree for its directory. The wanted
+         * name may arrive truncated by the kernel (31-byte slot,
+         * issue #2): match truncated prefixes too, and never let a
+         * fallback search replace a listing staged from the ABI
+         * path unless the search actually matched the wanted file
+         * (allow_fallback = !found). */
+        const char *path_base = "";
+        if (abi_path[0]) {
+            path_base = abi_path;
+            for (const char *s = abi_path; *s; s++)
+                if (*s == '/') path_base = s + 1;
         }
+        const char *want = abi_file[0] ? abi_file : path_base;
+        const char *cands[2] = { abi_file, path_base };
+        int have_sel = 0;
+        for (int i = 0; i < entry_count && !have_sel; i++)
+            if (name_matches_want(entries[i].name, abi_file) ||
+                name_matches_want(entries[i].name, path_base)) have_sel = 1;
+        if (!found || (want[0] && !have_sel)) {
+            int r = find_music_dir(want, !found);
+            if (r > 0) found = r;
+        }
+        int sel = -1;
+        for (int t = 0; t < 2 && sel < 0; t++)
+            if (cands[t][0])
+                for (int i = 0; i < entry_count; i++)
+                    if (name_equal_ci(entries[i].name, cands[t])) { sel = i; break; }
+        for (int t = 0; t < 2 && sel < 0; t++)
+            for (int i = 0; i < entry_count; i++)
+                if (name_matches_want(entries[i].name, cands[t])) { sel = i; break; }
+        if (sel < 0) sel = 0;
         for (;;) {
             int idx = run_browser(sel);
             int back = play_from(idx);

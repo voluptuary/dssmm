@@ -7,7 +7,7 @@
  * code for this repository. Modified in this repository; see Git
  * history for details. AGV format: 40-byte header, u32 frame index
  * (bit31 = keyframe), frames of 600-byte mode map + u16 payload,
- * 8-bit PCM audio region at audio_offset (see upstream-player/). Date: 2026-12-07. */
+ * 8-bit PCM audio region at audio_offset (see upstream-player/). Date: 2026-12-14. */
 #include <stdint.h>
 #include <stddef.h>
 #include "ff.h"
@@ -17,7 +17,7 @@
 #ifndef GBAVID_VERSION_STRING
 /* Keep in sync with the gbavid-v<version> release tag so the About
  * screen never lags the published build. */
-#define GBAVID_VERSION_STRING "1.0.3"
+#define GBAVID_VERSION_STRING "1.0.4"
 #endif
 #ifndef GBAVID_BUILD_NUMBER
 #define GBAVID_BUILD_NUMBER 0
@@ -251,7 +251,7 @@ static const uint8_t font8x8n[86][32] = {
 };
 
 /* Luminance ramp of PocketNES palette 4 (pocketnes/src/fontpal.bin,
- * identical to a26/font/goomba-fontpal.bin), the palette the verified
+ * identical to 2600gba/font/goomba-fontpal.bin), the palette the verified
  * a26 and PocketNES menus use: 1 is the black anti-alias edge and
  * 2..8 step up to white. Scaling by 15 (the nibble type's range) rather
  * than 8 made every glyph render at ~half brightness, which read as a
@@ -1123,13 +1123,25 @@ static int name_equal_ci(const char *a, const char *b)
 }
 
 /* Match a browser entry name against the kernel ABI file name: exact
- * case-insensitive, or the kernel's short_name truncation (names over
- * 31 chars keep the extension with the head cut to fit 31 total). */
+ * case-insensitive, the kernel's short_name truncation (names over
+ * 31 chars keep the extension with the head cut to fit 31 total), or a
+ * pure-prefix truncation (plugin-capped ABI copy of a longer name). */
 static int name_match_kernel(const char *entry, const char *abi)
 {
     if (name_equal_ci(entry, abi)) return 1;
     size_t al = strlen(abi), el = strlen(entry);
-    if (al != 31 || el <= 31) return 0;
+    if (el <= al) return 0;
+    if (al >= 8) {
+        size_t i;
+        for (i = 0; i < al; i++) {
+            char a = entry[i], b = abi[i];
+            if (a >= 'a' && a <= 'z') a -= 32;
+            if (b >= 'a' && b <= 'z') b -= 32;
+            if (a != b) break;
+        }
+        if (i == al) return 1;
+    }
+    if (al != 31) return 0;
     const char *aext = 0, *eext = 0;
     for (size_t i = 0; i < al; i++) if (abi[i] == '.') aext = abi + i;
     for (size_t i = 0; i < el; i++) if (entry[i] == '.') eext = entry + i;
@@ -1147,11 +1159,11 @@ static int name_match_kernel(const char *entry, const char *abi)
 
 static BrowserEntry found_entry;
 static int scan_budget;
-static char scan_queue[24][128];
+static char scan_stack[128][128] __attribute__((section(".sbss")));
 
 /* Direct-location lookup for the kernel-selected file: a handful of
  * f_stat calls, no scan. Covers the card root and the conventional
- * video folders; the BFS search below handles anything else. */
+ * video folders; the card search below handles anything else. */
 static int try_direct_paths(const char *name)
 {
     static const char *const prefixes[] = {
@@ -1178,71 +1190,83 @@ static int try_direct_paths(const char *name)
     return 0;
 }
 
-/* Breadth-first card walk: collects .agv entries (up to MAX_ENTRIES)
- * level by level and, when want!=NULL, stops at the first name match
- * (in found_entry). BFS keeps shallow folders (the common placements)
- * ahead of any single giant directory; /SYSTEM is skipped and the
- * examined-dirent budget bounds the worst case. The current directory
- * is shown while scanning. Returns 1 on a match. */
-static int scan_bfs(const char *want)
+/* Depth-first card walk: collects .agv entries (up to MAX_ENTRIES)
+ * and, when want!=NULL, stops at the first name match (in
+ * found_entry). Children are collected into the stack and the
+ * directory closed before descending -- FatFs DIRs share the FS
+ * sector window, so nested iteration would corrupt the parent
+ * listing. DFS with a 128-entry stack replaces the previous
+ * 24-entry breadth-first queue, which filled with root-level
+ * folders on many-folder cards before deep album folders were
+ * enqueued (files there were invisible to both search and
+ * browser; same failure class as GBAmp3 issue #2). /SYSTEM is
+ * skipped at the root and the examined-dirent budget bounds the
+ * worst case. The current directory is shown while scanning.
+ * Returns 1 on a match. */
+static int scan_dfs(const char *want)
 {
-    int qh = 0, qt = 0;
-    scan_queue[qt][0] = '/';
-    scan_queue[qt][1] = 0;
-    qt++;
-    for (int depth = 0; depth <= 3; depth++) {
-        int level_end = qt;
-        while (qh < level_end) {
-            const char *dir = scan_queue[qh++];
-            fill_rect(8, 84, 224, 10, RGB15(2, 2, 6));
-            draw_str(8, 84, dir, TEXT_NORMAL, 1);
-            DIR d;
-            if (f_opendir(&d, dir) != FR_OK) continue;
-            FILINFO fno; /* gbaSD FatFs: fname[] holds the LFN when FF_USE_LFN > 0 */
-            for (;;) {
-                FRESULT fr;
-                if (scan_budget-- <= 0) break;
-                fr = f_readdir(&d, &fno);
-                if (fr != FR_OK || fno.fname[0] == 0) break;
-                if (fno.fattrib & AM_DIR) {
-                    int is_dot = fno.fname[0] == '.' &&
-                                 (fno.fname[1] == 0 || (fno.fname[1] == '.' && fno.fname[2] == 0));
-                    int is_system = (depth == 0 && name_equal_ci(fno.fname, "SYSTEM"));
-                    if (!is_dot && !is_system && depth < 3 && qt < 24) {
-                        char *sub = scan_queue[qt];
-                        int o = 0;
-                        for (const char *s = dir; *s && o < 120; s++) sub[o++] = *s;
-                        if (o && sub[o - 1] != '/') sub[o++] = '/';
-                        for (const char *s = fno.fname; *s && o < 126; s++) sub[o++] = *s;
-                        sub[o] = 0;
-                        if (strlen(sub) < 126) qt++;
-                    }
-                    continue;
+    int sp = 0, visited = 0;
+    scan_stack[sp][0] = '/';
+    scan_stack[sp][1] = 0;
+    sp++;
+    while (sp > 0 && visited < 4096) {
+        char dir[128];
+        const char *s0 = scan_stack[--sp];
+        int o = 0;
+        while (s0[o] && o < 127) { dir[o] = s0[o]; o++; }
+        dir[o] = 0;
+        visited++;
+        fill_rect(8, 84, 224, 10, RGB15(2, 2, 6));
+        draw_str(8, 84, dir, TEXT_NORMAL, 1);
+        int slashes = 0;
+        for (const char *s = dir; *s; s++) if (*s == '/') slashes++;
+        int is_root = (dir[0] == '/' && dir[1] == 0);
+        DIR d;
+        if (f_opendir(&d, dir) != FR_OK) continue;
+        FILINFO fno; /* gbaSD FatFs: fname[] holds the LFN when FF_USE_LFN > 0 */
+        for (;;) {
+            FRESULT fr;
+            if (scan_budget-- <= 0) { f_closedir(&d); return 0; }
+            fr = f_readdir(&d, &fno);
+            if (fr != FR_OK || fno.fname[0] == 0) break;
+            if (fno.fattrib & AM_DIR) {
+                int is_dot = fno.fname[0] == '.' &&
+                             (fno.fname[1] == 0 || (fno.fname[1] == '.' && fno.fname[2] == 0));
+                int is_system = (is_root && name_equal_ci(fno.fname, "SYSTEM"));
+                if (!is_dot && !is_system && slashes <= 3 && sp < 128) {
+                    char *sub = scan_stack[sp];
+                    int oo = 0;
+                    for (const char *s = dir; *s && oo < 120; s++) sub[oo++] = *s;
+                    if (oo && sub[oo - 1] != '/') sub[oo++] = '/';
+                    for (const char *s = fno.fname; *s && oo < 126; s++) sub[oo++] = *s;
+                    sub[oo] = 0;
+                    if (strlen(sub) < 126) sp++;
                 }
-                const char *name = fno.fname;
-                if (!ends_with_ci(name, ".agv")) continue;
-                {
-                    size_t dirlen = strlen(dir);
-                    size_t need = dirlen + ((dirlen && dir[dirlen - 1] != '/') ? 1u : 0u) + strlen(name);
-                    if (need >= 126) continue; /* would truncate path[128] */
-                }
-                int is_match = (want && name_match_kernel(name, want));
-                if (!is_match && entry_count >= MAX_ENTRIES) continue;
-                BrowserEntry *e = is_match ? &found_entry : &entries[entry_count];
-                int o = 0;
-                for (const char *s = dir; *s && o < 120; s++) e->path[o++] = *s;
-                if (o && e->path[o - 1] != '/') e->path[o++] = '/';
-                for (const char *s = name; *s && o < 126; s++) e->path[o++] = *s;
-                e->path[o] = 0;
-                o = 0;
-                for (const char *s = name; *s && o < 46; s++) e->name[o++] = *s;
-                e->name[o] = 0;
-                e->size = fno.fsize;
-                if (!is_match) entry_count++;
-                else { f_closedir(&d); return 1; }
+                continue;
             }
-            f_closedir(&d);
+            const char *name = fno.fname;
+            if (!ends_with_ci(name, ".agv")) continue;
+            {
+                size_t dirlen = strlen(dir);
+                size_t need = dirlen + ((dirlen && dir[dirlen - 1] != '/') ? 1u : 0u) + strlen(name);
+                if (need >= 126) continue; /* would truncate path[128] */
+            }
+            int is_match = (want && name_match_kernel(name, want));
+            if (!is_match && entry_count >= MAX_ENTRIES) continue;
+            BrowserEntry *e = is_match ? &found_entry : &entries[entry_count];
+            int oo = 0;
+            for (const char *s = dir; *s && oo < 120; s++) e->path[oo++] = *s;
+            if (oo && e->path[oo - 1] != '/') e->path[oo++] = '/';
+            for (const char *s = name; *s && oo < 126; s++) e->path[oo++] = *s;
+            e->path[oo] = 0;
+            oo = 0;
+            for (const char *s = name; *s && oo < 46; s++) e->name[oo++] = *s;
+            e->name[oo] = 0;
+            e->size = fno.fsize;
+            if (!is_match) entry_count++;
+            else { f_closedir(&d); return 1; }
         }
+        f_closedir(&d);
     }
     return 0;
 }
@@ -1251,7 +1275,7 @@ static int scan_card(const char *want)
 {
     entry_count = 0;
     scan_budget = 200000;
-    return scan_bfs(want);
+    return scan_dfs(want);
 }
 static void draw_scanning(void)
 {
@@ -1376,36 +1400,36 @@ int main(void)
      * after the magic at 0x0203FBF8+8). When the selected file was too
      * large to append, the kernel still passes its name (game size 0);
      * the SD browser below then plays the same-named entry directly. */
-    char abi_file[40];
-    char abi_path[96];
+    char abi_file[48];
+    char abi_path[128];
     abi_file[0] = 0;
     abi_path[0] = 0;
     {
         const volatile uint32_t *abi = (const volatile uint32_t *)0x0203FBF8;
         if (abi[2] == 0xFAB0BABE && abi[3] == 2) {
             const volatile char *s = (const volatile char *)(abi + 4);
-            char buf[80];
+            char buf[160];
             int i;
             for (i = 0; i < 80; i++) buf[i] = s[i];
             const char *p = buf;
-            while (p < buf + 79 && *p) p++;
-            if (p < buf + 79) p++; /* past the NUL: file string starts here */
+            while (p < buf + 159 && *p) p++;
+            if (p < buf + 159) p++; /* past the NUL: file string starts here */
             const char *base = p;
             const char *q = p;
-            while (q < buf + 79 && *q) {
+            while (q < buf + 159 && *q) {
                 if (*q == '/' || *q == '\\') base = q + 1;
                 q++;
             }
             int o = 0;
-            while (base[o] && o < 39) { abi_file[o] = base[o]; o++; }
+            while (base[o] && o < 47) { abi_file[o] = base[o]; o++; }
             abi_file[o] = 0;
             /* Third string (newer kernels): the file's full path. With
              * it, the selected oversize file plays directly with no
              * search at all; normalize separators for FatFs. */
-            if (q < buf + 79) {
+            if (q < buf + 159) {
                 const char *full = q + 1;
                 o = 0;
-                while (full[o] && o < 95) {
+                while (full[o] && o < 126) {
                     char ch = full[o];
                     abi_path[o] = (ch == '\\') ? '/' : ch;
                     o++;
@@ -1417,7 +1441,7 @@ int main(void)
 
     /* DSSMM appended-file autoplay: kernel appends the selected ROM
      * after the plugin in the ROM window (same ABI as a26 loadCart).
-     * The SD-autoplay test variant skips this to force SD streaming. */
+     * The SD-autplay test variant skips this to force SD streaming. */
 #ifndef GBAVID_SD_AUTOPLAY_LARGEST
     const volatile uint32_t *abi = (const volatile uint32_t *)0x0203FBF8;
     uint32_t size = abi[0], addr = abi[1];

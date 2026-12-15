@@ -52,3 +52,11 @@ The DSSMM modifications recorded above (charter date header,
 play-error screen, dead `menu_draw_u32` removal, comment
 spellings) are retained; no other upstream delta exists since
 the v1.0.3 tree.
+Update (2026-12-15): refreshed to pogo.gba `gbavid-v1.0.4`
+(`2f94e12843296873231ed4a268475f9800ca19eb`): depth-first card
+scan replacing the 24-entry BFS queue and generalized
+kernel-name matching (same staging failure class as GBAmp3
+issue #2, fixed there by v1.0.3). The DSSMM modifications
+recorded above (charter date header, play-error screen, dead
+`menu_draw_u32` removal, comment spellings) are retained; the
+title casing and BUILD_NUMBER pin are now upstream's own.

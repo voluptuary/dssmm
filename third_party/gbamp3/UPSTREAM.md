@@ -49,3 +49,19 @@ breadth-first queue that missed subfolder albums on full cards
 chunks, and analyzer updates tied to vblank. The DSSMM
 modifications above were reapplied unchanged; LICENSES are
 identical to the v1.0.1 zip.
+
+Refresh (2026-12-15): rolled to `gbamp3-v1.0.3` (`895252b`,
+tag `gbamp3-v1.0.3`): truncated-filename staging no longer
+overwrites a valid primary staging with the fallback search,
+wanted-name matching handles kernel truncation forms for both
+the ABI filename and the ABI path basename, marquee pacing by
+elapsed samples, and ID3 parsing robust to zero-size frames
+and inter-frame padding (title/artist/album buffers now 64
+chars; upstream also adopted the 48-char ABI filename buffer,
+so that DSSMM enlargement is dropped). The remaining DSSMM
+modifications above (ID3 clamp adapted to the new loop,
+browser-status staging, Xing seek check) were reapplied.
+Container build with DSSMM modifications: 157,256 bytes,
+sha256 `c04f54427414a46c0ea6179fb3fe15e5684da64b114538725fa52704e55976c9`
+(upstream v1.0.3 release binary: 157,064 bytes,
+`5c3296383dcf358b3e9592f54be8c9d779e7f373e48bd0363ca6171d2db66514`).
