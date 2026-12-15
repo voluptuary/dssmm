@@ -29,6 +29,6 @@ esac
 "${DEVKITARM:-/opt/devkitpro/devkitARM}/bin/arm-none-eabi-objcopy" -O binary $output.elf $output.gba
 "${DEVKITPRO:-/opt/devkitpro}/tools/bin/gbafix" $output.gba
 if [[ "$output" == "prototype" ]]; then
-  mkdir -p ../candidate
-  cp prototype.gba "../candidate/${PLUGIN_NAME:-a26}.gba"
+  mkdir -p ../current
+  cp prototype.gba "../current/${PLUGIN_NAME:-a26}.gba"
 fi

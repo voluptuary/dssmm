@@ -2,8 +2,8 @@
 
 This directory contains the build inputs from
 [voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba)
-at commit `6d14927bc2551a7771da414ee365e26f5303f895`
-(`gbamp3-v1.0.5` tag; imported 2026-12-11, refreshed 2026-12-14), directory
+at commit `88ad6f4e0287927799c47a4e930fc1719b4c68a3`
+(`gbamp3-v1.0.7` tag; imported 2026-12-11, refreshed 2026-12-15), directory
 `gbamp3/`: the MP3 player PogoShell plugin (`main.c`, `startup.S`,
 `sc_disk.c`, `ffconf.h`, `font8x8n.h`, `Makefile`) with the vendored
 fixed-point Helix decoder (`helix/`, GPL-3.0-or-later). Like the
@@ -21,9 +21,9 @@ License texts from the v1.0.1 release zip are retained in
 
 In DSSMM the plugin is built from this checked-in source by each
 lane's `scripts/build-gbamp3.sh` (devkitARM, no network); the
-container build is byte-identical to the upstream v1.0.5
-release binary (157,832 bytes, sha256
-`56ad04326f961a9c6e3d218671141d09157e5449064e534d0576079eae364fe2`)
+container build is byte-identical to the upstream v1.0.7
+release binary (159,184 bytes, sha256
+`926034fdf8aa8c2b0145efe55ea17710cdd84b4c6f17021cc4736035a8504b13`)
 because upstream v1.0.5 adopted the DSSMM modifications below;
 the vendored tree is now pristine apart from the header date
 on `main.c`. Vendor history
@@ -74,10 +74,18 @@ the beyond-window seek-scan now also harvests TIT2/TPE1/TALB
 cover pushed them past the 16KB first-pass window (aMOTION
 originals fell back to the 30-char ID3v1 title). The DSSMM
 modifications above were reapplied (ID3 clamp adapted to the
-new loop); LICENSES are identical to the v1.0.3 zip.
+new loop); LICENSES refreshed from the v1.0.7 zip (restructured upstream: NOTICES.md replaces THIRD_PARTY_NOTICES.md).
 The DSSMM modifications recorded above were adopted upstream
 in v1.0.5 (commit `6d14927`, "adopt DSSMM-local fixes"), so the
 vendored `main.c` is now byte-identical to upstream apart from
 the charter date header; `helix/helix_mp3.c` and `sc_disk.c`
 retain their DSSMM header/naming touches. Refresh
 (2026-12-15): rolled to `gbamp3-v1.0.5`.
+
+Refresh (2026-12-15): rolled to `gbamp3-v1.0.7` (`88ad6f4`):
+mixed-case Controls pages (v1.0.6) and an About submenu
+(v1.0.7) on top of v1.0.5. No DSSMM functional modifications
+remain (all adopted upstream in v1.0.5); the vendored `main.c`
+differs from upstream only by the charter date header.
+`LICENSES/THIRD_PARTY_NOTICES.md` refreshed from the v1.0.7
+release zip.

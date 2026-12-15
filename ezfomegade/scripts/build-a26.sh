@@ -3,7 +3,7 @@ set -euo pipefail
 
 output=$(realpath -m "$1")
 script_dir=$(cd -- "$(dirname -- "$0")" && pwd)
-revision=d0bbdaf4ba5924dcfc168bfb940e2b13375bf433
+revision=6857c14ece6c4a9f9ac1bbf6f74943c789e293da
 vendor=$(cd -- "$script_dir/../../third_party/a26" && pwd)
 
 if [ ! -f "$vendor/build.sh" ] || [ ! -d "$vendor" ]; then
@@ -26,6 +26,6 @@ cp -a -- "$vendor/." "$work/a26/"
 plugin_env_setup
 ( cd -- "$work/a26" && PLUGIN_NAME=a26 bash build.sh )
 
-plugin_cache_store "$work/a26/prototype.elf" "$work/candidate/a26.gba"
+plugin_cache_store "$work/a26/prototype.elf" "$work/current/a26.gba"
 cp "$work/a26/prototype.elf" "${output%.gba}.elf"
-mv "$work/candidate/a26.gba" "$output"
+mv "$work/current/a26.gba" "$output"

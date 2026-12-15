@@ -7,9 +7,11 @@ GNU General Public License, version 2 (GPL-2.0). Component-specific licenses
 and required attributions are listed in THIRD_PARTY_NOTICES.md and in license
 files kept with each component.
 
-Required retained notice (Satoru / Excalica):
-  Copyright (C) 2026 Excalica. See satoru/LICENSE and
-  THIRD_PARTY_NOTICES.md for full terms.
+Required retained notices (see THIRD_PARTY_NOTICES.md for full terms):
+  Satoru: Copyright (C) 2026 Excalica (satoru/LICENSE, GPL-2.0-or-later).
+  FluBBa components (NGPGBA, TLCS900H, ARMZ80, K2GE, NGPFlash, SN76496,
+  S8GBA, PCEAdvance, SegaVDP, PPI8255): Copyright (C) Fredrik Ahlström.
+  All rights reserved, except GBA_Shared which is MIT-licensed.
 
 Source code is publicly available in this repository. See src/README.md for a
 root source index.

@@ -7,7 +7,7 @@
  * code for this repository. Modified in this repository; see Git
  * history for details. AGV format: 40-byte header, u32 frame index
  * (bit31 = keyframe), frames of 600-byte mode map + u16 payload,
- * 8-bit PCM audio region at audio_offset (see upstream-player/). Date: 2026-12-14. */
+ * 8-bit PCM audio region at audio_offset (see upstream-player/). Date: 2026-12-15. */
 #include <stdint.h>
 #include <stddef.h>
 #include "ff.h"
@@ -17,7 +17,7 @@
 #ifndef GBAVID_VERSION_STRING
 /* Keep in sync with the gbavid-v<version> release tag so the About
  * screen never lags the published build. */
-#define GBAVID_VERSION_STRING "1.0.4"
+#define GBAVID_VERSION_STRING "1.0.5"
 #endif
 #ifndef GBAVID_BUILD_NUMBER
 #define GBAVID_BUILD_NUMBER 0
@@ -657,35 +657,37 @@ static int controls_framed;
 
 static void draw_controls_page(int page)
 {
-    static const char *const cp1[] = {
-        "START/A  PAUSE / RESUME",
-        "SELECT   HUD ON/OFF",
-        "LEFT     SEEK -15 SEC",
-        "RIGHT    SEEK +15 SEC",
-        "L        SEEK -30 SEC",
-        "R        SEEK +30 SEC",
-        "L+R      OPEN MENU",
+    /* Two columns drawn separately (keys x=8, actions x=104), mixed
+     * case like the rest of the menus; same layout on all pages. */
+    static const char *const cp1[][2] = {
+        { "Start/A", "Pause / resume" },
+        { "Select", "HUD on/off" },
+        { "Left", "Seek -15 sec" },
+        { "Right", "Seek +15 sec" },
+        { "L", "Seek -30 sec" },
+        { "R", "Seek +30 sec" },
+        { "L+R", "Open menu" },
     };
-    static const char *const cp2[] = {
-        "UP/DOWN  SELECT",
-        "A        CONFIRM",
-        "B OR L+R BACK / CLOSE",
-        "",
-        "WHILE PAUSED:",
-        "LEFT/RIGHT SEEK -/+15 SEC",
-        "L/R        SEEK -/+30 SEC",
+    static const char *const cp2[][2] = {
+        { "Up/Down", "Select" },
+        { "A", "Confirm" },
+        { "B or L+R", "Back / close" },
+        { "", "" },
+        { "While paused:", "" },
+        { "Left/Right", "Seek -/+15 sec" },
+        { "L/R", "Seek -/+30 sec" },
     };
-    static const char *const cp3[] = {
-        "UP/DOWN  SELECT VIDEO",
-        "L/R      PAGE BY 11",
-        "A        PLAY",
-        "B        EXIT",
+    static const char *const cp3[][2] = {
+        { "Up/Down", "Select video" },
+        { "L/R", "Page by 11" },
+        { "A", "Play" },
+        { "B", "Exit" },
     };
-    static const char *const *const pages[3] = { cp1, cp2, cp3 };
+    static const char *const (*const pages[3])[2] = { cp1, cp2, cp3 };
     static const char *const heads[3] = {
-        "WHILE PLAYING:",
-        "MENU / PAUSED:",
-        "FILE BROWSER:",
+        "While playing:",
+        "Menu / paused:",
+        "File browser:",
     };
     static const int counts[3] = { 7, 7, 4 };
     char pb[9];
@@ -697,12 +699,18 @@ static void draw_controls_page(int page)
             fill_rect(8, 36, 224, 100, RGB15(1, 2, 6));
         }
     }
-    pb[0] = 'P'; pb[1] = 'A'; pb[2] = 'G'; pb[3] = 'E'; pb[4] = ' ';
+    pb[0] = 'P'; pb[1] = 'a'; pb[2] = 'g'; pb[3] = 'e'; pb[4] = ' ';
     pb[5] = (char)('1' + page); pb[6] = '/'; pb[7] = '3'; pb[8] = 0;
     draw_str(172, 6, pb, TEXT_NORMAL, 1);
     draw_str(8, 38, heads[page], TEXT_HILITE, 1);
-    for (i = 0; i < counts[page]; i++)
-        draw_str(8, 54 + i * 10, pages[page][i], TEXT_NORMAL, 1);
+    for (i = 0; i < counts[page]; i++) {
+        /* A left-only row after the first is an in-page sub-heading. */
+        uint16_t col = (i > 0 && pages[page][i][1][0] == 0 && pages[page][i][0][0])
+                           ? TEXT_HILITE : TEXT_NORMAL;
+        draw_str(8, 54 + i * 10, pages[page][i][0], col, 1);
+        if (pages[page][i][1][0])
+            draw_str(104, 54 + i * 10, pages[page][i][1], TEXT_NORMAL, 1);
+    }
 }
 
 static void run_controls_menu(void)
@@ -734,16 +742,16 @@ static void run_about_menu(void)
     int y = 44;
     uint16_t prev;
     menu_frame("About");
-    draw_str(8, y, "VERSION ", TEXT_NORMAL, 1);
+    draw_str(8, y, "Version ", TEXT_NORMAL, 1);
     draw_str(8 + 8 * 8, y, GBAVID_VERSION_STRING, TEXT_HILITE, 1);
     y += 14;
-    draw_str(8, y, "AGV PLAYER FOR DSSMM KERNELS", TEXT_NORMAL, 1); y += 10;
-    draw_str(8, y, "PLAYER BASE: ARGIE GBAVIDEO", TEXT_NORMAL, 1); y += 10;
-    draw_str(8, y, "SD CORE: GBASD BY XINON232", TEXT_NORMAL, 1); y += 10;
-    draw_str(8, y, "EZ DRIVER: JARRAR", TEXT_NORMAL, 1); y += 10;
-    draw_str(8, y, "SC DRIVER: GUILLEN FANDOS", TEXT_NORMAL, 1); y += 10;
-    draw_str(8, y, "FATFS: CHAN", TEXT_NORMAL, 1); y += 10;
-    draw_str(8, y, "PLUGIN PORT: MERKIN", TEXT_NORMAL, 1);
+    draw_str(8, y, "AGV player for DSSMM kernels", TEXT_NORMAL, 1); y += 10;
+    draw_str(8, y, "Player base: ARGIE GBAVIDEO", TEXT_NORMAL, 1); y += 10;
+    draw_str(8, y, "SD core: gbaSD by Xinon232", TEXT_NORMAL, 1); y += 10;
+    draw_str(8, y, "EZ driver: Jarrar", TEXT_NORMAL, 1); y += 10;
+    draw_str(8, y, "SC driver: Guillen Fandos", TEXT_NORMAL, 1); y += 10;
+    draw_str(8, y, "FatFs: Chan", TEXT_NORMAL, 1); y += 10;
+    draw_str(8, y, "Plugin port: Merkin", TEXT_NORMAL, 1);
     prev = keys_now();
     for (;;) {
         uint16_t keys, pressed;

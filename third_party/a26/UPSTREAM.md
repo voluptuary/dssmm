@@ -24,3 +24,11 @@ locally (`superfw/scripts/build-a26.sh`, driving the upstream
 the `A260` firmware asset for `.a26` files. Generated outputs are
 never committed. Vendor history is a squashed copy from the pinned
 upstream tree; this note is the provenance record.
+
+Update (2026-12-15): refreshed to 2600 GBA v0.3.16
+(`6857c14`): Controls/Display/About menus aligned with
+GBAvid/GBAmp3 standardized styling. The upstream build
+output moved from candidate/ to current/, and the lane
+build scripts were updated to match. No DSSMM modifications
+were present in this tree (it was byte-identical to upstream
+2600gba before this roll).

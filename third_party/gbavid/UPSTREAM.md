@@ -60,3 +60,10 @@ issue #2, fixed there by v1.0.3). The DSSMM modifications
 recorded above (charter date header, play-error screen, dead
 `menu_draw_u32` removal, comment spellings) are retained; the
 title casing and BUILD_NUMBER pin are now upstream's own.
+
+Update (2026-12-15): refreshed to `gbavid-v1.0.5`
+(`ddcc88e`): mixed-case standardized Controls columns and
+About casing/title. BUILD_NUMBER now pinned upstream to the
+v1.0.5 tag count (2069). The DSSMM modifications recorded
+above (charter date header, play-error screen, dead
+`menu_draw_u32` removal, comment spellings) were reapplied.

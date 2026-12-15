@@ -3,7 +3,7 @@ set -euo pipefail
 
 output=$(realpath -m "$1")
 script_dir=$(cd -- "$(dirname -- "$0")" && pwd)
-revision=d0bbdaf4ba5924dcfc168bfb940e2b13375bf433
+revision=6857c14ece6c4a9f9ac1bbf6f74943c789e293da
 vendor=$(cd -- "$script_dir/../../third_party/a26" && pwd)
 
 if [ ! -f "$vendor/build.sh" ] || [ ! -d "$vendor" ]; then
@@ -49,9 +49,9 @@ export PATH="$DEVKITARM/bin:$PATH"
 if [ "$use_cache" = 1 ]; then
     mkdir -p -- "$cache_dir"
     cp -- "$work/a26/prototype.elf" "$cache_dir/a26.elf.tmp"
-    cp -- "$work/candidate/a26.gba" "$cache_dir/a26.gba.tmp"
+    cp -- "$work/current/a26.gba" "$cache_dir/a26.gba.tmp"
     mv -- "$cache_dir/a26.elf.tmp" "$cache_dir/a26.elf"
     mv -- "$cache_dir/a26.gba.tmp" "$cache_dir/a26.gba"
 fi
 cp "$work/a26/prototype.elf" "${output%.gba}.elf"
-mv "$work/candidate/a26.gba" "$output"
+mv "$work/current/a26.gba" "$output"

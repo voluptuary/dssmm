@@ -6,7 +6,7 @@
  * browser-to-player flow, ID3 metadata and media controls are original
  * code for this repository. Modified in this repository; see Git history
  * for details. MP3 decoding: vendored fixed-point Helix decoder
- * (helix/, Lefucjusz wrapper over libhelix; GPL-3.0, see helix/LICENSE).
+ * (helix/, Lefucjusz wrapper over libhelix; GPL-3.0, see helix/LICENSE). Date: 2026-12-15.
  * Includes DSSMM-local fixes adopted upstream 2026-12-15 (overflow-safe
  * ID3 frame clamp, first-failure skip status, checked Xing seek restore). */
 #include <stdint.h>
@@ -24,7 +24,7 @@
  * entropy coding, no big buffers. Files without it show no art. */
 
 #ifndef GBAMP3_VERSION_STRING
-#define GBAMP3_VERSION_STRING "1.0.5"
+#define GBAMP3_VERSION_STRING "1.0.7"
 #endif
 
 #define REG_DISPCNT   (*(volatile uint16_t *)0x04000000)
@@ -1819,35 +1819,42 @@ static void draw_player_progress(Mp3 *m)
 static int controls_framed;
 static void draw_controls_page(int page)
 {
-    static const char *const cp1[] = {
-        "WHILE PLAYING:",
-        "UP/DOWN  SELECT CONTROL",
-        "A        CONFIRM",
-        "LEFT/RIGHT SEEK 10 SEC",
-        "L        PREVIOUS TRACK",
-        "R        NEXT TRACK",
-        "START    PAUSE / RESUME",
-        "B        BACK TO BROWSER",
+    /* Two columns drawn separately: keys at x=8, actions at x=104, so
+     * the longest key (Left/Right, ends x=88) never flows into the
+     * action column. Text is mixed case like the rest of the menus. */
+    static const char *const cp1[][2] = {
+        { "While playing:", "" },
+        { "Up/Down", "Select control" },
+        { "A", "Confirm" },
+        { "Left/Right", "Seek 10 sec" },
+        { "L", "Previous track" },
+        { "R", "Next track" },
+        { "Start", "Pause / resume" },
+        { "B", "Back to browser" },
     };
-    static const char *const cp2[] = {
-        "BROWSER / MENU:",
-        "UP/DOWN  SELECT",
-        "A        PLAY / CONFIRM",
-        "L/R      PAGE (BROWSER)",
-        "L+R      MENU",
-        "B        BACK / EXIT",
+    static const char *const cp2[][2] = {
+        { "Browser / menu:", "" },
+        { "Up/Down", "Select" },
+        { "A", "Play / confirm" },
+        { "L/R", "Page (browser)" },
+        { "L+R", "Menu" },
+        { "B", "Back / exit" },
     };
-    static const char *const *const pages[2] = { cp1, cp2 };
-    static const int counts[2] = { 8, 7 };
+    static const char *const (*const pages[2])[2] = { cp1, cp2 };
+    static const int counts[2] = { 8, 6 };
     char pb[9];
     if (!controls_framed) { menu_frame("Controls"); controls_framed = 1; }
     else fill_rect(8, 36, 224, 110, MENU_BG);
-    pb[0] = 'P'; pb[1] = 'A'; pb[2] = 'G'; pb[3] = 'E'; pb[4] = ' ';
+    pb[0] = 'P'; pb[1] = 'a'; pb[2] = 'g'; pb[3] = 'e'; pb[4] = ' ';
     pb[5] = (char)('1' + page); pb[6] = '/'; pb[7] = '2'; pb[8] = 0;
     fill_rect(168, 6, 64, 8, MENU_BG);
     draw_str(172, 6, pb, TEXT_NORMAL, 1);
-    for (int i = 0; i < counts[page]; i++)
-        draw_str(8, 38 + i * 10, pages[page][i], i == 0 ? TEXT_HILITE : TEXT_NORMAL, 1);
+    for (int i = 0; i < counts[page]; i++) {
+        uint16_t col = i == 0 ? TEXT_HILITE : TEXT_NORMAL;
+        draw_str(8, 38 + i * 10, pages[page][i][0], col, 1);
+        if (pages[page][i][1][0])
+            draw_str(104, 38 + i * 10, pages[page][i][1], col, 1);
+    }
 }
 static void run_controls_menu(void)
 {
@@ -1887,11 +1894,36 @@ static void run_other_settings(void)
         if (pressed & (KEY_A | KEY_LEFT | KEY_RIGHT)) opt_auto_next = !opt_auto_next;
     }
 }
+static void run_about_menu(void)
+{
+    int y = 44;
+    uint16_t prev;
+    menu_frame("About");
+    draw_str(8, y, "Version ", TEXT_NORMAL, 1);
+    draw_str(8 + 8 * 8, y, GBAMP3_VERSION_STRING, TEXT_HILITE, 1);
+    y += 14;
+    draw_str(8, y, "MP3 player for DSSMM kernels", TEXT_NORMAL, 1); y += 10;
+    draw_str(8, y, "Base: GBAvid skeleton", TEXT_NORMAL, 1); y += 10;
+    draw_str(8, y, "Decoder: Helix by Lefucjusz", TEXT_NORMAL, 1); y += 10;
+    draw_str(8, y, "SD core: gbaSD by Xinon232", TEXT_NORMAL, 1); y += 10;
+    draw_str(8, y, "FatFs: Chan", TEXT_NORMAL, 1); y += 10;
+    draw_str(8, y, "Plugin port: Merkin", TEXT_NORMAL, 1);
+    prev = keys_now();
+    for (;;) {
+        uint16_t keys, pressed;
+        wait_vblank();
+        keys = keys_now();
+        if (menu_lr_combo(keys, prev)) return;
+        pressed = (uint16_t)(keys & ~(uint16_t)prev);
+        prev = keys;
+        if (pressed & KEY_B) return;
+    }
+}
 /* Returns 1 if EXIT was selected, 0 to resume caller screen. */
 static int run_main_menu(void)
 {
     static const char *const items[] = {
-        "Resume", "Controls->", "Other Settings->", "Exit"
+        "Resume", "Controls->", "Other Settings->", "About->", "Exit"
     };
     int sel = 0;
     uint16_t prev = keys_now();
@@ -1899,7 +1931,7 @@ static int run_main_menu(void)
     menu_lines_invalidate();
     for (;;) {
         int chosen = 0, done = 0;
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < 5; i++)
             menu_line(i, 61 + i * 10, items[i], i == sel);
         while (!done) {
             uint16_t keys, pressed;
@@ -1909,14 +1941,15 @@ static int run_main_menu(void)
             pressed = (uint16_t)(keys & ~(uint16_t)prev);
             prev = keys;
             if (pressed & KEY_B) return 0;
-            if (pressed & KEY_UP) { sel = (sel + 3) & 3; done = 1; }
-            else if (pressed & KEY_DOWN) { sel = (sel + 1) & 3; done = 1; }
+            if (pressed & KEY_UP) { sel = (sel + 4) % 5; done = 1; }
+            else if (pressed & KEY_DOWN) { sel = (sel + 1) % 5; done = 1; }
             else if (pressed & KEY_A) { chosen = 1; done = 1; }
         }
         if (!chosen) continue;
         if (sel == 0) return 0;
         if (sel == 1) { run_controls_menu(); prev = keys_now(); menu_frame(0); menu_lines_invalidate(); continue; }
         if (sel == 2) { run_other_settings(); prev = keys_now(); menu_frame(0); menu_lines_invalidate(); continue; }
+        if (sel == 3) { run_about_menu(); prev = keys_now(); menu_frame(0); menu_lines_invalidate(); continue; }
         return 1;
     }
 }

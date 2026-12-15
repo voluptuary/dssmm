@@ -16,6 +16,9 @@
 #define VCOUNT (*(volatile uint16_t *)0x04000006)
 #define VIDEO ((volatile uint16_t *)0x06000000)
 #define LR 0x300u
+/* Keep in sync with the bare-version release tag (0.3.16); shown in
+ * the footer and on the About page. Bump with each a26.gba release. */
+#define A26_VERSION_STRING "0.3.16"
 static uint16_t saved_frame[240 * 160] __attribute__((section(".sbss")));
 static uint8_t goomba_font_tiles[2752] __attribute__((section(".sbss")));
 static uint16_t goomba_font_colors[32] __attribute__((section(".sbss")));
@@ -162,7 +165,7 @@ static void footer(void) {
     /* PocketNES-style bottom line (standardized across this
      * repository's plugins): name and release version,
      * centered. Bump the version with each a26.gba release. */
-    const char *s = "2600 GBA v0.3.15";
+    const char *s = "2600 GBA v" A26_VERSION_STRING;
     unsigned len = 0;
     while (s[len]) ++len;
     text(s, (240 - (len * 8)) / 2, 152, 0);
@@ -207,24 +210,33 @@ static void draw_menu(unsigned page,unsigned selected,unsigned sub) {
         /* The font's "I" starts three pixels into its tile; shift this
            line so its ink aligns with the other labels at x=8. */
         text(app_data.left==PADDLE?"Input: Paddle":"Input: Joystick",5,48,sub==1);
-        text("D-pad: Joystick",8,64,0);text("A: Fire",8,72,0);
-        text("B: Paddle Button",8,80,0);
-        text("Start: Reset",8,88,0);text("Select: Game select",8,96,0);
+        /* Action list in the standardized two columns used by the
+           GBAvid/GBAmp3 Controls pages (keys x=8, actions x=104). */
+        text("D-pad",8,64,0);text("Joystick/Paddle",104,64,0);
+        text("A",8,72,0);text("Fire",104,72,0);
+        text("B",8,80,0);text("Paddle button",104,80,0);
+        text("Start",8,88,0);text("Reset",104,88,0);
+        text("Select",8,96,0);text("Game select",104,96,0);
     } else if(page==2) {
         title("Display Settings");
         text("*",0,40+sub*8,1);
         text(app_data.scaling==2?"Scaling: PAL":app_data.scaling?"Scaling: NTSC":"Scaling: NONE",8,40,sub==0);
         text(app_data.renderer==3?"Renderer: Plaid":app_data.renderer==2?"Renderer: Turbo":app_data.renderer==1?"Renderer: Fast":"Renderer: Normal",8,48,sub==1);
         text(riotRead[0x282]&8?"Console: Color":"Console: B/W",8,56,sub==2);
-        text("Up/Down: Select  A: Change",8,72,0);
     } else {
+        /* Same layout as the GBAvid/GBAmp3 About pages: Version line
+           with the version highlighted, description, then credits
+           (people only). Control hints live on the Controls page. */
         title("About");
-        text("L+R: Menu",8,40,0);text("A: Select  B: Back",8,48,0);
-        text("ROMs: 2K 4K F8 F6",8,64,0);
-        text("Audio: 2600 TIA sound",8,80,0);
-        text("Based on original work by",20,128,0);
-        text("MikeDX & Virtual VCS",40,136,0);
-        text("Alex Hornby & Daniel Boris",16,144,0);
+        text("Version ",8,44,0);text(A26_VERSION_STRING,72,44,1);
+        text("Atari 2600 player for DSSMM",8,58,0);
+        text("ROMs: 2K 4K F8 F6",8,72,0);
+        text("Audio: 2600 TIA sound",8,82,0);
+        text("Based on original work by",8,96,0);
+        text("MikeDX",8,106,0);
+        text("Alex Hornby",8,116,0);
+        text("Daniel Boris",8,126,0);
+        text("Plugin port: Merkin",8,136,0);
     }
 }
 /* Restart: reload the game (ROM banking, RAM, TIA, CPU) keeping the
