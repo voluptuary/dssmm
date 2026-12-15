@@ -16,9 +16,9 @@
 #define VCOUNT (*(volatile uint16_t *)0x04000006)
 #define VIDEO ((volatile uint16_t *)0x06000000)
 #define LR 0x300u
-/* Keep in sync with the bare-version release tag (0.3.16); shown in
+/* Keep in sync with the bare-version release tag (0.3.17); shown in
  * the footer and on the About page. Bump with each a26.gba release. */
-#define A26_VERSION_STRING "0.3.16"
+#define A26_VERSION_STRING "0.3.17"
 static uint16_t saved_frame[240 * 160] __attribute__((section(".sbss")));
 static uint8_t goomba_font_tiles[2752] __attribute__((section(".sbss")));
 static uint16_t goomba_font_colors[32] __attribute__((section(".sbss")));
@@ -180,9 +180,48 @@ int atari_return_ready(void) {
     return image[0xa0/4]==0x45505553 && image[0xa4/4]==0x00574652 &&
         size>=256 && size<=0x200000 && !(size&511) && stub[1]==0x54525344;
 }
+/* PocketNES-style kernel exit (its io.s doReset + visoly.s reset
+ * code): no cart detection -- run both carts' "map the kernel back"
+ * register sequences blindly (each cart ignores the other's), then
+ * SoftReset through the BIOS into the mapped kernel entry. The
+ * SuperCard-safe preamble keeps the EZ unlock writes from touching
+ * a SuperCard's SDRAM. This runs from EWRAM (copied there by
+ * startup.S at boot): the cartridge mapping changes underneath the
+ * PC, but EWRAM stays mapped throughout, and IWRAM -- where the
+ * stack headroom is measured in hundreds of bytes -- is untouched.
+ * The DSSMM return stub checked in atari_exit is still tried first
+ * where a SuperCard kernel provides it. */
+__attribute__((section(".ewram"), target("arm"), noinline))
+static void a26_cart_reset(void) {
+    volatile uint16_t *r16;
+    r16=(volatile uint16_t *)0x040000BA;*r16=0;      /* DMA0CNT_H */
+    r16=(volatile uint16_t *)0x040000C6;*r16=0;      /* DMA1CNT_H */
+    r16=(volatile uint16_t *)0x040000D2;*r16=0;      /* DMA2CNT_H */
+    r16=(volatile uint16_t *)0x040000DE;*r16=0;      /* DMA3CNT_H */
+    r16=(volatile uint16_t *)0x04000208;*r16=0;      /* IME off */
+    r16=(volatile uint16_t *)0x04000204;*r16=0;      /* WAITCNT default */
+    /* SuperCard safe mode: SDRAM mapped, SD off, SDRAM writes off. */
+    r16=(volatile uint16_t *)0x09FFFFFE;
+    *r16=0xA55A;*r16=0xA55A;*r16=0x0001;*r16=0x0001;
+    /* EZ-Flash: unlock, map the kernel page, lock. */
+    r16=(volatile uint16_t *)0x09FE0000;*r16=0xD200;
+    r16=(volatile uint16_t *)0x08000000;*r16=0x1500;
+    r16=(volatile uint16_t *)0x08020000;*r16=0xD200;
+    r16=(volatile uint16_t *)0x08040000;*r16=0x1500;
+    r16=(volatile uint16_t *)0x09880000;*r16=0x8002; /* kernel page */
+    r16=(volatile uint16_t *)0x09FC0000;*r16=0x1500;
+    /* SuperCard: map the firmware NOR back, read-only. */
+    r16=(volatile uint16_t *)0x09FFFFFE;
+    *r16=0xA55A;*r16=0xA55A;*r16=0x0000;*r16=0x0000;
+    /* SoftReset must re-enter via the cartridge, not EWRAM boot. */
+    *(volatile uint16_t *)0x03007FFA=0;
+    __asm__ volatile("swi 0x000000" ::: "memory");
+    for(;;){}
+}
 void atari_exit(void) {
     tia_audio_suspend();
     if(atari_return_ready())((void(*)(void))0x09a00000)();
+    a26_cart_reset();
     blank();text("Return unavailable",52,64,0);
     text("Power off to return",44,80,0);
     for(;;)wait_frame();

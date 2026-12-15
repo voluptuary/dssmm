@@ -32,3 +32,8 @@ output moved from candidate/ to current/, and the lane
 build scripts were updated to match. No DSSMM modifications
 were present in this tree (it was byte-identical to upstream
 2600gba before this roll).
+
+Update (2026-12-15, second): refreshed to 2600 GBA v0.3.17
+(`d446739`, tree `9817f07`): PocketNES-style kernel exit for
+EZ-Flash in `ui.c`. Upstream-only change; no DSSMM
+modifications.
