@@ -327,7 +327,7 @@ includes python3-pil for this optional documentation tool.
 Project-owned fixture builders remain inside their hardware directories.
 Showcase art is original fictional-game artwork in docs/media/game-art/:
 thirty-six retail-style Box/Title pairs cut from the owner-supplied
-media/game-sheet-*.jpeg composites (see game-art/README.md there) for lane
+docs/media/game-art/game-sheet-*.jpeg composites (see its README there) for lane
 showcase fixtures. GIF metadata records ROM/image hashes,
 inputs and capture times. These previews are not cartridge performance tests.
 

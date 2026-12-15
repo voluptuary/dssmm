@@ -6,7 +6,7 @@ decoded artwork. The EZ-FLASH folder transition is a fixture navigation seam;
 the SuperFW folder and SD games are separate native renderer scenes. The GIFs
 contain no simulated web UI, interpolated frames or gradient placeholder art.
 Thirty-six fictional cover/title pairs are in game-art/, cut from
-the four owner-supplied media/game-sheet-*.jpeg composites: Box art
+the four owner-supplied game-art/game-sheet-*.jpeg composites: Box art
 is 80x80 with transparent (DST1) padding only around the
 aspect-preserved cover, and Title art is 240x160 with opaque
 edge-colour padding. Fixture builders downscale titles to the

@@ -1,8 +1,8 @@
 # Showcase sample artwork
 
 Thirty-six fictional game Box/Title pairs cut from the four
-owner-supplied sheet composites `media/game-sheet-1.jpeg` …
-`media/game-sheet-4.jpeg` (nine pairs per sheet, portrait box front
+owner-supplied sheet composites `game-sheet-1.jpeg` …
+`game-sheet-4.jpeg` in this folder (nine pairs per sheet, portrait box front
 beside landscape title screen, in sheet order):
 
 | Sheet | Games (box trade dress) |

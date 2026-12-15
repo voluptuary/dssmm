@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cut paired Box/Title art out of the media/game-sheet-*.jpeg composites.
+"""Cut paired Box/Title art out of the game-sheet-*.jpeg composites in this folder.
 
 Each sheet (owner-supplied composite, black background) holds 9
 fake-game pairs in a 3x3 layout, each pair a portrait box front
@@ -17,7 +17,6 @@ from pathlib import Path
 
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parents[3]
 OUT = Path(__file__).resolve().parent
 
 # Row-major pairs as laid out on each sheet: (slug, title, box trade dress)
@@ -212,7 +211,7 @@ def write_bmp(image, path):
 def main():
     manifest = []
     for sheet_name, pairs_meta in SHEETS:
-        image = Image.open(ROOT / "media" / sheet_name).convert("RGB")
+        image = Image.open(OUT / sheet_name).convert("RGB")
         _bg, pairs = segment(image, len(pairs_meta))
         for (slug, title, dress), (box_bbox, title_bbox) in zip(pairs_meta, pairs):
             box_crop = image.crop((box_bbox[0], box_bbox[1], box_bbox[2] + 1, box_bbox[3] + 1))
