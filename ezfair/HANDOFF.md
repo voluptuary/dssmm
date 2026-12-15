@@ -578,3 +578,20 @@ this roll and is not explained by it.
   downloaded asset sha256-verified. Verify 158s. Hardware
   remains untested (owner has no AIR hardware); evidence is
   emulator/host-tier only.
+
+## 2026-12-15 — Plugin refresh correction (Satoru v1.12, GBAmp3 v1.0.7, GBAvid v1.0.5, A26 v0.3.17)
+
+- Rolled Satoru v1.12, GBAmp3 v1.0.7, GBAvid v1.0.5 and 2600 GBA
+  v0.3.17 from pogo.gba (DSSMM GBAvid modifications reapplied).
+  The `v8.5.0-air` kernel asset was replaced in place from
+  `e8ccb387` (2,123,424 bytes, sha256
+  `11978b76a7a8532c1c95aee96823125fccd170507f18d7dbe0aa9f887214ef61`)
+  together with the refreshed `folder-art.zip` (280,284 bytes,
+  sha256
+  `1e15c8eb8dd79d1439637e1cc339ab691306aa11097dfd7da44358dd008110e9`);
+  downloaded assets sha256-verified. Release notes condensed
+  per owner direction (dated addendums replaced by one
+  plugin-refresh summary; per-plugin changes live in pogo.gba).
+  All-lane verifiers PASS at `e8ccb387`. Hardware remains
+  untested (owner has no AIR hardware); evidence is
+  emulator/host-tier only.

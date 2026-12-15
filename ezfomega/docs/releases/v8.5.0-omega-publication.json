@@ -87,5 +87,21 @@
         "sha256": "2e97f847f091c05e697bfbfcb210fbb642eb783b91edb3d7f223f54053c47ed5"
       }
     ]
+  },
+  "asset_correction_2026_12_15_pluginroll": {
+    "source_commit": "e8ccb387eef7f4273fd476c22728fd3346b1a63a",
+    "note": "Kernel asset replaced in place on the unchanged 8.5.0 release (same version): embedded plugins refreshed from pogo.gba (Satoru v1.12, GBAmp3 v1.0.7, GBAvid v1.0.5, Atari 2600 v0.3.17, NGPGBA v0.6.4), folder-art.zip refreshed to the new pack, and release notes condensed (dated addendums replaced by one plugin-refresh summary; per-plugin changes live in pogo.gba). Downloaded assets sha256 verified after upload.",
+    "assets": [
+      {
+        "name": "ezkernel.bin",
+        "size": 2065992,
+        "sha256": "d72d7664b12b1acac9c9e9b0794e14c8105e45e8b0b34131e453fee5c0ac23e9"
+      },
+      {
+        "name": "folder-art.zip",
+        "size": 280284,
+        "sha256": "1e15c8eb8dd79d1439637e1cc339ab691306aa11097dfd7da44358dd008110e9"
+      }
+    ]
   }
 }

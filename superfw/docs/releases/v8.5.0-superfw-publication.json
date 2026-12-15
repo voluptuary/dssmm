@@ -177,5 +177,31 @@
         "sha256": "51b252844efe40b5af262a47fd934c12aa29ff0ea6bc2fe6ff525340e4e37e82"
       }
     ]
+  },
+  "asset_correction_2026_12_15_pluginroll": {
+    "source_commit": "e8ccb387eef7f4273fd476c22728fd3346b1a63a",
+    "note": "Firmware assets replaced in place on the unchanged 8.5.0 release and rebuilt at the natural source build number (2138; release title updated to 'SuperFW Build 2138'): embedded plugins refreshed from pogo.gba (Satoru v1.12, GBAmp3 v1.0.7, GBAvid v1.0.5, Atari 2600 v0.3.17, NGPGBA v0.6.4), folder-art.zip refreshed to the new pack, and release notes condensed (dated addendums replaced by one plugin-refresh summary; per-plugin changes live in pogo.gba). Downloaded assets sha256 verified after upload.",
+    "assets": [
+      {
+        "name": "superfw-sd.fw",
+        "size": 513536,
+        "sha256": "35309b2e279797633589b73666447f8abfd65bf6e3295b60558c36dc0142c24a"
+      },
+      {
+        "name": "superfw-lite.fw",
+        "size": 491520,
+        "sha256": "eacf4ad63a60a2c26d3c37f4a5565b33f47c321a36e7cd03db4dab210e36bc70"
+      },
+      {
+        "name": "superfw-chis.fw",
+        "size": 2048512,
+        "sha256": "86b7bad87d061c74a8e84db7681e84e36376f67ce81cebd2ef482c0cc46dfe67"
+      },
+      {
+        "name": "folder-art.zip",
+        "size": 280284,
+        "sha256": "1e15c8eb8dd79d1439637e1cc339ab691306aa11097dfd7da44358dd008110e9"
+      }
+    ]
   }
 }

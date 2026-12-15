@@ -103,7 +103,7 @@ Verify on GitHub before relying on release state.
 | Original OMEGA | `v8.5.0-omega`, source `b675fb7` | `ezfomega/docs/`; hardware untested (8.4.2 `v8.4.2-omega` historical) |
 | BLUE | `v8.5.0-blue`, source `b675fb7` | `ezfblue/docs/`; hardware untested (8.4.2 `v8.4.2-blue` historical) |
 | AIR | `v8.5.0-air`, source `b675fb7` | `ezfair/`; DSSMM-themed update, hardware untested; new releases require the normal root release gate and owner request |
-| SuperFW | `v8.5.0-superfw`, Build 2125, source `869fe4d` (corrected in place; originally `e41a4d2`/`e6df6d1`); tag `b675fb7` | `superfw/docs/releases/v8.5.0-superfw.md`; publication record `superfw/docs/releases/v8.5.0-superfw-publication.json`; software-qualified, no board-specific physical qualification for 8.5.0 (8.4.3 Build 1096 source `5335137` and 8.4.2 Build 928 `4093e38` historical; only Build 822 has board-identified Chis observations) |
+| SuperFW | `v8.5.0-superfw`, Build 2138, source `e8ccb38` (corrected in place; originally `e41a4d2`/`e6df6d1`); tag `b675fb7` | `superfw/docs/releases/v8.5.0-superfw.md`; publication record `superfw/docs/releases/v8.5.0-superfw-publication.json`; software-qualified, no board-specific physical qualification for 8.5.0 (8.4.3 Build 1096 source `5335137` and 8.4.2 Build 928 `4093e38` historical; only Build 822 has board-identified Chis observations) |
 
 - `docs/current-builds.md` — validated checkpoints and reproduction notes.
 - `docs/AGENT-WORKFLOW.md` — fast build/commit/push/merge path and harness first-pass checklist.
