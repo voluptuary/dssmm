@@ -571,3 +571,15 @@ Software-qualified only; SD/Lite remain physically unqualified.
   sha256-verified. `test-latin1-lfn` (UTF-8 variant) added to
   the verifier queue. Software-qualified only; SD/Lite remain
   physically unqualified.
+
+## 2026-12-15 — GBAmp3 v1.0.3/GBAvid v1.0.4 correction republished at Build 2125
+
+- Rolled GBAmp3 v1.0.3 (`895252b`: truncated-name staging no
+  longer overwritten by fallback search, marquee pacing, ID3
+  robustness) and GBAvid v1.0.4 (`2f94e12`: DFS card scan); DSSMM
+  modifications reapplied. Kernel identity/ABI fixes are not
+  needed here (UTF-8-native FatFs). All board assets replaced
+  in place on `v8.5.0-superfw` from `869fe4d1` at natural build
+  number 2125 (release title updated); downloaded assets
+  sha256-verified. Software-qualified only; SD/Lite remain
+  physically unqualified.

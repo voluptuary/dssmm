@@ -2,7 +2,7 @@
   "recorded_utc": "2026-12-10T08:08:53.083177+00:00",
   "release_url": "https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-superfw",
   "release_id": 476086208,
-  "release_name": "DS Style Merkin's Mix 8.5.0 \u2014 SuperFW Build 2120",
+  "release_name": "DS Style Merkin's Mix 8.5.0 \u2014 SuperFW Build 2125",
   "tag": "v8.5.0-superfw",
   "tag_commit": "b675fb73d4391bfcd4a760653419f88be969eca7",
   "source_commit": "e41a4d275e2afa3c001a561b862fbddbf6f48e6a",
@@ -154,6 +154,27 @@
         "name": "superfw-chis.fw",
         "size": 2042368,
         "sha256": "4a611ad4abd4533490a33785da5777693e523a0942f18e4b86b0d4f41e2f3ccc"
+      }
+    ]
+  },
+  "asset_correction_2026_12_15_gbamp3fix": {
+    "source_commit": "869fe4d1f9d51d944cc36c53ba2406d4510222b8",
+    "note": "Firmware assets replaced in place on the unchanged 8.5.0 release and rebuilt at the natural source build number (2125; release title updated to 'SuperFW Build 2125'): GBAmp3 v1.0.3 (long-filename staging no longer overwritten by the fallback search, marquee pacing, ID3 robustness) and GBAvid v1.0.4 (depth-first card scan). Downloaded assets sha256 verified after upload.",
+    "assets": [
+      {
+        "name": "superfw-sd.fw",
+        "size": 507392,
+        "sha256": "167e0fdc8e1f8dac863345d17604b568b886b51697990354b8efcb2771302a92"
+      },
+      {
+        "name": "superfw-lite.fw",
+        "size": 485376,
+        "sha256": "6b13ed16730bde685eefa79899caa138d80ec321061e27873d418e2c63cc6a86"
+      },
+      {
+        "name": "superfw-chis.fw",
+        "size": 2042368,
+        "sha256": "51b252844efe40b5af262a47fd934c12aa29ff0ea6bc2fe6ff525340e4e37e82"
       }
     ]
   }

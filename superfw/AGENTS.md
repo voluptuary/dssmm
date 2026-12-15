@@ -12,8 +12,8 @@ Preserve upstream copyright headers, `COPYING`, component notices and attributio
 
 ## Current published checkpoint
 
-`v8.5.0-superfw` is Build 2120 (assets corrected in place; latest
-correction source `f030d80` at natural build number 2120, originally
+`v8.5.0-superfw` is Build 2125 (assets corrected in place; latest
+correction source `869fe4d` at natural build number 2125, originally
 source `e41a4d2`); its
 release tag still points to `b675fb7`. See `docs/releases/v8.5.0-superfw.md` and the
 publication record `docs/releases/v8.5.0-superfw-publication.json` (original

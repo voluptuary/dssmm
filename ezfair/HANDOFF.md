@@ -563,3 +563,18 @@ this roll and is not explained by it.
 - Rolled GBAmp3 v1.0.2 (`9889c1c`) and replaced the `v8.5.0-air`
   kernel asset in place from `f030d80`; downloaded asset
   sha256-verified.
+
+## 2026-12-15 — GBAmp3 v1.0.3/GBAvid v1.0.4 correction; ABI filename untruncated
+
+- ABI filename passed untruncated (≤47 chars, single advance —
+  fixes a double-advance introduced with the GBK conversion that
+  could offset the third ABI string). AIR identity was already
+  LFN/slot-based (`LauncherIoName` alias only when truncated),
+  so no identity change was needed here.
+- Rolled GBAmp3 v1.0.3 and GBAvid v1.0.4 (staging-search fixes,
+  pogo.gba issue #2); DSSMM modifications reapplied. The
+  `v8.5.0-air` kernel asset was replaced in place from
+  `869fe4d1` with a condensed GBAmp3/GBAvid correction note;
+  downloaded asset sha256-verified. Verify 158s. Hardware
+  remains untested (owner has no AIR hardware); evidence is
+  emulator/host-tier only.

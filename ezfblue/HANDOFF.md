@@ -221,3 +221,26 @@ build; standalone uncached build passes). Roll commit `f88307e`.
   from `f030d80`; downloaded assets sha256-verified. Commits
   `6aa72184`, `4bee5f8a`, `5c600ca4`, `fb05e3ac`, `ee759e04`,
   `f030d807`.
+
+## 2026-12-15 — LFN-first launch identity + untruncated ABI filenames; GBAmp3 v1.0.3/GBAvid v1.0.4 correction
+
+- Launch/navigation paths now use LFN-first identity (alias only
+  for truncated catalog names): SD plugins cannot open SFN-alias
+  directory components (FR_NO_PATH), which broke staging for
+  files under aliased folders. ABI filename is passed
+  untruncated (≤47 chars) so preselection matches long names
+  instead of the plugin's fallback landing on another album
+  (hardware-confirmed on DE: /Music/A Perfect Circle/aMOTION).
+  Ported from DE to Omega/BLUE; AIR already used LFN/slot
+  identity for fitting names. Note: the previous correction's
+  Omega asset was a stale pre-roll copy (project.py builds
+  omega-port.gba, not ezfomega.gba); superseded by this one.
+- Rolled GBAmp3 v1.0.3 (`895252b`: truncated-name staging no
+  longer overwritten by fallback search, marquee pacing, ID3
+  robustness) and GBAvid v1.0.4 (`2f94e12`: DFS card scan, name
+  matching); DSSMM modifications reapplied (ID3 clamp adapted,
+  SKIPPED status, Xing check; GBAvid play-error screen).
+- 8.5.0 assets replaced in place from `869fe4d1` with condensed
+  single GBAmp3/GBAvid correction note; downloaded assets
+  sha256-verified. Verifier times now: DE 67s, Omega 124s,
+  BLUE 121s, AIR 158s, SuperFW 344s clean-tree.

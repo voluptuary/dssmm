@@ -76,5 +76,16 @@
         "sha256": "cb4db57ef50689e04bb8cf743a137cfd9a7fc4b151e0bbdca3ebfabd86ed2e5b"
       }
     ]
+  },
+  "asset_correction_2026_12_15_gbamp3fix": {
+    "source_commit": "869fe4d1f9d51d944cc36c53ba2406d4510222b8",
+    "note": "Kernel asset replaced in place on the unchanged 8.5.0 release (same version): GBAmp3 v1.0.3 (long-filename staging no longer overwritten by the fallback search, marquee pacing, ID3 robustness), GBAvid v1.0.4 (depth-first card scan), and LFN-first launch identity with untruncated plugin ABI filenames. Downloaded asset sha256 verified after upload.",
+    "assets": [
+      {
+        "name": "ezbluekernel.bin",
+        "size": 2124252,
+        "sha256": "3eead1b27e1c5a3e26acf4a61a9a28ea25b6d5860d03eed5b00567cfca8be31b"
+      }
+    ]
   }
 }
