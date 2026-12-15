@@ -28,6 +28,11 @@ u32 perf_jrcount_latched;
 EWRAM_BSS u8 *textstart;//points to first GB rom (initialized by boot.s)
 EWRAM_BSS u8 *ewram_start;//points to first NES rom (initialized by boot.s)
 EWRAM_BSS int roms;//total number of roms
+//Names for the game list, written by Satoru-Multi-Patcher in front of the first ROM: this text (16
+//bytes with its zeros), the table's size in bytes, the number of names, then 24 bytes a name
+//(zero-terminated; empty: the header's title). The patcher finds the text in a build that reads it
+static const char names_magic[16]="SATORU-NAMES-1";
+EWRAM_BSS const u8 *romnames;
 EWRAM_BSS int selectedrom=0;
 #if POGOSHELL
 EWRAM_BSS char pogoshell_romname[32];	//keep track of rom name (for state saving, etc)
@@ -130,8 +135,10 @@ static int li_cheng(const u8 *p)
 	return p[0x147]==0x01 && !memcmp(p+0x184,li_cheng_logo,0x30);
 }
 
-//cart.s: 1 Wisdom Tree, 2 an unknown cart type (MBC5), 3 Rocket Games (MBC1, RAM and battery as its
-//header says), 4 Li Cheng (MBC5 with a gap), 0 any other (also Sachen: sachen_kind)
+//cart.s: 1 Wisdom Tree, 2 an unknown cart type (MBC5), 3 Rocket Games and a "ROM only" header on
+//more than 32KB (MBC1, RAM and battery as its header says), 4 Li Cheng (MBC5 with a gap), 0 any
+//other (also Sachen: sachen_kind). Final Robot (Unl) says ROM only and 256KB and switches banks at
+//$2000 (a cart taken out of a multicart): without a mapper it waits for bank 6 forever
 int odd_cart(const u8 *p)
 {
 	if (sachen_header(p))
@@ -140,6 +147,8 @@ int odd_cart(const u8 *p)
 		return 3;
 	if (wisdom_tree(p))
 		return 1;
+	if (p[0x147]==0 && p[0x148]!=0)
+		return 3;
 	if (li_cheng(p))
 		return 4;
 	return known_cart_type(p[0x147]) ? 0 : 2;
@@ -147,7 +156,9 @@ int odd_cart(const u8 *p)
 
 //ROM size from the header. A Sachen header doesn't say (scrambled, or 32KB on the 8-in-1): up to
 //the next ROM's header (a plain one with its checksum: the banks inside a Sachen cart have
-//scrambled headers too), else 1MB (the last ROM; batteryless saves go after it). Wisdom Tree and
+//scrambled headers too, and a game inside it a plain one), else 1MB, or 2MB/4MB while the cart's
+//scrambled banks go on (the last ROM; batteryless saves go after it). So a Sachen multicart
+//starts its own menu; Satoru's game list is for images with several ROMs. Wisdom Tree and
 //unknown cart types don't say either (Satoru-Multi-Patcher keeps them whole, in 32KB steps): up to the
 //next ROM's header, else 4MB.
 u32 gb_rom_size(const u8 *p)
@@ -169,15 +180,18 @@ u32 gb_rom_size(const u8 *p)
 	}
 	if (!sachen_header(p))
 		return 0x8000<<(p[0x148] > 8 ? 8 : p[0x148]);
-	for (s=0x8000; s<0x100000; s<<=1)
+	for (s=0x8000; s<0x400000; s<<=1)
 	{
 		const u8 *n=p+s;
+		if (s>=0x100000 && !sachen_header(n))	//past 1MB only while its scrambled banks go on
+			return s;			//(31-in-1: 2MB)
 		if (*(u32*)(n+0x104)!=GB_LOGO_ID && *(u32*)(n+0x304)==GB_LOGO_ID)
 			n+=512;
-		if (*(u32*)(n+0x104)==GB_LOGO_ID && header_checksum_ok(n))
-			return s;
-	}
-	return 0x100000;
+		if (*(u32*)(n+0x104)==GB_LOGO_ID && header_checksum_ok(n) &&
+			!sachen_header(n+(0x8000<<(n[0x148]&7))))	//a game inside the cart, followed by
+			return s;		//more of its scrambled banks (4B-002/4B-004/8B-002: a Tetris
+	}				//at $20000), is not a next ROM
+	return 0x400000;
 }
 
 //cart.s: the ROM bank mask of a Wisdom Tree or unknown-type cart: its size up to a power of two, less 1
@@ -426,6 +440,12 @@ void C_entry()
 		if (!disc_IsInserted())
 		{
 		#endif
+		romnames=NULL;
+		if (!memcmp(textstart,names_magic,16))
+		{
+			romnames=textstart;
+			textstart+=((u32*)textstart)[4];
+		}
 		#if SPLASH
 		bool wantToSplash = false;
 		const u16 *splashImage = NULL;
@@ -722,6 +742,9 @@ void rommenu(void)
 		oldinput=AGBinput=~REG_P1;
 
 		if(romz>1){
+#if CARTSRAM
+			rom_preview=1;	//the games under the cursor only run as a preview
+#endif
 			i=drawmenu(sel);
 			loadcart(sel,i|(g_emuflags&0x300));  //(keep old gfxmode)
 //#if CARTSRAM
@@ -753,6 +776,9 @@ void rommenu(void)
 			selectedrom=sel%=romz;
 			if(lastselected!=sel) {
 				i=drawmenu(sel);
+#if CARTSRAM
+				sram_preview_leave();	//what the last one wrote isn't kept
+#endif
 				loadcart(sel,i|(g_emuflags&0x300));  //(keep old gfxmode)
 //#if CARTSRAM
 //				get_saved_sram();
@@ -761,6 +787,9 @@ void rommenu(void)
 			}
 			run(0);
 		} while(romz>1 && !(key&(A_BTN+B_BTN+START)));
+#if CARTSRAM
+		sram_preview_end();	//chosen: it keeps running as the game
+#endif
 		for(i=1;i<9;i++)
 		{
 			setdarkness(8-i);	//Lighten screen
@@ -802,6 +831,11 @@ u8 *findrom2(int n)
 {
 	return cache_location[0];
 }
+
+u8 *findrom2_next(u8 *p)
+{
+	return cache_location[0];
+}
 #else
 
 //returns the start address of the ROM (including TRIM header)
@@ -828,6 +862,30 @@ u8 *findrom2(int n)
 		p=skip_copier_header(p);
 		p+=gb_rom_size(p);
 #endif
+	}
+#if USETRIM
+	if (*((u32*)p)!=TRIM)
+#endif
+		p=skip_copier_header(p);
+	return p;
+}
+
+//the next ROM's start as findrom2 gives it, from one's (findrom2(n + 1) from findrom2(n)): for going
+//through all ROMs without walking from the first each time (sram.c rom_keys)
+u8 *findrom2_next(u8 *p)
+{
+#if POGOSHELL
+	if (pogoshell) return p;
+#endif
+#if USETRIM
+	if (*((u32*)p)==TRIM) //trimmed
+	{
+		p+=((u32*)p)[1];
+	}
+	else
+#endif
+	{
+		p+=gb_rom_size(p);	//(findrom2 has skipped its copier header)
 	}
 #if USETRIM
 	if (*((u32*)p)!=TRIM)
@@ -888,6 +946,21 @@ char *getcartname(u8 *rom_base)
 	return cartname;
 }
 
+//the Multi-Patcher's name for ROM n, or 0 (also sram.c: the save menus show it)
+const char *rom_listname(int n)
+{
+	if (romnames && n<(int)((u32*)romnames)[5] && romnames[24+n*24])
+		return (const char*)romnames+24+n*24;
+	return 0;
+}
+
+//the name the game list shows for ROM n: the Multi-Patcher's (romnames), else the header's
+static char *menuname(int n)
+{
+	const char *s = rom_listname(n);
+	return s ? (char*)s : getcartname(findrom(n));
+}
+
 //returns options for selected rom
 //The ROM menu, in the in-game menu's style (#176): the header line, the title in the highlight
 //colour, a page of names with the marker, and the page number under them like the icon menu's
@@ -908,31 +981,60 @@ static void drawmenu_page(int page, int pages)
 		drawtile(19, col + i, t[i], t[i] >= '0' && t[i] <= '9' && i < n / 2 ? 1 : 0);
 }
 
-//The logo small, top right: 3x5 blocks of its two blues, like the in-game menu's S. Two glyphs
-//that no name on the page uses carry the blocks (rommenu's loadfont() brings them back)
-static void menu_logo(int first, int n)
+//The logo small, top right: 3x5 blocks of its two blues, like the in-game menu's S, and a small
+//chip in front of each name, like the clock menu's (8x8: the page keeps its 14 lines). Three
+//glyphs that no name on the page uses carry them (rommenu's loadfont() brings them back): g[0]
+//and g[1] the logo's blocks, g[2] the chip, all in the font's colours 10 and 11 (the menu
+//design's blues; the highlighted font's are lighter, so the selected line's chip lights up).
+//Returns how many it found: 2 or more the logo, 3 the chips too. A name uses a glyph if it has a
+//character drawn with it: " # and & are drawn with the glyphs of ; @ and ^ (lookup_character)
+static int name_shows(const char *s, int c)
 {
-	static const char cand[] = "#$%[]_@^=<>;:?!*+/";
-	static const u8 shape[15] = { 1,1,1, 1,0,0, 1,1,1, 0,0,2, 2,2,2 };
-	char g[2];
+	int cell = lookup_character(c);
+	for (; *s >= ' '; s++)
+		if (lookup_character(*s) == cell)
+			return 1;
+	return 0;
+}
+static int menu_glyphs(int first, int n, char *g)
+{
+	static const char cand[] = "#$%[]_@^=;:?!*+";	//(not < > /: the marker and the page line)
 	int k = 0, i, j, r;
-	for (i = 0; cand[i] && k < 2; i++)
+	for (i = 0; cand[i] && k < 3; i++)
 	{
 		for (j = 0; j < n; j++)
-			if (strchr(getcartname(findrom(first + j)), cand[i]))
+			if (name_shows(menuname(first + j), cand[i]))
 				break;
+		for (r = 0; r < k; r++)		//(nor a glyph taken already: # and @ are one)
+			if (lookup_character(g[r]) == lookup_character(cand[i]))
+				j = -1;
 		if (j == n)
 			g[k++] = cand[i];
 	}
 	if (k < 2)
-		return;
-	for (k = 0; k < 2; k++)
+		return k;
+	for (i = 0; i < 2; i++)
 	{
-		u32 *t = (u32*)FONT_MEM + lookup_character(g[k]) * 8;
+		u32 *t = (u32*)FONT_MEM + lookup_character(g[i]) * 8;
 		for (r = 0; r < 7; r++)
-			t[r] = k ? 0x0BBBBBBB : 0x0AAAAAAA;	//font palette colours 10 and 11
+			t[r] = i ? 0x0BBBBBBB : 0x0AAAAAAA;	//font palette colours 10 and 11
 		t[7] = 0;
 	}
+	if (k == 3)
+	{
+		static const u32 chip[8] = { 0x00AAAAA0, 0x0AAAAAAA, 0x0AAAAAAA, 0x0AAAAAAA,
+			0x0AAAAAAA, 0x0BBBBBBB, 0x00BBBBB0, 0 };	//7x7 as the text, corners cut, the
+							//lowest two rows darker (the clock menu's chips)
+		u32 *t = (u32*)FONT_MEM + lookup_character(g[2]) * 8;
+		for (r = 0; r < 8; r++)
+			t[r] = chip[r];
+	}
+	return k;
+}
+static void menu_logo(const char *g)
+{
+	static const u8 shape[15] = { 1,1,1, 1,0,0, 1,1,1, 0,0,2, 2,2,2 };
+	int i;
 	for (i = 0; i < 15; i++)
 		if (shape[i])
 			drawtile(i / 3, 26 + i % 3, g[shape[i] - 1], 0);
@@ -940,14 +1042,15 @@ static void menu_logo(int first, int n)
 
 int drawmenu(int sel)
 {
-	int i, page, pages, first;
-	char title[32];
+	int i, n, page, pages, first, have;
+	char title[32], g[3], line[28];
 
 	if (roms <= 1)
 		return 0;
 	page = sel / ROMS_PAGE;
 	pages = (roms + ROMS_PAGE - 1) / ROMS_PAGE;
 	first = page * ROMS_PAGE;
+	n = roms - first < ROMS_PAGE ? roms - first : ROMS_PAGE;
 	cls(1);
 	move_ui_wait();
 	draw_menu_header();
@@ -955,11 +1058,19 @@ int drawmenu(int sel)
 	strncpy(title + 1, LANG->selectrom, 29);
 	title[30] = 0;
 	drawtext(2, title, -2);
-	for (i = 0; i < ROMS_PAGE && first + i < roms; i++)
-		drawtextl(4 + i, getcartname(findrom(first + i)), first + i == sel, 16);
+	have = menu_glyphs(first, n, g);
+	for (i = 0; i < n; i++)
+	{
+		line[0] = have == 3 ? g[2] : ' ';	//the chip, a space, the name
+		line[1] = ' ';
+		strncpy(line + 2, menuname(first + i), 23);	//(a header's title has 16; the logo is at column 26)
+		line[25] = 0;
+		drawtextl(4 + i, line, first + i == sel, 25);
+	}
 	if (pages > 1)
 		drawmenu_page(page, pages);
-	menu_logo(first, i);
+	if (have >= 2)
+		menu_logo(g);
 	return 0;
 }
 

@@ -353,14 +353,18 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 @	bl FixRealBios
 @	bl mapBIOS_		;01=BIOS
 
-	bl_long sachen_kind	@Sachen: no cart RAM, up to 1MB of ROM (the header can't say)
-	cmp r0,#0
-	beq 2f
+	bl_long sachen_kind	@Sachen: no cart RAM, its ROM as main.c gb_rom_size finds it (the header
+	cmp r0,#0		@can't say; the 31-in-1 is 2MB: its games in the upper half wrapped
+	beq 2f			@into the lower one with a fixed 1MB)
 	mov r0,#0
 	strb_ r0,sramsize
 	str_ r0,rammask
-	ldr r1,=0xFFFFF
-	str_ r1,rommask
+	stmfd sp!,{r3,r12}
+	mov r0,r3
+	blx_long odd_cart_rommask
+	ldmfd sp!,{r3,r12}
+	str_ r0,rommask
+	mov r0,#0
 	b 3f
 2:
 	stmfd sp!,{r3,r12}

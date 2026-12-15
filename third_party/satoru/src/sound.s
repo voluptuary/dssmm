@@ -64,6 +64,9 @@ Sound_reset:
 	strb r0,[r2]
 	mov r0,#0xF1
 	strh r0,[r1,#REG_SGCNT_X]	@sound master enable. NR52
+	ldrh r0,[r1,#REG_SGBIAS]		@PSG sampled at 262 kHz (6-bit), not 32 kHz: the GB noise channel clocks
+	orr r0,r0,#0xC000		@up to 262 kHz and aliases at 32 kHz (Kaeru no Tame ni coin: harsh buzz)
+	strh r0,[r1,#REG_SGBIAS]
 
 
 	mov r0,#0x0000

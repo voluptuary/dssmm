@@ -1007,7 +1007,8 @@ sachen_W2:	@$4000-$5FFF: mask
 	and r0,r0,r1
 sachen_map0:	@r0 = $0000-$3FFF bank: copy it to the bank 0 copy in VRAM if it isn't there
 	ldr_ r1,rommask
-	and r0,r0,r1,lsr#14
+	bics r2,r0,r1,lsr#14		@beyond the ROM: sachen_open0
+	bne sachen_open0
 	ldrb_ r1,mapperdata+5
 	cmp r0,r1
 	beq sachen_map0_
@@ -1033,7 +1034,21 @@ sachen_map0_:
 	b_long flush
 sachen_restore:	@after a state load: the bank in the copy is unknown
 	ldr_ r0,bank0
-	b sachen_load0
+	ldr_ r1,rommask
+	bics r2,r0,r1,lsr#14
+	beq sachen_load0
+sachen_open0:	@r0 = a bank beyond the ROM: no chip answers there, its page reads $FF. A cart cut
+	@out of a bigger multicart probes its slot so: Rocman X Gold + 4 in 1 reads $0143 with base
+	@banks $40 and $20 and loops until one differs (wrapped around, all three are the same)
+	ldrb_ r1,mapperdata+5		@$FF: the copy reads $FF already (with less than 4MB no bank
+	cmp r1,#0xFF			@is $FF)
+	beq sachen_map0_
+	mov r1,#0xFF
+	strb_ r1,mapperdata+5
+	stmfd sp!,{r0,r3,addy,lr}
+	blx_long sachen_fill0
+	ldmfd sp!,{r0,r3,addy,lr}
+	b sachen_map0_
 	.ltorg
 
 mmm01init:

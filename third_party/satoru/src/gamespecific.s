@@ -807,6 +807,12 @@ game_specific_hacks_reset:
 	str r0,[r10,#0xC1*4]
 	ldr r0,=_36
 	str r0,[r10,#0x36*4]
+	ldr r0,=_02			@nor _02h, _12h, _E2h
+	str r0,[r10,#0x02*4]
+	ldr r0,=_12
+	str r0,[r10,#0x12*4]
+	ldr r0,=_E2
+	str r0,[r10,#0xE2*4]
 	ldr r1,=d1h_from		@and no run of palette pairs known or seen
 	mov r0,#0
 	mov r2,#16
@@ -818,6 +824,9 @@ game_specific_hacks_reset:
 	strb r0,[r1]
 	ldr r1,=mode3_banded
 	strb r0,[r1]
+	ldr r1,=oaml0_on		@no tiles held for a sprite DMA at line 0 (lcd.s oaml0_hold)
+	strb r0,[r1]
+	strb r0,[r1,#1]
 	ldr r1,=mode3_hook_a		@the line handlers: no mode3_band_hook
 	ldr r2,=0xE1A00000		@mov r0,r0
 	str r2,[r1]
@@ -913,6 +922,7 @@ hack_table:
 	.word hack_ntnew		@digimon 4 (unl)
 	.word hack_chongwu		@chong wu xiao jing ling (unl)
 	.word hack_nodelay		@shengui diguo zhi emo cheng (unl)
+	.word hack_oaml0		@lucky luke (gb, gbc e/u)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -966,6 +976,7 @@ hack_game_names:
 	.asciz "DIGIMON 4     "
 	.asciz "DIGIMON"		@Chong Wu Xiao Jing Ling: its mapper check at the start (hack_chongwu)
 	.asciz "EMO  -by WS    "	@Shengui Diguo Zhi Emo Cheng: sums bank 0, so no delay loop patch (hack_nodelay)
+	.asciz "LUCKY LUKE"		@hero's tiles at lines 127-140, its OAM at line 0 of the next frame (hack_oaml0)
 	.byte 0
 	.align 2
 	
@@ -1588,7 +1599,8 @@ hack_nodelay:	@Shengui Diguo Zhi Emo Cheng (Unl): sums $0200-$3FFF at the start 
 	@of its own here, so hack_delay leaves the ROM alone. Three other games carry the same title
 	@(Castlevania EMO Demo, Pian Wai Zhang Huang Jin Tai Yang, Yong Zhe Dou E Long VIII): they
 	@have their loops elsewhere and keep the patch. Both ways go on as a game without an entry
-	@(hack_countwait), as before
+	@(hack_countwait), as before. hack_delayloops and hack_cntwait know the game by this handler and
+	@replace nothing either (a $FC over the jr nz at $0CEE gave tile rubbish for the title)
 	ldr_ r1,memmap_tbl+0
 	add r1,r1,#0x1300
 	ldrb r0,[r1,#0xB1]
@@ -1846,6 +1858,13 @@ hack_mode3_bands:	@mode3_sprites per 8-line band (lcd.s mode3_count_bands; Pocke
 	str r2,[r1]
 	bx lr
 
+hack_oaml0:	@Lucky Luke: the tiles written in a frame wait for the sprite DMA at line 0 of the next
+	@(lcd.s oaml0_hold)
+	ldr r1,=oaml0_on
+	mov r0,#1
+	strb r0,[r1]
+	b hack_done
+
 hack_halt_flag:	@only the HALT flag counts as halted in checkIRQDelayed (Star Wars Episode I)
 	ldr r1,=halt_at_pc_cmp
 	ldr r0,=0xE3520C01		@cmp r2,#0x100: never
@@ -1964,17 +1983,48 @@ hack_countwait:	@a game without an entry above: the wait loop that Heroes of Mig
 	ldreqb r0,[r4,#2]
 	cmpeq r0,#0xFA
 	beq 2f
-	cmp r1,#0xFA			@ld a,(nn) / add a,n (hack_addwait, below)
-	ldreqb r0,[r4,#2]
-	cmpeq r0,#0xC6
-	beq 5f
-	cmp r1,#0x34			@inc (hl) / ld a,(nn) (hack_incwait, below)
-	ldreqb r0,[r4]
-	cmpeq r0,#0xFA
-	beq 6f
+	cmp r1,#0xFA			@ld a,(nn): hack_addwait or hack_cntwait, below
+	beq 8f
+	cmp r1,#0x34			@inc (hl): hack_incwait or hack_incloop, below
+	beq 9f
 1:	cmp r4,r5
 	blo 0b
 	b hack_done
+9:	ldrb r0,[r4]
+	cmp r0,#0xFA			@inc (hl) / ld a,(nn)
+	beq 6f
+	@hack_incloop: the loop without an end "L: inc (hl) / jr L", which counts in a byte of RAM while
+	@the game's interrupt routines do the work: Tokimeki Memorial Pocket (both) and Xin Tiao Hui Yi
+	@spend 56 % of their intro's time there. Its jr becomes $DB (_DB_incloop), which does the passes
+	@of a line at once, unless a game's own hack has taken $DB. Not in a game that sums its bank 0
+	@(hack_nodelay). The search goes on
+	cmp r0,#0x18
+	ldreqb r0,[r4,#1]
+	cmpeq r0,#0xFD
+	bne 1b
+	ldr r0,[r10,#0xF4*4]
+	ldr r1,=_F4_nodelay
+	cmp r0,r1
+	beq 1b
+	ldr r0,[r10,#0xDB*4]
+	ldr r1,=_lockup
+	cmp r0,r1
+	ldrne r1,=_DB_incloop
+	cmpne r0,r1
+	bne 1b
+	ldr_ r2,memmap_tbl+0
+	sub r1,r4,r2
+	mov r0,#0xDB
+	bl _pokevram
+	ldr r1,=_DB_incloop
+	str r1,[r10,#0xDB*4]
+	b 1b
+8:	ldrb r0,[r4,#2]
+	cmp r0,#0xC6			@ld a,(nn) / add a,n
+	beq 5f
+	cmp r0,#0x3C			@ld a,(nn) / inc a
+	beq 7f
+	b 1b
 2:	adr r2,.L_countwait_bytes	@the other bytes: (place from the first ld hl, byte)
 	bl 3f
 	bne 1b
@@ -2057,6 +2107,48 @@ hack_countwait:	@a game without an entry above: the wait loop that Heroes of Mig
 	ldr r1,=_EB_incwait
 	str r1,[r10,#0xEB*4]
 	b hack_done
+7:	@hack_cntwait: a loop that counts its passes in a byte of RAM until its interrupt sets a byte of
+	@HRAM, 16 M-cycles each:  L: ld a,(nn) / inc a / ld (nn),a / ldh a,(m) / and a / jr z,L  (or a too)
+	@Shin Megami Tensei Trading Card - Card Summoner waits so for every frame, 48 % of its instructions,
+	@and runs at 83 % there; Power Rangers - Lightspeed Rescue 65 %. The ld a,(nn) becomes $E4
+	@(_E4_cntwait), which does the passes of the line at once. Not in a game that sums its bank 0
+	@(hack_nodelay)
+	ldr r0,[r10,#0xF4*4]
+	ldr r2,=_F4_nodelay
+	cmp r0,r2
+	beq 1b
+	adr r2,.L_cntwait_bytes
+	bl 3b
+	bne 1b
+	ldrb r0,[r4,#8]
+	cmp r0,#0xA7
+	cmpne r0,#0xB7
+	bne 1b
+	ldrb r0,[r4]			@the same nn twice
+	ldrb r1,[r4,#4]
+	cmp r0,r1
+	ldreqb r0,[r4,#1]
+	ldreqb r1,[r4,#5]
+	cmpeq r0,r1
+	bne 1b
+	and r0,r0,#0xF0			@in $C000-$CFFF
+	cmp r0,#0xC0
+	bne 1b
+	ldrb r0,[r4,#7]			@m in HRAM
+	cmp r0,#0x80
+	blo 1b
+	cmp r0,#0xFF
+	beq 1b
+	ldr_ r2,memmap_tbl+0
+	sub r1,r4,r2
+	sub r1,r1,#1
+	mov r0,#0xE4
+	bl _pokevram
+	ldr r1,=_E4_cntwait
+	str r1,[r10,#0xE4*4]
+	b hack_done
+.L_cntwait_bytes:
+	.byte 3,0x3C, 4,0xEA, 7,0xF0, 10,0x28, 11,0xF4, 0xFF,0xFF
 .L_incwait_bytes:
 	.byte 1,0xFA, 4,0xB7, 5,0x28, 6,0xF9, 0xFF,0xFF
 	.align 2
@@ -2069,8 +2161,8 @@ hack_countwait:	@a game without an entry above: the wait loop that Heroes of Mig
 hack_done:
 	b hack_mul16
 hack_unsupported_game:
-	ldmfd sp!,{r3-r9,r11,lr}
-	bx lr
+	b hack_palruns			@(at the end of this file)
+	nop
 	.ltorg
 _EB_addwait:	@ld a,(nn) at the head of "ld a,(nn) / add a,n / ld (nn),a / ldh a,(m) / cp k / jr c,-14"
 	@(hack_addwait). While (m) < k nothing but the line's end can end the loop, so the passes
@@ -2173,6 +2265,32 @@ _EB_incwait:	@inc (hl) at the head of "inc (hl) / ld a,(nn) / or a / jr z,-7" (h
 	fetch 0				@to the line's end (or here once more, where 1489/65536 fell short)
 1:	ldr pc,[gb_optbl,#0x34*4]
 	.ltorg
+_E4_cntwait:	@ld a,(nn) at the head of "L: ld a,(nn) / inc a / ld (nn),a / ldh a,(m) / and a / jr z,L"
+	@(hack_cntwait). While (m) is 0 nothing but the line's end can end the loop, so the passes that end
+	@within the line, 64 cycles each, are done at once: (nn) gets their number, the flags are those of
+	@the and a (or a) of a pass. Then the ld a,(nn) itself: the pass across the line's end is run as it
+	@is, so interrupts come at the same instruction
+	ldrb r0,[gb_pc,#7]
+	adr_ r1,xgb_hram-0x80
+	ldrb r0,[r1,r0]
+	cmp r0,#0
+	bne 1f
+	movs r1,cycles,asr#(CYC_SHIFT+6)	@whole passes left in the line
+	ble 1f
+	ldrb r0,[gb_pc]
+	ldrb r2,[gb_pc,#1]
+	orr r0,r0,r2,lsl#8
+	ldr r2,=XGB_RAM-0xC000
+	ldrb r12,[r2,r0]
+	add r12,r12,r1
+	strb r12,[r2,r0]
+	sub cycles,cycles,r1,lsl#(CYC_SHIFT+6)
+	ldrb r0,[gb_pc,#8]
+	cmp r0,#0xA7
+	moveq gb_flg,#PSR_Z+PSR_h
+	movne gb_flg,#PSR_Z
+1:	ldr pc,[gb_optbl,#0xFA*4]
+	.ltorg
 _pokevram:
 	ldr_ r2,memmap_tbl+0
 	add r1,r2,r1
@@ -2253,7 +2371,7 @@ hack_mul16:	@every game (from hack_done): the 16x16 multiply loop "L: sla e / rl
 	cmp r4,r5
 	blo 0b
 	add sp,sp,#4
-	b hack_unsupported_game
+	b hack_delayloops
 .L_mul16_bytes:
 	.byte 0xCB,0x23,0xCB,0x12,0x30,0x01,0x09,0x29,0x3D,0x20,0xF5
 	.align 2
@@ -2324,6 +2442,556 @@ _F4_delay:	@the dec bc at the head of "L: dec bc / ld a,b / or c / jr nz,L" (hac
 	fetch 0
 7:	sub gb_bc,gb_bc,#0x10000	@the pass across the line's end is run as it is (its dec bc here,
 	fetch 8				@the rest interpreted), so interrupts come at the same instruction
+	.ltorg
+hack_delayloops:	@every game (from hack_mul16, when its pass is through): the loops in bank 0 that only count a
+	@register down to pass time,
+	@  L: [nop ...] dec r / jr nz,L		after "ld r,n" or before "ret" (so that data is not taken for one)
+	@Where the count is loaded right in front of the loop and is small (fewer than 32 passes of dec r /
+	@jr nz alone, 24 with nops or with jp nz, 16 with dec rr), the loop stays: the handlers run in ROM
+	@and take as long as a good number of passes.
+	@  L: [nop ...] dec rr / ld a,r / or r / jr nz,L	(or "ld a,high / or a": the high byte alone)
+	@  L: [jr +0 ...] dec r / jp nz,L		after "ld r,n" or before "ret" as well
+	@and the loop without an end "L: ld a,n / ld hl,nn / add a,(hl) / ld (hl),a / jr L" (its jr becomes $E3,
+	@_E3_addloop).
+	@Games wait so between Super Game Boy packets (nop x 3 / dec de ...: Mario's Picross 2 spends 55 % of
+	@its instructions there while it sends), in sound and serial routines, and where they have no timer
+	@to wait on (To-Heart Columns: 65 % in the jp nz form). The jr nz becomes $FC (_FC_delay), the jp nz
+	@$EC (_EC_delay), each unless a game's own hack has taken the opcode; those do the passes of a line at
+	@once. hack_delay's loops ($F4 at their head) are not met here: their dec bc is gone.
+	@Searched 4 bytes at a time for a $20, a $C2 or a $86. r4 = bank 0's copy, r6 = the word after the one
+	@looked at, r5 = end, r9 = the byte after the one looked at, r8 = bit 0: $FC is taken, bit 1: $EC, bit 2: $E3
+	ldr r0,[r10,#0xF4*4]		@a game that sums its bank 0 (hack_nodelay): nothing is replaced there
+	ldr r1,=_F4_nodelay
+	cmp r0,r1
+	beq hack_unsupported_game
+	ldr_ r4,memmap_tbl+0
+	add r5,r4,#0x4000
+	sub r5,r5,#4			@(up to 2 bytes behind the branch are read
+	add r6,r4,#24			@and up to 22 before it)
+	ldr r7,=_lockup
+	ldr r0,[r10,#0xFC*4]
+	ldr r1,[r10,#0xEC*4]
+	mov r8,#0
+	cmp r0,r7
+	orrne r8,r8,#1
+	cmp r1,r7
+	orrne r8,r8,#2
+	ldr r0,[r10,#0xE3*4]
+	cmp r0,r7
+	orrne r8,r8,#4
+	ldr r7,=0xC2C2C2C2
+	ldr r11,=0x01010101
+	ldr r12,=0x86868686
+0:	ldr r0,[r6],#4
+	eor r1,r0,r11,lsl#5		@any $20 among them?
+	sub r2,r1,r11
+	bic r2,r2,r1
+	tst r2,r11,lsl#7
+	bne 10f
+	eor r1,r0,r7			@any $C2?
+	sub r2,r1,r11
+	bic r2,r2,r1
+	tst r2,r11,lsl#7
+	bne 10f
+	eor r1,r0,r12			@any $86?
+	sub r2,r1,r11
+	bic r2,r2,r1
+	tst r2,r11,lsl#7
+	bne 10f
+11:	cmp r6,r5
+	blo 0b
+	b hack_unsupported_game
+10:	sub r9,r6,#4
+12:	ldrb r0,[r9],#1
+	cmp r0,#0x20
+	beq 2f
+	cmp r0,#0xC2
+	beq 5f
+	cmp r0,#0x86
+	beq 14f
+1:	cmp r9,r6
+	blo 12b
+	ldr r12,=0x86868686		@(the checks use r12)
+	b 11b
+2:	tst r8,#1			@jr nz: r3 = its place, r0 = the loop's length with it, lr = the loop's head
+	bne 1b
+	ldrsb r0,[r9]
+	rsb r0,r0,#0
+	cmp r0,#3
+	blt 1b
+	cmp r0,#20
+	bgt 1b
+	sub r3,r9,#1
+	sub lr,r3,r0
+	add lr,lr,#2
+	ldrb r1,[r3,#-1]		@the instruction before it
+	and r2,r1,#0xC7
+	cmp r2,#0x05
+	bne 3f
+	cmp r1,#0x35			@dec r (not dec (hl)): ld r,n in front of the loop, or ret behind it
+	beq 1b
+	ldrb r2,[lr,#-2]
+	add r12,r1,#1
+	cmp r2,r12
+	ldrneb r2,[r3,#2]
+	cmpne r2,#0xC9
+	bne 1b
+	ldrb r2,[lr,#-2]		@a count known from the ld r,n: fewer than 32 passes of dec r / jr nz alone, or
+	cmp r2,r12			@24 with nops, are done sooner as they are (with HBlank interrupts on, when
+	bne 15f				@_FC_delay runs twice as often)
+	ldrb r2,[lr,#-1]
+	sub r2,r2,#1
+	cmp r0,#3
+	moveq r12,#31
+	movne r12,#23
+	cmp r2,r12
+	blo 1b
+15:	@not the sprite DMA wait "write to $FF46 / ld a,n / dec a / jr nz,-3 / ret": FF46_W runs it at once
+	@(FF46_dma_wait) wherever the game has copied it, and its template stays as the cartridge has it
+	cmp r1,#0x3D
+	cmpeq r0,#3
+	ldreqb r2,[r3,#-3]
+	cmpeq r2,#0x3E
+	ldreqb r2,[r3,#2]
+	cmpeq r2,#0xC9
+	bne 13f
+	ldrb r2,[r3,#-4]
+	cmp r2,#0xE2			@ldh (c),a
+	beq 1b
+	ldrb r12,[r3,#-5]
+	cmp r2,#0x46			@ldh ($46),a
+	cmpeq r12,#0xE0
+	beq 1b
+	ldrb r2,[r3,#-6]
+	cmp r2,#0xEA			@ld ($FF46),a
+	cmpeq r12,#0x46
+	ldreqb r2,[r3,#-4]
+	cmpeq r2,#0xFF
+	beq 1b
+13:	sub r2,r3,#1			@(the nops end here)
+	b 4f
+3:	cmp r0,#5			@dec rr / ld a,r / or r
+	blt 1b
+	ldrb r2,[r3,#-3]
+	and r12,r2,#0xCF
+	cmp r12,#0x0B
+	bne 1b
+	mov r2,r2,lsr#4			@0: bc, 1: de, 2: hl
+	cmp r2,#3
+	bhs 1b
+	ldrb r12,[r3,#-2]
+	sub r12,r12,#0x78
+	sub r12,r12,r2,lsl#1		@ld a,r: 0 = the pair's high byte, 1 = its low byte
+	cmp r12,#1
+	bhi 1b
+	add r2,r2,r2
+	add r2,r2,#0xB1
+	sub r2,r2,r12			@or with the other byte
+	cmp r1,r2
+	beq 6f
+	cmp r1,#0xB7			@or with a: after the high byte only
+	cmpeq r12,#0
+	bne 1b
+6:	ldrb r2,[r3,#-3]		@a count known from ld rr,nn in front of the loop: fewer than 16 passes stay
+	sub r2,r2,#0x0A
+	ldrb r12,[lr,#-3]
+	cmp r2,r12
+	bne 16f
+	ldrb r2,[lr,#-2]
+	ldrb r12,[lr,#-1]
+	orr r2,r2,r12,lsl#8
+	cmp r1,#0xB7			@(the high byte alone is tested: $FF passes less)
+	subeq r2,r2,#0xFF
+	sub r2,r2,#1
+	cmp r2,#15
+	blo 1b
+16:	sub r2,r3,#3
+4:	cmp lr,r2			@nothing but nops in front of the dec
+	bhs 7f
+	ldrb r12,[lr],#1
+	cmp r12,#0
+	beq 4b
+	b 1b
+7:	mov r0,#0xFC
+	sub r1,r3,r4
+	bl _pokevram
+	ldr r1,=_FC_delay
+	str r1,[r10,#0xFC*4]
+	b 1b
+5:	tst r8,#2			@jp nz: to 1, 3 ... 17 bytes before itself, dec r the last of them
+	bne 1b
+	sub r3,r9,#1
+	ldrb r0,[r9]
+	ldrb r1,[r9,#1]
+	orr r0,r0,r1,lsl#8
+	sub r1,r3,r4
+	sub r0,r1,r0
+	cmp r0,#1
+	blt 1b
+	cmp r0,#17
+	bgt 1b
+	tst r0,#1
+	beq 1b
+	ldrb r1,[r3,#-1]
+	and r2,r1,#0xC7
+	cmp r2,#0x05
+	bne 1b
+	cmp r1,#0x35
+	beq 1b
+	sub lr,r3,r0
+	ldrb r2,[lr,#-2]		@a count known from ld r,n in front of the loop: fewer than 24 passes stay
+	add r12,r1,#1
+	cmp r2,r12
+	bne 18f
+	ldrb r2,[lr,#-1]
+	sub r2,r2,#1
+	cmp r2,#23
+	blo 1b
+	b 17f
+18:	ldrb r2,[r3,#3]			@no ld r,n there: ret behind the loop, as for jr nz. Without either
+	cmp r2,#0xC9			@an operand was taken for a loop: Arthur's Absolutely Fun Day! has
+	bne 1b				@ld ($C205),a / ld a,$15 at $153D (EA 05 C2 3E 15), which reads as
+17:	sub r2,r3,#1			@dec b / jp nz,$153E from its second byte on: it then wrote to $EC05,
+					@its STAT handler's address stayed wrong and the game stood still
+8:	cmp lr,r2			@nothing but jr +0 in front of the dec
+	bhs 9f
+	ldrb r12,[lr],#1
+	cmp r12,#0x18
+	ldreqb r12,[lr],#1
+	cmpeq r12,#0
+	beq 8b
+	b 1b
+9:	mov r0,#0xEC
+	sub r1,r3,r4
+	bl _pokevram
+	ldr r1,=_EC_delay
+	str r1,[r10,#0xEC*4]
+	b 1b
+14:	tst r8,#4			@add a,(hl): L: ld a,n / ld hl,nn / add a,(hl) / ld (hl),a / jr L, nn in $C000-$DFFF
+	bne 1b
+	sub r3,r9,#1
+	ldrb r0,[r3,#-5]
+	ldrb r1,[r3,#-3]
+	cmp r0,#0x3E
+	cmpeq r1,#0x21
+	ldreqb r0,[r3,#1]
+	cmpeq r0,#0x77
+	ldreqb r0,[r3,#2]
+	cmpeq r0,#0x18
+	ldreqb r0,[r3,#3]
+	cmpeq r0,#0xF7
+	bne 1b
+	ldrb r0,[r3,#-1]
+	and r0,r0,#0xE0
+	cmp r0,#0xC0
+	bne 1b
+	mov r0,#0xE3
+	sub r1,r3,r4
+	add r1,r1,#2
+	bl _pokevram
+	ldr r1,=_E3_addloop
+	str r1,[r10,#0xE3*4]
+	b 1b
+	.ltorg
+_DB_incloop:	@the jr of "L: inc (hl) / jr L" (hack_countwait's hack_incloop). The loop's next passes that end
+	@within the line are done at once where HL is in work RAM: (HL) counts up by their number, the flags
+	@are those of the last inc, 20 cycles each are gone (as they are counted here: inc (hl) 12, jr 8).
+	@The pass across the line's end is run as it is, so interrupts come at the same instruction
+	mov r0,cycles,asr#CYC_SHIFT
+	subs r0,r0,#8			@cycles left in the line after this jr
+	ble 1f
+	ldr r1,=3276			@whole passes in them (one less at times)
+	mul r0,r1,r0
+	movs lr,r0,lsr#16
+	beq 1f
+	mov addy,gb_hl,lsr#16
+	sub r1,addy,#0xC000
+	cmp r1,#0x2000
+	bhs 1f
+	cmp r1,#0x1000
+	addlo r2,globalptr,#xgb_ram	@$C000-$CFFF is always xgb_ram, $D000-$DFFF the bank (as _FA)
+	addlo r2,r2,r1
+	ldrhs r2,[globalptr,#memmap_tbl+52]
+	addhs r2,r2,addy
+	ldrb r0,[r2]
+	add r0,r0,lr
+	sub r0,r0,#1			@what the last of the passes counts up
+	opINC8b
+	strb r0,[r2]
+	add r0,lr,lr,lsl#2
+	sub cycles,cycles,r0,lsl#(CYC_SHIFT+2)
+1:	ldrsb r0,[gb_pc],#1
+	add gb_pc,gb_pc,r0
+	fetch 8
+	.ltorg
+_E3_addloop:	@the jr of "L: ld a,n / ld hl,nn / add a,(hl) / ld (hl),a / jr L" (hack_delayloops): a loop without
+	@an end, which stirs a byte of RAM while the game's interrupt routines do the work (Pocket Mahjong and
+	@nine more games of its maker: half of their instructions and more). The loop's next passes that end
+	@within the line are done at once: (nn) gets n times their number, A and the flags are those of the
+	@last add, 48 cycles each are gone (as they are counted here: ld a,n 8, ld hl,nn 16, add 8, ld 8, jr
+	@8). The pass across the line's end is run as it is
+	mov r0,cycles,asr#CYC_SHIFT
+	subs r0,r0,#8			@cycles left in the line after this jr
+	ble 1f
+	ldr r1,=1365			@whole passes in them (one less at times)
+	mul r0,r1,r0
+	movs lr,r0,lsr#16
+	beq 1f
+	ldrb addy,[gb_pc,#-5]
+	ldrb r0,[gb_pc,#-4]
+	orr addy,addy,r0,lsl#8		@nn
+	sub r1,addy,#0xC000
+	cmp r1,#0x2000
+	bhs 1f
+	cmp r1,#0x1000
+	addlo r2,globalptr,#xgb_ram	@$C000-$CFFF is always xgb_ram, $D000-$DFFF the bank (as _FA)
+	addlo r2,r2,r1
+	ldrhs r2,[globalptr,#memmap_tbl+52]
+	addhs r2,r2,addy
+	ldrb r0,[gb_pc,#-7]		@n
+	ldrb r1,[r2]
+	sub r12,lr,#1
+	mla r1,r12,r0,r1		@what the last of the passes adds to
+	mov gb_a,r1,lsl#24
+	opADD r0,24
+	mov r0,gb_a,lsr#24
+	strb r0,[r2]
+	add r0,lr,lr,lsl#1
+	sub cycles,cycles,r0,lsl#(CYC_SHIFT+4)
+1:	ldrsb r0,[gb_pc],#1
+	add gb_pc,gb_pc,r0
+	fetch 8
+	.ltorg
+delay_apply2:	@from gbz80.s speedhack_check (speedhack_b2): a jr nz back to the second hack's loop was taken,
+	@and that is a delay loop in a ROM bank (speedhack.c find_delay). Counted as speedhack_apply2 counts,
+	ldr_ r1,speedhack_uses2
+	add r1,r1,#1
+	str_ r1,speedhack_uses2
+	b 0f
+delay_apply1:	@the first hack's (speedhack_b1), as speedhack_apply notes its use.
+	mov r1,#1
+	strb_ r1,quickhackused
+0:	@Then as _FC_delay behind its ldrsb: gb_pc = the loop's head, r0 = the jr's offset
+	sub gb_pc,gb_pc,r0
+	ldrb r1,[gb_pc,#-2]
+	cmp r1,#0x20			@(another kind of branch to the same place is not the loop's)
+	addne gb_pc,gb_pc,r0
+	bxne lr
+	ldrb r1,[gb_pc,#-3]
+	ldr r12,=fc_kind
+	ldr pc,[r12,r1,lsl#2]
+	.ltorg
+_FC_delay:	@the jr nz at the end of a delay loop (hack_delayloops). Taken, the loop's next passes that end
+	@within the line are done at once: the register counted down by their number (A and the flags as
+	@the last of them leaves them), their cycles gone. What is left is the jr itself, so the pass
+	@across the line's end is run as it is and interrupts come at the same instruction as without this.
+	@A pass takes len + 1 M-cycles with dec r (len: the loop's bytes with the jr), len + 2 with dec rr.
+	@This runs in ROM, where an instruction takes three times as long as in IWRAM, and it runs once or
+	@twice a line (twice more where HBlank interrupts split the line): the byte in front of the jr picks
+	@a piece of code of its own for each register, with nothing in it that the register does not need
+	tst gb_flg,#PSR_Z
+	ldrsb r0,[gb_pc],#1
+	bne 0f
+	ldrb r1,[gb_pc,#-3]		@dec r, or the or r behind dec rr / ld a,r
+	adr r12,fc_kind
+	ldr pc,[r12,r1,lsl#2]
+0:	fetch 8
+fc_kind:	@by the byte in front of the jr. Anything but dec r and or r: this $FC is no loop's (a game that
+	@runs into data), and it hangs as an instruction that is none does
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc8r_b,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc8r_c,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc8r_d,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc8r_e,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc8r_h,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc8r_l,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc8r_a,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc16_bc,fc16_bc,fc16_de,fc16_de,fc16_hl,fc16_hl,fc_lock,fc16_high
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+delay_recip:	@65536 / M-cycles, rounded down (right behind fc_kind: fc_passes)
+	.hword 0,0,0,0
+	.irp m,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31
+	.hword 65536/\m
+	.endr
+fc_lock:	@gb_pc behind the jr: _lockup wants it behind the opcode
+	sub gb_pc,gb_pc,#1
+	ldr pc,=_lockup
+fc_jr:	@the jr itself
+	ldrsb r0,[gb_pc,#-1]
+	add gb_pc,gb_pc,r0
+	fetch 12
+	.macro fc_passes branch=12,out=fc_jr	@r0 = M-cycles a pass, r12 = fc_kind -> lr = whole passes in the cycles left
+	mov lr,cycles,asr#CYC_SHIFT	@behind this branch (one less at times); to \out if none. r12 = ?
+	sub lr,lr,#\branch
+	cmp lr,r0,lsl#2
+	blt \out
+	add r12,r12,#delay_recip-fc_kind
+	add r12,r12,r0,lsl#1
+	ldrh r12,[r12]
+	mov lr,lr,lsr#2
+	mul lr,r12,lr
+	movs lr,lr,lsr#16
+	beq \out
+	.endm
+	.macro fc8 reg,shift,jp=0	@dec r: the register's byte at bit 24 or 16. jp: for _EC_delay (r0 = 2j there)
+	.if \jp
+	add r0,r0,#5
+	fc_passes 16,ec_jp
+	.else
+	rsb r0,r0,#1
+	fc_passes
+	.endif
+	.if \shift == 24
+	mov r1,\reg,lsr#24
+	sub r1,r1,#1
+	and r1,r1,#0xFF			@passes that can be left out (0 counts as 256)
+	cmp lr,r1
+	movhi lr,r1
+	sub \reg,\reg,lr,lsl#24
+	mov r1,\reg,lsr#24
+	.else
+	mov r1,\reg,lsr#16
+	and r1,r1,#0xFF
+	sub r12,r1,#1
+	and r12,r12,#0xFF
+	cmp lr,r12
+	movhi lr,r12
+	sub r1,r1,lr
+	and r1,r1,#0xFF
+	bic \reg,\reg,#0x00FF0000
+	orr \reg,\reg,r1,lsl#16
+	.endif
+	.if \jp
+	b ec8_h
+	.else
+	b fc8_h
+	.endif
+	.endm
+	.macro fc16 reg,high	@dec rr / ld a,r / or r; high: or a, the pair's high byte alone ends the loop
+	rsb r0,r0,#2
+	fc_passes
+	mov r1,\reg,lsr#16
+	.if \high
+	subs r1,r1,#0x100		@passes that can be left out: $100 is the last value in the loop
+	.else
+	subs r1,r1,#1
+	.endif
+	ble fc_jr
+	cmp lr,r1
+	movhi lr,r1
+	sub \reg,\reg,lr,lsl#16
+	.if \high
+	mov r1,\reg,lsr#24		@A as ld a,r / or r leaves it (the flags are those of an or that gave no
+	mov gb_a,r1,lsl#24		@zero already)
+	.else
+	mov r1,\reg,lsr#16
+	orr r1,r1,r1,lsl#8
+	and r1,r1,#0xFF00
+	mov gb_a,r1,lsl#16
+	.endif
+	b fc_charge
+	.endm
+fc8r_b:	fc8 gb_bc,24
+fc8r_c:	fc8 gb_bc,16
+fc8r_d:	fc8 gb_de,24
+fc8r_e:	fc8 gb_de,16
+fc8r_h:	fc8 gb_hl,24
+fc8r_l:	fc8 gb_hl,16
+fc8r_a:	fc8 gb_a,24
+fc16_bc:	fc16 gb_bc,0
+fc16_de:	fc16 gb_de,0
+fc16_hl:	fc16 gb_hl,0
+fc16_high:	@the pair from the ld a,r in front of the or a (78, 7A, 7C)
+	ldrb r1,[gb_pc,#-4]
+	cmp r1,#0x78
+	beq 1f
+	cmp r1,#0x7A
+	beq 2f
+	cmp r1,#0x7C
+	bne fc_lock
+	fc16 gb_hl,1
+1:	fc16 gb_bc,1
+2:	fc16 gb_de,1
+fc8_h:	@h as the last dec left out gives it (n is set, Z clear, C stays: as they are). r1 = the new value
+	and r1,r1,#0x0F
+	cmp r1,#0x0F
+	bic gb_flg,gb_flg,#PSR_h
+	orreq gb_flg,gb_flg,#PSR_h
+fc_charge:	@lr passes of r0 M-cycles, then the jr
+	mul r1,lr,r0
+	sub cycles,cycles,r1,lsl#(CYC_SHIFT+2)
+	ldrsb r0,[gb_pc,#-1]
+	add gb_pc,gb_pc,r0
+	fetch 12
+	.ltorg
+_EC_delay:	@the jp nz at the end of a delay loop "L: [jr +0 ...] dec r / jp nz,L" (hack_delayloops), as
+	@_FC_delay. A pass with j jr takes 2j + 5 M-cycles as they are counted here (_18 takes 2 for a jr,
+	@the jp nz 4). In a copy of the loop in RAM it is a plain jp nz (to the ROM's loop)
+	tst gb_flg,#PSR_Z
+	addne gb_pc,gb_pc,#2
+	bne 0f
+	ldrb r0,[gb_pc]
+	ldrb r1,[gb_pc,#1]
+	orr r0,r0,r1,lsl#8
+	ldr_ r1,lastbank
+	sub r1,gb_pc,r1			@this jp's address + 1
+	sub r0,r1,r0
+	sub r0,r0,#2			@2j: the bytes from the loop's head to the dec r
+	cmp r0,#16
+	bhi 2f
+	tst r0,#1
+	bne 2f
+	ldrb r1,[gb_pc,#-2]		@the dec r picks the code for its register (ec_kind)
+	ldr r12,=fc_kind		@(fc_passes finds delay_recip by it)
+	sub r1,r1,#5
+	tst r1,#0xC7
+	bne 2f
+	adr lr,ec_kind
+	ldr pc,[lr,r1,lsr#1]
+0:	fetch 12
+2:	ldr_ r1,lastbank		@no such loop in front of it. In RAM this is the copy of one, whose jp goes to the
+	sub r1,gb_pc,r1			@loop in ROM; in ROM nothing has put it there, and it hangs (_lockup)
+	cmp r1,#0x8000
+	ldrlo pc,=_lockup
+ec_jp:	ldr pc,=_C3			@the jp itself
+ec_kind:
+	.word ec8r_b,ec8r_c,ec8r_d,ec8r_e,ec8r_h,ec8r_l,2b,ec8r_a
+ec8r_b:	fc8 gb_bc,24,1
+ec8r_c:	fc8 gb_bc,16,1
+ec8r_d:	fc8 gb_de,24,1
+ec8r_e:	fc8 gb_de,16,1
+ec8r_h:	fc8 gb_hl,24,1
+ec8r_l:	fc8 gb_hl,16,1
+ec8r_a:	fc8 gb_a,24,1
+ec8_h:	and r1,r1,#0x0F
+	cmp r1,#0x0F
+	bic gb_flg,gb_flg,#PSR_h
+	orreq gb_flg,gb_flg,#PSR_h
+	mul r1,lr,r0
+	sub cycles,cycles,r1,lsl#(CYC_SHIFT+2)
+	ldr pc,=_C3
 	.ltorg
 hack_vramchk:	@every game (from hack_mul16, the four bytes before r4): a VRAM write in HBlank checked by
 	@"ld a,(nn) / cp b / jr z|nc,ok / ldh a,($41) / and 3 / cp 2 / jr nz,-8" (b = LY or LY-1, (nn) =
@@ -2442,5 +3110,89 @@ _ED_mul16:	@the sla e at the head of "L: sla e / rl d / jr nc,+1 / add hl,bc / a
 	orr gb_de,gb_de,r0,lsr#8
 	add gb_pc,gb_pc,#1
 	fetch 8
+	.ltorg
+hack_palruns:	@every game, last: does bank 0 have a run of 12 or more "ld a,(hl+) / ld (bc),a" right behind
+	@"ld bc,$FF69", of "ld a,(hl+) / ld (de),a" right behind "ld de,$FF69", or of "ld a,(hl+) /
+	@ld (c),a" right behind a wait on STAT: a line's colours (Mary-Kate & Ashley - Crush Course, Bear
+	@in the Big Blue House, Puzzle Bobble Millennium)? Such games get lcd.s' _02h, _12h or _E2h
+	@while their BG palettes change mid-frame (pr_flags, d1h_put); the others keep the plain
+	@instructions, which they may run often (Pokemon Crystal has such a run of ld (c),a too, for
+	@its VBlank, and 150 other ld (c),a a frame: +2.8 % in its intro with _E2h). A run of 24 bytes
+	@holds one of every four words of bank 0: r4 = its copy, read 16 bytes at a time, r8 = pr_flags
+	ldr_ r4,memmap_tbl+0
+	add r5,r4,#0x4000
+	mov r8,#0
+	ldr r6,=0xE22AE22A
+	ldr r7,=0x122A122A
+	mov r9,r6,ror#8
+	mov r11,r7,ror#8
+10:	ldr r3,=0x022A022A
+	mov lr,r3,ror#8
+	b 1f
+0:	ldr r0,[r4],#16
+	cmp r0,r6
+	cmpne r0,r9
+	beq 2f
+	cmp r0,r7
+	cmpne r0,r11
+	beq 3f
+	cmp r0,r3
+	cmpne r0,lr
+	beq 4f
+1:	cmp r4,r5
+	blo 0b
+	strb_ r8,pr_flags
+	ldmfd sp!,{r3-r9,r11,lr}
+	bx lr
+2:	mov r12,#2			@ld (c),a
+	b 5f
+3:	mov r12,#1			@ld (de),a
+	b 5f
+4:	mov r12,#4			@ld (bc),a
+5:	sub r1,r4,#16
+	ldrb r2,[r1]
+	cmp r2,#0x2A
+	addne r1,r1,#1			@r1 = a unit of the run, r2 = its second byte
+	ldrb r2,[r1,#1]
+6:	ldrb r0,[r1,#-2]		@back to its first unit
+	cmp r0,#0x2A
+	ldreqb r0,[r1,#-1]
+	cmpeq r0,r2
+	subeq r1,r1,#2
+	beq 6b
+	mov r0,r1
+	mov lr,#12			@12 units
+7:	ldrb r3,[r0],#1
+	cmp r3,#0x2A
+	ldreqb r3,[r0],#1
+	cmpeq r3,r2
+	bne 10b
+	subs lr,lr,#1
+	bne 7b
+	cmp r12,#2
+	beq 9f
+	ldrb r0,[r1,#-3]		@ld de,$FF69 or ld bc,$FF69 in front
+	cmp r12,#1
+	moveq r3,#0x11
+	movne r3,#0x01
+	cmp r0,r3
+	ldreqb r0,[r1,#-2]
+	cmpeq r0,#0x69
+	ldreqb r0,[r1,#-1]
+	cmpeq r0,#0xFF
+	bne 10b
+8:	orr r8,r8,r12
+	b 10b
+9:	ldrb r0,[r1,#-5]		@a wait on STAT in front: ldh a,($41) / and r / jr nz,
+	cmp r0,#0xF0
+	ldreqb r0,[r1,#-4]
+	cmpeq r0,#0x41
+	beq 8b
+	ldrb r0,[r1,#-6]		@or and n
+	cmp r0,#0xF0
+	ldreqb r0,[r1,#-5]
+	cmpeq r0,#0x41
+	beq 8b
+	b 10b
 	.ltorg
 

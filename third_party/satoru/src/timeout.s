@@ -384,7 +384,16 @@ lyc_changed:	@from checkScanlineIRQ: the LY=LYC bit changed (twice a frame at mo
 	ldrb_ r0,gb_if
 	orr r0,r0,#0x02		@2=LCD STAT
 	strb_ r0,gb_if
-	ldr pc,=noScanlineIRQ
+	ldr pc,=lyc_checked		@(stat_line_irq: no HBlank STAT on this line, nor late at the next)
+
+stat_late:	@stat_line_irq: the previous line's HBlank STAT, now. A CPU in HALT wakes: the line is split
+	ldrb_ r0,gb_if
+	orr r0,r0,#0x02		@2=LCD STAT
+	strb_ r0,gb_if
+	ldr r0,=mode0_start
+	ldr r0,[r0]			@T
+	ldr pc,=hblank_split
+	.ltorg
 
 	.pushsection .iwram.3, "ax", %progbits	@every line in games with an HBlank STAT interrupt
 stat_line_irq:	@from checkScanlineIRQ at a visible line's start, HBlank or mode 2 STAT interrupt
@@ -396,19 +405,17 @@ stat_line_irq:	@from checkScanlineIRQ at a visible line's start, HBlank or mode 
 	ldrb_ r1,scanline
 	tst r2,#0x20			@mode 2 interrupt: at the line start
 	bne 2f
+	and r0,r2,#0x44			@LY=LYC with its interrupt on: the STAT line is high for the whole
+	cmp r0,#0x44			@line, mode 0 is no rising edge, no interrupt (STAT blocking; Mary-Kate
+	addeq r1,r1,#1			@& Ashley - Crush Course, LYC 0: its HBlank handler ran once too often
+	beq 5f				@a frame and every line had the palettes of the next)
 	@the previous line's HBlank, late, if it was not raised at its HBlank (the interrupt was
-	@enabled during that line, as Rayman 2's LY=LYC handler at line 127 does)
+	@enabled during that line, as Rayman 2's LY=LYC handler at line 127 does): stat_late, in ROM
 	ldrb_ r0,hblank_inline
 	cmp r1,#0
 	cmpne r0,r1
-	ldrneb_ r0,gb_if
-	orrne r0,r0,#0x02		@2=LCD STAT
-	strneb_ r0,gb_if
-	movne r2,#1			@r2=1: a STAT interrupt is due now
-	moveq r2,#0
+	ldrne pc,=stat_late		@(a STAT interrupt is due now: on at hblank_split)
 	ldr r0,mode0_start		@T: STAT reads mode 0 below T
-	cmp r2,#0
-	bne hblank_split		@a CPU in HALT wakes now: split the line
 	ldrb r2,[gb_pc]
 	cmp r2,#0x76			@HALT?
 	bne hblank_split
@@ -430,7 +437,7 @@ stat_line_irq:	@from checkScanlineIRQ at a visible line's start, HBlank or mode 
 3:	ldrb_ r0,gb_if
 	orr r0,r0,#0x02		@2=LCD STAT
 	strb_ r0,gb_if
-	strb_ r1,hblank_inline
+5:	strb_ r1,hblank_inline
 	ldr pc,=noScanlineIRQ
 
 hblank_split:	@r0=T: cycles counts down to T instead of 0 until hblank_irq. Meanwhile
@@ -857,6 +864,8 @@ line0_work:	@from line0, every frame. r0,r1 = ?
 	ldrne r2,=OBJL_LEARN_ON
 0:	ldr r0,=objl_learning
 	str r2,[r0]
+	ldr r2,=objl_learn_W		@(objl_learn_lit: full screen has fs_oam_W there for the rest of
+	str r2,[r0,#12]			@a frame with OAM writes during its lines, objl_band)
 	ldrb_ r0,autoborderstate	@SGB border reboot pending (1), or the auto save counting down:
 	ldrb_ r1,autosave_wait		@frame_work (otherwise nothing to do)
 	cmp r0,#1

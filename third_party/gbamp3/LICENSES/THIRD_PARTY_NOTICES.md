@@ -20,9 +20,12 @@ source, comply with all applicable licenses.
 - **Upstream project:** Satoru (Game Boy / Game Boy Color emulator for GBA)
 - **Upstream author:** Excalica
 - **Upstream source:** https://github.com/Excalica/Satoru
-- **Imported revision:** `517844a` (upstream master HEAD including
-  the `v1.02` tag `6b22ca9`, 2026-12-10), subtree-merged into
-  `satoru/` on top of the previous import
+- **Imported revision:** `0cd2693` (upstream master HEAD including
+  the `v1.11` tag, 2026-12-15; the range includes upstream `v1.1`
+  tag `ce90960`, 2026-12-14), subtree-merged into `satoru/` on top
+  of the previous import `517844a` (upstream master HEAD including
+  the `v1.02` tag `6b22ca9`, 2026-12-10), itself on top of the
+  previous import
   `cc01649130ea887c663dfc8fe34a573db7689c36` (upstream `v1.01` tag,
   2026-12-09), itself on `4520562ee516fee2a5747e7a5e1e920065a87273`
   (upstream `v1.0` tag `e790a53`, 2026-12-08); upstream commits are
@@ -33,7 +36,13 @@ source, comply with all applicable licenses.
   mapper support, the Link's Awakening fullscreen sprite-DMA fix,
   and upstream's multiboot removal (adopted: mbclient and the
   Link/Multiboot menu entries are gone); our in-game version
-  stays aligned to upstream (`VERSION "v1.02"`). The v1.01
+  stays aligned to upstream (`VERSION "v1.02"`). The v1.11
+  bring-in adds upstream's per-game save keys with save migration,
+  per-game clocks/palettes in multi-ROM compilations, the working
+  delete menu, game-list names, Sachen multicarts starting their
+  own menu, delay-loop speedups, and the v1.1 fullscreen/SGB fixes;
+  our in-game version stays aligned to upstream (`VERSION "v1.11"`).
+  The v1.01
   bring-in adds upstream's fullscreen/io/lcd/sgb/state fixes and
   timeout handling. The v1.0 bring-in includes
   the fullscreen renderer's changed-lines redraw (fixing the grey

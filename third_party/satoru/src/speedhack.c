@@ -81,7 +81,7 @@ const u8 INS_TABLE[] =
 /*C0*/0x18,0x1F,0x26,0x27,0x2F,0x1F,0x1A,0x1F,0x18,0x19,0x26,0x2E,0x2F,0x2F,0x2A,0x1F,
 /*D0*/0x18,0x1F,0x26,0x1F,0x2F,0x1F,0x1A,0x1F,0x18,0x19,0x26,0x1F,0x2F,0x1F,0x2A,0x1F,
 /*E0*/0xA1,0x1F,0x9B,0x1F,0x1F,0x1F,0x2A,0x1F,0x3F,0x1F,0xB3,0x1F,0x1F,0x1F,0x2A,0x1F,
-/*F0*/0x21,0x1F,0x1F,0x1F,0x1F,0x1F,0x2A,0x1F,0x22,0x1F,0x73,0x10,0x1F,0x1F,0x22,0x1F
+/*F0*/0x61,0x1F,0x1F,0x1F,0x1F,0x1F,0x2A,0x1F,0x22,0x1F,0x73,0x10,0x1F,0x1F,0x22,0x1F
 };
 
 
@@ -201,7 +201,7 @@ call_quickhackfinder:
 	ldmfd sp!,{r3,pc}
 */
 
-static const int LOOKBACK = 18;
+static const int LOOKBACK = 32;
 
 
 	//01 = zp
@@ -542,6 +542,11 @@ static const u8 *find_hack(const u8 *start_pc, const u8 *branchpc, const u8 *las
 							}
 						}
 					}
+					else if (b < 0x40 && (b & 0x07) == 7)
+					{
+						//rlc a ... srl a: work on A, as and n is
+						aDirty |= 1;
+					}
 					else
 					{
 						return NULL;
@@ -828,7 +833,8 @@ typedef struct
 	u32 csig[2];		//copies(): the last two loops looked for, and
 	u8 cres;		//bit k: csig[k] has a copy
 	u8 cnext;		//the entry the next one replaces
-	u8 pad[2];
+	u8 paired;		//the slots hold a pair (below): quickhackfinder is called every other frame, and
+	u8 tick;		//bit 0: the next call is not a regular one, bit 7: a hack was used since the last
 } quickhack_t;
 
 extern quickhack_t QUICKHACK_STATE;
@@ -837,11 +843,40 @@ extern quickhack_t QUICKHACK_STATE;
 #define LOOK 5		//while a hack is in use the code is looked at every 5th call
 #define REJECT 56	//calls a loop stays rejected (a duel's loser: 255)
 #define QUIETOUT 20	//calls without a use and without a loop met after which the hacks go
+#define PAIROUT 60	//regular calls (four seconds) without a turn after which a pair's delay loop goes
 
 static int is_jump(const u8 *hackpc)
 {
 	u8 op = hackpc[-1];	//(a branch has its offset here: -18 or more)
 	return op == 0xC2 || op == 0xC3 || op == 0xCA || op == 0xD2 || op == 0xDA;
+}
+
+//pc is in a delay loop (delay_form) of a ROM bank other than bank 0: it gets a hack as a wait loop
+//does, and where that ends the line this one does the passes of the line at once (install_speedhack
+//with 4: gamespecific.s delay_apply, the code of _FC_delay). Such loops stand in 271 games (Pac-In-Time
+//spends 48 % of its instructions in one, School Fighter 80 % of its time), mostly between Super Game
+//Boy packets
+static const u8 *delay_form(const u8 *after);
+static int find_delay(const u8 *pc, loop_t *l)
+{
+	const u8 *p, *start;
+	if ((u32)pc < 0x08000000) return 0;
+	for (p = pc; p < pc + 20; p++)
+	{
+		u8 b = *p;
+		if (b == 0x20)
+		{
+			start = delay_form(p + 2);
+			if (start == NULL || start > pc) return 0;
+			l->start = start;
+			l->hack[0] = NULL;
+			l->hack[1] = p + 2;
+			l->sig = start[0] | (start[1] << 8) | (start[2] << 16) | ((p[0] ^ p[1]) << 24);
+			return 1;
+		}
+		if (b != 0x00 && b != 0x0B && b != 0x1B && b != 0x2B && (b < 0x78 || b > 0x7D) && (b < 0xB0 || b > 0xB5) && b != 0xB7) return 0;
+	}
+	return 0;
 }
 
 //The wait loop at pc, if there is one.
@@ -855,9 +890,9 @@ static int find_loop(const u8 *pc, const u8 *lastbank, int regreads, loop_t *l)
 {
 	const u8 *found, *b1, *b2, *other;
 	const u8 *start = find_first_instruction(pc, lastbank, &found);
-	if (start == NULL) return 0;
+	if (start == NULL) return find_delay(pc, l);
 	l->hack[1] = find_hack(start, found, lastbank, regreads);
-	if (l->hack[1] == NULL) return 0;
+	if (l->hack[1] == NULL) return find_delay(pc, l);
 	l->start = start;
 	l->hack[0] = NULL;
 	l->sig = start[0] | (start[1] << 8) | (start[2] << 16) | ((found[0] ^ found[1]) << 24);
@@ -910,21 +945,81 @@ static int copies(quickhack_t *q, const loop_t *l)
 	return r;
 }
 
+//A delay loop that counts a register pair down, "[nop ...] dec rr / ld a,r / or r / jr nz" back to its
+//first byte: what gamespecific.s hack_delayloops replaces in bank 0 (the jr nz becomes $FC there).
+//after = the PC behind the jr nz -> the loop's first instruction, or NULL. Cart ROM only: bank 0's
+//copy has its own, and RAM code can change.
+static const u8 *delay_form(const u8 *after)
+{
+	int len, h;
+	const u8 *p, *q;
+	if ((u32)after < 0x08000000 || after[-2] != 0x20) return NULL;
+	len = 0x100 - after[-1];	//the loop with its jr
+	if (len < 5 || len > 20) return NULL;
+	q = after - 5;
+	for (p = after - len; p < q; p++)
+	{
+		if (*p != 0x00) return NULL;
+	}
+	if (q[0] != 0x0B && q[0] != 0x1B && q[0] != 0x2B) return NULL;
+	h = (q[0] >> 4) * 2;	//the pair's high register; ld a,high / or low (or a), or ld a,low / or high
+	if (q[1] == 0x78 + h && (q[2] == 0xB1 + h || q[2] == 0xB7)) return after - len;
+	if (q[1] == 0x79 + h && q[2] == 0xB0 + h) return after - len;
+	return NULL;
+}
+
 static void put_hack(const u8 *hackpc, int pat)
 {
-	if (hackpc != NULL) install_speedhack(hackpc, is_jump(hackpc) | (pat ? 2 : 0));
+	if (hackpc == NULL) return;
+	if (delay_form(hackpc) != NULL) install_speedhack(hackpc, 4);
+	else install_speedhack(hackpc, is_jump(hackpc) | (pat ? 2 : 0));
 }
 
 //The hacks of the two slots, the first slot's last: it is speedhack_pc then, the second speedhack_pc2.
 //In a duel the second slot's go last, so its offset is the one looked for, and the two change places
 //after that: it is still the one counted.
+//A wait loop and a delay loop whose branches clash (jr nz with another offset each: the handler looks
+//for one): a pair. Both keep their slot. While the game waits, the wait loop alone has its hack. When
+//line 144 finds the CPU in the delay loop (quickhackfinder, every other frame for a pair), the delay loop is
+//first and both have their hack: jr nz goes to speedhack_check for every offset from the longer one's
+//to -1 (speedhack_range), which costs each such branch of other loops its two looks at the PC, so it
+//is over with the first frame in which the delay loop's hack was not used. Batseelor and Momotarou
+//Densetsu 1-2 delay 13 frames with "ld bc,$8000 / dec bc / ld a,b / or c / jr nz" and wait with
+//"ld a,($C1AD) / cp 0 / jr nz" (+24 % and +22 % with the delay loop left without a hack), Pokemon
+//Pinball likewise (+10 %); Dai-2-Ji Super Robot Taisen G's delays are short, and with the delay loop
+//in the wait loop's place that one ran unhacked for frames after each (+1.7 %)
+static const u8 *delay_form(const u8 *after);
+static int clash(const loop_t *a, const loop_t *b);
+static int pair(const quickhack_t *q)
+{
+	if (q->slot[0].start == NULL || q->slot[1].start == NULL) return 0;
+	if ((delay_form(q->slot[0].hack[1]) != NULL) == (delay_form(q->slot[1].hack[1]) != NULL)) return 0;
+	return clash(&q->slot[0], &q->slot[1]);
+}
+
 static void put_slots(quickhack_t *q)
 {
 	int k;
 	speedhack_unhook();
+	q->paired = pair(q);
+	if (q->paired && delay_form(q->slot[0].hack[1]) != NULL)
+	{
+		//the delay loop's turn: both, without patterns (other offsets come by)
+		u32 n = 0;
+		for (k = 0; k < 3; k++)
+		{
+			const u8 *x = k == 2 ? q->slot[0].hack[1] : q->slot[1].hack[k];
+			if (x == NULL) continue;
+			put_hack(x, 0);
+			if (!is_jump(x) && x[-2] == 0x20 && 0x100u - x[-1] > n) n = 0x100 - x[-1];
+		}
+		speedhack_range(n);
+		return;
+	}
 	for (k = 1; k >= 0; k--)
 	{
 		int j = q->duel ? !k : k;
+		if (q->paired && j == 1) continue;	//(the wait loop's turn: the delay loop has no hack)
 		if (q->slot[j].start != NULL)
 		{
 			put_hack(q->slot[j].hack[0], q->pat & (1 << j));
@@ -989,7 +1084,39 @@ static void swap_slots(quickhack_t *q)
 //  other branch of its kind and offset 11 instructions (Irem Fighter: 4 % of all work), so it is on
 //  only for a loop that stands nearby a second time (copies) or was met at another place (same
 //  sig, another address).
+static int finder(const u8 *initpc, const u8 *lastbank, u32 uses1, u32 uses2);
 int quickhackfinder(const u8 *initpc, const u8 *lastbank, u32 uses1, u32 uses2)
+{
+	quickhack_t *q = &QUICKHACK_STATE;
+	int next;
+	if (q->paired)
+	{
+		//a pair (put_slots): this is every other frame (some 500 cycles a call: Ultraman - Chou
+		//Toushi Gekiden +0.5 % with one every frame). The wait loop's turn: until the CPU is in
+		//the delay loop. The delay loop's: until its hack was not used since the last call. The
+		//rest at every other call, with what use the hacks were in the frames between
+		const loop_t *a = &q->slot[0], *d = &q->slot[1];
+		const u8 *end = d->hack[1];
+		if (d->hack[0] != NULL && d->hack[0] > end) end = d->hack[0];
+		if (uses1 | uses2) q->tick |= 0x80;
+		if (delay_form(a->hack[1]) != NULL ? (!uses1 && !(initpc >= a->start && initpc < a->hack[1])) :
+			(initpc >= d->start && initpc < end))
+		{
+			swap_slots(q);
+			q->idle2 = 0;
+			put_slots(q);
+		}
+		q->tick ^= 1;
+		if (q->tick & 1) return 2;
+		uses1 = q->tick >> 7;
+		uses2 = 0;
+	}
+	q->tick = 0;
+	next = finder(initpc, lastbank, uses1, uses2);
+	return q->paired ? 2 : next;	//(timeout.s line144: 2 = again in two frames)
+}
+
+static int finder(const u8 *initpc, const u8 *lastbank, u32 uses1, u32 uses2)
 {
 	quickhack_t *q = &QUICKHACK_STATE;
 	loop_t l[2];
@@ -1037,7 +1164,19 @@ int quickhackfinder(const u8 *initpc, const u8 *lastbank, u32 uses1, u32 uses2)
 	}
 	if (q->slot[1].start != NULL)
 	{
-		if (uses2 >= MIN2)
+		if (q->paired)
+		{
+			//the second of a pair has no hack to use: it counts as idle for a loop met, and a
+			//delay loop goes when it had no turn for PAIROUT calls (the pair's calls cost)
+			if (q->idle2 < 200) q->idle2++;
+			if (q->idle2 >= PAIROUT && delay_form(q->slot[1].hack[1]) != NULL)
+			{
+				q->slot[1].start = NULL;
+				q->pat &= 0x11;
+				change = 1;
+			}
+		}
+		else if (uses2 >= MIN2)
 		{
 			if (q->ever2 && !(q->pat & 0x20))
 			{
@@ -1100,13 +1239,15 @@ int quickhackfinder(const u8 *initpc, const u8 *lastbank, u32 uses1, u32 uses2)
 
 	if ((uses1 | uses2) != 0)
 	{
-		//in a loop that has its hack (most looks): nothing to find
+		//in a loop that has its hack (most looks): nothing to find. That is the 16 bytes from its
+		//start, not LOOKBACK: Tsuri Sensei's second wait loop starts 21 bytes behind its first, and
+		//with 32 here it was never looked at (+23 %)
 		for (k = 0; k < 2; k++)
 		{
 			const u8 *start = q->slot[k].start;
 			if (start == NULL) continue;
-			if ((u32)(initpc - start) < LOOKBACK) initpc = NULL;
-			if ((u32)(irqpc - start) < LOOKBACK) irqpc = NULL;
+			if ((u32)(initpc - start) < 16) initpc = NULL;
+			if ((u32)(irqpc - start) < 16) irqpc = NULL;
 		}
 	}
 	have[0] = 0;
@@ -1152,6 +1293,53 @@ int quickhackfinder(const u8 *initpc, const u8 *lastbank, u32 uses1, u32 uses2)
 			if (change) put_slots(q);
 			return next;
 		}
+		//one of a pair met and no other loop: the pair stays, with that one first
+		if (pair(q))
+		{
+			int m[2];
+			for (k = 0; k < 2; k++)
+			{
+				m[k] = !have[k] ? -2 : l[k].start == q->slot[0].start ? 0 : l[k].start == q->slot[1].start ? 1 : -1;
+			}
+			if (m[0] != -1 && m[1] != -1)
+			{
+				if ((m[1] >= 0 ? m[1] : m[0]) == 1)
+				{
+					swap_slots(q);
+					q->idle2 = 0;
+					change = 1;
+				}
+				if (change) put_slots(q);
+				return next;
+			}
+		}
+		//only a delay loop met (find_delay), and the first hack is a wait loop's: that one stays, for
+		//the frames after the delay, and the delay loop gets the second slot if that is free or a
+		//delay loop's. (Dai-2-Ji Super Robot Taisen G waits some frames in "ld de,$09C4 / dec de /
+		//ld a,d / or e / jr nz" of its bank; that loop took the place of its wait loop, which then
+		//ran unhacked until it was met again: +3.6 % in such scenes)
+		if (q->slot[0].start != NULL && delay_form(q->slot[0].hack[1]) == NULL &&
+			(!have[0] || delay_form(l[0].hack[1]) != NULL) && (!have[1] || delay_form(l[1].hack[1]) != NULL))
+		{
+			k = have[1] ? 1 : 0;
+			if (l[k].start != q->slot[1].start &&
+				(q->slot[1].start == NULL || delay_form(q->slot[1].hack[1]) != NULL))
+			{
+				q->slot[1] = l[k];
+				q->pat &= 0x11;
+				q->idle2 = 0;
+				q->ever2 = 0;
+				change = 1;
+				if (pair(q))
+				{
+					//their branches clash: a pair. The CPU is in the delay loop now: its turn
+					q->ever2 = 1;
+					if (have[1]) swap_slots(q);
+				}
+			}
+			if (change) put_slots(q);
+			return next;
+		}
 		for (k = 0; k < 2; k++)
 		{
 			wstart[k] = q->slot[k].start;
@@ -1172,6 +1360,7 @@ int quickhackfinder(const u8 *initpc, const u8 *lastbank, u32 uses1, u32 uses2)
 		{
 			q->slot[0] = l[0];
 		}
+		if (pair(q)) q->ever2 = 1;	//(a pair: no duel below, and the second is not rejected when it goes)
 		//a loop that had a hack keeps what is known of its pattern; the same loop at another
 		//place: its pattern counts
 		for (k = 0; k < 2; k++)
@@ -1196,7 +1385,7 @@ int quickhackfinder(const u8 *initpc, const u8 *lastbank, u32 uses1, u32 uses2)
 			}
 			change = 1;
 		}
-		if (q->slot[1].start != NULL && clash(&q->slot[0], &q->slot[1])) q->duel = 1;
+		if (q->slot[1].start != NULL && clash(&q->slot[0], &q->slot[1]) && !pair(q)) q->duel = 1;
 	}
 	else
 	{
@@ -1226,6 +1415,11 @@ int quickhackfinder(const u8 *initpc, const u8 *lastbank, u32 uses1, u32 uses2)
 			q->idle2 = 0;
 			q->ever2 = 0;
 			change = 1;
+			if (pair(q))
+			{
+				q->ever2 = 1;	//(a pair: no duel, see put_slots)
+				break;
+			}
 			if (q->slot[0].start != NULL && clash(&q->slot[0], &q->slot[1]))
 			{
 				q->duel = 1;

@@ -82,7 +82,8 @@
  FS_DFRAME	= 96		@GB frame the decision was made for (line 0 can come twice)
  FS_PAL0	= 328		@CGB BG palettes at line 0 (64 bytes)
  FS_NREC	= 456		@per-line palettes (fs_palrec): entries recorded for the frame drawn
- FS_NSHOW	= 460		@entries of the frame shown (0: one palette set)
+ FS_NSHOW	= 460		@entries of the frame shown (0: one palette set; bit 31: a frame without
+				@palette writes was not drawn, fs_line144)
  FS_HCUR	= 464		@fs_hblank: the next entry to write
  FS_RECP	= 468		@fs_palrec: end of the entries recorded (FS_PAL1: the palettes
 				@as of the last entry)
@@ -475,13 +476,22 @@ fs_line0:	@full_line_hook at line 0 (twice a frame: LY reads 0 early in line 153
 	cmp r1,#142			@puts them in (d1h_put, lcd.s), which does not run in this mode
 	movhs r1,#0
 	movlo r1,#1
+	ldr r0,[r12,#FS_NREC]		@or the frame drawn last has three entries or more for them
+	cmp r0,#2			@(FS_SNAPL is the line of the last write: 147 in Mary-Kate &
+	movhi r1,#1			@Ashley - Crush Course, which writes palettes in VBlank too)
 	ldr r0,=fs_linepal_off
 	ldrb r0,[r0]
 	cmp r0,#0
 	movne r1,#0
 	d1h_put r0
+	ldr r0,[r12,#FS_SNAPL]		@per-line palettes: no writes seen yet (-1), or none but in the
+	cmp r0,#145			@VBlank before this frame (-2: the last write, of a frame drawn
+	mvnge r0,#1			@or not, was at line 145 or later; line 143's can come at 144).
+	mvnlt r0,#0			@fs_line144 tells a frame the game left out from a picture's end
+fs_line0b:	@line 0 itself comes back here (not to 1: d1h_put has its own, behind which _36h went
+		@in and _02h, _12h, _E2h out in every frame drawn), r0 = FS_SNAPL
+	str r0,[r12,#FS_SNAPL]
 	mvn r0,#0
-	str r0,[r12,#FS_SNAPL]		@per-line palettes: no writes seen yet
 	str r0,[r12,#FS_SMH]		@(FS_SMASK is built at the first line drawn)
 	mov r0,#0
 	str r0,[r12,#FS_WINREC]
@@ -535,7 +545,10 @@ fs_line0:	@full_line_hook at line 0 (twice a frame: LY reads 0 early in line 153
 	strne r2,[r1]
 4:	mov r1,#0
 	str r1,[r0]
-	b 1b
+	ldr r0,[r12,#FS_SNAPL]		@(a palette written since line 153: as in the VBlank)
+	cmp r0,#0
+	mvnge r0,#1
+	b fs_line0b
 	.ltorg
 
 	.popsection
@@ -748,15 +761,19 @@ fs_oamsnap:	@a sprite DMA since the last line (r1). If it started a band (ob_dma
 	@OAM the game sees now is for the lines from here on: the frame's first one to FS_OAMS,
 	@then FS_OAMS2, FS_OAMS3 (and later ones there too). Uses r0-r3,r12
 	ldr r12,=FS_STATE
-	mov r0,#0
-	str r0,[r12,#FS_DMAW]
-	ldr r2,=oband_state
-	ldrb r2,[r2,#OB_START]
+	ldr r2,[r12,#FS_DMAW]		@(1: OAM written by the CPU since the last line, fs_oam_W: the
+	mov r0,#0			@OAM as it is now for the lines from this one on, as a band of
+	str r0,[r12,#FS_DMAW]		@its own)
+	cmp r2,#1
+	moveq r2,r1
+	ldrne r2,=oband_state
+	ldrneb r2,[r2,#OB_START]
 fs_oamsnap_r2:	@fs_line144: r2 = the band's first line (ob_frame has already reset OB_START)
 	ldr r0,[r12,#FS_DMAL]
 	cmp r0,r2
 	bxeq lr
 	str r2,[r12,#FS_DMAL]
+	str r12,[r12,#FS_SMH]		@(FS_SMASK is built again: the third OAM copy takes the later ones too)
 	ldr r0,[r12,#FS_SYNC]		@(lines drawn as they start: those from here on with the
 	cmp r0,#0			@new OAM's sprites)
 	strne r12,[r12,#FS_BASECHG]
@@ -885,6 +902,31 @@ fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GB
 	ldr r2,[r12,#FS_OAMCHG]		@(then on every line; else fs_basecheck's lines)
 	mvnne r2,#0
 	str r2,[r12,#FS_OAMCHG]
+	ldr r3,[r12,#FS_NREC]		@no palette written during this frame's lines nor in the VBlank
+	cmp r3,#1			@before it (FS_SNAPL still -1, fs_line0), and the picture on
+	bhi 2f				@screen has entries for more than 16 lines: the game left one
+	ldr r3,[r12,#FS_SNAPL]		@frame's writes out. Alone in the Dark - The New Nightmare fills
+	cmn r3,#1			@memory at a change of scene, from line 76 on into the next
+	bne 2f				@frame, whose start it misses: no palette writes from line 143
+	ldr r3,[r12,#FS_NSHOW]		@of the one to line 146 of the other, and all its lines came in
+	cmp r3,#16			@the colours of line 0, for the four or five frames until the
+	ble 2f				@next one drawn (the normal picture shows such a frame with the
+	ldr r4,=gbc_palette		@table of the one before, cgbp_frame_end). So this frame is not
+	ldr r5,[r4]			@drawn, the next one draws all its lines, with its entries or,
+	cmp r5,r5,ror#16		@if it has none either, as the one set (bit 31 of FS_NSHOW,
+	bne 3f				@signed above: put off once; fs_present clears it). Not where
+	mov r6,#15			@a picture ends: with palettes written in VBlank (FS_SNAPL -2),
+4:	ldr r7,[r4,#4]!			@or with all 32 BG colours the same, the screen blanked (Tomb
+	cmp r7,r5			@Raider - Curse of the Sword writes them black at line 142 of
+	bne 3f				@its last frame and then tiles, for frames that are not drawn:
+	subs r6,r6,#1			@the old picture stayed for 9 or 10 frames). That one changes
+	bne 4b				@at once, as before
+	b 2f
+3:	orr r3,r3,#0x80000000
+	str r3,[r12,#FS_NSHOW]
+	str r12,[r12,#FS_VCHG]
+	b 9f
+2:
 	ldr r3,[r12,#FS_ANY]
 	cmp r1,#0
 	bne 1f
@@ -2559,6 +2601,28 @@ fs_w46:	@FF46 (sprite DMA): the lines after it get the OAM as it is then (fs_rec
 	str r12,[r12,#FS_EVT]
 	ldr pc,=FF46_W
 
+	.pushsection .text
+fs_oam_W:	@OAM_W's store (lcd.s objl_learning, objl_learn_lit) for the rest of a frame's lines after
+	@its first OAM write during them (objl_band): the next line and those below get the OAM as
+	@it is then (fs_rec_slow, fs_oamsnap). Lines drawn as they start (FS_SYNC) showed line 0's
+	@OAM all the way down: NBA Jam 2001, which writes its players' sprites at lines 5 to 18
+	@and sprite tiles at lines 132 to 143, had no players and no ball.
+	@in: r0 = value, r1 = the writing buffer, r2 = OAM offset. r1, r12 = ?
+	cmp r2,#0xA0
+	bxhs lr
+	strb r0,[r1,r2]
+fs_oam_mark:	@objl_band: the frame's first such write. r1, r12 = ?
+	ldr r12,=FS_STATE
+	ldr r1,[r12,#FS_SYNC]		@(only for lines drawn as they start. A frame drawn at line 144
+	cmp r1,#0			@has the frame's last OAM from the first write's line on,
+	bxeq lr				@fs_line144; copies taken in between would have its sprites
+	mov r1,#1			@drawn again in every frame)
+	str r1,[r12,#FS_DMAW]
+	str r12,[r12,#FS_EVT]
+	bx lr
+	.ltorg
+	.popsection
+
 fs_w55:	@FF55 (HDMA5, CGB): a transfer writes tiles or maps. What it changes is seen at the
 	@next line (fs_dmachg, full_line_hook)
 	ldr pc,=FF55_W
@@ -2694,6 +2758,7 @@ vbl_display:	@vblank: the display, normal or full screen
 	cmp r0,#0
 	bleq_long display_sprites_lines
 	bl_long consume_recent_tiles
+	bl_long oaml0_vbl		@(Lucky Luke: the dirty tiles wait for the OAM copied for them)
 	bl_long consume_dirty_tiles
 	bl_long force_ui_at_top
 	ldr r0,=do_gba_hdma		@the VCOUNT interrupt (vblankinterrupt)
@@ -2796,6 +2861,12 @@ full_enter:	@renderer to VRAM, bitmap cleared, hook on (vblank)
 	str r1,[r0,#0xC1*4]		@palettes: their runs go on after fs_ff69's first write, d1h_fs)
 	ldr r1,=_36
 	str r1,[r0,#0x36*4]
+	ldr r1,=_02
+	str r1,[r0,#0x02*4]
+	ldr r1,=_12
+	str r1,[r0,#0x12*4]
+	ldr r1,=_E2
+	str r1,[r0,#0xE2*4]
 	ldr r0,=objl_learning		@their state's EWRAM holds the back buffer: no learning of
 	ldr r1,=OBJL_LEARN_OFF		@per-line sprites, no recording of per-line CGB palettes
 	str r1,[r0]			@(FF69 straight to FF69_W_write; DMG: FF47_W_ skips
@@ -3075,13 +3146,19 @@ fs_palset:	@8 CGB palettes at r1 to the 8 palette banks at r0 (entries 0-3 and 8
 full_stop:	@emu_reset (loadcart, e.g. Auto SGB border's restart in GBC mode), before and after
 	@GFX_reset, which clears VRAM where the renderer and fs_hblank live: no HBlank interrupt
 	@may reach them and the line hook comes off, so vbl_display copies the renderer again.
-	@r0-r2=?
+	@The VCOUNT interrupt goes off too, so end_gba_hdma would miss line 151: the per-line DMAs
+	@stop here (do_gba_hdma starts them at line 7), or they run on into lines 152-7 and leave
+	@white rows (the ROM menu's preview, a loadcart per selection). r0-r2=?
 	mov r2,#REG_BASE
 	ldrb r1,[r2,#REG_IE]
 	bic r1,r1,#2
 	strb r1,[r2,#REG_IE]
 	mov r1,#0x18
 	strh r1,[r2,#REG_DISPSTAT]
+	strh r2,[r2,#REG_DM0CNT_H]
+	strh r2,[r2,#REG_DM1CNT_H]
+	strh r2,[r2,#REG_DM2CNT_H]
+	strh r2,[r2,#REG_DM3CNT_H]
 	ldr r0,=hblank_palette
 	ldr r1,=hblankfptr
 	str r0,[r1]

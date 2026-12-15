@@ -1946,9 +1946,11 @@ entermode2_:
 
 	tst r0,#0x01 @BG enable
 	bne 0f
-	ldrb_ r0,gbcmode
-	cmp r0,#1
-	orreq r1,r1,#0x0003	@For GBC, low priority for all layers
+	ldrb_ r0,gbcmode	@(GBC: the BG loses its priority over the sprites. Not by low priority for
+	cmp r0,#1		@all layers here, as modes 0 and 1 do it: the window's tiles, BG1, would lie
+				@over BG2, the BG's colour 0, left of the window: Moorhuhn 2's wipe after a
+				@round, LCDC $E6, had the window's black for its sky. The sprites are put in
+				@front instead, display_sprites)
 	addne r1,r1,#0x0100	@For non-gbc, make all tiles color zero
 	.if COLORZERO_CHARBASE == 2
 	orrne r1,r1,#0x0008
@@ -3001,7 +3003,19 @@ FF46_W_wait_done:
 	movge r0,#0
 	cmp r0,#0
 	bne_long ob_dma			@during the lines: sprite bands, or uploaded early
-	ldr r2,=oband_state		@in VBlank (or with the LCD off): the OAM the next frame's
+	ldr r2,=oaml0_on		@at line 0 with oaml0_hold on (Lucky Luke): note it
+	ldrb r12,[r2]
+	cmp r12,#0
+	beq 4f
+	tst cycles,#CYC_LCD_ENABLED
+	beq 4f
+	ldrb_ r12,scanline
+	cmp r12,#0
+	ldrb r12,[r2,#1]
+	andeq r12,r12,#0xC0		@(bits 7, 6: tiles held, an OAM DMA at line 143 since)
+	orreq r12,r12,#OAML0_FRAMES
+	streqb r12,[r2,#1]
+4:	ldr r2,=oband_state		@in VBlank (or with the LCD off): the OAM the next frame's
 	mov r12,#1			@lines show until its first DMA during the lines (ob_dma)
 	strb r12,[r2,#OB_VBL]
 2:
@@ -3051,6 +3065,8 @@ mode3_count:	.word 0		@sprites of the band mode3_sprites is set for (0 after upd
 mode3_bands:	.skip 20	@sprites on each 8-line band (lines 0-143: 18), at the last OAM DMA
 mode3_banded:	.byte 0		@1: the bands differ, mode3_band_hook follows them line by line
 mode3_band_on:	.byte 0		@1: count the bands at each OAM DMA (set per game in gamespecific.s)
+oaml0_on:	.byte 0		@1: oaml0_hold (set per game in gamespecific.s); the next byte: frames
+	.byte 0			@left since a sprite DMA at line 0, bit 7 = tiles held
 	.align 2
 mode3_band_hook:	@from the line handlers (timeout.s mode3_hook_a/b, Pocket Love 2), r1 = the line (kept):
 	cmp r1,#1		@at line 1 (band 0) and lines 8, 16, ... 136 the band changes
@@ -3065,6 +3081,80 @@ mode3_bands_go:
 	ldr pc,=mode3_count_bands
 
 .pushsection .text
+ OAML0_FRAMES = 8		@oaml0_hold stays on this many frames after a sprite DMA at line 0
+oaml0_hold:	@newframe_vblank at line 144 (normal screen), r0 = vblank_happened (kept): returns if it is
+	@nonzero, else goes on at dirty_ok_and_wait, as before. Lucky Luke writes its hero's tiles at
+	@lines 127-140 and copies the OAM for them at line 0 of the next frame (at line 143 when it
+	@keeps up, which upload_sprites_early takes): with the OAM of line 144 the new tiles tore the
+	@hero apart for a frame. While it does so (a DMA at line 0 in the last OAML0_FRAMES frames)
+	@the dirty tiles wait: oaml0_vbl stores them as recent tiles at the vblank, and the vblank
+	@after the next line 144 shows them with the OAM copied for them. Then on at after_wait or
+	@reenable_vblank. On for the game in gamespecific.s (oaml0_on).
+	ldr r2,=oaml0_on
+	ldrb r1,[r2]
+	cmp r1,#0
+	beq 8f
+	ldrb r1,[r2,#1]
+	tst r1,#0x3F			@(on:) the ones let go at the last line 144 still wait, no
+	beq 1f				@vblank came between (the GBA frame for that OAM is skipped):
+	ldrb_ r3,consume_buffer		@to the screen now
+	cmp r3,#1
+	bne 1f
+	stmfd sp!,{r0,r2,lr}
+	bl_long flush_recent_tiles
+	ldmfd sp!,{r0,r2,lr}
+	ldrb r1,[r2,#1]
+1:	ldrb_ r3,consume_buffer
+	tst r1,#0x80			@recent tiles held since the vblank (or stored at a DMA at line
+	movne r3,#2			@143, upload_sprites_early): to the screen at the next vblank,
+	cmp r3,#2			@with the OAM of this line 144
+	moveq r3,#1
+	streqb_ r3,consume_buffer
+	tst r1,#0x40			@an OAM DMA at line 143 (upload_sprites_early) with tiles held:
+	movne r12,#1			@this frame's dirty tiles go with them, after them
+	moveq r12,#0
+	bic r1,r1,#0xC0
+	tst cycles,#CYC_LCD_ENABLED	@(the LCD off: nothing waits)
+	moveq r1,#0
+	subs r1,r1,#1
+	movmi r1,#0
+	strb r1,[r2,#1]
+	bmi 8f				@no DMA at line 0 lately: as before
+	ldrb_ r3,dmamode		@(Shantae's DMA packets: as before)
+	cmp r3,#2
+	beq 8f
+	strb_ r12,consume_dirty		@else this frame's dirty tiles wait for oaml0_vbl
+	cmp r0,#0			@the vblank came already: on after it, else wait for it
+	ldreq pc,=reenable_vblank
+	mov r0,#0
+	strb_ r0,vblank_happened
+	ldr pc,=after_wait
+8:	movs r0,r0
+	ldreq pc,=dirty_ok_and_wait
+	bx lr
+
+oaml0_vbl:	@vbl_display (normal screen), after consume_recent_tiles: while oaml0_hold is on, the dirty
+	@tiles go to the recent tiles, held until the next line 144 (when none are held or waiting).
+	ldr r2,=oaml0_on
+	ldrb r1,[r2]
+	cmp r1,#0
+	bxeq lr
+	ldrb r1,[r2,#1]
+	tst r1,#0x3F			@(frames left)
+	bxeq lr
+	tst r1,#0x80
+	bxne lr
+	ldrb_ r0,consume_buffer
+	cmp r0,#0
+	bxne lr
+	stmfd sp!,{r2,lr}
+	bl_long store_recent_tiles
+	ldmfd sp!,{r2,lr}
+	ldrb r1,[r2,#1]
+	orr r1,r1,#0x80
+	strb r1,[r2,#1]
+	bx lr
+
 ob_dma:	@a sprite DMA during the lines (FF46_W). in: r0 = line (1-143), r1 = source
 	@Moorhuhn 2 loads OAM three times a frame (lines 14, 82, 127: field, crosshair, status
 	@bar and shells). The sprites of the OAM before such a DMA that are on the lines since
@@ -3147,11 +3237,17 @@ upload_sprites_early:
 	str_ r0,gb_oam_buffer_writing
 	
 	stmfd sp!,{r0,r1,r12,lr}
+	ldr r0,=oaml0_on+1		@recent tiles held (oaml0_hold): they and this OAM's dirty tiles
+	ldrb r1,[r0]			@go to the screen together at the vblank after line 144, not now
+	tst r1,#0x80			@(that would change them under the picture on screen)
+	orrne r1,r1,#0x40
+	strneb r1,[r0]
+	bne 1f
 	bl flush_recent_tiles   @preserves registers
 	bl_long store_recent_tiles
 	mov r0,#2
 	strb_ r0,consume_buffer
-	ldmfd sp!,{r0,r1,r12,lr}
+1:	ldmfd sp!,{r0,r1,r12,lr}
 	b_long after_upload_sprites_early
 .popsection
 
@@ -3283,6 +3379,16 @@ ob_split_conv:	@ob_show, the sprite size having been switched at line r0 (OL_SSP
 	.popsection
 
 
+	.macro obj_front reg	@in: \reg = lcdctrl0frame, r5 = gbcmode, r7 = dm_conv's mask for attribute 2.
+	@GBC with LCDC bit 0 clear at the frame's start and now, at its end: the BG has no priority
+	@over the sprites, none is behind it (the mask takes their bit 10: OBJ priority 2 for all)
+	ldrb_ r1,lcdctrl
+	orr \reg,\reg,r1
+	tst \reg,#0x01
+	cmpeq r5,#1
+	biceq r7,r7,#PRIORITY>>1
+	.endm
+	.pushsection .text	@(once a frame: in ROM)
 display_sprites:
 @----------------------------------------------------------------------------
 OAMfinish:@		transfer OAM from GB to GBA
@@ -3302,7 +3408,11 @@ OAMfinish:@		transfer OAM from GB to GBA
 	movne r6,#0x8000
 	mvneq r7,#0
 	mvnne r7,#1
-dm_conv:	@ob_show, ob_split_conv: addy = GB OAM entries, r9 = their end, r2 = GBA OAM, r5-r7 as here
+	obj_front r0
+	ldr pc,=dm_conv
+	.ltorg
+	.popsection
+dm_conv:	@display_sprites, ob_show, ob_split_conv: addy = GB OAM entries, r9 = their end, r2 = GBA OAM, r5-r7 as there
 dm11:
 	ldr r3,[addy],#4
 	ands r0,r3,#0xff
@@ -3907,8 +4017,8 @@ gb_oam_is_clean:
 	sub r0,r0,#1			@(one of the vblanks this frame and the ones before took)
 	strb_ r0,vblank_happened
 	b after_wait
-0:	movs r0,r0
-	beq dirty_ok_and_wait
+0:	bl_long oaml0_hold		@r0 = 0: on at dirty_ok_and_wait, else back here (Lucky Luke's
+					@tiles held: on at after_wait or reenable_vblank)
 	
 	@dma mode 2 (SHANTAE): store dma tiles as recent tiles
 	ldrb_ r0,dmamode
@@ -5412,7 +5522,29 @@ ff44_ld_a_c:
 	and r1,gb_bc,#0x00FF0000
 	cmp r1,#0x00440000
 	bne ff44_not_supported
+	@ld a,(c) \ cp r \ jr nz,-4: waits for line r (Final Fantasy Legend II: cp b; r = b, c, d or e);
+	@jr c,-4: for LY >= r. As ld a,(LY) \ cp r \ jr nz,-5 (ff44_cp_reg)
+	ldrb r2,[gb_pc,#2]
+	cmp r2,#0xFC
+	bne 3f
 	ldrb r1,[gb_pc]
+	ldrb r2,[gb_pc,#1]
+	sub r1,r1,#0xB8
+	cmp r1,#3
+	bhi 3f
+	cmp r2,#0x20
+	adreq r2,.L_ld_a_c_eq
+	beq 2f
+	cmp r2,#0x38
+	bne 3f
+	adr r2,.L_ld_a_c_ge
+2:	ldr r1,[r2,r1,lsl#2]
+	b ff44_install_handler
+.L_ld_a_c_eq:
+	.word ff44_want_eq_b_handler,ff44_want_eq_c_handler,ff44_want_eq_d_handler,ff44_want_eq_e_handler
+.L_ld_a_c_ge:
+	.word ff44_want_ge_b_handler,ff44_want_ge_c_handler,ff44_want_ge_d_handler,ff44_want_ge_e_handler
+3:	ldrb r1,[gb_pc]
 	ldrb r2,[gb_pc,#2]
 	cmp r1,#0xFE			@ld a,(c) \ cp xx \ jr nz,-5: waits for line xx (Les Visiteurs)
 	cmpeq r2,#0x20
@@ -5938,6 +6070,43 @@ FF47_W_:
 	bne 0f
 1:	ldr r2,=_36h
 0:	str r2,[globalptr,#0x36*4]
+	ldrb_ \ptr,pr_flags		@LD (BC),A, LD (DE),A, LD (C),A: _02h, _12h, _E2h likewise, each
+	cmp \ptr,#0			@in the games that have a run of them (pr_flags; the others
+	beq 59f				@are done here), while one
+	cmp r1,#0
+	moveq \ptr,#0			@was done at once in the last two frames here; else in every
+	cmp \ptr,#0			@8th frame (pr_age): the check costs every other
+	beq 2f				@LD (C),A (3D Pocket Pool, whose run is for another screen:
+	ldr_ r2,pr_credit		@+0.2 % with _E2h in every frame). From 64 on, where pr_in
+	cmp r2,#1020			@puts it when they did not pay (pr_credit, kept to 1020
+	movgt r2,#1020			@here): out, until it wraps
+	strgt_ r2,pr_credit
+	ldrb_ r2,pr_age
+	add r2,r2,#1
+	cmp r2,#64
+	moveq r2,#8
+	strb_ r2,pr_age
+	and r2,r2,#0xFF
+	cmp r2,#3
+	blo 2f
+	cmp r2,#64
+	movhs \ptr,#0
+	bhs 2f
+	tst r2,#7
+	movne \ptr,#0
+2:	tst \ptr,#4
+	ldr r2,=_02
+	ldrne r2,=_02h
+	str r2,[globalptr,#0x02*4]
+	tst \ptr,#1
+	ldr r2,=_12
+	ldrne r2,=_12h
+	str r2,[globalptr,#0x12*4]
+	tst \ptr,#2
+	ldr r2,=_E2
+	ldrne r2,=_E2h
+	str r2,[globalptr,#0xE2*4]
+59:
 	.endm
 @----------------------------------------------------------------------------
  BGP_CUR	= 0		@BGP as of the last recorded write
@@ -5974,6 +6143,12 @@ FF47_W_:
 
 bgp_reset:	@CPU reset, and from C (cleanup_ewram) after save code used the EWRAM where this
 	@state lives: per-line palettes off. r0-r2=?
+	mov r0,#0			@no run of palette writes known (_02h)
+	adrl_ r1,pr_from
+	mov r2,#8
+0:	str r0,[r1],#4
+	subs r2,r2,#1
+	bne 0b
 	mov r0,#REG_BASE
 	ldrb r1,[r0,#REG_IE]
 	bic r1,r1,#2
@@ -6520,9 +6695,20 @@ objl_band:	@band mode (Test Drive Off-Road 3: it sets the priority bit of its tr
 	strb r1,[r2,#OB_FIRST]		@ob_dma after a DMA in VBlank
 	mov r1,#0
 	strb r1,[r2,#OB_START]
-	ldr r1,=OBJL_LEARN_OFF		@the frame's other writes go straight to the OAM; ob_frame
-	ldr r12,=objl_learning		@hooks the next frame's again
-	str r1,[r12]
+	ldr_ r1,scanlinehook
+	ldr r12,=full_line_hook
+	cmp r1,r12
+	ldrne r12,=fs_idle_hook
+	cmpne r1,r12
+	ldr r12,=objl_learning
+	ldrne r1,=OBJL_LEARN_OFF	@the frame's other writes go straight to the OAM; line0_work
+	strne r1,[r12]			@hooks the next frame's again
+	ldrne pc,=ob_collect
+	ldr r1,=fs_oam_W		@full screen: through fs_oam_W, which notes them for the lines
+	str r1,[r12,#12]		@below (objl_learn_lit; line0_work puts objl_learn_W back)
+	stmfd sp!,{r0,r2,lr}
+	bl_long fs_oam_mark
+	ldmfd sp!,{r0,r2,lr}
 	b_long ob_collect
 
 objl_note:	@objl_learn_W: note the sprites written while lines are drawn.
@@ -6856,6 +7042,7 @@ ob_show:	@vblank, after display_sprites: the band sprites of the frame on screen
 	movne r6,#0x8000
 	mvneq r7,#0
 	mvnne r7,#1
+	obj_front r0
 	ldr r0,=objl_state		@the size was switched during the lines (Donkey Kong 2001's map
 	ldrb r0,[r0,#OL_SSPLIT]		@shows the place's name from an OAM of its own, with 8x8 sprites)
 	cmp r0,#0
@@ -7868,6 +8055,238 @@ d1h_miss_:	@gb_pc: after a pop de or pop bc, HL = BCPD: in none of the runs know
 d1h_unit1: .byte 6,1, 0xC1,0xD1,0x71,0x70,0x73,0x72
 d1h_unit2: .byte 3,2, 0xC1,0x71,0x70, 0,0,0
 d1h_unit3: .byte 6,3, 0xD1,0xC1,0x73,0x72,0x71,0x70
+	.align 2
+@----------------------------------------------------------------------------
+_02h:	@LD (BC),A (and _12h, _E2h below: LD (DE),A, LD (C),A) while the BG palettes change mid-frame
+	@(d1h_put), in the games that have such a run in bank 0 (gamespecific.s hack_palruns). They
+	@write a line's colours as a run of
+	@  ld a,(hl+) / ld (bc),a	BC = $FF69	Mary-Kate & Ashley - Crush Course: 24 a line in its
+	@					HBlank routine, 55 % of all work
+	@  ld a,(hl+) / ld (de),a	DE = $FF69	Jim Henson's Bear in the Big Blue House
+	@  ld a,(hl+) / ld (c),a	C = $69		Puzzle Bobble Millennium, Taxi 2
+	@some 90 cycles a byte through the two instructions and FF69_W. The write itself goes the usual
+	@way (a line's first: cgbp_newline, fs_ff69). The units behind it whose writes FF69_W_write would
+	@store as well (as _D1h: HBlank, on through the next line's first 3/16 where no interrupt can
+	@come between, or that part of a line; a split line before its HBlank; in VBlank or with the
+	@LCD off up to the next HBlank) are done at once: their bytes go from (HL) straight to
+	@gbc_palette, A is the last one, 16 cycles each. Likewise those it would ignore (mode 3): only
+	@BCPS, HL and A move on. BCPS without auto-increment: the last byte is the one left
+@----------------------------------------------------------------------------
+	ldrb r0,[gb_pc]			@a unit follows: ld a,(hl+) and this instruction again
+	cmp r0,#0x2A
+	ldrne pc,=_02
+	ldrb r0,[gb_pc,#1]
+	cmp r0,#0x02
+	eoreq r0,gb_bc,#0xFF000000
+	cmpeq r0,#0x00690000		@and BC = BCPD
+	ldrne pc,=_02
+	b pr_in
+_12h:	ldrb r0,[gb_pc]
+	cmp r0,#0x2A
+	ldrne pc,=_12
+	ldrb r0,[gb_pc,#1]
+	cmp r0,#0x12
+	eoreq r0,gb_de,#0xFF000000
+	cmpeq r0,#0x00690000		@DE = BCPD
+	ldrne pc,=_12
+	b pr_in
+_E2h:	ldrb r0,[gb_pc]
+	cmp r0,#0x2A
+	ldrne pc,=_E2
+	ldrb r0,[gb_pc,#1]
+	cmp r0,#0xE2
+	andeq r0,gb_bc,#0x00FF0000
+	cmpeq r0,#0x00690000		@C = BCPD
+	ldrne pc,=_E2
+pr_in:	mov r0,gb_a,lsr#24		@this write
+	ldr r2,=io_write_tbl+0x69*4
+	mov lr,pc
+	ldr pc,[r2]
+	ldrb r0,[gb_pc,#3]		@one unit behind and no more (a loop of two, or BCPS set for
+	ldrb r2,[gb_pc,#1]		@each colour: this instruction is not there again two bytes
+	cmp r0,r2			@on): not worth the way, see 8
+	bne 7f
+	ldrb_ r1,BCPS_index
+	@r12: cycles left, from this write on, in the part of the line it is in (FF69_W_write's)
+	ldr_ r2,scanline_oam_position
+	cmp r2,#0
+	moveq r12,cycles		@a split line before its HBlank: all stored
+	beq 1f
+	cmp cycles,r2
+	ldr_ r0,cyclesperscanline
+	blt 4f
+	tst cycles,#CYC_LCD_ENABLED	@(the LCD off: stored)
+	beq 6f
+	sub r12,cycles,r0		@a line's first 3/16: stored
+	add r12,r12,r0,lsr#3
+	adds r12,r12,r0,lsr#4
+	bpl 1f
+	ldr r0,=lcdstat
+	ldrb r0,[r0]
+	tst r0,#0x01			@then up to HBlank: mode 3, ignored, BCPS counts on (bit 8 of
+	orreq r1,r1,#0x100		@r1); VBlank: stored
+6:	sub r12,cycles,r2		@(the writes in HBlank are for the next line: its first one
+	b 1f				@goes the usual way again)
+4:	mov r12,cycles			@HBlank: stored, to the end of the line
+	ldrb_ r2,scanline
+	cmp r2,#143			@(not into line 144, where the frame's table is closed)
+	bhs 1f
+	tst cycles,#CYC_IE		@no interrupt can be taken: on through the next line's first
+	ldrneb_ lr,gb_ie		@3/16, the line's end is taken behind the run
+	tstne lr,#0x1F
+	addeq r12,r12,r0,lsr#3
+	addeq r12,r12,r0,lsr#4
+1:	movs r12,r12,asr#8		@a unit's write comes 16 cycles after the one before
+	ble 8f
+	ldr r2,=io_write_tbl+0x69*4	@FF69's handler lets the rest of a line's writes through to
+	ldr r2,[r2]			@FF69_W_write (not fs_ff69b: it looks at every write)
+	ldr lr,=FF69_W_write
+	cmp r2,lr
+	ldrne lr,=FF69_W
+	cmpne r2,lr
+	ldrne lr,=fs_ff69
+	cmpne r2,lr
+	bne 8f
+	ldr_ r0,pr_from			@the run this write is in: one of the four known (a game has
+	ldr_ lr,pr_to			@a run for each of its screens, and may write a line with two)
+	cmp gb_pc,r0
+	cmphs lr,gb_pc
+	bhs 3f
+	adrl_ r2,pr_from
+	.rept 3
+	ldr r0,[r2,#8]!
+	ldr lr,[r2,#4]
+	cmp gb_pc,r0
+	cmphs lr,gb_pc
+	bhs 3f
+	.endr
+	b 5f				@another one: counted
+3:	sub r0,lr,gb_pc
+	mov r0,r0,lsr#1			@units left in it
+	cmp r12,r0
+	movhi r12,r0
+	mov lr,gb_hl,lsl#4		@and up to the end of HL's 4 KB (its memory is looked up
+	rsb lr,lr,#0			@again there)
+	movs lr,lr,lsr#20
+	cmpne r12,lr
+	movhi r12,lr
+	mov r0,gb_hl,lsr#28		@from ROM or work RAM
+	cmp r0,#8
+	subhs r0,r0,#0x0C
+	cmphs r0,#2
+	bhs 8f
+	and r2,r1,#0x3F
+	tst r1,#0x80			@BCPS counts: up to the last colour (it wraps there)
+	rsbne lr,r2,#64
+	cmpne r12,lr
+	movhi r12,lr
+	mov r0,#0			@(one unit or more done at once: d1h_put keeps the handlers in)
+	strb_ r0,pr_age
+	ldr_ r0,pr_credit		@credit: its units, less the six that the way here costs
+	add r0,r0,r12
+	sub r0,r0,#6
+	str_ r0,pr_credit
+	ldr r0,=gbc_palette
+	add r0,r0,r2
+	tst r1,#0x80
+	addne r2,r1,r12
+	bicne r2,r2,#0x40
+	strneb_ r2,BCPS_index
+	and r2,gb_hl,#0xF0000000
+	adr_ lr,memmap_tbl
+	ldr r2,[lr,r2,lsr#26]
+	add lr,r2,gb_hl,lsr#16		@the bytes
+	add gb_hl,gb_hl,r12,lsl#16
+	add gb_pc,gb_pc,r12,lsl#1
+	sub cycles,cycles,r12,lsl#8	@16 cycles a unit; this instruction's 8 come with the fetch
+	sub r2,r12,#1
+	ldrb gb_a,[lr,r2]
+	mov gb_a,gb_a,lsl#24
+	tst r1,#0x100
+	bne 9f				@(ignored)
+	tst r1,#0x80
+	moveq r1,gb_a,lsr#24		@BCPS stays: one colour byte gets them all, the last one is left
+	streqb r1,[r0]
+	beq 9f
+	mov r1,lr
+	mov r2,r12
+	mov lr,pc
+	ldr pc,=bytecopy
+9:	fetch 8
+8:	@nothing to do at once. The way through here is ROM code, some 590 cycles: what six units
+	@cost the usual way (94 each; measured: runs of 32 behind a STAT wait come in pieces of 4, 1,
+	@4, 10, 12, 10, 4, 10 units and gain 220 cycles each). pr_credit keeps the account: units
+	@done at once put themselves up, less those six; a write that comes here for nothing takes
+	@three, and one with a single unit behind it two (7: it and the unit's own write, which looks
+	@for a unit behind it as well). Puzzle Bobble Millennium has a counted loop of two units, 32
+	@passes in every VBlank, and its runs of 32 in the picture: the handlers stay. The Lion King
+	@- Simba's Mighty Adventure has only loops of two, from RAM (+31 % with every one "at once"):
+	@no credit left, the handlers do not pay, they go out for a second (d1h_put, pr_age from 193
+	@on) and come back with credit for 128. d1h_put keeps no more than 1020 from one frame to the
+	@next: a few frames that do not pay (the selftest's, with a line's 16 units in pieces of 6
+	@and 8) do not put them out
+	ldr_ r0,pr_credit
+	subs r0,r0,#3
+	b 0f
+pr_ram:	ldr_ r0,pr_credit		@(a short run in RAM, counted for nothing: six)
+	subs r0,r0,#6
+	b 0f
+7:	ldr_ r0,pr_credit
+	subs r0,r0,#2
+0:	str_ r0,pr_credit
+	bpl 9b
+	ldr r0,=_02
+	str r0,[globalptr,#0x02*4]
+	ldr r0,=_12
+	str r0,[globalptr,#0x12*4]
+	ldr r0,=_E2
+	str r0,[globalptr,#0xE2*4]
+	mov r0,#193
+	strb_ r0,pr_age
+	mov r0,#128
+	str_ r0,pr_credit
+	b 9b
+5:	@gb_pc: behind a write to BCPD that a unit follows, in no run known. -> lr = the run's end; the
+	@run is kept as the first of the four, from its first unit on, if this is ROM (the cart, or
+	@bank 0's copy in VRAM: RAM code can change)
+	ldrb r2,[gb_pc,#-1]
+	mov lr,gb_pc
+0:	ldrb r0,[lr]
+	cmp r0,#0x2A
+	ldreqb r0,[lr,#1]
+	cmpeq r0,r2
+	addeq lr,lr,#2
+	beq 0b
+	cmp gb_pc,#0x06000000
+	bhs 1f
+	sub r0,lr,gb_pc			@RAM code is counted every time, which costs half of what its
+	cmp r0,#16			@units gain (pr_credit: NBA Hoopz, a run of 32 in RAM, +3.4 %
+	blo pr_ram			@with all of it put up): eight units or more
+	ldr_ r2,pr_credit
+	sub r2,r2,r0,lsr#2
+	str_ r2,pr_credit
+	b 3b
+1:	stmfd sp!,{r1,r3}
+	mov r3,gb_pc
+0:	ldrb r0,[r3,#-2]
+	ldrb r1,[r3,#-1]
+	cmp r0,#0x2A
+	cmpeq r1,r2
+	subeq r3,r3,#2
+	beq 0b
+	adrl_ r2,pr_from
+	ldmia r2,{r0,r1}
+	stmia r2!,{r3,lr}
+	.rept 3
+	ldmia r2,{r3}
+	str r0,[r2],#4
+	ldr r0,[r2]
+	str r1,[r2],#4
+	mov r1,r0
+	mov r0,r3
+	.endr
+	ldmfd sp!,{r1,r3}
+	b 3b
 	.ltorg
 	.popsection
 @FF69_W	;BCPD - BG Color Palette Data
@@ -8336,8 +8755,14 @@ _FF44_PC_2:
 	.word 0
 _FF44_handler_2:
 	.word 0
-globals_gap:	@48 bytes (equates.h), free
-	.skip 48
+	.word 0,0			@pr_from, pr_to
+	.space 24			@pr_more
+g_pr_flags:
+	.byte 0				@pr_flags
+	.byte 0				@pr_age
+	.byte 0,0
+	.word delay_apply1,delay_apply2	@hack_vec1, hack_vec2
+	.word 128			@pr_credit
 
 
 

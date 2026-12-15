@@ -1,6 +1,6 @@
 # Built-in GBAmp3 player (.mp3)
 
-SuperFW bundles the pogo.gba GBAmp3 v1.0.4 MP3 player
+SuperFW bundles the pogo.gba GBAmp3 v1.0.5 MP3 player
 (`third_party/gbamp3`, pinned in `third_party/gbamp3/UPSTREAM.md`)
 as the `MP3G` asset on Chis, served through the portable
 PogoShell loader like PocketNES/S8GBA/PCEAdvance. SD and Lite
@@ -18,7 +18,7 @@ the portable loader probes first on every board.
   L+R player menu.
 - SuperFW builds the upstream flags unmodified: the payload is
   byte-identical across DSSMM lanes (157,832-byte ROM,
-  72,878-byte UPKR asset at the Chis level-4 ratio). An earlier -Os-glue hybrid build measured
+  72,887-byte UPKR asset at the Chis level-4 ratio). An earlier -Os-glue hybrid build measured
   ~6 points higher on the plugin's decode-load meter (77% vs
   70-71% owner-observed) and was reverted 2026-12-12; the slack
   placement makes the shrink unnecessary.

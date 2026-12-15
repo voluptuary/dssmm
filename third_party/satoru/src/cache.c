@@ -115,6 +115,11 @@ void sachen_boot_logo(const u8 *rom)
 //start code jumps to $0100 of the game's bank: scrambled where the entry point's nop / jp only
 //shows unscrambled. (Without that the jump ran "nop / nop / nop / ld hl,$00CE / ... call z,$8800"
 //and where that ended depended on what the memory behind held: the build's layout.)
+void sachen_fill0(void)
+{
+	memset32(bank_1, 0xFFFFFFFF, 16384+CRAP_AMOUNT);
+}
+
 void sachen_copy0(const u8 *src, int kind)
 {
 	int i;

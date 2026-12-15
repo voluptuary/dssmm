@@ -1,6 +1,6 @@
 # Built-in GB/GBC emulator
 
-Development builds use Merkin's Mix Satoru v0.99-rc3 from
+Development builds use Merkin's Mix Satoru v1.11 from
 [voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba) (`main`,
 based on Excalica's Satoru) with its `supercard` build configuration
 (`SLOW_ROM_CART=1`). The GPL-licensed corresponding source is the vendored

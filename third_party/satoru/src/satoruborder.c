@@ -129,3 +129,16 @@ void satoru_border_load(void)
 	g_satoru_border |= 2;	//shown: the menu switch may take it away again
 }
 
+//the menu switch off: the border's first tile (all colour 1) wherever the border has a tile,
+//colour 1 made black, so the picture looks as without a border. The layer stays on until the next reset:
+//switching it off while the menu shows left the menu text cut off where the game's picture is
+//(ui_border_visible 3 -> 1 while the menu is open)
+void satoru_border_clear(void)
+{
+	int i;
+	volatile u16 *m = (u16 *)AGB_SGB_MAP;
+	for (i = 0; i < 32 * 28; i++) m[i] = satoru_border_map[i] ? 0x1010 : 0;
+	((volatile u16 *)BORDER_PALETTE)[1] = 0;
+	g_update_border_palette = 1;
+}
+

@@ -20,7 +20,7 @@ CFLAGS	:= -mcpu=arm7tdmi -marm -mthumb-interwork -O3 -std=gnu99 -Wall -fno-built
 ASFLAGS	:= -mcpu=arm7tdmi -mthumb -mthumb-interwork -I. -I$(GBASD)/include -I$(GBASD)/fatfs
 # Helix decoder hot loops: ARM state + O3 (Thumb generic C was ~6x realtime cost).
 HCFLAGS	:= $(filter-out -mthumb,$(CFLAGS)) -O3 -marm
-# GBAMP3_VERSION_STRING defaults to "1.0.4" in main.c (keep in sync with release tag).
+# GBAMP3_VERSION_STRING defaults to "1.0.5" in main.c (keep in sync with release tag).
 
 BUILD	:= build
 GBASD_SRC	:= $(wildcard $(GBASD)/src/*.c)

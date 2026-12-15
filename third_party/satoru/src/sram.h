@@ -45,6 +45,8 @@ void getsram(void);
 u32 checksum_this(void);
 u32 checksum_mem(u8 *p);
 u32 checksum_romnum(int romNumber);
+u32 checksum_this_old(void);	//older versions' key (sram.c)
+u32 checksum_romnum_old(int romNumber);
 //u32 checksum(u8 *p);
 
 void writeerror(void);
@@ -61,13 +63,15 @@ int using_flashcart(void);
 void quickload(void);
 void quicksave(void);
 int backup_gb_sram(int called_from);
-int save_new_sram(u8 *SRAM_SOURCE);
+int save_new_sram(u8 *SRAM_SOURCE);	//1, or minus the new entry's size if it doesn't fit
 int get_saved_sram(void);
 int repack_this_sram(void);	//clock menu: the cart RAM into this game's packed save
 void register_sram_owner(void);
 void no_sram_owner(void);
 void setup_sram_after_loadstate(void);
 int find_rom_number_by_checksum(u32 sum);
+int find_rom_of_entry(const stateheader *sh);
+int findgame(int type, stateheader **stateptr);
 void loadstatemenu(void);
 void writeconfig(void);
 void readconfig(void);
@@ -77,6 +81,9 @@ static __inline u32 get_sram_owner()
 	return sram_owner;
 }
 void auto_save_sram_hook(void);
+extern u8 rom_preview;
+void sram_preview_leave(void);
+void sram_preview_end(void);
 #define RTC_SLOTS_SIZE 26
 extern u8 rtc_slots[RTC_SLOTS_SIZE];	//rtc.c: kept in configdata.reserved4 after "CFG\0"
 void rtc_store_config(void);

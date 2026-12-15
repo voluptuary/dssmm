@@ -28,9 +28,6 @@ include $(DEVKITARM)/gba_rules
 # We override the specs file because the default crt0 always clears EWRAM, and we don't want this.
 # when DevKitArm changes the specs files, change the copy in the project too!
 
-%_mb.elf:
-	@echo linking multiboot CUSTOM
-	@$(LD) $(LDFLAGS) -specs=../src/gba_mb_my.specs $(OFILES) $(LIBPATHS) $(LIBS) -o $@
 %.elf:
 	@echo linking cartridge CUSTOM
 	@$(LD)  $(LDFLAGS) -specs=../src/gba_my.specs $(OFILES) $(LIBPATHS) $(LIBS) -o $@

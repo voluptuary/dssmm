@@ -73,7 +73,7 @@ EWRAM_BSS stateheader *current_save_file = NULL;
 //EWRAM_BSS u8 *buffer2;
 //EWRAM_BSS u8 *buffer3;
 
-EWRAM_BSS bool doNotLoadSram;
+EWRAM_BSS u8 doNotLoadSram;	//(a byte: rom_preview shares its word)
 
 /*
 #if LITTLESOUNDDJ
@@ -143,6 +143,8 @@ typedef struct {		//(modified stateheader)
 	char reserved4[32];  //="CFG"
 } configdata;
 */
+static u32 checksum_mem_old(u8 *p);
+const u8 *rtc_slot_this(void);	//rtc.c
 
 /*
 void bytecopy(u8 *dst,u8 *src,int count)
@@ -306,6 +308,7 @@ void getsram()	//copy GBA sram to sram_copy
 //Satoru's own save system stays off (using_flashcart() is 0, and every writer to GBA SRAM checks
 //mbc30_raw as well): no config, saved states or packed saves. The GBA save is the plain cart RAM.
 EWRAM_BSS u8 mbc30_raw;
+EWRAM_BSS u8 rom_preview;	//the ROM menu runs the game under its cursor (main.c rommenu): no auto save
 
 static int sram_is_64k(void)	//writable, and not mirrored at $8000. Byte 0 is put back.
 {
@@ -318,7 +321,7 @@ static int sram_is_64k(void)	//writable, and not mirrored at $8000. Byte 0 is pu
 	return ok && sram[0] == b0;
 }
 
-static int sram_has_other_games(u32 chk)	//a Satoru save in GBA SRAM with another game's entries?
+static int sram_has_other_games(u32 chk, u32 old)	//a Satoru save in GBA SRAM with another game's entries?
 {
 	vu8 *sram = MEM_SRAM;
 	u32 id = sram[0] | sram[1] << 8 | sram[2] << 16 | sram[3] << 24;
@@ -340,7 +343,7 @@ static int sram_has_other_games(u32 chk)	//a Satoru save in GBA SRAM with anothe
 		{
 			return 1;	//not understood: leave it alone
 		}
-		if (type != CONFIGSAVE && sum != chk)
+		if (type != CONFIGSAVE && sum != chk && sum != old)
 		{
 			return 1;
 		}
@@ -372,7 +375,7 @@ int mbc30_raw_select(u32 cartflags)	//mbc3init (mappers.s): 1 = MBC30 cart RAM i
 		return 0;
 	}
 #endif
-	if (!sram_is_64k() || sram_has_other_games(checksum_mem(romstart)))
+	if (!sram_is_64k() || sram_has_other_games(checksum_mem(romstart), checksum_mem_old(romstart)))
 	{
 		return 0;
 	}
@@ -415,6 +418,10 @@ static void auto_save_writer(void)
 
 void auto_save_sram_hook(void)	//from RamEnable (mappers.s), only with sram_dirty_flag set
 {
+	if (rom_preview)
+	{
+		return;	//the flag stays: packed if the game is chosen (sram_preview_end)
+	}
 	sram_dirty_flag = 0;
 	if (g_sramsize != 3 || sram_live32 || !using_flashcart())
 	{
@@ -464,6 +471,55 @@ static u8 *cfg_rtc_bytes(u8 *base, u32 limit)	//the config's clock bytes
 static u32 get32le(const u8 *p) { return p[0] | p[1] << 8 | p[2] << 16 | (u32)p[3] << 24; }
 int palette_count(void);	//ui.c
 int GetAutoPaletteNumber(u8 *rom);	//gbcgamedetect.c
+//An older version's key (checksum_this_old) stands for the running game in the clock slots (rtc.c
+//key_is_this) and the palettes chosen by hand, unless an entry with that key has another game's title:
+//games with the same first 16KB had one key (Pokemon Gold and Silver), and while Gold's save from an
+//older version is there, Silver neither takes nor replaces Gold's clock or palette. Once Gold has taken
+//its save (findgame) no entry tells, and the key counts as Silver's too, as it did then. Byte reads:
+//GBA SRAM.
+static int sram_title_is(const u8 *title, const u8 *name, int n)	//strncmp == 0, title in GBA SRAM
+{
+	int i;
+	for (i = 0; i < n && (title[i] || name[i]); i++)
+	{
+		if (title[i] != name[i])
+		{
+			return 0;
+		}
+	}
+	return 1;
+}
+
+int old_key_is_this(void)
+{
+	u8 *base = MEM_SRAM, *p = base + 4;
+	u32 old = checksum_this_old();
+	u32 id = base[0] | base[1] << 8 | base[2] << 16 | base[3] << 24;
+	if (id != STATEID && id != STATEID2)
+	{
+		return 1;
+	}
+	while (p + sizeof(stateheader) <= base + save_start)
+	{
+		u32 size = p[0] | p[1] << 8, type = p[2] | p[3] << 8;
+		if (size == 0)
+		{
+			break;
+		}
+		if (type != CONFIGSAVE && get32le(p + 12) == old	//stateheader.checksum, .title as title_is
+			&& !sram_title_is(p + 16, romstart + 0x134, 15)
+#if POGOSHELL
+			&& !(pogoshell && sram_title_is(p + 16, (const u8*)pogoshell_romname, 32))
+#endif
+			)
+		{
+			return 0;
+		}
+		p += size;
+	}
+	return 1;
+}
+
 int GetGamePaletteNumber(u8 *rom)	//GFX_reset: this game's palette chosen by hand, else the automatic one
 {
 	if (using_flashcart() && !mbc30_raw)
@@ -471,12 +527,12 @@ int GetGamePaletteNumber(u8 *rom)	//GFX_reset: this game's palette chosen by han
 		u8 *p = cfg_find(MEM_SRAM, save_start);
 		if (p && (p[0] | p[1] << 8) >= CFG_GAMEPAL_OFFSET + GAME_PAL_SLOTS * 5)
 		{
-			u32 sum = checksum_this();
-			int i;
+			u32 sum = checksum_this(), old = checksum_this_old();
+			int i, oldok = old_key_is_this();
 			for (i = 0; i < GAME_PAL_SLOTS; i++)
 			{
 				const u8 *e = p + CFG_GAMEPAL_OFFSET + i * 5;
-				if (sum != 0 && get32le(e) == sum && e[4] < palette_count())
+				if (sum != 0 && (get32le(e) == sum || (oldok && get32le(e) == old)) && e[4] < palette_count())
 				{
 					return e[4];
 				}
@@ -556,20 +612,25 @@ void save_custom_palette(int n, const u16 *cols)	//palette editor: own palette n
 static void note_game_palette(configdata *cfg)	//writeconfig: the running game's palette into game_pal
 {
 	u8 *t = cfg->game_pal;
-	u32 sum;
+	u32 sum, old;
 	int i, found = -1;
 	if (gbc_mode)
 	{
 		return;	//GBC games have their own colours
 	}
 	sum = checksum_this();
+	old = checksum_this_old();
 	if (sum == 0)
 	{
 		return;
 	}
+	if (!old_key_is_this())
+	{
+		old = sum;	//another game's (old_key_is_this): its slot stays
+	}
 	for (i = 0; i < GAME_PAL_SLOTS; i++)
 	{
-		if (get32le(t + i * 5) == sum)
+		if (get32le(t + i * 5) == sum || get32le(t + i * 5) == old)	//old: an older version's key
 		{
 			found = i;
 			break;
@@ -612,6 +673,117 @@ static void rtc_into_copy(u32 limit)	//before sram_copy goes back to GBA SRAM: t
 	}
 }
 
+//A game's clock setting also goes with its packed cart RAM: RTC_REC bytes at the end of the entry,
+//inside its size, so it is kept when the config's two slots hold other games. LZO stops at its end
+//marker, so older versions read the cart RAM as before. Packed data ends 11 00 00 and up to 3 pad
+//bytes, so an id of 4 non-zero bytes is never found at the end of an entry without the setting.
+#define RTC_REC 16	//GBA seconds then (LE), S M H DL DH, 0 0 0, "RTC1"
+const u8 *rtc_setting_of(u32 sum);	//rtc.c
+void rtc_from_save(const u8 *rec);
+
+static const u8 *rtc_rec(const stateheader *sh)	//the clock setting kept with a cart RAM entry, or 0
+{
+	const u8 *p = (const u8*)sh + sh->size - RTC_REC;
+	if (sh->size >= sizeof(stateheader) + RTC_REC && p[12] == 'R' && p[13] == 'T' && p[14] == 'C' && p[15] == '1')
+	{
+		return p;
+	}
+	return 0;
+}
+
+//a new cart RAM entry, before updatestates: its game's setting from the slots (the newest), else
+//the one the entry it replaces kept
+static void rtc_rec_add(stateheader *sh, const stateheader *old)
+{
+	const u8 *src = rtc_setting_of(sh->checksum);
+	u8 *p = (u8*)sh + sh->size;
+	if (!src && sh->checksum == checksum_this() && rtc_slot_this())
+	{
+		src = rtc_slot_this() + 4;	//the running game's slot, under an older version's key
+	}
+	if (!src && old)
+	{
+		src = rtc_rec(old);
+	}
+	if (src)
+	{
+		memcpy(p, src, 9);
+		p[9] = p[10] = p[11] = 0;
+		p[12] = 'R'; p[13] = 'T'; p[14] = 'C'; p[15] = '1';
+		sh->size += RTC_REC;
+	}
+}
+
+//get_saved_sram: each slot's setting into its game's packed cart RAM, where that has none or an
+//older one. A game that set its clock but left its cart RAM as it was is not packed again (Telefang):
+//without this, its setting would be lost once two other games take the slots. Only the running game
+//changes its slot, so doing it at every game start is enough.
+static void rtc_recs_sync(void)
+{
+	int k;
+	for (k = 0; k < 2; k++)
+	{
+		const u8 *slot = rtc_slots + k * (RTC_SLOTS_SIZE / 2);
+		u32 sum = slot[0] | slot[1] << 8 | slot[2] << 16 | (u32)slot[3] << 24;
+		stateheader *sh, *nsh;
+		const u8 *rec;
+		int i;
+		if (sum == 0 || (i = findstate(sum, SRAMSAVE, &sh)) < 0)
+		{
+			continue;
+		}
+		rec = rtc_rec(sh);
+		if (rec && !memcmp(rec, slot + 4, 9))
+		{
+			continue;
+		}
+		nsh = (stateheader*)(sram_copy + 0xE000 + 0x10000);	//as backup_gb_sram's compressed_save
+		memcpy(nsh, sh, sh->size - (rec ? RTC_REC : 0));
+		nsh->size -= rec ? RTC_REC : 0;
+		rtc_rec_add(nsh, 0);
+		current_save_file = nsh;
+		updatestates(i, 0, SRAMSAVE);	//no room: the entry stays as it was
+		current_save_file = NULL;
+		cleanup_ewram();
+	}
+}
+
+//ROM menu: the cursor leaves the game it ran as a preview. What the game wrote into its cart RAM
+//meanwhile is not kept (Pokemon Prism writes 4 bytes at every start, different ones each time): its
+//packed cart RAM stays as it was, as a game that wasn't chosen should. With 32KB GBA SRAM the auto
+//save is off in the menu (rom_preview). An owner the game under the cursor isn't stays (no cart RAM).
+//Its clock setting goes back to the one kept with its cart RAM, which rtc_recs_sync brought up to date
+//as it started (Pokemon Crystal without a saved game sets its clock to 0 as it starts: it lost the
+//setting). Without one, a setting the game made stays (as Prism's first, rtc_fresh_games).
+void sram_preview_leave(void)
+{
+	u8 *slot = (u8*)rtc_slot_this();
+	stateheader *sh;
+	const u8 *rec;
+	if (slot && findgame(SRAMSAVE, &sh) >= 0 && (rec = rtc_rec(sh)) != 0 && memcmp(slot + 4, rec, 9))
+	{
+		memcpy(slot + 4, rec, 9);
+		rtc_store_config();
+	}
+	sram_dirty_flag = 0;
+	if (sram_owner && sram_owner == checksum_this())
+	{
+		no_sram_owner();
+	}
+}
+
+//ROM menu: the game under the cursor is chosen and keeps running. What it wrote in the menu is its
+//own: with 32KB GBA SRAM it is packed now (Pokemon Prism writes only as it starts, so no later
+//auto save would take it)
+void sram_preview_end(void)
+{
+	rom_preview = 0;
+	if (sram_dirty_flag)
+	{
+		auto_save_sram_hook();
+	}
+}
+
 static void release_live32(void)
 {
 	if (sram_live32)
@@ -623,8 +795,29 @@ static void release_live32(void)
 }
 
 #if USETRIM
-//quick & dirty rom checksum
+//A game's key in the saves (its packed cart RAM and saved states, the owner of the cart RAM in GBA
+//SRAM, the clock slots, palettes chosen by hand): 128 words of its first 16KB (checksum_this_old) mixed
+//with its header's title, maker code and CGB flag (0x134-0x143). Games whose first 16KB are the same
+//(Pokemon Gold/Silver, Red/Blue in some languages, Medarot Kabuto/Kuwagata) differ there; revisions
+//with the same header keep sharing their saves. Older versions keyed saves by the 16KB part alone:
+//findgame, find_rom_of_entry and rtc.c take such entries over (*_old).
+static u32 header_mix(const u8 *rom)
+{
+	u32 h = 0;
+	int i;
+	for (i = 0x134; i < 0x144; i++)
+	{
+		h = (h << 5 | h >> 27) ^ rom[i];
+	}
+	return h;
+}
+
 u32 checksum_this()
+{
+	return checksum_this_old() ^ header_mix(romstart);
+}
+
+u32 checksum_this_old()
 {
 	u8 *p = romstart;
 	u32 sum=0;
@@ -651,6 +844,11 @@ u32 checksum_this()
 
 u32 checksum_mem(u8 *p)
 {
+	return checksum_mem_old(p) ^ header_mix(p);
+}
+
+static u32 checksum_mem_old(u8 *p)
+{
 	u32 sum=0;
 	int i;
 	for (i = 0; i < 128; i++)
@@ -661,9 +859,20 @@ u32 checksum_mem(u8 *p)
 	return sum;
 }
 
+static u32 checksum_rom2_old(u8 *romBase);
 u32 checksum_romnum(int romNumber)
 {
-	u8 *romBase = findrom2(romNumber);
+	return checksum_romnum_old(romNumber) ^ header_mix(findrom(romNumber));
+}
+
+u32 checksum_romnum_old(int romNumber)
+{
+	return checksum_rom2_old(findrom2(romNumber));
+}
+
+//checksum_romnum_old of the ROM at romBase (findrom2)
+static u32 checksum_rom2_old(u8 *romBase)
+{
 	u32 *rom32 = (u32*)romBase;
 	if (*rom32 == TRIM)
 	{
@@ -693,7 +902,7 @@ u32 checksum_romnum(int romNumber)
 	}
 	else
 	{
-		return checksum_mem(romBase);
+		return checksum_mem_old(romBase);
 	}
 }
 
@@ -966,6 +1175,76 @@ void getstatetimeandsize(char *s,int time,u32 size,u32 freespace)
 #define FIRSTLINE 2
 #define LASTLINE 16
 
+int find_rom_number_by_checksum(u32 sum);
+const char *rom_listname(int n);	//main.c
+extern const u8 *romnames;	//main.c
+static const u32 *rom_keys(void);
+u8 *findrom2_next(u8 *p);	//main.c
+static int rom_of_entry(const stateheader *sh, const u32 *keys);
+static int title_is(const stateheader *sh, const u8 *rom);
+static int entry_is_this_game(const stateheader *sh);
+//A menu line for an entry into str: '*' in front of the running game's entries (key, or an older
+//version's key and its title: findgame), in the delete menu its kind, in English in every language
+//("Save" cart RAM, "State" saved state), then the game's name in the game list (the Multi-Patcher's,
+//for the ROM with the entry's key: keys from rom_keys) or else its title; a title that another game's
+//entry has too (Pokemon Kristall and Crystal: PM_CRYSTAL) gets the game's maker code ($013F-$0142:
+//BYTD, BYTE), or the end of its checksum without the ROM. cur, old: the running game's keys, or 0.
+static void entry_line(const stateheader *sh, int menutype, const u32 *keys, u32 cur, u32 old)
+{
+	const stateheader *o = (const stateheader*)(sram_copy + 4);
+	const char *name = sh->title;
+	int n = 0, i, max, dup = 0, r = -1;
+	str[n++] = cur && (sh->checksum == cur || (sh->checksum == old && title_is(sh, romstart))) ? '*' : ' ';
+	if (menutype == DELETEMENU)
+	{
+		strcpy(str + n, sh->type == SRAMSAVE ? "Save  " : "State ");
+		n = strlen(str);
+	}
+	if (keys)
+	{
+		r = rom_of_entry(sh, keys);
+		if (r >= 0 && rom_listname(r) && (sh->checksum == keys[2 * r]
+			|| !strncmp(sh->title, (const char*)findrom(r) + 0x134, 15)))	//not another game's older key
+		{
+			name = rom_listname(r);
+		}
+	}
+	for (; name == sh->title && o->size; o = (const stateheader*)((const u8*)o + o->size))
+	{
+		if (o != sh && o->type != CONFIGSAVE && o->checksum != sh->checksum && !strncmp(o->title, sh->title, 32))
+		{
+			dup = 1;
+		}
+	}
+	max = 29 - (dup ? 5 : 0);
+	for (i = 0; i < 32 && n < max && name[i] >= ' '; i++)
+	{
+		str[n++] = name[i];
+	}
+	if (dup)
+	{
+		if (!keys)
+		{
+			r = rom_of_entry(sh, rom_keys());
+		}
+		const u8 *maker = r >= 0 ? (const u8*)findrom(r) + 0x13F : 0;	//findrom: past a TRIM header
+		for (i = 0; maker && i < 4; i++)
+		{
+			if (maker[i] < ' ' || maker[i] > 'Z')
+			{
+				maker = 0;	//not a maker code: part of a longer title
+			}
+		}
+		str[n++] = ' ';
+		for (i = 0; i < 4; i++)
+		{
+			u32 h = (sh->checksum >> (12 - 4 * i)) & 15;	//its last 4 hex digits
+			str[n++] = maker ? maker[i] : h < 10 ? '0' + h : 'A' + h - 10;
+		}
+	}
+	str[n] = 0;
+}
+
 //sram_copy holds copy of SRAM
 //draw save/loadstate menu and update global totalstatesize
 //returns a pointer to current selected state
@@ -991,6 +1270,8 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 	int time=0;
 	int selectedstatesize=0;
 	stateheader *sh=(stateheader*)(sram_copy + 4);
+	const u32 *keys = romnames ? rom_keys() : 0;	//the game list's names: entry_line
+	u32 cur = romstart ? checksum_this() : 0, old = romstart ? checksum_this_old() : 0;
 
 	type=(menutype==SRAMMENU)?SRAMSAVE:STATESAVE;
 
@@ -1018,7 +1299,8 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 		if (!size || size < (int)sizeof(stateheader) || (u8*)sh + size > limit) break;
 		if(sh->type==type || (menutype==DELETEMENU && sh->type!=CONFIGSAVE)  ) {
 			if(startline+statecount>=FIRSTLINE && startline+statecount<=LASTLINE) {
-				drawtext(32+startline+statecount,sh->title,sel==statecount);
+				entry_line(sh, menutype, keys, cur, old);
+				drawtext(32+startline+statecount,str,sel==statecount);
 			}
 			if(sel==statecount) {		//keep info for selected state
 				time=sh->framecount;
@@ -1065,7 +1347,9 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 	} else if(menutype==SRAMMENU) {
 		drawtext(32,LANG->erase,0);
 	} else if(menutype==DELETEMENU) {
-		int freethis=needed_size-freespace;
+		//needed_size: how much the entries grow. updatestates also wants the 4 bytes in front of
+		//the first entry, which freespace (counted from 8) leaves out
+		int freethis=needed_size+4-freespace;
 		if (freethis>0)
 		{
 			strcpy(str,LANG->freeup);
@@ -1177,8 +1461,14 @@ void deletemenu(int statesize)
 		i=getmenuinput(menuitems);
 		if(i&SELECT)
 		{
-			updatestates(selected,1,-1);
-			if (selected==menuitems-1 && selected>0) selected--;
+			//any entry but the running game's cart RAM ('*'): that is the save that wants the room, and
+			//backup_gb_sram finds it again after this menu
+			stateheader *sh;
+			if (FindStateByIndex(selected, -1, &sh) && !(sh->type == SRAMSAVE && entry_is_this_game(sh)))
+			{
+				updatestates(selected,1,-1);
+				if (selected==menuitems-1 && selected>0) selected--;
+			}
 		}
 		if(i&(SELECT+UP+DOWN+LEFT+RIGHT))
 			drawstates(DELETEMENU,&menuitems,&offset,statesize);
@@ -1245,7 +1535,7 @@ int FindStateByIndex(int index, int type, stateheader **stateptr)
 	while (size != 0)
 	{
 		if (size < (int)sizeof(stateheader) || (u8*)sh + size > limit) break;
-		if (sh->type == type || (type == -1 && sh->type != CONFIGSAVE))
+		if (sh->type == type || (type == -1 && sh->type != CONFIGSAVE))	//-1: any entry (deletemenu)
 		{
 			if (index == i)
 			{
@@ -1310,6 +1600,58 @@ int findstate(u32 checksum,int type,stateheader **stateptr)
 	return foundstate;
 }
 
+//an entry of an older version (keyed by checksum_this_old) is the ROM's if it has the ROM's title
+static int title_is(const stateheader *sh, const u8 *rom)
+{
+#if POGOSHELL
+	if (pogoshell && rom == romstart && !strncmp(sh->title, pogoshell_romname, 32))
+	{
+		return 1;
+	}
+#endif
+	return !strncmp(sh->title, (const char*)rom + 0x134, 15);
+}
+
+//an entry of the running game: its key, or an older version's key and its title (as findgame takes it)
+static int entry_is_this_game(const stateheader *sh)
+{
+	u32 cur = romstart ? checksum_this() : 0;
+	return cur && (sh->checksum == cur || (sh->checksum == checksum_this_old() && title_is(sh, romstart)));
+}
+
+//findstate for the running game: its entry, else an older version's entry with its title, which then
+//gets its key (straight into GBA SRAM too). Another game with the same first 16KB (Pokemon Silver
+//for Gold's entry) has another title and starts without one.
+int findgame(int type, stateheader **stateptr)
+{
+	u32 key = checksum_this(), old = checksum_this_old();
+	stateheader *sh;
+	int i = findstate(key, type, stateptr), n = -1;
+	if (i >= 0 || old == key)
+	{
+		return i;
+	}
+	for (sh = (stateheader*)(sram_copy + 4); sh->size; sh = (stateheader*)((u8*)sh + sh->size))
+	{
+		if (sh->type != type)
+		{
+			continue;
+		}
+		n++;
+		if (sh->checksum == old && title_is(sh, romstart))
+		{
+			sh->checksum = key;
+			bytecopy(MEM_SRAM + ((u8*)&sh->checksum - sram_copy), (u8*)&sh->checksum, 4);
+			if (stateptr != NULL)
+			{
+				*stateptr = sh;
+			}
+			return n;
+		}
+	}
+	return -1;
+}
+
 /*
 void uncompressstate(int rom,stateheader *sh) {
 //need to check this
@@ -1345,7 +1687,7 @@ void quickload() {
 	if(!using_flashcart())
 		return;
 
-	i=findstate(checksum_this(),STATESAVE,&sh);
+	i=findgame(STATESAVE,&sh);
 	if(i>=0)
 	{
 		ui_border_visible |= 1;	//as the menu does (ui): no full screen set up meanwhile (vbl_display), and
@@ -1389,7 +1731,7 @@ void quicksave() {
 
 
 	//compressstate(i,STATESAVE,buffer2,buffer1);
-	i=findstate(checksum_this(),STATESAVE,&sh);
+	i=findgame(STATESAVE,&sh);
 	if(i<0) i=65536;	//make new save if one doesn't exist
 	if(!updatestates(i,0,STATESAVE))
 	{
@@ -1437,9 +1779,10 @@ restart:
 	
 	if (called_from==1 && g_sramsize==3 ) //called from UI and 32K sram size
 	{
-		i=findstate(chk,SRAMSAVE,&sh);//find out where to save
+		i=findgame(SRAMSAVE,&sh);//find out where to save
 		if(i>=0)
 		{
+			const stateheader *old = sh;
 			memcpy(compressed_save,sh,sizeof(stateheader));//use old info, in case the rom for this sram is gone and we can't look up its name.
 			lzo1x_1_compress(XGB_SRAM,0x8000,compressed_save+sizeof(stateheader),&compressedsize,lzo_workspace);	//workspace needs to be 64k
 			lzo_workspace = NULL;
@@ -1447,6 +1790,8 @@ restart:
 			sh->size=(compressedsize+sizeof(stateheader)+3)&~3;	//size of compressed state+header, word aligned
 			sh->checksum = chk;
 			sh->uncompressed_size=0x8000;	//size of compressed state
+			rtc_rec_add(sh, old);
+			int grow = sh->size - old->size;	//the new entry replaces the old one
 			int success = updatestates(i,0,SRAMSAVE);
 			cleanup_ewram();
 			if (!success)
@@ -1455,7 +1800,7 @@ restart:
 				if (!already_tried_to_save)
 				{
 					already_tried_to_save = 1;
-					deletemenu(sh->size);
+					deletemenu(grow);
 					goto restart;
 				}
 				compressed_save = NULL;
@@ -1527,6 +1872,7 @@ restart:
 		if(i>=0)
 		{
 			int save_size=sram_live32 ? 0x8000 : 0x2000;
+			const stateheader *old = sh;
 
 			memcpy(compressed_save,sh,sizeof(stateheader));//use old info, in case the rom for this sram is gone and we can't look up its name.
 			lzo1x_1_compress(live,save_size,compressed_save+sizeof(stateheader),&compressedsize,lzo_workspace);	//workspace needs to be 64k
@@ -1534,6 +1880,8 @@ restart:
 			sh->size=(compressedsize+sizeof(stateheader)+3)&~3;	//size of compressed state+header, word aligned
 			sh->checksum = cfg->sram_checksum;
 			sh->uncompressed_size=save_size;	//size of compressed state
+			rtc_rec_add(sh, old);
+			int grow = sh->size - old->size;	//the new entry replaces the old one
 			int success = updatestates(i,0,SRAMSAVE);
 			cleanup_ewram();
 			if (!success)
@@ -1542,7 +1890,7 @@ restart:
 				if (!already_tried_to_save)
 				{
 					already_tried_to_save = 1;
-					deletemenu(sh->size);
+					deletemenu(grow);
 					goto restart;
 				}
 				compressed_save = NULL;
@@ -1572,14 +1920,13 @@ restart:
 				save_success=save_new_sram(live);
 				romnum=oldromnum;
 				//romstart=oldromstart;
-				if (!save_success)
+				if (save_success <= 0)
 				{
 					writeerror();
 					if (!already_tried_to_save)
 					{
 						already_tried_to_save = 1;
-						sh=current_save_file;
-						deletemenu(sh->size);
+						deletemenu(-save_success);	//the new entry's size
 						goto restart;
 					}
 					compressed_save = NULL;
@@ -1601,6 +1948,7 @@ restart:
 
 //make new saved sram (using XGB_SRAM contents)
 //this is to ensure that we have all info for this rom and can save it even after this rom is removed
+//returns 1, or if it doesn't fit minus the entry's size (the room the delete menu asks for)
 int save_new_sram(u8 *SRAM_SOURCE)
 {
 	int sramsize=0;
@@ -1624,7 +1972,8 @@ int save_new_sram(u8 *SRAM_SOURCE)
 	current_save_file = (stateheader*) compressed_save;
 	
 	compressstate(sramsize,SRAMSAVE,SRAM_SOURCE,compressed_save,lzo_workspace);
-	int result = updatestates(65536,0,SRAMSAVE);
+	rtc_rec_add(current_save_file, 0);
+	int result = updatestates(65536,0,SRAMSAVE) ? 1 : -current_save_file->size;
 	
 	lzo_workspace = NULL;
 	compressed_save = NULL;
@@ -1650,10 +1999,10 @@ int repack_this_sram(void)
 		getsram();
 	}
 	chk = checksum_this();
-	i = findstate(chk, SRAMSAVE, &sh);
+	i = findgame(SRAMSAVE, &sh);
 	if (i < 0)
 	{
-		return save_new_sram(XGB_SRAM);
+		return save_new_sram(XGB_SRAM) > 0;
 	}
 	lzo_workspace = sram_copy + 0xE000;
 	compressed_save = lzo_workspace + 0x10000;
@@ -1661,10 +2010,14 @@ int repack_this_sram(void)
 	memcpy(compressed_save, sh, sizeof(stateheader));
 	lzo1x_1_compress(XGB_SRAM, size, compressed_save + sizeof(stateheader), &compressedsize, lzo_workspace);
 	lzo_workspace = NULL;
-	sh = current_save_file;
-	sh->size = (compressedsize + sizeof(stateheader) + 3) & ~3;
-	sh->checksum = chk;
-	sh->uncompressed_size = size;
+	{
+		const stateheader *old = sh;
+		sh = current_save_file;
+		sh->size = (compressedsize + sizeof(stateheader) + 3) & ~3;
+		sh->checksum = chk;
+		sh->uncompressed_size = size;
+		rtc_rec_add(sh, old);
+	}
 	ok = updatestates(i, 0, SRAMSAVE);
 	cleanup_ewram();
 	compressed_save = NULL;
@@ -1681,9 +2034,9 @@ int get_saved_sram(void)
 	
 	int j;
 	int retval;
-	u32 chk;
 	configdata *cfg;
 	stateheader *sh;
+	lzo_uint statesize;
 
 	if(!using_flashcart())
 	{
@@ -1700,9 +2053,9 @@ int get_saved_sram(void)
 		{
 			backup_gb_sram(0);	//pack a live 32KB cart RAM before anything replaces it
 		}
-		chk=checksum_this();
+		rtc_recs_sync();
 		findstate(0,CONFIGSAVE,(stateheader**)&cfg);	//find config
-		j=findstate(chk,SRAMSAVE,&sh);	//see if packed SRAM exists
+		j=findgame(SRAMSAVE,&sh);	//see if packed SRAM exists
 		
 		//probably shouldn't do this
 /*
@@ -1715,14 +2068,21 @@ int get_saved_sram(void)
 //		flush_end_sram();
 		
 		if(j>=0 && sh->size >= sizeof(stateheader)) {//packed SRAM exists: unpack into XGB_SRAM (bounds-checked)
-			lzo_uint out_size = 0x8000;
-			if (lzo1x_decompress_safe((u8*)(sh+1), sh->size-sizeof(stateheader), XGB_SRAM, &out_size, NULL) != LZO_E_OK)
+			const u8 *rec = rtc_rec(sh);
+			if (rec)
 			{
-				save_new_sram(XGB_SRAM);
-				retval=2;
-				goto sram_packed_done;
+				rtc_from_save(rec);	//its clock setting, if the config's slots hold other games
 			}
-
+			statesize=sh->size-sizeof(stateheader);
+			{
+				lzo_uint out_size = 0x8000;
+				if (lzo1x_decompress_safe((u8*)(sh+1), statesize, XGB_SRAM, &out_size, NULL) != LZO_E_OK)
+				{
+					save_new_sram(XGB_SRAM);
+					retval=2;
+					goto sram_packed_done;
+				}
+			}
 			/*
 			#if LITTLESOUNDDJ
 			if (g_sramsize!=4)
@@ -1807,7 +2167,7 @@ void setup_sram_after_loadstate() {
 		{
 			no_sram_owner();
 		}
-		i=findstate(chk,SRAMSAVE,(stateheader**)&cfg);	//does packed SRAM for this rom exist?
+		i=findgame(SRAMSAVE,(stateheader**)&cfg);	//does packed SRAM for this rom exist?
 		if(i<0)						//if not, create it
 			save_new_sram(XGB_SRAM);
 		if (g_sramsize != 3 && g_sramsize != 4)	//8KB or less, including MBC2 (5)
@@ -1830,7 +2190,52 @@ void setup_sram_after_loadstate() {
 	}
 }
 
-//returns a rom number, or -1
+//The keys of the ROMs on the cart (checksum_romnum, checksum_romnum_old) for the save menus, worked
+//out once and kept in the LZO workspace (sram_copy + 0x10000, past a 64KB save's copy and the config
+//that writeconfig builds at + 0xE000), which no one uses while a menu is up: [0] roms, [1] a hash of
+//the rest, then the key and the older key of each ROM. Compressing or loading a state runs over it;
+//the hash then no longer fits and the keys are worked out again.
+static u32 rom_keys_hash(const u32 *k)
+{
+	u32 h = (u32)textstart ^ k[0];
+	int i;
+	for (i = 0; i < 2 * roms; i++)
+	{
+		h = (h << 5 | h >> 27) ^ k[2 + i];
+	}
+	return h;
+}
+
+static const u32 *rom_keys(void)
+{
+	u32 *k;
+	int i;
+	if (sram_copy == NULL)
+	{
+		getsram();
+	}
+	k = (u32*)(sram_copy + 0x10000);
+	if (k[0] != (u32)roms || k[1] != rom_keys_hash(k))
+	{
+		u8 *p = findrom2(0);
+		k[0] = roms;
+		for (i = 0; i < roms; i++, p = findrom2_next(p))
+		{
+			u32 old = checksum_rom2_old(p);
+#if USETRIM
+			const u8 *page0 = *(u32*)p == TRIM ? p + ((u32*)p)[2] : p;	//findrom
+#else
+			const u8 *page0 = p;
+#endif
+			k[2 + 2 * i] = old ^ header_mix(page0);	//checksum_romnum
+			k[3 + 2 * i] = old;
+		}
+		k[1] = rom_keys_hash(k);
+	}
+	return k + 2;
+}
+
+//returns a rom number, or -1 (sum: a key, or an older version's key)
 int find_rom_number_by_checksum(u32 sum)
 {
 	int i;
@@ -1839,7 +2244,40 @@ int find_rom_number_by_checksum(u32 sum)
 		if(sum==checksum_romnum(i))
 			return i;
 	}
+	for (i=0;i<roms;i++)
+	{
+		if(sum==checksum_romnum_old(i))
+			return i;
+	}
 	return -1;
+}
+
+//the ROM of an entry, or -1: an older version's entry (keyed by checksum_romnum_old) by its title too,
+//else by its key alone (keys: rom_keys)
+static int rom_of_entry(const stateheader *sh, const u32 *keys)
+{
+	int i;
+	for (i=0;i<roms;i++)
+	{
+		if(sh->checksum==keys[2*i])
+			return i;
+	}
+	for (i=0;i<roms;i++)
+	{
+		if(sh->checksum==keys[2*i+1] && !strncmp(sh->title, (const char*)findrom(i) + 0x134, 15))
+			return i;
+	}
+	for (i=0;i<roms;i++)
+	{
+		if(sh->checksum==keys[2*i+1])
+			return i;
+	}
+	return -1;
+}
+
+int find_rom_of_entry(const stateheader *sh)
+{
+	return rom_of_entry(sh, rom_keys());
 }
 
 
@@ -1853,7 +2291,6 @@ void loadstatemenu() {
 	int i;
 	int offset=0;
 	int menuitems;
-	u32 sum;
 	
 	SAVE_FORBIDDEN;
 
@@ -1868,16 +2305,10 @@ void loadstatemenu() {
 	do {
 		key=getmenuinput(menuitems);
 		if(key&(A_BTN)) {
-			sum=sh->checksum;
-			i=0;
-			do {
-				if(sum==checksum_romnum(i)) {	//find rom with matching checksum
-					loadstate2(i,sh);
-					i=8192;
-				}
-				i++;
-			} while(i<roms);
-			if(i<8192) {
+			i=find_rom_of_entry(sh);
+			if(i>=0) {
+				loadstate2(i,sh);
+			} else {
 				cls(2);
 				drawtext(32+9,LANG->romnotfound,0);
 				for(i=0;i<60;i++)	//(1 second wait)

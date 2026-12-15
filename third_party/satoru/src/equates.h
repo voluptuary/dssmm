@@ -580,7 +580,16 @@ RECENT_TILENUM_SIZE = 128
  _m_ FF44_handler,4
  _m_ FF44_PC_2,4
  _m_ FF44_handler_2,4
- _m_ ,48 @free (lcd.s globals_gap): keeps xgb_ram/xgb_hram's offsets valid immediates
+ _m_ pr_from,4		@lcd.s _02h: the runs of palette writes met last, four of them: from its first ld a,(hl+)
+ _m_ pr_to,4		@to its end (ROM addresses only; 0 = none)
+ _m_ pr_more,24		@(the other three)
+ _m_ pr_flags,1		@bank 0 has such a run of a line's colours with bit 0: ld (de),a, bit 1: ld (c),a, bit 2: ld (bc),a (gamespecific.s hack_palruns)
+ _m_ pr_age,1		@frames (d1h_put's) since _02h did a run at once (0-63), or since its handlers went out (193-255)
+ _m_ ,2
+ _m_ hack_vec1,4	@gamespecific.s delay_apply1 and delay_apply2: where gbz80.s speedhack_check goes for a delay loop
+ _m_ hack_vec2,4	@(its speedhack_b1, speedhack_b2 load PC from here then)
+ _m_ pr_credit,4	@what _02h's runs done at once have gained over the writes that went there for nothing (lcd.s pr_in).
+			@(These 48 bytes from pr_from on keep xgb_ram/xgb_hram's offsets valid immediates)
 
 			@gbz80.s (wram_globals7)
 	_m_ xgb_ram,0x2000

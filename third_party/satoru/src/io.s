@@ -1127,6 +1127,8 @@ start_hdma:
     ldr r1,=hdma_early
     mov r2,#0
     strb r2,[r1]
+    ldr r1,=ff55_no
+    str r2,[r1]
     add r0,r0,#1
     ldr r1,=_dma_blocks_remaining
     ldr r2,=_dma_blocks_total
@@ -1767,11 +1769,17 @@ FF55_R:	@HDMA5. In IWRAM as far as a polling loop runs it (Donkey Kong Country 2
 	ldr_ r2,scanline_oam_position
 	cmp cycles,r2
 	ldrlt pc,=FF55_hblank
+	orr r0,r0,#0x100		@a visible line before its HBlank: bit 8, for FF55_skip
 FF55_poll:	@HDMA moves on only at line starts (tick_hdma), so a loop polling for its end reads the
 	@same value until the next line: end this line now. The loops: "bit 7,a / jr z" back to
 	@this read (LEGO Racers), "and $7F / jr nz" back to it (Rugrats: Typisch Angelica),
 	@"cp $FF / jr nz" back to it (Supreme Snowboarding), "rlca / jr nc" back to it (Donkey
-	@Kong Country)
+	@Kong Country). A read that is in none of them, as FF55_more found (ff55_no, until the
+	@next HDMA starts), is done: Caesars Palace II polls with "inc a / ret z / jr", and the
+	@way through FF55_more for every read cost it 23 %
+	ldr r2,ff55_no
+	cmp r2,gb_pc
+	beq 9f
 	ldrb r1,[gb_pc]
 	ldrb r2,[gb_pc,#1]
 	orr r1,r1,r2,lsl#8
@@ -1788,23 +1796,22 @@ FF55_poll:	@HDMA moves on only at line starts (tick_hdma), so a loop polling for
 	movne r1,r1,lsl#8
 	ldrne r2,=0xFB300700
 	cmpne r1,r2
-	bxne lr
-	@a visible line before its HBlank: on to the HBlank (the next read moves the block)
-	tst cycles,#CYC_LCD_ENABLED
+	ldrne pc,=FF55_more		@(two more loops, in ROM; r1 = the three bytes behind the read << 8)
+FF55_skip:
+	@a visible line before its HBlank (bit 8 of r0, from FF55_R; FF55_more keeps it): on to the
+	@HBlank (the next read moves the block)
+	tst r0,#0x100
 	beq 6f
-	ldrb_ r1,scanline
-	cmp r1,#144
-	bhs 6f
 	ldr_ r2,scanline_oam_position
-	cmp cycles,r2
-	blt 6f
 	sub r2,r2,#CYCLE
 	bic r2,r2,#CYC_MASK
 	and r1,cycles,#CYC_MASK
 	orr cycles,r2,r1
-	bx lr
+	b 9f
 6:	and cycles,cycles,#CYC_MASK
+9:	and r0,r0,#0xFF
 	bx lr
+ff55_no:	.word 0		@gb_pc of the read that FF55_more found to be in no loop it knows
 	.ltorg
 	.popsection
 FF55_hblank:	@FF55_R in the HBlank of a visible line (r0 = blocks left - 1, r1 = the line)
@@ -1836,6 +1843,26 @@ FF55_hblank:	@FF55_R in the HBlank of a visible line (r0 = blocks left - 1, r1 =
 	ldr r1,=_dma_blocks_total
 	strb r0,[r1]
 	mov r0,#0xFF
+	bx lr
+FF55_more:	@FF55_poll's other loops, here in ROM (IWRAM is full): "rla / jr nc" back to the read
+	@(Alfred's Adventure), and the read by "bit 7,(hl) / jr z" back to it (Toki Tori: push hl /
+	@ld hl,$FF55 / bit 7,(hl) / jr z,-4 / pop hl / ret, 45 % of its time while its HBlank copies
+	@run). r0 = the value read, kept
+	ldr r2,=0xFB301700
+	cmp r1,r2
+	ldreq pc,=FF55_skip
+	mov r1,r1,lsl#8			@jr z,-4
+	mov r1,r1,lsr#16
+	ldr r2,=0xFC28
+	cmp r1,r2
+	ldreqb r1,[gb_pc,#-2]		@behind bit 7,(hl)
+	cmpeq r1,#0xCB
+	ldreqb r1,[gb_pc,#-1]
+	cmpeq r1,#0x7E
+	ldreq pc,=FF55_skip
+	ldr r1,=ff55_no			@none of the loops: FF55_poll leaves this read alone from now on
+	str gb_pc,[r1]
+	and r0,r0,#0xFF			@(without FF55_R's bit 8)
 	bx lr
 	.ltorg
 

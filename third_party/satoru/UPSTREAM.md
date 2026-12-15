@@ -56,3 +56,14 @@ builds the requested variant locally with devkitARM. Generated `.elf`,
 `.gba` and build directories are never committed. Vendor history is a
 squashed copy (the pogo.gba repository history is the upstream record);
 this note is the provenance record for the import.
+
+Refresh (2026-12-15): rolled to pogo.gba `765dca5` (Satoru
+v1.11 subtree merge `b885a54` of upstream Satoru v1.11
+`0cd2693`; supersedes the v1.02 pin `714a9d0...`). The
+2026-12-08 local `RTCSUPPORT` guards in `src/ui.c`/`src/sram.c`
+are dropped: upstream v1.11 carries its own guards in `ui.c`
+and rewrote `sram.c` RTC handling; lane builds use the default
+`RTCSUPPORT 1` and both variants link. Container builds:
+ezflash 184,648 bytes, supercard 184,348 bytes. The `%_mb.elf`
+multiboot link rule was removed upstream (multiboot removed in
+v1.11); lane builds use `VARIANT=ezflash|supercard` as before.

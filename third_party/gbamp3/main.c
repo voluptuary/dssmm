@@ -6,7 +6,9 @@
  * browser-to-player flow, ID3 metadata and media controls are original
  * code for this repository. Modified in this repository; see Git history
  * for details. MP3 decoding: vendored fixed-point Helix decoder
- * (helix/, Lefucjusz wrapper over libhelix; GPL-3.0, see helix/LICENSE). Date: 2026-12-15. */
+ * (helix/, Lefucjusz wrapper over libhelix; GPL-3.0, see helix/LICENSE).
+ * Includes DSSMM-local fixes adopted upstream 2026-12-15 (overflow-safe
+ * ID3 frame clamp, first-failure skip status, checked Xing seek restore). */
 #include <stdint.h>
 #include <stddef.h>
 #include <stdlib.h>
@@ -22,7 +24,7 @@
  * entropy coding, no big buffers. Files without it show no art. */
 
 #ifndef GBAMP3_VERSION_STRING
-#define GBAMP3_VERSION_STRING "1.0.4"
+#define GBAMP3_VERSION_STRING "1.0.5"
 #endif
 
 #define REG_DISPCNT   (*(volatile uint16_t *)0x04000000)
@@ -1149,9 +1151,9 @@ static void parse_id3(Mp3 *m)
                     fsize = ((uint32_t)fh[4] << 24) | ((uint32_t)fh[5] << 16) |
                             ((uint32_t)fh[6] << 8) | (uint32_t)fh[7];
                 const uint8_t *body = fh + hdrlen;
-                /* Overflow-safe clamp (DSSMM): a crafted frame size near
-                   0xFFFFFFFF wrapped pos+hdrlen+blen past the tag end and
-                   re-entered the loop reading before inbuf. */
+                /* Overflow-safe clamp: a crafted frame size near 0xFFFFFFFF
+                   wrapped pos+hdrlen+blen past the tag end and re-entered
+                   the loop reading before inbuf (adopted from DSSMM). */
                 uint32_t avail = br - (pos + hdrlen);
                 uint32_t blen = fsize < avail ? fsize : avail;
                 if (!m->art_len && fsize > 0) {
@@ -1189,7 +1191,7 @@ static void parse_id3(Mp3 *m)
                 }
                 if (dst && blen > 0) id3_text_decode(body, blen, dst, cap);
                 if (fsize == 0) { pos += hdrlen; continue; } /* skip, don't end parse */
-                if (fsize > avail) break; /* DSSMM: would wrap pos past the tag end */
+                if (fsize > avail) break; /* would advance past the tag end (wrap-safe) */
                 pos += hdrlen + fsize;
             }
             /* Beyond the bounded window: seek-scan frame headers for a

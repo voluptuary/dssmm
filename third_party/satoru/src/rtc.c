@@ -133,7 +133,8 @@ static inline __attribute__((always_inline)) void rtc_update(u64 now)
 //A game's clock setting is kept in the save: the config's spare bytes (rtc_slots, sram.c) hold, for
 //the last two games that set their clock, the ROM checksum, the GBA cart's clock at that moment
 //(seconds since 2000, 0 without a clock) and the registers. The first latch or write after start
-//takes them back, plus the time the GBA's clock has run since.
+//takes them back, plus the time the GBA's clock has run since. Each game's packed cart RAM keeps its
+//setting too (sram.c rtc_rec), which comes back when the slots hold two other games (rtc_from_save).
 #define RTC_SLOT 13
 void rtc_persist(const u8 *gba_time);
 EWRAM_BSS u8 rtc_slots[2 * RTC_SLOT];	//checksum, GBA seconds (both LE), S M H DL DH; [0] newest
@@ -153,15 +154,34 @@ static void put32(u8 *p, u32 v)
 	p[3] = v >> 24;
 }
 
+//Games that fold the clock into their own start values (Pokemon Prism at every save and continue,
+//Crystal Clear and Polished Crystal with the Crystal clock): started from the GBA cart's date
+//(days since 2000) and time of day without a saved setting, their date jumps ahead by that much and
+//Prism keeps the jump at once. Without a setting they start as on a new battery, at 0:00:00 day 0,
+//and that setting is kept at once, so the time while switched off is counted from then on.
+static const u32 rtc_fresh_games[] = {	//checksum_this_old (sram.c)
+	0xAC53E286,	//Pokemon Prism
+	0x8F201C43,	//Pokemon Crystal Clear
+	0x63333CA7,	//Polished Crystal 3.2.3
+};
+static void rtc_fresh_battery(u32 sum);
+
+//a slot of the running game: keyed by its key, or by an older version's (checksum_this_old, sram.c)
+//if no other game's entry has that key (old_key_is_this), which slot_store then replaces
+int old_key_is_this(void);	//sram.c
+static __attribute__((noinline)) int key_is_this(u32 k)
+{
+	return k != 0 && (k == checksum_this() || (k == checksum_this_old() && old_key_is_this()));
+}
+
 static inline __attribute__((always_inline)) void rtc_restore(void)	//first access since start
 {
-	u32 sum = checksum_this();
 	int i;
 	rtc_restored = 1;
 	for (i = 0; i < 2; i++)
 	{
 		const u8 *slot = rtc_slots + i * RTC_SLOT;
-		if (get32(slot) == sum && sum != 0)
+		if (key_is_this(get32(slot)))
 		{
 			u32 then = get32(slot + 4);
 			memcpy(rtc_regs, slot + 8, 5);
@@ -171,6 +191,10 @@ static inline __attribute__((always_inline)) void rtc_restore(void)	//first acce
 			}
 			return;
 		}
+	}
+	if (rtc_boot_seconds)
+	{
+		rtc_fresh_battery(checksum_this_old());	//rtc_fresh_games: keys of the 16KB part alone
 	}
 }
 
@@ -187,8 +211,7 @@ void rtc_access(u32 frame, u32 line_cpl, s32 cycles, s32 reg_value)
 		memcpy(rtc_latched, rtc_regs, 5);
 		//no GBA clock to count the time while switched off: a game whose setting is kept gets its
 		//running clock kept too, once a minute, so it doesn't go back at the next start
-		if (!rtc_boot_seconds && rtc_regs[RTC_M] != rtc_slots[8 + RTC_M] && get32(rtc_slots) != 0
-			&& get32(rtc_slots) == checksum_this())
+		if (!rtc_boot_seconds && rtc_regs[RTC_M] != rtc_slots[8 + RTC_M] && key_is_this(get32(rtc_slots)))
 		{
 			rtc_persist(0);
 		}
@@ -262,14 +285,28 @@ void rtc_init(const u8 *gba_time, u32 frame)
 	memcpy(rtc_latched, rtc_regs, 5);
 }
 
-//the slot holding this game's clock setting, or 0
-const u8 *rtc_slot_this(void)
+//a game's clock setting in the slots (GBA seconds then, 5 registers: sram.c packs it with the game's
+//cart RAM), or 0
+const u8 *rtc_setting_of(u32 sum)
 {
-	u32 sum = checksum_this();
 	int i;
 	for (i = 0; i < 2 && sum != 0; i++)
 	{
 		if (get32(rtc_slots + i * RTC_SLOT) == sum)
+		{
+			return rtc_slots + i * RTC_SLOT + 4;
+		}
+	}
+	return 0;
+}
+
+//the slot holding this game's clock setting, or 0
+const u8 *rtc_slot_this(void)
+{
+	int i;
+	for (i = 0; i < 2; i++)
+	{
+		if (key_is_this(get32(rtc_slots + i * RTC_SLOT)))
 		{
 			return rtc_slots + i * RTC_SLOT;
 		}
@@ -283,24 +320,31 @@ u32 rtc_gba_seconds(const u8 *gba_time)	//huc3.c: the GBA cart clock in seconds 
 }
 
 //keep a clock setting (5 bytes: MBC3 S M H DL DH, HuC-3 minutes and days) in the save (inlined:
-//rtc_persist runs at every clock register write)
-static inline __attribute__((always_inline)) void slot_store(const u8 *gba_time, const u8 *regs)
+//rtc_persist runs at every clock register write). Not during the Auto SGB border's dry run: it runs
+//without the packed cart RAM (cart.s), so without its clock record. A slot written there would stand
+//for the game at the restart in GBC mode and keep rtc_from_save from taking the record (Pokemon
+//Gold/Silver lost their clock when a third clock game had pushed their slot out)
+static inline __attribute__((always_inline)) void slot_store(u32 gba_seconds_then, const u8 *regs)
 {
 	u32 sum = checksum_this();
 	u8 *slot = rtc_slots;
-	if (get32(rtc_slots + RTC_SLOT) == sum)
+	if (_autoborderstate == 1)
+	{
+		return;
+	}
+	if (key_is_this(get32(rtc_slots + RTC_SLOT)))
 	{
 		u8 t[RTC_SLOT];	//the other slot is this game's: make it the newest
 		memcpy(t, rtc_slots + RTC_SLOT, RTC_SLOT);
 		memcpy(rtc_slots + RTC_SLOT, rtc_slots, RTC_SLOT);
 		memcpy(rtc_slots, t, RTC_SLOT);
 	}
-	else if (get32(rtc_slots) != sum)
+	else if (!key_is_this(get32(rtc_slots)))
 	{
 		memcpy(rtc_slots + RTC_SLOT, rtc_slots, RTC_SLOT);	//the newest becomes the older
 	}
 	put32(slot, sum);
-	put32(slot + 4, gba_time ? gba_seconds(gba_time) : 0);
+	put32(slot + 4, gba_seconds_then);
 	memcpy(slot + 8, regs, 5);
 	rtc_store_config();
 }
@@ -309,13 +353,38 @@ static inline __attribute__((always_inline)) void slot_store(const u8 *gba_time,
 //GBA cart clock now, or 0 without a clock
 void rtc_persist(const u8 *gba_time)
 {
-	slot_store(gba_time, rtc_regs);
+	slot_store(gba_time ? gba_seconds(gba_time) : 0, rtc_regs);
 	rtc_restored = 1;
+}
+
+static void rtc_fresh_battery(u32 sum)	//rtc_restore: no setting kept for this game
+{
+	int i;
+	for (i = 0; i < (int)(sizeof(rtc_fresh_games) / sizeof(rtc_fresh_games[0])); i++)
+	{
+		if (rtc_fresh_games[i] == sum)
+		{
+			memset(rtc_regs, 0, 5);		//as at rtc_init's frame: rtc_update counts from there
+			rtc_sub = 0;
+			slot_store(rtc_boot_seconds, rtc_regs);
+			return;
+		}
+	}
+}
+
+//get_saved_sram: the setting kept with this game's packed cart RAM (GBA seconds then, 5 registers)
+//goes back into the slots, as the newest, unless they hold one for this game
+void rtc_from_save(const u8 *rec)
+{
+	if (!rtc_slot_this())
+	{
+		slot_store(get32(rec), rec + 4);
+	}
 }
 
 void rtc_slot_store(const u8 *gba_time, const u8 *regs)	//huc3.c
 {
-	slot_store(gba_time, regs);
+	slot_store(gba_time ? gba_seconds(gba_time) : 0, regs);
 }
 
 //Clock menu (ui.c rtc_menu): the game is paused at a frame's end, so "now" is the frame count
