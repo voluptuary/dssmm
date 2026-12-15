@@ -126,7 +126,7 @@ def main():
     # Custom folder art from the release folder-art pack, installed under
     # the complete folder names the runtime looks up in CUSTOM/ (the ROMS
     # folder uses the pack's R art, SYSTEM the S art, IMGS the I art).
-    pack = ROOT / ".release-assets" / "folder-art.zip"
+    pack = ROOT / "release-assets" / "folder-art.zip"
     if pack.exists():
         subprocess.run(["mmd", "-i", str(card), "::/SYSTEM/IMGS/CUSTOM",
                         "::/SYSTEM/IMGS2/CUSTOM"], check=False)

@@ -133,16 +133,14 @@ environment. Never add a GBA BIOS to the image, repository or releases.
 
 ### 2.4 Recover ignored/local assets after a workspace loss
 
-Re-cloning restores all tracked sources, tools and native fixtures. These local
-items are intentionally ignored and must be recovered separately:
-
-- `.release-assets/folder-art.zip` — required for the next kernel release.
-  Recover the exact archive from the latest published release or the owner's
-  backup, then verify:
+Re-cloning restores all tracked sources, tools and native fixtures, including
+`release-assets/folder-art.zip` (tracked together with
+`release-assets/gba-title-art.zip`). Verify the archive before a release:
   ```sh
-  python3 scripts/prepare-folder-art.py .release-assets/folder-art.zip --check
+  python3 scripts/prepare-folder-art.py release-assets/folder-art.zip --check
   ```
-  Never substitute a generated letter-only pack.
+Never substitute a generated letter-only pack. These local items are
+intentionally ignored and must be recovered separately:
 - `hardware-test/` images — local owner-test artifacts; rebuild from the source
   commit in the matching `validation.json` if needed. Do not assume they are
   tracked.

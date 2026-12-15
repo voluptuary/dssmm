@@ -37,7 +37,7 @@ MOVIES = (
 
 p = argparse.ArgumentParser()
 p.add_argument("--art-dir", type=Path, default=repo / "docs/media/game-art")
-p.add_argument("--folder-art-archive", type=Path, default=repo / ".release-assets/folder-art.zip")
+p.add_argument("--folder-art-archive", type=Path, default=repo / "release-assets/folder-art.zip")
 p.add_argument("--movie-art-dir", type=Path, default=repo / "docs/media/movie-art/IMGS2")
 p.add_argument("--records", choices=("games", "movies"), default="games",
                help="file-record pack pre-written at the PSRAM tail window (mGBA ROM is read-only, so record stores do not persist; the pack is the record list, as in build-native-menu-preview.py)")

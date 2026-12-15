@@ -357,7 +357,7 @@
   "build-package/",
   "voluptuary/pogo.gba",
   "mgba-util/image.h",
-  ".release-assets/",
+  "release-assets/",
   "hardware-test/",
   "build/",
   "superfw/build/"

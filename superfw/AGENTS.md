@@ -173,7 +173,7 @@ only on success. RECENT.TXT holds10 portable SD paths; native/NOR history stays
 in SUPERFW-RECENT.TXT. Always record selection before launch independently of
 menu visibility. New saves use SYSTEM/SAVER with legacy auto-detection.
 
-Owner full artwork archive now lives at ignored root .release-assets/folder-art.zip.
+Owner full artwork archive now lives at tracked root release-assets/folder-art.zip.
 Preserve it during cleanup and attach it on all future kernel releases; do not
 re-add the public repository ZIP or substitute the generated letter-only pack.
 All3 builds enforce exact raw/packed/ELF IGM correspondence; DSSMM_ARM_IGM=1 adds
@@ -198,7 +198,7 @@ instruction/address chains, never patch guessed constants or selected game data.
 Do not claim plugin Exit works. Internal-RAM hot renderer placement requires
 linked RAM/stack, all3 flash budgets and source-pixel validation. Owner requests
 publishing the next validated hardware-test milestone as a prerelease for all3,
-with retained full .release-assets/folder-art.zip and brief extraction guidance.
+with the retained full release-assets/folder-art.zip and brief extraction guidance.
 Continue normal four-section notes and per-lane prerelease retention. No physical
 SD/Lite qualification or complete DE parity is implied.
 

@@ -333,8 +333,8 @@ Release rules:
   canonical notes and publication record document that choice.
 - Use automatic GitHub source archives; never upload another source ZIP or
   recreate candidate folders.
-- Every kernel release must include the local `.release-assets/folder-art.zip`.
-  Run `python3 scripts/prepare-folder-art.py .release-assets/folder-art.zip --check`
+- Every kernel release must include the tracked `release-assets/folder-art.zip`.
+  Run `python3 scripts/prepare-folder-art.py release-assets/folder-art.zip --check`
   before upload, verify the downloaded asset, and preserve owner-added system
   icons. If the archive is missing, recover the exact asset from the latest
   published release or owner backup; never substitute a generated letter-only
