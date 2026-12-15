@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TARGETS = {'ezfomegade', 'ezfomega', 'ezfblue', 'ezfair', 'superfw'}
 UNIVERSAL = {'.devcontainer', '.editorconfig', '.git-blame-ignore-revs', '.gitattributes',
              '.github', '.gitignore', '.ignore', 'AGENTS.md', 'CREDITS.md', 'HANDOFF.md', 'LICENSE',
-             'Makefile', 'PROGRESS.md', 'README.md', 'docs', 'harnesses', 'media', 'projects.json', 'scripts', 'src', 'tests',
+             'Makefile', 'PROGRESS.md', 'README.md', 'docs', 'harnesses', 'projects.json', 'release-assets', 'scripts', 'src', 'tests',
              'test-roms', 'third_party'}
 SHARED_TOOLS = {'scripts/project.py', 'scripts/project_policy.py',
                 'scripts/boot_harness_common.py',

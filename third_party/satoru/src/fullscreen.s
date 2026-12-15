@@ -2590,10 +2590,69 @@ fs_snap:	@r2 = line of the write, r12 = FS_STATE: the palettes before it. Return
 	ldr pc,=\entry
 	.endm
 fs_w40:	fs_regw lcdctrl FF40W_entry
-fs_w42:	fs_regw scrollY FF42W_entry
-fs_w43:	fs_regw scrollX FF43W_entry
+fs_w42:	fs_regw scrollY fs_w42t
+fs_w43:	fs_regw scrollX fs_w43t
 fs_w4a:	fs_regw windowY FF4A_W_
 fs_w4b:	fs_regw windowX FF4B_W_
+
+	.pushsection .text		@(.vramfs is full; the HBlank's writes leave after 3 instructions)
+fs_w42t:	@SCY changed (fs_w42). r0 = value, kept; r1,r2 free, r12 = FS_STATE
+	ldr_ r1,scanline_oam_position
+	cmp cycles,r1
+	ldrmi pc,=FF42W_entry		@in the HBlank: from the next line on
+	ldr r1,=FF42W_entry
+	mov r2,#16
+	b fs_scroll_now
+fs_w43t:	@SCX changed (fs_w43)
+	ldr_ r1,scanline_oam_position
+	cmp cycles,r1
+	ldrmi pc,=FF43W_entry
+	ldr r1,=FF43W_entry
+	mov r2,#8
+fs_scroll_now:	@SCY/SCX written in lines 1-143 of a frame to draw, before the line's HBlank (as
+	@tobuffer counts it): the line is drawn with the new value, as in the normal picture.
+	@full_line_hook noted the line's registers as it started (or kept the line as drawn).
+	@Super Mario Land writes SCX=0 for its status bar at LY 1 in the frames that write a map
+	@column in the VBlank: the bar's second pixel row was drawn with the playfield's SCX.
+	@Not for lines drawn as they start (FS_SYNC). r0 = value, kept; r1 = the write's handler,
+	@r2 = the register's bit in FS_LNEW's first word, r12 = FS_STATE
+	stmfd sp!,{r1,r3-r5}
+	ldr_ r3,scanlinehook
+	ldr r4,=full_line_hook
+	cmp r3,r4
+	bne 9f
+	tst cycles,#CYC_LCD_ENABLED
+	beq 9f
+	ldr r3,[r12,#FS_SYNC]
+	cmp r3,#0
+	bne 9f
+	ldrb_ r3,scanline
+	sub r4,r3,#1
+	cmp r4,#143
+	bhs 9f
+	ldr r1,=FS_LNEW
+	add r1,r1,r3,lsl#3
+	ldr r4,[r12,#FS_STAMP]
+	ldr r5,[r1,#4]
+	eor r5,r5,r4
+	movs r5,r5,lsr#12
+	beq 1f
+	ldr r5,=FS_LREG			@kept as drawn: noted now, with the registers it was
+	add r5,r5,r3,lsl#3		@drawn with (they are the line's) and the new value
+	ldmia r5,{r3,r5}
+	mov r5,r5,lsl#22		@(WY, the window, the palette set: as fs_rec2 notes them)
+	orr r4,r4,r5,lsr#22
+	stmia r1,{r3,r4}
+	str r12,[r12,#FS_ANY]
+1:	ldr r3,[r1]			@(VRAM: words only)
+	mov r4,#0xFF
+	bic r3,r3,r4,lsl r2
+	orr r3,r3,r0,lsl r2
+	str r3,[r1]
+9:	ldmfd sp!,{r1,r3-r5}
+	bx r1
+	.ltorg
+	.popsection
 
 fs_w46:	@FF46 (sprite DMA): the lines after it get the OAM as it is then (fs_rec_slow)
 	ldr r12,=FS_STATE

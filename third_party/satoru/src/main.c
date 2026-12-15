@@ -777,7 +777,7 @@ void rommenu(void)
 			if(lastselected!=sel) {
 				i=drawmenu(sel);
 #if CARTSRAM
-				sram_preview_leave();	//what the last one wrote isn't kept
+				if(romz>1) sram_preview_leave();	//what the last one wrote isn't kept (one ROM: no list, nothing loaded yet)
 #endif
 				loadcart(sel,i|(g_emuflags&0x300));  //(keep old gfxmode)
 //#if CARTSRAM

@@ -67,3 +67,14 @@ and rewrote `sram.c` RTC handling; lane builds use the default
 ezflash 184,648 bytes, supercard 184,348 bytes. The `%_mb.elf`
 multiboot link rule was removed upstream (multiboot removed in
 v1.11); lane builds use `VARIANT=ezflash|supercard` as before.
+
+Refresh (2026-12-15, second): rolled to pogo.gba `6d9b3f1`
+(Satoru v1.12 subtree merge `baa7d31`; supersedes the v1.11 pin
+`765dca5...`). Changes are upstream-only: single-ROM preview
+guard (`sram_preview_leave` only when more than one ROM is
+present) and the fullscreen early-line scroll-write fix
+(`fullscreen.s` FF42/FF43 early writes drawn on that line).
+No DSSMM modifications are carried. The upstream-removed
+`src/speedhacks_old._s` leftover was dropped from the vendored
+tree. Container builds: ezflash 184,856 bytes, supercard
+184,556 bytes.
