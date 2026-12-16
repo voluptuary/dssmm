@@ -285,6 +285,7 @@ u32 Check_file_type(TCHAR *pfilename);
 #undef gImage_icon_chip
 #include "launcher_theme_assets.h"
 #undef LAUNCHER_THEME_ASSET_DEFINITIONS
+#include "launcher_topbar_strips.h"
 
 #ifndef LAUNCHER_CUSTOM_THEME_ENABLED
 #define LAUNCHER_CUSTOM_THEME_ENABLED 0
@@ -1263,31 +1264,33 @@ const unsigned short *Launcher_ImageIconGBA(void) { return Launcher_ActiveTheme(
 const unsigned short *Launcher_ImageIconFolder(void) { return Launcher_ActiveTheme()->icon_folder; }
 const unsigned short *Launcher_ImageIconChip(void) { return launcher_dark_mode ? (const unsigned short*)gImage_icon_chip_DARK : Launcher_ActiveTheme()->icon_chip; }
 
-static const u16 *Launcher_GetThemeTopForBase(const u16 *base)
+/* Procedural top-bar strips: accent index instead of the former
+   240x19 strip bitmap pointers (see launcher_topbar_strips.h). */
+static int Launcher_GetThemeTopIndexForBase(const u16 *base)
 {
 #if !LAUNCHER_TOP_BAR_OVERLAY_ENABLED
 	(void)base;
-	return 0;
+	return -1;
 #else
 	const LauncherTheme *theme = Launcher_ActiveTheme();
 
 	if(!base)
-		return 0;
+		return -1;
 #if LAUNCHER_CUSTOM_THEME_ENABLED
 	if(launcher_custom_theme_mode)
 	{
 		if(base == (const u16*)gImage_SD_LIST_CUSTOM_THEME)
-			return (const u16*)theme->sd_top;
+			return (int)launcher_theme_index;
 		if(base == (const u16*)gImage_SD_HORIZONTAL_CUSTOM_THEME)
-			return (const u16*)theme->sd_top;
+			return (int)launcher_theme_index;
 		if(base == (const u16*)gImage_SD_VERTICAL_CUSTOM_THEME)
-			return (const u16*)theme->sd_top;
+			return (int)launcher_theme_index;
 		if(base == (const u16*)gImage_SET_CUSTOM_THEME)
-			return (const u16*)theme->set_top;
+			return (int)launcher_theme_index;
 		if(base == (const u16*)gImage_START_CUSTOM_THEME)
-			return (const u16*)theme->start_top;
+			return (int)launcher_theme_index;
 		if(base == (const u16*)gImage_HELP_CUSTOM_THEME)
-			return (const u16*)theme->help_top;
+			return (int)launcher_theme_index;
 	}
 #endif
 	/* Interaction backgrounds share the file-cache buffer; the
@@ -1295,30 +1298,63 @@ static const u16 *Launcher_GetThemeTopForBase(const u16 *base)
 	if(base == (const u16*)pReadCache)
 	{
 		if(launcher_bg_kind == LAUNCHER_BG_SET)
-			return (const u16*)theme->set_top;
+			return (int)launcher_theme_index;
 		if(launcher_bg_kind == LAUNCHER_BG_START)
-			return (const u16*)theme->start_top;
+			return (int)launcher_theme_index;
 		if(launcher_bg_kind == LAUNCHER_BG_HELP)
-			return (const u16*)theme->help_top;
-		return 0;
+			return (int)launcher_theme_index;
+		return -1;
 	}
 	if(launcher_dark_mode)
 	{
 		if(base == (const u16*)gImage_SD_LIST_DARK)
-			return (const u16*)theme->sd_top;
+			return (int)launcher_theme_index;
 		if(base == (const u16*)gImage_SD_HORIZONTAL_DARK)
-			return (const u16*)theme->sd_top;
+			return (int)launcher_theme_index;
 		if(base == (const u16*)gImage_SD_VERTICAL_DARK)
-			return (const u16*)theme->sd_top;
+			return (int)launcher_theme_index;
 		}
 	if((base == (const u16*)theme->sd_list) || (base == (const u16*)theme->sd_horizontal) ||
 	(base == (const u16*)theme->sd_vertical))
-		return (const u16*)theme->sd_top;
-	return 0;
+		return (int)launcher_theme_index;
+	return -1;
 #endif
 }
 
-static const u16 *launcher_current_topbar_bg = 0;
+static u16 Launcher_TopbarPixel(int idx, unsigned y, unsigned x)
+{
+	return launcher_topbar_rows[idx][y][x & 1];
+}
+
+static void Launcher_DrawProceduralTop(int idx)
+{
+	volatile u16 *screen = (volatile u16*)0x06000000;
+	for(unsigned y = 0; y < LAUNCHER_TOP_BAR_HEIGHT; ++y)
+	{
+		volatile u16 *row = screen + y * 240;
+		u16 even = launcher_topbar_rows[idx][y][0];
+		u16 odd = launcher_topbar_rows[idx][y][1];
+		for(unsigned x = 0; x < 240; ++x)
+			row[x] = (x & 1) ? odd : even;
+	}
+}
+
+static void Launcher_ClearProceduralTop(int idx, u16 x, u16 y, u16 w, u16 h)
+{
+	volatile u16 *screen = (volatile u16*)0x06000000;
+	for(unsigned row = 0; row < h; ++row)
+	{
+		unsigned yy = y + row;
+		if(yy >= LAUNCHER_TOP_BAR_HEIGHT) break;
+		u16 even = launcher_topbar_rows[idx][yy][0];
+		u16 odd = launcher_topbar_rows[idx][yy][1];
+		volatile u16 *dest = screen + yy * 240 + x;
+		for(unsigned col = 0; col < w; ++col)
+			dest[col] = ((x + col) & 1) ? odd : even;
+	}
+}
+
+static int launcher_current_topbar = -1;
 static const u16 *launcher_current_theme_bg = 0;
 static char launcher_counter_last_msg[20] = "";
 static u16 launcher_counter_last_x = 185;
@@ -1385,18 +1421,18 @@ static void Launcher_RestorePopupRegionForPage(u32 page_num, u32 top_art_has_thu
 static void Launcher_DrawThemeBGFull(const u16 *base)
 {
     Launcher_EndLaunchIndicator();
-	const u16 *top = Launcher_GetThemeTopForBase(base);
+	int top = Launcher_GetThemeTopIndexForBase(base);
 
-	if(top && (top == launcher_current_topbar_bg))
+	if(top >= 0 && (top == launcher_current_topbar))
 	{
 		ClearWithBG((u16*)base, 0, LAUNCHER_TOP_BAR_HEIGHT, 240, 160 - LAUNCHER_TOP_BAR_HEIGHT, 1);
-		ClearWithBG((u16*)top, 70, 2, 170, 15, 1);
+		Launcher_ClearProceduralTop(top, 70, 2, 170, 15);
 		launcher_current_theme_bg = base;
 		launcher_counter_valid = 0;
 		return;
 	}
 
-	if(!top && (base == launcher_current_theme_bg))
+	if(top < 0 && (base == launcher_current_theme_bg))
 	{
 		ClearWithBG((u16*)base, 0, LAUNCHER_TOP_BAR_HEIGHT, 240, 160 - LAUNCHER_TOP_BAR_HEIGHT, 1);
 		ClearWithBG((u16*)base, 70, 2, 170, 15, 1);
@@ -1405,9 +1441,9 @@ static void Launcher_DrawThemeBGFull(const u16 *base)
 	}
 
 	DrawPic((u16*)base, 0, 0, 240, 160, 0, 0, 1);
-	if(top)
-		DrawPic((u16*)top, 0, 0, 240, LAUNCHER_TOP_BAR_HEIGHT, 0, 0, 1);
-	launcher_current_topbar_bg = top;
+	if(top >= 0)
+		Launcher_DrawProceduralTop(top);
+	launcher_current_topbar = top;
 	launcher_current_theme_bg = base;
 	launcher_counter_valid = 0;
 }
@@ -1440,13 +1476,16 @@ void Launcher_UpdateNORWriteClock(unsigned int force)
 void Launcher_DrawNORWriteBackground(void)
 {
 	const u16 *base = (const u16*)gImage_SD_LIST;
-	const u16 *top = Launcher_GetThemeTopForBase(base);
+	int top = Launcher_GetThemeTopIndexForBase(base);
 	/* Decode directly to VRAM; preserve all file-transfer RAM and exact pixels. */
 	Launcher_EndLaunchIndicator();
 	LZ77UnCompVram(nor_background_lz, (void*)0x06000000);
-	DrawPic((u16*)(top ? top : base), 0, 0, 240, LAUNCHER_TOP_BAR_HEIGHT, 0, 0, 1);
+	if(top >= 0)
+		Launcher_DrawProceduralTop(top);
+	else
+		DrawPic((u16*)base, 0, 0, 240, LAUNCHER_TOP_BAR_HEIGHT, 0, 0, 1);
 	/* This screen has its own background, so invalidate ordinary menu caches. */
-	launcher_current_topbar_bg = 0;
+	launcher_current_topbar = -1;
 	launcher_current_theme_bg = 0;
 	launcher_counter_valid = 0;
 	Launcher_DrawTopbarName(NOR_list);
@@ -1455,7 +1494,7 @@ void Launcher_DrawNORWriteBackground(void)
 
 static void Launcher_ClearWithThemeBG(const u16 *base, u16 x, u16 y, u16 w, u16 h)
 {
-	const u16 *top = Launcher_GetThemeTopForBase(base);
+	int top = Launcher_GetThemeTopIndexForBase(base);
 	u16 y_end = y + h;
 
 	/* The top bar can be a separate themed overlay. Do not first restore the
@@ -1463,7 +1502,7 @@ static void Launcher_ClearWithThemeBG(const u16 *base, u16 x, u16 y, u16 w, u16 
 	hardware that two-pass clear can tear/flicker during heavier thumbnail
 	redraws. Split the rectangle and restore each pixel from its final source
 	exactly once. */
-	if(top && (y < LAUNCHER_TOP_BAR_HEIGHT))
+	if(top >= 0 && (y < LAUNCHER_TOP_BAR_HEIGHT))
 	{
 		u16 top_h = h;
 
@@ -1471,7 +1510,7 @@ static void Launcher_ClearWithThemeBG(const u16 *base, u16 x, u16 y, u16 w, u16 
 			top_h = LAUNCHER_TOP_BAR_HEIGHT - y;
 
 		if(top_h)
-			ClearWithBG((u16*)top, x, y, w, top_h, 1);
+			Launcher_ClearProceduralTop(top, x, y, w, top_h);
 
 		if(y_end > LAUNCHER_TOP_BAR_HEIGHT)
 		{
@@ -4157,7 +4196,7 @@ static void Launcher_CycleBootTo(int dir)
 void Launcher_MarkTopbarNameDirty(void)
 {
 	launcher_system_name_dirty = 1;
-	launcher_current_topbar_bg = 0;
+	launcher_current_topbar = -1;
 	launcher_current_theme_bg = 0;
 }
 
@@ -10629,23 +10668,25 @@ static void Launcher_SettingsDrawList(const char *title, u32 total, u32 selected
 
 /* Preserve existing glyph pixels while changing only the top-bar artwork.
    Custom palettes with different body art/text still require a complete repaint. */
-static u32 Launcher_SettingsRefreshColour(const u16 *old_bg, const u16 *old_top,
+static u32 Launcher_SettingsRefreshColour(const u16 *old_bg, int old_top,
                                          u16 old_text, u16 old_top_text)
 {
     const u16 *bg = (const u16*)gImage_SET;
-    const u16 *top = Launcher_GetThemeTopForBase(bg);
+    int top = Launcher_GetThemeTopIndexForBase(bg);
     volatile u16 *screen = (volatile u16*)0x06000000;
     u32 i, count = LAUNCHER_TOP_BAR_HEIGHT * 240;
     if(old_text != gl_color_text || old_top_text != gl_color_topbar_text ||
        (old_bg != bg && memcmp(old_bg + count, bg + count, (240 * 160 - count) * 2)))
         return 1;
-    if(!old_top) old_top = old_bg;
-    if(!top) top = bg;
     VBlankIntrWait();
     for(i = 0; i < count; i++)
-        if(old_top[i] != top[i] && screen[i] == old_top[i]) screen[i] = top[i];
+    {
+        u16 old_pixel = old_top >= 0 ? Launcher_TopbarPixel(old_top, i / 240, i % 240) : old_bg[i];
+        u16 new_pixel = top >= 0 ? Launcher_TopbarPixel(top, i / 240, i % 240) : bg[i];
+        if(old_pixel != new_pixel && screen[i] == old_pixel) screen[i] = new_pixel;
+    }
     launcher_current_theme_bg = bg;
-    launcher_current_topbar_bg = Launcher_GetThemeTopForBase(bg);
+    launcher_current_topbar = Launcher_GetThemeTopIndexForBase(bg);
     return 0;
 }
 
@@ -14337,7 +14378,7 @@ static void Launcher_SettingsCategoryWindow(u32 category)
             {
                 u32 changed_item = launcher_settings_active_items[selected];
                 const u16 *old_bg = (const u16*)gImage_SET;
-                const u16 *old_top = Launcher_GetThemeTopForBase(old_bg);
+                int old_top = Launcher_GetThemeTopIndexForBase(old_bg);
                 u16 old_text = gl_color_text, old_top_text = gl_color_topbar_text;
                 UIAudio_PlaySfx(UI_SFX_ACCEPT);
                 Launcher_SettingsToggle(changed_item, 1);
@@ -14368,7 +14409,7 @@ static void Launcher_SettingsCategoryWindow(u32 category)
             {
                 u32 changed_item = launcher_settings_active_items[selected];
                 const u16 *old_bg = (const u16*)gImage_SET;
-                const u16 *old_top = Launcher_GetThemeTopForBase(old_bg);
+                int old_top = Launcher_GetThemeTopIndexForBase(old_bg);
                 u16 old_text = gl_color_text, old_top_text = gl_color_topbar_text;
                 UIAudio_PlaySfx(UI_SFX_ACCEPT);
                 Launcher_SettingsToggle(changed_item, -1);
@@ -17388,7 +17429,7 @@ load_file:
 					{
 						Set_saveMODE(SAVEMODE);
 					}
-					launcher_current_topbar_bg = 0;
+					launcher_current_topbar = -1;
 					launcher_current_theme_bg = 0;
 					return 2;
 				}
@@ -17441,7 +17482,7 @@ load_file:
 					{
 						Set_saveMODE(SAVEMODE);
 					}
-					launcher_current_topbar_bg = 0;
+					launcher_current_topbar = -1;
 					launcher_current_theme_bg = 0;
 					return 2;
 				}
