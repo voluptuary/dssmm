@@ -92,7 +92,7 @@ def make_fixture_card(payload, card, box, favorites, empty_favorites=False,
                       nor_carousel_box=False, start_screen=False, saved_appearance=False,
                       boot_last_game=False, gb_test=False, nes_test=False, image_test=False,
                       a26_test=False, pce_test=False, gbavid_test=False,
-                      s8gba_test=False, gbamp3_test=False, build_dir=None):
+                      s8gba_test=False, gbamp3_test=False, gbatxt_test=False, build_dir=None):
     # Copy the standard GBA header and give our synthetic ROM a distinct game
     # code. Its only instruction is a branch to itself.
     game = bytearray(payload[:0xc0])
@@ -184,6 +184,13 @@ def make_fixture_card(payload, card, box, favorites, empty_favorites=False,
         mp3 = BUILD / "gbamp3-test.mp3"
         mp3.write_bytes(b"ID3" + bytes(12345 - 3))
         subprocess.run(["mcopy", "-i", str(card), str(mp3), "::/ROMS/TEST.MP3"], check=True)
+    if gbatxt_test:
+        # No PLUG/txt.* is seeded: the launch must use the built-in player.
+        # Content is a GBAtxt placeholder of a known size; the fixture
+        # asserts the PogoShell argument block, not decoded text.
+        txt = BUILD / "gbatxt-test.txt"
+        txt.write_bytes(b"GBTX" + bytes(12345 - 4))
+        subprocess.run(["mcopy", "-i", str(card), str(txt), "::/ROMS/TEST.TXT"], check=True)
     if favorites:
         subprocess.run(["mcopy", "-i", str(card), str(favorite),
                         "::/SYSTEM/FAVOURITE.TXT"], check=True)
@@ -270,6 +277,7 @@ def main():
     mode.add_argument("--gbavid-test", action="store_true", help="verify AGV launch into the built-in GBAvid plugin")
     mode.add_argument("--s8gba-test", action="store_true", help="verify SMS launch into the built-in S8GBA plugin")
     mode.add_argument("--gbamp3-test", action="store_true", help="verify MP3 launch into the built-in GBAmp3 plugin")
+    mode.add_argument("--gbatxt-test", action="store_true", help="verify TXT launch into the built-in GBAtxt plugin")
     parser.add_argument("--favorites", action="store_true", help="seed and replay a Favorites selection")
     parser.add_argument("--favorites-write", action="store_true",
                         help="remove a Favorite through the writable SD fixture")
@@ -299,10 +307,10 @@ def main():
                           args.start_screen_saved, args.boot_last_game,
                           args.gb_test, args.nes_test, args.image_test, args.a26_test,
                           args.pce_test, args.gbavid_test, args.s8gba_test,
-                          args.gbamp3_test, build_dir=out_dir)
+                          args.gbamp3_test, args.gbatxt_test, build_dir=out_dir)
     output = out_dir / "air-sd-fixture.gba"
     scenario = args.scenario if args.scenario is not None else (0 if args.sd_image else (
-        31 if args.gbamp3_test else 30 if args.s8gba_test else 29 if args.gbavid_test else 28 if args.pce_test else 27 if args.a26_test else 26 if args.image_test else 25 if args.nes_test else 24 if args.gb_test else
+        32 if args.gbatxt_test else 31 if args.gbamp3_test else 30 if args.s8gba_test else 29 if args.gbavid_test else 28 if args.pce_test else 27 if args.a26_test else 26 if args.image_test else 25 if args.nes_test else 24 if args.gb_test else
         23 if args.quickstart_launch else
         22 if args.boot_last_game else
         21 if args.plugin_launch else

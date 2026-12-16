@@ -1,6 +1,6 @@
 /* EZ-FLASH AIR upstream (Apache-2.0); DSSMM browser navigation,
    bounds fixes, NOR catalog safety and artwork, long-name aliases, Recents,
-   Favorites and NOR carousel art, 2026-12-05. */
+   Favorites, NOR carousel art and built-in GBAtxt (.txt/.md), 2026-12-16. */
 /* DSSMM (2026-12-05): align Settings categories and immediate edits with DE. */
 /* DSSMM (2026-12-05): use shared SD settings for Interface changes. */
 /* DSSMM (2026-12-05): add the Settings categories and Interface editor. */
@@ -49,6 +49,7 @@ extern const u32 pceadvance_lz[]; /* PCEAdvance ROM plugin (see pceadvance_paylo
 extern const u32 gbavid_lz[]; /* LZ77 GBAvid plugin (see gbavid_payload.s). */
 extern const u32 s8gba_lz[]; /* LZ77 S8GBA plugin (see s8gba_payload.s). */
 extern const u32 gbamp3_lz[]; /* LZ77 GBAmp3 plugin (see gbamp3_payload.s). */
+extern const u32 gbatxt_lz[]; /* LZ77 GBAtxt plugin (see gbatxt_payload.s). */
 
 #include "icon_IMG.h" /* DSSMM system icon for image files (type 8). */
 #include "icon_a26.h" /* DSSMM system icon for .a26 files (type 9). */
@@ -76,6 +77,7 @@ static const u16 *Air_FileTypeIcon(const char *filename, u32 type)
 		case 10: return (u16*)gImage_icon_PCE;
 		case 11: return (u16*)gImage_icon_video;
 		case 13: return (u16*)gImage_icon_music;
+		case 15: return (u16*)gImage_icon_TXT;
 		case 14: return (u16*)gImage_icon_TXT;
 		case 12: {
 			const char *ext = filename ? strrchr(filename, '.') : NULL;
@@ -406,8 +408,8 @@ static u32 Check_file_type(const TCHAR *pfilename)
 		return 12; /* built-in S8GBA; /SYSTEM/PLUG still wins above */
 	else if(!strcasecmp(ext, "mp3"))
 		return 13; /* built-in GBAmp3; /SYSTEM/PLUG still wins above */
-	else if(!strcasecmp(ext, "txt"))
-		return 14; /* document icon; /SYSTEM/PLUG still wins above */
+	else if(!strcasecmp(ext, "txt") || !strcasecmp(ext, "md"))
+		return 15; /* built-in GBAtxt; /SYSTEM/PLUG still wins above (type 14 was document-icon-only) */
 	return 0xff;
 }
 //---------------------------------------------------------------------------------
@@ -1774,12 +1776,13 @@ static u32 Air_LoadBuiltinPlugin2NOR(TCHAR *filename, u32 is_EMU,
 	f_close(&gfile);
 	if(!filesize)
 		return 1;
-	/* Oversize GBAvid (type 11) and GBAmp3 (type 13) launch plugin-only: store a
-	   plugin-only NOR entry (ABI filesize 0) instead of copying the
-	   movie into NOR; the player streams it from SD by name. */
+	/* Oversize GBAvid (type 11), GBAmp3 (type 13) and GBAtxt (type 15)
+	   launch plugin-only: store a plugin-only NOR entry (ABI filesize 0)
+	   instead of copying the movie into NOR; the player streams it
+	   from SD by name. */
 	u32 abi_filesize = filesize;
 	int omit_file = 0;
-	if((is_EMU == 11 || is_EMU == 13) && (unsigned long long)rom_start + filesize > 0xE00000)
+	if((is_EMU == 11 || is_EMU == 13 || is_EMU == 15) && (unsigned long long)rom_start + filesize > 0xE00000)
 	{
 		omit_file = 1;
 		abi_filesize = 0;
@@ -1942,6 +1945,9 @@ u32 IWRAM_CODE LoadEMU2NOR(TCHAR *filename, u32 NORaddress,u32 is_EMU)
 	if(is_EMU == 13)
 		return Air_LoadBuiltinPlugin2NOR(filename, is_EMU, gbamp3_lz,
 			"mp3.gba", "GBAMP3          ");
+	if(is_EMU == 15)
+		return Air_LoadBuiltinPlugin2NOR(filename, is_EMU, gbatxt_lz,
+			"txt.gba", "GBATXT          ");
 	
 	res = f_open(&gfile, filename, FA_READ);
 	if(res == FR_OK)
@@ -6571,6 +6577,15 @@ void Boot_NOR_game(u32 show_offset,	u32 file_select,u32 key_L)
 					Air_AlignUp(cmdsize + target_size, 0x8000), NULL);
 			}
 		}
+		else if(is_EMU == 15)
+		{
+			if((gbatxt_lz[0] & 0xFF) == 0x10)
+			{
+				u32 cmdsize = Air_AlignUp(gbatxt_lz[0] >> 8, 4);
+				Air_PogoShellArguments("txt.gba", pfilename, NULL, cmdsize, target_size,
+					Air_AlignUp(cmdsize + target_size, 0x8000), NULL);
+			}
+		}
 		else if(Check_file_type(pfilename) >= 4 && f_stat(air_plugin, &pinfo) == FR_OK)
 		{
 			u32 cmdsize = Air_AlignUp(pinfo.fsize, 4);
@@ -6914,7 +6929,7 @@ u8 SD_list_MENU(u32 show_offset, u32 file_select)
 
 	is_EMU=Check_file_type(pfilename);
 	gl_cheat_count = 0; /* no carry-over from the previous game's menu */
-	if(is_EMU == 0xff || is_EMU == 14) //can not boot (14 = .txt document icon only; a /SYSTEM/PLUG txt plugin returns 4-7 instead)
+	if(is_EMU == 0xff) //can not boot (a /SYSTEM/PLUG txt plugin returns 4-7 instead of built-in type 15)
 	{
 		return 0;
 	}							

@@ -198,13 +198,13 @@ if len(trace) <= 38 or trace[38] != 0x68:
 print("AIR mGBA quick-start: held START at boot launched the last played entry")
 PY
             ;;
-        gb-test|nes-test|image-test|a26-test|pce-test|gbavid-test|s8gba-test|gbamp3-test)
+        gb-test|nes-test|image-test|a26-test|pce-test|gbavid-test|s8gba-test|gbamp3-test|gbatxt-test)
             python3 - "$name" <<'PY'
 from pathlib import Path
 import sys
 
 trace = Path("air-sd-fixture.sav").read_bytes()
-offset, expected = (46, 0x70) if sys.argv[1] == "gbamp3-test" else (39, 0x69) if sys.argv[1] == "gb-test" else (45, 0x6f) if sys.argv[1] == "s8gba-test" else (44, 0x6e) if sys.argv[1] == "gbavid-test" else (43, 0x6d) if sys.argv[1] == "pce-test" else (42, 0x6c) if sys.argv[1] == "a26-test" else (41, 0x6b) if sys.argv[1] == "image-test" else (40, 0x6a)
+offset, expected = (47, 0x71) if sys.argv[1] == "gbatxt-test" else (46, 0x70) if sys.argv[1] == "gbamp3-test" else (39, 0x69) if sys.argv[1] == "gb-test" else (45, 0x6f) if sys.argv[1] == "s8gba-test" else (44, 0x6e) if sys.argv[1] == "gbavid-test" else (43, 0x6d) if sys.argv[1] == "pce-test" else (42, 0x6c) if sys.argv[1] == "a26-test" else (41, 0x6b) if sys.argv[1] == "image-test" else (40, 0x6a)
 if len(trace) <= offset or trace[offset] != expected:
     raise SystemExit(f"AIR mGBA {sys.argv[1]} launch failed: SRAM trace {trace[:44].hex()}")
 print(f"AIR mGBA {sys.argv[1]}: full SD-menu load path reached the built-in emulator handoff")
@@ -304,6 +304,7 @@ run_case pce-test 90 43 6D --pce-test "$@"
 run_case gbavid-test 90 44 6E --gbavid-test "$@"
 run_case s8gba-test 90 45 6F --s8gba-test "$@"
 run_case gbamp3-test 90 46 70 --gbamp3-test "$@"
+run_case gbatxt-test 90 47 71 --gbatxt-test "$@"
 run_case start-screen 240 49 85 --start-screen "$@"
 run_case start-screen-saved 240 51 87 --start-screen-saved "$@"
 run_case interface-settings 240 55 94 --interface-settings "$@"
