@@ -14,7 +14,8 @@
 - The first exhaustive check caught U+FFE5 falling through the 16-step search
   when the index omitted FatFs's terminal sentinel. The sentinel index was
   restored; the exhaustive lookup comparison now passes.
-- `make verify-ezfair` PASS (172s): all 15 host scripts, the full 27-case
+- At source commit `260bd106`, `make verify-ezfair` PASS (174s): all 15 host
+  scripts, the full 27-case
   production-menu SD/mGBA matrix including GBAtxt scenario 32, package/layout
   guards and active-source Cppcheck completed. Existing compiler/Cppcheck
   diagnostics remain; no failure. `make check-doc-pointers` and

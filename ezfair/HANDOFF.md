@@ -7,7 +7,8 @@
   is represented by a 16-bit index into the reverse table, retaining its
   sentinel for identical fixed-step lookup behavior and reclaiming 43,738
   bytes for the 30,588-byte compressed payload.
-  `make verify-ezfair` passes, including SD/mGBA scenario 32; linked kernel
+  `make verify-ezfair` passes at source commit `260bd106`, including SD/mGBA
+  scenario 32; linked kernel
   1,024,712 bytes (23,864 below the 1 MiB boundary). Software evidence only;
   this is not included in published v8.5.0 AIR. See `docs/plugins/GBATXT.md`.
 - Plugin roll (2026-12-11): PCEAdvance v7.7.3 (fixes the 8.5.0
@@ -611,7 +612,8 @@ this roll and is not explained by it.
   terminal sentinel. Exhaustive lookup comparison matches the prior behavior
   for all 65,408 non-ASCII BMP inputs; all 21,868 mappings are unchanged.
   The table saves 43,738 bytes for the 30,588-byte compressed plugin.
-- `make verify-ezfair` PASS (172s): all 15 host scripts and all 27 production
+- At source commit `260bd106`, `make verify-ezfair` PASS (174s): all 15 host
+  scripts and all 27 production
   menu SD/mGBA cases pass, including GBAtxt scenario 32. Linked kernel
   1,024,712 bytes, 23,864 below the 1 MiB boundary. `make check-doc-pointers`,
   `python3 tests/test-project-isolation.py` and `git diff --check` pass.
