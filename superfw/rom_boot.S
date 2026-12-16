@@ -882,6 +882,15 @@ assets_start:
   .balign 4
   #endif
 
+  #ifdef BUNDLE_TXT
+  .ascii "GBTX"
+  .word (gbatxt_emu_end - gbatxt_emu_start)
+  gbatxt_emu_start:
+    .incbin "build/txt.gba.comp"
+  gbatxt_emu_end:
+  .balign 4
+  #endif
+
   #ifdef BUNDLE_IMAGE
   .ascii "IMGV"
   .word (image_emu_end - image_emu_start)

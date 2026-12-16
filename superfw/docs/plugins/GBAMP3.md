@@ -18,7 +18,7 @@ the portable loader probes first on every board.
   L+R player menu.
 - SuperFW builds the upstream flags unmodified: the payload is
   byte-identical across DSSMM lanes (158,432-byte ROM,
-  73,323-byte UPKR asset at the Chis level-4 ratio). An earlier -Os-glue hybrid build measured
+  72,875-byte UPKR asset at the Chis level-4 ratio). An earlier -Os-glue hybrid build measured
   ~6 points higher on the plugin's decode-load meter (77% vs
   70-71% owner-observed) and was reverted 2026-12-12; the slack
   placement makes the shrink unnecessary.

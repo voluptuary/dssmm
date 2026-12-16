@@ -246,6 +246,10 @@ const t_emu_loader mp3_loaders[] = {
   { NULL, NULL },
 };
 
+const t_emu_loader txt_loaders[] = {
+  { NULL, NULL },
+};
+
 const t_emu_loader pogo_plugin_loader = { "pogo:", NULL };
 
 // Emulator loader table. Add entries here!
@@ -270,6 +274,8 @@ const t_emu_platform emu_platforms[] = {
   {"gif", img_loaders},
   {"bmp", img_loaders},
   {"mp3", mp3_loaders},
+  {"txt", txt_loaders},
+  {"md", txt_loaders},
   {NULL, NULL},        // End marker!
 };
 

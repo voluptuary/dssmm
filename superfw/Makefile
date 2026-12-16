@@ -88,6 +88,7 @@ else ifeq ($(BOARD),chis)
   BUNDLE_S8GBA = 1
   BUNDLE_PCEADVANCE = 1
   BUNDLE_GBAMP3 = 1
+  BUNDLE_TXT = 1
   # Can't be over 2MiB (hardlimit)
   MAXFSIZE = 2048
   FWFLAVOUR = "Chis"
@@ -164,6 +165,11 @@ endif
 ifeq ($(BUNDLE_GBAMP3),1)
   GLOBAL_DEFINES += -DBUNDLE_GBAMP3
   BIEMUFILES += build/gbamp3.gba.comp
+endif
+
+ifeq ($(BUNDLE_TXT),1)
+  GLOBAL_DEFINES += -DBUNDLE_TXT
+  BIEMUFILES += build/txt.gba.comp
 endif
 
 ifeq ($(BUNDLE_SFX),1)
@@ -393,6 +399,13 @@ build/gbamp3.gba: scripts/build-gbamp3.sh FORCE
 	bash "$<" "$@"
 
 build/gbamp3.gba.comp: build/gbamp3.gba ./upkr.elf scripts/compress-resource.py
+	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) $< $@
+
+build/txt.gba: scripts/build-gbatxt.sh FORCE
+	mkdir -p build
+	bash "$<" "$@"
+
+build/txt.gba.comp: build/txt.gba ./upkr.elf scripts/compress-resource.py
 	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) $< $@
 
 res/sfx-de.bin.comp: res/sfx-de.bin ./upkr.elf scripts/compress-resource.py
