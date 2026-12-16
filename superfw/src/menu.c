@@ -70,7 +70,11 @@
 #include "res/icon-sc.h"
 #include "res/icon-col.h"
 #include "res/icon-music.h"
+#ifdef DSSMM_SFXD_NOSTARTUP
+#include "res/sfx-de-nostartup.h"
+#else
 #include "res/sfx-de.h"
+#endif
 #include "res/logo.h"
 #include "res/dssmm-panel.h"
 
@@ -5314,6 +5318,9 @@ static void menu_sfx_play(unsigned id)
 	}
 	set_supercard_mode(MAPPED_SDRAM, true, true);
 	if(!base) return;
+	/* Removed clip (SD/Lite no-startup SFXD variant): stay silent
+	   instead of programming DMA for a zero-length bounce. */
+	if(!menu_sfx_clip_samples) return;
 	/* DE sets routing/master once at init (with bias/master settle
 	   delays) and never touches SOUNDCNT_X per play. Only run the
 	   off->on sequence when the master bit is actually clear

@@ -34,19 +34,27 @@ assets = rom[boot_syms['assets_start'] - 0x08000000:boot_syms['assets_end'] - 0x
 tag = assets.index(b'SFXD')
 asset_size = struct.unpack_from('<I', assets, tag + 4)[0]
 asset_base = 0x09E00000 + tag + 8
-header = (root / 'src/res/sfx-de.h').read_text()
-rows = [(int(a), int(b), int(c)) for a, b, c in
-        re.findall(r'\{\s*(\d+), /\* [A-Z_]+ \*/ (\d+), (\d+) \}', header)]
-assert len(rows) == 6, rows
+def parse_rows(header_name):
+    header = (root / 'src/res' / header_name).read_text()
+    parsed = [(int(a), int(b), int(c)) for a, b, c in
+              re.findall(r'\{\s*(\d+), /\* [A-Z_]+ \*/ (\d+), (\d+) \}', header)]
+    assert len(parsed) == 6, parsed
+    return parsed
 # The SFXD asset is UPKR-compressed in flash; unpacking it must
-# reproduce the raw sample bank byte-exactly.
+# reproduce the raw sample bank byte-exactly. SD/Lite package the
+# no-startup variant (startup entry length 0); select by content.
 with tempfile.TemporaryDirectory() as tmp:
     packed_file = Path(tmp) / 'sfxd.comp'
     unpacked_file = Path(tmp) / 'sfxd.bin'
     packed_file.write_bytes(assets[tag + 8:tag + 8 + asset_size])
     subprocess.run([str(root / 'upkr.elf'), '-d', str(packed_file), str(unpacked_file)], check=True)
     raw_bank = unpacked_file.read_bytes()
-    assert raw_bank == (root / 'res/sfx-de.bin').read_bytes()
+    if raw_bank == (root / 'res/sfx-de.bin').read_bytes():
+        rows = parse_rows('sfx-de.h')
+    elif raw_bank == (root / 'res/sfx-de-nostartup.bin').read_bytes():
+        rows = parse_rows('sfx-de-nostartup.h')
+    else:
+        raise AssertionError('SFXD bank matches neither the full nor no-startup variant')
 
 def fresh_cpu(writes):
     cpu = Uc(UC_ARCH_ARM, UC_MODE_THUMB)
@@ -88,6 +96,12 @@ for sfx_id, ((offset, length, rate), label) in enumerate(zip(rows, names)):
     cpu = fresh_cpu(writes)
     cpu.mem_write(syms['menu_sounds'], b'\x01')
     call(cpu, syms['menu_sfx_play'], sfx_id)
+    if length == 0:
+        # Removed clip (SD/Lite no-startup variant): play is a silent
+        # no-op and never programs DMA.
+        assert u32(cpu, 0x040000BC) == 0, (label, 'removed clip programmed DMA')
+        print(f"sfx {label}: removed on this board (silent no-op).")
+        continue
     # Whole clip is bounced to the SDRAM gap and DMA-streamed from
     # there (no chunk refill); Timer1 expiry stops it in the IRQ.
     buf = 0x08E00000

@@ -904,7 +904,11 @@ assets_start:
   .ascii "SFXD"
   .word (sfx_end - sfx_start)
   sfx_start:
+  #ifdef DSSMM_SFXD_NOSTARTUP
+    .incbin "res/sfx-de-nostartup.bin.comp"
+  #else
     .incbin "res/sfx-de.bin.comp"
+  #endif
   sfx_end:
   .balign 4
   #endif

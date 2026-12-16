@@ -42,7 +42,7 @@ GLOBAL_DEFINES = -D__GBA__ -DDSSMM_EXTERNAL_BACKGROUNDS
 BOARD ?= sd
 
 ifeq ($(BOARD),lite)
-  GLOBAL_DEFINES += -DSUPERCARD_LITE_IO
+  GLOBAL_DEFINES += -DSUPERCARD_LITE_IO -DDSSMM_SFXD_NOSTARTUP
   FIRMWARE_OPT := -Os
   COMPRESSED_FONTS := res/fonts-dssmm-lite.pack.upkr
   DROP_LANGS := zh
@@ -62,7 +62,7 @@ else ifeq ($(BOARD),sd)
   FIRMWARE_OPT := -Os
   COMPRESSED_FONTS := res/fonts-dssmm-nocjk.pack.upkr
   DROP_LANGS := zh
-  GLOBAL_DEFINES += -DSUPERCARD_FLASH_ADDRPERM
+  GLOBAL_DEFINES += -DSUPERCARD_FLASH_ADDRPERM -DDSSMM_SFXD_NOSTARTUP
   BUNDLE_GBC_EMULATOR = 1
   BUNDLE_POCKETNES = 1
   BUNDLE_A26 = 1
@@ -70,6 +70,7 @@ else ifeq ($(BOARD),sd)
   BUNDLE_IMAGE = 1
   BUNDLE_S8GBA = 1
   BUNDLE_PCEADVANCE = 1
+  BUNDLE_TXT = 1
   BUNDLE_SFX = 1
   COMPRESS_FIRMWARE = 1
   COMPRESS_PATCHES = 1
@@ -287,7 +288,7 @@ INFILES=src/gba_ewram_crt0.S \
 INFILES += $(BOOT_HARNESS_BRIDGE)
 CFLAGS += $(BOOT_HARNESS_EXTRA)
 
-all:	$(FWBINFILES) $(BIEMUFILES) res/sfx-de.bin.comp directsave.payload ingame_trampoline.payload
+all:	$(FWBINFILES) $(BIEMUFILES) res/sfx-de.bin.comp res/sfx-de-nostartup.bin.comp directsave.payload ingame_trampoline.payload
 	# Wrap the firmware around a ROM->EWRAM loader
 	$(CC) $(CFLAGS) -o firmware.elf rom_boot.S -T ldscripts/gba_romboot.ld -nostartfiles -nostdlib -Wl,--defsym,MAX_FLASH_SIZE=$(MAXFSIZE)K
 	$(OBJCOPY) --output-target=binary firmware.elf superfw.gba
@@ -406,6 +407,9 @@ build/txt.gba: scripts/build-gbatxt.sh FORCE
 	bash "$<" "$@"
 
 build/txt.gba.comp: build/txt.gba ./upkr.elf scripts/compress-resource.py
+	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) $< $@
+
+res/sfx-de-nostartup.bin.comp: res/sfx-de-nostartup.bin ./upkr.elf scripts/compress-resource.py
 	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) $< $@
 
 res/sfx-de.bin.comp: res/sfx-de.bin ./upkr.elf scripts/compress-resource.py
