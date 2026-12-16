@@ -2,8 +2,10 @@
 """Convert DE (ezfomegade) UI sound samples into the SuperFW SFXD asset.
 
 The DE samples are played byte-exact through the GBA sound FIFO
-(DMA1 + timer0 at 22050 Hz); SuperFW plays the same bytes through the
-same FIFO path, so conversion is a verbatim copy in trigger order with
+(DMA1 + timer0 at their per-clip rates, 22050 Hz except the startup
+jingle at 11025 Hz since its 2026-12-16 decimation); SuperFW plays
+the same bytes through the same FIFO path, so conversion is a
+verbatim copy in trigger order with
 4-byte alignment padding (0x00). Sources are the raw grit-style PCM
 headers in ../../ezfomegade/source/*_raw.h (accept/back/menu/move/
 tab/startup). The 8000 Hz launch clip is not converted: SuperFW has
@@ -22,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DE_SOURCE = ROOT.parent / "ezfomegade" / "source"
 # (menu id name, DE header, sample rate) in trigger-table order.
 SAMPLES = (
-    ("MENU_SFX_STARTUP", "startup_raw.h", 22050),
+    ("MENU_SFX_STARTUP", "startup_raw.h", 11025),  # DE decimated 22050->11025 Hz on 2026-12-16 (flash reclaim for GBAtxt)
     ("MENU_SFX_MOVE", "move_raw.h", 22050),
     ("MENU_SFX_ACCEPT", "accept_raw.h", 22050),
     ("MENU_SFX_BACK", "back_raw.h", 22050),
