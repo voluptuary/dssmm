@@ -1,5 +1,27 @@
 # ezfair progress log
 
+## 2026-12-16 — Embed GBAtxt v1.0.1
+
+- Added GBAtxt as built-in plugin type 15 for `.txt`/`.md`; AIR's
+  `/SYSTEM/PLUG/txt.*` override remains first. FatFs's Unicode-to-GBK table
+  now stores 16-bit indexes into the existing reverse table, reclaiming
+  43,738 bytes with the reverse-table sentinel retained. An exhaustive
+  lookup comparison found all 21,868 mappings and all 65,408 non-ASCII BMP
+  inputs identical to the previous implementation. The linked kernel is
+  1,024,712 bytes,
+  23,864 below the 1 MiB
+  asset boundary.
+- The first exhaustive check caught U+FFE5 falling through the 16-step search
+  when the index omitted FatFs's terminal sentinel. The sentinel index was
+  restored; the exhaustive lookup comparison now passes.
+- At source commit `260bd106`, `make verify-ezfair` PASS (174s): all 15 host
+  scripts, the full 27-case
+  production-menu SD/mGBA matrix including GBAtxt scenario 32, package/layout
+  guards and active-source Cppcheck completed. Existing compiler/Cppcheck
+  diagnostics remain; no failure. `make check-doc-pointers` and
+  `python3 tests/test-project-isolation.py` PASS. Software evidence only;
+  published v8.5.0 AIR and AIR hardware are unchanged/unqualified.
+
   Correction: the poll restoration must keep the original two-phase
   handshake (wait res!=0, then res!=1); the bounded rewrite had
   inverted the second phase to wait FOR ==1, dropping buffer

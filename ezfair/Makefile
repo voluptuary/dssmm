@@ -1,6 +1,6 @@
 # Origin: EZ-FLASH AIR Kernel by EZ-FLASH team; Apache-2.0.
-# DSSMM modification: package AIR assets and enable test-only fixture hooks.
-# Date: 2026-12-05.
+# DSSMM modification: package AIR assets, enable fixture hooks and embed the
+# GBAtxt built-in payload. Date: 2026-12-16.
 #---------------------------------------------------------------------------------
 .SUFFIXES:
 #---------------------------------------------------------------------------------
@@ -250,6 +250,14 @@ gbamp3.gba.lz: gbamp3.gba
 	gbalzss --vram e "$<" "$@"
 
 gbamp3_payload.o: gbamp3.gba.lz
+
+gbatxt.gba: $(CURDIR)/../scripts/build-gbatxt.sh FORCE
+	bash "$<" "$@"
+
+gbatxt.gba.lz: gbatxt.gba
+	gbalzss --vram e "$<" "$@"
+
+gbatxt_payload.o: gbatxt.gba.lz
 
 $(OFILES_SOURCES) : $(HFILES)
 

@@ -1,20 +1,25 @@
-# GBAtxt text editor (.txt/.md) — PLUG staging on AIR
+# GBAtxt text editor (.txt/.md)
 
-AIR does not bundle GBAtxt: the kernel image sits within
-10,504 bytes of its 1 MiB cap, with no room for the 30,588-byte
-LZ77 payload (the same boundary that keeps NGPGBA PLUG-only).
-The same plugin ships built-in on DE, Original OMEGA and
-SuperFW-Chis.
+The published v8.5.0 AIR kernel does not bundle GBAtxt. The current
+development kernel embeds GBAtxt v1.0.1 from the vendored source in
+`third_party/gbatxt` (pinned and licensed in `UPSTREAM.md`) as plugin type 15.
+The embedded LZ77 payload is 30,588 bytes. Space comes from representing
+FatFs's sorted Unicode-to-GBK lookup table as a 16-bit index into its existing
+GBK-to-Unicode table; an exhaustive table comparison found identical mappings.
+This saves 43,738 bytes while retaining the reverse table sentinel required by
+FatFs's fixed 16-step search.
+The built kernel is 1,024,712 bytes, 23,864 bytes below AIR's 1 MiB asset
+boundary. NGPGBA remains PLUG-only because it does not fit the remaining room.
 
-Stage `txt.gba` (GBAtxt v1.0.1 from
-[voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba)
-`current/txt.gba`, or built from the vendored tree in
-`third_party/gbatxt` by another lane's
-`scripts/build-gbatxt.sh`) in `/SYSTEM/PLUG`: the kernel
-resolves `txt`/`md` extensions through `/SYSTEM/PLUG` before
-built-ins, so `.txt` and `.md` files launch the editor
-directly with the selected file staged. Editor behaviour
-(controls, undo, 128 KiB cap, SRAM-persisted Options via the
-kernel save stage) is the plugin's; see
-`third_party/gbatxt/README.md`. No AIR hardware qualification
-is implied (owner has no AIR hardware).
+AIR resolves `/SYSTEM/PLUG/txt.*` before the built-in, so a user plugin can
+override `.txt` and `.md`. Without an override, selecting either extension
+loads the embedded editor with the selected file staged through the
+PogoShell launch ABI. Editor controls, undo, the 128 KiB cap and SRAM-persisted
+Options are documented in `third_party/gbatxt/README.md`.
+
+## Software verification
+
+`make verify-ezfair` passes, including the SD/mGBA scenario 32 fixture. That
+fixture enters through the production AIR menu and checks the GBAtxt command
+and selected-file arguments in the PogoShell block. AIR hardware is unavailable
+to the owner, so this is software evidence only.
