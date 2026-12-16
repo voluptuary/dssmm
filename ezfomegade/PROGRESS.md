@@ -13,6 +13,14 @@ commit/build, and the evidence file. Do not paste full logs or release bodies.
   navigation is unchanged. Focused `test-launcher-navigation-host.sh` and full
   `make verify-ezfomegade` pass (162s; `build/verify-ezfomegade.log`). Software
   evidence only.
+
+## 2026-12-16 — Keep repeat scaling at the carousel call sites
+
+- Commit `2feb90b0` applies integer `/ 5` scaling only to the six thumbnail-
+  carousel delay assignments; the plain-list delay is not scaled. The shared
+  `test-thumbnail-repeat-delay-host.sh` checks all six call sites and frame
+  rounding. Full `make verify-ezfomegade` passes in 90s; evidence:
+  `build/verify-ezfomegade.log`. Software evidence only.
   Correction: the poll restoration must keep the original two-phase
   handshake (wait res!=0, then res!=1); the bounded rewrite had
   inverted the second phase to wait FOR ==1, dropping buffer

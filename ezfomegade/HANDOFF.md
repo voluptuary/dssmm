@@ -6,11 +6,11 @@ this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
-- Development checkpoint (2026-12-16, commit `31fdadcc`): thumbnail
-  carousel key-repeat delay is scaled to one fifth of its prior frame count;
-  the existing 1–3 frame delays become zero at GBA frame granularity. Plain
-  list navigation is unchanged. Focused navigation test and full
-  `make verify-ezfomegade` pass (162s). Software-only; no hardware claim.
+- Development checkpoint (2026-12-16, commit `2feb90b0`): thumbnail
+  carousel key-repeat delay is divided by five; the existing 1–3 frame waits
+  become zero at GBA frame granularity. Plain-list navigation is unchanged.
+  Focused delay test and full `make verify-ezfomegade` pass (90s). Software
+  only; no hardware claim.
 - Plugin roll (2026-12-11): PCEAdvance v7.7.3 (fixes the 8.5.0
   Bloody Wolf/Bomberman '93 black video: VDC DMA burst offset +
   chrsettle frame-skip in the first built-in pogo payload),
