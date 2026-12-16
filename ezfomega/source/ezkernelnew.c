@@ -1784,7 +1784,7 @@ static void UIAudio_PlaySfx(UI_SFX_ID id)
         case UI_SFX_BACK: UIAudio_PlayRaw((const signed char*)back_raw, back_raw_len, 22050, 0); break;
         case UI_SFX_MENU: UIAudio_PlayRaw((const signed char*)menu_raw, menu_raw_len, 22050, 0); break;
         case UI_SFX_MOVE: UIAudio_PlayRaw((const signed char*)move_raw, move_raw_len, 22050, 0); break;
-        case UI_SFX_STARTUP: UIAudio_PlayRaw((const signed char*)startup_raw, startup_raw_len, 11025, 1); break;
+        case UI_SFX_STARTUP: UIAudio_PlayRaw((const signed char*)startup_raw, startup_raw_len, 22050, 1); break;
         case UI_SFX_TAB: UIAudio_PlayRaw((const signed char*)tab_raw, tab_raw_len, 22050, 0); break;
         case UI_SFX_LAUNCH:
             UIAudio_Stop();

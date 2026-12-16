@@ -124,6 +124,16 @@ export OFILES_SOURCES := $(CPPFILES:.cpp=.o) $(CFILES:.c=.o) $(SFILES:.s=.o)
 
 export OFILES := $(OFILES_BIN) $(OFILES_SOURCES)
 
+# Boot harness (TARGET=ezfomegade-boot) exercises bootloader extraction
+# only; stub the GBAtxt payload there so the harness image stays under
+# the 2 MiB gate (production margin is ~4.2KB). The real payload stays
+# covered by tests/test-gbatxt-payload.py and the txt-plugin
+# native-launch case, which build the production object set.
+ifeq ($(TARGET),ezfomegade-boot)
+export OFILES_SOURCES := $(filter-out gbatxt_payload.o,$(OFILES_SOURCES))
+export OFILES := $(OFILES_BIN) $(OFILES_SOURCES)
+endif
+
 export HFILES := $(addsuffix .h,$(subst .,_,$(BINFILES)))
 
 export INCLUDE	:=	$(foreach dir,$(INCLUDES),-iquote $(CURDIR)/$(dir)) \

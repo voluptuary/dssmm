@@ -11,6 +11,13 @@
 #include "diskio.h"
 #include "../source/ez_define.h"
 
+/* Boot-harness-only GBAtxt payload stub (Makefile filters the real
+   gbatxt_payload.o out of TARGET=ezfomegade-boot builds so the
+   harness image stays under the 2 MiB gate; the loader bounds check
+   only needs the LZ77 header word. Real-payload coverage lives in
+   test-gbatxt-payload.py and the txt-plugin native-launch case.) */
+const unsigned int gbatxt_lz[1] = {(35748u << 8) | 0x10u};
+
 #define CARD_BASE ((const BYTE *)0x08400000)
 #define CARD_META ((const volatile u32 *)0x083FFFE8)
 #define META_RTC_MODE ((CARD_META[3] >> 16) & 0xFF)
