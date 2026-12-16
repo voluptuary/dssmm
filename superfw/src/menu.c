@@ -5274,13 +5274,17 @@ static void menu_sfx_play(unsigned id)
 	if(!menu_sfxd_ready && !menu_sfxd_tried)
 	{
 		/* The unpacker has no output bound; the packed asset is pinned
-		   and byte-verified at build/test time to exactly 49200 bytes
-		   (capacity to the next SDRAM block is 131072). Attempt once:
-		   a length mismatch must not re-decode on every keypress. */
+		   and byte-verified at build/test time to exactly the generated
+		   bank size (sum of the padded clip lengths; capacity to the
+		   next SDRAM block is 131072). Attempt once: a length mismatch
+		   must not re-decode on every keypress. */
 		const void *packed = get_vfile_ptr("SFXD");
+		uint32_t bank_bytes = 0;
+		for(i = 0; i < MENU_SFX_COUNT; i++)
+			bank_bytes += (menu_sfx_table[i].length + 3) & ~3u;
 		menu_sfxd_tried = true;
 		if(packed && upkr_unpack16((uint8_t *)MENU_SFXD_RAM_ADDR,
-			(const uint8_t *)packed) == 49200)
+			(const uint8_t *)packed) == bank_bytes)
 			menu_sfxd_ready = true;
 	}
 	base = menu_sfxd_ready ? (const uint8_t *)MENU_SFXD_RAM_ADDR : NULL;
