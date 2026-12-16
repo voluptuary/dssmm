@@ -583,3 +583,25 @@ Software-qualified only; SD/Lite remain physically unqualified.
   number 2125 (release title updated); downloaded assets
   sha256-verified. Software-qualified only; SD/Lite remain
   physically unqualified.
+
+## 2026-12-16 — Interface list reorder; accent label rename
+
+- DS-style Interface pane: "Top bar color" now sits directly above
+  the accent row, and the accent row label reads "Accent color"
+  (was "Color"; measured 82px in the default font, inside the 93px
+  label zone). Display order only (`ui_interface_items`): the
+  UiSet enum, labels array, keypress handlers and the name-keyed
+  SETTINGS.TXT persistence (`accent`/`topbar`) are untouched, so
+  no setting can be cross-wired by the reorder. Native-theme
+  order/labels unchanged. `make verify-superfw` PASS.
+
+## 2026-12-16 — Browser list full width; art overlays the list
+
+- SD browser List view no longer squeezes entries into the left
+  112px when artwork is on: names, selection bar and file sizes
+  now span the full screen in artwork modes too, and the preview
+  art is drawn over the list (after the rows) in its existing
+  position instead of reserving the right half. NOR and Recents
+  lists were already full-width and are unchanged.
+  `make verify-superfw` PASS. Software-qualified only; owner
+  hardware retest requested for both changes above.
