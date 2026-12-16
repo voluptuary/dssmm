@@ -23,7 +23,7 @@ static void Launcher_FadeTo(u32 white)
     }
     REG_BLDY = 0;
     REG_BLDCNT = previous;
-    launcher_current_topbar_bg = 0;
+    launcher_current_topbar = -1;
     launcher_current_theme_bg = 0;
     launcher_counter_valid = 0;
     launcher_system_name_dirty = 1;

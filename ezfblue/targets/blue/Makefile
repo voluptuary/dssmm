@@ -220,6 +220,14 @@ gbamp3.gba.lz: gbamp3.gba
 
 gbamp3_payload.o: gbamp3.gba.lz
 
+gbatxt.gba: $(dir $(OUTPUT))../../scripts/build-gbatxt.sh FORCE
+	bash "$<" "$@"
+
+gbatxt.gba.lz: gbatxt.gba
+	gbalzss --vram e "$<" "$@"
+
+gbatxt_payload.o: gbatxt.gba.lz
+
 # Preserve the vendor hardware/bit-bang optimization policy; software/UI uses
 # the same production optimization flags as the current DSSMM donor.
 Ezcard_OP.o GBApatch.o NORflash_OP.o RTC.o diskio.o: CFLAGS += -Os

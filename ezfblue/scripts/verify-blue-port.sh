@@ -37,6 +37,8 @@ python3 tests/test-ngpgba-payload.py targets/blue/source/ezbluekernel.c \
     targets/blue/ezbluekernel-development.gba targets/blue/build
 python3 tests/test-gbamp3-payload.py targets/blue/source/ezbluekernel.c \
     targets/blue/ezbluekernel-development.gba targets/blue/build
+python3 tests/test-gbatxt-payload.py targets/blue/source/ezbluekernel.c \
+    targets/blue/ezbluekernel-development.gba targets/blue/build
 # `make check` gates the BLUE-specific python checks plus the
 # nes-patch/patch-write host scripts.
 make check
