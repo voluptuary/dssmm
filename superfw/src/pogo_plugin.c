@@ -1,3 +1,6 @@
+/* Original project: SuperFW by davidgfnet; original license: GPL-3.0-or-later.
+ * DSSMM modification: align the bounded filename argument with the shared
+ * PogoShell ABI. Date: 2026-12-16. */
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include <string.h>
 #include "pogo_plugin.h"
@@ -56,21 +59,30 @@ static void short_name(char out[32],const char *name) {
     memcpy(out,base,31-e);if(e)memcpy(out+31-e,ext,e);
   }
 }
+/* DSSMM (2026-12-16): match the shared PogoShell ABI's bounded filename
+ * argument (up to 47 bytes, limited by remaining EWRAM block space). */
+static void argument_name(char out[48],const char *name) {
+  const char *base=strrchr(name,'/');base=base?base+1:name;
+  size_t n=strlen(base);if(n>47)n=47;
+  memcpy(out,base,n);out[n]=0;
+}
 void pogo_arguments(uint32_t ram[24],uint32_t table[22],const char *plugin,
                     const char *filename,uint32_t fo,uint32_t fs,uint32_t to) {
-  char cmd[32],file[32];short_name(cmd,plugin);short_name(file,filename);
+  char cmd[32],file[48];short_name(cmd,plugin);argument_name(file,filename);
   memset(ram,0,96);memset(table,0,88);
   /* ram starts at 0x0203fbf8; argc/magic live at 0x0203fc00. */
   ram[0]=fs;ram[1]=ROM_BASE+fo;ram[2]=0xfab0babe;ram[3]=2;
   char *p=(char*)&ram[4];*p++='/';memcpy(p,cmd,strlen(cmd)+1);p+=strlen(cmd)+1;
-  *p++='/';memcpy(p,file,strlen(file)+1);
+  *p++='/';char *fileptr=p;
+  char *end=(char*)&ram[24];
+  size_t file_room=(size_t)(end-p-1),file_size=strlen(file);
+  if(file_size>file_room)file_size=file_room;
+  memcpy(p,file,file_size);p[file_size]=0;p+=file_size+1;
   /* Third string: the selected file's full path (bounded by the 96-byte
    * block). Plugins launched without an appended game (the oversize
    * fallback) open this path directly instead of searching the card;
    * older plugins stop at the second string and are unaffected. */
-  p+=strlen(file)+1;
   {
-    char *end=(char*)&ram[24];
     size_t room=(size_t)(end-p);
     if(room>1){
       size_t n=strlen(filename);
@@ -80,7 +92,7 @@ void pogo_arguments(uint32_t ram[24],uint32_t table[22],const char *plugin,
   }
   table[0]=0xfab0babe;table[1]=0x80000050;
   memcpy(table+2,cmd,32);table[10]=fo;table[11]=0u-(to+8);
-  memcpy(table+12,file,32);table[20]=fs;table[21]=fo-(to+8);
+  memcpy(table+12,fileptr,32);table[20]=fs;table[21]=fo-(to+8);
 }
 
 /* Validate every LZ77 token before expansion into the bounded RAM image. */
