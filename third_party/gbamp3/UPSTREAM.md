@@ -89,3 +89,11 @@ remain (all adopted upstream in v1.0.5); the vendored `main.c`
 differs from upstream only by the charter date header.
 `LICENSES/THIRD_PARTY_NOTICES.md` refreshed from the v1.0.7
 release zip.
+
+Refresh (2026-12-16): same-tag trim at `7aade42` (source
+`e26da01`): `FF_USE_FASTSEEK` off in `ffconf.h` (plain seeks
+only, -752 bytes). Container build is byte-identical to the
+upstream v1.0.7 release binary (158,432 bytes, sha256
+`5429b6e817fcd965239a08bc25ff3a8e12c66d569f9ae22c96476bbc04a430bd`).
+Lane pins in Omega/BLUE/AIR/SuperFW build scripts were stale
+at the v1.0.5 commit and are corrected to this pin.

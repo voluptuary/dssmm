@@ -7,7 +7,7 @@ from the vendored source in `third_party/gbamp3`
 Satoru, PocketNES, the image viewer, GBAviad, the Atari 2600
 player, PCEAdvance, S8GBA and NGPGBA. `scripts/build-gbamp3.sh`
 builds it with devkitARM in a temporary copy staged next to the
-vendored gbaSD tree (159,184-byte ROM as built by the lane script, including
+vendored gbaSD tree (158,432-byte ROM as built by the lane script, including
 the DSSMM modifications recorded in `third_party/gbamp3/UPSTREAM.md`). Generated plugin images stay in the build directory.
 
 - `.mp3` files are typed as built-in plugin type 15 by
@@ -25,7 +25,7 @@ the DSSMM modifications recorded in `third_party/gbamp3/UPSTREAM.md`). Generated
 ## Software verification
 
 - `make verify-ezfomegade` passes and includes
-  `tests/test-gbamp3-payload.py`: exact linked 159,184-byte
+  `tests/test-gbamp3-payload.py`: exact linked 158,432-byte
   payload after LZ77 decode, type-15 loader bounds and the
   `.mp3` mapping.
 - `scripts/test-native-launch-mgba.sh` includes a `gbamp3-plugin`

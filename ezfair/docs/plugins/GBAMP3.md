@@ -7,7 +7,7 @@ from the vendored source in `third_party/gbamp3`
 Satoru, PocketNES, the image viewer, GBAviad, the Atari 2600
 player, PCEAdvance and S8GBA. `scripts/build-gbamp3.sh` builds
 it with devkitARM in a temporary copy staged next to the
-vendored gbaSD tree (159,184-byte ROM as built by the lane script, including
+vendored gbaSD tree (158,432-byte ROM as built by the lane script, including
 the DSSMM modifications recorded in `third_party/gbamp3/UPSTREAM.md`).
 
 - `.mp3` files are typed as built-in plugin type 13 by

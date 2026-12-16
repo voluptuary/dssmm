@@ -42,7 +42,7 @@
 /* This option switches f_mkfs() function. (0:Disable or 1:Enable) */
 
 
-#define FF_USE_FASTSEEK	1
+#define FF_USE_FASTSEEK	0	/* GBAmp3: plain f_lseek only, no linkmap tables (never CREATE_LINKMAP) */
 /* This option switches fast seek function. (0:Disable or 1:Enable) */
 
 
