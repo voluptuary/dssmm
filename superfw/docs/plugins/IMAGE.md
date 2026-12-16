@@ -5,7 +5,9 @@ SuperFW bundles the JPG/BMP/GIF/PNG viewer plugin from
 (`main` at `c257938`, `image/` directory, GBA Image Viewer 1.0.0)
 as the `IMGV` vfile asset, alongside the bundled Satoru (`GCEM`),
 PocketNES (`PNES`), Atari2600 (`A260`) and GBAvid (`GBAV`) payloads
-on all three boards. The corresponding source is the vendored tree
+on all three boards except Lite, where the image viewer is
+PLUG-staged instead (GBAmp3 bundles there in its place since
+2026-12-16; stage `image.gba` in `/SYSTEM/PLUG` on Lite). The corresponding source is the vendored tree
 in `third_party/image` (building against the already-vendored
 `third_party/gbavid/gbaSD`); `scripts/build-image.sh` builds the
 plugin in a scratch copy with devkitARM and the result is

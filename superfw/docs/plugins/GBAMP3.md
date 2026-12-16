@@ -2,11 +2,15 @@
 
 SuperFW bundles the pogo.gba GBAmp3 v1.0.7 MP3 player
 (`third_party/gbamp3`, pinned in `third_party/gbamp3/UPSTREAM.md`)
-as the `MP3G` asset on Chis, served through the portable
-PogoShell loader like PocketNES/S8GBA/PCEAdvance. SD and Lite
-do not bundle it (flash caps below); selecting an `.mp3` there
-still works when `mp3.gba` is staged in `/SYSTEM/PLUG`, which
-the portable loader probes first on every board.
+as the `MP3G` asset on Chis and Lite, served through the
+portable PogoShell loader like PocketNES/S8GBA/PCEAdvance.
+Lite bundles it in place of the image viewer (swapped
+2026-12-16: the assets fit with 512 bytes to spare under the
+496 KiB cap, and `image.gba` stages via `/SYSTEM/PLUG` there
+instead). SD does not bundle it (the same swap lands 4,700
+bytes over the 512 KiB cap); selecting an `.mp3` on SD still
+works when `mp3.gba` is staged in `/SYSTEM/PLUG`, which the
+portable loader probes first on every board.
 
 - `.mp3` files resolve via the `mp3` emu platform entry
   (portable-only loaders) and the loader's `MP3G` bundled tag.
@@ -18,7 +22,8 @@ the portable loader probes first on every board.
   L+R player menu.
 - SuperFW builds the upstream flags unmodified: the payload is
   byte-identical across DSSMM lanes (158,432-byte ROM,
-  72,875-byte UPKR asset at the Chis level-4 ratio). An earlier -Os-glue hybrid build measured
+  72,875-byte UPKR asset at the Chis level-4 ratio; 72,172
+  bytes at the SD/Lite level-9 ratio). An earlier -Os-glue hybrid build measured
   ~6 points higher on the plugin's decode-load meter (77% vs
   70-71% owner-observed) and was reverted 2026-12-12; the slack
   placement makes the shrink unnecessary.

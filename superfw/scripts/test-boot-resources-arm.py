@@ -28,10 +28,10 @@ while offset+8<=limit:
  if not size:break
  assert tag not in assets and offset+size<=limit,'Invalid bundled asset directory'
  assets[tag.decode('ascii')]=size;offset+=(size+3)&~3
-expected={'sd':{'GCEM','PNES','A260','GBAV','IMGV','SFXD','PCEA','S8GB'},'lite':{'GCEM','PNES','A260','GBAV','IMGV','SFXD','S8GB'},'chis':{'GCEM','PNES','A260','GBAV','IMGV','SFXD','NGPG','PCEA','S8GB','MP3G','GBTX'}}
-if board=='chis' and 'gbamp3_emu_start' in symbols:
- # MP3G lives in the pre-directsave slack chunk; the boot copier
- # places it first in the SDRAM asset directory.
+expected={'sd':{'GCEM','PNES','A260','GBAV','IMGV','SFXD','PCEA','S8GB'},'lite':{'GCEM','PNES','A260','GBAV','SFXD','S8GB','MP3G'},'chis':{'GCEM','PNES','A260','GBAV','IMGV','SFXD','NGPG','PCEA','S8GB','MP3G','GBTX'}}
+if 'gbamp3_emu_start' in symbols:
+ # MP3G lives in the pre-assets slack chunk; the boot copier
+ # places it first in the SDRAM asset directory on every board that bundles it.
  chunk=symbols['gbamp3_emu_start']-base-8
  assert image[chunk:chunk+4]==b'MP3G','slack MP3G directory entry missing'
  assets['MP3G']=struct.unpack_from('<I',image,chunk+4)[0]

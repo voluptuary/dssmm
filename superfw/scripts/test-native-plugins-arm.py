@@ -33,10 +33,6 @@ if a.native_gbc or a.native_image or a.native_s8gba:
  assert not(a.native_image and (a.native_gbc or a.native_s8gba)),'Select one native core'
  assert not(a.native_s8gba and (a.native_gbc or a.native_image)),'Select one native core'
  assert not a.pack,'Native cores use the pinned built-in payloads'
- payload=s8gba if a.native_s8gba else (root/('build/satoru.gba' if a.native_gbc else 'build/image.gba')).read_bytes()
- if a.native_gbc:
-  assert len(payload)%4==0 and payload[0xac:0xb0]==b'SATR'
- cases=[('gb','gba',payload),('gbc','gba',payload)] if a.native_gbc else [(ext,'gba',payload) for ext in ('jpg','jpeg','png','gif','bmp')] if a.native_image else [('sms','gba',payload),('gg','gba',payload),('sg','gba',payload),('sc','gba',payload),('col','gba',payload)] if a.native_s8gba else [('pce','gba',payload)]
  boot_syms={r.split()[-1]:int(r.split()[0],16) for r in subprocess.check_output(['arm-none-eabi-nm',str(root/'firmware.elf')],text=True).splitlines() if len(r.split())==3}
  boot=(root/'superfw.gba').read_bytes()
  assets=boot[boot_syms['assets_start']-0x08000000:boot_syms['assets_end']-0x08000000]
@@ -49,6 +45,10 @@ if a.native_gbc or a.native_image or a.native_s8gba:
   print('Bundled image viewer is not present on this board.');raise SystemExit(0)
  if a.native_s8gba and b'S8GB' not in tags:
   print('Bundled S8GBA core is not bundled on this board; portable plugin tests remain mandatory.');raise SystemExit(0)
+ payload=s8gba if a.native_s8gba else (root/('build/satoru.gba' if a.native_gbc else 'build/image.gba')).read_bytes()
+ if a.native_gbc:
+  assert len(payload)%4==0 and payload[0xac:0xb0]==b'SATR'
+ cases=[('gb','gba',payload),('gbc','gba',payload)] if a.native_gbc else [(ext,'gba',payload) for ext in ('jpg','jpeg','png','gif','bmp')] if a.native_image else [('sms','gba',payload),('gg','gba',payload),('sg','gba',payload),('sc','gba',payload),('col','gba',payload)] if a.native_s8gba else [('pce','gba',payload)]
 if a.pack:
  cases=[(path.stem,path.suffix[1:],path.read_bytes()) for path in sorted(a.pack.iterdir()) if path.suffix in ('.mb','.mbz','.gba','.bin') and path.stat().st_size<0x40000]
 if a.extension:cases=[case for case in cases if case[0]==a.extension]
