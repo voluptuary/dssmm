@@ -37,3 +37,10 @@ Update (2026-12-15, second): refreshed to 2600 GBA v0.3.17
 (`d446739`, tree `9817f07`): PocketNES-style kernel exit for
 EZ-Flash in `ui.c`. Upstream-only change; no DSSMM
 modifications.
+
+Update (2026-12-16): refreshed to 2600 GBA v0.3.18
+(`f8f6451`, tree `a6e0974`): value-gated mask-dirty compose
+skip in `memory.c`. Upstream-only change; no DSSMM
+modifications. The upstream `experimental/` ASM-core
+side-project directory is not vendored (not part of the
+release build).
