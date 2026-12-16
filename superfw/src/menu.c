@@ -3568,8 +3568,7 @@ void menu_render(unsigned fcnt) {
   if (!browser_fast_reuse && !(launcher && launcher_valid[framen])) {
     if(ds_style && !launcher) {
       /* List views (including the folders-only list fallback) get the
-         plain solid backdrop; the alternating-scanline clear sits
-         behind settings/carousel text only. */
+         DE SD_LIST background; repaint the top bar over its top rows. */
       bool list_view = !browser_view || browser_folders_only();
       if((smenu.menu_tab==MENUTAB_RECENT && list_view) ||
           (smenu.menu_tab==MENUTAB_ROMBROWSE && list_view)
@@ -3577,7 +3576,10 @@ void menu_render(unsigned fcnt) {
           || (smenu.menu_tab==MENUTAB_NORBROWSE && list_view)
 #endif
         )
-        dssmm_background_solid(frame,menu_theme==THEME_DSSMM_DARK,0,16,240,144);
+      {
+        dssmm_background_draw(frame,menu_theme==THEME_DSSMM_DARK,DSSMM_BG_LIST);
+        render_topbar_background(frame);
+      }
       else {
         unsigned kind=(carousel_source_active() && !browser_folders_only())?(browser_view==2?DSSMM_BG_VERTICAL:DSSMM_BG_HORIZONTAL):
                       DSSMM_BG_GRID;

@@ -24,6 +24,18 @@
       "reference": "ezfomegade/images/dark/SD_VERTICAL.h",
       "reference_sha256": "beb160fef34af7eff49b2d41d3517233d948bf44d1ca901a1e1160bace5ec567",
       "pixels_sha256": "ab5381ec414879912ec137bd31100308769d6fa3fba56c13770636e686fa4cac"
+    },
+    {
+      "asset": "light-list.rgb555",
+      "reference": "ezfomegade/images/blank/SD_LIST.h",
+      "reference_sha256": "6dfe5ef2986b0df1f8c3fd8005ab594826e908700a38ecd55c40826b9fcd1d4e",
+      "pixels_sha256": "a343bc3e064ef4b5ab599ffa2b0eec111323411efb7c5dbf4e9ac8472361cc2e"
+    },
+    {
+      "asset": "dark-list.rgb555",
+      "reference": "ezfomegade/images/dark/SD_LIST.h",
+      "reference_sha256": "226da0f18f0231018c8852cb29fe0fe4cdfb1164b68d8361eb9016976d61a8d6",
+      "pixels_sha256": "57553889ed7909438b45a085b480d172c153a97b493ce59d16070700146a0c2f"
     }
   ],
   "grid": "Repeat the untouched first48rows of horizontal background; native DS grid period48."
