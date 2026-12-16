@@ -81,7 +81,8 @@ class HardwareBudgets(unittest.TestCase):
 
     def test_plugin_aperture_documented_in_loaders(self):
         # Both PogoShell loaders bound appended plugins to the 14 MiB aperture.
-        self.assertIn('PAYLOAD_LIMIT (14u*1024*1024)', read('superfw/src/pogo_plugin.c'))
+        self.assertIn('POGO_PAYLOAD_LIMIT (14u*1024*1024)', read('superfw/src/pogo_plugin.h'))
+        self.assertIn('POGO_PAYLOAD_LIMIT', read('superfw/src/pogo_plugin.c'))
         self.assertIn('0x08e00000', read('third_party/gbavid/plugin/main.c'))
         self.assertIn('0x08e00000', read('third_party/image/plugin/main.c'))
 

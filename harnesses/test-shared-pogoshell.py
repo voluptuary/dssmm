@@ -317,7 +317,8 @@ static int mount_fixture(const char *path) {{
 """
 
 
-def compile_fatfs_harness(name, source, fatfs_dir, directory):
+def compile_fatfs_harness(name, source, fatfs_dir, directory, includes=(),
+                          extra_sources=()):
     c_file = directory / f"{name}.c"
     executable = directory / name
     c_file.write_text(source, encoding="utf-8")
@@ -330,11 +331,20 @@ def compile_fatfs_harness(name, source, fatfs_dir, directory):
             "-c", str(source_path), "-o", str(object_path),
         ])
         objects.append(object_path)
+    for source_path in extra_sources:
+        object_path = directory / f"{name}-{source_path.stem}.o"
+        run([
+            "gcc", "-std=c99", "-O2", *SANITIZER_FLAGS,
+            "-w", f"-I{fatfs_dir}", *(f"-I{path}" for path in includes),
+            "-c", str(source_path), "-o", str(object_path),
+        ])
+        objects.append(object_path)
     harness_object = directory / f"{name}-harness.o"
+    include_flags = [f"-I{fatfs_dir}", *(f"-I{path}" for path in includes)]
     run([
         "gcc", "-std=c99", "-O2", *SANITIZER_FLAGS,
         "-Wall", "-Wextra", "-Werror",
-        f"-I{fatfs_dir}", "-c", str(c_file), "-o", str(harness_object),
+        *include_flags, "-c", str(c_file), "-o", str(harness_object),
     ])
     run([
         "gcc", *SANITIZER_FLAGS, str(harness_object),
@@ -383,8 +393,9 @@ int main(int argc, char **argv) {{
         raise AssertionError(f"{name}: resolver returned an incomplete result")
     for case, line in zip(cases, lines):
         returned_type, returned_path = line.split("\t", 1)
-        # EZ lanes resolve .nes to the built-in PocketNES (type 8) with no
-        # PLUG lookup; SuperFW keeps the fixture PLUG expectation above.
+        # Seeded PLUG files must take priority over EZ built-ins, matching the
+        # lane launch contract. Other cases assert the built-in when no PLUG
+        # candidate exists.
         ez_builtin = "ez_builtin_type" in case or "ez_type" in case
         expected_type = case.get(
             "ez_type", case.get("ez_builtin_type",
@@ -421,6 +432,7 @@ def test_superfw_resolver(manifest, image, directory):
     harness = f"""
 #include "ff.h"
 #include "diskio.h"
+#include "pogo_plugin.h"
 #include <stdio.h>
 #include <stdbool.h>
 #include <string.h>
@@ -443,7 +455,9 @@ int main(int argc, char **argv) {{
 }}
 """
     executable = compile_fatfs_harness(
-        "superfw-resolver", harness, FATFS_DIRS["superfw"], directory
+        "superfw-resolver", harness, FATFS_DIRS["superfw"], directory,
+        includes=(ROOT / "superfw/src",),
+        extra_sources=(ROOT / "superfw/src/pogo_plugin.c",),
     )
     lines = run([str(executable), str(image)], capture=True).stdout.splitlines()
     if len(lines) != len(cases):
@@ -481,22 +495,23 @@ def expected_abi(vector):
     plugin_offset = (plugin_size + 3) & ~3
     table_offset = (plugin_offset + game_size + 32767) & ~32767
     command = short_name(vector["plugin"])
-    filename = short_name(vector["game"])
+    full_path = vector["game"].encode("ascii")
+    filename_full = vector["game"].rsplit("/", 1)[-1].encode("ascii")
     game_address = 0x08000000 + plugin_offset
 
     ram = bytearray(96)
     struct.pack_into("<4I", ram, 0, game_size, game_address, 0xFAB0BABE, 2)
-    arguments = b"/" + command + b"\0/" + filename + b"\0\0"
+    filename_room = 96 - (16 + len(b"/" + command + b"\0/")) - 1
+    filename = filename_full[:min(47, filename_room)]
+    arguments = b"/" + command + b"\0/" + filename + b"\0"
     ram[16:16 + len(arguments)] = arguments
-    # Third ABI string (DSSMM PR #34, all lanes): the selected file's
-    # full path, bounded by the 96-byte block. The first two strings,
-    # argc and every table field are byte-identical to the legacy ABI,
-    # so older plugins that stop at the second string are unaffected.
-    third_start = 16 + len(arguments) - 1
+    # The second argument keeps up to 47 UTF-8 bytes; the third string
+    # receives the full path in the remaining 96-byte ABI block.
+    third_start = 16 + len(arguments)
     room = 96 - third_start
+    path_bytes = full_path[:max(0, room - 1)]
     if room > 1:
-        full = vector["game"].encode("ascii")
-        ram[third_start:third_start + min(len(full), room - 1)] = full[:room - 1]
+        ram[third_start:third_start + len(path_bytes)] = path_bytes
 
     table = bytearray(88)
     struct.pack_into("<II", table, 0, 0xFAB0BABE, 0x80000050)
@@ -508,7 +523,8 @@ def expected_abi(vector):
         plugin_offset,
         (-(table_offset + 8)) & 0xFFFFFFFF,
     )
-    table[48:80] = filename.ljust(32, b"\0")
+    legacy_file_field = (filename + b"\0" + path_bytes + b"\0")[:32]
+    table[48:80] = legacy_file_field.ljust(32, b"\0")
     struct.pack_into(
         "<II",
         table,
@@ -520,10 +536,9 @@ def expected_abi(vector):
 
 
 def test_ez_abi(name, source_path, vector, directory):
-    function = extract_function(
-        source_path.read_text(encoding="utf-8", errors="replace"),
-        "make_pogoshell_arguments",
-    )
+    source = source_path.read_text(encoding="utf-8", errors="replace")
+    converter = extract_function(source, "Launcher_GbkToUtf8Bounded")
+    function = extract_function(source, "make_pogoshell_arguments")
     plugin_offset = (vector["plugin_size"] + 3) & ~3
     table_offset = (plugin_offset + vector["game_size"] + 32767) & ~32767
     harness = f"""
@@ -537,8 +552,11 @@ def test_ez_abi(name, source_path, vector, directory):
 #error "MAP_FIXED_NOREPLACE is required to avoid clobbering host mappings"
 #endif
 typedef uint32_t u32;
+typedef uint16_t WCHAR;
 typedef char TCHAR;
 #define IWRAM_CODE
+WCHAR ff_oem2uni(WCHAR oem, uint16_t cp) {{ (void)oem; (void)cp; return 0; }}
+{converter}
 unsigned char pReadCache[256];
 unsigned char cartridge[65536];
 unsigned char *PSRAMBase_S98 = cartridge;

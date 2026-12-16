@@ -1,5 +1,23 @@
 # DSSMM progress log
 
+## 2026-12-16 — Repair stale shared policy assertions
+
+- Hosted policy job `49921738187` failed because the hardware-budget test
+  searched for the old `PAYLOAD_LIMIT` name in `pogo_plugin.c`; the loader
+  correctly uses `POGO_PAYLOAD_LIMIT`, declared in `pogo_plugin.h`. Reproduced
+  on the unchanged `dssmm` baseline, then updated the assertion to check both
+  the 14 MiB definition and its loader use. The shared PogoShell fixture also
+  expected built-in NES/SMS/PCE handlers despite seeded `/SYSTEM/PLUG`
+  overrides; its expectations now match the documented plugin-first contract.
+  Its SuperFW harness also needed the header declaring the extracted resolver's
+  `pogo_plugin_candidate_path` dependency. `make check-agent` and the shared
+  64 MiB FAT32/PogoShell harness pass. The root correction changes tests and
+  fixtures only. Separately, SuperFW commit `8011044b` aligns the selected-file
+  argument to the shared 47-byte ABI; focused SD/Lite/Chis tests and the full
+  verifier pass (531s), with no GBAvid/GBAmp3 source or asset changes.
+- Continuation: commit/push the root-only test correction and confirm hosted CI
+  before integrating the verified AIR lane.
+
 ## 2026-12-03 — Adversarial offline harness audit
 
 - Hardened runner evidence/timeouts/process cleanup and the shared FAT32/
