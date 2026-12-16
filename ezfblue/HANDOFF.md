@@ -6,6 +6,11 @@ this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
+- Development checkpoint (2026-12-16, commit `7eee48b1`): thumbnail
+  carousel key-repeat delay is divided by five; the existing 1–3 frame waits
+  become zero at GBA frame granularity. Plain-list delay is unchanged. Focused
+  delay test and full `make verify-ezfblue` pass (146s). Software only; no
+  hardware claim.
 - Plugin roll (2026-12-11): PCEAdvance v7.7.3 (fixes the 8.5.0
   Bloody Wolf/Bomberman '93 black video), Image v1.0.3, Satoru
   v1.02, plus new built-in GBAmp3 v1.0.0 (type 15, `.mp3`).
