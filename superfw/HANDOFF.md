@@ -6,6 +6,12 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
+- Development checkpoint (2026-12-16, verified from `6148b05`): the portable
+  PogoShell filename argument now carries up to 47 bytes, bounded by the shared
+  EWRAM argument block; the legacy table field keeps its first 32 bytes. Focused
+  loader tests pass on SD/Lite/Chis and full `make verify-superfw` passes in
+  531s, including linked native-plugin ARM replay and mGBA checks. Software
+  verification only; no hardware or large-file streaming performance claim.
 - Hardware-test build 1861 (2026-12-12): Chis image at
   `hardware-test/superfw/build1861/superfw-chis.fw` (2,042,368 bytes,
   sha256 `b0b97c973165b806ab2e921b6c244d1af288c62332c977d89935370d502ba0b8`;

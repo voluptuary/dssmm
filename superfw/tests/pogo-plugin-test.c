@@ -107,7 +107,9 @@ int main(void) {
   assert(!strcmp((char*)(table+2),"nes.bin")&&!strcmp((char*)(table+12),"A game (USA).nes"));
   assert(table[11]+0x08008008==0x08000000&&table[21]+0x08008008==ram[1]);
   pogo_arguments(ram,table,"nes.gba","/a-very-long-file-name-with-many-extra-characters.nes",fo,8193,to);
-  assert(strlen((char*)(table+12))==31);assert(!strcmp((char*)(table+12)+27,".nes"));
+  { const char *argument=(char*)&ram[4]+9;
+    assert(argument[0]=='/' && strlen(argument+1)==47);
+    assert(!memcmp(table+12,argument+1,32)); }
   uint8_t lz[]={0x10,4,0,0,0,1,2,3,4};
   assert(pogo_ram_valid(lz,sizeof(lz),2));
   assert(!pogo_ram_valid(lz,sizeof(lz)-1,2));
