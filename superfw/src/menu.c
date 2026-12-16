@@ -2213,7 +2213,7 @@ static void render_browser_carousel(volatile uint8_t *frame, bool vertical) {
         bool rounded = thumb_rounded_for(info);
         uint8_t corner_saved[48];
         bool corner_saved_on = false;
-        if(!browser_fast_reuse && rounded && browser_motion_offset==0) {
+        if(!browser_fast_reuse && rounded) {
           thumb_corner_transfer(frame, x, item->y, width, height, corner_saved, false);
           corner_saved_on = true;
         }
@@ -2227,7 +2227,7 @@ static void render_browser_carousel(volatile uint8_t *frame, bool vertical) {
               pixels, info, x, item->y, width, height);
         if (drawn && !browser_fast_reuse) {
           if (corner_saved_on) thumb_corner_transfer(frame, x, item->y, width, height, corner_saved, true);
-          if (art_border_mode && browser_motion_offset==0) thumb_draw_border(frame, x, item->y, width, height, art_border_color(item->focused), rounded);
+          if (art_border_mode) thumb_draw_border(frame, x, item->y, width, height, art_border_color(item->focused), rounded);
         }
       }
       if (!drawn) {
@@ -2278,16 +2278,25 @@ static bool browser_entry_launchable(const char *fname)
 
 static bool browser_folders_only(void)
 {
+  static unsigned folders_only_frame = 0xFFFFFFFFu;
+  static bool folders_only_result = false;
+  /* Called up to four times per frame (fast-path/background/render);
+     memoize within the frame: directory contents cannot change
+     mid-frame, and the full scan is O(dispentries). */
+  if(folders_only_frame == frame_count) return folders_only_result;
+  folders_only_frame = frame_count;
+  folders_only_result = false;
   if(!list_folders || !browser_view || smenu.menu_tab != MENUTAB_ROMBROWSE ||
      smenu.browser.dispentries <= 0)
-    return false;
+    return folders_only_result;
   for(int i = 0; i < smenu.browser.dispentries; i++)
   {
     const t_centry *entry = sdr_state->filefilter[i];
     if(entry && !entry->isdir && browser_entry_launchable(entry->fname))
-      return false;
+      return folders_only_result;
   }
-  return true;
+  folders_only_result = true;
+  return folders_only_result;
 }
 
 void render_browser(volatile uint8_t *frame) {

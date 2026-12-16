@@ -5835,8 +5835,10 @@ void Sort_file(u32 game_total_SD)
 	u32 i;
 	u32 j;
 
-	/* Shell sort keeps a 512-entry directory responsive and stages every
-	   comparison through EWRAM, avoiding unsupported PSRAM-to-PSRAM DMA. */
+	/* Shell sort keeps a 512-entry directory responsive. Comparisons
+	   read the PSRAM records directly (as Sort_folder does); DMA is
+	   used only for the record moves themselves, since PSRAM-to-PSRAM
+	   DMA copies are unsupported. */
 	for(gap = game_total_SD / 2; gap > 0; gap /= 2)
 	{
 		for(i = gap; i < game_total_SD; i++)
@@ -5845,14 +5847,14 @@ void Sort_file(u32 game_total_SD)
 			dmaCopy(&pFilename_buffer[i], &pFilename_temp, sizeof(FM_FILE_FS));
 			for(j = i; j >= gap; j -= gap)
 			{
-				dmaCopy(&pFilename_buffer[j - gap], &pFilename_sort_probe, sizeof(FM_FILE_FS));
-				if(strcmp(pFilename_sort_probe.filename, pFilename_temp.filename) == 0)
 				{
-					if(strcmp(pFilename_sort_probe.altname, pFilename_temp.altname) <= 0)
+					int get = strcmp(pFilename_buffer[j - gap].filename, pFilename_temp.filename);
+					if(get == 0)
+						get = strcmp(pFilename_buffer[j - gap].altname, pFilename_temp.altname);
+					if(get <= 0)
 						break;
 				}
-				else if(strcmp(pFilename_sort_probe.filename, pFilename_temp.filename) < 0)
-					break;
+				dmaCopy(&pFilename_buffer[j - gap], &pFilename_sort_probe, sizeof(FM_FILE_FS));
 				dmaCopy(&pFilename_sort_probe, &pFilename_buffer[j], sizeof(FM_FILE_FS));
 				pFilename_dirent_offset[j] = pFilename_dirent_offset[j - gap];
 			}
@@ -9691,9 +9693,11 @@ static u32 Apply_last_played_selection(u32 *show_offset, u32 *file_select)
 	if(!Launcher_ResolveDirectoryEntry(currentpath, current_filename, resolved_name, sizeof(resolved_name),
 		alias, sizeof(alias), &size, 0))
 		return 0;
-	for(i = 0; i < game_total_SD; i++)
 	{
-		if(strcasecmp(Launcher_FileIdentityName(&pFilename_buffer[i]), Launcher_PathIdentity(resolved_name, alias)) == 0)
+		const TCHAR *identity_key = Launcher_PathIdentity(resolved_name, alias);
+		for(i = 0; i < game_total_SD; i++)
+		{
+			if(strcasecmp(Launcher_FileIdentityName(&pFilename_buffer[i]), identity_key) == 0)
 		{
 			absolute_index = folder_total + i;
 			if(absolute_index < 10)
@@ -9707,6 +9711,7 @@ static u32 Apply_last_played_selection(u32 *show_offset, u32 *file_select)
 				*file_select = 9;
 			}
 			return 1;
+			}
 		}
 	}
 	return 0;
