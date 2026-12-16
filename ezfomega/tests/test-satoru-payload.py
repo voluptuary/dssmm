@@ -41,13 +41,14 @@ static u32 gbavid_lz[1];
 static u32 s8gba_lz[1];
 static u32 ngpgba_lz[1];
 static u32 gbamp3_lz[1];
+static u32 gbatxt_lz[1];
 static u32 psram, calls;
 #define PSRAMBase_S98 (&psram)
 static int fits(u32 offset, u32 bytes) { return !offset && bytes <= PSRAM_PLUGIN_WINDOW_BYTES; }
 #define PSRAM_LoadRangeFits fits
 #define KernelPluginRangeFits fits
 static void LZ77UnCompWram(const void *src, void *dst) {
-    assert((src == satoru_lz || src == pocketnes_lz || src == image_lz || src == a26_lz || src == pceadvance_lz || src == gbavid_lz || src == s8gba_lz || src == ngpgba_lz) && dst == PSRAMBase_S98);
+    assert((src == satoru_lz || src == pocketnes_lz || src == image_lz || src == a26_lz || src == pceadvance_lz || src == gbavid_lz || src == s8gba_lz || src == ngpgba_lz || src == gbamp3_lz || src == gbatxt_lz) && dst == PSRAMBase_S98);
     ++calls;
 }
 static u32 load(u32 is_EMU) {

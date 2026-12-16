@@ -230,9 +230,20 @@ gbamp3.gba.lz: gbamp3.gba
 
 gbamp3_payload.o: gbamp3.gba.lz
 
+gbatxt.gba: $(dir $(OUTPUT))scripts/build-gbatxt.sh FORCE
+	bash "$<" "$@"
+
+gbatxt.gba.lz: gbatxt.gba
+	gbalzss --vram e "$<" "$@"
+
+gbatxt_payload.o: gbatxt.gba.lz
+
 # Size-optimise the launcher unit so the Original Omega stays below 2 MiB.
 # The animation pixel loop explicitly uses O2 in IWRAM.
 ezkernelnew.o: CFLAGS += -Os
+# Cold-path objects at -Os: measured reclaim for the GBAtxt payload
+# (FatFs core is SD-wait-bound; cheat/setup windows are UI-only).
+ff.o GBApatch.o showcht.o setwindow2.o draw.o lang.o helpwindow.o diskio.o RTC.o Ezcard_OP.o setwindow.o: CFLAGS += -Os
 
 $(OFILES_SOURCES) : $(HFILES)
 

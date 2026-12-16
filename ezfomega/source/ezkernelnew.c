@@ -321,7 +321,8 @@ extern const u32 gbavid_lz[];	//built-in GBAvid player (gbavid_payload.s)
 extern const u32 pceadvance_lz[];	//built-in PCEAdvance player (pceadvance_payload.s)
 extern const u32 s8gba_lz[];	//built-in S8GBA player (s8gba_payload.s)
 extern const u32 ngpgba_lz[];	//built-in NGPGBA player (ngpgba_payload.s)
-extern const u32 gbamp3_lz[];	//built-in GBAmp3 player (gbamp3_payload.s)
+extern const u32 gbamp3_lz[];
+extern const u32 gbatxt_lz[];	//built-in GBAtxt text editor (gbatxt_payload.s)	//built-in GBAmp3 player (gbamp3_payload.s)
 
 #include "accept_raw.h"
 #include "back_raw.h"
@@ -1783,7 +1784,7 @@ static void UIAudio_PlaySfx(UI_SFX_ID id)
         case UI_SFX_BACK: UIAudio_PlayRaw((const signed char*)back_raw, back_raw_len, 22050, 0); break;
         case UI_SFX_MENU: UIAudio_PlayRaw((const signed char*)menu_raw, menu_raw_len, 22050, 0); break;
         case UI_SFX_MOVE: UIAudio_PlayRaw((const signed char*)move_raw, move_raw_len, 22050, 0); break;
-        case UI_SFX_STARTUP: UIAudio_PlayRaw((const signed char*)startup_raw, startup_raw_len, 22050, 1); break;
+        case UI_SFX_STARTUP: UIAudio_PlayRaw((const signed char*)startup_raw, startup_raw_len, 11025, 1); break;
         case UI_SFX_TAB: UIAudio_PlayRaw((const signed char*)tab_raw, tab_raw_len, 22050, 0); break;
         case UI_SFX_LAUNCH:
             UIAudio_Stop();
@@ -5632,6 +5633,7 @@ u32 IWRAM_CODE LoadEMU2PSRAM(TCHAR *filename,u32 is_EMU)
 		case 13://sms/gg/sg/sc/col (built-in S8GBA player)
 		case 14://ngp/ngc (built-in NGPGBA player)
 		case 15://mp3 (built-in GBAmp3 player)
+		case 16://txt/md (built-in GBAtxt editor)
 		{
 			const u32 *emu_lz = is_EMU == 8 ? pocketnes_lz :
 				is_EMU == 9 ? image_lz :
@@ -5639,7 +5641,7 @@ u32 IWRAM_CODE LoadEMU2PSRAM(TCHAR *filename,u32 is_EMU)
 				is_EMU == 11 ? a26_lz :
 				is_EMU == 12 ? pceadvance_lz :
 				is_EMU == 13 ? s8gba_lz :
-				is_EMU == 14 ? ngpgba_lz : is_EMU == 15 ? gbamp3_lz : satoru_lz;
+				is_EMU == 14 ? ngpgba_lz : is_EMU == 15 ? gbamp3_lz : is_EMU == 16 ? gbatxt_lz : satoru_lz;
 			rom_start_address = emu_lz[0] >> 8;
 			if((emu_lz[0] & 0xff) != 0x10 || !rom_start_address ||
 				(rom_start_address & 3) || rom_start_address > PSRAM_PLUGIN_WINDOW_BYTES ||
@@ -5709,11 +5711,11 @@ u32 IWRAM_CODE LoadEMU2PSRAM(TCHAR *filename,u32 is_EMU)
 	file_size = f_size(&gfile);
 	filesize = (u32)file_size;
 	abi_filesize = filesize;
-	/* Oversize GBAvid (type 10) and GBAmp3 (type 15) launch plugin-only,
-	   as on DE/SuperFW:
+	/* Oversize GBAvid (type 10), GBAmp3 (type 15) and GBAtxt (type 16)
+	   launch plugin-only, as on DE/SuperFW:
 	   the player streams the file from SD by the full-path ABI
 	   string instead of consuming the appended ROM window. */
-	if((is_EMU == 10 || is_EMU == 15) && (unsigned long long)rom_start_address + filesize > 0xE00000)
+	if((is_EMU == 10 || is_EMU == 15 || is_EMU == 16) && (unsigned long long)rom_start_address + filesize > 0xE00000)
 	{
 		omit_file = 1;
 		abi_filesize = 0;
@@ -9669,6 +9671,13 @@ u32 Check_file_type(TCHAR *pfilename)
 		/* Built-in GBAmp3 payload (gbamp3_lz); /SYSTEM/PLUG still wins above. */
 		snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/mp3.gba");
 		return 15;
+	}
+
+	if(!strcasecmp(ext, "txt") || !strcasecmp(ext, "md"))
+	{
+		/* Built-in GBAtxt editor payload (gbatxt_lz); /SYSTEM/PLUG still wins above. */
+		snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/txt.gba");
+		return 16;
 	}
 
 
@@ -17257,7 +17266,7 @@ load_file:
 
 	SAVEMODE = Get_saveMODE(Save_num,gamefilesize);
 	if(MENU_line<2){//work for psram
-		if(gamefilesize > 0x2000000 && is_EMU != 10 && is_EMU != 15){
+		if(gamefilesize > 0x2000000 && is_EMU != 10 && is_EMU != 15 && is_EMU != 16){
 			Launcher_ShowLaunchError(gl_file_overflow);
 			wait_btn();
 			return 0;
@@ -17291,7 +17300,7 @@ load_file:
 
 		res=LoadEMU2PSRAM(pfilename,is_EMU);
 		if(res != 0) { Show_error_num(1); return 1; } /* PSRAM index needs rebuilding. */
-			int bootmode = ((is_EMU > 3) && (is_EMU < 16)) ?
+			int bootmode = ((is_EMU > 3) && (is_EMU < 17)) ?
 				((is_EMU == 6) ? 2
 					: (is_EMU == 7) ? 4
 					: (is_EMU == 8) ? 3 /* PocketNES: ROM entry (crt0 self-copies). NOT 5: Omega bootmode 5 aP-depacks the cart window, which would expand the raw nes.gba header bytes unbounded into EWRAM (DE bootmode-5 semantics do not transfer across lanes). */

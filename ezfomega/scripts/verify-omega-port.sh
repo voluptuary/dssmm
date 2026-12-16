@@ -44,6 +44,7 @@ python3 tests/test-gbavid-payload.py source/ezkernelnew.c omega-port.gba build-o
 python3 tests/test-s8gba-payload.py source/ezkernelnew.c omega-port.gba build-omega
 python3 tests/test-ngpgba-payload.py source/ezkernelnew.c omega-port.gba build-omega
 python3 tests/test-gbamp3-payload.py source/ezkernelnew.c omega-port.gba build-omega
+python3 tests/test-gbatxt-payload.py source/ezkernelnew.c omega-port.gba build-omega
 python3 tests/test-omega-splash.py
 python3 tests/test-omega-index.py
 python3 tests/test-omega-launch-copy.py
