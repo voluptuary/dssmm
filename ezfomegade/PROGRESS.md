@@ -5,6 +5,14 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
+
+## 2026-12-16 — Reduce artwork-carousel repeat delay
+
+- Commit `31fdadcc` scales the existing thumbnail-carousel repeat delay to
+  one fifth; 1–3 frame values truncate to zero at frame granularity. Plain-list
+  navigation is unchanged. Focused `test-launcher-navigation-host.sh` and full
+  `make verify-ezfomegade` pass (162s; `build/verify-ezfomegade.log`). Software
+  evidence only.
   Correction: the poll restoration must keep the original two-phase
   handshake (wait res!=0, then res!=1); the bounded rewrite had
   inverted the second phase to wait FOR ==1, dropping buffer
