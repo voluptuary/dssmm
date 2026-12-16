@@ -8,10 +8,10 @@ commit/build, and the evidence file. Do not paste full logs or release bodies.
 
 ## 2026-12-16 — Match the shared PogoShell filename ABI
 
-- SuperFW now passes up to 47 bytes of the selected filename, bounded by the
+- Commit `8011044b`: SuperFW now passes up to 47 bytes of the selected filename, bounded by the
   96-byte EWRAM argument block; the legacy table field preserves its first 32
   bytes. Focused `test-pogo-plugins.sh` passes on SD/Lite/Chis. Full
-  `make verify-superfw` passes in 531s from pre-change base `6148b05`; evidence
+  `make verify-superfw` passes in 531s at `8011044b`; evidence
   is `build/verify-superfw.log`. Includes actual linked-loader ARM replay and
   native mGBA checks; software-only, with no hardware or streaming-performance
   qualification.

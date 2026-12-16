@@ -6,7 +6,7 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
-- Development checkpoint (2026-12-16, verified from `6148b05`): the portable
+- Development checkpoint (2026-12-16, commit `8011044b`): the portable
   PogoShell filename argument now carries up to 47 bytes, bounded by the shared
   EWRAM argument block; the legacy table field keeps its first 32 bytes. Focused
   loader tests pass on SD/Lite/Chis and full `make verify-superfw` passes in
