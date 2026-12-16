@@ -15687,7 +15687,7 @@ re_showfile:
 							Launcher_ShiftThumbCache(move, new_index);
 						}
 						UIAudio_PlaySfx(UI_SFX_MOVE);
-						launcher_nav_repeat_delay = Launcher_ThumbNavRepeatDelay();
+						launcher_nav_repeat_delay = LauncherScaleThumbDelay(Launcher_ThumbNavRepeatDelay());
 						updata = LAUNCHER_UPDATE_CAROUSEL_SELECTION;
 						shift = 0;
 					}
@@ -15706,7 +15706,7 @@ re_showfile:
 						file_select = new_absolute_index % 10;
 
 						Launcher_BuildThumbCache(show_offset + file_select);
-						launcher_nav_repeat_delay = Launcher_ThumbNavRepeatDelay();
+						launcher_nav_repeat_delay = LauncherScaleThumbDelay(Launcher_ThumbNavRepeatDelay());
 						updata = LAUNCHER_UPDATE_CAROUSEL_SELECTION;
 					}
 					shift = 0;
@@ -15725,7 +15725,7 @@ re_showfile:
 						file_select = new_absolute_index % 10;
 
 						Launcher_BuildThumbCache(show_offset + file_select);
-						launcher_nav_repeat_delay = Launcher_ThumbNavRepeatDelay();
+						launcher_nav_repeat_delay = LauncherScaleThumbDelay(Launcher_ThumbNavRepeatDelay());
 						updata = LAUNCHER_UPDATE_CAROUSEL_SELECTION;
 					}
 					shift = 0;
@@ -15781,7 +15781,7 @@ re_showfile:
 							Launcher_ShiftThumbCache(move, new_index);
 						}
 						UIAudio_PlaySfx(UI_SFX_MOVE);
-						launcher_nav_repeat_delay = Launcher_ThumbNavRepeatDelay();
+						launcher_nav_repeat_delay = LauncherScaleThumbDelay(Launcher_ThumbNavRepeatDelay());
 						updata = LAUNCHER_UPDATE_CAROUSEL_SELECTION;
 						shift = 0;
 					}
@@ -15800,7 +15800,7 @@ re_showfile:
 
 						Launcher_BuildThumbCache(show_offset + file_select);
 						UIAudio_PlaySfx(UI_SFX_MOVE);
-						launcher_nav_repeat_delay = Launcher_ThumbNavRepeatDelay();
+						launcher_nav_repeat_delay = LauncherScaleThumbDelay(Launcher_ThumbNavRepeatDelay());
 						updata = LAUNCHER_UPDATE_CAROUSEL_SELECTION;
 					}
 					shift = 0;
@@ -15819,7 +15819,7 @@ re_showfile:
 
 						Launcher_BuildThumbCache(show_offset + file_select);
 						UIAudio_PlaySfx(UI_SFX_MOVE);
-						launcher_nav_repeat_delay = Launcher_ThumbNavRepeatDelay();
+						launcher_nav_repeat_delay = LauncherScaleThumbDelay(Launcher_ThumbNavRepeatDelay());
 						updata = LAUNCHER_UPDATE_CAROUSEL_SELECTION;
 					}
 					shift = 0;

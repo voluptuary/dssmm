@@ -1,6 +1,11 @@
 #ifndef LAUNCHER_NAVIGATION_H
 #define LAUNCHER_NAVIGATION_H
 
+static inline unsigned int LauncherScaleThumbDelay(unsigned int frames)
+{
+	return frames / 5;
+}
+
 static inline unsigned int LauncherNavigationStepIndex(unsigned int current,
 	unsigned int total, int direction, unsigned int wrap)
 {
