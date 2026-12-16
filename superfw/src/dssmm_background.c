@@ -35,6 +35,19 @@ void dssmm_background_clear(volatile uint8_t *frame,bool dark,unsigned x,unsigne
     for(unsigned col=0;col<width/2;++col)dest[col]=color|(color<<8);
   }
 }
+void dssmm_background_solid(volatile uint8_t *frame,bool dark,unsigned x,unsigned y,unsigned width,unsigned height) {
+  if(x>=240 || y>=160 || (x&1) || (width&1))return;
+  if(width>240-x)width=240-x;
+  if(height>160-y)height=160-y;
+  const uint16_t *palette=dark?dssmm_dark_palette:dssmm_light_palette;
+  unsigned a=0;
+  for(unsigned i=0;i<16;++i)
+    if(palette[i]==(dark?0x0c63:0x739c))a=i;
+  for(unsigned row=y;row<y+height;++row) {
+    volatile uint16_t *dest=(volatile uint16_t *)(frame+row*240+x);
+    for(unsigned col=0;col<width/2;++col)dest[col]=a|(a<<8);
+  }
+}
 IWRAM_CODE NOINLINE void dssmm_background_draw(volatile uint8_t *frame,bool dark,unsigned kind) {
   if(kind==DSSMM_BG_LIST || kind>DSSMM_BG_GRID){dssmm_background_clear(frame,dark,0,0,240,160);return;}
 #ifdef DSSMM_EXTERNAL_BACKGROUNDS

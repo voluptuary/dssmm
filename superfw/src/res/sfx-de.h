@@ -10,12 +10,12 @@ typedef struct {
 } menu_sfx_entry;
 
 static const menu_sfx_entry menu_sfx_table[] = {
-  { 0, /* MENU_SFX_STARTUP */ 18348, 11025 },
-  { 18348, /* MENU_SFX_MOVE */ 816, 22050 },
-  { 19164, /* MENU_SFX_ACCEPT */ 2424, 22050 },
-  { 21588, /* MENU_SFX_BACK */ 1690, 22050 },
-  { 23280, /* MENU_SFX_TAB */ 2068, 22050 },
-  { 25348, /* MENU_SFX_MENU */ 5503, 22050 },
+  { 0, /* MENU_SFX_STARTUP */ 36696, 22050 },
+  { 36696, /* MENU_SFX_MOVE */ 816, 22050 },
+  { 37512, /* MENU_SFX_ACCEPT */ 2424, 22050 },
+  { 39936, /* MENU_SFX_BACK */ 1690, 22050 },
+  { 41628, /* MENU_SFX_TAB */ 2068, 22050 },
+  { 43696, /* MENU_SFX_MENU */ 5503, 22050 },
 };
 #define MENU_SFX_COUNT 6
 

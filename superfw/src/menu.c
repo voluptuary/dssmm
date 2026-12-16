@@ -1898,6 +1898,14 @@ static void render_browser_list(volatile uint8_t *frame) {
         {
           bool rounded = thumb_rounded_for(&preview_info);
           uint8_t corner_saved[48];
+          /* Back the art rect with the plain list background first so
+             the selection bar stays behind the art (topmost element)
+             instead of showing through its transparent padding. */
+          if(menu_theme>=THEME_DSSMM_LIGHT)
+            dssmm_background_solid(frame,menu_theme==THEME_DSSMM_DARK,xoff,ay,preview_info.width,preview_info.height);
+          else
+            for(unsigned row=0;row<preview_info.height;++row)
+              dma_memset16((volatile uint16_t *)(frame+(ay+row)*SCREEN_WIDTH+xoff),dup8(BG_COLOR),preview_info.width/2);
           if(rounded) thumb_corner_transfer(frame, xoff, ay, preview_info.width, preview_info.height, corner_saved, false);
           if(artwork_blit_frame((volatile uint16_t *)frame, sdr_state->artwork_pixels,
                                 &preview_info, xoff, ay)) {
@@ -3555,13 +3563,17 @@ void menu_render(unsigned fcnt) {
   // Preserve stable artwork in each Mode 4 page; text is refreshed separately.
   if (!browser_fast_reuse && !(launcher && launcher_valid[framen])) {
     if(ds_style && !launcher) {
-      if((smenu.menu_tab==MENUTAB_RECENT && !browser_view) ||
-          (smenu.menu_tab==MENUTAB_ROMBROWSE && !browser_view)
+      /* List views (including the folders-only list fallback) get the
+         plain solid backdrop; the alternating-scanline clear sits
+         behind settings/carousel text only. */
+      bool list_view = !browser_view || browser_folders_only();
+      if((smenu.menu_tab==MENUTAB_RECENT && list_view) ||
+          (smenu.menu_tab==MENUTAB_ROMBROWSE && list_view)
 #ifdef SUPPORT_NORGAMES
-          || (smenu.menu_tab==MENUTAB_NORBROWSE && !browser_view)
+          || (smenu.menu_tab==MENUTAB_NORBROWSE && list_view)
 #endif
         )
-        dssmm_background_clear(frame,menu_theme==THEME_DSSMM_DARK,0,16,240,144);
+        dssmm_background_solid(frame,menu_theme==THEME_DSSMM_DARK,0,16,240,144);
       else {
         unsigned kind=(carousel_source_active() && !browser_folders_only())?(browser_view==2?DSSMM_BG_VERTICAL:DSSMM_BG_HORIZONTAL):
                       DSSMM_BG_GRID;
