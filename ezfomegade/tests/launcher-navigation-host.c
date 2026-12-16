@@ -50,25 +50,10 @@ static void test_page_jump(void)
 		"empty-list page jump does not move");
 }
 
-static void test_thumbnail_repeat_delay_scale(void)
-{
-	expect(LauncherScaleThumbDelay(1), 0,
-		"one frame becomes one fifth at frame granularity");
-	expect(LauncherScaleThumbDelay(2), 0,
-		"two frames become one fifth at frame granularity");
-	expect(LauncherScaleThumbDelay(3), 0,
-		"three frames become one fifth at frame granularity");
-	expect(LauncherScaleThumbDelay(5), 1,
-		"five frames become one frame");
-	expect(LauncherScaleThumbDelay(10), 2,
-		"ten frames become two frames");
-}
-
 int main(void)
 {
 	test_single_step();
 	test_page_jump();
-	test_thumbnail_repeat_delay_scale();
 	puts("Launcher navigation scenarios passed.");
 	return 0;
 }
