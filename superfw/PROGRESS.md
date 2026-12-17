@@ -6,6 +6,46 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-17 — Carousel render performance and smooth ease-out motion
+
+- Commit `2af54cd6`: carousel artwork blits now use the ARM-mode IWRAM
+  scaled/cropped path in `artwork.c` (post-increment addressing,
+  barrel-shifter pair packing, no ARM7 division — exact floor sampling
+  via error accumulators). The lean sampled general path is the final
+  form: `.iwram_code` 0x514, and the SD raw ROM links at
+  523,936/524,288 B (352 B headroom). A dedicated half-size path
+  (0x934; 436 B over the SD cap) and a 4-pair word-load loop (0x6dc)
+  were both reverted after measuring slower in the mGBA preview
+  fixture (229,959/179,398/179,242 vs 231,309/177,540/174,055 art
+  cycles at offsets 0/128/256).
+- `browser_motion.h`: linear 48-unit steps replaced by a stateless
+  halving ease-out (256→128→64→32→16→8→4→2→1→0);
+  `browser_motion_advance(offset, frames)` composes dropped frames so
+  one call per rendered frame keeps the curve regardless of frame
+  skips. `BROWSER_MOTION_STEP` is removed; `tests/browser-motion-test.c`
+  asserts the exact retargeting and step sequence. This is what makes
+  all carousel views (SD/Recents/NOR, Horizontal and Vertical) share
+  one consistent smooth transition.
+- `menu.c render_browser_carousel`: fully offscreen carousel items are
+  skipped before cache lookup, blit and fallback icon (no more
+  clamped edge-icon flicker). A per-scanline span merge in
+  `carousel_background_restore_rects` was tried and reverted for code
+  size (no measurable preview gain against the overhead).
+- `test-artwork-compositor-arm.py` detects the ARM entry from bit 0 of
+  the symbol value and replays the actual linked `firmware.ewram.elf`:
+  36 cases pass with halfword-only VRAM writes, peak stack 332 B.
+- Focused suites pass: `test-artwork.sh`, `test-browser-motion.sh`,
+  `test-carousel-cache.sh`, `test-fast-carousel-pages.sh`,
+  `test-carousel-source.sh`, `test-list-artwork.sh`,
+  `test-carousel-cart-bus.py`. Preview fixture (mGBA ROM, no speedups,
+  not physical FPS): artwork cycles 252,983 → 231,309 at offset 0,
+  177,540/174,055 at offsets 128/256 (background 184,2xx unchanged).
+- Full `python3 scripts/agent-flow.py verify superfw` PASS (462s) at
+  `2af54cd6`. Board images: SD 524,288/524,288 (raw ROM 523,936),
+  Lite 500,224/507,904, Chis 2,073,088/2,097,152. Software-qualified
+  only; no hardware or physical FPS claim. Evidence: root
+  `build/verify-superfw.log`.
+
 ## 2026-12-17 — List selection bar behind artwork; DS OAM strip removed
 
 - Commit `4b9cfabc` (Build 2231): the SD browser List view draws the
