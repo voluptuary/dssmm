@@ -6,6 +6,22 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-17 — Build 2242: prevent final-frame carousel artwork shift
+
+- After Build 2239 removed the final one-pixel size shrink, the outgoing art
+  still shifted one pixel at the end of motion. The cause was truncating
+  position interpolation at offset ±255. `browser_carousel_layout` now rounds
+  signed coordinate interpolation to nearest; tests assert position and size
+  match settled geometry at offsets ±1 in both orientations/directions.
+  `test-browser-motion.sh` passes.
+- Staged `hardware-test/superfw/build2242/superfw-chis.fw` (2,073,088 /
+  2,097,152; sha256
+  `2353db307386464bc53451784700b95234ad5c07547e22256dc61c91b61c2a4f`),
+  clean source `ac08be95`. Full `agent-flow verify superfw` PASS (452s);
+  full Chis checks PASS (206s), including linked compositor replay. Info
+  screen must show Build 2242. Software-qualified only; awaiting owner hardware
+  observation.
+
 ## 2026-12-17 — Build 2239: fix final carousel art shrink
 
 - Regression: integer-truncated size interpolation left the outgoing card one
