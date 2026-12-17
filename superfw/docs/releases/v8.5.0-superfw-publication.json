@@ -1,29 +1,48 @@
 {
-  "recorded_utc": "2026-12-10T08:08:53.083177+00:00",
+  "recorded_utc": "2026-12-17T00:58:35+00:00",
   "release_url": "https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-superfw",
   "release_id": 476086208,
-  "release_name": "DS Style Merkin's Mix 8.5.0 \u2014 SuperFW Build 2125",
+  "release_name": "DS Style Merkin's Mix 8.5.0 — SuperFW Build 2189",
   "tag": "v8.5.0-superfw",
   "tag_commit": "b675fb73d4391bfcd4a760653419f88be969eca7",
-  "source_commit": "e41a4d275e2afa3c001a561b862fbddbf6f48e6a",
+  "source_commit": "4ed4d8e52daecadb47b6de80d24461abc6aa4b50",
   "release_type": "normal",
   "release_body_matches_canonical_notes": true,
   "local_verify_all": {
     "exit_code": 0,
     "project_result": "PASS",
-    "source": "e41a4d2",
-    "log": "build/verify-superfw.log"
+    "source": "4ed4d8e5",
+    "log": "build/verify-superfw.log",
+    "verification": "full lane verifier passed before documentation-only release record update"
   },
   "hosted_isolated_kernels": {
-    "run_id": 48501088051,
+    "run_id": 49927893619,
     "conclusion": "success",
-    "url": "https://github.com/voluptuary/dssmm/actions/runs/48501088051"
+    "url": "https://github.com/voluptuary/dssmm/actions/runs/49927893619"
   },
   "downloaded_assets": [
     {
+      "name": "superfw-sd.fw",
+      "size": 524288,
+      "sha256": "f59a85fc561c30150e3b6be9f74b64dbf0812f29ed40a97e4f953b6272a75a0e",
+      "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-superfw/superfw-sd.fw"
+    },
+    {
+      "name": "superfw-lite.fw",
+      "size": 499712,
+      "sha256": "fc71d64c062df47ab7ac1f38afb42fb272bc2df81e19eb0e0de2e0bb724d285a",
+      "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-superfw/superfw-lite.fw"
+    },
+    {
+      "name": "superfw-chis.fw",
+      "size": 2073088,
+      "sha256": "be2e6eef3ed276864ea98cc10e9d7c02c95b22005ba88805639e7032a074c48d",
+      "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-superfw/superfw-chis.fw"
+    },
+    {
       "name": "folder-art.zip",
-      "size": 320708,
-      "sha256": "8c6dffce82da8e4915f37a0d0b71d53cb88844ab23ab584d36b4f348a172079b",
+      "size": 280284,
+      "sha256": "1e15c8eb8dd79d1439637e1cc339ab691306aa11097dfd7da44358dd008110e9",
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-superfw/folder-art.zip"
     },
     {
@@ -31,24 +50,6 @@
       "size": 10915,
       "sha256": "132f50a3681c08c13fda6be5de35d349da0e1a97ba7e511999de7f070fbe03ac",
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-superfw/license-update.zip"
-    },
-    {
-      "name": "superfw-chis.fw",
-      "size": 2058752,
-      "sha256": "375ccbd4ef1540cf7163bc06e21f916ac6b7d7fa85f45b9dfe9f9d20c441dcb7",
-      "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-superfw/superfw-chis.fw"
-    },
-    {
-      "name": "superfw-lite.fw",
-      "size": 465408,
-      "sha256": "2c9c71291f33151388696a9dc3c34928043deeefbd31a53d8d3dbf93ddf9262f",
-      "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-superfw/superfw-lite.fw"
-    },
-    {
-      "name": "superfw-sd.fw",
-      "size": 464896,
-      "sha256": "2a1c50a77d6c9acb34d1d09f0ed7ef389462f3f76508686157b81bef525c3a99",
-      "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-superfw/superfw-sd.fw"
     }
   ],
   "physical_qualification": "Software-qualified release for SD/Lite/Chis; no board-specific physical qualification recorded for 8.5.0 (SD/Lite unqualified).",
@@ -201,6 +202,37 @@
         "name": "folder-art.zip",
         "size": 280284,
         "sha256": "1e15c8eb8dd79d1439637e1cc339ab691306aa11097dfd7da44358dd008110e9"
+      }
+    ]
+  },
+  "asset_correction_2026_12_17": {
+    "source_commit": "4ed4d8e52daecadb47b6de80d24461abc6aa4b50",
+    "note": "Firmware assets replaced in place on the unchanged v8.5.0 release; SuperFW natural build number and release title updated to Build 2189. Atari 2600 v0.3.18 and GBAtxt v1.0.1 plugin roll; filename ABI fix. Downloaded assets were compared byte-for-byte with local candidates and SHA-256 verified.",
+    "assets": [
+      {
+        "name": "superfw-sd.fw",
+        "size": 524288,
+        "sha256": "f59a85fc561c30150e3b6be9f74b64dbf0812f29ed40a97e4f953b6272a75a0e"
+      },
+      {
+        "name": "superfw-lite.fw",
+        "size": 499712,
+        "sha256": "fc71d64c062df47ab7ac1f38afb42fb272bc2df81e19eb0e0de2e0bb724d285a"
+      },
+      {
+        "name": "superfw-chis.fw",
+        "size": 2073088,
+        "sha256": "be2e6eef3ed276864ea98cc10e9d7c02c95b22005ba88805639e7032a074c48d"
+      },
+      {
+        "name": "folder-art.zip",
+        "size": 280284,
+        "sha256": "1e15c8eb8dd79d1439637e1cc339ab691306aa11097dfd7da44358dd008110e9"
+      },
+      {
+        "name": "license-update.zip",
+        "size": 10915,
+        "sha256": "132f50a3681c08c13fda6be5de35d349da0e1a97ba7e511999de7f070fbe03ac"
       }
     ]
   }

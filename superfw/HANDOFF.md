@@ -6,6 +6,8 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
+- Published checkpoint (2026-12-17): v8.5.0-superfw firmware assets were replaced in place from source `4ed4d8e5`; the release title now says Build 2189. The full all-board release verifier and hosted lane checks passed; downloaded assets matched. Plugin roll includes GBAtxt v1.0.1 and Atari 2600 v0.3.18. Software-qualified, with no board-specific physical qualification for 8.5.0. See `docs/releases/v8.5.0-superfw-publication.json`.
+
 - Development checkpoint (2026-12-16, commit `8011044b`): the portable
   PogoShell filename argument now carries up to 47 bytes, bounded by the shared
   EWRAM argument block; the legacy table field keeps its first 32 bytes. Focused
