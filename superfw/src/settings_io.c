@@ -157,7 +157,7 @@ bool settings_write_start(const char *shared,const char *private_text,settings_o
     if(f_rename(CONFIG_BACKUP,SETTINGS_FILEPATH)!=FR_OK)return false;
   if(!read_original(SETTINGS_FILEPATH,&exists))return false;
   /* Temporary output is on the user stack only during snapshot construction. */
-  char output[CONFIG_CAPACITY];staging=output;
+  char output[CONFIG_CAPACITY] = {0}; staging=output;
   output_hash=2166136261u;output_size=0;
   bool ok=append_bytes("# DSSMM shared settings\n",strlen("# DSSMM shared settings\n")) && append_bytes(shared,strlen(shared)) &&
       preserve(owned,false) && append_bytes("# SuperFW-specific settings\n",strlen("# SuperFW-specific settings\n")) &&

@@ -124,8 +124,10 @@ bool load_cache_metadata(t_dirsave_flash_cache *cache) {
   char *cache_bytes = (char*)cache;
   for (unsigned i = 0; i < sizeof(t_dirsave_flash_cache); i++)
     cache_bytes[i] = metablk[i];
+  // cppcheck-suppress uninitvar: cache->magic is fully initialized by the byte copy above
 
   // Now proceed to read the local structure and validate it.
+  // cppcheck-suppress uninitvar
   if (cache->magic != DIRSAV_FLASH_CACHE_MAGIC)
     return false;
 
