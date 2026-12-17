@@ -6,6 +6,15 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
+- Hardware-test candidate Build 2239 (2026-12-17, commit `6e1ee41e`): Chis
+  image at `hardware-test/superfw/build2239/superfw-chis.fw` (2,073,088 bytes,
+  sha256 `c925645c877a2eac55431764107368bc048931989ec6236700e4a76f668e8701`;
+  Info screen must show Build 2239). Fixes the delayed one-pixel outgoing-art
+  shrink by rounding carousel size interpolation to nearest; focused regression
+  covers offsets ±1 in both orientations. Full agent-flow verifier PASS
+  (449s) and full Chis build checks PASS (206s), including linked compositor
+  replay. Software-qualified only; awaiting owner hardware observation.
+
 - Hardware-test candidate Build 2236 (2026-12-17, commit `db0adff5`):
   Chis image at
   `hardware-test/superfw/build2236/superfw-chis.fw` (2,073,088 bytes,
