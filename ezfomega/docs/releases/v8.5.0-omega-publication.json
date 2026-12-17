@@ -1,35 +1,36 @@
 {
-  "recorded_utc": "2026-12-10T08:08:53.083177+00:00",
+  "recorded_utc": "2026-12-17T00:58:35+00:00",
   "release_url": "https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-omega",
   "release_id": 476085958,
-  "release_name": "DS Style Merkin's Mix 8.5.0 \u2014 Original OMEGA",
+  "release_name": "DS Style Merkin's Mix 8.5.0 — Original OMEGA",
   "tag": "v8.5.0-omega",
   "tag_commit": "b675fb73d4391bfcd4a760653419f88be969eca7",
-  "source_commit": "e41a4d275e2afa3c001a561b862fbddbf6f48e6a",
+  "source_commit": "4ed4d8e52daecadb47b6de80d24461abc6aa4b50",
   "release_type": "normal",
   "release_body_matches_canonical_notes": true,
   "local_verify_all": {
     "exit_code": 0,
     "project_result": "PASS",
-    "source": "e41a4d2",
-    "log": "build/verify-ezfomega.log"
+    "source": "4ed4d8e5",
+    "log": "build/verify-ezfomega.log",
+    "verification": "full lane verifier passed before documentation-only release record update"
   },
   "hosted_isolated_kernels": {
-    "run_id": 48501062676,
+    "run_id": 49933641391,
     "conclusion": "success",
-    "url": "https://github.com/voluptuary/dssmm/actions/runs/48501062676"
+    "url": "https://github.com/voluptuary/dssmm/actions/runs/49933641391"
   },
   "downloaded_assets": [
     {
       "name": "ezkernel.bin",
-      "size": 1934304,
-      "sha256": "653c0321d8a6992608e368304742b9911c9ec36ade745636f9f8711302b39a31",
+      "size": 1943984,
+      "sha256": "7cc3246670bd24f45afc0d8a7b5a76b0ce7b92c5e83b1c0e52575976e372f6c3",
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-omega/ezkernel.bin"
     },
     {
       "name": "folder-art.zip",
-      "size": 320708,
-      "sha256": "8c6dffce82da8e4915f37a0d0b71d53cb88844ab23ab584d36b4f348a172079b",
+      "size": 280284,
+      "sha256": "1e15c8eb8dd79d1439637e1cc339ab691306aa11097dfd7da44358dd008110e9",
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-omega/folder-art.zip"
     },
     {
@@ -101,6 +102,27 @@
         "name": "folder-art.zip",
         "size": 280284,
         "sha256": "1e15c8eb8dd79d1439637e1cc339ab691306aa11097dfd7da44358dd008110e9"
+      }
+    ]
+  },
+  "asset_correction_2026_12_17": {
+    "source_commit": "4ed4d8e52daecadb47b6de80d24461abc6aa4b50",
+    "note": "Firmware assets replaced in place on the unchanged v8.5.0 release after full local lane verification; release notes updated with the 2026-12-16 plugin roll and lane-specific fixes. Downloaded assets were compared byte-for-byte with local candidates and SHA-256 verified.",
+    "assets": [
+      {
+        "name": "ezkernel.bin",
+        "size": 1943984,
+        "sha256": "7cc3246670bd24f45afc0d8a7b5a76b0ce7b92c5e83b1c0e52575976e372f6c3"
+      },
+      {
+        "name": "folder-art.zip",
+        "size": 280284,
+        "sha256": "1e15c8eb8dd79d1439637e1cc339ab691306aa11097dfd7da44358dd008110e9"
+      },
+      {
+        "name": "license-update.zip",
+        "size": 10915,
+        "sha256": "132f50a3681c08c13fda6be5de35d349da0e1a97ba7e511999de7f070fbe03ac"
       }
     ]
   }

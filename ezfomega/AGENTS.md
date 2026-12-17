@@ -56,4 +56,4 @@ See `docs/plugins/IMAGE.md` for the source pin, launch policy and
 the `icon_IMG` system icon. Run the linked payload test and project
 verifier after changing the core.
 
-current normal release: v8.5.0-omega, source `b675fb7` (8.4.3 source `dcc53bc` and 8.4.2 `v8.4.2-omega`/`0667532b` historical), including the clipped alias-free SD-launch fix and built-in PCEAdvance/GBAvid/S8GBA/NGPGBA plugins. Full local/source/native mGBA checks passed; physical hardware untested. Evidence under docs/releases/. Keep Original OMEGA drivers and hardware limits isolated.
+Current normal release: v8.5.0-omega tag remains at `b675fb7` (8.4.2 `v8.4.2-omega` / `0667532b` is historical); firmware asset corrected in place from `4ed4d8e5` on 2026-12-17. It includes GBAtxt v1.0.1, Atari 2600 v0.3.18, and the carousel artwork repeat delay reduction to one-fifth; plain-list timing is unchanged. Full lane verifier and hosted kernel checks passed; physical hardware remains untested. Evidence under docs/releases/. Keep Original OMEGA drivers and hardware limits isolated.
