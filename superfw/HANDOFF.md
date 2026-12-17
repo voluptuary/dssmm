@@ -6,6 +6,13 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
+- List-view artwork layering (2026-12-17): with art shown, the SD browser List
+  view clips the selection bar, names, sizes and selection underline around the
+  artwork rectangle and blits the art last, so the art is the top layer and its
+  transparent canvas keeps the list background (DE parity). Full
+  `make verify-superfw` PASS (457s); focused `test-list-artwork.sh` fails on
+  the previous code. Software-qualified only; hardware retest pending.
+
 - Published checkpoint (2026-12-17): v8.5.0-superfw firmware assets were replaced in place from source `4ed4d8e5`; the release title now says Build 2189. The full all-board release verifier and hosted lane checks passed; downloaded assets matched. Plugin roll includes GBAtxt v1.0.1 and Atari 2600 v0.3.18. Software-qualified, with no board-specific physical qualification for 8.5.0. See `docs/releases/v8.5.0-superfw-publication.json`.
 
 - Development checkpoint (2026-12-16, commit `8011044b`): the portable

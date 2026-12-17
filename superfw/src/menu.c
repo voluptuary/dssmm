@@ -1858,6 +1858,38 @@ static void render_browser_list(volatile uint8_t *frame) {
   // Render bar below to show path URI
   dma_memset16(&frame[240*144], dup8(FG_COLOR), 240*16/2);
 
+  /* Resolve the artwork rectangle before drawing the rows. The art is the
+     top layer (DE parity), so rows leave its rectangle untouched: the
+     selection bar, names and sizes are clipped around it, and the art's
+     transparent canvas then shows the list background instead of whatever
+     row content happens to sit underneath. */
+  bool art_shown = false;
+  unsigned art_x = 0, art_y = 0, art_w = 0, art_h = 0;
+  if (artwork_mode && smenu.browser.dispentries > 0 && smenu.browser.selector >= 0) {
+    const t_centry *selected = sdr_state->filefilter[smenu.browser.selector];
+    char rom[MAX_FN_LEN];
+    int n = npf_snprintf(rom, sizeof(rom), "%s%s", smenu.browser.cpath, selected->fname);
+    if (n > 0 && (unsigned)n < sizeof(rom)) {
+      if (!artwork_cached || artwork_cached_mode != artwork_mode || strcmp(artwork_rom, rom)) {
+        strbcpy(artwork_rom, rom, sizeof(artwork_rom));
+        artwork_cached_mode = artwork_mode;
+        artwork_valid = (selected->isdir ? artwork_load_directory : artwork_load)(rom, artwork_mode - 1,
+          (uint8_t *)sdr_state->artwork_pixels, ARTWORK_MAX_PIXELS,
+          sdr_state->artwork_bmp_buffer, sizeof(sdr_state->artwork_bmp_buffer), &preview_info);
+        artwork_cached = true;  // Cache misses too; avoid SD probes every frame.
+      }
+      if (artwork_valid) {
+        art_shown = true;
+        art_x = 120 + (120 - preview_info.width) / 2;
+        art_y = 40;
+        if(preview_info.height < 92)
+          art_y = art_position == 0 ? 40 : art_position == 1 ? 40 + (92 - preview_info.height) / 2 : 40 + 92 - preview_info.height;
+        art_w = preview_info.width;
+        art_h = preview_info.height;
+      }
+    }
+  }
+
   if (!smenu.browser.dispentries)
     draw_central_text(msgs[lang_id][MSG_BROW_EMPTY], frame, SCREEN_WIDTH/2, SCREEN_HEIGHT/2-8);
   else {
@@ -1873,51 +1905,50 @@ static void render_browser_list(volatile uint8_t *frame) {
                          guessicon(e->fname);
 
       const unsigned row_y = BROWSER_ROW_TOP + i * 16;
-      if (smenu.browser.selector == smenu.browser.seloff + i)
-        draw_menu_selection(frame, row_y, 0, list_width);
+      bool row_hits_art = art_shown && row_y < art_y + art_h && row_y + 16 > art_y;
+      if (smenu.browser.selector == smenu.browser.seloff + i) {
+        if (!row_hits_art)
+          draw_menu_selection(frame, row_y, 0, list_width);
+        else {
+          if (art_x > 0)
+            draw_menu_selection(frame, row_y, 0, art_x);
+          if (art_x + art_w < list_width)
+            draw_menu_selection(frame, row_y, art_x + art_w, list_width);
+        }
+      }
       render_icon(2, row_y, iconidx);
 
       if (!(e->attr & AM_DIR)) {
         human_size(szstr, sizeof(szstr), e->filesize);
-        draw_rightj_text(szstr, frame, SCREEN_WIDTH - 2, row_y);
+        if (!row_hits_art)
+          draw_rightj_text(szstr, frame, SCREEN_WIDTH - 2, row_y);
       }
 
       char display[MAX_FN_LEN];const char *shown=e->fname;
       if(clean_list && !(e->attr&AM_DIR)){clean_display_name(display,sizeof(display),shown);shown=display;}
+      unsigned text_maxw = list_width - 26 - font_width(szstr);
+      if (row_hits_art) {
+        unsigned art_room = art_x > 22 ? art_x - 22 : 0;  /* 2px gap after the art edge */
+        if (art_room < text_maxw) text_maxw = art_room;
+      }
       // Animate the row entries if they are too long!
       if (i == smenu.browser.selector - smenu.browser.seloff)
-        draw_text_ovf_rotate(shown, frame, 20, row_y,
-                             list_width - 26 - font_width(szstr), &smenu.anim_state);
+        draw_text_ovf_rotate(shown, frame, 20, row_y, text_maxw, &smenu.anim_state);
       else
-        draw_text_ovf(shown, frame, 20, row_y, list_width - 26 - font_width(szstr));
+        draw_text_ovf(shown, frame, 20, row_y, text_maxw);
     }
 
-    for (unsigned i = 0; i < list_width; i += 16)
-      render_icon_trans(i, BROWSER_ROW_TOP + (smenu.browser.selector - smenu.browser.seloff) * 16, 63);
-  }
-
-  if (artwork_mode && smenu.browser.dispentries > 0 && smenu.browser.selector >= 0) {
-    const t_centry *selected = sdr_state->filefilter[smenu.browser.selector];
-    char rom[MAX_FN_LEN];
-    int n = npf_snprintf(rom, sizeof(rom), "%s%s", smenu.browser.cpath, selected->fname);
-    if (n > 0 && (unsigned)n < sizeof(rom)) {
-      if (!artwork_cached || artwork_cached_mode != artwork_mode || strcmp(artwork_rom, rom)) {
-        strbcpy(artwork_rom, rom, sizeof(artwork_rom));
-        artwork_cached_mode = artwork_mode;
-        artwork_valid = (selected->isdir ? artwork_load_directory : artwork_load)(rom, artwork_mode - 1,
-          (uint8_t *)sdr_state->artwork_pixels, ARTWORK_MAX_PIXELS,
-          sdr_state->artwork_bmp_buffer, sizeof(sdr_state->artwork_bmp_buffer), &preview_info);
-        artwork_cached = true;  // Cache misses too; avoid SD probes every frame.
-      }
-      if (artwork_valid) {
-        unsigned xoff = 120 + (120 - preview_info.width) / 2;
-        unsigned ay = 40;
-        if(preview_info.height < 92)
-          ay = art_position == 0 ? 40 : art_position == 1 ? 40 + (92 - preview_info.height) / 2 : 40 + 92 - preview_info.height;
-        render_list_artwork(frame, xoff, ay);
-      }
+    const unsigned sel_row_y = BROWSER_ROW_TOP + (smenu.browser.selector - smenu.browser.seloff) * 16;
+    bool sel_hits_art = art_shown && sel_row_y < art_y + art_h && sel_row_y + 16 > art_y;
+    for (unsigned i = 0; i < list_width; i += 16) {
+      if (sel_hits_art && i + 16 > art_x && i < art_x + art_w)
+        continue;
+      render_icon_trans(i, sel_row_y, 63);
     }
   }
+
+  if (art_shown)
+    render_list_artwork(frame, art_x, art_y);
 
   // Draw path, cut left part if necessary.
   draw_text_leftovf(smenu.browser.cpath, frame, 8, 144, SCREEN_WIDTH - 88);

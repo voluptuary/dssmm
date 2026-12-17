@@ -6,6 +6,24 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-17 — List view keeps the artwork rectangle on top
+
+- SD browser List view with artwork now clips every row element around the
+  art rectangle: the selection bar (split into left/right segments), the
+  scrolling name, the right-aligned size and the selection underline never
+  paint underneath it, and the art is blitted last. Transparent art columns
+  now keep the list background instead of showing whatever row was below
+  (DE parity: DE skips its row-buffer spans under the art). Rows that do not
+  meet the art are unchanged.
+- `scripts/test-list-artwork.sh` extracts the real `render_browser_list`
+  (with `draw_menu_selection` and `render_list_artwork`) and asserts no
+  bar/text/size/underline inside the art rect, background through
+  transparent columns, opaque art present, and full-width bar plus size text
+  when the selection is away from the art. The test fails on the previous
+  code and passes now.
+- Full `make verify-superfw` PASS (457s) at this source; software-qualified
+  only, no hardware claim. Evidence: `build/verify-superfw.log`.
+
 ## 2026-12-16 — Match the shared PogoShell filename ABI
 
 - Commit `8011044b`: SuperFW now passes up to 47 bytes of the selected filename, bounded by the
