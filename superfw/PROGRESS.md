@@ -6,6 +6,23 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-17 — List selection bar behind artwork; DS OAM strip removed
+
+- Commit `4b9cfabc` (Build 2231): the SD browser List view draws the
+  selection bar full width before the artwork, so transparent art pixels
+  reveal the bar and opaque pixels cover it; names and sizes stay clipped
+  around the art rectangle. DSSMM themes now use the framebuffer selection
+  bar alone for SD, Recents and NOR lists, dropping the 16px
+  semi-transparent OAM strip that lightened the bar and added a bottom row
+  near art edges. Native themes keep the OAM strip only when it cannot
+  overlap the artwork.
+- `scripts/test-list-artwork.sh` asserts the full-width bar behind 120px
+  and 80px art, transparent/opaque compositing, art-edge continuity, row
+  text clipping and OAM suppression. Full
+  `python3 scripts/agent-flow.py verify superfw` PASS (441s) at this source;
+  software-qualified only, no hardware claim. Evidence:
+  `build/verify-superfw.log`.
+
 ## 2026-12-17 — List view keeps the artwork rectangle on top
 
 - SD browser List view with artwork now clips every row element around the

@@ -6,12 +6,17 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
-- List-view artwork layering (2026-12-17): with art shown, the SD browser List
-  view clips the selection bar, names, sizes and selection underline around the
-  artwork rectangle and blits the art last, so the art is the top layer and its
-  transparent canvas keeps the list background (DE parity). Full
-  `make verify-superfw` PASS (457s); focused `test-list-artwork.sh` fails on
-  the previous code. Software-qualified only; hardware retest pending.
+- List-view artwork layering (2026-12-17, commit `4b9cfabc`, Build 2231): with
+  art shown, the SD browser List view draws the selection bar full width behind
+  the artwork, so transparent art pixels reveal the bar and opaque pixels cover
+  it; names and sizes stay clipped around the art rectangle. DSSMM themes use
+  the framebuffer bar alone for SD, Recents and NOR lists (the 16px
+  semi-transparent OAM strip is gone), while native themes keep the OAM strip
+  only when it cannot overlap artwork. Full
+  `python3 scripts/agent-flow.py verify superfw` PASS (441s); focused
+  `test-list-artwork.sh` covers 120px/80px art, transparent/opaque compositing,
+  art-edge continuity and OAM suppression. Software-qualified only; hardware
+  retest pending.
 
 - Published checkpoint (2026-12-17): v8.5.0-superfw firmware assets were replaced in place from source `4ed4d8e5`; the release title now says Build 2189. The full all-board release verifier and hosted lane checks passed; downloaded assets matched. Plugin roll includes GBAtxt v1.0.1 and Atari 2600 v0.3.18. Software-qualified, with no board-specific physical qualification for 8.5.0. See `docs/releases/v8.5.0-superfw-publication.json`.
 
