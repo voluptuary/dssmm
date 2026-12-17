@@ -1,0 +1,66 @@
+{
+  "release_url": "https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-air",
+  "release_id": 476086106,
+  "tag": "v8.5.0-air",
+  "tag_commit": "b675fb73d4391bfcd4a760653419f88be969eca7",
+  "release_type": "prerelease",
+  "release_body_matches_canonical_notes": true,
+  "physical_qualification": "Hardware-untested; software-only verification and downloaded-asset match. No physical qualification claimed.",
+  "recorded_utc": "2026-12-17T00:58:35+00:00",
+  "release_name": "DS Style Merkin's Mix 8.5.0 — EZ-FLASH Air",
+  "source_commit": "4ed4d8e52daecadb47b6de80d24461abc6aa4b50",
+  "local_verify_all": {
+    "exit_code": 0,
+    "project_result": "PASS",
+    "source": "4ed4d8e5",
+    "log": "build/verify-ezfair.log",
+    "verification": "full lane verifier passed before documentation-only release record update"
+  },
+  "hosted_isolated_kernels": {
+    "run_id": 49927871228,
+    "conclusion": "success",
+    "url": "https://github.com/voluptuary/dssmm/actions/runs/49927871228"
+  },
+  "downloaded_assets": [
+    {
+      "name": "ezairkernel.bin",
+      "size": 2123424,
+      "sha256": "f26f60ab04ee8615d8c59d9e8f927aee327ed07e590a35e4d12c31f47c4eb5d9",
+      "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-air/ezairkernel.bin"
+    },
+    {
+      "name": "folder-art.zip",
+      "size": 280284,
+      "sha256": "1e15c8eb8dd79d1439637e1cc339ab691306aa11097dfd7da44358dd008110e9",
+      "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-air/folder-art.zip"
+    },
+    {
+      "name": "license-update.zip",
+      "size": 10915,
+      "sha256": "132f50a3681c08c13fda6be5de35d349da0e1a97ba7e511999de7f070fbe03ac",
+      "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-air/license-update.zip"
+    }
+  ],
+  "asset_correction_2026_12_17": {
+    "source_commit": "4ed4d8e52daecadb47b6de80d24461abc6aa4b50",
+    "note": "Firmware assets replaced in place on the unchanged v8.5.0 release after full local lane verification; release notes updated with the 2026-12-16 plugin roll and lane-specific fixes. Downloaded assets were compared byte-for-byte with local candidates and SHA-256 verified.",
+    "assets": [
+      {
+        "name": "ezairkernel.bin",
+        "size": 2123424,
+        "sha256": "f26f60ab04ee8615d8c59d9e8f927aee327ed07e590a35e4d12c31f47c4eb5d9"
+      },
+      {
+        "name": "folder-art.zip",
+        "size": 280284,
+        "sha256": "1e15c8eb8dd79d1439637e1cc339ab691306aa11097dfd7da44358dd008110e9"
+      },
+      {
+        "name": "license-update.zip",
+        "size": 10915,
+        "sha256": "132f50a3681c08c13fda6be5de35d349da0e1a97ba7e511999de7f070fbe03ac"
+      }
+    ]
+  },
+  "prerelease": true
+}
