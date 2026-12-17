@@ -19,6 +19,11 @@
 
 int current_y = 1;
 extern u8 pReadCache [MAX_pReadCache_size]EWRAM_BSS;
+/* DMA row-staging scratch. The top of pReadCache is unused: thumbnails,
+   carousel images and the motion snapshots occupy 0x00000-0x19B00, so
+   staging at offset 0 would corrupt the previous-image snapshot while a
+   carousel animation draws its frames. */
+#define STAGE_ROW ((u16 *)(pReadCache + 0x1F000))
 //******************************************************************************
 void IWRAM_CODE Clear(u16 x, u16 y, u16 w, u16 h, u16 c, u8 isDrawDirect)
 {
@@ -33,12 +38,11 @@ void IWRAM_CODE Clear(u16 x, u16 y, u16 w, u16 h, u16 c, u8 isDrawDirect)
     hh = (y+h>160)?160:(y+h);
     ww  = (x+w>240)?(240-x):w;
 
-	//u16 tmp[240];
 	for(u32 i=0;i<240;i++)
-		((u16*)pReadCache)[i] = c;
+		STAGE_ROW[i] = c;
 
 	for(yi=y; yi < hh; yi++)
-		dmaCopy(pReadCache,p+yi*240+x,ww*2);         
+		dmaCopy(STAGE_ROW,p+yi*240+x,ww*2);
 }
 static void Copy_theme_rows(const u16 *source, u16 *target, u16 width, u16 rows,
 	u16 source_stride, int page_y)
@@ -80,9 +84,9 @@ void IWRAM_CODE ClearWithBG(u16* pbg,u16 x, u16 y, u16 w, u16 h, u8 isDrawDirect
 			   regions that hold thumbnails (+0x10000). */
 			for(yi = y; yi < hh; yi++)
 			{
-				Copy_theme_rows(pbg + yi * 240 + x, Vcache, ww, 1, 240,
+				Copy_theme_rows(pbg + yi * 240 + x, STAGE_ROW, ww, 1, 240,
 					page_y < 0 ? -1 : page_y + (yi - y));
-				dmaCopy(Vcache, p + yi * 240 + x, ww * 2);
+				dmaCopy(STAGE_ROW, p + yi * 240 + x, ww * 2);
 			}
 		}
 		else
@@ -116,9 +120,9 @@ void IWRAM_CODE DrawPic(u16 *GFX, u16 x, u16 y, u16 w, u16 h, u8 isTrans, u16 tc
 			/* Row-at-a-time EWRAM staging, then DMA (see ClearWithBG). */
 			for(yi = y; yi < hh; yi++)
 			{
-				Copy_theme_rows(GFX + (yi - y) * w, Vcache, ww, 1, w,
+				Copy_theme_rows(GFX + (yi - y) * w, STAGE_ROW, ww, 1, w,
 					page_y < 0 ? -1 : page_y + (yi - y));
-				dmaCopy(Vcache, p + yi * 240 + x, ww * 2);
+				dmaCopy(STAGE_ROW, p + yi * 240 + x, ww * 2);
 			}
 		}
 		else

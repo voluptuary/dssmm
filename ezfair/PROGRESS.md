@@ -1,5 +1,40 @@
 # ezfair progress log
 
+## 2026-12-17 — Adversarial package/layout audit, bounded FPGA FAT table
+
+- Bounded the FPGA FAT/parameter table in `Check_game_RTS_FAT()`: fragment
+  pairs were written with no capacity check, so a fragmented GBA ROM could
+  overwrite the parameter words at `0x1F0` (game size, DMA mode, sectors per
+  cluster, save mode) that the loader sends to the FPGA, or write EWRAM past
+  the `0x400`-byte table. It now uses `fat_table_builder.h`
+  (`FatTableLimit`/`FatTableAppendPair`), closes the file and reports
+  failure on overflow. New `test-fat-table-builder-host.sh` extracts the
+  production function and covers exact capacity, both overflow directions,
+  terminators and region boundaries; it fails on the previous code.
+- `draw.c` DMA row staging (`Clear`, themed direct `ClearWithBG`/`DrawPic`)
+  now uses the unused top of `pReadCache` (`0x1F000`) instead of offset 0,
+  which aliases `AIR_MOTION_PREV_OFFSET`; dark-theme vertical carousel motion
+  could otherwise draw a corrupted previous artwork.
+- Package audit of `build-package/ezairkernel.bin` (deterministic rebuild,
+  same SHA twice): payload GBA header/entry/checksum, zero padding to
+  `0x100000`, all 20 `image.bin` regions contiguous/4-byte aligned/in bounds
+  with dimensions matching, LX16/FPGA tail header-pinned hash and CRC-32
+  equal to `LX16_FW_crc32`, every `ez_define.h` `gImage_*`/`gl_color_*`
+  address inside its region, and no asset address outside the segment. No
+  failures.
+- Memory constraints: IWRAM static end leaves 2,984 B of user stack; a
+  `-fcallgraph-info` build measures the worst-case static chain at 2,760 B.
+  EWRAM heap leaves 4,516 B.
+- Release integrity: the published v8.5.0-air `ezairkernel.bin`
+  (`f26f60ab…`) does not reproduce from its recorded source `4ed4d8e5`
+  (clean deterministic rebuild `e2148e21…` for the kernel). Its S8GBA blob
+  differs from the pinned source build (same V1.1.11 string and decompressed
+  size) and the payload carries a small code shift, consistent with a stale
+  build artifact at packaging time. Release candidates must be clean builds
+  and compared against a fresh rebuild.
+- `make verify-ezfair` PASS (246s) with the fixes; kernel 1,024,792 bytes,
+  23,784 below the 1 MiB AIR asset boundary. Software evidence only.
+
 ## 2026-12-16 — Embed GBAtxt v1.0.1
 
 - Added GBAtxt as built-in plugin type 15 for `.txt`/`.md`; AIR's

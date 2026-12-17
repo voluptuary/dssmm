@@ -39,6 +39,7 @@
 #include "GBApatch.h"
 #include "showcht.h"
 #include "helpwindow.h"
+#include "fat_table_builder.h"
 
 
 extern const u32 satoru_lz[]; /* LZ77-built Satoru core (see satoru_payload.s). */
@@ -1217,6 +1218,7 @@ u32 Check_game_RTS_FAT(TCHAR *filename,u32 game_save_rts)
 	//u32 ret;
 	FIL file;
 	u32 *FAT_table_P;
+	u32 *FAT_table_end;
 	u32 getcluster;
 	u32 getcluster_old;
 	u32 cluster_num = 0;
@@ -1249,10 +1251,14 @@ u32 Check_game_RTS_FAT(TCHAR *filename,u32 game_save_rts)
 	}	
 
 
-	*FAT_table_P = 0x00000000;
-	FAT_table_P++;
-	*FAT_table_P = (ClustToSect(&EZcardFs,getcluster));
-	FAT_table_P++;
+	FAT_table_end = FatTableLimit(FAT_table_buffer, game_save_rts == 1);
+
+	if(!FatTableAppendPair(&FAT_table_P, FAT_table_end, 0x00000000,
+		(ClustToSect(&EZcardFs,getcluster))))
+	{
+		f_close(&file);
+		return 0xffffffff;
+	}
 
 	getcluster_old = getcluster;
 	do {
@@ -1261,10 +1267,13 @@ u32 Check_game_RTS_FAT(TCHAR *filename,u32 game_save_rts)
 		if(getcluster != (getcluster_old+1)) {
 			#ifdef DEBUG
 			#endif
-			*FAT_table_P = (cluster_num * (&EZcardFs)->csize);//sector_per_cluster
-			FAT_table_P++;
-			*FAT_table_P = (ClustToSect(&EZcardFs,getcluster));//getcluster;
-			FAT_table_P++;
+			if(!FatTableAppendPair(&FAT_table_P, FAT_table_end,
+				(cluster_num * (&EZcardFs)->csize),//sector_per_cluster
+				(ClustToSect(&EZcardFs,getcluster))))//getcluster
+			{
+				f_close(&file);
+				return 0xffffffff;
+			}
 		}
 		getcluster_old = getcluster;
 	} while(getcluster < lastest_cluster);

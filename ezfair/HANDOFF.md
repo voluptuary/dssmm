@@ -2,6 +2,16 @@
 
 ## Current state
 
+- Adversarial package audit (2026-12-17): bounded the FPGA FAT/parameter
+  table in `Check_game_RTS_FAT()` (fragmented ROM could overwrite the
+  `0x1F0` loader parameters or EWRAM past the table; host regression added)
+  and moved `draw.c` DMA row staging off the carousel motion buffer.
+  Package layout, all `image.bin` regions, LX16 hash/CRC and `ez_define.h`
+  addresses verified; kernel 1,024,792 B (23,784 below 1 MiB);
+  `make verify-ezfair` PASS. The published v8.5.0-air payload does not
+  reproduce from `4ed4d8e5`; clean-build release candidates. See
+  `PROGRESS.md`.
+
 - Published checkpoint (2026-12-17): the v8.5.0-air package was replaced in place from source `4ed4d8e5`; full AIR verifier and hosted lane checks passed and the downloaded package matched. It includes GBAtxt v1.0.1 and Atari 2600 v0.3.18. AIR remains hardware untested. See `docs/releases/v8.5.0-air-publication.json`.
 
 - Built-in GBAtxt v1.0.1 (2026-12-16): `.txt`/`.md` launch as plugin type 15,
