@@ -107,7 +107,7 @@
   },
   "asset_correction_2026_12_17": {
     "source_commit": "4ed4d8e52daecadb47b6de80d24461abc6aa4b50",
-    "note": "Firmware assets replaced in place on the unchanged v8.5.0 release after full local lane verification; release notes updated with the 2026-12-16 plugin roll and lane-specific fixes. Downloaded assets were compared byte-for-byte with local candidates and SHA-256 verified.",
+    "note": "Firmware assets replaced in place on the unchanged v8.5.0 release after full local lane verification; release notes updated with the 2026-12-17 plugin roll and lane-specific fixes. Downloaded assets were compared byte-for-byte with local candidates and SHA-256 verified.",
     "assets": [
       {
         "name": "ezkernel.bin",
