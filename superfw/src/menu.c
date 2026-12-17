@@ -2202,6 +2202,11 @@ static void render_browser_carousel(volatile uint8_t *frame, bool vertical) {
     for (unsigned i = 0; i < item_count; ++i) {
       const browser_carousel_item *item = &items[i];
       if (item->focused) focus_index = item->index;
+      /* Skip fully offscreen items: they waste cycles on blit/fallback and
+       * cause visible edge-icon flicker when clamped to screen bounds. */
+      if (item->x + (int)item->w <= 0 || item->x >= 240 ||
+          item->y + (int)item->h <= 16 || item->y >= 160)
+        continue;
       unsigned slot=carousel_find_slot(item->index);
       char rom[MAX_FN_LEN];
       bool have_path=carousel_entry_path(item->index,rom,sizeof(rom));

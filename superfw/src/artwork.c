@@ -153,8 +153,11 @@ bool artwork_blit_cropped(volatile uint16_t *frame, const uint16_t *pixels,
   return true;
 }
 
-/* Keep source sampling anchored to the complete rectangle when its edges clip. */
-IWRAM_CODE NOINLINE bool artwork_blit_scaled_cropped(volatile uint16_t *frame, const uint16_t *pixels,
+/* Keep source sampling anchored to the complete rectangle when its edges clip.
+ * This is the carousel motion hot path: ARM mode provides post-increment
+ * addressing and a barrel shifter for packing pixel pairs. */
+ARM_CODE IWRAM_CODE NOINLINE __attribute__((optimize("O2")))
+bool artwork_blit_scaled_cropped(volatile uint16_t *frame, const uint16_t *pixels,
                                  const artwork_info *info, int x, int y,
                                  unsigned width, unsigned height) {
   if (!frame || !pixels || !info || ((uintptr_t)frame&1) || ((uintptr_t)pixels&1) ||
@@ -164,60 +167,73 @@ IWRAM_CODE NOINLINE bool artwork_blit_scaled_cropped(volatile uint16_t *frame, c
   int left=x<0 ? -x : 0, right=x+(int)width>240 ? 240-x : (int)width;
   int top=y<16 ? 16-y : 0, bottom=y+(int)height>160 ? 160-y : (int)height;
   if (left>=right || top>=bottom) return false;
+  const unsigned sw=info->width;
+  const bool transparent=info->transparent;
+  const uint8_t *source=(const uint8_t *)pixels;
+  const int odd=(x+left)&1;
   uint8_t sample[240];
   /* Exact floor(position * source / destination), without ARM7 divisions.
    * Walk clipped prefixes too so edge cropping keeps the original sampling. */
   unsigned sx=0,xerror=0;
   for (int col=0;col<right;++col) {
     sample[col]=sx;
-    xerror+=info->width;
+    xerror+=sw;
     while(xerror>=width){xerror-=width;++sx;}
   }
   unsigned sy=0,yerror=0;
-  for (int row=0;row<bottom;++row) {
-    if(row<top) {
-      yerror+=80;
-      while(yerror>=height){yerror-=height;++sy;}
-      continue;
-    }
-    const uint8_t *src=(const uint8_t *)pixels+sy*info->width;
-    volatile uint16_t *dst=frame+(y+row)*120+(x+left)/2;
-    int col=left;
-    if(!info->transparent) {
-      if((x+col)&1) {
+  for (int row=0;row<top;++row) {
+    yerror+=80;
+    while(yerror>=height){yerror-=height;++sy;}
+  }
+  if(!transparent) {
+    for (int row=top;row<bottom;++row) {
+      const uint8_t *src=source+sy*sw;
+      volatile uint16_t *dst=frame+(y+row)*120+(x+left)/2;
+      int col=left;
+      if(odd) {
         *dst=(*dst&0x00ff)|(src[sample[col++]]<<8);
         ++dst;
       }
-      for(;col+1<right;col+=2) {
-        *dst++=src[sample[col]]|((uint16_t)src[sample[col+1]]<<8);
+      int pairs=(right-col)>>1;
+      const uint8_t *map=sample+col;
+      while(pairs--) {
+        unsigned a0=src[*map++],a1=src[*map++];
+        *dst++=(uint16_t)(a0|(a1<<8));
       }
-      if(col<right)
-        *dst=(*dst&0xff00)|src[sample[col]];
+      if((right-col)&1)
+        *dst=(*dst&0xff00)|src[sample[right-1]];
       yerror+=80;
       while(yerror>=height){yerror-=height;++sy;}
-      continue;
     }
-    if((x+col)&1) {
-      unsigned value=src[sample[col++]];
-      if(value)*dst=(*dst&255)|(value<<8);
-      ++dst;
-    }
-    for (;col+1<right;col+=2) {
-      unsigned lo=src[sample[col]], hi=src[sample[col+1]];
-      uint16_t pair=lo|(hi<<8);
-      if (!lo || !hi) {
-        uint16_t bg=*dst;
-        if (!lo) pair|=bg&255;
-        if (!hi) pair|=bg&0xff00;
+  } else {
+    for (int row=top;row<bottom;++row) {
+      const uint8_t *src=source+sy*sw;
+      volatile uint16_t *dst=frame+(y+row)*120+(x+left)/2;
+      int col=left;
+      if(odd) {
+        unsigned v=src[sample[col++]];
+        if(v)*dst=(*dst&0x00ff)|(v<<8);
+        ++dst;
       }
-      *dst++=pair;
+      int pairs=(right-col)>>1;
+      const uint8_t *map=sample+col;
+      while(pairs--) {
+        unsigned a0=src[*map++],a1=src[*map++];
+        uint16_t pair=(uint16_t)(a0|(a1<<8));
+        if(!a0 || !a1) {
+          uint16_t bg=*dst;
+          if(!a0)pair=(pair&0xff00)|(bg&255);
+          if(!a1)pair=(pair&0x00ff)|(bg&0xff00);
+        }
+        *dst++=pair;
+      }
+      if((right-col)&1) {
+        unsigned v=src[sample[right-1]];
+        if(v)*dst=(*dst&0xff00)|v;
+      }
+      yerror+=80;
+      while(yerror>=height){yerror-=height;++sy;}
     }
-    if(col<right) {
-      unsigned value=src[sample[col]];
-      if(value)*dst=(*dst&0xff00)|value;
-    }
-    yerror+=80;
-    while(yerror>=height){yerror-=height;++sy;}
   }
   return true;
 }

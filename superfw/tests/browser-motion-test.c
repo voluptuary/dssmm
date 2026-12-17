@@ -12,16 +12,23 @@ static void index_order(browser_carousel_item items[3]) {
 int main(void) {
   int offset = browser_motion_retarget(0, 1);
   assert(offset == 256);
-  assert(browser_motion_advance(offset, 1) == 208);
-  assert(browser_motion_advance(offset, 5) == 16);
-  assert(browser_motion_advance(offset, 6) == 0);
+  /* Halving ease-out: 256 -> 128 -> 64 -> 32 -> 16 -> 8 -> 4 -> 2 -> 1 -> 0 */
+  assert(browser_motion_advance(offset, 1) == 128);
+  assert(browser_motion_advance(offset, 2) == 64);
+  assert(browser_motion_advance(offset, 3) == 32);
+  assert(browser_motion_advance(offset, 4) == 16);
+  assert(browser_motion_advance(offset, 5) == 8);
+  assert(browser_motion_advance(offset, 6) == 4);
+  assert(browser_motion_advance(offset, 8) == 1);
+  assert(browser_motion_advance(offset, 9) == 0);
   offset = browser_motion_retarget(offset, 1);
   assert(offset == 512); /* A second input preserves the visual trajectory. */
   offset = browser_motion_retarget(offset, -1);
   assert(offset == 256);
   assert(browser_motion_retarget(0, 9) == BROWSER_MOTION_LIMIT);
   assert(browser_motion_retarget(0, -9) == -BROWSER_MOTION_LIMIT);
-  assert(browser_motion_advance(-256, 6) == 0);
+  /* Negative offset uses same ease-out magnitude. */
+  assert(browser_motion_advance(-256, 9) == 0);
   assert(browser_motion_advance(256, 0) == 256);
 
   browser_carousel_item items[3];
