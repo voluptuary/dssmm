@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# List-view artwork layering: the art rectangle is the top layer. Rows are
-# clipped around it (DE parity), so the selection bar, names, sizes and the
-# selection underline never show through the art's transparent canvas; the
-# art itself still composites over the list background.
+# List-view artwork layering: the selection bar runs full width behind the
+# artwork, so transparent art pixels reveal it and opaque pixels cover it.
+# Names and sizes are clipped around the art rectangle, and the DS themes use
+# the framebuffer bar alone (no tiled OAM overlay that tints or clips at art
+# edges).
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"
@@ -43,6 +44,8 @@ preamble = r'''
 
 static unsigned menu_theme;
 static unsigned art_border_mode, art_rounded_corners, art_position;
+static unsigned fake_art_width = 120;
+static unsigned icon_trans_calls;
 static artwork_info preview_info;
 static bool artwork_cached, artwork_valid;
 static unsigned artwork_cached_mode, artwork_mode = 1;
@@ -80,10 +83,10 @@ static void strbcpy(char *dst, const char *src, size_t n) {
 /* Marks the artwork rectangle with even columns transparent and odd opaque. */
 static bool fake_art_load(unsigned mode, artwork_info *info) {
   (void)mode;
-  *info = (artwork_info){120, 80, true, false};
+  *info = (artwork_info){(uint16_t)fake_art_width, 80, true, false};
   for (unsigned y = 0; y < 80; ++y)
-    for (unsigned x = 0; x < 120; x += 2)
-      sdr_state->artwork_pixels[(y * 120 + x) / 2] = (uint16_t)(200 << 8);
+    for (unsigned x = 0; x < fake_art_width; x += 2)
+      sdr_state->artwork_pixels[(y * fake_art_width + x) / 2] = (uint16_t)(200 << 8);
   return true;
 }
 static bool artwork_load(const char *p, unsigned mode, uint8_t *px, size_t cap,
@@ -97,9 +100,14 @@ static bool artwork_load_directory(const char *p, unsigned mode, uint8_t *px, si
 static void render_icon(unsigned x, unsigned y, unsigned icon) {
   (void)icon; ((uint8_t *)__frame)[y * 240 + x] = 40;
 }
+/* Mimic the 16px semi-transparent OAM selection strip so any stray call is
+   visible as UNDERLINE pixels across the whole row. */
 static void render_icon_trans(unsigned x, unsigned y, unsigned icon) {
   (void)icon;
-  for (unsigned i = 0; i < 16 && x + i < 240; ++i) ((uint8_t *)__frame)[y * 240 + x + i] = 41;
+  ++icon_trans_calls;
+  for (unsigned row = 0; row < 16 && y + row < 160; ++row)
+    for (unsigned i = 0; i < 16 && x + i < 240; ++i)
+      ((uint8_t *)__frame)[(y + row) * 240 + x + i] = 41;
 }
 static void draw_rightj_text(const char *t, volatile uint8_t *f, unsigned x, unsigned y) {
   (void)t;
@@ -136,42 +144,100 @@ int main(void) {
     storage.filefilter[i] = &entries[i];
   }
   strcpy(smenu.browser.cpath, "/GAMES/");
-  smenu.browser.dispentries = 7; smenu.browser.seloff = 0; smenu.browser.selector = 3;
-  artwork_mode = 1; artwork_cached = false; artwork_valid = false;
-  artwork_cached_mode = 0; art_position = 0; menu_theme = 0;
+  smenu.browser.dispentries = 7; smenu.browser.seloff = 0;
+  art_position = 0; artwork_mode = 1;
   test_frame = frame;
 
-  /* Selected row 3 (y=68..83) crosses the 120x80 art at (120,40). */
+  /* DS title art: selected row 3 (y=68..82) crosses the 120x80 art at
+     (120,40). The full-width bar must stay behind the art. */
+  menu_theme = THEME_DSSMM_LIGHT;
+  fake_art_width = 120;
+  artwork_cached = false; artwork_valid = false; artwork_cached_mode = 0;
+  smenu.browser.selector = 3; icon_trans_calls = 0;
   memset(frame, BG, sizeof(frame));
   render_browser_list(frame);
-
-  /* The art owns its rectangle: transparent columns keep the list
-     background, opaque columns are the art, and no row content (bar,
-     name, size, underline) is painted underneath. */
-  for (unsigned y = 40; y < 120; ++y)
-    for (unsigned x = 0; x < 120; ++x) {
-      uint8_t got = frame[y * 240 + 120 + x];
-      assert(got == ((x & 1) ? ART : BG));
+  assert(icon_trans_calls == 0);  /* DS themes use only the framebuffer bar */
+  for (unsigned y = 68; y < 83; ++y) {
+    assert(frame[y * 240 + 5] == BAR);    /* left of the art */
+    assert(frame[y * 240 + 119] == BAR);  /* just left of the art edge */
+    for (unsigned x = 120; x < 240; x += 2) {
+      assert(frame[y * 240 + x] == BAR);      /* transparent art keeps bar */
+      assert(frame[y * 240 + x + 1] == ART);  /* opaque art covers bar */
     }
-  for (unsigned y = 40; y < 120; ++y)
-    for (unsigned x = 120; x < 240; ++x) {
-      uint8_t got = frame[y * 240 + x];
-      assert(got != BAR && got != TEXT && got != SIZE && got != UNDERLINE);
-    }
+  }
+  /* The bar ends after 15 rows; no stray 16th overlay row and no OAM tint. */
+  assert(frame[83 * 240 + 5] == BG);
+  assert(frame[83 * 240 + 120] == BG && frame[83 * 240 + 121] == ART);
+  /* Row name stays left of the art, the row size is omitted, and the OAM
+     selection underline is absent. */
+  assert(frame[76 * 240 + 50] == TEXT);
+  assert(frame[76 * 240 + 118] == BAR && frame[76 * 240 + 120] == BAR);
+  assert(frame[74 * 240 + 230] != SIZE);
+  for (unsigned y = 68; y < 83; ++y)
+    for (unsigned x = 0; x < 240; ++x)
+      assert(frame[y * 240 + x] != UNDERLINE);
+  /* Above the selected row, transparent art columns show the background. */
+  for (unsigned y = 40; y < 68; ++y) {
+    assert(frame[y * 240 + 120] == BG);
+    assert(frame[y * 240 + 121] == ART);
+  }
 
-  /* The bar is still drawn on the selected row left of the art, the name
-     still renders left of it, and rows above the art keep their size text. */
-  assert(frame[69 * 240 + 50] == BAR);
-  assert(frame[(68 + 8) * 240 + 50] == TEXT);
-  assert(frame[(20 + 6) * 240 + 230] == SIZE);
-
-  /* Control: with the selection on row 0 the bar spans the full width and
-     the size text keeps its right-aligned position. */
-  smenu.browser.selector = 0;
+  /* DS box art: selected row crosses the 80x80 art at (140,40); the bar is
+     intact just outside both art edges and through the transparent columns. */
+  fake_art_width = 80;
+  artwork_cached = false; artwork_valid = false; artwork_cached_mode = 0;
+  icon_trans_calls = 0;
   memset(frame, BG, sizeof(frame));
   render_browser_list(frame);
-  assert(frame[21 * 240 + 200] == BAR && frame[21 * 240 + 239] == BAR);
+  assert(icon_trans_calls == 0);
+  for (unsigned y = 68; y < 83; ++y) {
+    assert(frame[y * 240 + 139] == BAR);  /* just left of art */
+    assert(frame[y * 240 + 140] == BAR);  /* transparent local column 0 */
+    assert(frame[y * 240 + 141] == ART);  /* opaque local column 1 */
+    assert(frame[y * 240 + 218] == BAR);  /* transparent local column 78 */
+    assert(frame[y * 240 + 219] == ART);  /* opaque local column 79 */
+    assert(frame[y * 240 + 220] == BAR);  /* just right of art */
+    assert(frame[y * 240 + 239] == BAR);
+  }
+  assert(frame[76 * 240 + 137] == TEXT);
+  assert(frame[76 * 240 + 138] == BAR && frame[76 * 240 + 139] == BAR);
+  assert(frame[76 * 240 + 140] == BAR);
+
+  /* Control: with the selection on row 0 (away from the art) the DS bar
+     still spans the full width and the size text keeps its position. */
+  smenu.browser.selector = 0; icon_trans_calls = 0;
+  memset(frame, BG, sizeof(frame));
+  render_browser_list(frame);
+  assert(icon_trans_calls == 0);
+  assert(frame[21 * 240 + 5] == BAR && frame[21 * 240 + 120] == BAR &&
+         frame[21 * 240 + 200] == BAR && frame[21 * 240 + 239] == BAR);
   assert(frame[(20 + 6) * 240 + 230] == SIZE);
+
+  /* Native theme crossing the art: the OAM strip is suppressed so it cannot
+     tint the artwork or break the bar at art edges; the 16px framebuffer bar
+     remains full width behind the art. */
+  menu_theme = 0;
+  fake_art_width = 120;
+  artwork_cached = false; artwork_valid = false; artwork_cached_mode = 0;
+  smenu.browser.selector = 3; icon_trans_calls = 0;
+  memset(frame, BG, sizeof(frame));
+  render_browser_list(frame);
+  assert(icon_trans_calls == 0);
+  for (unsigned y = 68; y < 84; ++y) {
+    assert(frame[y * 240 + 5] == BAR);
+    assert(frame[y * 240 + 119] == BAR);
+    for (unsigned x = 120; x < 240; x += 2) {
+      assert(frame[y * 240 + x] == BAR);
+      assert(frame[y * 240 + x + 1] == ART);
+    }
+  }
+
+  /* Control: native theme away from art keeps its tiled OAM selection bar. */
+  smenu.browser.selector = 0; icon_trans_calls = 0;
+  memset(frame, BG, sizeof(frame));
+  render_browser_list(frame);
+  assert(icon_trans_calls > 0);
+  assert(frame[21 * 240 + 5] == UNDERLINE);
   return 0;
 }
 '''
@@ -193,4 +259,4 @@ gcc -std=c11 -Wall -Wextra -Werror -Wno-sign-compare -fsanitize=address,undefine
   -D__frame='(test_frame)' \
   -I "$root/src" "$tmp/test.c" "$root/src/artwork.c" -o "$tmp/test"
 "$tmp/test"
-printf 'List artwork layering: art rectangle is protected from bar/text/size, transparent canvas keeps the background.\n'
+printf 'List artwork layering: full-width bar behind art, transparent pixels reveal it, opaque pixels cover it, and overlays do not tint or clip at art edges.\n'

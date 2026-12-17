@@ -1684,9 +1684,10 @@ void render_recent(volatile uint8_t *frame) {
       draw_text_ovf(fn, frame, 20, y, SCREEN_WIDTH - 24);
   }
 
-  for (unsigned i = 0; i < 240; i += 16)
-    render_icon_trans(i, RECENT_ROW_TOP +
-        (smenu.recent.selector - smenu.recent.seloff) * 16, 63);
+  if (menu_theme < THEME_DSSMM_LIGHT)
+    for (unsigned i = 0; i < 240; i += 16)
+      render_icon_trans(i, RECENT_ROW_TOP +
+          (smenu.recent.selector - smenu.recent.seloff) * 16, 63);
 }
 
 #ifdef SUPPORT_NORGAMES
@@ -1723,8 +1724,9 @@ void render_flashbrowser(volatile uint8_t *frame) {
         draw_text_ovf(romname, frame, 20, NOR_ROW_TOP + i * 16, SCREEN_WIDTH - 26 - font_width(szstr));
     }
 
-    for (unsigned i = 0; i < 240; i += 16)
-      render_icon_trans(i, NOR_ROW_TOP + (smenu.fbrowser.selector - smenu.fbrowser.seloff) * 16, 63);
+    if (menu_theme < THEME_DSSMM_LIGHT)
+      for (unsigned i = 0; i < 240; i += 16)
+        render_icon_trans(i, NOR_ROW_TOP + (smenu.fbrowser.selector - smenu.fbrowser.seloff) * 16, 63);
   }
 
   char tmp[32], tmp1[32], tmp2[32];
@@ -1838,8 +1840,8 @@ static void thumb_draw_border(volatile uint8_t *frame, int x, int y, int w, int 
 
 /* Compose the list artwork over the already-rendered list, including the
    selection bar: no opaque backing is painted, so the blit's transparency
-   mask keeps the background visible through transparent pixels while
-   opaque pixels cover it. */
+   mask keeps the selection bar and background visible through transparent
+   pixels while opaque pixels cover them. */
 static void render_list_artwork(volatile uint8_t *frame, unsigned xoff, unsigned ay) {
   bool rounded = thumb_rounded_for(&preview_info);
   uint8_t corner_saved[48];
@@ -1858,13 +1860,13 @@ static void render_browser_list(volatile uint8_t *frame) {
   // Render bar below to show path URI
   dma_memset16(&frame[240*144], dup8(FG_COLOR), 240*16/2);
 
-  /* Resolve the artwork rectangle before drawing the rows. The art is the
-     top layer (DE parity), so rows leave its rectangle untouched: the
-     selection bar, names and sizes are clipped around it, and the art's
-     transparent canvas then shows the list background instead of whatever
-     row content happens to sit underneath. */
+  /* Resolve the artwork rectangle before drawing the rows. The selection
+     bar runs full width behind the art so transparent pixels reveal it and
+     opaque pixels cover it. Names and sizes are clipped around the art
+     rectangle (DE parity) so they do not show through its transparent
+     canvas. */
   bool art_shown = false;
-  unsigned art_x = 0, art_y = 0, art_w = 0, art_h = 0;
+  unsigned art_x = 0, art_y = 0, art_h = 0;
   if (artwork_mode && smenu.browser.dispentries > 0 && smenu.browser.selector >= 0) {
     const t_centry *selected = sdr_state->filefilter[smenu.browser.selector];
     char rom[MAX_FN_LEN];
@@ -1884,7 +1886,6 @@ static void render_browser_list(volatile uint8_t *frame) {
         art_y = 40;
         if(preview_info.height < 92)
           art_y = art_position == 0 ? 40 : art_position == 1 ? 40 + (92 - preview_info.height) / 2 : 40 + 92 - preview_info.height;
-        art_w = preview_info.width;
         art_h = preview_info.height;
       }
     }
@@ -1906,16 +1907,8 @@ static void render_browser_list(volatile uint8_t *frame) {
 
       const unsigned row_y = BROWSER_ROW_TOP + i * 16;
       bool row_hits_art = art_shown && row_y < art_y + art_h && row_y + 16 > art_y;
-      if (smenu.browser.selector == smenu.browser.seloff + i) {
-        if (!row_hits_art)
-          draw_menu_selection(frame, row_y, 0, list_width);
-        else {
-          if (art_x > 0)
-            draw_menu_selection(frame, row_y, 0, art_x);
-          if (art_x + art_w < list_width)
-            draw_menu_selection(frame, row_y, art_x + art_w, list_width);
-        }
-      }
+      if (smenu.browser.selector == smenu.browser.seloff + i)
+        draw_menu_selection(frame, row_y, 0, list_width);
       render_icon(2, row_y, iconidx);
 
       if (!(e->attr & AM_DIR)) {
@@ -1938,13 +1931,13 @@ static void render_browser_list(volatile uint8_t *frame) {
         draw_text_ovf(shown, frame, 20, row_y, text_maxw);
     }
 
+    /* The DS themes use the framebuffer bar alone. Native themes keep the
+       tiled OAM bar only when it cannot overlap the artwork layer. */
     const unsigned sel_row_y = BROWSER_ROW_TOP + (smenu.browser.selector - smenu.browser.seloff) * 16;
     bool sel_hits_art = art_shown && sel_row_y < art_y + art_h && sel_row_y + 16 > art_y;
-    for (unsigned i = 0; i < list_width; i += 16) {
-      if (sel_hits_art && i + 16 > art_x && i < art_x + art_w)
-        continue;
-      render_icon_trans(i, sel_row_y, 63);
-    }
+    if (menu_theme < THEME_DSSMM_LIGHT && !sel_hits_art)
+      for (unsigned i = 0; i < list_width; i += 16)
+        render_icon_trans(i, sel_row_y, 63);
   }
 
   if (art_shown)
