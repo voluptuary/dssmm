@@ -6,6 +6,8 @@ this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
+- Published checkpoint (2026-12-17): the v8.5.0-blue asset was replaced in place from source `4ed4d8e5`; full local and hosted lane checks passed and the downloaded asset matched. Carousel artwork repeat delay is one-fifth of its prior duration; plain-list timing is unchanged. Plugin roll: GBAtxt v1.0.1 and Atari 2600 v0.3.18. Hardware untested. See `docs/releases/v8.5.0-blue-publication.json`.
+
 - Development checkpoint (2026-12-16, commit `7eee48b1`): thumbnail
   carousel key-repeat delay is divided by five; the existing 1–3 frame waits
   become zero at GBA frame granularity. Plain-list delay is unchanged. Focused
