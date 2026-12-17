@@ -68,11 +68,16 @@ for your model, and follow its release instructions.
 > **Use these experimental builds with caution and at your own risk.**
 > Back up the SD card and saves; avoid powering off during updates or writes.
 
-## EZ-FLASH AIR !EXPERIMENTAL! USE AT YOUR OWN RISK!
+## EZ-FLASH AIR (experimental)
 
-The AIR lane builds a DSSMM-themed update package around AIR's bitmap renderer.
-It is not a published release and has not been tested on physical hardware.
-See the [AIR package and image workflow](ezfair/docs/image-bin-framework.md)
+**[Download DSSMM 8.5.0 — AIR](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-air)**
+(`ezairkernel.bin`) for EZ-FLASH AIR only. This is a prerelease package and has
+not been tested on physical hardware.
+
+Software and emulator checks passed, but installation, boot, saves, plugins,
+NOR timing and the update itself remain physically unverified. Back up the
+complete SD card and saves first, and do not interrupt any update, save or NOR
+operation. See the [AIR package and image workflow](ezfair/docs/image-bin-framework.md)
 for the pinned asset layout and local package steps. This package is not
 compatible with OMEGA-family cards.
 
@@ -93,12 +98,10 @@ game, use the D-pad to choose loading or writing to NOR; replacing games require
 confirmation. Hardware-specific features stay with the cards that support them.
 Prime has no hardware RTC or rumble, so themes switch manually.
 
-See the [SuperFW release notes](superfw/docs/releases/v8.5.0-superfw.md) for
-features and fixes.
-
-**Only SuperChis Prime v1.0 has hardware testing. SD and Lite have been software tested only and remain physically untested.** Full EZ-FLASH menu parity
-and plugin compatibility are still in progress. Read the release’s known issues,
-back up saves/current firmware and
+8.5.0 is software-qualified for SD/Lite/Chis (Build 2189). No board-specific
+physical qualification has been recorded for 8.5.0; SD and Lite remain physically unqualified. Only SuperChis Prime v1.0 has historical hardware
+testing. Full EZ-FLASH menu parity and plugin compatibility are still in
+progress. Read the release’s known issues, back up saves/current firmware and
 follow [SuperFW’s installation and recovery guide](https://superfw.davidgf.net/docs/install/flash/).
 These files are for SuperCard-family hardware, not OMEGA-family cards.
 
