@@ -2,6 +2,8 @@
 
 ## Current state
 
+- Published checkpoint (2026-12-17): the v8.5.0-air package was replaced in place from source `4ed4d8e5`; full AIR verifier and hosted lane checks passed and the downloaded package matched. It includes GBAtxt v1.0.1 and Atari 2600 v0.3.18. AIR remains hardware untested. See `docs/releases/v8.5.0-air-publication.json`.
+
 - Built-in GBAtxt v1.0.1 (2026-12-16): `.txt`/`.md` launch as plugin type 15,
   with `/SYSTEM/PLUG/txt.*` priority preserved. FatFs's Unicode-to-GBK table
   is represented by a 16-bit index into the reverse table, retaining its
