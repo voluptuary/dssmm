@@ -4,31 +4,31 @@
     "ezfomegade": {
       "directory": "ezfomegade",
       "branch": "ezfomegade",
-      "baseline_commit": "c1afdf4acc8916ff2f3607227d992f7c17ef1064",
+      "baseline_commit": "4ed4d8e52daecadb47b6de80d24461abc6aa4b50",
       "baseline_directory": "ezfomegade"
     },
     "ezfomega": {
       "directory": "ezfomega",
       "branch": "ezfomega",
-      "baseline_commit": "c1afdf4acc8916ff2f3607227d992f7c17ef1064",
+      "baseline_commit": "4ed4d8e52daecadb47b6de80d24461abc6aa4b50",
       "baseline_directory": "ezfomega"
     },
     "ezfblue": {
       "directory": "ezfblue",
       "branch": "ezfblue",
-      "baseline_commit": "c1afdf4acc8916ff2f3607227d992f7c17ef1064",
+      "baseline_commit": "4ed4d8e52daecadb47b6de80d24461abc6aa4b50",
       "baseline_directory": "ezfblue"
     },
     "ezfair": {
       "directory": "ezfair",
       "branch": "ezfair",
-      "baseline_commit": "c1afdf4acc8916ff2f3607227d992f7c17ef1064",
+      "baseline_commit": "4ed4d8e52daecadb47b6de80d24461abc6aa4b50",
       "baseline_directory": "ezfair"
     },
     "superfw": {
       "directory": "superfw",
       "branch": "superfw",
-      "baseline_commit": "c1afdf4acc8916ff2f3607227d992f7c17ef1064",
+      "baseline_commit": "4ed4d8e52daecadb47b6de80d24461abc6aa4b50",
       "baseline_directory": "superfw"
     }
   },

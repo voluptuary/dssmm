@@ -297,16 +297,16 @@ Current published state (verify on GitHub before relying on it):
 
 | Lane | Release | Tag/source | Status |
 | --- | --- | --- | --- |
-| DE Rev. A/B | 8.5.0 | `v8.5.0` / `b675fb7` | Stable, latest |
-| Original OMEGA | 8.5.0 | `v8.5.0-omega` / `b675fb7` | Normal release, hardware-untested |
-| BLUE | 8.5.0 | `v8.5.0-blue` / `b675fb7` | Normal release, hardware-untested |
-| EZ-FLASH AIR | 8.5.0 | `v8.5.0-air` / `b675fb7` | Normal release, hardware-untested (8.4.3-fix1 remains at `v8.4.3-air-fix1` / `8d81406`) |
-| SuperFW | 8.5.0 Build 2138 | `v8.5.0-superfw` / `b675fb7` | Normal release, corrected in place (latest correction 2026-12-15: plugin refresh — Satoru v1.12, GBAmp3 v1.0.7, GBAvid v1.0.5, Atari 2600 v0.3.17 — at Build 2138, plus refreshed folder-art.zip; previous correction 2026-12-15: GBAmp3 v1.0.3 staging fix + GBAvid v1.0.4 at Build 2125, earlier same-day GBAmp3 v1.0.2 folder-search fix at Build 2120 and plugin roll — GBAmp3 v1.0.1, NGPGBA v0.6.4; previous correction 2026-12-12: pogo.gba plugin roll — PCEAdvance v7.7.3 portable, GBAmp3 Chis builtin, SD/Lite S8GBA, carousel fixes; assets rebuilt from `e41a4d2` originally: S8GBA replaces SMSAdvance, PocketNES black-screen fix); software-qualified for SD/Lite/Chis, no board-specific physical qualification recorded for 8.5.0; SD/Lite remain physically unqualified |
+| DE Rev. A/B | 8.5.0 | `v8.5.0` / tag `b675fb7`; assets corrected from `4ed4d8e5` on 2026-12-17 | Stable, latest |
+| Original OMEGA | 8.5.0 | `v8.5.0-omega` / tag `b675fb7`; assets corrected from `4ed4d8e5` on 2026-12-17 | Normal release, hardware-untested |
+| BLUE | 8.5.0 | `v8.5.0-blue` / tag `b675fb7`; assets corrected from `4ed4d8e5` on 2026-12-17 | Normal release, hardware-untested |
+| EZ-FLASH AIR | 8.5.0 | `v8.5.0-air` / tag `b675fb7`; package corrected from `4ed4d8e5` on 2026-12-17 | Prerelease, hardware-untested (8.4.3-fix1 remains at `v8.4.3-air-fix1` / `8d81406`) |
+| SuperFW | 8.5.0 Build 2189 | `v8.5.0-superfw` / tag `b675fb7`; assets corrected from `4ed4d8e5` on 2026-12-17 | Normal release; software-qualified for SD/Lite/Chis, no board-specific physical qualification for 8.5.0; SD/Lite remain physically unqualified |
 
 8.5.0 adds the refreshed Satoru GB/GBC runner and built-in PCEAdvance,
-GBAvid, S8GBA (SEGA 8-bit) and NGPGBA (NeoGeo Pocket) plugins lane-wide
+GBAvid, S8GBA (SEGA 8-bit) and NGPGBA (NeoGeo Pocket) plugins lane-wide. The 2026-12-16 plugin roll adds GBAtxt v1.0.1 and Atari 2600 v0.3.18.
 (AIR embeds PCEAdvance/GBAvid/S8GBA; NGPGBA deferred at the 1 MiB kernel
-boundary; SuperFW keeps its scptch PCEAdvance and SMSAdvance). Per-lane
+boundary; SuperFW keeps its portable PCEAdvance and bundled S8GBA). Per-lane
 canonical notes and publication records are in each project's
 `docs/releases/v8.5.0*`. The earlier 8.4.3 firmware downloads were corrected
 in place from `9a13ea1`; those tags retain `dcc53bc`. See `PROGRESS.md` for

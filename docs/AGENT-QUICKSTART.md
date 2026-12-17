@@ -99,11 +99,13 @@ Verify on GitHub before relying on release state.
 
 | Lane | Checkpoint | Evidence |
 | --- | --- | --- |
-| DE Rev. A/B | `v8.5.0`, source `b675fb7` | Stable/latest; `ezfomegade/docs/` release records (8.4.2 `v8.4.2`/`0667532b` historical) |
-| Original OMEGA | `v8.5.0-omega`, source `b675fb7` | `ezfomega/docs/`; hardware untested (8.4.2 `v8.4.2-omega` historical) |
-| BLUE | `v8.5.0-blue`, source `b675fb7` | `ezfblue/docs/`; hardware untested (8.4.2 `v8.4.2-blue` historical) |
-| AIR | `v8.5.0-air`, source `b675fb7` | `ezfair/`; DSSMM-themed update, hardware untested; new releases require the normal root release gate and owner request |
-| SuperFW | `v8.5.0-superfw`, Build 2138, source `e8ccb38` (corrected in place; originally `e41a4d2`/`e6df6d1`); tag `b675fb7` | `superfw/docs/releases/v8.5.0-superfw.md`; publication record `superfw/docs/releases/v8.5.0-superfw-publication.json`; software-qualified, no board-specific physical qualification for 8.5.0 (8.4.3 Build 1096 source `5335137` and 8.4.2 Build 928 `4093e38` historical; only Build 822 has board-identified Chis observations) |
+| DE Rev. A/B | `v8.5.0`, tag `b675fb7`, assets from `4ed4d8e5` (2026-12-17) | Stable/latest; carousel repeat delay reduced to one-fifth; GBAtxt v1.0.1 and Atari 2600 v0.3.18; publication record in `ezfomegade/docs/releases/` |
+| Original OMEGA | `v8.5.0-omega`, tag `b675fb7`, assets from `4ed4d8e5` (2026-12-17) | `ezfomega/docs/`; carousel repeat delay reduced to one-fifth; hardware untested |
+| BLUE | `v8.5.0-blue`, tag `b675fb7`, assets from `4ed4d8e5` (2026-12-17) | `ezfblue/docs/`; carousel repeat delay reduced to one-fifth; hardware untested |
+| AIR | `v8.5.0-air`, tag `b675fb7`, package from `4ed4d8e5` (2026-12-17) | `ezfair/`; GBAtxt v1.0.1 included; prerelease, hardware untested |
+| SuperFW | `v8.5.0-superfw`, Build 2189, assets from `4ed4d8e5`; tag `b675fb7` | `superfw/docs/releases/v8.5.0-superfw.md` and publication record; software-qualified, no board-specific physical qualification |
+
+Historical checkpoints: 8.4.2 `v8.4.2` / `0667532b`, `v8.4.2-omega`, and `v8.4.2-blue`; SuperFW 8.4.3 Build 1096 / `5335137` and 8.4.2 Build 928 / `4093e38`. Hosted CI skips unchanged kernels.
 
 - `docs/current-builds.md` — validated checkpoints and reproduction notes.
 - `docs/AGENT-WORKFLOW.md` — fast build/commit/push/merge path and harness first-pass checklist.

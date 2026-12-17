@@ -36,11 +36,11 @@ in the integration worktree and hosted CI.
 
 | Project | Validated checkpoint | Evidence |
 | --- | --- | --- |
-| DE Rev.A/B | 8.5.0, source `b675fb7` | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0); full local/hosted verification and downloaded asset match; adds Satoru refresh + built-in PCEAdvance/GBAvid/S8GBA/NGPGBA |
-| Original OMEGA | 8.5.0, source `b675fb7` | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-omega); full local/hosted verification and downloaded asset match; hardware untested; adds Satoru refresh + built-in PCEAdvance/GBAvid/S8GBA/NGPGBA |
-| BLUE | 8.5.0, source `b675fb7` | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-blue); sealed stock-size image, full local/hosted verification and downloaded asset match; hardware untested; adds Satoru refresh + built-in PCEAdvance/GBAvid/S8GBA/NGPGBA |
-| AIR | 8.5.0, source `b675fb7` | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-air); experimental DSSMM-themed update; adds built-in PCEAdvance/GBAvid/S8GBA (NGPGBA deferred at the 1 MiB kernel boundary); hardware untested |
-| SuperFW SD/Lite/Chis | 8.5.0 Build 2138, source `e8ccb38` | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-superfw); local all-board verification passed and downloaded firmware hashes match; software-qualified, no board-specific physical qualification recorded for 8.5.0; SD/Lite unqualified; 8.4.3 Build 1259 and 8.4.2 Build 928 `4093e38` are historical |
+| DE Rev.A/B | 8.5.0 assets rebuilt from `4ed4d8e5` (tag remains `b675fb7`) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0); full local/hosted lane checks and downloaded asset match; carousel repeat delay reduced to one-fifth; GBAtxt v1.0.1 and Atari 2600 v0.3.18 |
+| Original OMEGA | 8.5.0 assets rebuilt from `4ed4d8e5` (tag remains `b675fb7`) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-omega); full local/hosted lane checks and downloaded asset match; carousel repeat delay reduced to one-fifth; hardware untested |
+| BLUE | 8.5.0 assets rebuilt from `4ed4d8e5` (tag remains `b675fb7`) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-blue); sealed stock-size image; full local/hosted lane checks and downloaded asset match; carousel repeat delay reduced to one-fifth; hardware untested |
+| AIR | 8.5.0 package rebuilt from `4ed4d8e5` (tag remains `b675fb7`) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-air); prerelease; includes GBAtxt v1.0.1; full AIR verifier/hosted checks and downloaded package match; hardware untested |
+| SuperFW SD/Lite/Chis | 8.5.0 Build 2189, source `4ed4d8e5` (tag remains `b675fb7`) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-superfw); local all-board release verification and hosted checks passed; downloaded firmware hashes match; software-qualified, no board-specific physical qualification; SD/Lite unqualified |
 
 To reproduce a checkpoint's exact build stamp, make a detached worktree at the
 full source commit recorded in its JSON report and run the matching project

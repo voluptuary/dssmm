@@ -36,8 +36,8 @@ Published state (re-verify on GitHub; see `docs/current-builds.md`):
 - Original OMEGA `v8.5.0-omega` — normal release, hardware-untested.
 - BLUE `v8.5.0-blue` — normal release, hardware-untested; sealed stock-size
   image, official FPGA update required.
-- AIR `v8.5.0-air` — normal release, hardware-untested.
-- SuperFW `v8.5.0-superfw` — Build 1606 normal release, source `b675fb7`;
+- AIR `v8.5.0-air` — prerelease, hardware-untested.
+- SuperFW `v8.5.0-superfw` — Build 2189 normal release, assets from `4ed4d8e5`; tag `b675fb7`;
   software-qualified for all three boards, no board-specific physical
   qualification recorded for 8.5.0.
 
@@ -254,6 +254,16 @@ portable and not required; do not rely on their absolute paths.
 
 Newest first. Detailed entries are in `PROGRESS.md`; this is the short takeover
 log.
+
+### 2026-12-17 — v8.5.0 assets corrected in place
+
+- Replaced the firmware assets on all five current releases from verified source
+  `4ed4d8e5`; SuperFW title now identifies Build 2189. Release bodies match
+  canonical lane notes, all seven firmware downloads were byte-compared to the
+  local candidates, and existing folder-art/license assets were preserved.
+- Full local lane verification passed before publication; hosted lane checks
+  passed. AIR remains a prerelease; OMEGA, BLUE and AIR remain hardware-untested.
+- Per-lane publication records contain asset SHA-256 values and run evidence.
 
 ### 2026-12-07 — Repository-wide boot-pipeline harness
 
@@ -552,8 +562,8 @@ Earlier history is condensed in `PROGRESS.md` and fully archived in
    OMEGA/BLUE qualification and the affected Recent-artwork report remain open.
 3. Use `hardware-test/<lane>/<build>/README.md` for physical test instructions;
    preserve the original Build 911 source `0667532b`. The current SuperFW
-   release is `v8.5.0-superfw` / Build 1865 (tag `b675fb7`; assets corrected
-   in place, see the publication record). Only earlier Build 822 has
+   release is `v8.5.0-superfw` / Build 2189 (source `4ed4d8e5`; tag `b675fb7`;
+   assets corrected in place, see the publication record). Only earlier Build 822 has
    board-identified Chis observations. SD/Lite remain without physical
    qualification. (8.4.3 Build 1096, source `5335137`, is historical.)
 4. Do not recreate withdrawn Build 640/Test 6 or resume Atari engine work here.
