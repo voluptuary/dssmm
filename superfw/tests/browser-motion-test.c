@@ -49,9 +49,9 @@ int main(void) {
   /* The outgoing side card must already be settled at offset 1, not
      shrink by a stray pixel when motion reaches zero on the next frame. */
   assert(browser_carousel_layout(false, 2, 5, 1, false, false, BROWSER_SIDE_ALIGN_CENTER, BROWSER_SIDE_ALIGN_CENTER, items) == 3);
-  assert(items[0].w == 60 && items[0].h == 40);
+  assert(items[0].x == -5 && items[0].y == 47 && items[0].w == 60 && items[0].h == 40);
   assert(browser_carousel_layout(false, 2, 5, -1, false, false, BROWSER_SIDE_ALIGN_CENTER, BROWSER_SIDE_ALIGN_CENTER, items) == 3);
-  assert(items[1].w == 60 && items[1].h == 40);
+  assert(items[1].x == 185 && items[1].y == 47 && items[1].w == 60 && items[1].h == 40);
   assert(browser_carousel_layout(true, 2, 5, 0, false, false, BROWSER_SIDE_ALIGN_CENTER, BROWSER_SIDE_ALIGN_CENTER, items) == 3);
   index_order(items);
   assert(items[1].focused && items[1].x == 7 && items[1].y == 62 &&
@@ -59,9 +59,9 @@ int main(void) {
   assert(items[0].x == 25 && items[0].y == 24 && items[0].w == 48 && items[0].h == 32);
   assert(items[2].x == 25 && items[2].y == 124 && items[2].w == 48 && items[2].h == 32);
   assert(browser_carousel_layout(true, 2, 5, 1, false, false, BROWSER_SIDE_ALIGN_CENTER, BROWSER_SIDE_ALIGN_CENTER, items) == 3);
-  assert(items[0].w == 48 && items[0].h == 32);
+  assert(items[0].x == 25 && items[0].y == 24 && items[0].w == 48 && items[0].h == 32);
   assert(browser_carousel_layout(true, 2, 5, -1, false, false, BROWSER_SIDE_ALIGN_CENTER, BROWSER_SIDE_ALIGN_CENTER, items) == 3);
-  assert(items[1].w == 48 && items[1].h == 32);
+  assert(items[1].x == 25 && items[1].y == 124 && items[1].w == 48 && items[1].h == 32);
   assert(browser_carousel_layout(true, 2, 5, 0, false, false, BROWSER_SIDE_ALIGN_LEFT, BROWSER_SIDE_ALIGN_CENTER, items) == 3);
   index_order(items);
   assert(items[0].x == 7 && items[2].x == 7);
