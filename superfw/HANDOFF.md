@@ -6,6 +6,23 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
+- Carousel performance and smoothness (2026-12-17, commit `2af54cd6`):
+  carousel artwork blits run in an ARM-mode IWRAM scaled/cropped
+  compositor (sampled general path only; dedicated half-size and
+  4-pair word-load variants were measured slower and reverted), and
+  carousel motion is a stateless halving ease-out (256→128→64→…→1→0)
+  with per-frame composition, replacing the old fixed 48-unit steps;
+  this gives every carousel view (SD/Recents/NOR, Horizontal and
+  Vertical) the same smooth transition. Fully offscreen carousel items
+  are skipped before cache/blit/fallback-icon work. Preview mGBA ROM
+  fixture only (not physical FPS): artwork cycles 252,983 → 231,309
+  at offset 0 (177,540/174,055 at offsets 128/256); linked-kernel
+  compositor oracle 36 cases, stack 332 B. Full
+  `python3 scripts/agent-flow.py verify superfw` PASS (462s); SD raw
+  ROM 523,936/524,288 (352 B headroom), Lite 500,224/507,904, Chis
+  2,073,088/2,097,152. Software-qualified only: on-card smoothness and
+  speed remain unqualified until owner hardware testing.
+
 - List-view artwork layering (2026-12-17, commit `4b9cfabc`, Build 2231): with
   art shown, the SD browser List view draws the selection bar full width behind
   the artwork, so transparent art pixels reveal the bar and opaque pixels cover
