@@ -2,6 +2,13 @@
 #include "browser_carousel.h"
 #include "browser_motion.h"
 
+static int scale_nearest(int value, int scale) {
+  int scaled = value * scale;
+  if (scaled < 0)
+    return -((-scaled + BROWSER_MOTION_UNIT / 2) / BROWSER_MOTION_UNIT);
+  return (scaled + BROWSER_MOTION_UNIT / 2) / BROWSER_MOTION_UNIT;
+}
+
 unsigned browser_carousel_layout(bool vertical, int selected, int count, int offset, bool wrap,
                                  bool equal_sides, int vertical_align, int horizontal_align,
                                  browser_carousel_item items[3]) {
@@ -37,11 +44,11 @@ unsigned browser_carousel_layout(bool vertical, int selected, int count, int off
     h -= ((h - side_h) * d + BROWSER_MOTION_UNIT / 2) / BROWSER_MOTION_UNIT;
     int x, y;
     if (vertical) {
-      x = 7 + (distance > BROWSER_MOTION_UNIT ? 18 : distance * 18 / BROWSER_MOTION_UNIT);
-      y = 62 + position * (position < 0 ? 38 : 62) / BROWSER_MOTION_UNIT;
+      x = 7 + scale_nearest(distance > BROWSER_MOTION_UNIT ? BROWSER_MOTION_UNIT : distance, 18);
+      y = 62 + scale_nearest(position, position < 0 ? 38 : 62);
     } else {
-      x = 120 + position * 95 / BROWSER_MOTION_UNIT - w/2;
-      y = 27 + d * 20 / BROWSER_MOTION_UNIT;
+      x = 120 + scale_nearest(position, 95) - w/2;
+      y = 27 + scale_nearest(d, 20);
     }
     items[total++] = (browser_carousel_item){
       index, x, y, w, h, distance, slot == focused_slot

@@ -6,6 +6,16 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
+- Hardware-test candidate Build 2242 (2026-12-17, commit `ac08be95`): Chis
+  image at `hardware-test/superfw/build2242/superfw-chis.fw` (2,073,088 bytes,
+  sha256 `2353db307386464bc53451784700b95234ad5c07547e22256dc61c91b61c2a4f`;
+  Info screen must show Build 2242). Follows Build 2239's size-settle fix by
+  rounding signed carousel position interpolation; guards against the
+  outgoing art's final one-pixel left/right or vertical shift. Focused motion
+  geometry tests pass; full agent-flow verifier PASS (452s) and full Chis
+  package checks PASS (206s), including linked compositor replay. Software
+  qualified only; awaiting owner hardware observation.
+
 - Hardware-test candidate Build 2239 (2026-12-17, commit `6e1ee41e`): Chis
   image at `hardware-test/superfw/build2239/superfw-chis.fw` (2,073,088 bytes,
   sha256 `c925645c877a2eac55431764107368bc048931989ec6236700e4a76f668e8701`;
