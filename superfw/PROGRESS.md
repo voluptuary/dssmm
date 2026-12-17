@@ -6,6 +6,22 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-17 — Build 2239: fix final carousel art shrink
+
+- Regression: integer-truncated size interpolation left the outgoing card one
+  pixel oversized at distance 255, then made it visibly shrink as motion
+  reached zero. `browser_carousel_layout` now rounds the interpolated shrink to
+  nearest. `tests/browser-motion-test.c` covers the penultimate frame at
+  offsets ±1 in both horizontal and vertical layouts; `test-browser-motion.sh`
+  passes.
+- Staged Chis candidate at
+  `hardware-test/superfw/build2239/superfw-chis.fw` (2,073,088 / 2,097,152;
+  sha256 `c925645c877a2eac55431764107368bc048931989ec6236700e4a76f668e8701`),
+  clean source `6e1ee41e`. Full `python3 scripts/agent-flow.py verify superfw`
+  PASS (449s), and full Chis build checks PASS (206s), including linked ARM
+  compositor replay. Software-qualified only; awaiting owner hardware result.
+  Info screen should show Build 2239.
+
 ## 2026-12-17 — Build 2236 Chis hardware-test candidate
 
 - Staged `hardware-test/superfw/build2236/superfw-chis.fw` (2,073,088 /
