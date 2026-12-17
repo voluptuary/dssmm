@@ -1836,6 +1836,21 @@ static void thumb_draw_border(volatile uint8_t *frame, int x, int y, int w, int 
 }
 
 
+/* Compose the list artwork over the already-rendered list, including the
+   selection bar: no opaque backing is painted, so the blit's transparency
+   mask keeps the background visible through transparent pixels while
+   opaque pixels cover it. */
+static void render_list_artwork(volatile uint8_t *frame, unsigned xoff, unsigned ay) {
+  bool rounded = thumb_rounded_for(&preview_info);
+  uint8_t corner_saved[48];
+  if(rounded) thumb_corner_transfer(frame, xoff, ay, preview_info.width, preview_info.height, corner_saved, false);
+  if(artwork_blit_frame((volatile uint16_t *)frame, sdr_state->artwork_pixels,
+                        &preview_info, xoff, ay)) {
+    if(rounded) thumb_corner_transfer(frame, xoff, ay, preview_info.width, preview_info.height, corner_saved, true);
+    if(art_border_mode) thumb_draw_border(frame, xoff, ay, preview_info.width, preview_info.height, art_border_color(true), rounded);
+  }
+}
+
 static void render_browser_list(volatile uint8_t *frame) {
   /* The list always spans the full width; the artwork preview below is
      drawn over the list instead of reserving the right half for it. */
@@ -1899,24 +1914,7 @@ static void render_browser_list(volatile uint8_t *frame) {
         unsigned ay = 40;
         if(preview_info.height < 92)
           ay = art_position == 0 ? 40 : art_position == 1 ? 40 + (92 - preview_info.height) / 2 : 40 + 92 - preview_info.height;
-        {
-          bool rounded = thumb_rounded_for(&preview_info);
-          uint8_t corner_saved[48];
-          /* Back the art rect with the plain list background first so
-             the selection bar stays behind the art (topmost element)
-             instead of showing through its transparent padding. */
-          if(menu_theme>=THEME_DSSMM_LIGHT)
-            dssmm_background_solid(frame,menu_theme==THEME_DSSMM_DARK,xoff,ay,preview_info.width,preview_info.height);
-          else
-            for(unsigned row=0;row<preview_info.height;++row)
-              dma_memset16((volatile uint16_t *)(frame+(ay+row)*SCREEN_WIDTH+xoff),dup8(BG_COLOR),preview_info.width/2);
-          if(rounded) thumb_corner_transfer(frame, xoff, ay, preview_info.width, preview_info.height, corner_saved, false);
-          if(artwork_blit_frame((volatile uint16_t *)frame, sdr_state->artwork_pixels,
-                                &preview_info, xoff, ay)) {
-            if(rounded) thumb_corner_transfer(frame, xoff, ay, preview_info.width, preview_info.height, corner_saved, true);
-            if(art_border_mode) thumb_draw_border(frame, xoff, ay, preview_info.width, preview_info.height, art_border_color(true), rounded);
-          }
-        }
+        render_list_artwork(frame, xoff, ay);
       }
     }
   }

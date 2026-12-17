@@ -264,6 +264,7 @@ queue_check test-launcher-navigation bash "$project_root/scripts/test-launcher-n
 queue_check test-launcher-profile bash "$project_root/scripts/test-launcher-profile.sh"
 queue_check test-load-feedback bash "$project_root/scripts/test-load-feedback.sh"
 queue_check test-artwork bash "$project_root/scripts/test-artwork.sh"
+queue_check test-list-artwork bash "$project_root/scripts/test-list-artwork.sh"
 queue_check test-ingame-selection bash "$project_root/scripts/test-ingame-selection.sh"
 queue_check test-browser-motion bash "$project_root/scripts/test-browser-motion.sh"
 queue_check test-carousel-cache bash "$project_root/scripts/test-carousel-cache.sh"
