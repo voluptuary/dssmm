@@ -30,8 +30,11 @@ unsigned browser_carousel_layout(bool vertical, int selected, int count, int off
     int side_w = equal_sides ? w : vertical ? 48 : 60;
     int side_h = equal_sides ? h : vertical ? 32 : 40;
     int d = distance > BROWSER_MOTION_UNIT ? BROWSER_MOTION_UNIT : distance;
-    w -= (w - side_w) * d / BROWSER_MOTION_UNIT;
-    h -= (h - side_h) * d / BROWSER_MOTION_UNIT;
+    /* Round the interpolated shrink to nearest. Truncation leaves a
+       one-pixel oversize at distance UNIT-1, then visibly settles on the
+       following frame when motion reaches zero. */
+    w -= ((w - side_w) * d + BROWSER_MOTION_UNIT / 2) / BROWSER_MOTION_UNIT;
+    h -= ((h - side_h) * d + BROWSER_MOTION_UNIT / 2) / BROWSER_MOTION_UNIT;
     int x, y;
     if (vertical) {
       x = 7 + (distance > BROWSER_MOTION_UNIT ? 18 : distance * 18 / BROWSER_MOTION_UNIT);
