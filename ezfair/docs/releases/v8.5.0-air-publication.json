@@ -7,7 +7,7 @@
   "release_body_matches_canonical_notes": true,
   "physical_qualification": "Hardware-untested; software-only verification and downloaded-asset match. No physical qualification claimed.",
   "recorded_utc": "2026-12-17T00:58:35+00:00",
-  "release_name": "DS Style Merkin's Mix 8.5.0 — EZ-FLASH Air",
+  "release_name": "DS Style Merkin's Mix 8.5.0 \u2014 EZ-FLASH Air",
   "source_commit": "4ed4d8e52daecadb47b6de80d24461abc6aa4b50",
   "local_verify_all": {
     "exit_code": 0,
@@ -25,7 +25,7 @@
     {
       "name": "ezairkernel.bin",
       "size": 2123424,
-      "sha256": "f26f60ab04ee8615d8c59d9e8f927aee327ed07e590a35e4d12c31f47c4eb5d9",
+      "sha256": "b9100c2675c5339a13dca74eddec7a479923c0787f5fbd77668190da86ba8f6b",
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-air/ezairkernel.bin"
     },
     {
@@ -62,5 +62,17 @@
       }
     ]
   },
-  "prerelease": true
+  "prerelease": true,
+  "asset_replacement_2026_12_17": {
+    "source_commit": "aa8ee0850d1ec97c7d4dc69972fe6a60170e1605",
+    "note": "ezairkernel.bin replaced in place with the rebuilt package after the adversarial package audit (bounded FPGA FAT table; DMA staging aliasing fix). Clean rebuild reproduces the package byte-for-byte; downloaded asset compared byte-for-byte with the local candidate.",
+    "assets": [
+      {
+        "name": "ezairkernel.bin",
+        "size": 2123424,
+        "sha256": "b9100c2675c5339a13dca74eddec7a479923c0787f5fbd77668190da86ba8f6b"
+      }
+    ],
+    "release_body_matches_canonical_notes": true
+  }
 }
