@@ -65,6 +65,6 @@ Do not enable persistent NOR RTS without adapting/validating the matching runtim
 and SD sector-map behavior. Upstream Test5 and BLUE hardware remain physically
 unverified. Preserve historical release artifacts and their evidence.
 
-current normal release: v8.5.0-blue, source `b675fb7` (8.4.3 source `dcc53bc` and 8.4.2 `v8.4.2-blue`/`0667532b` historical), including the validated alias-free/clipped SD-launch correction, full folder artwork asset and built-in PCEAdvance/GBAvid/S8GBA/NGPGBA plugins. Keep firmware-free stock-size seal, official FPGA-update requirement and hardware-untested warnings. Evidence under docs/releases/.
+Current normal release: v8.5.0-blue tag remains at `b675fb7` (8.4.2 `v8.4.2-blue` / `0667532b` is historical); firmware asset corrected in place from `4ed4d8e5` on 2026-12-17. It includes GBAtxt v1.0.1, Atari 2600 v0.3.18, and the carousel artwork repeat delay reduction to one-fifth; plain-list timing is unchanged. Keep the firmware-free stock-size seal, official FPGA-update requirement and hardware-untested warnings. Full lane verifier and hosted kernel checks passed; evidence under docs/releases/.
 
 2026-11-24 historical owner relabel: Test5 was relabeled v8.4.1-blue-test5 at source `9bc24e0` with unchanged assets. Preserve that owner label and the original 8.4.2 publication history. Embedded binary version remains unchanged; coordinate future EZ versions, never silently replace an existing binary. See docs/releases/blue-test5-owner-relabel.json.
