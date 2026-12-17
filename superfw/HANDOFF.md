@@ -6,6 +6,16 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
+- Hardware-test candidate Build 2236 (2026-12-17, commit `db0adff5`):
+  Chis image at
+  `hardware-test/superfw/build2236/superfw-chis.fw` (2,073,088 bytes,
+  sha256 `1393227f5048986e0a0b552592c162738bda6a4a981bfe761a51b84fd703740b`;
+  Info screen must show Build 2236). Kernel inputs are identical to the
+  verified `2af54cd6` (full agent-flow verify PASS 462s); the staged
+  board build was packaging-only. First candidate with the carousel
+  halving ease-out motion, ARM-mode artwork blit and offscreen-item
+  skip; software-qualified only, awaiting owner hardware observation.
+
 - Carousel performance and smoothness (2026-12-17, commit `2af54cd6`):
   carousel artwork blits run in an ARM-mode IWRAM scaled/cropped
   compositor (sampled general path only; dedicated half-size and

@@ -6,6 +6,17 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-17 — Build 2236 Chis hardware-test candidate
+
+- Staged `hardware-test/superfw/build2236/superfw-chis.fw` (2,073,088 /
+  2,097,152; sha256 `1393227f5048986e0a0b552592c162738bda6a4a981bfe761a51b84fd703740b`)
+  from clean commit `db0adff5`; kernel inputs are identical to verified
+  `2af54cd6` (full agent-flow verify PASS 462s applies; board build ran
+  with `DSSMM_BUILD_TESTS=none`, i.e. packaging only). First candidate
+  with the carousel halving ease-out motion, ARM-mode scaled blit and
+  offscreen-item skip. Info screen must show `DSSMM Build 2236`.
+  Software-qualified only; awaiting owner hardware observation.
+
 ## 2026-12-17 — Carousel render performance and smooth ease-out motion
 
 - Commit `2af54cd6`: carousel artwork blits now use the ARM-mode IWRAM
