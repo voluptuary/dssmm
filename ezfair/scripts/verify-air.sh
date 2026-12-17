@@ -14,13 +14,6 @@ python3 tests/test-latin1-lfn.py
 python3 tests/test-gbk-utf8-abi.py
 python3 tests/test-plugin-priority.py
 
-# Full ARM-preprocessed cppcheck overlaps the rest of the verifier:
-# the giant kernel unit alone takes ~2 minutes single-threaded, which
-# otherwise serializes at the end. Same analysis, same failure gate.
-mkdir -p build-verify
-python3 scripts/check-kernel-cppcheck.py >build-verify/cppcheck.log 2>&1 &
-cppcheck_pid=$!
-
 # Test real package bytes when a local input is present. The host suite
 # covers synthetic inputs; this verifier never downloads assets.
 fixture_assets=""
@@ -98,9 +91,10 @@ python3 tests/test-cppcheck-input.py
 for harness_pid in "${harness_pids[@]}"; do
     wait "$harness_pid"
 done
-cppcheck_status=0
-wait "$cppcheck_pid" || cppcheck_status=$?
-cat build-verify/cppcheck.log
-if ((cppcheck_status)); then
+mkdir -p build-verify
+python3 scripts/check-kernel-cppcheck.py >build-verify/cppcheck.log 2>&1 || {
+    cppcheck_status=$?
+    cat build-verify/cppcheck.log
     exit "$cppcheck_status"
-fi
+}
+cat build-verify/cppcheck.log
