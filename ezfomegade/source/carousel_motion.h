@@ -437,7 +437,7 @@ static u32 Launcher_DrawMotionRest(void)
 static void Launcher_AnimateCarouselMove(int move, u32 new_index)
 {
     /* An integer ease-out trajectory; no floating point or SD reads per frame. */
-    static const u16 progress[] = {85, 158, 211, 243, 256};
+    static const u16 progress[] = {211, 256};
     const LauncherThumbCache *cache[3] = {&launcher_cache_prev, &launcher_cache_selected, &launcher_cache_next};
     LauncherMotionImage *images = LAUNCHER_MOTION_WORK->images;
     LauncherMotionRect *from = LAUNCHER_MOTION_WORK->from, *to = LAUNCHER_MOTION_WORK->to, clip;
