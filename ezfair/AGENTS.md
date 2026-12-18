@@ -12,7 +12,7 @@ plugin type 8 for `.jpg/.jpeg/.png/.gif/.bmp` files (a user
 The current development kernel also embeds GBAtxt v1.0.2 as built-in plugin
 type 15 for `.txt` and `.md`; `/SYSTEM/PLUG/txt.*` still overrides it. The
 published v8.5.0 AIR package was refreshed in place on 2026-12-18 from
-`3da55d69` (`70519113`) and includes the 2026-12-18 plugin roll (GBAtxt v1.0.2;
+`4c457320` (`70519113`) and includes the 2026-12-18 plugin roll (GBAtxt v1.0.2;
 NGPGBA remains unbundled). See `docs/plugins/GBATXT.md`.
 
 Keep AIR hardware code, drivers and protocol changes inside `ezfair/`. Do not

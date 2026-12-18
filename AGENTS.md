@@ -297,14 +297,14 @@ Current published state (verify on GitHub before relying on it):
 
 | Lane | Release | Tag/source | Status |
 | --- | --- | --- | --- |
-| DE Rev. A/B | 8.5.0 | `v8.5.0` / tag `b675fb7`; assets refreshed from `3da55d69` on 2026-12-18 | Stable, latest |
-| Original OMEGA | 8.5.0 | `v8.5.0-omega` / tag `b675fb7`; assets refreshed from `3da55d69` on 2026-12-18 | Normal release, hardware-untested |
-| BLUE | 8.5.0 | `v8.5.0-blue` / tag `b675fb7`; assets refreshed from `3da55d69` on 2026-12-18 | Normal release, hardware-untested |
-| EZ-FLASH AIR | 8.5.0 | `v8.5.0-air` / tag `b675fb7`; package refreshed from `3da55d69` on 2026-12-18 | Prerelease, hardware-untested (8.4.3-fix1 remains at `v8.4.3-air-fix1` / `8d81406`) |
-| SuperFW | 8.5.0 Build 2262 | `v8.5.0-superfw` / tag `b675fb7`; assets refreshed from `d9ac604f` on 2026-12-18 | Normal release; software-qualified for SD/Lite/Chis, no board-specific physical qualification for 8.5.0; SD/Lite remain physically unqualified |
+| DE Rev. A/B | 8.5.0 | `v8.5.0` / tag `b675fb7`; assets refreshed from `4c457320` on 2026-12-18 | Stable, latest |
+| Original OMEGA | 8.5.0 | `v8.5.0-omega` / tag `b675fb7`; assets refreshed from `4c457320` on 2026-12-18 | Normal release, hardware-untested |
+| BLUE | 8.5.0 | `v8.5.0-blue` / tag `b675fb7`; assets refreshed from `4c457320` on 2026-12-18 | Normal release, hardware-untested |
+| EZ-FLASH AIR | 8.5.0 | `v8.5.0-air` / tag `b675fb7`; package refreshed from `4c457320` on 2026-12-18 | Prerelease, hardware-untested (8.4.3-fix1 remains at `v8.4.3-air-fix1` / `8d81406`) |
+| SuperFW | 8.5.0 Build 2269 | `v8.5.0-superfw` / tag `b675fb7`; assets refreshed from `4c457320` on 2026-12-18 | Normal release; software-qualified for SD/Lite/Chis, no board-specific physical qualification for 8.5.0; SD/Lite remain physically unqualified |
 
 8.5.0 adds the refreshed Satoru GB/GBC runner and built-in PCEAdvance,
-GBAvid, S8GBA (SEGA 8-bit) and NGPGBA (NeoGeo Pocket) plugins lane-wide. The 2026-12-18 plugin roll refreshes Satoru v1.13, GBAmp3 v1.0.9, GBAtxt v1.0.2, Image Viewer v1.0.4, NGPGBA v0.6.6, PCEAdvance v7.7.4 and S8GBA v1.1.13; GBAvid v1.0.5 and Atari 2600 v0.3.18 are unchanged.
+GBAvid, S8GBA (SEGA 8-bit) and NGPGBA (NeoGeo Pocket) plugins lane-wide. The 2026-12-18 plugin roll refreshes Satoru v1.13, GBAmp3 v1.0.10, GBAtxt v1.0.2, Image Viewer v1.0.4, NGPGBA v0.6.4, PCEAdvance v7.7.4, S8GBA v1.1.13 and Atari 2600 v0.3.19; GBAvid v1.0.5 is unchanged.
 (AIR embeds PCEAdvance/GBAvid/S8GBA; NGPGBA deferred at the 1 MiB kernel
 boundary; SuperFW keeps its portable PCEAdvance and bundled S8GBA). Per-lane
 canonical notes and publication records are in each project's

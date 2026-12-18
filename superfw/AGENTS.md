@@ -12,8 +12,8 @@ Preserve upstream copyright headers, `COPYING`, component notices and attributio
 
 ## Current published checkpoint
 
-`v8.5.0-superfw` is Build 2262 (assets refreshed in place from source
-`d9ac604f` on 2026-12-18; release title updated to Build 2262). Its tag
+`v8.5.0-superfw` is Build 2269 (assets refreshed in place from source
+`4c457320` on 2026-12-18; release title updated to Build 2269). Its tag
 still points to `b675fb7`. The current plugin roll includes Satoru v1.13,
 GBAmp3 v1.0.9, GBAtxt v1.0.2, Image Viewer v1.0.4, NGPGBA v0.6.6,
 PCEAdvance v7.7.4, S8GBA v1.1.13 and Atari 2600 v0.3.18. See the publication record for verified asset hashes. See `docs/releases/v8.5.0-superfw.md` and the

@@ -39,6 +39,6 @@ build directory.
   Xvfb, no BIOS. The fixture stops at the page handoff like
   the other launch cases; plugin-internal menu/exit behavior
   is upstream-tested code behind the same PogoShell ABI.
-- Kernel image after this change: 1,957,200 bytes, 139,952
+- Kernel image after this change: 1,957,800 bytes, 139,952
   bytes below the 2 MiB limit. No physical-cartridge
   qualification was performed for this build.

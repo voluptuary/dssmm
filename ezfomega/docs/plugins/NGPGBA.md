@@ -26,7 +26,7 @@ v0.6.4 source. Generated plugin images stay in the build directory.
   `tests/test-ngpgba-payload.py`: exact linked payload
   after LZ77 decode, type-14 loader bounds and the
   `.ngp`/`.ngc` mapping. Payload SHA-256:
-  `a4414fc07bdd0409b048127a97c8beec9211836b78e1ea69282ec10e7d593c34`.
+  `bba85ac12952d7f63ce20dadecbff460937295d59aa274d801c2cc1caa879985`.
 - `scripts/test-native-launch-mgba.sh` includes an
   `ngpgba-plugin` case (`.ngp` staged with no `PLUG/ngp.*`
   present): the real menu resolves the file as the built-in
@@ -34,6 +34,6 @@ v0.6.4 source. Generated plugin images stay in the build directory.
   Xvfb, no BIOS. The fixture stops at the page handoff like
   the other launch cases; plugin-internal menu/exit behavior
   is upstream-tested code behind the same PogoShell ABI.
-- Kernel image after this change: 1,952,792 bytes, 144,360
+- Kernel image after this change: 1,953,392 bytes, 144,360
   bytes below the 2 MiB limit. No physical-cartridge
   qualification was performed for this build.

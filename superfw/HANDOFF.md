@@ -692,3 +692,14 @@ Software-qualified only; SD/Lite remain physically unqualified.
   (524,288 / 500,736 / 2,073,088 bytes; SHA-256 `4a99fc2d7e0bdcffb3da6fe1cb9735d72743a533cfd28f47f38818d71047b795 / 4d67cc24eee4876db72e9dd68af4efef57998ae20e93bd3ab93c1a3b92d763f7 / 1253ced26874df3cdee62de85fe399f7bbf3aef0cfa1de5c599740612a1e8b26`); the downloaded assets were verified
   byte-for-byte and the other release assets were preserved. The release title now records Build 2262. Release
   notes were updated in `1f6826c2`. No hardware qualification is claimed.
+
+## 2026-12-18 (third) — pogo.gba roll: Atari 2600 v0.3.19, GBAmp3 v1.0.10, NGPGBA v0.6.4
+
+- Rolled Atari 2600 to v0.3.19 (`75e1f1b`), GBAmp3 to v1.0.10 (`baf0aa3`) and
+  NGPGBA to v0.6.4 (`e80820e`, upstream's renumbered rebuild from its verified
+  v0.6.3 base). Three-way merges retained all DSSMM adaptations; the A26 lane
+  build follows upstream's prototype.gba output. The built a26.gba is
+  byte-identical to the official 0.3.19 release asset.
+- `make verify-superfw` PASS (1546s); source commit `4c457320`. Rebuilt 8.5.0
+  `superfw-sd.fw`/`-lite.fw`/`-chis.fw`: 524,288 / 500,736 / 2,073,088 bytes, SHA-256 `4e34c6c8799f296106f9420340b9f11148bfc7138d9691267a13f34cfc2ed0ab / 1ceebd59a930d3874a5e50f829c89fe0d4356f9063ed89d43f9f4a600b9dc6b4 / c59fe79880a44c5b0a76141d70e6674fe0a56f6d8add17b844b4ebde7191e038`. The release title now records Build 2269. In-place upload and downloaded
+  verification follow the hosted CI run.

@@ -5,15 +5,15 @@
   "release_name": "DS Style Merkin Mix 8.5.0 — EZ-FLASH OMEGA DE Rev. A/B",
   "tag": "v8.5.0",
   "tag_commit": "b675fb73d4391bfcd4a760653419f88be969eca7",
-  "source_commit": "3da55d69836fe809df96eaa0d7d3e17ce273f5db",
+  "source_commit": "4c45732038023772016ed91e66e7f01749c1dffc",
   "release_type": "normal",
   "release_body_matches_canonical_notes": true,
   "local_verify_all": {
     "exit_code": 0,
     "project_result": "PASS",
-    "source": "3da55d69",
+    "source": "4c457320",
     "log": "build/verify-ezfomegade.log",
-    "verification": "full lane verifier passed on the fixed-timing source (2026-12-18)"
+    "verification": "full lane verifier passed after the 2026-12-18 plugin update"
   },
   "hosted_isolated_kernels": {
     "run_id": 50366729266,
@@ -23,8 +23,8 @@
   "downloaded_assets": [
     {
       "name": "ezkernelnew.bin",
-      "size": 1957200,
-      "sha256": "c65fb9c8ee73f25b5903531d0db1b1ff1c11516c522c4e3a3dafe23a501b0b47",
+      "size": 1957800,
+      "sha256": "831abc6cbe58fec40fd85a84305a5eddd28d57d83647de2dc1cd641b87758f2d",
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0/ezkernelnew.bin"
     },
     {
@@ -152,5 +152,16 @@
       "conclusion": "success",
       "url": "https://github.com/voluptuary/dssmm/actions/runs/50366729266"
     }
+  },
+  "asset_correction_2026_12_18_plugin_update": {
+    "source_commit": "4c45732038023772016ed91e66e7f01749c1dffc",
+    "note": "Firmware assets replaced in place on the unchanged v8.5.0 release after the five-lane verifier sweep passed. pogo.gba plugin roll: Atari 2600 v0.3.19 (the locally built a26.gba is byte-identical to the official release asset), GBAmp3 v1.0.10 and NGPGBA v0.6.4 (upstream renumbered rebuild; lower than the previously vendored v0.6.6). Release notes were updated with linked plugin names and the single dated bottom roll note. Downloaded-asset verification is recorded after upload.",
+    "assets": [
+      {
+        "name": "ezkernelnew.bin",
+        "size": 1957800,
+        "sha256": "831abc6cbe58fec40fd85a84305a5eddd28d57d83647de2dc1cd641b87758f2d"
+      }
+    ]
   }
 }

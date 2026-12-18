@@ -48,7 +48,7 @@ for the pin and licensing.
   tests (`third_party/image/tests/run-host-tests.sh`, 168 checks)
   and by the pogo.gba mGBA harnesses recorded in
   `third_party/image/README.md`.
-- Kernel image after this change: 1,026,144 bytes, 22,432 bytes
+- Kernel image after this change: 1,026,632 bytes, 22,432 bytes
   below the 1 MiB AIR asset boundary. No physical-cartridge
   qualification was performed; the owner cannot test this lane on
   hardware.

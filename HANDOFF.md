@@ -586,6 +586,18 @@ log.
   `ezbluekernel.bin` 2,124,252 (`1dd4293c`), AIR `ezairkernel.bin`
   2,123,424 (`e0a1a387`). SuperFW is unchanged at Build 2262 / `d9ac604f`.
 
+### 2026-12-18 (third) — pogo.gba plugin roll and 8.5.0 asset refresh
+
+- Rolled Atari 2600 v0.3.19 (`75e1f1b`), GBAmp3 v1.0.10 (`baf0aa3`) and
+  NGPGBA v0.6.4 (`e80820e`, renumbered upstream rebuild). The local
+  a26.gba equals the official release asset. Commit `4c457320` carries the
+  vendor refresh, pins and notes; all five lane verifiers passed (DE 105s,
+  OMEGA 169s, BLUE 93s, AIR 255s, SuperFW 1546s with ARM IGM replay).
+- Rebuilt release binaries at `4c457320` (SuperFW Build 2269): DE 1,957,800,
+  OMEGA 1,953,392, BLUE 2,124,252 (sealed), AIR 2,123,424, SuperFW SD/Lite/Chis.
+  In-place upload and downloaded verification follow hosted CI. No hardware
+  qualification is claimed.
+
 Earlier history is condensed in `PROGRESS.md` and fully archived in
 `docs/history/root-journals-2026-11-26/`.
 
@@ -598,7 +610,7 @@ Earlier history is condensed in `PROGRESS.md` and fully archived in
    OMEGA/BLUE qualification and the affected Recent-artwork report remain open.
 3. Use `hardware-test/<lane>/<build>/README.md` for physical test instructions;
    preserve the original Build 911 source `0667532b`. The current SuperFW
-   release is `v8.5.0-superfw` / Build 2262 (source `d9ac604f`; tag `b675fb7`;
+   release is `v8.5.0-superfw` / Build 2269 (source `4c457320`; tag `b675fb7`;
    assets refreshed in place, see the publication record). Only earlier Build 822 has
    board-identified Chis observations. SD/Lite remain without physical
    qualification. (8.4.3 Build 1096, source `5335137`, is historical.)

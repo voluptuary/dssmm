@@ -451,3 +451,14 @@ build; standalone uncached build passes). Roll commit `f88307e`.
   hosted CI run.
 
 Update: the rebuilt asset above was uploaded in place and downloaded byte-for-byte; hosted CI run `50366729266` succeeded.
+
+## 2026-12-18 (third) — pogo.gba roll: Atari 2600 v0.3.19, GBAmp3 v1.0.10, NGPGBA v0.6.4
+
+- Rolled Atari 2600 to v0.3.19 (`75e1f1b`), GBAmp3 to v1.0.10 (`baf0aa3`) and
+  NGPGBA to v0.6.4 (`e80820e`, upstream's renumbered rebuild from its verified
+  v0.6.3 base). Three-way merges retained all DSSMM adaptations; the A26 lane
+  build follows upstream's prototype.gba output. The built a26.gba is
+  byte-identical to the official 0.3.19 release asset.
+- `make verify-ezfomegade` PASS (105s); source commit `4c457320`. Rebuilt 8.5.0
+  `ezkernelnew.bin`: 1,957,800 bytes, SHA-256 `831abc6cbe58fec40fd85a84305a5eddd28d57d83647de2dc1cd641b87758f2d`. In-place upload and downloaded
+  verification follow the hosted CI run.

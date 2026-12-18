@@ -668,3 +668,14 @@ this roll and is not explained by it.
   hosted CI run.
 
 Update: the rebuilt asset above was uploaded in place and downloaded byte-for-byte; hosted CI run `50366729266` succeeded.
+
+## 2026-12-18 (third) — pogo.gba roll: Atari 2600 v0.3.19, GBAmp3 v1.0.10, NGPGBA v0.6.4
+
+- Rolled Atari 2600 to v0.3.19 (`75e1f1b`), GBAmp3 to v1.0.10 (`baf0aa3`) and
+  NGPGBA to v0.6.4 (`e80820e`, upstream's renumbered rebuild from its verified
+  v0.6.3 base). Three-way merges retained all DSSMM adaptations; the A26 lane
+  build follows upstream's prototype.gba output. The built a26.gba is
+  byte-identical to the official 0.3.19 release asset.
+- `make verify-ezfair` PASS (255s); source commit `4c457320`. Rebuilt 8.5.0
+  `ezairkernel.bin`: 2,123,424 bytes, SHA-256 `1fe343a2746cb43d33b51805e37948c4b99c91afd1993e48f6b3823302d94418`. In-place upload and downloaded
+  verification follow the hosted CI run.

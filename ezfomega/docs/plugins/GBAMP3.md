@@ -27,7 +27,7 @@ vendored gbaSD tree. Generated plugin images stay in the build directory.
   `tests/test-gbamp3-payload.py`: exact linked payload
   after LZ77 decode, type-15 loader bounds and the
   `.mp3` mapping. Payload SHA-256:
-  `5c9b0a6ce8dbbebe7678fdf25d6ab048a9a9dc7639140818196b09421ed67e9a`.
+  `f4d132c83d6f9e761c46bb688b3d12248c3622760dd8abd570be00eb780b53ed`.
 - `scripts/test-native-launch-mgba.sh` includes a `gbamp3-plugin`
   case (`.mp3` staged with no `PLUG/mp3.*` present): the real menu
   resolves the file as the built-in and reaches the bootmode-3
