@@ -241,8 +241,14 @@ void __attribute__((section(".iwram"))) decWrite ( ADDRESS a, BYTE b) {
 		if (tiaRasterLast[3] != b) { tiaRasterLast[3] = b; do_unified_change( 3, b); }
 		break;
 	case CTRLPF:
+	{
+		BYTE old=tiaWrite[CTRLPF];
 		tiaWrite[CTRLPF]=b & 0x37; /* Bitmask 00110111 */
 		if (tiaRasterLast[7] != (b & 0x01)) { tiaRasterLast[7] = b & 0x01; do_pfraster_change(0,3,b & 0x01); } /* Reflection */
+		/* Score/priority bits take effect from this x position, not for
+		   the whole line: queue them for draw_vector1's color timeline. */
+		if ((old ^ b) & 0x06) do_unified_change(4, b & 0x37);
+	}
 		break;
 	case REFP0:
 		if (pl[0].reflect != ((b &  0x08) >>3)) a26_mask_dirty++;

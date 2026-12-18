@@ -347,9 +347,12 @@ void resetHleBios(NgpHeader *cartHeader) {
 	i = (4<<i)+2;					// 0x0A, 0x12 & 0x22
 	t9StoreBX(i, 0x6E86);			// Last Flash Block index
 	t9StoreBX(1, 0x6E87);			// Flash Manufacturer
-	t9StoreBX(1, 0x6E88);			// 0x01 Written at reset (per Docs/ngpctech.txt)
 
 	t9StoreWX(0x03FF, 0x6F80);		// Lots of battery power!
+	// Flash cart detection results (real BIOS writes these; some games check them before saving)
+	t9StoreBX(gRomSize > 0x100000 ? 0x22 : gRomSize > 0x80000 ? 0x12 : 0x0A, 0x6E86);
+	t9StoreBX(0x01, 0x6E87);
+	t9StoreBX(0x01, 0x6E88);
 
 	t9StoreBX(0x40, 0x6F84);		// "Power On" startup
 	t9StoreBX(0x00, 0x6F85);		// No shutdown request

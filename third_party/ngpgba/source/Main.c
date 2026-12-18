@@ -1,4 +1,6 @@
 /* Original project: NGPGBA by FluBBa; all-rights-reserved source (only GBA_Shared is MIT; ECL is separate); see LICENSE-FLUBBA-NOTICE.txt. DSSMM modification: refresh the vendored source while retaining PogoShell integration. Date: 2026-12-18. */
+// Modified in this repository: unconditional HLE BIOS install fallback
+// when initFileHelper finds no appended ROMs (see main()).
 #include <gba.h>
 #include <string.h>
 

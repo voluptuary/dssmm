@@ -9,10 +9,10 @@
 #include "timer.h"
 #include "extern.h"
 
-unsigned atari_timer_active, atari_timer_overflowed, atari_timer_irq;
+unsigned atari_timer_active, atari_timer_wraps_cleared, atari_timer_irq;
 
 void atari_timer_reset(void) {
-    atari_timer_active = atari_timer_overflowed = atari_timer_irq = 0;
+    atari_timer_active = atari_timer_wraps_cleared = atari_timer_irq = 0;
     timer_res = 10;
     timer_count = timer_clks = 0;
 }

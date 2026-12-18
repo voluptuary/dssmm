@@ -18,6 +18,7 @@ extern BYTE riotWrite[0x298];
 extern BYTE tiaWrite[0x2d];
 extern BYTE tiaAudioLast[6];
 extern BYTE tiaRasterLast[12];
+extern BYTE ctrlpf_line_start;
 extern BYTE tiaRead[0x0e];
 
 extern int reset_flag;

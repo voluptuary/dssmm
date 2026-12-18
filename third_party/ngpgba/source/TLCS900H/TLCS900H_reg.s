@@ -5,7 +5,6 @@
 //
 //  Created by Fredrik Ahlström on 2008-04-02.
 //  Copyright © 2008-2026 Fredrik Ahlström. All rights reserved.
-//  Modified in this repository; see Git history for details.
 //
 #ifdef __arm__
 
@@ -1203,43 +1202,43 @@ regMDEC4:					;@ 0x3E Modulo Decrement 4
 ;@----------------------------------------------------------------------------
 regMULB:					;@ Multiply
 ;@----------------------------------------------------------------------------
-	ldrb r1,[t9gprBank,t9Reg,ror#30]
-	ldrb r2,[t9gprBank,t9Reg2]	;@ reg R
 	and t9Reg2,r0,#0x06			;@ From Second
 	mov t9Reg2,t9Reg2,lsl#1
-	mul r0,r1,r2
+	ldrb r1,[t9gprBank,t9Reg,ror#30]
+	ldrb r0,[t9gprBank,t9Reg2]	;@ reg R
+	mul r0,r1,r0
 	strh r0,[t9gprBank,t9Reg2]	;@ reg R
 	t9fetch 18
 ;@----------------------------------------------------------------------------
 regMULW:					;@ Multiply
 ;@----------------------------------------------------------------------------
-	ldrh r1,[t9gprBank,t9Reg]
-	ldrh r2,[t9gprBank,t9Reg2]	;@ reg R
 	and t9Reg2,r0,#0x07			;@ From Second
 	mov t9Reg2,t9Reg2,lsl#2
-	mul r0,r1,r2
+	ldrh r1,[t9gprBank,t9Reg]
+	ldrh r0,[t9gprBank,t9Reg2]	;@ reg R
+	mul r0,r1,r0
 	str r0,[t9gprBank,t9Reg2]	;@ reg R
 	t9fetch 26
 
 ;@----------------------------------------------------------------------------
 regMULSB:					;@ Multiply Signed
 ;@----------------------------------------------------------------------------
-	ldrsb r1,[t9gprBank,t9Reg]
-	ldrsb r2,[t9gprBank,t9Reg2]	;@ reg R
 	and t9Reg2,r0,#0x06			;@ From Second
 	mov t9Reg,t9Reg,ror#30
 	mov t9Reg2,t9Reg2,lsl#1
-	mul r0,r1,r2
+	ldrsb r1,[t9gprBank,t9Reg]
+	ldrsb r0,[t9gprBank,t9Reg2]	;@ reg R
+	mul r0,r1,r0
 	strh r0,[t9gprBank,t9Reg2]	;@ reg R
 	t9fetch 18
 ;@----------------------------------------------------------------------------
 regMULSW:					;@ Multiply Signed
 ;@----------------------------------------------------------------------------
-	ldrsh r1,[t9gprBank,t9Reg]
-	ldrsh r2,[t9gprBank,t9Reg2]	;@ reg R
 	and t9Reg2,r0,#0x07			;@ From Second
 	mov t9Reg2,t9Reg2,lsl#2
-	mul r0,r1,r2
+	ldrsh r1,[t9gprBank,t9Reg]
+	ldrsh r0,[t9gprBank,t9Reg2]	;@ reg R
+	mul r0,r1,r0
 	str r0,[t9gprBank,t9Reg2]	;@ reg R
 	t9fetch 26
 
@@ -1247,9 +1246,9 @@ regMULSW:					;@ Multiply Signed
 regDIVB:					;@ Division
 ;@----------------------------------------------------------------------------
 	and t9Reg2,r0,#0x06			;@ From Second
+	mov t9Reg2,t9Reg2,lsl#1
 	ldrb r1,[t9gprBank,t9Reg,ror#30]
 	ldrh r0,[t9gprBank,t9Reg2]	;@ reg R
-	mov t9Reg2,t9Reg2,lsl#1
 	bl generic_DIV_B
 	strh r0,[t9gprBank,t9Reg2]	;@ reg R
 	t9fetch 18
@@ -1267,10 +1266,10 @@ regDIVW:					;@ Division
 regDIVSB:					;@ Division Signed
 ;@----------------------------------------------------------------------------
 	and t9Reg2,r0,#0x06			;@ From Second
-	ldrsb r1,[t9gprBank,t9Reg]
-	ldrsh r0,[t9gprBank,t9Reg2]	;@ reg R
 	mov t9Reg,t9Reg,ror#30
 	mov t9Reg2,t9Reg2,lsl#1
+	ldrsb r1,[t9gprBank,t9Reg]
+	ldrsh r0,[t9gprBank,t9Reg2]	;@ reg R
 	bl generic_DIV_B
 	strh r0,[t9gprBank,t9Reg2]	;@ reg R
 	t9fetch 18

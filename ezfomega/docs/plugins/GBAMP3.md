@@ -1,8 +1,8 @@
 # Built-in GBAmp3 player (.mp3)
 
-Development builds embed the pogo.gba GBAmp3 v1.0.9 MP3 player
+Development builds embed the pogo.gba GBAmp3 v1.0.10 MP3 player
 from the vendored source in `third_party/gbamp3`
-(voluptuary/pogo.gba v1.0.9; see
+(voluptuary/pogo.gba v1.0.10; see
 `third_party/gbamp3/UPSTREAM.md`) as a built-in payload, like
 Satoru, PocketNES, the image viewer, GBAvid, the Atari 2600
 player, PCEAdvance, S8GBA and NGPGBA. `scripts/build-gbamp3.sh`

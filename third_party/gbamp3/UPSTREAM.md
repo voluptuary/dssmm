@@ -2,8 +2,8 @@
 
 This directory contains the build inputs from
 [voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba)
-at commit `196d141239f1b6d2c909bc76312a6e42f81a394d`
-(GBAmp3 v1.0.9; imported/refreshed 2026-12-18), directory
+at commit `baf0aa3e95e435c1c92f7012bd7f3791c4f03417`
+(GBAmp3 v1.0.10; imported/refreshed 2026-12-18), directory
 `gbamp3/`: the MP3 player PogoShell plugin (`main.c`, `startup.S`,
 `sc_disk.c`, `ffconf.h`, `font8x8n.h`, `Makefile`) with the vendored
 fixed-point Helix decoder (`helix/`, GPL-3.0-or-later). Like the
@@ -110,3 +110,9 @@ load measurement) and the v1.0.9 version bump. The DSSMM-specific play
 failure screen and SuperCard runtime-selected `sc_disk.c` adaptation remain;
 `helix/helix_mp3.c` keeps the no-stdio backend. Rebuilds are local from the
 vendored tree and use the source revision in each lane script.
+
+Refresh (2026-12-18, second): current pin is GBAmp3 v1.0.10 at
+`baf0aa3e95e435c1c92f7012bd7f3791c4f03417`. It keeps album art visible
+while playing. The DSSMM play-failure screen, SuperCard runtime-selected
+`sc_disk.c` adaptation, `FF_USE_FASTSEEK=0` size trim and no-stdio Helix
+backend are retained.

@@ -27,7 +27,7 @@
  * entropy coding, no big buffers. Files without it show no art. */
 
 #ifndef GBAMP3_VERSION_STRING
-#define GBAMP3_VERSION_STRING "1.0.9"
+#define GBAMP3_VERSION_STRING "1.0.10"
 #endif
 
 #define REG_DISPCNT   (*(volatile uint16_t *)0x04000000)
@@ -273,19 +273,25 @@ static void menu_lines_invalidate(void)
 }
 /* Standardized list line: '*' marker in column 0 when selected, text at
  * x=8, light-blue selected / gray normal, no selection bar. Cached so
- * navigation repaints only changed lines. */
-static void menu_line(int idx, int y, const char *s, int sel)
+ * navigation repaints only changed lines. clear_w limits the background
+ * wipe so the player's controls list cannot erase the album art that
+ * shares its scanlines on the right. */
+static void menu_line_w(int idx, int y, const char *s, int sel, int clear_w)
 {
     if (idx < 0 || idx >= MENU_CACHE_LINES) idx = MENU_CACHE_LINES - 1;
     if (menu_linecache_ok[idx] && menu_linecache_sel[idx] == (uint8_t)sel &&
         strcmp_n(menu_linecache[idx], s) == 0)
         return;
-    fill_rect(0, y - 2, 240, 11, MENU_BG);
+    fill_rect(0, y - 2, clear_w, 11, MENU_BG);
     if (sel) draw_str(0, y, "*", TEXT_HILITE, 1);
     draw_str(8, y, s, sel ? TEXT_HILITE : TEXT_NORMAL, 1);
     str_copy(menu_linecache[idx], s, 40);
     menu_linecache_sel[idx] = (uint8_t)sel;
     menu_linecache_ok[idx] = 1;
+}
+static void menu_line(int idx, int y, const char *s, int sel)
+{
+    menu_line_w(idx, y, s, sel, 240);
 }
 static int menu_lr_combo(uint16_t keys, uint16_t prev)
 {
@@ -2114,7 +2120,7 @@ static int player_loop(void)
             str_append(items[6], sizeof(items[6]), num);
             str_append(items[6], sizeof(items[6]), "%");
             for (int i = 0; i < CTRL_COUNT; i++)
-                menu_line(4 + i, 88 + i * 9, items[i], i == sel);
+                menu_line_w(4 + i, 88 + i * 9, items[i], i == sel, 168);
         }
         /* Album art is static while playing: it is drawn by
          * draw_player_meta() (on load and after the menu repaints the

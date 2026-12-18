@@ -5,7 +5,6 @@
 //
 //  Created by Fredrik Ahlström on 2008-04-02.
 //  Copyright © 2008-2026 Fredrik Ahlström. All rights reserved.
-//  Modified in this repository; see Git history for details.
 //
 #if !__ASSEMBLER__
 	#error This header file is only for use in assembly files!

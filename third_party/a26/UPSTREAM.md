@@ -2,8 +2,8 @@
 
 This directory contains the build inputs from
 [voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba)
-branch `main` at commit `f45d079168f435d12aa496557f11878904d8d3e2`
-(2600 GBA v0.3.18; see the dated refresh history below), directory `a26/`: the Atari 2600 emulator for GBA in its
+branch `main` at commit `75e1f1b5070d0a235f0ca74877944e07a291e5e8`
+(2600 GBA v0.3.19; see the dated refresh history below), directory `a26/`: the Atari 2600 emulator for GBA in its
 PogoShell plugin form (standard argument block at `0x0203FBF8`, ROM
 appended after the plugin image with the layout from
 `pogo_harness_layout.c`).
@@ -55,3 +55,10 @@ as words by the rasterizer, and dirty-mask invalidation after draining
 queued register changes. Upstream reports a clean plugin build and a
 Flappy-harness capture pixel-identical to its published binary; the exact
 PC/clock gate was not rerun.
+
+Refresh (2026-12-18, second): current 2600 GBA pin is v0.3.19 at
+`75e1f1b5070d0a235f0ca74877944e07a291e5e8`. It adds timer flag re-arm,
+mid-line CTRLPF handling and NMOS PHP B-flag semantics on top of the
+earlier audit fixes. The upstream build output is now `prototype.gba`
+(the lane build scripts were updated); the DSSMM PogoShell harness layout
+is retained and generated outputs are never committed.

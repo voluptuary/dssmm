@@ -41,6 +41,7 @@ BYTE tiaRead[0x0e] __attribute__((aligned(4)));
 BYTE tiaWrite[0x2d] __attribute__((aligned(4)));
 BYTE tiaAudioLast[6];
 BYTE tiaRasterLast[12];
+BYTE ctrlpf_line_start;
 
 /* These don't strictly need so much space */
 BYTE riotRead[0x298] __attribute__((section(".sbss")));
@@ -185,6 +186,7 @@ void init_tia(void)
 	int i;
 	tia_audio_init();
 	tiaWrite[CTRLPF]=0x00;
+	ctrlpf_line_start=0;
 	for(i = 0; i < 6; i++)
 		tiaAudioLast[i]=0;
 	/* Shadow only value setters; GRP writes also latch delayed graphics
@@ -319,6 +321,10 @@ void __attribute__((section(".iwram"))) use_unified_change( struct RasterChange 
 	case 3:
 		/* BK colour */
 		tiaWrite[COLUBK]=rc->val;
+		break;
+	case 4:
+		/* CTRLPF score/priority: draw_vector1 keeps its own per-x
+		   timeline; tiaWrite already holds the CPU's latest value. */
 		break;
 	}
 }

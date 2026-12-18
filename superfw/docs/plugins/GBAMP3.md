@@ -1,6 +1,6 @@
 # Built-in GBAmp3 player (.mp3)
 
-SuperFW bundles the pogo.gba GBAmp3 v1.0.9 MP3 player
+SuperFW bundles the pogo.gba GBAmp3 v1.0.10 MP3 player
 (`third_party/gbamp3`, pinned in `third_party/gbamp3/UPSTREAM.md`)
 as the `MP3G` asset on Chis and Lite, served through the
 portable PogoShell loader like PocketNES/S8GBA/PCEAdvance.

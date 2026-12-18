@@ -2,8 +2,8 @@
 
 This directory contains the build inputs from
 [voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba)
-branch `main` at commit `3dbfd2c87a7772a699693b45688141efff54b70a`
-(NGPGBA v0.6.6; save-state bounds and plugin-mode loading fixes),
+branch `main` at commit `e80820e52603ef6a67a3dc298b413004d72261d9`
+(NGPGBA v0.6.4; upstream renumbering after its v0.6.7-v0.6.9 audit series),
 directory `ngpgba/`: FluBBa's Neo Geo Pocket emulator with
 the pogo.gba second-pass audit fixes (stack/.data overlap, SRAM chain
 loss, flash overlay heap allocation, palette table restore, menu-exit
@@ -74,3 +74,12 @@ MIT-licensed; the other FluBBa components have all-rights-reserved source
 headers and are covered only by the author's stated noncommercial repo-use
 clarification, not a blanket MIT grant. The ECL library retains its own
 `COPYING`; preserve these terms and notices.
+
+Refresh (2026-12-18, second): current source pin is `e80820e`, published
+upstream as NGPGBA v0.6.4. After the v0.6.6 import upstream released a
+v0.6.7-v0.6.9 audit series, then rebuilt from its verified v0.6.3 base
+without the Z80 poll-slice skip and renumbered the result v0.6.4; the
+version number is therefore lower than the previously vendored one.
+DSSMM's bounded ABI parsing, save-state chain bounds, plugin-mode state
+names/loading and flash-overlay adaptations are retained, as are
+FluBBa's component notices (only GBA_Shared is MIT).

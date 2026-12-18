@@ -761,7 +761,7 @@ void __attribute__((target("arm"),section(".iwram"),optimize("no-schedule-insns2
 	 * silences a compiler false-positive that cannot see this invariant. */
 	u16 c16 = 0, bg16, pl0c16, pl1c16, pf0c16;
 	int k,whole;
-	BYTE ctrlpf;
+	BYTE ctrlpf=ctrlpf_line_start;
 	BYTE pl0col,pl1col,pf0col,colubk;
 	u16 *dst=screen;
 	unsigned int tv_ptr=start_ptr;
@@ -778,9 +778,10 @@ void __attribute__((target("arm"),section(".iwram"),optimize("no-schedule-insns2
 #endif
 	
 	/* Use starting changes */
-	while(uct < pending_unified_count && unified[uct].x<0)
-	use_unified_change(&unified[uct++]);
-	ctrlpf=tiaWrite[CTRLPF];
+	while(uct < pending_unified_count && unified[uct].x<0) {
+		if (unified[uct].type == 4) ctrlpf=(BYTE)unified[uct].val;
+		use_unified_change(&unified[uct++]);
+	}
 	pl0col=pl[0].col; pl1col=pl[1].col; pf0col=pf[0].col; colubk=tiaWrite[COLUBK];
 	bg16=out_color[colubk]; pl0c16=out_color[pl0col]; pl1c16=out_color[pl1col]; pf0c16=out_color[pf0col];
 	bg_word=(unsigned int)colubk|((unsigned int)colubk<<8)|((unsigned int)colubk<<16)|((unsigned int)colubk<<24);
@@ -790,8 +791,8 @@ void __attribute__((target("arm"),section(".iwram"),optimize("no-schedule-insns2
 	while (i < tv_width) {
 	/* Match the original one-event-per-pixel rule. */
 	if (uct < pending_unified_count && unified[uct].x == i) {
+		if (unified[uct].type == 4) ctrlpf=(BYTE)unified[uct].val;
 		use_unified_change(&unified[uct++]);
-		ctrlpf=tiaWrite[CTRLPF];
 		pl0col=pl[0].col; pl1col=pl[1].col; pf0col=pf[0].col; colubk=tiaWrite[COLUBK];
 		bg16=out_color[colubk]; pl0c16=out_color[pl0col]; pl1c16=out_color[pl1col]; pf0c16=out_color[pf0col];
 		bg_word=(unsigned int)colubk|((unsigned int)colubk<<8)|((unsigned int)colubk<<16)|((unsigned int)colubk<<24);
@@ -832,7 +833,7 @@ void __attribute__((target("arm"),section(".iwram"),optimize("no-schedule-insns2
 					bscreen[tv_ptr]=colubk; bscreen[tv_ptr+1]=colubk;
 					bscreen[tv_ptr+2]=colubk; bscreen[tv_ptr+3]=colubk;
 					for(k=0;k<4;++k) {
-						pair_index=(i+k+1)>>1;
+						pair_index=(i+k)>>1;
 						if(pair_index!=last_dirty_pair) {
 							dirty_pairs[dirty_pair_count++]=(BYTE)pair_index;
 							last_dirty_pair=pair_index;
@@ -887,7 +888,7 @@ void __attribute__((target("arm"),section(".iwram"),optimize("no-schedule-insns2
 		*(unsigned int *)(dst+tv_ptr+2)=c32;
 #else
 		for(k=0;k<4;++k) {
-			pair_index=(i+k+1)>>1;
+			pair_index=(i+k)>>1;
 			if(pair_index!=last_dirty_pair) {
 				dirty_pairs[dirty_pair_count++]=(BYTE)pair_index;
 				last_dirty_pair=pair_index;
@@ -899,7 +900,7 @@ void __attribute__((target("arm"),section(".iwram"),optimize("no-schedule-insns2
 	} else {
 		bscreen[tv_ptr]=pad;
 #ifdef A26_MODE4_RENDER
-		pair_index=(i+1)>>1;
+		pair_index=i>>1;
 		if(pair_index!=last_dirty_pair) {
 			dirty_pairs[dirty_pair_count++]=(BYTE)pair_index;
 			last_dirty_pair=pair_index;
@@ -919,7 +920,7 @@ void __attribute__((target("arm"),section(".iwram"),optimize("no-schedule-insns2
 	}
 #ifdef A26_MODE4_RENDER
 	for(pair_index=0;pair_index<dirty_pair_count;pair_index++) {
-		unsigned int pixel=mode4_line_base+34+((unsigned int)dirty_pairs[pair_index]<<1);
+		unsigned int pixel=mode4_line_base+35+((unsigned int)dirty_pairs[pair_index]<<1);
 		((volatile u16 *)0x06000000)[pixel>>1]=
 			(u16)bscreen[pixel] | ((u16)bscreen[pixel+1]<<8);
 	}
@@ -1042,6 +1043,7 @@ static void __attribute__((target("arm"))) compose_collide_line(int line)
 		 * that line already latched identically. Still drain queues
 		 * for the next rendered line. */
 		update_registers();
+		mask_composed_seq=a26_mask_dirty;
 		return;
 	}
 	reset_vector();
@@ -1059,6 +1061,7 @@ void __attribute__((target("arm"),section(".iwram"))) tv_raster( int line ){
 	if(!atari_render_frame) {
 		/* Frame-skip renderer: no pixels, but collisions still latch. */
 		compose_collide_line(line);
+		ctrlpf_line_start=tiaWrite[CTRLPF];
 		return;
 	}
 
@@ -1076,6 +1079,7 @@ void __attribute__((target("arm"),section(".iwram"))) tv_raster( int line ){
 		}
 		if (line < 0 || line >= line_max) {
 			compose_collide_line(line);
+			ctrlpf_line_start=tiaWrite[CTRLPF];
 			return;
 		}
 		scaled_ptr=line_table[line];
@@ -1101,6 +1105,7 @@ void __attribute__((target("arm"),section(".iwram"))) tv_raster( int line ){
 		/* Overscan/non-visible lines still compose and collide. */
 		compose_collide_line(line);
 	}
+	ctrlpf_line_start=tiaWrite[CTRLPF];
 }
 
 

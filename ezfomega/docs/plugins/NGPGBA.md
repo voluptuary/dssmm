@@ -1,13 +1,13 @@
 # Built-in NGPGBA player (.ngp/.ngc)
 
-Development builds embed FluBBa's NGPGBA v0.6.6 NeoGeo
+Development builds embed FluBBa's NGPGBA v0.6.4 NeoGeo
 Pocket/Color emulator from the vendored source in
 `third_party/ngpgba` (voluptuary/pogo.gba, pinned in
 `third_party/ngpgba/UPSTREAM.md`) as a built-in payload,
 like Satoru, PocketNES, the image viewer, GBAvid, the
 Atari 2600 player and PCEAdvance. `scripts/build-ngpgba.sh`
 builds it with devkitARM in a temporary copy from the pinned
-v0.6.6 source. Generated plugin images stay in the build directory.
+v0.6.4 source. Generated plugin images stay in the build directory.
 
 - `.ngp` and `.ngc` files are typed as built-in plugin
   type 14 by `Check_file_type()` with no `/SYSTEM/PLUG`

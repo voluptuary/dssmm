@@ -181,6 +181,12 @@ t9StoreW_even:
 	cmp r2,#2
 	beq t9StoreW_vram
 
+	mov r2,t9Mem,lsr#21		;@ Modified in this repository: word stores
+	cmp r2,#1				;@ to the flash windows program the chip
+	beq FlashWriteWordLO	;@ (was falling through to the VRAM path).
+	cmp r2,#4
+	beq FlashWriteWordHI
+
 	tst t9Mem,#0xFF000000
 	bicne t9Mem,t9Mem,#0xFF000000
 	bne t9StoreW_even
@@ -432,10 +438,6 @@ tlcs_bios_W_R:				;@ Read BIOS word (0xFF0000-0xFFFFFF)
 ;@----------------------------------------------------------------------------
 z80RamW:					;@ Write mem (0x0000-0x0FFF)
 ;@----------------------------------------------------------------------------
-	ldr r2,=z80WriteCounter
-	ldr r3,[r2]
-	add r3,r3,#1
-	str r3,[r2]
 	cmp addy,#0x1000
 	ldrmi r1,=ngpRAM+0x3000
 	strbmi r0,[r1,addy]
@@ -452,10 +454,6 @@ z80RamR:					;@ Read Ram (0x0000-0x0FFF)
 ;@----------------------------------------------------------------------------
 z80SoundW:					;@ Write mem (0x4000-0x4001)
 ;@----------------------------------------------------------------------------
-	ldr r2,=z80WriteCounter
-	ldr r3,[r2]
-	add r3,r3,#1
-	str r3,[r2]
 	mov r1,#0x4000
 	cmp addy,r1					;@ 0x4000, sound Right
 	beq T6W28_R_W

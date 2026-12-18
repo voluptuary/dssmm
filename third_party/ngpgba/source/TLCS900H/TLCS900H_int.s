@@ -1,11 +1,11 @@
 /* Original project: NGPGBA/TLCS900H by FluBBa; all-rights-reserved source (only GBA_Shared is MIT; ECL is separate); see LICENSE-FLUBBA-NOTICE.txt. DSSMM modification: import the pinned NGPGBA v0.6.6 source with notices intact; no local functional change in this file. Date: 2026-12-18. */
+// Modified in this repository; see Git history for details.
 //
 //  TLCS900H_int.s
 //  TLCS900H
 //
 //  Created by Fredrik Ahlström on 2008-04-02.
 //  Copyright © 2008-2026 Fredrik Ahlström. All rights reserved.
-//  Modified in this repository; see Git history for details.
 //
 #ifdef __arm__
 

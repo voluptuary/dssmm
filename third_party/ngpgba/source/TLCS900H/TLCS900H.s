@@ -1110,7 +1110,7 @@ tlcs900HRedirectOpcode:		;@ In r0=opcode, r1=address.
 	bx lr
 ;@----------------------------------------------------------------------------
 #ifdef NDS
-	.section .dtcm, "ax", %progbits			;@ For the NDS
+	.section .dtcm, "ax", %progbits				;@ For the NDS
 #elif GBA
 	.section .iwram, "ax", %progbits			;@ For the GBA
 #else
