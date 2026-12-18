@@ -1,3 +1,4 @@
+/* Original project: pogo.gba GBAmp3; license: GPL-2.0-or-later (Helix: GPL-3.0-or-later; see LICENSES/). DSSMM modification: upstream v1.0.8 source refresh. Date: 2026-12-17. */
 /* Original project: Helix MP3 Decoder (libhelix, RealNetworks), via the
  * Lefucjusz fixed-point wrapper. License: GPL-3.0 (see LICENSE in this
  * directory). DSSMM modification: GBA/PogoShell port glue in this
@@ -37,9 +38,14 @@ static int helix_mp3_skip_id3v2_tag(helix_mp3_t *mp3)
     /* The tag size (minus the 10-byte header) is encoded into four bytes,
      * but the most significant bit needs to be masked in each byte.
      * Those frame indices are just copied from the ID3V2 docs. */
-    const size_t id3v2_tag_total_size = (((frame_buffer[6] & 0x7F) << 21) | ((frame_buffer[7] & 0x7F) << 14) |
-                                        ((frame_buffer[8] & 0x7F) << 7) | ((frame_buffer[9] & 0x7F) << 0)) +
-                                        id3v2_frame_header_size;
+    size_t id3v2_tag_total_size = (((frame_buffer[6] & 0x7F) << 21) | ((frame_buffer[7] & 0x7F) << 14) |
+                                  ((frame_buffer[8] & 0x7F) << 7) | ((frame_buffer[9] & 0x7F) << 0)) +
+                                  id3v2_frame_header_size;
+
+    /* ID3v2 footer flag (byte 5 bit 4): if set, a 10-byte footer follows
+     * the tag frames and must be included in the skip, else the decoder
+     * lands 10 bytes into the footer and sync-searches from garbage. */
+    if (frame_buffer[5] & 0x10) id3v2_tag_total_size += 10;
 
     /* Skip the tag */
     if (mp3->io->seek(mp3->io->user_data, id3v2_frame_offset + id3v2_tag_total_size) != 0) {

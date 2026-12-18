@@ -1,3 +1,4 @@
+// Original project: FluBBa NGPGBA; licenses: original file/component notices and source/Shared/LICENSE.txt. DSSMM modification: imported upstream v0.6.4 audit refresh. Date: 2026-12-17.
 ;@ Modified in this repository; see Git history for details.
 ;@
 ;@  NGPFlash.s
@@ -15,8 +16,6 @@
 	.global ngpFlashReset
 	.global FlashWriteLO
 	.global FlashWriteHI
-	.global FlashWriteWordLO
-	.global FlashWriteWordHI
 	.global FlashReadByteLo
 	.global FlashReadByteHi
 	.global FlashReadWordLo
@@ -169,9 +168,6 @@ flashOverlayInitDone:
 	strb r2,[r1]
 	ldr r1,=currentCommand
 	mov r2,#CMD_READ
-	strb r2,[r1]
-	ldr r1,=flashWordContinue
-	mov r2,#0
 	strb r2,[r1]
 #endif
 
@@ -557,7 +553,7 @@ FlashWrite:					;@ F_ID_READ
 	mov r0,r5
 	bl checkProtectFromAdr
 	tst r0,#2
-	beq flashWriteProtectExit
+	beq FlashSetRead
 	mov r0,r5
 	bl markBlockModifiedFromAddress
 	bic r1,r5,#0xFE00000
@@ -626,20 +622,6 @@ flashProgDone:
 	ldrh r3,[r1]
 	and r3,r3,r4
 	strh r3,[r1]
-	ldr r3,=flashWordContinue	;@ Modified in this repository: keep the
-	ldrb r2,[r3]				;@ program state for the second byte of a
-	cmp r2,#0					;@ word store (FlashWriteWordLO below).
-	beq FlashSetRead
-	mov r2,#0
-	strb r2,[r3]
-	mov r2,#6
-	b FlashCycEnd
-
-flashWriteProtectExit:
-	ldr r1,=flashWordContinue
-	mov r2,#0
-	strb r2,[r1]
-	b FlashSetRead
 
 FlashSetRead:
 	mov r0,#CMD_READ
@@ -651,87 +633,6 @@ FlashCycEnd:
 	strb r2,currentWriteCycle
 	ldmfd sp!,{r4-r5,lr}
 	bx lr
-;@----------------------------------------------------------------------------
-;@ FlashWriteHI is defined with FlashWriteLO above (shared state machine).
-
-;@ Modified in this repository: word program path. The AMD program state
-;@ (6) must persist between the two bytes of a word store, otherwise the
-;@ high byte is decoded as a fresh command and lost.
-FlashWriteWordLO:				;@ r0=word value, t9Mem=guest address.
-;@----------------------------------------------------------------------------
-	stmfd sp!,{r4-r5,lr}
-	mov r5,t9Mem
-	ldrb r2,currentWriteCycle
-	and r2,r2,#7
-	cmp r2,#6
-	bne fwWordFallback
-	ldr r1,=flashWordContinue
-	mov r2,#1
-	strb r2,[r1]
-	stmfd sp!,{r0}
-	and r0,r0,#0xFF
-	mov t9Mem,r5
-	bl FlashWriteLO
-	ldmfd sp!,{r0}
-	mov t9Mem,r5
-	add t9Mem,t9Mem,#1
-	mov r0,r0,lsr#8
-	bl FlashWriteLO
-	b fwWordDone
-fwWordFallback:
-	stmfd sp!,{r0}
-	and r0,r0,#0xFF
-	mov t9Mem,r5
-	bl FlashWriteLO
-	ldmfd sp!,{r0}
-	mov t9Mem,r5
-	add t9Mem,t9Mem,#1
-	mov r0,r0,lsr#8
-	bl FlashWriteLO
-fwWordDone:
-	ldmfd sp!,{r4-r5,lr}
-	bx lr
-
-FlashWriteWordHI:			;@ r0=word value, t9Mem=guest address.
-;@----------------------------------------------------------------------------
-#ifndef FLASH_OVERLAY_OFF
-	stmfd sp!,{r4-r5,lr}
-	mov r5,t9Mem
-	ldrb r2,currentWriteCycle
-	and r2,r2,#7
-	cmp r2,#6
-	bne fwWordHIFallback
-	ldr r1,=flashWordContinue
-	mov r2,#1
-	strb r2,[r1]
-	stmfd sp!,{r0}
-	and r0,r0,#0xFF
-	mov t9Mem,r5
-	bl FlashWriteHI
-	ldmfd sp!,{r0}
-	mov t9Mem,r5
-	add t9Mem,t9Mem,#1
-	mov r0,r0,lsr#8
-	bl FlashWriteHI
-	b fwWordHIDone
-fwWordHIFallback:
-	stmfd sp!,{r0}
-	and r0,r0,#0xFF
-	mov t9Mem,r5
-	bl FlashWriteHI
-	ldmfd sp!,{r0}
-	mov t9Mem,r5
-	add t9Mem,t9Mem,#1
-	mov r0,r0,lsr#8
-	bl FlashWriteHI
-fwWordHIDone:
-	ldmfd sp!,{r4-r5,lr}
-#endif
-	bx lr
-
-flashWordContinue:
-	.byte 0						;@ Modified in this repository.
-	.align 2
 flashMemory:
 	.long 0
 #ifndef FLASH_OVERLAY_OFF

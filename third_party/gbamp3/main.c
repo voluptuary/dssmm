@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
+/* Original project: voluptuary/pogo.gba GBAmp3; license notices are retained in LICENSES/. DSSMM modification: imported upstream v1.0.8 source. Date: 2026-12-17. */
 /* gbamp3: MP3 player plugin for DSSMM (PogoShell) kernels.
  * Skeleton adapted from gbavid/plugin/main.c in this repository (PocketNES
  * 8x8 font/menu helpers, DirectSound DMA ring pacing, FatFs/gbaSD SD
@@ -24,7 +25,7 @@
  * entropy coding, no big buffers. Files without it show no art. */
 
 #ifndef GBAMP3_VERSION_STRING
-#define GBAMP3_VERSION_STRING "1.0.7"
+#define GBAMP3_VERSION_STRING "1.0.8"
 #endif
 
 #define REG_DISPCNT   (*(volatile uint16_t *)0x04000000)
@@ -568,6 +569,70 @@ static int entry_count;
 static char cur_dir[PATH_CAP] __attribute__((section(".sbss")));
 static char browser_status[40] __attribute__((section(".sbss")));
 
+/* ---------------- loading indicator ---------------- */
+/* Shown from the first SD access until the browser is ready. Directory
+ * searches on big cards can run for a long time with nothing on screen
+ * (the initial black frame looked like a hang). loading_anim() is called
+ * from the scan loops and redraws only every LOAD_ANIM_STEPS calls, so
+ * the indicator never dominates the scan cost. */
+#define LOAD_ANIM_STEPS 24
+static uint8_t load_anim_count;
+static uint8_t load_spin;
+static char load_dir_shown[PATH_CAP] __attribute__((section(".sbss")));
+static int load_dir_valid;
+
+static void loading_screen(void)
+{
+    fill_rect(0, 0, 240, 160, MENU_BG);
+    draw_str(72, 44, "GBAmp3", TEXT_NORMAL, 2);
+    draw_str(92, 84, "LOADING", TEXT_NORMAL, 1);
+}
+
+/* Spinner drawn as explicit strokes: the reduced font has no
+ * backslash glyph (its tile renders '$'), so the fourth frame is
+ * drawn directly. 16x16 cell, 2px strokes; frames '-', '\', '|', '/'. */
+static void draw_spinner(int x, int y, int frame, uint16_t fg)
+{
+    int i;
+    switch (frame & 3) {
+    case 0: /* '-' */
+        fill_rect(x, y + 6, 16, 4, fg);
+        break;
+    case 1: /* '\' */
+        for (i = 0; i < 8; i++) {
+            fill_rect(x + i * 2, y + i * 2, 2, 2, fg);
+            if (i < 7) fill_rect(x + i * 2, y + i * 2 + 2, 2, 2, fg);
+        }
+        break;
+    case 2: /* '|' */
+        fill_rect(x + 6, y, 4, 16, fg);
+        break;
+    default: /* '/' */
+        for (i = 0; i < 8; i++) {
+            fill_rect(x + i * 2, y + 14 - i * 2, 2, 2, fg);
+            if (i < 7) fill_rect(x + i * 2, y + 12 - i * 2, 2, 2, fg);
+        }
+        break;
+    }
+}
+
+static void loading_anim(const char *dir)
+{
+    if (++load_anim_count < LOAD_ANIM_STEPS) return;
+    load_anim_count = 0;
+    load_spin = (uint8_t)((load_spin + 1) & 3);
+    fill_rect(112, 107, 16, 16, MENU_BG);
+    draw_spinner(112, 107, load_spin, TEXT_HILITE);
+    if (dir && (!load_dir_valid || strcmp_n(dir, load_dir_shown) != 0)) {
+        char tmp[30];
+        sanitize_to_ascii(tmp, sizeof(tmp), dir);
+        fill_rect(0, 136, 240, 11, MENU_BG);
+        draw_str(8, 138, tmp, TEXT_NORMAL, 1);
+        str_copy(load_dir_shown, dir, sizeof(load_dir_shown));
+        load_dir_valid = 1;
+    }
+}
+
 static int ends_with_ci(const char *s, const char *ext)
 {
     int sl = (int)strlen(s), el = (int)strlen(ext);
@@ -621,6 +686,7 @@ static int scan_dir(const char *dir)
     if (f_opendir(&d, dir) != FR_OK) return 0;
     FILINFO fno;
     for (;;) {
+        loading_anim(dir);
         FRESULT fr = f_readdir(&d, &fno);
         if (fr != FR_OK || fno.fname[0] == 0) break;
         if (fno.fattrib & AM_DIR) continue;
@@ -654,17 +720,16 @@ static int scan_dir(const char *dir)
     return entry_count;
 }
 
-/* Directory search for browser staging. The kernel leaves the ABI
- * path string empty for appended launches, so the selected file's
- * directory often must be found by searching: check candidate dirs
- * (root + common folders, then subdirectories to depth 2) for the
- * ABI filename, else the first directory containing any .mp3. */
+/* Check one directory for the wanted file (or any .mp3 when want is
+ * empty) without staging it. Used only when the kernel passed no path,
+ * so the selected file's directory is unknown. */
 static int dir_has_mp3(const char *dir, const char *want)
 {
     DIR d;
     FILINFO fno;
     if (f_opendir(&d, dir) != FR_OK) return 0;
     for (;;) {
+        loading_anim(dir);
         FRESULT fr = f_readdir(&d, &fno);
         if (fr != FR_OK || fno.fname[0] == 0) break;
         if (fno.fattrib & AM_DIR) continue;
@@ -673,88 +738,6 @@ static int dir_has_mp3(const char *dir, const char *want)
     }
     f_closedir(&d);
     return 0;
-}
-
-static int slash_count(const char *s)
-{
-    int n = 0;
-    while (*s) { if (*s++ == '/') n++; }
-    return n;
-}
-
-/* Stage the browser in the directory containing `want` (or the first
- * directory with any .mp3 when want is empty). Returns scan count.
- * When want is non-empty and no directory matches it, the fallback
- * (first .mp3 directory) is only staged when allow_fallback is set:
- * the caller passes 0 when it already staged a valid directory from
- * the ABI path, so a failed search (e.g. the kernel truncated the
- * wanted filename, issue #2) never overwrites the correct listing
- * with an unrelated fallback directory.
- *
- * Depth-first search (depth limited by slash_count <= 3, as before):
- * the named music roots' subtrees are searched first, then the rest of
- * the tree from "/". The previous 24-entry breadth-first queue filled
- * with root-level folders on real cards before /MUSIC's children were
- * enqueued, so mp3s in subfolders (e.g. /Music/Tool/<album>) were
- * never reached and the browser came up empty. Children are collected
- * into the stack and the directory closed before descending --
- * FatFs DIRs share the FS sector window, so nested iteration would
- * corrupt the parent listing. */
-static int find_music_dir(const char *want, int allow_fallback)
-{
-    static char stack[128][PATH_CAP] __attribute__((section(".sbss")));
-    static char fallback[PATH_CAP] __attribute__((section(".sbss")));
-    static const char *const roots[] = { "/MUSIC", "/MP3", "/MEDIA", "/AUDIO", "/ROMS" };
-    int have_fallback = 0, visited = 0;
-    for (int phase = 0; phase <= 1; phase++) {
-        int sp = 0;
-        if (phase == 0) {
-            /* reverse order: LIFO stack pops /MUSIC first */
-            for (int i = (int)(sizeof(roots) / sizeof(roots[0])) - 1; i >= 0; i--)
-                str_copy(stack[sp++], roots[i], PATH_CAP);
-        } else {
-            str_copy(stack[sp++], "/", PATH_CAP);
-        }
-        while (sp > 0 && visited < 4096) {
-            char cur[PATH_CAP];
-            str_copy(cur, stack[--sp], PATH_CAP);
-            visited++;
-            if (dir_has_mp3(cur, want)) return scan_dir(cur);
-            if (!have_fallback && dir_has_mp3(cur, "")) {
-                str_copy(fallback, cur, PATH_CAP);
-                have_fallback = 1;
-            }
-            if (slash_count(cur) >= 3) continue;
-            DIR d;
-            FILINFO fno;
-            if (f_opendir(&d, cur) != FR_OK) continue;
-            for (;;) {
-                FRESULT fr = f_readdir(&d, &fno);
-                if (fr != FR_OK || fno.fname[0] == 0) break;
-                if (!(fno.fattrib & AM_DIR)) continue;
-                if (fno.fname[0] == '.') continue;
-                if (sp >= 128) break; /* stack full: drop remaining siblings */
-                char *dst = stack[sp];
-                int o = 0;
-                for (const char *s = cur; *s && o < PATH_CAP - 2; s++) dst[o++] = *s;
-                if (o && dst[o - 1] != '/') dst[o++] = '/';
-                for (const char *s = fno.fname; *s && o < PATH_CAP - 1; s++) dst[o++] = *s;
-                dst[o] = 0;
-                if ((int)strlen(dst) >= PATH_CAP) continue; /* does not fit: skip */
-                if (phase == 1) {
-                    /* skip named roots already searched in phase 0 */
-                    unsigned i;
-                    int dup = 0;
-                    for (i = 0; i < sizeof(roots) / sizeof(roots[0]); i++)
-                        if (name_equal_ci(dst, roots[i])) { dup = 1; break; }
-                    if (dup) continue;
-                }
-                sp++;
-            }
-            f_closedir(&d);
-        }
-    }
-    return allow_fallback && have_fallback ? scan_dir(fallback) : 0;
 }
 
 /* ---------------- MP3 player ---------------- */
@@ -805,6 +788,7 @@ typedef struct {
     uint16_t prev_tm1;
     uint64_t base_sample;      /* display elapsed offset (seek target) */
     uint64_t decoded_total;    /* all samples decoded since load (seek ratio) */
+    uint64_t meter_session_samples; /* decoded_total at meter start (load/seek baseline) */
     int playing;
     int ended;
     uint16_t tm0_reload;
@@ -825,13 +809,19 @@ static void load_meter_start(void)
     REG_TM3CNT_L = 0;
     REG_TM3CNT_H = 0x0083; /* enable, prescaler 1024 */
     mp3.decode_cycles = 0;
+    mp3.meter_session_samples = mp3.decoded_total; /* meter baseline (load) */
     mp3.meter_prev = meter_now();
     mp3.load_permille = 0;
 }
 static void load_meter_update(uint64_t decoded_samples)
 {
-    if (decoded_samples > 0 && mp3.rate > 0) {
-        uint64_t audio_cycles = decoded_samples * 16777216ull / mp3.rate;
+    /* Measure load on samples/cycles decoded since meter start (load or
+     * seek), not on the absolute decoded_total which would include
+     * pre-seek samples and read roughly half-true right after a seek. */
+    uint64_t session_samples = decoded_samples > mp3.meter_session_samples
+        ? decoded_samples - mp3.meter_session_samples : 0;
+    if (session_samples > 0 && mp3.rate > 0) {
+        uint64_t audio_cycles = session_samples * 16777216ull / mp3.rate;
         if (audio_cycles > 0) {
             uint64_t v = mp3.decode_cycles * 1000ull / audio_cycles;
             mp3.load_permille = v > 9999ull ? 9999u : (uint32_t)v;
@@ -920,11 +910,13 @@ static int mp3_decode_one(Mp3 *m)
         MP3FrameInfo fi;
         MP3GetLastFrameInfo(m->hx.dec, &fi);
         if (fi.bitrate > 0) { m->br_sum += (uint32_t)fi.bitrate; m->br_count++; }
+        if (m->rate == 0) {
+            m->channels = fi.nChans; /* Helix reports 1 (mono) or 2 (stereo); sanity-checked below */
+        }
     }
     if (m->rate == 0) {
         m->rate = helix_mp3_get_sample_rate(&m->hx);
         m->kbps = (int)(helix_mp3_get_bitrate(&m->hx) / 1000u);
-        m->channels = 1; /* mono-decode policy: decoder forces mono */
     }
     write_ring(m, pcm_frame, (int)n);
     if (m->playing) {
@@ -1421,7 +1413,7 @@ static uint32_t xing_duration_sec(Mp3 *m)
     uint32_t spf = (m->rate == 22050 || m->rate == 24000 || m->rate == 16000 ||
                     m->rate == 11025 || m->rate == 12000 || m->rate == 8000)
                        ? 576u : 1152u;
-    uint32_t saved = (uint32_t)f_tell(&m->fil);
+    FSIZE_t saved = f_tell(&m->fil);
     UINT br = 0;
     uint32_t dur = 0, bytes = 0;
     if (f_lseek(&m->fil, m->audio_start) != FR_OK) return 0;
@@ -1444,7 +1436,7 @@ static uint32_t xing_duration_sec(Mp3 *m)
             }
         }
     }
-    if (f_lseek(&m->fil, (FSIZE_t)saved) != FR_OK) {
+    if (f_lseek(&m->fil, saved) != FR_OK) {
         m->dec_eof = 1; /* position lost: decoder must not read mid-buffer */
         return 0;
     }
@@ -1545,6 +1537,13 @@ static void seek_to_sample(Mp3 *m, uint64_t target)
     if (bytepos < m->audio_start) bytepos = m->audio_start;
     if (bytepos > m->fsize) bytepos = m->fsize;
     if (m->hx_open) { helix_mp3_deinit(&m->hx); m->hx_open = 0; }
+    /* Reset ring/DMA counters before the seek/init attempt so a failed
+     * seek leaves no stale ring data that audio_hardware_start would
+     * replay on the next play/resume. */
+    m->write_head = 0;
+    m->samples_played = 0;
+    m->dma_base = 0;
+    m->ended = 0;
     if (f_lseek(&m->fil, (FSIZE_t)bytepos) != FR_OK) { m->dec_eof = 1; return; }
     hx_setup_io(m);
     if (helix_mp3_init(&m->hx, &hx_io_inst) != 0) { m->dec_eof = 1; return; }
@@ -1552,11 +1551,8 @@ static void seek_to_sample(Mp3 *m, uint64_t target)
     m->dec_eof = 0;
     m->base_sample = target;
     m->decoded_total = target;
+    m->meter_session_samples = target; /* meter baseline (seek) */
     m->decode_cycles = 0; /* load meter baseline reset (see load_track) */
-    m->write_head = 0;
-    m->samples_played = 0;
-    m->dma_base = 0;
-    m->ended = 0;
     while (m->write_head < 4096u) /* prime: small prefill = fast load/seek response; fill_ring tops up during playback */ {
         if (mp3_decode_one(m) == 0) break;
     }
@@ -2268,8 +2264,10 @@ static void draw_browser(int sel, int top, int full)
         draw_str(8, 52, "PUT .MP3 FILES ON THE CARD", TEXT_NORMAL, 1);
     }
     if (full || strcmp_n(br_last_status, status) != 0) {
+        int sx = (240 - str_width_px(status)) / 2;
+        if (sx < 0) sx = 0;
         fill_rect(0, 138, 240, 11, MENU_BG);
-        draw_str(8, 140, status,
+        draw_str(sx, 140, status,
                  browser_status[0] ? TEXT_HILITE : TEXT_NORMAL, 1);
     }
     br_last_sel = sel;
@@ -2330,6 +2328,7 @@ int main(void)
     REG_SOUNDCNT_H = 0;
     memset((void *)VRAM_FB, 0, 240 * 160 * 2);
     key_poll_reset();
+    loading_screen();
 
     /* Selected-file strings from the kernel ABI ("plugin\0file\0path\0"
      * after the magic at 0x0203FBF8+8), same pattern as gbavid. */
@@ -2371,19 +2370,27 @@ int main(void)
 
     if (cart_sd_init() == 0 && f_mount(&g_fs, "", 0) == FR_OK) {
         /* Browser staged in the selected file's directory when the
-         * kernel passed a path; otherwise root, then common folders. */
+         * kernel passed a path; otherwise root. No card-wide search:
+         * the initial load only ever walks this one directory. */
         char start_dir[PATH_CAP];
         str_copy(start_dir, "/", sizeof(start_dir));
         if (abi_path[0]) {
-            const char *slash = NULL;
-            for (const char *s = abi_path; *s; s++) if (*s == '/') slash = s;
-            if (slash && slash != abi_path) {
-                int n = (int)(slash - abi_path);
-                if (n >= (int)sizeof(start_dir)) n = (int)sizeof(start_dir) - 1;
-                for (int i = 0; i < n; i++) start_dir[i] = abi_path[i];
-                start_dir[n] = 0;
-            } else if (slash == abi_path) {
-                str_copy(start_dir, "/", sizeof(start_dir));
+            FILINFO fi;
+            if (f_stat(abi_path, &fi) == FR_OK && (fi.fattrib & AM_DIR)) {
+                /* Some kernels pass the file's directory, not the
+                 * full file path: use it as-is. */
+                str_copy(start_dir, abi_path, sizeof(start_dir));
+            } else {
+                const char *slash = NULL;
+                for (const char *s = abi_path; *s; s++) if (*s == '/') slash = s;
+                if (slash && slash != abi_path) {
+                    int n = (int)(slash - abi_path);
+                    if (n >= (int)sizeof(start_dir)) n = (int)sizeof(start_dir) - 1;
+                    for (int i = 0; i < n; i++) start_dir[i] = abi_path[i];
+                    start_dir[n] = 0;
+                } else if (slash == abi_path) {
+                    str_copy(start_dir, "/", sizeof(start_dir));
+                }
             }
             if (start_dir[0] != '/') {
                 char tmp[PATH_CAP];
@@ -2392,16 +2399,7 @@ int main(void)
                 str_copy(start_dir, tmp, sizeof(start_dir));
             }
         }
-        int found = scan_dir(start_dir);
-        /* The ABI path string is empty for appended launches and
-         * the derived dir may simply not contain the file (album
-         * subfolders): if the selected file is not in the staged
-         * listing, search the tree for its directory. The wanted
-         * name may arrive truncated by the kernel (31-byte slot,
-         * issue #2): match truncated prefixes too, and never let a
-         * fallback search replace a listing staged from the ABI
-         * path unless the search actually matched the wanted file
-         * (allow_fallback = !found). */
+        scan_dir(start_dir);
         const char *path_base = "";
         if (abi_path[0]) {
             path_base = abi_path;
@@ -2409,15 +2407,39 @@ int main(void)
                 if (*s == '/') path_base = s + 1;
         }
         const char *want = abi_file[0] ? abi_file : path_base;
-        const char *cands[2] = { abi_file, path_base };
         int have_sel = 0;
         for (int i = 0; i < entry_count && !have_sel; i++)
             if (name_matches_want(entries[i].name, abi_file) ||
                 name_matches_want(entries[i].name, path_base)) have_sel = 1;
-        if (!found || (want[0] && !have_sel)) {
-            int r = find_music_dir(want, !found);
-            if (r > 0) found = r;
+        /* No card-wide walk. With a kernel path, probe only the immediate
+         * subdirectories of the staged directory (the path can point one
+         * level above the file, or be truncated); without one, try the
+         * standard music roots. Both are bounded. */
+        if (!have_sel && abi_path[0]) {
+            DIR d;
+            FILINFO fno;
+            if (f_opendir(&d, start_dir) == FR_OK) {
+                int checked = 0;
+                while (checked < 64) {
+                    loading_anim(start_dir);
+                    if (f_readdir(&d, &fno) != FR_OK || fno.fname[0] == 0) break;
+                    if (!(fno.fattrib & AM_DIR) || fno.fname[0] == '.') continue;
+                    char sub[PATH_CAP];
+                    str_copy(sub, start_dir, sizeof(sub));
+                    if (sub[0] == 0 || sub[strlen(sub) - 1] != '/')
+                        str_append(sub, sizeof(sub), "/");
+                    str_append(sub, sizeof(sub), fno.fname);
+                    checked++;
+                    if (dir_has_mp3(sub, want)) { scan_dir(sub); break; }
+                }
+                f_closedir(&d);
+            }
+        } else if (!have_sel) {
+            static const char *const roots[] = { "/MUSIC", "/MP3", "/MEDIA", "/AUDIO", "/ROMS" };
+            for (unsigned r = 0; r < sizeof(roots) / sizeof(roots[0]); r++)
+                if (dir_has_mp3(roots[r], want)) { scan_dir(roots[r]); break; }
         }
+        const char *cands[2] = { abi_file, path_base };
         int sel = -1;
         for (int t = 0; t < 2 && sel < 0; t++)
             if (cands[t][0])

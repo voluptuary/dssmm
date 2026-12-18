@@ -1,9 +1,11 @@
+// Original project: FluBBa NGPGBA; licenses: original file/component notices and source/Shared/LICENSE.txt. DSSMM modification: imported upstream v0.6.4 audit refresh. Date: 2026-12-17.
 //
 //  TLCS900H.i
 //  TLCS900H
 //
 //  Created by Fredrik Ahlström on 2008-04-02.
 //  Copyright © 2008-2026 Fredrik Ahlström. All rights reserved.
+//  Modified in this repository; see Git history for details.
 //
 #if !__ASSEMBLER__
 	#error This header file is only for use in assembly files!
@@ -48,16 +50,16 @@ t9gprBank		.req r11
 ;@----------------------------------------------------------------------------
 ;@ TLCS900h EQUs
 ;@----------------------------------------------------------------------------
-	.equ TIMER_BASE_RATE,	16		;@ 1	// Ticks
-
-	.equ TIMER_T1_RATE,		(8 * TIMER_BASE_RATE)
-	.equ TIMER_T4_RATE,		(32 * TIMER_BASE_RATE)
-	.equ TIMER_T16_RATE,	(128 * TIMER_BASE_RATE)
-	.equ TIMER_T256_RATE,	(2048 * TIMER_BASE_RATE)
-
 	.equ T9_HINT_RATE,	515
 	.equ T9CYC_SHIFT,	4
-	.equ T9CYCLE,		1<<T9CYC_SHIFT
+	.equ T9CYCLE,		(1<<T9CYC_SHIFT)
+
+	.equ TIMER_BASE_RATE,	4		;@ 1	// Ticks
+
+	.equ TIMER_T1_RATE,		(1<<(3+T9CYC_SHIFT))
+	.equ TIMER_T4_RATE,		(1<<(5+T9CYC_SHIFT))
+	.equ TIMER_T16_RATE,	(1<<(7+T9CYC_SHIFT))
+	.equ TIMER_T256_RATE,	(1<<(11+T9CYC_SHIFT))
 
 	.equ RegW, 0x01
 	.equ RegA, 0x00

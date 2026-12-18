@@ -1,3 +1,4 @@
+# Original project: pogo.gba GBAmp3; license: GPL-2.0-or-later (Helix: GPL-3.0-or-later; see LICENSES/). DSSMM modification: upstream v1.0.8 source refresh. Date: 2026-12-17.
 # gbamp3: DSSMM PogoShell MP3 player plugin build (host devkitARM, no Docker).
 # SD/FatFs layer is shared with gbavid (../gbavid/gbaSD, GPL-3.0-or-later);
 # sc_disk.c (runtime SuperCard data-path select), startup.S and ffconf.h are
@@ -20,7 +21,7 @@ CFLAGS	:= -mcpu=arm7tdmi -marm -mthumb-interwork -O3 -std=gnu99 -Wall -fno-built
 ASFLAGS	:= -mcpu=arm7tdmi -mthumb -mthumb-interwork -I. -I$(GBASD)/include -I$(GBASD)/fatfs
 # Helix decoder hot loops: ARM state + O3 (Thumb generic C was ~6x realtime cost).
 HCFLAGS	:= $(filter-out -mthumb,$(CFLAGS)) -O3 -marm
-# GBAMP3_VERSION_STRING defaults to "1.0.7" in main.c (keep in sync with release tag).
+# GBAMP3_VERSION_STRING defaults to "1.0.8" in main.c (keep in sync with release tag).
 
 BUILD	:= build
 GBASD_SRC	:= $(wildcard $(GBASD)/src/*.c)

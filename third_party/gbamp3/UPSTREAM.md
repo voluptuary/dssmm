@@ -97,3 +97,12 @@ upstream v1.0.7 release binary (158,432 bytes, sha256
 `5429b6e817fcd965239a08bc25ff3a8e12c66d569f9ae22c96476bbc04a430bd`).
 Lane pins in Omega/BLUE/AIR/SuperFW build scripts were stale
 at the v1.0.5 commit and are corrected to this pin.
+
+Refresh (2026-12-17): GBAmp3 v1.0.8 at pogo.gba commit
+`9387f235edbcc7cc7f32fef13fb9b285e40ec36d`. Includes the
+loading screen/spinner, bounded album-directory staging, and
+centered browser status. The upstream audit fixes for ID3v2 footers,
+seek failure/ring reset, VBR size handling, channel reporting, and
+post-seek load metering are also retained. DSSMM keeps its
+`FF_USE_FASTSEEK=0` size trim and card-specific SD layer; generated
+ROMs are built locally, never committed.

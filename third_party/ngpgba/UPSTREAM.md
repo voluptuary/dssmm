@@ -57,3 +57,10 @@ sdt-opt second-pass audit fixes are already in both trees. Lane
 build scripts pin `a8f7bf8...`. The container build is 124,004
 bytes, the same size as the upstream release binary (bytes differ
 by toolchain codegen drift).
+
+Refresh (2026-12-17): applied pogo.gba's v0.6.4 release audit at
+`964efbb` (refreshed release payload commit `7c84928`). Rebased the
+upstream patch set against the v0.6.0 bases and removed untested flash
+word/HI paths; the remaining source changes are included in lane
+builds. FluBBa's license notices and DSSMM card-specific loader ABI
+are preserved.

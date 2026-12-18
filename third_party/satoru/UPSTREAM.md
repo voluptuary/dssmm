@@ -78,3 +78,10 @@ No DSSMM modifications are carried. The upstream-removed
 `src/speedhacks_old._s` leftover was dropped from the vendored
 tree. Container builds: ezflash 184,856 bytes, supercard
 184,556 bytes.
+
+Refresh (2026-12-17): rolled to Satoru v1.13, pogo.gba merge
+`2cc6fe036902419b2a50195670ed7bf65a27632d` (release commit
+`a3396d8`). The upstream game-specific tile/OAM hold fixes are included;
+the menu/loader adaptation remains the established `ezflash`/
+`supercard` build variants. Both variants are rebuilt locally with
+devkitARM; the raw attached release images are not used in kernels.

@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
+/* Original project: voluptuary/pogo.gba GBAvid; license notices are retained in this tree. DSSMM modification: imported upstream launch-path audit fix. Date: 2026-12-17. */
 /* gbavid: AGV video player plugin for DSSMM (PogoShell) kernels.
  * Frame decode, audio ring/DMA pacing and the menu font are adapted from
  * the upstream argie EZ-FLASH .AGV SD player (gbavideo.github.io
@@ -1418,7 +1419,8 @@ int main(void)
             const volatile char *s = (const volatile char *)(abi + 4);
             char buf[160];
             int i;
-            for (i = 0; i < 80; i++) buf[i] = s[i];
+            for (i = 0; i < 160; i++) buf[i] = s[i];
+            buf[159] = 0; /* sentinel: no scan/copy may cross the 160-byte window */
             const char *p = buf;
             while (p < buf + 159 && *p) p++;
             if (p < buf + 159) p++; /* past the NUL: file string starts here */

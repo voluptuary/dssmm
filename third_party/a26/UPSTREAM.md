@@ -44,3 +44,8 @@ skip in `memory.c`. Upstream-only change; no DSSMM
 modifications. The upstream `experimental/` ASM-core
 side-project directory is not vendored (not part of the
 release build).
+
+Refresh (2026-12-17): incorporated the upstream correctness audit at
+`b3a1c086ef5aa84865db62a21bf09e54c50ce782`: ctype calls now receive
+unsigned characters, and the rasterizer's first-pixel invariant is
+initialized explicitly. The release plugin remains v0.3.18.

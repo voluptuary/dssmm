@@ -1,9 +1,11 @@
+// Original project: FluBBa NGPGBA; licenses: original file/component notices and source/Shared/LICENSE.txt. DSSMM modification: imported upstream v0.6.4 audit refresh. Date: 2026-12-17.
 //
 //  TLCS900H_reg.s
 //  TLCS900H
 //
 //  Created by Fredrik Ahlström on 2008-04-02.
 //  Copyright © 2008-2026 Fredrik Ahlström. All rights reserved.
+//  Modified in this repository; see Git history for details.
 //
 #ifdef __arm__
 
@@ -515,9 +517,9 @@ regDIViB:
 ;@----------------------------------------------------------------------------
 regDIViW:
 ;@----------------------------------------------------------------------------
-	ldr r0,[t9gprBank,t9Reg]
 	ldrb r1,[t9pc],#1
 	ldrb r2,[t9pc],#1
+	ldr r0,[t9gprBank,t9Reg]
 	orr r1,r1,r2,lsl#8
 	bl generic_DIV_W
 	str r0,[t9gprBank,t9Reg]
@@ -536,9 +538,9 @@ regDIVSiB:
 ;@----------------------------------------------------------------------------
 regDIVSiW:
 ;@----------------------------------------------------------------------------
-	ldr r0,[t9gprBank,t9Reg]
 	ldrb r1,[t9pc],#1
 	ldrsb r2,[t9pc],#1
+	ldr r0,[t9gprBank,t9Reg]
 	orr r1,r1,r2,lsl#8
 	bl generic_DIV_W
 	str r0,[t9gprBank,t9Reg]
@@ -553,8 +555,8 @@ regLINK:					;@ Link
 	str r0,[t9gprBank,t9Reg,lsl#2]
 	ldrb r1,[t9pc],#1
 	ldrsb r2,[t9pc],#1
-	orr r1,r1,r2,lsl#8
 	add r0,r0,r1
+	add r0,r0,r2,lsl#8
 	str r0,[t9gprBank,#RXSP]
 	t9fetch 10
 
@@ -572,35 +574,38 @@ regBS1F:					;@ Bit Search 1 Forward
 ;@----------------------------------------------------------------------------
 	ldrh r0,[t9gprBank,t9Reg]
 	bic t9f,t9f,#PSR_V
-	mov r1,#0
+	mov r1,#15
+	mov r2,#8
+	mov r0,r0,lsl#16
 bs1fLoop:
-	movs r0,r0,lsr#1
-	bcs bs1fEnd
-	addne r1,r1,#1
+	movs r3,r0,lsl r2
+	movne r0,r3
+	subne r1,r1,r2
+	movs r2,r2,lsr#1
 	bne bs1fLoop
-	orr t9f,t9f,#PSR_V			;@ Bit not found
-bs1fEnd:
+
+	cmp r0,#0
+	orreq t9f,t9f,#PSR_V		;@ Bit not found
 	strb r1,[t9gprBank,#RegA]
 	t9fetch 4
 ;@----------------------------------------------------------------------------
 regBS1B:					;@ Bit Search 1 Backward
 ;@----------------------------------------------------------------------------
 	ldrh r0,[t9gprBank,t9Reg]
-	mov r0,r0,lsl#16
 	bic t9f,t9f,#PSR_V
-	mov r1,#15
-bs1bLoop:
-	movs r0,r0,lsl#1
-	bcs bs1bEnd
-	subne r1,r1,#1
-	bne bs1bLoop
 	mov r1,#0
-	orr t9f,t9f,#PSR_V			;@ Bit not found
-bs1bEnd:
-	mov r0,r0,lsr#28
-	strb r0,[t9gprBank,#RegA]
-	t9fetch 4
+	mov r2,#8
+bs1bLoop:
+	movs r3,r0,lsr r2
+	movne r0,r3
+	addne r1,r1,r2
+	movs r2,r2,lsr#1
+	bne bs1bLoop
 
+	cmp r0,#0
+	orreq t9f,t9f,#PSR_V		;@ Bit not found
+	strb r1,[t9gprBank,#RegA]
+	t9fetch 4
 ;@----------------------------------------------------------------------------
 regDAA:						;@ Decimal Adjust Accumulator
 ;@----------------------------------------------------------------------------
@@ -1118,9 +1123,9 @@ regTSETW:					;@ Test and Set
 ;@----------------------------------------------------------------------------
 regMINC1:					;@ 0x38 Modulo Increment 1
 ;@----------------------------------------------------------------------------
-	ldrh r0,[t9gprBank,t9Reg]
 	ldrb r1,[t9pc],#1
 	ldrb r2,[t9pc],#1
+	ldrh r0,[t9gprBank,t9Reg]
 	orr r1,r1,r2,lsl#8
 	add r2,r0,#1
 	and r2,r2,r1
@@ -1131,9 +1136,9 @@ regMINC1:					;@ 0x38 Modulo Increment 1
 ;@----------------------------------------------------------------------------
 regMINC2:					;@ 0x39 Modulo Increment 2
 ;@----------------------------------------------------------------------------
-	ldrh r0,[t9gprBank,t9Reg]
 	ldrb r1,[t9pc],#1
 	ldrb r2,[t9pc],#1
+	ldrh r0,[t9gprBank,t9Reg]
 	orr r1,r1,r2,lsl#8
 	add r2,r0,#2
 	and r2,r2,r1
@@ -1144,9 +1149,9 @@ regMINC2:					;@ 0x39 Modulo Increment 2
 ;@----------------------------------------------------------------------------
 regMINC4:					;@ 0x3A Modulo Increment 4
 ;@----------------------------------------------------------------------------
-	ldrh r0,[t9gprBank,t9Reg]
 	ldrb r1,[t9pc],#1
 	ldrb r2,[t9pc],#1
+	ldrh r0,[t9gprBank,t9Reg]
 	orr r1,r1,r2,lsl#8
 	add r2,r0,#4
 	and r2,r2,r1
@@ -1158,9 +1163,9 @@ regMINC4:					;@ 0x3A Modulo Increment 4
 ;@----------------------------------------------------------------------------
 regMDEC1:					;@ 0x3C Modulo Decrement 1
 ;@----------------------------------------------------------------------------
-	ldrh r0,[t9gprBank,t9Reg]
 	ldrb r1,[t9pc],#1
 	ldrb r2,[t9pc],#1
+	ldrh r0,[t9gprBank,t9Reg]
 	orr r1,r1,r2,lsl#8
 	sub r2,r0,#1
 	and r2,r2,r1
@@ -1171,9 +1176,9 @@ regMDEC1:					;@ 0x3C Modulo Decrement 1
 ;@----------------------------------------------------------------------------
 regMDEC2:					;@ 0x3D Modulo Decrement 2
 ;@----------------------------------------------------------------------------
-	ldrh r0,[t9gprBank,t9Reg]
 	ldrb r1,[t9pc],#1
 	ldrb r2,[t9pc],#1
+	ldrh r0,[t9gprBank,t9Reg]
 	orr r1,r1,r2,lsl#8
 	sub r2,r0,#2
 	and r2,r2,r1
@@ -1184,9 +1189,9 @@ regMDEC2:					;@ 0x3D Modulo Decrement 2
 ;@----------------------------------------------------------------------------
 regMDEC4:					;@ 0x3E Modulo Decrement 4
 ;@----------------------------------------------------------------------------
-	ldrh r0,[t9gprBank,t9Reg]
 	ldrb r1,[t9pc],#1
 	ldrb r2,[t9pc],#1
+	ldrh r0,[t9gprBank,t9Reg]
 	orr r1,r1,r2,lsl#8
 	sub r2,r0,#4
 	and r2,r2,r1
@@ -1198,43 +1203,43 @@ regMDEC4:					;@ 0x3E Modulo Decrement 4
 ;@----------------------------------------------------------------------------
 regMULB:					;@ Multiply
 ;@----------------------------------------------------------------------------
+	ldrb r1,[t9gprBank,t9Reg,ror#30]
+	ldrb r2,[t9gprBank,t9Reg2]	;@ reg R
 	and t9Reg2,r0,#0x06			;@ From Second
 	mov t9Reg2,t9Reg2,lsl#1
-	ldrb r1,[t9gprBank,t9Reg,ror#30]
-	ldrb r0,[t9gprBank,t9Reg2]	;@ reg R
-	mul r0,r1,r0
+	mul r0,r1,r2
 	strh r0,[t9gprBank,t9Reg2]	;@ reg R
 	t9fetch 18
 ;@----------------------------------------------------------------------------
 regMULW:					;@ Multiply
 ;@----------------------------------------------------------------------------
+	ldrh r1,[t9gprBank,t9Reg]
+	ldrh r2,[t9gprBank,t9Reg2]	;@ reg R
 	and t9Reg2,r0,#0x07			;@ From Second
 	mov t9Reg2,t9Reg2,lsl#2
-	ldrh r1,[t9gprBank,t9Reg]
-	ldrh r0,[t9gprBank,t9Reg2]	;@ reg R
-	mul r0,r1,r0
+	mul r0,r1,r2
 	str r0,[t9gprBank,t9Reg2]	;@ reg R
 	t9fetch 26
 
 ;@----------------------------------------------------------------------------
 regMULSB:					;@ Multiply Signed
 ;@----------------------------------------------------------------------------
+	ldrsb r1,[t9gprBank,t9Reg]
+	ldrsb r2,[t9gprBank,t9Reg2]	;@ reg R
 	and t9Reg2,r0,#0x06			;@ From Second
 	mov t9Reg,t9Reg,ror#30
 	mov t9Reg2,t9Reg2,lsl#1
-	ldrsb r1,[t9gprBank,t9Reg]
-	ldrsb r0,[t9gprBank,t9Reg2]	;@ reg R
-	mul r0,r1,r0
+	mul r0,r1,r2
 	strh r0,[t9gprBank,t9Reg2]	;@ reg R
 	t9fetch 18
 ;@----------------------------------------------------------------------------
 regMULSW:					;@ Multiply Signed
 ;@----------------------------------------------------------------------------
+	ldrsh r1,[t9gprBank,t9Reg]
+	ldrsh r2,[t9gprBank,t9Reg2]	;@ reg R
 	and t9Reg2,r0,#0x07			;@ From Second
 	mov t9Reg2,t9Reg2,lsl#2
-	ldrsh r1,[t9gprBank,t9Reg]
-	ldrsh r0,[t9gprBank,t9Reg2]	;@ reg R
-	mul r0,r1,r0
+	mul r0,r1,r2
 	str r0,[t9gprBank,t9Reg2]	;@ reg R
 	t9fetch 26
 
@@ -1242,9 +1247,9 @@ regMULSW:					;@ Multiply Signed
 regDIVB:					;@ Division
 ;@----------------------------------------------------------------------------
 	and t9Reg2,r0,#0x06			;@ From Second
-	mov t9Reg2,t9Reg2,lsl#1
 	ldrb r1,[t9gprBank,t9Reg,ror#30]
 	ldrh r0,[t9gprBank,t9Reg2]	;@ reg R
+	mov t9Reg2,t9Reg2,lsl#1
 	bl generic_DIV_B
 	strh r0,[t9gprBank,t9Reg2]	;@ reg R
 	t9fetch 18
@@ -1262,10 +1267,10 @@ regDIVW:					;@ Division
 regDIVSB:					;@ Division Signed
 ;@----------------------------------------------------------------------------
 	and t9Reg2,r0,#0x06			;@ From Second
-	mov t9Reg,t9Reg,ror#30
-	mov t9Reg2,t9Reg2,lsl#1
 	ldrsb r1,[t9gprBank,t9Reg]
 	ldrsh r0,[t9gprBank,t9Reg2]	;@ reg R
+	mov t9Reg,t9Reg,ror#30
+	mov t9Reg2,t9Reg2,lsl#1
 	bl generic_DIV_B
 	strh r0,[t9gprBank,t9Reg2]	;@ reg R
 	t9fetch 18

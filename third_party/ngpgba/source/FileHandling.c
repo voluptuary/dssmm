@@ -1,3 +1,4 @@
+// Original project: FluBBa NGPGBA; licenses: original file/component notices and source/Shared/LICENSE.txt. DSSMM modification: imported upstream v0.6.4 audit refresh. Date: 2026-12-17.
 // Modified in this repository; see Git history for details.
 #include <gba.h>
 #include <string.h>
@@ -250,7 +251,6 @@ bool loadGame(const RomHeader *rh) {
 //---------------------------------------------------------------------------------
 bool loadROM(const u8 *rom, int size) {
 	selectedGame = selected;
-	cls(0);
 	if (isConsoleRunning()) {
 		drawText("     Please wait, power off.", 9);
 		turnPowerOff();
@@ -339,7 +339,6 @@ void loadBioses(void) {
 			}
 		}
 	}
-	installBIOS(biosSpace);
 }
 
 //---------------------------------------------------------------------------------

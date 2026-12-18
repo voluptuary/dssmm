@@ -1,5 +1,4 @@
-// Modified in this repository: unconditional HLE BIOS install fallback
-// when initFileHelper finds no appended ROMs (see main()).
+// Original project: FluBBa NGPGBA; licenses: original file/component notices and source/Shared/LICENSE.txt. DSSMM modification: imported upstream v0.6.4 audit refresh. Date: 2026-12-17.
 #include <gba.h>
 #include <string.h>
 
@@ -66,11 +65,7 @@ int main(int argc, char **argv) {
 	if (initFileHelper(NGPID)) {
 		loadBioses();
 	}
-	else {
-		// No appended ROM headers (e.g. plugin launch): still install
-		// the HLE BIOS, otherwise biosSpace stays zero (empty BIOS bank).
-		installBIOS(biosSpace);
-	}
+	installBIOS(biosSpace);
 	checkMachine();
 	machineInit();
 	if (romsAvailable > 0) {

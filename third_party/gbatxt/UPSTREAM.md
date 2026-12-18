@@ -34,3 +34,8 @@ fetch GBAtxt during a build; each kernel lane's
 `scripts/build-gbatxt.sh` copies the trees to a temporary
 directory and builds locally with devkitARM. Generated `.elf`,
 `.gba` and build directories are never committed.
+
+Refresh (2026-12-17): imported the v1.0.1 same-tag audit at
+`c2f6eba`, including bounds-safe cursor/undo handling, failed read and
+close reporting, path/ABI limits, and safer SuperCard write handling.
+The embedded font and lane-specific card code remain as documented.

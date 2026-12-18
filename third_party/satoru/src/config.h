@@ -1,3 +1,4 @@
+/* Original project: Excalica Satoru / Merkin's Mix; license: GPL-2.0 (LICENSE). DSSMM modification: imported pogo.gba v1.13 source. Date: 2026-12-17. */
 #ifndef __CONFIG_H__
 #define __CONFIG_H__
 
@@ -7,7 +8,7 @@
 #define SRAM_SIZE 64
 #endif
 
-#define VERSION "v1.12"
+#define VERSION "v1.13"
 
 //#define LITTLESOUNDDJ 0
 //Little Sound DJ Hack requires M3/G6/Supercard

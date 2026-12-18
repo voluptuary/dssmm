@@ -67,3 +67,9 @@ About casing/title. BUILD_NUMBER now pinned upstream to the
 v1.0.5 tag count (2069). The DSSMM modifications recorded
 above (charter date header, play-error screen, dead
 `menu_draw_u32` removal, comment spellings) were reapplied.
+
+Refresh (2026-12-17): imported the upstream adversarial audit at
+`b3a1c086ef5aa84865db62a21bf09e54c50ce782`, including the bounded
+160-byte launch-ABI parser with an explicit terminator. DSSMM's
+play-error/card-layer adaptations remain intact; generated payloads
+are rebuilt locally.

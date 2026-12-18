@@ -1,3 +1,4 @@
+// Original project: FluBBa NGPGBA; licenses: original file/component notices and source/Shared/LICENSE.txt. DSSMM modification: imported upstream v0.6.4 audit refresh. Date: 2026-12-17.
 #ifdef __arm__
 
 #include "TLCS900H/TLCS900H.i"
@@ -305,47 +306,25 @@ updateSlowIO:				;@ Call once every frame, updates rtc and battery levels.
 	and r1,r0,#0x0F
 	cmp r1,#0x0A
 	addpl r0,r0,#0x06
-	stmfd sp!,{r4}
-	cmp r0,#0x32
-	bhi dayOverflow
-	ldrb r3,[r2,#0x92]			;@ Month (BCD): days in r1
-	mov r1,#31
-	cmp r3,#0x02
-	beq febDays
-	;@ 30-day months (BCD 04/06/09/12): separate compares - a cmpeq chain
-	;@ skips every test after the first unequal one (LOW-10 audit fix).
-	cmp r3,#0x04
-	moveq r1,#30
-	cmp r3,#0x06
-	moveq r1,#30
-	cmp r3,#0x09
-	moveq r1,#30
-	cmp r3,#0x12
-	moveq r1,#30
-	b monthDaysDone
-febDays:
-	mov r1,#28
-	ldrb r3,[r2,#0x91]			;@ Year (BCD): leap iff year % 4 == 0
-	mov r4,r3,lsr#4
-	add r4,r4,r4
-	and r3,r3,#0x0F
-	add r3,r3,r4
-	tst r3,#3
-	addeq r1,r1,#1
-monthDaysDone:
-	mov r4,r0,lsr#4
-	add r4,r4,r4,lsl#2
-	add r4,r4,r4,lsl#1
-	and r3,r0,#0x0F
-	add r4,r4,r3
-	cmp r4,r1
-	bls daysOk
-dayOverflow:
-	mov r0,#1
-daysOk:
-	ldmfd sp!,{r4}
+	ldrb r1,[r2,#0x97]			;@ WeekDay / Leap Year
+	and r1,r1,#0x37
+	add r1,r1,#1
+	and r3,r1,#0xF
+	cmp r3,#7
+	andpl r1,r1,#0x30
+	strb r1,[r2,#0x97]			;@ WeekDay / Leap Year
+	ldrb r3,[r2,#0x92]			;@ Month
+	cmp r3,#0x10				;@ Convert packed BCD month to a table index.
+	subpl r3,r3,#6
+	cmp r3,#2					;@ February?
+	tsteq r1,#0x30				;@ Check for leap year
+	adrne r1,daysInMonth-1
+	ldrbne r1,[r1,r3]
+	moveq r1,#0x29				;@ 29 days in Feb on leap years
+	cmp r0,r1
+	movhi r0,#1
 	strb r0,[r2,#0x93]			;@ Days
-	bls checkForAlarm
+	ble checkForAlarm
 
 	ldrb r0,[r2,#0x92]			;@ Months
 	add r0,r0,#0x01
@@ -356,14 +335,22 @@ daysOk:
 	movpl r0,#1
 	strb r0,[r2,#0x92]			;@ Months
 	bmi checkForAlarm
-	ldrb r0,[r2,#0x91]			;@ Year rolls over at 99 -> 00
+
+	ldrb r0,[r2,#0x91]			;@ Year
 	add r0,r0,#0x01
 	and r1,r0,#0x0F
 	cmp r1,#0x0A
 	addpl r0,r0,#0x06
 	cmp r0,#0xA0
-	movhs r0,#0
+	movpl r0,#0
 	strb r0,[r2,#0x91]			;@ Year
+	ldrb r1,[r2,#0x97]			;@ WeekDay / Leap Year
+	and r0,r0,#0x13				;@ We only need lowest bit of top nybble
+	add r0,r0,r0,lsr#3
+	and r0,r0,#3
+	and r1,r1,#7
+	orr r1,r1,r0,lsl#4
+	strb r1,[r2,#0x97]			;@ WeekDay / Leap Year
 
 checkForAlarm:
 	ldrb r0,[r2,#0x96]			;@ Seconds
@@ -382,6 +369,10 @@ checkForAlarm:
 
 	bx lr
 
+;@----------------------------------------------------------------------------
+daysInMonth:
+	.byte 0x31, 0x28, 0x31, 0x30, 0x31, 0x30, 0x31, 0x31, 0x30, 0x31, 0x30, 0x31
+	.align 2
 ;@----------------------------------------------------------------------------
 ADStart:
 ;@----------------------------------------------------------------------------

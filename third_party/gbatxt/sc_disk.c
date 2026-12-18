@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Original project: voluptuary/pogo.gba gbaSD; license notices are retained in this tree. DSSMM modification: imported upstream GBAtxt disk-layer audit refresh. Date: 2026-12-17. */
 /* gbatxt: FatFs disk glue with a runtime-selected SuperCard data path.
  * Copied from gbavid/plugin/sc_disk.c in this repository and modified
  * here: a writable disk_write() (CMD25 + the gbaSD asm sector writer
@@ -33,6 +34,9 @@
 #define WAIT_DATA_TIMEOUT  0x400000u
 
 static int sc_mode = -1; /* 0 = standard port, 1 = Lite/Chis port */
+
+/* gbaSD asm (supercard_io.s): polls DAT0 until the card leaves busy. */
+extern int wait_dat0_idle(unsigned timeout);
 
 static void sc_empty_clocks(unsigned count)
 {
@@ -208,8 +212,7 @@ static int sc_probe_mode(void)
         sc_mode = 1;
         return 0;
     }
-    sc_mode = 0;
-    return -1;
+    return -1; /* leave sc_mode < 0: a later disk_initialize/disk_read re-probes */
 }
 
 DSTATUS disk_initialize(BYTE pdrv)
@@ -252,14 +255,25 @@ static int sc_write_blocks_mode(const uint8_t *buffer, uint64_t lba, unsigned co
      * sector, and CMD12 stops the transfer afterwards. */
     int cmd = 25;
     if (!sc_send_command((uint8_t)cmd, arg)) return -1;
-    if (!sc_receive_response(resp, sizeof(resp)) || resp[0] != (uint8_t)cmd) {
+    uint32_t status = 0;
+    int resp_ok = sc_receive_response(resp, sizeof(resp));
+    if (resp_ok) {
+        status = (uint32_t)resp[1] << 24 | (uint32_t)resp[2] << 16 |
+                 (uint32_t)resp[3] << 8 | resp[4];
+    }
+    if (!resp_ok || resp[0] != (uint8_t)cmd || (status & 0xfff9e008u)) {
         (void)sc_send_command(12, 0);
         (void)sc_receive_response(resp, sizeof(resp));
         sc_empty_clocks(32);
         return -1;
     }
-    int err = mode ? sc_write_sectors_w1(buffer, count, 0x400000u)
-                   : sc_write_sectors_w0(buffer, count, 0x400000u);
+    /* F1: writes always go through the standard data register, even
+     * when reads use the Lite/Chis port (mode): canonical gbaSD never
+     * uses the fast-ROM-mirror writer on Lite (supercard_driver.c:
+     * SC_FAST_ROM_MIRROR defaults false; "SC lite can't use the
+     * faster waitstates"). */
+    (void)mode;
+    int err = sc_write_sectors_w0(buffer, count, 0x400000u);
     if (err != 0) {
         (void)sc_send_command(12, 0);
         (void)sc_receive_response(resp, sizeof(resp));
@@ -269,7 +283,7 @@ static int sc_write_blocks_mode(const uint8_t *buffer, uint64_t lba, unsigned co
     if (!sc_send_command(12, 0)) { sc_empty_clocks(32); return -1; }
     if (!sc_receive_response(resp, sizeof(resp))) { sc_empty_clocks(32); return -1; }
     sc_empty_clocks(32);
-    if (!sc_wait_idle()) return -1;
+    if (!wait_dat0_idle(0x200000u)) return -1;
     return 0;
 }
 
@@ -278,7 +292,10 @@ DRESULT disk_write(BYTE pdrv, const BYTE *buff, LBA_t sector, UINT count)
     (void)pdrv;
     if (cart_kind == CART_SUPERCARD) {
         if (sc_mode < 0 && sc_probe_mode() != 0) return RES_ERROR;
-        return sc_write_blocks_mode(buff, sector, count, sc_mode) == 0 ? RES_OK : RES_ERROR;
+        for (int attempt = 0; attempt < 3; attempt++) {
+            if (sc_write_blocks_mode(buff, sector, count, sc_mode) == 0) return RES_OK;
+        }
+        return RES_ERROR;
     }
     return cart_write(buff, (uint32_t)sector, count) ? RES_ERROR : RES_OK;
 }

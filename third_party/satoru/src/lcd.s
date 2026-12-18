@@ -1,3 +1,4 @@
+/* Original project: Excalica Satoru / Merkin's Mix; license: GPL-2.0 (LICENSE). DSSMM modification: imported pogo.gba v1.13 source. Date: 2026-12-17. */
 @ Modified in this repository; see Git history for details.
 @TODO:
 @Workaround for screen garbage on UI
@@ -3003,18 +3004,16 @@ FF46_W_wait_done:
 	movge r0,#0
 	cmp r0,#0
 	bne_long ob_dma			@during the lines: sprite bands, or uploaded early
-	ldr r2,=oaml0_on		@at line 0 with oaml0_hold on (Lucky Luke): note it
+	ldr r2,=oaml0_on		@in VBlank or at line 0 with oaml0_hold on (Lucky Luke): note it
 	ldrb r12,[r2]
 	cmp r12,#0
 	beq 4f
 	tst cycles,#CYC_LCD_ENABLED
 	beq 4f
-	ldrb_ r12,scanline
-	cmp r12,#0
-	ldrb r12,[r2,#1]
-	andeq r12,r12,#0xC0		@(bits 7, 6: tiles held, an OAM DMA at line 143 since)
-	orreq r12,r12,#OAML0_FRAMES
-	streqb r12,[r2,#1]
+	ldrb r12,[r2,#1]		@(in VBlank too: Lucky Luke's DMA moves between lines 144-150
+	and r12,r12,#0xC0		@and 0, all after newframe_vblank; bits 7, 6: tiles held, an
+	orr r12,r12,#OAML0_FRAMES	@OAM DMA at line 143 since)
+	strb r12,[r2,#1]
 4:	ldr r2,=oband_state		@in VBlank (or with the LCD off): the OAM the next frame's
 	mov r12,#1			@lines show until its first DMA during the lines (ob_dma)
 	strb r12,[r2,#OB_VBL]

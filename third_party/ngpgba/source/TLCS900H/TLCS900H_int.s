@@ -1,10 +1,11 @@
-// Modified in this repository; see Git history for details.
+// Original project: FluBBa NGPGBA; licenses: original file/component notices and source/Shared/LICENSE.txt. DSSMM modification: imported upstream v0.6.4 audit refresh. Date: 2026-12-17.
 //
 //  TLCS900H_int.s
 //  TLCS900H
 //
 //  Created by Fredrik Ahlström on 2008-04-02.
 //  Copyright © 2008-2026 Fredrik Ahlström. All rights reserved.
+//  Modified in this repository; see Git history for details.
 //
 #ifdef __arm__
 
@@ -1047,17 +1048,14 @@ updateTimers:				;@ r0 = cputicks (515)
 	beq timer0End
 t0c0:							;@ TIMER0 case 0
 t0c2:
-	cmp r1,#0x02
-	movmi r0,#TIMER_T1_RATE		;@ TIMER0 case 1
-	moveq r0,#TIMER_T4_RATE		;@ TIMER0 case 2
-	movhi r0,#TIMER_T16_RATE	;@ TIMER0 case 3
-	movmi r3,#7					;@ Modified in this repository: rates are
-	moveq r3,#9					;@ powers of two, so divide by shifting
-	movhi r3,#11					;@ instead of a subtract loop (below).
+	mov r1,r1,lsl#1
+	add r1,r1,#5
+	mov r0,#1
+	mov r0,r0,lsl r1
 	ldr r12,[t9ptr,#tlcsTimerClock]
-	add r12,r12,r6				;@ r6 = cputicks
-	add r2,r2,r12,lsr r3
 	sub r0,r0,#1
+	add r12,r12,r6				;@ r6 = cputicks
+	add r2,r2,r12,lsr r1
 	and r12,r12,r0
 	str r12,[t9ptr,#tlcsTimerClock]
 
@@ -1086,17 +1084,13 @@ t1c0:							;@ TIMER1 case 0
 		beq timer1End
 
 t1c2:
-	cmp r1,#0x08
-	movmi r0,#TIMER_T1_RATE		;@ TIMER1 case 1
-	moveq r0,#TIMER_T16_RATE	;@ TIMER1 case 2
-	movhi r0,#TIMER_T256_RATE	;@ TIMER1 case 3
-	movmi r3,#7					;@ Modified in this repository: see TIMER0.
-	moveq r3,#11
-	movhi r3,#15
+	add r1,r1,#3
+	mov r0,#1
+	mov r0,r0,lsl r1
 	ldr r12,[t9ptr,#tlcsTimerClock+4]
-	add r12,r12,r6				;@ r6 = cputicks
-	add r2,r2,r12,lsr r3
 	sub r0,r0,#1
+	add r12,r12,r6				;@ r6 = cputicks
+	add r2,r2,r12,lsr r1
 	and r12,r12,r0
 	str r12,[t9ptr,#tlcsTimerClock+4]
 
@@ -1122,17 +1116,14 @@ noTimer1:
 	ldrb r2,[t9ptr,#tlcsUpCounter+2]
 
 t2c2:
-	cmp r1,#0x02
-	movmi r0,#TIMER_T1_RATE		;@ TIMER2 case 1
-	moveq r0,#TIMER_T4_RATE		;@ TIMER2 case 2
-	movhi r0,#TIMER_T16_RATE	;@ TIMER2 case 3
-	movmi r3,#7					;@ Modified in this repository: see TIMER0.
-	moveq r3,#9
-	movhi r3,#11
+	mov r1,r1,lsl#1
+	add r1,r1,#5
+	mov r0,#1
+	mov r0,r0,lsl r1
 	ldr r12,[t9ptr,#tlcsTimerClock+8]
-	add r12,r12,r6				;@ r6 = cputicks
-	add r2,r2,r12,lsr r3
 	sub r0,r0,#1
+	add r12,r12,r6				;@ r6 = cputicks
+	add r2,r2,r12,lsr r1
 	and r12,r12,r0
 	str r12,[t9ptr,#tlcsTimerClock+8]
 
@@ -1163,23 +1154,18 @@ noTimer2:
 	ldrb r2,[t9ptr,#tlcsUpCounter+3]
 	ldrb r1,[t9ptr,#tlcsT23Mod]
 	ands r1,r1,#0x0C
-;@	bne t3c2
 t3c0:							;@ TIMER3 case 0
 		addeq r2,r2,r5			;@ Timer2 chain
 		beq timer3End
 
 t3c2:
-	cmp r1,#0x08
-	movmi r0,#TIMER_T1_RATE		;@ TIMER3 case 1
-	moveq r0,#TIMER_T16_RATE	;@ TIMER3 case 2
-	movhi r0,#TIMER_T256_RATE	;@ TIMER3 case 3
-	movmi r3,#7					;@ Modified in this repository: see TIMER0.
-	moveq r3,#11
-	movhi r3,#15
+	add r1,r1,#3
+	mov r0,#1
+	mov r0,r0,lsl r1
 	ldr r12,[t9ptr,#tlcsTimerClock+12]
-	add r12,r12,r6				;@ r6 = cputicks
-	add r2,r2,r12,lsr r3
 	sub r0,r0,#1
+	add r12,r12,r6				;@ r6 = cputicks
+	add r2,r2,r12,lsr r1
 	and r12,r12,r0
 	str r12,[t9ptr,#tlcsTimerClock+12]
 

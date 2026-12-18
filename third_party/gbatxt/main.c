@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
+/* Original project: voluptuary/pogo.gba GBAtxt; license notices are retained in this tree. DSSMM modification: imported upstream audit refresh. Date: 2026-12-17. */
 /* GBAtxt: extremely lightweight text/.md viewer+editor plugin for DSSMM
  * (PogoShell) kernels. Skeleton adapted from gbamp3/gbavid in this
  * repository (GBAvid/GBAmp3 menu helpers, baked DSSMM font, FatFs/gbaSD SD access,
@@ -495,6 +496,7 @@ static void vr_to_pos(unsigned tvr, unsigned vc, unsigned *oline, unsigned *ocol
 			unsigned sl = seg_len_at(ln, s);
 			if (vr == tvr) {
 				unsigned c = s + vc;
+				if (c > s + sl) c = s + sl;
 				if (c > len) c = len;
 				*oline = ln; *ocol = c;
 				return;
@@ -514,8 +516,8 @@ static unsigned line_offset(unsigned line, unsigned col)
 typedef struct {
     uint8_t kind;
     uint8_t ch;
-    uint16_t line;
-    uint16_t col;
+    uint32_t line;
+    uint32_t col;
 } UndoOp;
 #define UNDO_MAX 128
 static UndoOp undo_stack[UNDO_MAX] __attribute__((section(".sbss")));
@@ -528,8 +530,8 @@ static void undo_push(unsigned kind, unsigned line, unsigned col, unsigned ch)
     }
     undo_stack[undo_count].kind = (uint8_t)kind;
     undo_stack[undo_count].ch = (uint8_t)ch;
-    undo_stack[undo_count].line = (uint16_t)line;
-    undo_stack[undo_count].col = (uint16_t)col;
+    undo_stack[undo_count].line = line;
+    undo_stack[undo_count].col = col;
     undo_count++;
 }
 static void apply_insert(unsigned line, unsigned col, unsigned char ch)
@@ -558,6 +560,10 @@ static void do_undo(void)
     }
     UndoOp op = undo_stack[--undo_count];
     unsigned line = op.line, col = op.col;
+    if (line >= nlines || col > line_len[line]) {
+        str_copy(status_msg, "Nothing to undo", sizeof(status_msg));
+        return;
+    }
     if (op.kind == 1) {          /* INS -> DEL */
         apply_delete(line, col);
     } else if (op.kind == 2) {   /* DEL -> INS */
@@ -641,6 +647,7 @@ static void insert_newline(void)
     undo_push(1, cur_line, cur_col, 0);
     apply_insert(cur_line, cur_col, '\n');
     cur_line++;
+    if (cur_line >= nlines) cur_line = nlines - 1; /* split past the 8192-line index cap */
     cur_col = 0;
     txt_dirty = 1;
     status_msg[0] = 0;
@@ -675,7 +682,9 @@ static int load_file(const char *path)
     for (;;) {
         char chunk[256];
         UINT nr = 0;
-        if (f_read(&fil, chunk, sizeof(chunk), &nr) != FR_OK || nr == 0) break;
+        FRESULT fr = f_read(&fil, chunk, sizeof(chunk), &nr);
+        if (fr != FR_OK) { f_close(&fil); return -1; }
+        if (nr == 0) break;
         for (UINT i = 0; i < nr; i++) {
             unsigned char c = (unsigned char)chunk[i];
             if (prev_cr) {
@@ -749,8 +758,8 @@ static int save_file(void)
     UINT nw = 0;
     if (f_open(&fil, cur_path, FA_WRITE | FA_CREATE_ALWAYS) != FR_OK) return -1;
     FRESULT ok = f_write(&fil, txt_buf, txt_len, &nw);
-    f_close(&fil);
-    if (ok != FR_OK || nw != txt_len) return -1;
+    FRESULT cok = f_close(&fil);
+    if (ok != FR_OK || nw != txt_len || cok != FR_OK) return -1;
     txt_dirty = 0;
     str_copy(status_msg, "Saved", sizeof(status_msg));
     return 0;
@@ -1242,6 +1251,7 @@ static int scan_dir(const char *dir)
         int isdir = (fno.fattrib & AM_DIR) != 0;
         if (!isdir && !name_is_txtmd(fno.fname)) continue;
         if (strcmp_n(fno.fname, ".") == 0 || strcmp_n(fno.fname, "..") == 0) continue;
+        if ((unsigned)strlen(dir) + 1 + (unsigned)strlen(fno.fname) + 1 > PATH_CAP) continue;
         BrowserEntry *e = &entries[entry_count];
         char path[PATH_CAP];
         int o = 0;
@@ -1473,22 +1483,24 @@ int main(void)
             char buf[160];
             int i;
             for (i = 0; i < 160; i++) buf[i] = s[i];
+            buf[159] = 0; /* sentinel: no scan/copy may cross the window */
+            const char *end = buf + 159;
             const char *p = buf;
-            while (p < buf + 159 && *p) p++;
-            if (p < buf + 159) p++;
+            while (*p) p++;
+            if (p < end) p++;
             const char *base = p;
             const char *q = p;
-            while (q < buf + 159 && *q) {
+            while (q < end && *q) {
                 if (*q == '/' || *q == '\\') base = q + 1;
                 q++;
             }
             int o = 0;
-            while (base[o] && o < 47) { abi_file[o] = base[o]; o++; }
+            while (o < 47 && base[o]) { abi_file[o] = base[o]; o++; }
             abi_file[o] = 0;
-            if (q < buf + 159) {
+            if (q < end) {
                 const char *full = q + 1;
                 o = 0;
-                while (full[o] && o < 126) {
+                while (o < 126 && full[o]) {
                     char ch = full[o];
                     abi_path[o] = (ch == '\\') ? '/' : ch;
                     o++;
@@ -1518,7 +1530,8 @@ int main(void)
         if (abi_path[0] && load_file(cur_path) == 0) opened = 1;
         if (!opened && abi[2] == 0xFAB0BABE && abi[3] == 2 &&
             abi[0] > 0 && abi[0] <= TXT_MAX_BYTES &&
-            abi[1] >= 0x08000000u && abi[1] < 0x0E000000u) {
+            abi[1] >= 0x08000000u &&
+            (uint64_t)abi[1] + abi[0] <= 0x0A000000u) {
             if (load_from_memory((const volatile uint8_t *)(uintptr_t)abi[1], abi[0]) == 0)
                 opened = 1;
         }

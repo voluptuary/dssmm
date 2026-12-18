@@ -1,4 +1,4 @@
-// Modified in this repository; see Git history for details.
+// Original project: FluBBa NGPGBA; licenses: original file/component notices and source/Shared/LICENSE.txt. DSSMM modification: imported upstream v0.6.4 audit refresh. Date: 2026-12-17.
 
 #include <gba.h>
 
@@ -138,23 +138,9 @@ void iBIOSHLE(int vector) {
 			bank = 0x800000;
 		}
 		int destination = rCodeL(0x38) + bank;
-		int source = rCodeL(0x3C);	// Absolute guest address (SDK XHL3); adding bank read ROM, not WRAM.
-		int count = rCodeW(0x34) * 256;
+		int source = rCodeL(0x3C);
 
-		{
-			// Bound to the selected chip's size (LO/HI are 2MB each on
-			// 4MB carts; HI writes go through the second overlay half
-			// in NGPFlash, and are dropped on single-chip/MB builds).
-			unsigned int off = (unsigned int)(destination - bank);
-			unsigned int limit = (bank == 0x800000)
-				? (flashSize > 0x200000 ? flashSize - 0x200000 : 0)
-				: (flashSize > 0x200000 ? 0x200000 : flashSize);
-			if (off >= limit) {
-				rCodeB(0x30) = 1;
-				break;
-			}
-			if (count > (int)(limit - off)) count = (int)(limit - off);
-		}
+		int count = rCodeW(0x34) * 256;
 		for (i = 0; i < count; i++) {
 			t9StoreBX(0xAA, bank + 0x5555);
 			t9StoreBX(0x55, bank + 0x2AAA);
@@ -164,27 +150,23 @@ void iBIOSHLE(int vector) {
 		int block = getBlockFromAddress(destination);
 		markBlockDirty(rCodeB(0x30), block);
 
-		rCodeB(0x30) = 0;		// RA3 = SYS_SUCCESS
+		rCodeB(0x30) = 0;	// RA3 = SYS_SUCCESS
 	}
 		break;
 
 	// VECT_FLASHALLERS (0xFF7042)
 	case 0x07:
-	{
-		u32 sel = (rCodeB(0x30) == 1) ? 0x800000 : 0x200000;
-		t9StoreBX(0xAA, sel + 0x5555);
-		t9StoreBX(0x55, sel + 0x2AAA);
-		t9StoreBX(0x80, sel + 0x5555);
-		t9StoreBX(0xAA, sel + 0x5555);
-		t9StoreBX(0x55, sel + 0x2AAA);
-		t9StoreBX(0x10, sel + 0x5555);	// chip erase (FlashEraseChip)
+		// TODO
 		rCodeB(0x30) = 0;	// RA3 = SYS_SUCCESS
-	}
 		break;
 	// VECT_FLASHERS (0xFF7082)
 	case 0x08:
 	{
-		u32 address = (rCodeB(0x30) == 1) ? 0x800000 : 0x200000;
+		u32 address = 0x200000;
+		// Select HI rom?
+		if (rCodeB(0x30) == 1) {
+			address = 0x800000;
+		}
 		address += getBlockOffset(rCodeB(0x34));
 
 		t9StoreBX(0xAA, address + 0x5555);
@@ -192,7 +174,7 @@ void iBIOSHLE(int vector) {
 		t9StoreBX(0x80, address + 0x5555);
 		t9StoreBX(0xAA, address + 0x5555);
 		t9StoreBX(0x55, address + 0x2AAA);
-		t9StoreBX(0x30, address);	// Sector erase command (was missing: erase never happened)
+		t9StoreBX(0x30, address);
 		rCodeB(0x30) = 0;	// RA3 = SYS_SUCCESS
 	}
 		break;

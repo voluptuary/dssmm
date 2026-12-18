@@ -1,3 +1,4 @@
+// Original project: FluBBa NGPGBA; licenses: original file/component notices and source/Shared/LICENSE.txt. DSSMM modification: imported upstream v0.6.4 audit refresh. Date: 2026-12-17.
 #ifdef __arm__
 
 #include "TLCS900H/TLCS900H_mac.h"
@@ -179,12 +180,6 @@ t9StoreW_even:
 	beq t9StoreW_ram
 	cmp r2,#2
 	beq t9StoreW_vram
-
-	mov r2,t9Mem,lsr#21		;@ Modified in this repository: word stores
-	cmp r2,#1				;@ to the flash windows program the chip
-	beq FlashWriteWordLO	;@ (was falling through to the VRAM path).
-	cmp r2,#4
-	beq FlashWriteWordHI
 
 	tst t9Mem,#0xFF000000
 	bicne t9Mem,t9Mem,#0xFF000000
