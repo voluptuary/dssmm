@@ -2,7 +2,7 @@
 
 Development builds embed the GBAvid PogoShell plugin from the
 vendored tree in `third_party/gbavid` (voluptuary/pogo.gba `main`
-at `5d371d9`; see `third_party/gbavid/UPSTREAM.md`) as a built-in
+at `b3a1c08`; see `third_party/gbavid/UPSTREAM.md`) as a built-in
 payload, like Satoru, PocketNES and the image viewer — the same
 bundling SuperFW-Chis already ships as its `GBAV` asset. The
 kernel build copies the vendored tree and builds the plugin with
@@ -32,8 +32,10 @@ network. Generated plugin images stay in the build directory.
 ## Software verification
 
 - `make verify-ezfomegade` passes and includes
-  `tests/test-gbavid-payload.py`: exact linked 35,184-byte payload
+  `tests/test-gbavid-payload.py`: exact linked 36,648-byte payload
   after LZ77 decode, type-10 loader bounds and the `.agv` mapping.
+  The updated linked payload SHA-256 is
+  `6a0df17c1768195838a705934489cea8e0eb85353c5923a56e594d1c4068874e`.
 - `scripts/test-native-launch-mgba.sh` includes a `gbavid-plugin`
   case (`.agv` staged with `f_stat` always missing): the real menu
   resolves the file and reaches the bootmode-3 plugin handoff in
@@ -43,8 +45,5 @@ network. Generated plugin images stay in the build directory.
 - Player execution/streaming itself was verified upstream in the
   pogo.gba harnesses recorded in `third_party/gbavid/README.md`
   (appended and oversize direct-path playback on all profiles).
-- Kernel image after this change: 1,789,840 bytes, 307,312 bytes
-  below the 2 MiB limit (the space was reclaimed by compressing
-  the interaction-only MENU/SET/START backgrounds; boot-path SD
-  backgrounds stay raw). No physical-cartridge qualification was
-  performed.
+- The lane verifier checks the kernel against the DE size and RAM
+  budgets. No physical-cartridge qualification is implied.

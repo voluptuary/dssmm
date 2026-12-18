@@ -1,13 +1,13 @@
 # Built-in GBAmp3 player (.mp3)
 
-Development builds embed the pogo.gba GBAmp3 v1.0.7 MP3 player
+Development builds embed the pogo.gba GBAmp3 v1.0.8 MP3 player
 from the vendored source in `third_party/gbamp3`
-(voluptuary/pogo.gba `gbamp3-v1.0.7`; see
+(voluptuary/pogo.gba `gbamp3-v1.0.8`; see
 `third_party/gbamp3/UPSTREAM.md`) as a built-in payload, like
 Satoru, PocketNES, the image viewer, GBAviad, the Atari 2600
 player, PCEAdvance, S8GBA and NGPGBA. `scripts/build-gbamp3.sh`
 builds it with devkitARM in a temporary copy staged next to the
-vendored gbaSD tree (158,432-byte ROM as built by the lane script, including
+vendored gbaSD tree (161,440-byte ROM as built by the lane script, including
 the DSSMM modifications recorded in `third_party/gbamp3/UPSTREAM.md`). Generated plugin images stay in the build directory.
 
 - `.mp3` files are typed as built-in plugin type 15 by
@@ -25,9 +25,10 @@ the DSSMM modifications recorded in `third_party/gbamp3/UPSTREAM.md`). Generated
 ## Software verification
 
 - `make verify-ezfomegade` passes and includes
-  `tests/test-gbamp3-payload.py`: exact linked 158,432-byte
+  `tests/test-gbamp3-payload.py`: exact linked 161,440-byte
   payload after LZ77 decode, type-15 loader bounds and the
-  `.mp3` mapping.
+  `.mp3` mapping. Payload SHA-256:
+  `5a8c42907e32a2df9206f306d4e914faad2eb253be48f59873064c7d81a20cf7`.
 - `scripts/test-native-launch-mgba.sh` includes a `gbamp3-plugin`
   case (`.mp3` staged with no `PLUG/mp3.*` present): the real menu
   resolves the file as the built-in and reaches the bootmode-3
@@ -35,6 +36,5 @@ the DSSMM modifications recorded in `third_party/gbamp3/UPSTREAM.md`). Generated
   at the page handoff like the other launch cases; plugin-internal
   playback/exit is upstream-tested code behind the same
   PogoShell ABI, and owner hardware retest is requested.
-- Kernel image after the 2026-12-11 plugin roll: 2,050,104 bytes,
-  47,048 bytes below the 2 MiB limit. No physical-cartridge
-  qualification was performed for this build.
+- The lane verifier checks the kernel against the DE size and RAM
+  budgets. No physical-cartridge qualification is implied.

@@ -6,6 +6,13 @@ this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
+- Unpublished plugin-refresh candidate (2026-12-17, commit `1560f2a1`):
+  updated vendored source pins/builds for Satoru v1.13, GBAmp3 v1.0.8,
+  GBAvid, NGPGBA, GBAtxt and Atari 2600. `agent-flow verify ezfomegade`
+  passes (180s; `build/verify-ezfomegade.log`). The existing public asset
+  remains the 2026-12-17 published build until the authorized replacement
+  completes. Software evidence only.
+
 - Published checkpoint (2026-12-17): the v8.5.0 asset was replaced in place from source `4ed4d8e5`; full local and hosted lane checks passed and the downloaded asset matched. Carousel artwork repeat delay is one-fifth of its prior duration; plain-list timing is unchanged. Plugin roll: GBAtxt v1.0.1 and Atari 2600 v0.3.18. Software evidence only. See `docs/releases/v8.5.0-publication.json`.
 
 - Development checkpoint (2026-12-16, commit `2feb90b0`): thumbnail
