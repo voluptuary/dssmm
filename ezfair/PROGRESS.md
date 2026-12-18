@@ -1,5 +1,11 @@
 # ezfair progress log
 
+## 2026-12-17 — Prepare refreshed v8.5.0 AIR plugin build
+
+- Refreshed lane build pins/plugin notes. Full `make verify-ezfair` passes
+  (394s; `build/verify-ezfair.log`); the public package remains unchanged
+  pending the authorized in-place replacement. Software-only evidence.
+
 ## 2026-12-17 — Adversarial package/layout audit, bounded FPGA FAT table
 
 - Bounded the FPGA FAT/parameter table in `Check_game_RTS_FAT()`: fragment

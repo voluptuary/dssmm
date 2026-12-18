@@ -2,6 +2,12 @@
 
 ## Current state
 
+- Unpublished plugin-refresh candidate (2026-12-17): refreshed lane build
+  pins/plugin notes for Satoru v1.13, GBAmp3 v1.0.8, GBAtxt v1.0.1 and
+  GBAvid. Full `make verify-ezfair` passes (394s;
+  `build/verify-ezfair.log`). The public package remains unchanged pending
+  the authorized in-place replacement. Software-only evidence.
+
 - Adversarial package audit (2026-12-17): bounded the FPGA FAT/parameter
   table in `Check_game_RTS_FAT()` (fragmented ROM could overwrite the
   `0x1F0` loader parameters or EWRAM past the table; host regression added)
