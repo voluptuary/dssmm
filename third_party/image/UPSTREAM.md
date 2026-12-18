@@ -2,10 +2,8 @@
 
 This directory contains the build inputs from
 [voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba)
-branch `sdt-opt` at commit `572487a373922e2dba3e220501c82a3aff1c263c`
-(image code tip `a934a9aba10933a27f9015473818d468e3f1558f`, GBA Image
-Viewer v1.0.2; supersedes `main` pin
-`c2579386d0954f079413082676dc61c6fe3eb0ab`, v1.0), directory
+branch `main` at commit `26e45aa5e39bc6bf73601cf0d869281ffd96d86c`
+(GBA Image Viewer v1.0.4; decoder and card-scan audit), directory
 `image/`: the JPG/BMP/GIF/PNG viewer PogoShell plugin
 (`plugin/`, GPL-2.0-or-later per the SPDX headers in its sources, with
 TJpgDec under ChaN's terms in `plugin/tjpgd-LICENSE.txt`), its host
@@ -17,12 +15,9 @@ in DSSMM the plugin is built by each lane's
 `scripts/build-image.sh` (see a lane's `docs/plugins/IMAGE.md`) and
 verified with the DSSMM harnesses.
 
-Update (2026-12-11): refreshed to pogo.gba `image-v1.0.3` (image
-code tip `1142152ddb037d92df07d3f57870e5c23709df3e`): picojpeg
-JPEG decoder, view-aware BMP/PNG fast paths with a PNG fast-table
-unfilter loop, and the git build number in About. The lane builds
-produce a 92,920-byte ROM (same size as the upstream release
-binary; container build bytes differ in build metadata only).
+Historical refresh (2026-12-11): Image v1.0.3 introduced picojpeg,
+view-aware BMP/PNG fast paths and a Git build number in About. The current
+v1.0.4 refresh is recorded below.
 
 The plugin builds against the gbaSD SD-access layer via the relative
 path `../../gbavid/gbaSD`, which resolves to the already-vendored
@@ -38,15 +33,21 @@ Each kernel build copies `third_party/image` next to a copy of
 `image/plugin/Makefile` there with devkitARM; no network is used and
 generated images are never committed. Vendor history is a squashed
 copy from the pinned upstream tree; this note is the provenance
-record. DSSMM does not modify the vendored files; any future DSSMM
-change to a vendored file must carry the modification header the
-root charter requires.
+record. Local audit changes to the vendored files are described below;
+every modified source file carries the provenance header required by the
+root charter.
 
 Update (2026-12-14): `plugin/Makefile` BUILD_NUMBER pinned to
 the `image-v1.0.3` tag count (1843), from upstream `d862e2e`;
 lane build scripts pin `d862e2e...` as their revision label.
-The DSSMM audit modifications to the vendored files (BMP
-dimension rejection, view clipping, IO/unsupported
-error-reporting honesty, charter date headers, host-test
-coverage) are retained; upstream added no functional change
-since the v1.0.3 tree.
+The DSSMM audit modifications to the vendored files (malformed BMP
+dimension rejection, view clipping and error-reporting honesty) are retained;
+focused host regressions cover BMP bounds and left-edge clipping.
+
+Refresh (2026-12-18): current Image plugin pin is v1.0.4 at
+`26e45aa5e39bc6bf73601cf0d869281ffd96d86c`. This includes the decoder and
+card-scan audit, including the depth-first scan replacing the bounded queue
+that could miss later folders on large cards. The DSSMM error-screen
+classification and regression tests for malformed BMP dimensions and
+left-clipped view segments are retained locally; host and lane verifiers
+cover software paths only.

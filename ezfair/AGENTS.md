@@ -9,7 +9,7 @@ The kernel embeds the pogo.gba JPG/BMP/GIF/PNG viewer as built-in
 plugin type 8 for `.jpg/.jpeg/.png/.gif/.bmp` files (a user
 `/SYSTEM/PLUG` plugin still overrides it); see
 `docs/plugins/IMAGE.md`.
-The current development kernel also embeds GBAtxt v1.0.1 as built-in plugin
+The current development kernel also embeds GBAtxt v1.0.2 as built-in plugin
 type 15 for `.txt` and `.md`; `/SYSTEM/PLUG/txt.*` still overrides it. The
 published v8.5.0 AIR package was replaced in place on 2026-12-17 with the
 rebuilt package from `aa8ee085` (`b9100c26`) and includes this GBAtxt v1.0.1

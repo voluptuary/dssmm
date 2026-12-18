@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
+/* Original project: Image viewer in voluptuary/pogo.gba; GPL-2.0-or-later. DSSMM modification: PogoShell launch/SD integration, honest error reporting, and depth-first card scan to avoid missed folders. Date: 2026-12-18. */
 /* image: PogoShell (DSSMM) image viewer plugin. Loads JPG/BMP/GIF/PNG
  * files (appended at kernel launch like the other plugins, or from
  * the built-in SD browser / kernel-selected path for oversize files)
@@ -11,7 +12,7 @@
  * adapted from the upstream argie EZ-FLASH player); the decoders in
  * img_*.c are original code for this repository except TJpgDec
  * (see tjpgd.c / THIRD_PARTY_NOTICES.md). Modified in this
- * repository; see Git history for details. */
+ * repository; see Git history for details. Date: 2026-12-18. */
 #include <stdint.h>
 #include <stddef.h>
 #include <string.h>
@@ -23,7 +24,7 @@
 
 #ifndef IMAGE_VERSION_STRING
 /* Keep in sync with the image-v<version> release tag. */
-#define IMAGE_VERSION_STRING "1.0.3"
+#define IMAGE_VERSION_STRING "1.0.4"
 #endif
 #ifndef IMAGE_BUILD_NUMBER
 #define IMAGE_BUILD_NUMBER 0
@@ -49,7 +50,7 @@
 #define KEY_L      (1 << 9)
 #define RGB15(r, g, b) ((uint16_t)((r) | ((g) << 5) | ((b) << 10)))
 /* PocketNES palette 4 normal and palette 5 highlight (0x7fff/0x7ff7),
- * the exact text colors the verified a26 and PocketNES menus use. */
+ * the exact text colours the verified a26 and PocketNES menus use. */
 #define TEXT_NORMAL RGB15(31, 31, 31)
 #define TEXT_HILITE RGB15(23, 31, 31)
 #define MENU_BG RGB15(1, 2, 6)
@@ -208,11 +209,11 @@ static const uint8_t font8x8n[86][32] = {
 };
 
 /* Luminance ramp of PocketNES palette 4 (pocketnes/src/fontpal.bin,
- * identical to a26/font/goomba-fontpal.bin), the palette the verified
+ * identical to 2600gba/font/goomba-fontpal.bin), the palette the verified
  * a26 and PocketNES menus use: 1 is the black anti-alias edge and
  * 2..8 step up to white. Scaling by 15 (the nibble type's range) rather
  * than 8 made every glyph render at ~half brightness, which read as a
- * dark gray-green against the menu background. */
+ * dark grey-green against the menu background. */
 static uint16_t shade15(uint16_t c, unsigned n)
 {
     static const uint8_t ramp[16] = {
@@ -500,8 +501,6 @@ static void show_message_screen(const char *line1, const char *line2)
     menu_bottom();
 }
 
-/* Error screen loop. Returns only when leaving back to the SD
- * browser (from_browser); otherwise exits to the kernel. */
 static void show_error_screen(int rc)
 {
     if (rc == IMG_ERR_TOO_LARGE)
@@ -514,6 +513,8 @@ static void show_error_screen(int rc)
         show_message_screen("IMAGE COULD NOT BE LOADED", "CORRUPT OR TRUNCATED FILE");
 }
 
+/* Error screen loop. Returns only when leaving back to the SD
+ * browser (from_browser); otherwise exits to the kernel. */
 static void show_error_and_wait(int rc)
 {
     show_error_screen(rc);
@@ -629,7 +630,7 @@ static void render_progress(void *ctx, uint32_t done, uint32_t total)
     /* Modified in this repository: throttle popup redraws to
      * ~10 fps by VCOUNT frame counting (previously every percent
      * change at decode speed, which flashed badly on small
-     * files). Key polling above stays unthrottled. Date: 2026-12-08. */
+     * files). Key polling above stays unthrottled. */
     vc = REG_VCOUNT;
     if (vc < g_spin_vc_prev) g_frame_count++;
     g_spin_vc_prev = vc;
@@ -881,7 +882,7 @@ static int name_match_kernel(const char *entry, const char *abi)
 
 static BrowserEntry found_entry __attribute__((section(".sbss"), aligned(4)));
 static int scan_budget;
-static char scan_queue[24][128] __attribute__((section(".sbss"), aligned(4)));
+static char scan_stack[128][128] __attribute__((section(".sbss"), aligned(4)));
 
 static int try_direct_paths(const char *name)
 {
@@ -910,65 +911,76 @@ static int try_direct_paths(const char *name)
     return 0;
 }
 
-static int scan_bfs(const char *want)
+/* Depth-first card scan. The previous breadth-first version kept a
+ * 24-entry queue that was never reused, so on a card with more than
+ * ~23 folders every later folder (and its images) was silently never
+ * scanned. A DFS stack reuses its slots; children are collected and
+ * the directory closed before descending (FatFs DIRs share the sector
+ * window). Depth and the visited budget stay as before. */
+static int scan_dfs(const char *want)
 {
-    int qh = 0, qt = 0;
-    scan_queue[qt][0] = '/';
-    scan_queue[qt][1] = 0;
-    qt++;
-    for (int depth = 0; depth <= 3; depth++) {
-        int level_end = qt;
-        while (qh < level_end) {
-            const char *dir = scan_queue[qh++];
-            fill_rect(8, 84, 224, 10, MENU_BG);
-            draw_str(8, 84, dir, TEXT_NORMAL, 1);
-            DIR d;
-            if (f_opendir(&d, dir) != FR_OK) continue;
-            FILINFO fno;
-            for (;;) {
-                FRESULT fr;
-                if (scan_budget-- <= 0) break;
-                fr = f_readdir(&d, &fno);
-                if (fr != FR_OK || fno.fname[0] == 0) break;
-                if (fno.fattrib & AM_DIR) {
-                    int is_dot = fno.fname[0] == '.' &&
-                                 (fno.fname[1] == 0 || (fno.fname[1] == '.' && fno.fname[2] == 0));
-                    int is_system = (depth == 0 && name_equal_ci(fno.fname, "SYSTEM"));
-                    if (!is_dot && !is_system && depth < 3 && qt < 24) {
-                        char *sub = scan_queue[qt];
-                        int o = 0;
-                        for (const char *s = dir; *s && o < 120; s++) sub[o++] = *s;
-                        if (o && sub[o - 1] != '/') sub[o++] = '/';
-                        for (const char *s = fno.fname; *s && o < 126; s++) sub[o++] = *s;
-                        sub[o] = 0;
-                        if (strlen(sub) < 126) qt++;
-                    }
-                    continue;
+    int sp = 0, visited = 0;
+    scan_stack[sp][0] = '/';
+    scan_stack[sp][1] = 0;
+    sp++;
+    while (sp > 0 && visited < 4096) {
+        char dir[128];
+        const char *s0 = scan_stack[--sp];
+        int o0 = 0;
+        while (s0[o0] && o0 < 127) { dir[o0] = s0[o0]; o0++; }
+        dir[o0] = 0;
+        visited++;
+        fill_rect(8, 84, 224, 10, MENU_BG);
+        draw_str(8, 84, dir, TEXT_NORMAL, 1);
+        int slashes = 0;
+        for (const char *s = dir; *s; s++) if (*s == '/') slashes++;
+        int is_root = (dir[0] == '/' && dir[1] == 0);
+        DIR d;
+        if (f_opendir(&d, dir) != FR_OK) continue;
+        FILINFO fno;
+        for (;;) {
+            FRESULT fr;
+            if (scan_budget-- <= 0) { f_closedir(&d); return 0; }
+            fr = f_readdir(&d, &fno);
+            if (fr != FR_OK || fno.fname[0] == 0) break;
+            if (fno.fattrib & AM_DIR) {
+                int is_dot = fno.fname[0] == '.' &&
+                             (fno.fname[1] == 0 || (fno.fname[1] == '.' && fno.fname[2] == 0));
+                int is_system = (is_root && name_equal_ci(fno.fname, "SYSTEM"));
+                if (!is_dot && !is_system && slashes <= 3 && sp < 128) {
+                    char *sub = scan_stack[sp];
+                    int o = 0;
+                    for (const char *s = dir; *s && o < 120; s++) sub[o++] = *s;
+                    if (o && sub[o - 1] != '/') sub[o++] = '/';
+                    for (const char *s = fno.fname; *s && o < 126; s++) sub[o++] = *s;
+                    sub[o] = 0;
+                    if (strlen(sub) < 126) sp++;
                 }
-                const char *name = fno.fname;
-                if (!is_image_name(name)) continue;
-                {
-                    size_t dirlen = strlen(dir);
-                    size_t need = dirlen + ((dirlen && dir[dirlen - 1] != '/') ? 1u : 0u) + strlen(name);
-                    if (need >= 126) continue;
-                }
-                int is_match = (want && name_match_kernel(name, want));
-                if (!is_match && entry_count >= MAX_ENTRIES) continue;
-                BrowserEntry *e = is_match ? &found_entry : &entries[entry_count];
-                int o = 0;
-                for (const char *s = dir; *s && o < 120; s++) e->path[o++] = *s;
-                if (o && e->path[o - 1] != '/') e->path[o++] = '/';
-                for (const char *s = name; *s && o < 126; s++) e->path[o++] = *s;
-                e->path[o] = 0;
-                o = 0;
-                for (const char *s = name; *s && o < 46; s++) e->name[o++] = *s;
-                e->name[o] = 0;
-                e->size = fno.fsize;
-                if (!is_match) entry_count++;
-                else { f_closedir(&d); return 1; }
+                continue;
             }
-            f_closedir(&d);
+            const char *name = fno.fname;
+            if (!is_image_name(name)) continue;
+            {
+                size_t dirlen = strlen(dir);
+                size_t need = dirlen + ((dirlen && dir[dirlen - 1] != '/') ? 1u : 0u) + strlen(name);
+                if (need >= 126) continue;
+            }
+            int is_match = (want && name_match_kernel(name, want));
+            if (!is_match && entry_count >= MAX_ENTRIES) continue;
+            BrowserEntry *e = is_match ? &found_entry : &entries[entry_count];
+            int o = 0;
+            for (const char *s = dir; *s && o < 120; s++) e->path[o++] = *s;
+            if (o && e->path[o - 1] != '/') e->path[o++] = '/';
+            for (const char *s = name; *s && o < 126; s++) e->path[o++] = *s;
+            e->path[o] = 0;
+            o = 0;
+            for (const char *s = name; *s && o < 46; s++) e->name[o++] = *s;
+            e->name[o] = 0;
+            e->size = fno.fsize;
+            if (!is_match) entry_count++;
+            else { f_closedir(&d); return 1; }
         }
+        f_closedir(&d);
     }
     return 0;
 }
@@ -977,7 +989,7 @@ static int scan_card(const char *want)
 {
     entry_count = 0;
     scan_budget = 200000;
-    return scan_bfs(want);
+    return scan_dfs(want);
 }
 
 static void draw_scanning(void)
@@ -1023,6 +1035,7 @@ static int view_sd_entry(const char *path, int from_browser)
     FIL fil;
     ImgReader r;
     ImgInfo info;
+    g_from_browser = from_browser;
     clmt[0] = 1024;
     if (f_open(&fil, path, FA_READ) != FR_OK) {
         if (from_browser) show_error_and_wait(IMG_ERR_IO);
@@ -1099,6 +1112,7 @@ int main(void)
             char buf[80];
             int i;
             for (i = 0; i < 80; i++) buf[i] = s[i];
+            buf[79] = 0; /* force termination: the ABI strings may fill the window */
             const char *p = buf;
             while (p < buf + 79 && *p) p++;
             if (p < buf + 79) p++;

@@ -2,7 +2,7 @@
 
 Development builds embed the GBAvid PogoShell plugin from the
 vendored tree in `third_party/gbavid` (voluptuary/pogo.gba `main`
-at `b3a1c08`; see `third_party/gbavid/UPSTREAM.md`) as a built-in
+at commit `b3a1c08` (GBAvid v1.0.5; see `third_party/gbavid/UPSTREAM.md`) as a built-in
 payload, like Satoru, PocketNES and the image viewer — the same
 bundling SuperFW-Chis already ships as its `GBAV` asset. The
 kernel build copies the vendored tree and builds the plugin with

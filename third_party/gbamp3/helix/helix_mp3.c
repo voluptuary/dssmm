@@ -1,8 +1,7 @@
-/* Original project: pogo.gba GBAmp3; license: GPL-2.0-or-later (Helix: GPL-3.0-or-later; see LICENSES/). DSSMM modification: upstream v1.0.8 source refresh. Date: 2026-12-17. */
-/* Original project: Helix MP3 Decoder (libhelix, RealNetworks), via the
- * Lefucjusz fixed-point wrapper. License: GPL-3.0 (see LICENSE in this
- * directory). DSSMM modification: GBA/PogoShell port glue in this
- * repository (see Git history). Date: 2026-12-11. */
+/* Original project: Helix MP3 Decoder (RealNetworks), via the
+ * Lefucjusz fixed-point wrapper; GPL-3.0 wrapper and RPSL/RCSL core
+ * notices are retained in LICENSE and source headers.
+ * DSSMM modification: remove unused stdio backend glue. Date: 2026-12-18. */
 #include "helix_mp3.h"
 #include <errno.h>
 #include <stdlib.h>
@@ -127,8 +126,8 @@ static size_t helix_mp3_decode_next_frame(helix_mp3_t *mp3)
     return pcm_samples_read;
 }
 
-/* Modified in this repository: stdio default-IO callbacks removed
- * (GBAmp3 always supplies FatFs callbacks; removes fread/fseek refs). */
+/* Modified in this repository: the stdio default-I/O callbacks are
+ * removed; GBAmp3 always supplies FatFs callbacks. Date: 2026-12-18. */
 
 int helix_mp3_init(helix_mp3_t *mp3, const helix_mp3_io_t *io)
 {

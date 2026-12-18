@@ -1,4 +1,4 @@
-/* Modified in this repository; see Git history for details. */
+/* Original project: 2600 GBA / x2600 Virtual VCS; GPL-3.0, see COPYING. DSSMM modification: correct NMOS 6502 PHP status-byte semantics. Date: 2026-12-18. */
 #include "ui.h"
 /*
  * Originally from x64
@@ -205,7 +205,7 @@ break;
 
 case 8:
 {
-    register unsigned src=GET_SR() & ~S_BREAK;	/* PHP always pushes B=0 */
+    register unsigned src=GET_SR() | S_BREAK;	/* NMOS 6502: PHP pushes B=1 (IRQ/NMI push it 0) */
 	PC++;
 
 	PUSH(src);

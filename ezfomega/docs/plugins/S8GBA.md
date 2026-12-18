@@ -1,14 +1,13 @@
 # Built-in S8GBA player (.sms/.gg/.sg/.sc/.col)
 
-Development builds embed FluBBa's S8GBA v1.1.9 SEGA 8-bit
+Development builds embed FluBBa's S8GBA v1.1.13 SEGA 8-bit
 emulator (SG-1000/SC-3000/Mark III/Master System/Game Gear/
 Othello Multivision/ColecoVision) from the vendored source
-in `third_party/s8gba` (voluptuary/pogo.gba branch `sdt-opt`;
+in `third_party/s8gba` (voluptuary/pogo.gba commit `9cc8eee`;
 see `third_party/s8gba/UPSTREAM.md`) as a built-in payload,
-like Satoru, PocketNES, the image viewer, GBAviad, the Atari
+like Satoru, PocketNES, the image viewer, GBAvid, the Atari
 2600 player and PCEAdvance. `scripts/build-s8gba.sh` builds
-it with devkitARM in a temporary copy (90,880-byte ROM,
-54,044-byte LZ77 payload) and `patch-crt0.py` preserves the
+it with devkitARM in a temporary copy (built from the pinned v1.1.13 source) and `patch-crt0.py` preserves the
 PogoShell ABI block. Generated plugin images stay in the
 build directory.
 
@@ -30,8 +29,8 @@ build directory.
 ## Software verification
 
 - `make verify-ezfomega` passes and includes
-  `tests/test-s8gba-payload.py`: exact linked 90,880-byte
-  payload after LZ77 decode, type-13 loader bounds and the
+  `tests/test-s8gba-payload.py`: exact linked payload
+  after LZ77 decode, type-13 loader bounds and the
   extension mapping.
 - `scripts/test-native-launch-mgba.sh` includes an
   `s8gba-plugin` case (`.sms` staged with no `PLUG/sms.*`

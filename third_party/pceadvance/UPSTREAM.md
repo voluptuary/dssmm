@@ -1,31 +1,26 @@
 # PCEAdvance plugin binary (vendored)
 
-`pce.gba` is FluBBa's PCEAdvance v7.7.3 (Merkin's Mix) PC
-Engine/TurboGrafx-16 emulator for GBA in ROM (`.gba`) form, taken
-from the [voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba)
-`pceadvance-v7.7.3` release asset `pceadvance-v7.7.3.zip`
-(zip sha256 `da4e4309633379dfdace73d6583def463c6aced02c70065f7fc58e25b2517567`,
-tag commit `c51927db589ffbd8fc883e22ee9f4e45cbfb26ad`), imported
-2026-12-11. v7.7.3 fixes the direct-load black video reported on
-the DSSMM 8.5.0 EZ-FLASH lanes (Bloody Wolf, Bomberman '93):
-the VDC DMA burst source offset doubled its source pointer
-conversion (`lsr#16` on the `src<<17` representation), so tile
-uploads via burst DMA landed at twice the intended source; the
-chrsettle frame-skip then stopped rendering after three frames
-without a covered VRAM/scroll write, and the broken paldirty
-gate suppressed palette refreshes. Menu Restart masked both
-by forcing the skipped render. The boot WAITCNT store is now
-`0x40c0` (owner hardware-verified on SuperFW/DSSMM 8.5.0 and
-EZ-Flash/DSSMM 8.4.3; mGBA ignores WAITCNT, so this part is
-hardware evidence only). SuperFW now bundles this same binary
-through its portable PogoShell loader, replacing its scptch
-PCEAdvance build. The previous binary was the in-place v7.7.2
-replacement `d02ee10d…` (exit-sequence fixes from `ea5ff50` +
-`1ba9b30`, merged `ca2805a`), which carried the video bugs
-above; `LICENSES/` files are refreshed from the v7.7.3 zip.
+Current payload: FluBBa's PCEAdvance v7.7.4 (Merkin's Mix) PC Engine /
+TurboGrafx-16 emulator, `pce.gba`, from the
+[voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba) source pin
+`905b249e858f2f7df347b7cb6e4ce1827100eb85` (2026-12-17). v7.7.4 clamps
+configuration fields loaded from SRAM. Upstream reports two identical clean
+rebuilds and a smoke-run of the release artifact. The checked-in payload is
+53,816 bytes with SHA-256
+`8ba9407e58b193ae39e7893d14a18ffc58e623ba352d3dea49be8b34364a372d`.
+The original source terms and current third-party notices are retained in
+`LICENSES/`; `LICENSES/SOURCE_INDEX.md` records this payload-only import.
 
-- `pce.gba` — 53,784 bytes, sha256
-  `a4aa5f4efa69bef246537414be9799eb5f2c4f4f90f8439ea0cc17d4de179740`.
+The preceding v7.7.3 checkpoint fixed the direct-load black video reported
+on DSSMM 8.5.0 EZ-FLASH lanes (Bloody Wolf, Bomberman '93): it corrected the
+VDC DMA burst source offset, disabled the broken `chrsettle` frame-skip and
+restored palette refreshes. Its boot WAITCNT store `0x40c0` was
+hardware-verified by the owner on SuperFW/DSSMM 8.5.0 and EZ-Flash/DSSMM
+8.4.3 (mGBA ignores WAITCNT, so that part is hardware evidence only). Those
+fixes remain in v7.7.4, which has not been retested on hardware.
+
+- `pce.gba` — 53,816 bytes, SHA-256
+  `8ba9407e58b193ae39e7893d14a18ffc58e623ba352d3dea49be8b34364a372d`.
   This is the verbatim upstream SDT build (see `ADAPTATION.md`
   in this directory for the upstream build history and hardware
   notes). Its `boot.s` detects cart vs RAM execution and copies
@@ -33,10 +28,11 @@ above; `LICENSES/` files are refreshed from the v7.7.3 zip.
   the cartridge window like other ROM plugins (bootmode 3 / ROM
   entry) instead of wrap-loading a RAM image.
 - `README.md`, `ADAPTATION.md` — upstream adaptation/build notes,
-  retained as imported (CRLF line endings normalized to LF).
+  retained with the repository's LF line endings.
 - `LICENSES/` — license, source index and third-party notices from
-  the v7.7.3 release zip (FluBBa's terms: free to use with credit to
-  FluBBa and Loopy (PocketNES base)).
+  the v7.7.3 release zip. The retained FluBBa terms (free to use with
+  credit to FluBBa and Loopy (PocketNES base)) also cover the v7.7.4
+  payload; no license change was made in this refresh.
 - `src/SOURCE.TXT` — FluBBa's terms as previously vendored. Credits
   are retained in each lane's `docs/plugins/PCEADVANCE.md`.
 

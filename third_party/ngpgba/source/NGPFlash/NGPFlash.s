@@ -1,4 +1,4 @@
-// Original project: FluBBa NGPGBA; licenses: original file/component notices and source/Shared/LICENSE.txt. DSSMM modification: imported upstream v0.6.4 audit refresh. Date: 2026-12-17.
+/* Original project: NGPGBA/NGPFlash by FluBBa; all-rights-reserved source (only GBA_Shared is MIT; ECL is separate); see LICENSE-FLUBBA-NOTICE.txt. DSSMM modification: retain the upstream component source and notices; no local functional change in this file. Date: 2026-12-18. */
 ;@ Modified in this repository; see Git history for details.
 ;@
 ;@  NGPFlash.s

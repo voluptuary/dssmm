@@ -5,15 +5,25 @@ Each independent project preserves its own authorship and contribution history:
 - [Definitive Edition Rev. A/B](https://github.com/voluptuary/dssmm/blob/dssmm/ezfomegade/CREDITS.md)
 - [Original OMEGA](https://github.com/voluptuary/dssmm/blob/dssmm/ezfomega/CREDITS.md)
 - [BLUE](https://github.com/voluptuary/dssmm/blob/dssmm/ezfblue/CREDITS.md)
-- [EZ-FLASH AIR](https://github.com/voluptuary/dssmm/blob/dssmm/ezfair/CREDITS.md) — experimental DSSMM-themed update package around AIR's bitmap renderer; not released or physically qualified.
-- [SuperFW](https://github.com/voluptuary/dssmm/tree/dssmm/superfw) — separate upstream firmware by David Guillen Fandos (`davidgfnet`) for SuperCard GBA carts, published as SuperFW 8.4.3 Build 1096. See `superfw/CREDITS.md` and `superfw/COPYING`.
+- [EZ-FLASH AIR](https://github.com/voluptuary/dssmm/blob/dssmm/ezfair/CREDITS.md) — experimental DSSMM-themed update package around AIR's bitmap renderer; published as a prerelease, not physically qualified.
+- [SuperFW](https://github.com/voluptuary/dssmm/tree/dssmm/superfw) — separate upstream firmware by David Guillen Fandos (`davidgfnet`) for SuperCard GBA carts, published as SuperFW 8.5.0 Build 2189. See `superfw/CREDITS.md` and `superfw/COPYING`.
 
 Merkin's Mix is maintained by Merkin / voluptuary. See those records for the contributions of FrankieT19, Sterophonick, the EZ-FLASH team, exploitz86, SkillerCMP, aidiadayo, Kekun, ChaN and other contributors. Kernel-input baselines are recorded in projects.json. Platform hardware protocols remain independent.
 
-Development GB/GBC builds bundle [Satoru](https://github.com/Excalica/Satoru)
+Built-in PogoShell plugins from [voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba)
+include 2600 GBA, GBAmp3, GBAtxt, GBAvid, the Image viewer, NGPGBA,
+PCEAdvance, PocketNES, S8GBA and Satoru. Their authors, source pins and
+component-specific terms are recorded in each `third_party/<plugin>/UPSTREAM.md`
+and retained license files; no single license applies to all components.
+For NGPGBA/S8GBA, only GBA_Shared is MIT-licensed. Other FluBBa-authored
+components keep their all-rights-reserved notices; the noncommercial repo-use
+clarification is recorded at
+[FluBBaOfWard/NGPGBA#6](https://github.com/FluBBaOfWard/NGPGBA/issues/6).
+
+Development GB/GBC builds bundle Merkin's Mix [Satoru](https://github.com/Excalica/Satoru),
 by **Excalica**, configured per card. Its GPL-2.0 corresponding source is
-vendored under `third_party/satoru` together with each project's
-`scripts/satoru-dssmm.patch`; see the project's `docs/plugins/SATORU.md`.
+vendored under `third_party/satoru`; the card-specific build configuration
+and current pin are documented in each project's `docs/plugins/SATORU.md`.
 Development builds also bundle the JPG/BMP/GIF/PNG image viewer plugin from
 [voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba) (`image/`,
 Merkin), built against Xinon232's gbaSD/FatFs (ChaN) with TJpgDec by ChaN

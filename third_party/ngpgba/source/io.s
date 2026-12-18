@@ -1,4 +1,4 @@
-// Original project: FluBBa NGPGBA; licenses: original file/component notices and source/Shared/LICENSE.txt. DSSMM modification: imported upstream v0.6.4 audit refresh. Date: 2026-12-17.
+/* Original project: NGPGBA I/O emulation by FluBBa; all-rights-reserved source (only GBA_Shared is MIT; ECL is separate); see LICENSE-FLUBBA-NOTICE.txt. DSSMM modification: import the pinned NGPGBA v0.6.6 source with notices intact; no local functional change in this file. Date: 2026-12-18. */
 #ifdef __arm__
 
 #include "TLCS900H/TLCS900H.i"

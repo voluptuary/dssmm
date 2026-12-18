@@ -2,7 +2,7 @@
 
 SuperFW bundles the JPG/BMP/GIF/PNG viewer plugin from
 [voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba)
-(`main` at `c257938`, `image/` directory, GBA Image Viewer 1.0.0)
+(`main` at `26e45aa`, `image/` directory, GBA Image Viewer 1.0.4)
 as the `IMGV` vfile asset, alongside the bundled Satoru (`GCEM`),
 PocketNES (`PNES`), Atari2600 (`A260`) and GBAvid (`GBAV`) payloads
 on all three boards except Lite, where the image viewer is
@@ -50,7 +50,7 @@ No network is used and generated images are never committed. See
   (`test-cartridge-icons.sh`, `test-icon-resources-arm.py`) cover
   `ICON_IMAGE` pixels, palette sharing and extension routing.
 - Viewer decoding/rendering itself is covered by the vendored host
-  tests (`third_party/image/tests/run-host-tests.sh`, 160 checks)
+  tests (`third_party/image/tests/run-host-tests.sh`, 168 checks)
   and by the pogo.gba mGBA harnesses recorded in
   `third_party/image/README.md` (appended fit rendering per format
   on the SuperFW SD/Lite/Chis profiles).

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Original project: voluptuary/pogo.gba gbaSD; license notices are retained in this tree. DSSMM modification: imported upstream GBAtxt disk-layer audit refresh. Date: 2026-12-17. */
+/* Original project: gbaSD/FatFs disk layer; GPL-3.0-or-later, see ../gbavid/gbaSD/LICENSE. DSSMM modification: writable FatFs disk glue with a runtime-selected SuperCard path. Date: 2026-12-18. */
 /* gbatxt: FatFs disk glue with a runtime-selected SuperCard data path.
  * Copied from gbavid/plugin/sc_disk.c in this repository and modified
  * here: a writable disk_write() (CMD25 + the gbaSD asm sector writer

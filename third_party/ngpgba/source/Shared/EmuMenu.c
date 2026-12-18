@@ -1,3 +1,6 @@
+/* Original project: NGPGBA GBA_Shared menu by FluBBa; MIT, see
+ * LICENSE.txt. DSSMM modification: synchronize the plugin version string
+ * with NGPGBA v0.6.6. Date: 2026-12-18. */
 #include <gba.h>
 
 #include <string.h>
@@ -18,7 +21,7 @@
 /* Keep in sync with the ngpgba-v<version> release tag and
  * EMUVERSION in Gui.c. */
 #ifndef NGPGBA_VERSION_STRING
-#define NGPGBA_VERSION_STRING "0.6.4"
+#define NGPGBA_VERSION_STRING "0.6.6"
 #endif
 
 extern const Menu *const menus[];

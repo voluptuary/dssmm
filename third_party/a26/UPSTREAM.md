@@ -2,10 +2,8 @@
 
 This directory contains the build inputs from
 [voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba)
-branch `sdt-opt` at commit `572487a373922e2dba3e220501c82a3aff1c263c`
-(a26 code tip `118cb95ec008407bbf8daf74c083f048fbc81e16`, v0.3.15;
-supersedes `main` pin `d0bbdaf4ba5924dcfc168bfb940e2b13375bf433`,
-release v0.3.14), directory `a26/`: the Atari 2600 emulator for GBA in its
+branch `main` at commit `f45d079168f435d12aa496557f11878904d8d3e2`
+(2600 GBA v0.3.18; see the dated refresh history below), directory `a26/`: the Atari 2600 emulator for GBA in its
 PogoShell plugin form (standard argument block at `0x0203FBF8`, ROM
 appended after the plugin image with the layout from
 `pogo_harness_layout.c`).
@@ -49,3 +47,11 @@ Refresh (2026-12-17): incorporated the upstream correctness audit at
 `b3a1c086ef5aa84865db62a21bf09e54c50ce782`: ctype calls now receive
 unsigned characters, and the rasterizer's first-pixel invariant is
 initialized explicitly. The release plugin remains v0.3.18.
+
+Refresh (2026-12-18): current 2600 GBA source pin is
+`f45d079168f435d12aa496557f11878904d8d3e2` (release remains v0.3.18).
+The audit fixes 6502 status-byte stacking, word alignment for arrays read
+as words by the rasterizer, and dirty-mask invalidation after draining
+queued register changes. Upstream reports a clean plugin build and a
+Flappy-harness capture pixel-identical to its published binary; the exact
+PC/clock gate was not rerun.

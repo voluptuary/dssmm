@@ -1,3 +1,4 @@
+/* Original project: NGPGBA by FluBBa; all-rights-reserved source (only GBA_Shared is MIT; ECL is separate); see LICENSE-FLUBBA-NOTICE.txt. DSSMM modification: refresh the displayed upstream version to v0.6.6. Date: 2026-12-18. */
 // Modified in this repository: resetConsole() closes the menu after
 // loadCart() (see below), matching loadROM()'s ending.
 #include <gba.h>
@@ -19,7 +20,7 @@
 #include "K2GE/Version.h"
 #include "SN76496/Version.h"
 
-#define EMUVERSION "V0.6.4 2026-12-11"
+#define EMUVERSION "V0.6.6 2026-12-18"
 
 void hacksInit(void);
 

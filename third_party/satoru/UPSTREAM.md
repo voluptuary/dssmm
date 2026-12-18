@@ -2,10 +2,8 @@
 
 This directory contains the build inputs from
 [voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba)
-branch `sdt-opt` at commit `572487a373922e2dba3e220501c82a3aff1c263c`
-(satoru code tip `e40560261addfaaebb34eb33f90b6107e085523f`, upstream
-Satoru v1.01 subtree merge; supersedes `main` pin
-`4e24e7f14210224c95efea0c975d89bebdcdaba9`, post-v0.99-rc3),
+branch `main` at commit `d361a2ed10c9246cdb11cf8f3ea36efbd091cdf2`
+(Merkin’s Mix Satoru v1.13 plus PogoShell ROM-name walk hardening),
 directory `satoru/`:
 
 - `Makefile`
@@ -85,3 +83,11 @@ Refresh (2026-12-17): rolled to Satoru v1.13, pogo.gba merge
 the menu/loader adaptation remains the established `ezflash`/
 `supercard` build variants. Both variants are rebuilt locally with
 devkitARM; the raw attached release images are not used in kernels.
+
+Refresh (2026-12-18): current upstream pin is
+`d361a2ed10c9246cdb11cf8f3ea36efbd091cdf2`. The vendored runtime remains
+Satoru v1.13; the pin records the upstream-facing patch series that keeps
+the bounded PogoShell ROM-name walk, NUL advance, and terminated basename
+copy when future Satoru imports are made. The reference patch files are
+not firmware build inputs and are omitted from this curated vendor tree;
+the checked source contains the applied fix.

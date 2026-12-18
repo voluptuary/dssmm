@@ -1,9 +1,8 @@
-/* Original project: S8GBA (FluBBaOfWard/S8GBA), via the pogo.gba sdt-opt
- * PogoShell/DSSMM conversion (see ../UPSTREAM.md provenance in this
- * repository). License: see source/Shared/LICENSE.txt (MIT) and
- * source/Shared/ECL/COPYING in this vendored tree.
- * DSSMM modification: PogoShell/DSSMM conversion in this repository
- * (see Git history). Date: 2026-12-09. */
+/* Original project: S8GBA (FluBBaOfWard/S8GBA), imported through
+ * voluptuary/pogo.gba. GBA_Shared is MIT; other FluBBa components carry
+ * retained all-rights-reserved headers; see UPSTREAM.md for license context.
+ * DSSMM modification: menu/card integration, GG EEPROM persistence, and
+ * reject missing/empty ROM input before loadCart(). Date: 2026-12-18. */
 #include <gba.h>
 #include <string.h>
 
@@ -314,14 +313,8 @@ bool loadGame(const RomHeader *rh) {
 }
 
 //---------------------------------------------------------------------------------
-/* Retained no-op: Gui.c resetConsole calls checkMachine() unconditionally.
- * Machine detection happens in loadCart's asm checkMachine. */
-void checkMachine() {
-}
-
 bool loadROM(const u8 *rom, int size, int emuFlags) {
-	/* DSSMM: fail visibly on an implausible ROM instead of executing
-	   garbage (return true = back out, per loadGame's convention). */
+	/* A missing or empty selected ROM must not enter the emulation core. */
 	if (!rom || size <= 0) {
 		infoOutput("Could not load ROM.");
 		return true;
@@ -333,7 +326,8 @@ bool loadROM(const u8 *rom, int size, int emuFlags) {
 	cartInitSRAM();
 	loadCart(emuFlags);
 	{	// Modified in this repository: GG EEPROM cart detection by CRC32 (known titles; factual identifiers).
-		// Runs after loadCart: the C checkMachine() (removed: empty NGP remnant) is gone, so gMachine is only valid once
+		// Runs after loadCart: the C checkMachine() above is a
+		// no-op (NGP remnant), so gMachine is only valid once
 		// loadCart's asm checkMachine has run.
 		static const u32 eepCrcs[6] = {0x36EBCD6Du, 0x2DA8E943u, 0x3D8D0DD6u, 0xBB38CFD7u, 0x578A8A38u, 0xBCFB0E99u /* repo gg-eeprom-smoke.gg test fixture */};
 		int i;
@@ -416,3 +410,25 @@ void loadBIOSes(void) {
 	}
 }
 
+//---------------------------------------------------------------------------------
+void checkMachine() {
+/*	u8 newMachine = gMachineSet;
+	if (newMachine == HW_AUTO) {
+		if (ngpHeader->mode != 0) {
+			newMachine = HW_NGPCOLOR;
+		}
+		else {
+			newMachine = HW_NGPMONO;
+		}
+	}
+	if (gMachine != newMachine) {
+		gMachine = newMachine;
+		if (gMachine == HW_NGPMONO) {
+			gSOC = SOC_K1GE;
+		}
+		else {
+			gSOC = SOC_K2GE;
+		}
+		machineInit();
+	}*/
+}

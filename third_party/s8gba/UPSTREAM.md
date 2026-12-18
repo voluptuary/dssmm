@@ -2,9 +2,8 @@
 
 This directory contains the build inputs from
 [voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba)
-branch `sdt-opt` at commit `572487a373922e2dba3e220501c82a3aff1c263c`
-(s8gba code tip `104f14bf53135718f9dc6fcb1f6cfc80ed17b9b6`, "remove
-broken Accurate mode and Renderer toggle"; supersedes pin `947545f`),
+branch `main` at commit `9cc8eee9ab196cb41dbb25196ecd879b0015cceb`
+(S8GBA v1.1.13; SRAM-state hardening and version footer),
 directory `s8gba/`. That tree is the
 PogoShell/DSSMM conversion (commit `08318af`) of FluBBa's
 S8GBA (upstream `FluBBaOfWard/S8GBA` at `ef82d70`, imported
@@ -21,9 +20,9 @@ with its MIT `LICENSE.txt` and ECL `COPYING`), `README.md`,
 HTML, logo, and generated outputs are not vendored.
 Vendor history is a squashed copy (the pogo.gba repository
 history is the upstream record); this note is the provenance
-record for the import. DSSMM does not modify the vendored
-source; lane `scripts/build-s8gba.sh` builds it in a
-temporary copy with devkitARM (verified 2026-12-09:
+record for the import. DSSMM retains menu/card/EEPROM and PogoShell-loader adaptations
+documented in this directory; lane `scripts/build-s8gba.sh` builds the
+vendored source in a temporary copy with devkitARM (verified 2026-12-09:
 `main` build 90,880 bytes, LZ77 (`--vram e`) 54,044 bytes)
 and `patch-crt0.py` preserves the PogoShell ABI block.
 
@@ -36,3 +35,13 @@ are unchanged by the dependency-only fix.
 Licensing: MIT per `source/Shared/LICENSE.txt` (FluBBa
 shared code); the ECL component carries its own `COPYING`.
 Retain both license files with any redistribution.
+
+Refresh (2026-12-18): current S8GBA pin is v1.1.13 at
+`9cc8eee9ab196cb41dbb25196ecd879b0015cceb`. It adds SRAM-state-chain
+hardening and a version footer. The DSSMM invalid-ROM guard, EEPROM
+persistence, menu/card integration and PogoShell loader adaptations are
+retained. `S8GBA_todo.txt` is not a build input and is not vendored.
+Licensing is component-specific: only GBA_Shared is MIT-licensed; other
+FluBBa components retain all-rights-reserved headers and the author
+clarification recorded in `../ngpgba/LICENSE-FLUBBA-NOTICE.txt` applies
+(not a blanket MIT grant). ECL keeps its own `COPYING`.

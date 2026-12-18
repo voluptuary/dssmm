@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
+/* Original project: Image viewer in voluptuary/pogo.gba; GPL-2.0-or-later; TJpgDec retains its separate notice (see tjpgd-LICENSE.txt). DSSMM modification: preserve decoder error classification and view-aware rendering. Date: 2026-12-18. */
 /* image plugin: JPEG decoding. Primary decoder is picojpeg (public
  * domain, Rich Geldreich; vendored in picojpeg.c — much faster than
  * the previous tjpgd-only path, and its reduce mode decodes one
@@ -8,7 +9,7 @@
  * IMG_ERR_UNSUPPORTED from both). Grayscale JPEGs decode via
  * picojpeg. Output callbacks feed RGB565 (BGR555 on the GBA FB)
  * MCU rectangles straight into the view sink. Modified in this
- * repository; see Git history for details. Date: 2026-12-08. */
+ * repository; see Git history for details. Date: 2026-12-18. */
 #include <string.h>
 #include "img_decoders.h"
 #include "tjpgd.h"

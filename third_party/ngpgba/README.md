@@ -1,4 +1,4 @@
-# NGPGBA V0.6.4
+# NGPGBA V0.6.6
 
 <img align="right" width="220" src="./logo.png" alt="The NGP logo"/>
 

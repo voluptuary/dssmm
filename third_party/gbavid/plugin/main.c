@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
-/* Original project: voluptuary/pogo.gba GBAvid; license notices are retained in this tree. DSSMM modification: imported upstream launch-path audit fix. Date: 2026-12-17. */
+/* Original project: GBAvid in voluptuary/pogo.gba; GPL-2.0-or-later, see retained component notices. DSSMM modification: retain bounded PogoShell path parsing, the play-failure panel, and card-specific disk selection. Date: 2026-12-18. */
 /* gbavid: AGV video player plugin for DSSMM (PogoShell) kernels.
  * Frame decode, audio ring/DMA pacing and the menu font are adapted from
  * the upstream argie EZ-FLASH .AGV SD player (gbavideo.github.io
@@ -8,7 +8,7 @@
  * code for this repository. Modified in this repository; see Git
  * history for details. AGV format: 40-byte header, u32 frame index
  * (bit31 = keyframe), frames of 600-byte mode map + u16 payload,
- * 8-bit PCM audio region at audio_offset (see upstream-player/). Date: 2026-12-15. */
+ * 8-bit PCM audio region at audio_offset (see upstream-player/). Date: 2026-12-18. */
 #include <stdint.h>
 #include <stddef.h>
 #include "ff.h"

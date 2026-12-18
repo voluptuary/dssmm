@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
+/* Original project: Image viewer in voluptuary/pogo.gba; GPL-2.0-or-later. DSSMM modification: read appended PogoShell ROM-window data and selected SD files through the common reader. Date: 2026-12-18. */
 /* image plugin: sequential image-file reader over the DSSMM appended
  * ROM window (memory) or a FatFs SD file. Modified in this repository;
- * see Git history for details. Date: 2026-12-08. */
+ * see Git history for details. Date: 2026-12-18. */
 #include <string.h>
 #include "img_reader.h"
 

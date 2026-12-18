@@ -1,14 +1,13 @@
 # Built-in NGPGBA player (.ngp/.ngc)
 
-Development builds embed FluBBa's NGPGBA v0.6.4 NeoGeo
+Development builds embed FluBBa's NGPGBA v0.6.6 NeoGeo
 Pocket/Color emulator from the vendored source in
 `third_party/ngpgba` (voluptuary/pogo.gba, pinned in
 `third_party/ngpgba/UPSTREAM.md`) as a built-in payload,
-like Satoru, PocketNES, the image viewer, GBAviad, the
+like Satoru, PocketNES, the image viewer, GBAvid, the
 Atari 2600 player and PCEAdvance. `scripts/build-ngpgba.sh`
-builds it with devkitARM in a temporary copy (123,292-byte
-ROM). Generated plugin images
-stay in the build directory.
+builds it with devkitARM in a temporary copy from the pinned
+v0.6.6 source. Generated plugin images stay in the build directory.
 
 - `.ngp` and `.ngc` files are typed as built-in plugin
   type 14 by `Check_file_type()` with no `/SYSTEM/PLUG`
@@ -24,10 +23,10 @@ stay in the build directory.
 ## Software verification
 
 - `make verify-ezfomega` passes and includes
-  `tests/test-ngpgba-payload.py`: exact linked 123,292-byte
-  payload after LZ77 decode, type-14 loader bounds and the
+  `tests/test-ngpgba-payload.py`: exact linked payload
+  after LZ77 decode, type-14 loader bounds and the
   `.ngp`/`.ngc` mapping. Payload SHA-256:
-  `1cc8f00f53c3f3fdf7c0743415c74ab929b42182e89f40aef4f93989909275c7`.
+  `a4414fc07bdd0409b048127a97c8beec9211836b78e1ea69282ec10e7d593c34`.
 - `scripts/test-native-launch-mgba.sh` includes an
   `ngpgba-plugin` case (`.ngp` staged with no `PLUG/ngp.*`
   present): the real menu resolves the file as the built-in

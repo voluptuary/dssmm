@@ -1,7 +1,7 @@
 # Built-in GB/GBC emulator
 
 Development builds use Merkin's Mix Satoru v1.13 from
-[voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba) (`main`,
+[voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba) (`main` at `d361a2e`,
 based on Excalica's Satoru) with its `supercard` build configuration
 (`SLOW_ROM_CART=1`). The GPL-licensed corresponding source is the vendored
 tree in `third_party/satoru`. The build copies that tree and generates the
@@ -41,8 +41,8 @@ The earlier MiGoomba documentation describes the published 8.4.2 release.
 
 ## Emulator checks
 
-The 135,444-byte `superchis` payload has SHA-256
-`516483415646e2036c1d14e551e7bbcba80ce1fb6fad634c3aa75589cd9c24a1`.
+The 184,604-byte SuperCard-variant payload built for all three boards has
+SHA-256 `f8634291844420ecc17c617d9e5a6eac4ba49e471d5e0e387a389b41f8741cdf`.
 Both Acid2 ROMs from `c-sp/game-boy-test-roms` v7.0 run in mGBA 0.10.3
 and pass text-menu and solo/chord input checks. The normal screenshots are
 byte-for-byte identical to stock Satoru; stock Satoru differs from the

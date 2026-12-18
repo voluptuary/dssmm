@@ -2,8 +2,8 @@
 
 This directory contains the build inputs from
 [voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba)
-at commit `88ad6f4e0287927799c47a4e930fc1719b4c68a3`
-(`gbamp3-v1.0.7` tag; imported 2026-12-11, refreshed 2026-12-15), directory
+at commit `196d141239f1b6d2c909bc76312a6e42f81a394d`
+(GBAmp3 v1.0.9; imported/refreshed 2026-12-18), directory
 `gbamp3/`: the MP3 player PogoShell plugin (`main.c`, `startup.S`,
 `sc_disk.c`, `ffconf.h`, `font8x8n.h`, `Makefile`) with the vendored
 fixed-point Helix decoder (`helix/`, GPL-3.0-or-later). Like the
@@ -15,18 +15,13 @@ already-vendored `third_party/gbavid/gbaSD` tree (see
 diskio with the runtime SuperCard data-path select, as in the
 GBAvid plugin. The upstream `exe/` re-encoder bundle (Windows
 host tooling) is not vendored: it is not a firmware build input.
-License texts from the v1.0.1 release zip are retained in
-`LICENSES/` (`LICENSE`, `SOURCE_INDEX.md`,
-`THIRD_PARTY_NOTICES.md`, and the gbaSD/Helix GPL-3.0 texts).
+The retained plugin, gbaSD and Helix license texts and attribution indexes
+are under `LICENSES/`; upstream license terms remain component-specific.
 
-In DSSMM the plugin is built from this checked-in source by each
-lane's `scripts/build-gbamp3.sh` (devkitARM, no network); the
-container build is byte-identical to the upstream v1.0.7
-release binary (159,184 bytes, sha256
-`926034fdf8aa8c2b0145efe55ea17710cdd84b4c6f17021cc4736035a8504b13`)
-because upstream v1.0.5 adopted the DSSMM modifications below;
-the vendored tree is now pristine apart from the header date
-on `main.c`. Vendor history
+In DSSMM the plugin is rebuilt from this checked-in source by each lane's
+`scripts/build-gbamp3.sh` with devkitARM and no network. The retained local
+PogoShell and runtime-selected card adaptations are described below. Vendor
+history
 is a squashed copy from the pinned upstream tree; this note is
 the provenance record.
 
@@ -106,3 +101,12 @@ seek failure/ring reset, VBR size handling, channel reporting, and
 post-seek load metering are also retained. DSSMM keeps its
 `FF_USE_FASTSEEK=0` size trim and card-specific SD layer; generated
 ROMs are built locally, never committed.
+
+Refresh (2026-12-18): current pin is GBAmp3 v1.0.9 at
+`196d141239f1b6d2c909bc76312a6e42f81a394d`. It includes the Dec. 16
+correctness audit (wide file-size handling, seek/ring-state reset, ID3v2
+footer handling, channel reporting from the decoder, and session-relative
+load measurement) and the v1.0.9 version bump. The DSSMM-specific play
+failure screen and SuperCard runtime-selected `sc_disk.c` adaptation remain;
+`helix/helix_mp3.c` keeps the no-stdio backend. Rebuilds are local from the
+vendored tree and use the source revision in each lane script.

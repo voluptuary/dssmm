@@ -1,14 +1,14 @@
 # Built-in GBAmp3 player (.mp3)
 
-Development builds embed the pogo.gba GBAmp3 v1.0.8 MP3 player
+Development builds embed the pogo.gba GBAmp3 v1.0.9 MP3 player
 from the vendored source in `third_party/gbamp3`
-(voluptuary/pogo.gba `gbamp3-v1.0.8`; see
+(voluptuary/pogo.gba v1.0.9; see
 `third_party/gbamp3/UPSTREAM.md`) as a built-in payload, joining
-Satoru, PocketNES, the image viewer, GBAviad, the Atari 2600
+Satoru, PocketNES, the image viewer, GBAvid, the Atari 2600
 player, PCEAdvance and S8GBA. `scripts/build-gbamp3.sh` builds
 it with devkitARM in a temporary copy staged next to the
-vendored gbaSD tree (161,440-byte ROM as built by the lane script, including
-the DSSMM modifications recorded in `third_party/gbamp3/UPSTREAM.md`).
+vendored gbaSD tree (built from the pinned source and local card adaptation;
+the lane verifier checks the linked payload).
 
 - `.mp3` files are typed as built-in plugin type 13 by
   `Check_file_type()`. AIR policy: `/SYSTEM/PLUG` still wins per

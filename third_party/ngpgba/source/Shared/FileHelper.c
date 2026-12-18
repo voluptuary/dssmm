@@ -1,3 +1,6 @@
+/* Original project: NGPGBA GBA_Shared file helper by FluBBa; MIT, see
+ * LICENSE.txt. DSSMM modification: bound the PogoShell ABI string walk
+ * to EWRAM and preserve the launched ROM basename. Date: 2026-12-18. */
 // Modified in this repository; see Git history for details.
 #include <gba.h>
 
@@ -127,13 +130,20 @@ const PogoFile *getPogoFile() {
 		if (abi[2] == 0xFAB0BABE && abi[3] == 2 && abi[0] != 0 &&
 		    (abi[1] & 3) == 0 && abi[1] >= 0x08000000 && abi[0] <= 0x08E00000 && abi[1] <= 0x08E00000 - abi[0]) {
 			const char *s = (const char *)0x0203FC08;
+			const char *send = (const char *)0x02040000;	// end of the ABI string area in EWRAM
 			pogoFile.romPtr = (u8 *)abi[1];
 			pogoFile.size = abi[0];
 			memset(pogoFile.name, 0, sizeof(pogoFile.name));
-			while (*s) s++;				// Skip plugin name
-			s++;					// Skip '\0' and '/' separator is part of next string
-			if (*s == '/') s++;
-			strncpy(pogoFile.name, s, sizeof(pogoFile.name) - 1);
+			while (s < send && *s) s++;		// Skip plugin name
+			if (s == send) return &pogoFile;	// Malformed ABI: no plugin-name terminator
+			s++;					// Skip '\0'; '/' belongs to the next string
+			if (s < send && *s == '/') s++;
+			{
+				int n = 0;
+				while (s < send && *s && n < (int)sizeof(pogoFile.name) - 1)
+					pogoFile.name[n++] = *s++;
+				pogoFile.name[n] = 0;
+			}
 			return &pogoFile;
 		}
 	}

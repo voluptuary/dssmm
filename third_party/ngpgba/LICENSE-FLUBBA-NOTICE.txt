@@ -1,0 +1,17 @@
+FluBBa-authored NGPGBA components — license and attribution notice
+
+Only the GBA_Shared component at source/Shared/ is MIT-licensed; its full
+MIT text is retained in source/Shared/LICENSE.txt. The ECL library under
+source/Shared/ECL/ is separately licensed by Evgeniy Evstratov under the
+retained COPYING file.
+
+NGPGBA itself and the TLCS900H, ARMZ80, K2GE, NGPFlash, and SN76496
+components do not include a license file. Their source headers retain
+“Copyright (C) Fredrik Ahlström. All rights reserved.” FluBBa clarified in
+FluBBaOfWard/NGPGBA#6 (2026-12-12): “You can have your own version in your
+repo but it's not for commercial use, MIT allows that. Only the GBA_Shared
+code is MIT”. This records the author's clarification, not a broader license
+grant. Do not describe these components as MIT-licensed or distribute them
+commercially. Preserve all upstream copyright notices.
+
+Source: https://github.com/FluBBaOfWard/NGPGBA/issues/6

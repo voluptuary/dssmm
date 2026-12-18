@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
+/* Original project: Image viewer in voluptuary/pogo.gba; GPL-2.0-or-later. DSSMM modification: reject malformed and overflowing BMP dimensions before decode. Date: 2026-12-18. */
 /* image plugin: BMP decoder (uncompressed 1/4/8/16/24/32 bpp, plus
  * BI_BITFIELDS for 16/32 bpp; top-down and bottom-up). Modified in
- * this repository; see Git history for details. Date: 2026-12-08. */
+ * this repository; see Git history for details. Date: 2026-12-18. */
 #include <string.h>
 #include "img_decoders.h"
 
@@ -42,9 +43,10 @@ static int bmp_read_head(ImgReader *r, BmpHead *bh)
     } else {
         return IMG_ERR_FORMAT;
     }
-    if (bh->width == 0 || bh->height == 0) return IMG_ERR_FORMAT;
-    if ((uint32_t)bh->width == 0x80000000u || (uint32_t)bh->height == 0x80000000u)
-        return IMG_ERR_FORMAT; /* INT_MIN: negation in probe/decode would UB-wrap */
+    /* width is unsigned in practice; height may be negative (top-down)
+     * but INT32_MIN would overflow the negation in the callers. */
+    if (bh->width <= 0 || bh->height == 0 ||
+        bh->height == (int32_t)0x80000000u) return IMG_ERR_FORMAT;
     if (bh->bpp != 1 && bh->bpp != 4 && bh->bpp != 8 && bh->bpp != 16 &&
         bh->bpp != 24 && bh->bpp != 32)
         return IMG_ERR_UNSUPPORTED;

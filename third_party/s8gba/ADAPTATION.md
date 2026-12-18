@@ -111,7 +111,7 @@ cause of the earlier black screen was the missing mini-BIOS
 there, the Z80 executed zeros and never switched the cartridge
 in (`romBase`/`romMask` dumps showed BIOS space selected).
 Physical GBA results remain `UNVERIFIED` until owner-tested
-(`candidate/s8gba/{sms,gg,sg,sc}.gba` staged for
+(`current/s8gba/{sms,gg,sg,sc}.gba` staged for
 `SYSTEM\PLUG\`); do not publish a release until the game
 screen is hardware-confirmed.
 

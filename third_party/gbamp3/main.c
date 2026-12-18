@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
-/* Original project: voluptuary/pogo.gba GBAmp3; license notices are retained in LICENSES/. DSSMM modification: imported upstream v1.0.8 source. Date: 2026-12-17. */
+/* Original project: GBAmp3 (voluptuary/pogo.gba; GPL-2.0-or-later;
+ * decoder notices are in helix/LICENSE). DSSMM modification: PogoShell
+ * integration and card-specific playback adaptations. Date: 2026-12-18. */
 /* gbamp3: MP3 player plugin for DSSMM (PogoShell) kernels.
  * Skeleton adapted from gbavid/plugin/main.c in this repository (PocketNES
  * 8x8 font/menu helpers, DirectSound DMA ring pacing, FatFs/gbaSD SD
@@ -7,7 +9,7 @@
  * browser-to-player flow, ID3 metadata and media controls are original
  * code for this repository. Modified in this repository; see Git history
  * for details. MP3 decoding: vendored fixed-point Helix decoder
- * (helix/, Lefucjusz wrapper over libhelix; GPL-3.0, see helix/LICENSE). Date: 2026-12-15.
+ * (helix/, Lefucjusz wrapper over libhelix; GPL-3.0, see helix/LICENSE).
  * Includes DSSMM-local fixes adopted upstream 2026-12-15 (overflow-safe
  * ID3 frame clamp, first-failure skip status, checked Xing seek restore). */
 #include <stdint.h>
@@ -25,7 +27,7 @@
  * entropy coding, no big buffers. Files without it show no art. */
 
 #ifndef GBAMP3_VERSION_STRING
-#define GBAMP3_VERSION_STRING "1.0.8"
+#define GBAMP3_VERSION_STRING "1.0.9"
 #endif
 
 #define REG_DISPCNT   (*(volatile uint16_t *)0x04000000)
@@ -95,6 +97,10 @@ void *memset(void *dst, int c, size_t n)
 {
     uint8_t *d = (uint8_t *)dst;
     uint8_t v = (uint8_t)c;
+    if (n >= 4 && (((uintptr_t)d & 3) == 0)) {
+        uint32_t w = (uint32_t)v * 0x01010101u;
+        while (n >= 4) { *(uint32_t *)d = w; d += 4; n -= 4; }
+    }
     while (n--) *d++ = v;
     return dst;
 }
@@ -180,9 +186,13 @@ static void fill_rect(int x, int y, int w, int h, uint16_t color)
     if (x + w > 240) w = 240 - x;
     if (y + h > 160) h = 160 - y;
     if (w <= 0 || h <= 0) return;
+    uint32_t color2 = ((uint32_t)color << 16) | color;
     for (int ry = y; ry < y + h; ry++) {
         uint16_t *row = &VRAM_FB[ry * 240 + x];
-        for (int rx = 0; rx < w; rx++) row[rx] = color;
+        int n = w;
+        if ((uintptr_t)row & 2) { *row++ = color; n--; }
+        while (n >= 2) { *(uint32_t *)row = color2; row += 2; n -= 2; }
+        if (n) *row = color;
     }
 }
 
@@ -192,8 +202,11 @@ static uint16_t shade15(uint16_t c, unsigned n)
         0, 0, 15, 18, 22, 25, 28, 30, 31, 31, 31, 31, 31, 31, 31, 31
     };
     unsigned k = ramp[n & 15];
-    return RGB15(((c & 31) * k) / 31, (((c >> 5) & 31) * k) / 31,
-                 (((c >> 10) & 31) * k) / 31);
+    /* (v * k * 2115) >> 16 == (v * k) / 31 exactly for v,k in 0..31
+     * (exhaustively verified); avoids three software divides per pixel. */
+    return RGB15((((c & 31) * k * 2115u) >> 16),
+                 ((((c >> 5) & 31) * k * 2115u) >> 16),
+                 ((((c >> 10) & 31) * k * 2115u) >> 16));
 }
 
 static int font_tile_of(unsigned char c)
@@ -213,11 +226,13 @@ static int font_tile_of(unsigned char c)
 static void draw_char(int x, int y, char c, uint16_t fg, int scale)
 {
     const uint8_t *glyph = font8x8n[font_tile_of((unsigned char)c)];
+    uint16_t pal[16];
+    for (int i = 1; i < 16; i++) pal[i] = shade15(fg, (unsigned)i);
     for (int row = 0; row < 8; row++) {
         for (int col = 0; col < 8; col++) {
             unsigned nib = (glyph[row * 4 + (col >> 1)] >> (4 * (col & 1))) & 0xFu;
             if (nib)
-                fill_rect(x + col * scale, y + row * scale, scale, scale, shade15(fg, nib));
+                fill_rect(x + col * scale, y + row * scale, scale, scale, pal[nib]);
         }
     }
 }
@@ -695,11 +710,14 @@ static int scan_dir(const char *dir)
         BrowserEntry *e = &entries[entry_count];
         char path[PATH_CAP];
         int o = 0;
-        for (const char *s = dir; *s && o < PATH_CAP - 2; s++) path[o++] = *s;
+        const char *s = dir;
+        while (*s && o < PATH_CAP - 2) path[o++] = *s++;
+        if (*s) continue; /* directory path does not fit */
         if (o == 0 || path[o - 1] != '/') path[o++] = '/';
-        for (const char *s = fno.fname; *s && o < PATH_CAP - 1; s++) path[o++] = *s;
+        s = fno.fname;
+        while (*s && o < PATH_CAP - 1) path[o++] = *s++;
         path[o] = 0;
-        if ((int)strlen(path) >= PATH_CAP) continue; /* would truncate */
+        if (*s) continue; /* name would be truncated */
         str_copy(e->name, fno.fname, sizeof(e->name));
         str_copy(e->path, path, sizeof(e->path));
         e->size = fno.fsize;
@@ -1117,11 +1135,15 @@ static void parse_id3(Mp3 *m)
                 } else {
                     uint32_t v = ((uint32_t)inbuf[0] << 24) | ((uint32_t)inbuf[1] << 16) |
                                  ((uint32_t)inbuf[2] << 8) | inbuf[3];
-                    uint32_t c1 = 4 + v, c2 = v;
-                    if (c1 + 4 <= br && (inbuf[c1] == 0 || id_is_frame_id(inbuf + c1)))
-                        frames_start = c1;
-                    else if (c2 + 4 <= br && (inbuf[c2] == 0 || id_is_frame_id(inbuf + c2)))
-                        frames_start = c2;
+                    /* v <= br first: a crafted v near 0xFFFFFFFF made
+                     * c2 + 4 wrap and inbuf[c2] read out of bounds. */
+                    if (v <= br) {
+                        uint32_t c1 = 4 + v, c2 = v;
+                        if (c1 + 4 <= br && (inbuf[c1] == 0 || id_is_frame_id(inbuf + c1)))
+                            frames_start = c1;
+                        else if (c2 + 4 <= br && (inbuf[c2] == 0 || id_is_frame_id(inbuf + c2)))
+                            frames_start = c2;
+                    }
                 }
             }
             uint32_t hdrlen = (ver_major == 2) ? 6 : 10;
@@ -1415,7 +1437,8 @@ static uint32_t xing_duration_sec(Mp3 *m)
                        ? 576u : 1152u;
     FSIZE_t saved = f_tell(&m->fil);
     UINT br = 0;
-    uint32_t dur = 0, bytes = 0;
+    uint32_t dur = 0;
+    uint64_t bytes = 0; /* >4 GiB files must not truncate the average */
     if (f_lseek(&m->fil, m->audio_start) != FR_OK) return 0;
     if (f_read(&m->fil, inbuf, 2048, &br) == FR_OK && br >= 32) {
         for (uint32_t i = 0; i + 18 <= br && i <= 80; i++) {
@@ -1442,7 +1465,7 @@ static uint32_t xing_duration_sec(Mp3 *m)
     }
     if (dur) {
         if (!bytes && m->fsize > m->audio_start) {
-            bytes = (uint32_t)(m->fsize - m->audio_start);
+            bytes = m->fsize - m->audio_start;
             if (m->has_id3v1 && bytes >= 128) bytes -= 128;
         }
         if (bytes) {
@@ -1696,7 +1719,7 @@ static void draw_player_info(Mp3 *m)
     for (const char *s = parts; *s; s++) line[o++] = *s;
     fmt_u32(num, sizeof(num), m->rate / 1000);
     for (const char *s = num; *s; s++) line[o++] = *s;
-    line[o++] = '.'; line[o++] = (char)('0' + (m->rate / 100) % 10);
+    line[o++] = '.'; line[o++] = (char)('0' + ((m->rate + 50) / 100) % 10); /* rounded */
     const char *p2 = "kHz ";
     for (const char *s = p2; *s; s++) line[o++] = *s;
     const char *ch = (m->channels == 2) ? "Stereo" : "Mono";
@@ -2093,7 +2116,9 @@ static int player_loop(void)
             for (int i = 0; i < CTRL_COUNT; i++)
                 menu_line(4 + i, 88 + i * 9, items[i], i == sel);
         }
-        draw_album_art(&mp3);
+        /* Album art is static while playing: it is drawn by
+         * draw_player_meta() (on load and after the menu repaints the
+         * screen), not copied to VRAM every frame. */
         /* EQ Goertzel is software-float heavy on ARM7; at high decode
          * load it alone can push total CPU over 100% and starve the
          * ring, so drop it under load (bars simply stop updating). */
@@ -2343,6 +2368,7 @@ int main(void)
             char buf[160];
             int i;
             for (i = 0; i < 160; i++) buf[i] = s[i];
+            buf[159] = 0; /* force termination: the ABI strings may fill the window */
             const char *p = buf;
             while (p < buf + 159 && *p) p++;
             if (p < buf + 159) p++;

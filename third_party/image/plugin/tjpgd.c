@@ -1,3 +1,7 @@
+/* Original project: ChaN TJpgDec R0.01d; use terms are retained in
+ * plugin/tjpgd-LICENSE.txt. DSSMM modification: replace the RT-Thread
+ * package copy’s rt_inline keyword with static; decoder logic is otherwise
+ * unchanged. Date: 2026-12-18. */
 /*----------------------------------------------------------------------------/
 / TJpgDec - Tiny JPEG Decompressor R0.01d                     (C)ChaN, 2020
 /----------------------------------------------------------------------------/
@@ -21,7 +25,7 @@
 /----------------------------------------------------------------------------*/
 /* Modified in this repository: the RT-Thread packages copy's rt_inline
  * keyword is replaced with static; decoder logic is otherwise intact.
- * See THIRD_PARTY_NOTICES.md. Date: 2026-12-08. */
+ * See THIRD_PARTY_NOTICES.md. Date: 2026-12-18. */
 
 #include "tjpgd.h"
 

@@ -1,4 +1,4 @@
-/* Original project: Excalica Satoru / Merkin's Mix; license: GPL-2.0 (LICENSE). DSSMM modification: imported pogo.gba v1.13 source. Date: 2026-12-17. */
+/* Original project: Satoru by Excalica, GPL-2.0, see LICENSE. DSSMM modification: refresh to Merkin’s Mix v1.13 while retaining the established per-card build configuration. Date: 2026-12-18. */
 #ifndef __CONFIG_H__
 #define __CONFIG_H__
 

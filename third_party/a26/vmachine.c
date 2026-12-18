@@ -1,4 +1,4 @@
-/* Modified in this repository; see Git history for details. */
+/* Original project: 2600 GBA / x2600 Virtual VCS; GPL-3.0, see COPYING. DSSMM modification: align TIA byte arrays consumed through word accesses. Date: 2026-12-18. */
 #include "timer.h"
 #include "tia_audio.h"
 /*****************************************************************************
@@ -37,8 +37,8 @@ BYTE cartram[256] __attribute__((section(".sbss")));
 BYTE cart[32768] __attribute__((section(".sbss")));
 BYTE theRom[4096];
 BYTE theRam[128];
-BYTE tiaRead[0x0e];
-BYTE tiaWrite[0x2d];
+BYTE tiaRead[0x0e] __attribute__((aligned(4)));
+BYTE tiaWrite[0x2d] __attribute__((aligned(4)));
 BYTE tiaAudioLast[6];
 BYTE tiaRasterLast[12];
 

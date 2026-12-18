@@ -2,10 +2,8 @@
 
 This directory contains the build inputs from
 [voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba)
-branch `sdt-opt` at commit `572487a373922e2dba3e220501c82a3aff1c263c`
-(gbavid code tip `fa992b33ad54a2f1fcd58f56f75772a669b8c4d5`, plugin
-v1.0.3; supersedes `main` pin
-`5d371d9d6888fe79c22f0c41625db53098604dba`) (File Browser
+branch `main` at commit `b3a1c086ef5aa84865db62a21bf09e54c50ce782`
+(GBAvid v1.0.5; bounded launch-ABI parser and upstream audit fixes). (File Browser
 controls moved to Controls page 3; on top of
 `0bd5dbe1ef11106a70e7ef0fd56d32b1ce39719a`
 `3afa421`: PocketNES palette-ramp menu text at full brightness
@@ -73,3 +71,10 @@ Refresh (2026-12-17): imported the upstream adversarial audit at
 160-byte launch-ABI parser with an explicit terminator. DSSMM's
 play-error/card-layer adaptations remain intact; generated payloads
 are rebuilt locally.
+
+Refresh (2026-12-18): current source pin is
+`b3a1c086ef5aa84865db62a21bf09e54c50ce782`; the built-in player remains
+GBAvid v1.0.5. The audit bounds the launch-ABI parser to its 160-byte window
+with an explicit sentinel, updates GBAmp3/2600gba correctness paths, and
+removes unused GBAvid drawing glue. DSSMM's readable play-failure panel and
+runtime-selected card disk layer remain.

@@ -1,15 +1,14 @@
 # Built-in PCEAdvance player (.pce)
 
-Development builds embed FluBBa's PCEAdvance v7.7.3 PC Engine /
-TurboGrafx-16 emulator in ROM form (`pce.gba`, 53,784 bytes)
-from the vendored binary in `third_party/pceadvance`
-(voluptuary/pogo.gba `main` at `5c60e7c`; see
-`third_party/pceadvance/UPSTREAM.md`) as a built-in payload,
-like Satoru, PocketNES, the image viewer and the Atari 2600
-player. `scripts/build-pceadvance.sh` verifies the vendored
-file's sha256 and stages it as the payload input; the Makefile
-LZ-compresses it (`gbalzss --vram e`) like the other built-ins.
-Generated plugin images stay in the build directory.
+Development builds embed FluBBa's PCEAdvance v7.7.4 PC Engine /
+TurboGrafx-16 emulator in ROM form (`pce.gba`, 53,816 bytes) from the
+vendored binary in `third_party/pceadvance` (source pin `905b249`; see
+`third_party/pceadvance/UPSTREAM.md`). v7.7.4 retains the v7.7.3
+direct-load video fix and clamps configuration fields loaded from SRAM.
+`scripts/build-pceadvance.sh` verifies the vendored file's
+SHA-256 and stages it as the payload input; the AIR Makefile
+LZ-compresses it for the package. Generated plugin images stay in
+the build directory.
 
 - `.pce` files are typed as built-in plugin type 10 by
   `Check_file_type()`. AIR probes `/SYSTEM/PLUG` first, so a

@@ -2,9 +2,8 @@
 
 This directory contains the build inputs from
 [voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba)
-branch `sdt-opt` at commit `572487a373922e2dba3e220501c82a3aff1c263c`
-(ngpgba code tip `bbaa1caafd64879c0d756d7c640a1f99e8bbf704`; supersedes
-`main` pin `d0bbdaf4ba5924dcfc168bfb940e2b13375bf433`, NGPGBA v0.6.2),
+branch `main` at commit `3dbfd2c87a7772a699693b45688141efff54b70a`
+(NGPGBA v0.6.6; save-state bounds and plugin-mode loading fixes),
 directory `ngpgba/`: FluBBa's Neo Geo Pocket emulator with
 the pogo.gba second-pass audit fixes (stack/.data overlap, SRAM chain
 loss, flash overlay heap allocation, palette table restore, menu-exit
@@ -15,9 +14,8 @@ Included:
 - `Makefile`, `gba_cart.ld`, `gba_cart.specs`, `gba_mb.ld`,
   `gba_mb.specs`, `patch-crt0.py`, `ngp.header`
 - `README.md`, `History.txt`
-- `LICENSE-FLUBBA-MIT.txt` (refreshed from upstream `3afa421`; the
-  third-audit FluBBa MIT correction — sources/build inputs unchanged
-  from the pin below)
+- `LICENSE-FLUBBA-NOTICE.txt` (component-specific license and attribution
+  notice; only GBA_Shared is MIT-licensed)
 - `source/` (including `source/Shared/LICENSE.txt` and the ECL
   component's `COPYING` notice)
 - `graphics/` (grit inputs)
@@ -31,9 +29,11 @@ builds; pinned by the lane build scripts as
 `feed8c7b3073663f631d24bec18a0f1dc9b6e8fb`). Serial DSSMM builds
 are unchanged by the dependency-only fix.
 
-Licensing note: component license texts inside the tree (notably
-`source/Shared/LICENSE.txt`) are authoritative; no separate top-level
-license claim is made here beyond those notices.
+Licensing note: `source/Shared/LICENSE.txt` applies only to GBA_Shared; the
+ECL component retains its own `COPYING`. Other FluBBa-authored components
+retain all-rights-reserved headers; see `LICENSE-FLUBBA-NOTICE.txt` and the
+2026-12-12 author clarification at FluBBaOfWard/NGPGBA#6. Do not describe
+the whole emulator as MIT-licensed or distribute it commercially.
 
 DSSMM does not fetch NGPGBA during a build. SuperFW builds this tree
 locally (`superfw/scripts/build-ngpgba.sh`, in a directory named
@@ -64,3 +64,13 @@ upstream patch set against the v0.6.0 bases and removed untested flash
 word/HI paths; the remaining source changes are included in lane
 builds. FluBBa's license notices and DSSMM card-specific loader ABI
 are preserved.
+
+Refresh (2026-12-18): current source pin is NGPGBA v0.6.6 at
+`3dbfd2c87a7772a699693b45688141efff54b70a`. It includes save-state chain
+bounds and plugin-mode state loading. `patches/` and `NGPGBA_todo.txt` from
+the upstream working tree are not build inputs and are not vendored. The
+current FluBBa notice is `LICENSE-FLUBBA-NOTICE.txt`: only GBA_Shared is
+MIT-licensed; the other FluBBa components have all-rights-reserved source
+headers and are covered only by the author's stated noncommercial repo-use
+clarification, not a blanket MIT grant. The ECL library retains its own
+`COPYING`; preserve these terms and notices.

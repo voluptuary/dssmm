@@ -1,17 +1,13 @@
 # Built-in PCEAdvance player (.pce)
 
-Development builds embed FluBBa's PCEAdvance v7.7.3 PC Engine /
-TurboGrafx-16 emulator in ROM form (`pce.gba`, 53,784 bytes)
-from the vendored binary in `third_party/pceadvance`
-(voluptuary/pogo.gba `pceadvance-v7.7.3`; see
-`third_party/pceadvance/UPSTREAM.md`) as a built-in payload, like
-Satoru, PocketNES, the image viewer, GBAviad and the Atari 2600
-player. v7.7.3 fixes the 8.5.0 direct-load black video (Bloody
-Wolf, Bomberman '93): the VDC DMA burst source offset and the
-chrsettle frame-skip that left uploads unrendered until the menu
-Restart forced a render. There is no reproducible source build in the devcontainer
+Development builds embed FluBBa's PCEAdvance v7.7.4 PC Engine /
+TurboGrafx-16 emulator in ROM form (`pce.gba`, 53,816 bytes) from the
+vendored binary in `third_party/pceadvance` (source pin `905b249`; see
+`third_party/pceadvance/UPSTREAM.md`). v7.7.4 retains the v7.7.3
+direct-load video fix and clamps configuration fields loaded from SRAM.
+There is no reproducible source build in the devcontainer
 yet (the upstream build needs the original ARM SDT compiler), so
-`scripts/build-pceadvance.sh` verifies the vendored file's sha256
+`scripts/build-pceadvance.sh` verifies the vendored file's SHA-256
 and stages it as the payload input. Generated plugin images stay
 in the build directory.
 
@@ -27,7 +23,7 @@ in the build directory.
   linear wrap-copy to EWRAM. User `PLUG/*.mb` files still use the
   wrap-load bootmode 2; see MB-PLUGINS.md.)
 - SuperFW previously kept its scptch PCEAdvance build on the
-  native loader path; it now bundles this same v7.7.3 binary
+  native loader path; it now bundles this same v7.7.4 binary
   through the portable PogoShell loader (see the SuperFW lane
   notes). This build's exit helper writes the EZ-FLASH page
   registers before SoftReset on EZ lanes.
@@ -35,7 +31,7 @@ in the build directory.
 ## Software verification
 
 - `make verify-ezfomegade` passes and includes
-  `tests/test-pceadvance-payload.py`: exact linked 53,784-byte
+  `tests/test-pceadvance-payload.py`: exact linked 53,816-byte
   payload after LZ77 decode, type-12 loader bounds and the `.pce`
   mapping.
 - Bloody Wolf (USA) regression captured in stock mGBA with the

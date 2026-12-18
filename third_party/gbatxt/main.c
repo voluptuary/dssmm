@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
-/* Original project: voluptuary/pogo.gba GBAtxt; license notices are retained in this tree. DSSMM modification: imported upstream audit refresh. Date: 2026-12-17. */
+/* Original project: GBAtxt in voluptuary/pogo.gba; GPL-2.0-or-later, see LICENSES/. DSSMM modification: preserve edits on save failure and block overwriting files truncated at the editor cap. Date: 2026-12-18. */
 /* GBAtxt: extremely lightweight text/.md viewer+editor plugin for DSSMM
  * (PogoShell) kernels. Skeleton adapted from gbamp3/gbavid in this
  * repository (GBAvid/GBAmp3 menu helpers, baked DSSMM font, FatFs/gbaSD SD access,
@@ -16,7 +16,7 @@
 #include "font8x8n.h"  /* PocketNES font: menus only (editor text uses DSSMM) */
 
 #ifndef GBATXT_VERSION_STRING
-#define GBATXT_VERSION_STRING "1.0.1"
+#define GBATXT_VERSION_STRING "1.0.2"
 #endif
 
 #define REG_DISPCNT   (*(volatile uint16_t *)0x04000000)
@@ -756,6 +756,12 @@ static int save_file(void)
 {
     FIL fil;
     UINT nw = 0;
+    /* A load stopped at the 128K cap has no copy of the file's tail:
+     * saving over the original would destroy it silently. */
+    if (txt_truncated) {
+        str_copy(status_msg, "SAVE BLOCKED: FILE TRUNCATED", sizeof(status_msg));
+        return -1;
+    }
     if (f_open(&fil, cur_path, FA_WRITE | FA_CREATE_ALWAYS) != FR_OK) return -1;
     FRESULT ok = f_write(&fil, txt_buf, txt_len, &nw);
     FRESULT cok = f_close(&fil);
@@ -1063,7 +1069,12 @@ static int run_main_menu(int in_editor)
                 "Save and exit", "Exit without saving"
             };
             int c = run_list_menu("Unsaved changes", confirm_items, 2, 0);
-            if (c == 0) { do_save(); return 1; }
+            if (c == 0) {
+                if (do_save() == 0) return 1;
+                /* Save failed: stay in the menu with the error visible
+                 * instead of exiting and losing the edits. */
+                prev = keys_now(); menu_frame(0); menu_lines_invalidate(); continue;
+            }
             if (c == 1) return 1;
             prev = keys_now(); menu_frame(0); menu_lines_invalidate(); continue;
         }

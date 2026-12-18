@@ -83,7 +83,7 @@ re-decode at the new view behind the popup.
 - `make-test-images.py` — generates the synthetic test images
   (quadrant/gradient PNG/BMP/GIF/JPG incl. Adam7 interlaced PNG,
   oversize variants) into `work/image-test/`.
-- `tests/` — host tests for the decoders + view mapper (128 checks,
+- `tests/` — host tests for the decoders + view mapper (168 checks,
   no GBA needed).
 
 ## Build and test
@@ -109,7 +109,7 @@ SIX_PROFILE_FRAMES=5200 bash scripts/verify-six-profile-image.sh
 
 Verified in the mGBA harnesses (2026-12-08):
 
-- Host tests: 160 checks pass (all formats, fit/stretch/zoom/scroll
+- Host tests: 168 checks pass (all formats, fit/stretch/zoom/scroll
   views, palette/RGBA/16-bit/interlaced PNG, oversize rejection,
   progressive/grayscale JPEG rejection).
 - Chis (SuperCard model): appended fit rendering for jpg/jpeg/png/

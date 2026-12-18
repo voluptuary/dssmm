@@ -2,7 +2,7 @@
 
 The AIR kernel embeds the JPG/BMP/GIF/PNG viewer plugin from
 [voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba)
-(`main` at `c257938`, `image/` directory, GBA Image Viewer 1.0.0)
+(`main` at `26e45aa`, `image/` directory, GBA Image Viewer 1.0.4)
 as a built-in PogoShell payload next to Satoru and PocketNES. The
 corresponding source is the vendored tree in `third_party/image`
 (building against the already-vendored `third_party/gbavid/gbaSD`);
@@ -45,7 +45,7 @@ for the pin and licensing.
   under Xvfb, no BIOS. The fixture asserts the NOR handoff only;
   it does not execute the viewer binary or model NOR flash.
 - Viewer decoding/rendering itself is covered by the vendored host
-  tests (`third_party/image/tests/run-host-tests.sh`, 160 checks)
+  tests (`third_party/image/tests/run-host-tests.sh`, 168 checks)
   and by the pogo.gba mGBA harnesses recorded in
   `third_party/image/README.md`.
 - Kernel image after this change: 847,864 bytes, 200,712 bytes

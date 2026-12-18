@@ -2,7 +2,7 @@
 
 Development builds embed the JPG/BMP/GIF/PNG viewer plugin from
 [voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba) (`main`
-at `c257938`, `image/` directory, GBA Image Viewer 1.0.0) as a
+at `26e45aa`, `image/` directory, GBA Image Viewer 1.0.4) as a
 built-in PogoShell payload, like Satoru and PocketNES. The
 corresponding source is the vendored tree in `third_party/image`
 (building against the already-vendored `third_party/gbavid/gbaSD`);
@@ -36,7 +36,7 @@ terms; gbaSD/FatFs as in `third_party/gbavid/UPSTREAM.md`).
 
 - `make verify-ezfblue` passes and includes
   `tests/test-image-payload.py`: it checks the exact linked
-  64,608-byte payload after LZ77 decode, the type-9 loader bounds
+  93,072-byte payload after LZ77 decode, the type-9 loader bounds
   (both valid and invalid header cases) and the
   image-extension-to-type-9 mapping.
 - `scripts/test-native-launch-mgba.sh` includes an `image-plugin`
@@ -46,7 +46,7 @@ terms; gbaSD/FatFs as in `third_party/gbavid/UPSTREAM.md`).
   BIOS. The fixture stops at the page handoff like the other
   launch cases; it does not execute the viewer binary.
 - Viewer decoding/rendering itself is covered by the vendored host
-  tests (`third_party/image/tests/run-host-tests.sh`, 160 checks)
+  tests (`third_party/image/tests/run-host-tests.sh`, 168 checks)
   and by the pogo.gba mGBA harnesses recorded in
   `third_party/image/README.md` (appended fit rendering per format
   on all six kernel profiles, including this lane's fat32 render).

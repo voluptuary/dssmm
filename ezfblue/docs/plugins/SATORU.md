@@ -1,7 +1,7 @@
 # Built-in GB/GBC emulator
 
 Development builds use Merkin's Mix Satoru v1.13 from
-[voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba) (`main`,
+[voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba) (`main` at `d361a2e`,
 based on Excalica's Satoru) with its `ezflash` build configuration. The
 GPL-licensed corresponding source is the vendored tree in
 `third_party/satoru`. The kernel build copies that tree and builds the core
@@ -28,8 +28,8 @@ are unchanged. Old emulator save-state compatibility is unverified.
 ## Software verification
 
 `make verify-ezfblue` passed after the v1.13 refresh and checked the firmware-free
-seal. The linked core is 184,904 bytes (SHA-256
-`d49776f63569e9e8b04ff9f546e31a568a685179708e87a93be3436b9fb4c890`).
+seal. The linked core is 184,912 bytes (SHA-256
+`d0c3fe4f4e321a8c9ef2998192ce806f71e2b4ff2d55a7ce60c3a1846bc3e135`).
 The verifier checks the compressed payload and loader bounds; the native
 mGBA fixture exercises the real kernel launch path through plugin handoff.
 

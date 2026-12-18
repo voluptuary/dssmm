@@ -1,6 +1,6 @@
 # Built-in GBAtxt editor (.txt/.md)
 
-SuperFW bundles the pogo.gba GBAtxt v1.0.1 text viewer/editor
+SuperFW bundles the pogo.gba GBAtxt v1.0.2 text viewer/editor
 (`third_party/gbatxt`, pinned in `third_party/gbatxt/UPSTREAM.md`)
 as the `GBTX` asset on Chis, served through the portable
 PogoShell loader like PocketNES/S8GBA/PCEAdvance. SD and Lite
@@ -16,8 +16,8 @@ which the portable loader probes first on every board.
   undo, 128 KiB cap, Options persisted in the SRAM save file)
   is the vendored plugin's; see `third_party/gbatxt/README.md`.
 - SuperFW builds the upstream flags unmodified: the payload is
-  byte-identical across DSSMM lanes (35,844-byte ROM,
-  24,289-byte UPKR asset at the Chis level-4 ratio).
+  generated from the pinned v1.0.2 source; board assets are built
+  locally and checked by each lane verifier.
 - Placement: the `GBTX` chunk sits in the post-trampoline assets
   region with the other bundled plugins; on Chis the image
   stays within the 2 MiB cap (2,073,088 bytes at the first

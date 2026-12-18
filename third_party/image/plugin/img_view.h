@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
+/* Original project: Image viewer in voluptuary/pogo.gba; GPL-2.0-or-later. DSSMM modification: expose checked view clipping and dimension helpers to plugin and host tests. Date: 2026-12-18. */
 /* image plugin: fit/stretch/zoom/scroll view mapping from streamed
  * source pixels into the 240x160 framebuffer. Pure fixed-point logic
  * (no hardware access), so the host tests in ../tests exercise the
@@ -118,13 +119,13 @@ int img_view_emit_samples(ImgView *v, ImgSink sink, const int *xs, int n,
 
 static inline int img_dims_too_large(int w, int h)
 {
-    if (w <= 0 || h <= 0) return 1; /* corrupt dims are a format error */
+    if (w <= 0 || h <= 0) return 1; /* unusable dims: never decode them */
     if (w > IMG_MAX_DIM || h > IMG_MAX_DIM) return 1;
     if ((uint32_t)w * (uint32_t)h > IMG_MAX_PIXELS) return 1;
     return 0;
 }
 
-/* GBA framebuffer color: BGR555 (red in the low bits, as in the
+/* GBA framebuffer colour: BGR555 (red in the low bits, as in the
  * RGB15 macro the other plugins use). */
 static inline uint16_t img_rgb565(uint32_t r, uint32_t g, uint32_t b)
 {
