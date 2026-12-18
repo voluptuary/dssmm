@@ -286,3 +286,5 @@ build; standalone uncached build passes). Roll commit `f88307e`.
 - `make verify-ezfblue` PASS (113s). Rebuilt 8.5.0 `ezbluekernel.bin`: 2,124,252 bytes,
   SHA-256 `1dd4293c717ccb2e913c5a307b43672561bbf79a2f0f125d951a32103abf15db`; in-place upload and downloaded verification follow the
   hosted CI run.
+
+Update: the rebuilt asset above was uploaded in place and downloaded byte-for-byte; hosted CI run `50366729266` succeeded.

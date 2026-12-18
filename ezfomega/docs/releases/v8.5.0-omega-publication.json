@@ -16,9 +16,9 @@
     "verification": "full lane verifier passed on the fixed-timing source (2026-12-18)"
   },
   "hosted_isolated_kernels": {
-    "run_id": 50351414346,
+    "run_id": 50366729266,
     "conclusion": "success",
-    "url": "https://github.com/voluptuary/dssmm/actions/runs/50351414346"
+    "url": "https://github.com/voluptuary/dssmm/actions/runs/50366729266"
   },
   "downloaded_assets": [
     {
@@ -139,13 +139,18 @@
   },
   "asset_correction_2026_12_18_timing": {
     "source_commit": "3da55d69836fe809df96eaa0d7d3e17ce273f5db",
-    "note": "Firmware asset rebuilt in place on the unchanged v8.5.0 release after the carousel timing fix: fixed 10-frame press-vs-hold window, one step per full 5-frame animation, restored 5-frame animation trajectory, and unified folder/file pacing. Full lane verifier passed; downloaded-asset verification is recorded after upload.",
+    "note": "Firmware asset rebuilt in place on the unchanged v8.5.0 release after the carousel timing fix: fixed 10-frame press-vs-hold window, one step per full 5-frame animation, restored 5-frame animation trajectory, and unified folder/file pacing. Full lane verifier passed; downloaded assets were compared byte-for-byte with the local candidates and SHA-256 verified.",
     "assets": [
       {
         "name": "ezkernel.bin",
         "size": 1952792,
         "sha256": "e0a956f2500cc7a09384e220632db5937d2022fc6fcd867c4de46f6118fb7264"
       }
-    ]
+    ],
+    "hosted_isolated_kernels": {
+      "run_id": 50366729266,
+      "conclusion": "success",
+      "url": "https://github.com/voluptuary/dssmm/actions/runs/50366729266"
+    }
   }
 }

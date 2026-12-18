@@ -666,3 +666,5 @@ this roll and is not explained by it.
 - `make verify-ezfair` PASS (250s). Rebuilt 8.5.0 `ezairkernel.bin`: 2,123,424 bytes,
   SHA-256 `e0a1a387769c40f0f7898f497830d4adf4fc49a5a0adcc12f7c4d80594c3ac71`; in-place upload and downloaded verification follow the
   hosted CI run.
+
+Update: the rebuilt asset above was uploaded in place and downloaded byte-for-byte; hosted CI run `50366729266` succeeded.

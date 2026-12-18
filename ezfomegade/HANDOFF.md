@@ -449,3 +449,5 @@ build; standalone uncached build passes). Roll commit `f88307e`.
 - `make verify-ezfomegade` PASS (131s). Rebuilt 8.5.0 `ezkernelnew.bin`: 1,957,200 bytes,
   SHA-256 `c65fb9c8ee73f25b5903531d0db1b1ff1c11516c522c4e3a3dafe23a501b0b47`; in-place upload and downloaded verification follow the
   hosted CI run.
+
+Update: the rebuilt asset above was uploaded in place and downloaded byte-for-byte; hosted CI run `50366729266` succeeded.
