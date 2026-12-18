@@ -5,26 +5,26 @@
   "release_name": "DS Style Merkin's Mix 8.5.0 — Original OMEGA",
   "tag": "v8.5.0-omega",
   "tag_commit": "b675fb73d4391bfcd4a760653419f88be969eca7",
-  "source_commit": "4ed4d8e52daecadb47b6de80d24461abc6aa4b50",
+  "source_commit": "d9ac604f208466497eecda2c16ca407c7ce81e4a",
   "release_type": "normal",
   "release_body_matches_canonical_notes": true,
   "local_verify_all": {
     "exit_code": 0,
     "project_result": "PASS",
-    "source": "4ed4d8e5",
+    "source": "d9ac604f",
     "log": "build/verify-ezfomega.log",
-    "verification": "full lane verifier passed before documentation-only release record update"
+    "verification": "full lane verifier passed in the 2026-12-18 five-lane release sweep at the clean d9ac604f tree"
   },
   "hosted_isolated_kernels": {
-    "run_id": 49933641391,
+    "run_id": 50351414346,
     "conclusion": "success",
-    "url": "https://github.com/voluptuary/dssmm/actions/runs/49933641391"
+    "url": "https://github.com/voluptuary/dssmm/actions/runs/50351414346"
   },
   "downloaded_assets": [
     {
       "name": "ezkernel.bin",
-      "size": 1943984,
-      "sha256": "7cc3246670bd24f45afc0d8a7b5a76b0ce7b92c5e83b1c0e52575976e372f6c3",
+      "size": 1952864,
+      "sha256": "81f8b92b29d4a8750e018d589618e593479f5acc5c133870948c85cb04acf71b",
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-omega/ezkernel.bin"
     },
     {
@@ -123,6 +123,17 @@
         "name": "license-update.zip",
         "size": 10915,
         "sha256": "132f50a3681c08c13fda6be5de35d349da0e1a97ba7e511999de7f070fbe03ac"
+      }
+    ]
+  },
+  "asset_correction_2026_12_18": {
+    "source_commit": "d9ac604f208466497eecda2c16ca407c7ce81e4a",
+    "note": "Firmware assets replaced in place on the unchanged v8.5.0 release after the five-lane release sweep and hosted isolated-kernel CI passed. 2026-12-18 pogo.gba plugin roll: Satoru v1.13, GBAmp3 v1.0.9, GBAtxt v1.0.2, GBAvid v1.0.5, Image Viewer v1.0.4, NGPGBA v0.6.6, PCEAdvance v7.7.4, S8GBA v1.1.13 and Atari 2600 v0.3.18. Release notes were updated in place (linked plugin names, corrected versions and a dated bottom plugin-roll section). Downloaded assets were compared byte-for-byte with local candidates and SHA-256 verified.",
+    "assets": [
+      {
+        "name": "ezkernel.bin",
+        "size": 1952864,
+        "sha256": "81f8b92b29d4a8750e018d589618e593479f5acc5c133870948c85cb04acf71b"
       }
     ]
   }

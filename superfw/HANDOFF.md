@@ -678,3 +678,17 @@ Software-qualified only; SD/Lite remain physically unqualified.
   lists were already full-width and are unchanged.
   `make verify-superfw` PASS. Software-qualified only; owner
   hardware retest requested for both changes above.
+
+## 2026-12-18 — pogo.gba plugin roll; 8.5.0 asset refreshed in place
+
+- Rolled the built-in plugins from pogo.gba (vendor commit `d9ac604f`):
+  Satoru v1.13, GBAmp3 v1.0.9, GBAtxt v1.0.2, GBAvid v1.0.5 (unchanged),
+  Image Viewer v1.0.4, NGPGBA v0.6.6, PCEAdvance v7.7.4, S8GBA v1.1.13 and
+  Atari 2600 v0.3.18. Card, PogoShell-loader and save-state adaptations were
+  retained; the FluBBa notices were corrected (only GBA_Shared is MIT).
+- `make verify-superfw` PASS in the 2026-12-18 five-lane release sweep
+  (1620s, clean `d9ac604f` tree); hosted isolated-kernel CI run
+  `50351414346` succeeded. The 8.5.0 `superfw-sd.fw`/`-lite.fw`/`-chis.fw` asset(s) were replaced in place
+  (524,288 / 500,736 / 2,073,088 bytes; SHA-256 `4a99fc2d7e0bdcffb3da6fe1cb9735d72743a533cfd28f47f38818d71047b795 / 4d67cc24eee4876db72e9dd68af4efef57998ae20e93bd3ab93c1a3b92d763f7 / 1253ced26874df3cdee62de85fe399f7bbf3aef0cfa1de5c599740612a1e8b26`); the downloaded assets were verified
+  byte-for-byte and the other release assets were preserved. The release title now records Build 2262. Release
+  notes were updated in `1f6826c2`. No hardware qualification is claimed.

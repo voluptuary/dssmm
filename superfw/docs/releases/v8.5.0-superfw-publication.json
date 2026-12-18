@@ -2,41 +2,41 @@
   "recorded_utc": "2026-12-17T00:58:35+00:00",
   "release_url": "https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-superfw",
   "release_id": 476086208,
-  "release_name": "DS Style Merkin's Mix 8.5.0 — SuperFW Build 2189",
+  "release_name": "DS Style Merkin's Mix 8.5.0 — SuperFW Build 2262",
   "tag": "v8.5.0-superfw",
   "tag_commit": "b675fb73d4391bfcd4a760653419f88be969eca7",
-  "source_commit": "4ed4d8e52daecadb47b6de80d24461abc6aa4b50",
+  "source_commit": "d9ac604f208466497eecda2c16ca407c7ce81e4a",
   "release_type": "normal",
   "release_body_matches_canonical_notes": true,
   "local_verify_all": {
     "exit_code": 0,
     "project_result": "PASS",
-    "source": "4ed4d8e5",
+    "source": "d9ac604f",
     "log": "build/verify-superfw.log",
-    "verification": "full lane verifier passed before documentation-only release record update"
+    "verification": "full lane verifier passed in the 2026-12-18 five-lane release sweep at the clean d9ac604f tree (DSSMM_ARM_IGM=1)"
   },
   "hosted_isolated_kernels": {
-    "run_id": 49927893619,
+    "run_id": 50351414346,
     "conclusion": "success",
-    "url": "https://github.com/voluptuary/dssmm/actions/runs/49927893619"
+    "url": "https://github.com/voluptuary/dssmm/actions/runs/50351414346"
   },
   "downloaded_assets": [
     {
       "name": "superfw-sd.fw",
       "size": 524288,
-      "sha256": "f59a85fc561c30150e3b6be9f74b64dbf0812f29ed40a97e4f953b6272a75a0e",
+      "sha256": "4a99fc2d7e0bdcffb3da6fe1cb9735d72743a533cfd28f47f38818d71047b795",
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-superfw/superfw-sd.fw"
     },
     {
       "name": "superfw-lite.fw",
-      "size": 499712,
-      "sha256": "fc71d64c062df47ab7ac1f38afb42fb272bc2df81e19eb0e0de2e0bb724d285a",
+      "size": 500736,
+      "sha256": "4d67cc24eee4876db72e9dd68af4efef57998ae20e93bd3ab93c1a3b92d763f7",
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-superfw/superfw-lite.fw"
     },
     {
       "name": "superfw-chis.fw",
       "size": 2073088,
-      "sha256": "be2e6eef3ed276864ea98cc10e9d7c02c95b22005ba88805639e7032a074c48d",
+      "sha256": "1253ced26874df3cdee62de85fe399f7bbf3aef0cfa1de5c599740612a1e8b26",
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-superfw/superfw-chis.fw"
     },
     {
@@ -233,6 +233,27 @@
         "name": "license-update.zip",
         "size": 10915,
         "sha256": "132f50a3681c08c13fda6be5de35d349da0e1a97ba7e511999de7f070fbe03ac"
+      }
+    ]
+  },
+  "asset_correction_2026_12_18": {
+    "source_commit": "d9ac604f208466497eecda2c16ca407c7ce81e4a",
+    "note": "Firmware assets replaced in place on the unchanged v8.5.0 release after the five-lane release sweep and hosted isolated-kernel CI passed. 2026-12-18 pogo.gba plugin roll: Satoru v1.13, GBAmp3 v1.0.9, GBAtxt v1.0.2, GBAvid v1.0.5, Image Viewer v1.0.4, NGPGBA v0.6.6, PCEAdvance v7.7.4, S8GBA v1.1.13 and Atari 2600 v0.3.18. Release notes were updated in place (linked plugin names, corrected versions and a dated bottom plugin-roll section). Release title updated to Build 2262. Downloaded assets were compared byte-for-byte with local candidates and SHA-256 verified.",
+    "assets": [
+      {
+        "name": "superfw-sd.fw",
+        "size": 524288,
+        "sha256": "4a99fc2d7e0bdcffb3da6fe1cb9735d72743a533cfd28f47f38818d71047b795"
+      },
+      {
+        "name": "superfw-lite.fw",
+        "size": 500736,
+        "sha256": "4d67cc24eee4876db72e9dd68af4efef57998ae20e93bd3ab93c1a3b92d763f7"
+      },
+      {
+        "name": "superfw-chis.fw",
+        "size": 2073088,
+        "sha256": "1253ced26874df3cdee62de85fe399f7bbf3aef0cfa1de5c599740612a1e8b26"
       }
     ]
   }

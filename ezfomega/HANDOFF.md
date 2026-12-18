@@ -252,3 +252,17 @@ build; standalone uncached build passes). Roll commit `f88307e`.
   single GBAmp3/GBAvid correction note; downloaded assets
   sha256-verified. Verifier times now: DE 67s, Omega 124s,
   BLUE 121s, AIR 158s, SuperFW 344s clean-tree.
+
+## 2026-12-18 — pogo.gba plugin roll; 8.5.0 asset refreshed in place
+
+- Rolled the built-in plugins from pogo.gba (vendor commit `d9ac604f`):
+  Satoru v1.13, GBAmp3 v1.0.9, GBAtxt v1.0.2, GBAvid v1.0.5 (unchanged),
+  Image Viewer v1.0.4, NGPGBA v0.6.6, PCEAdvance v7.7.4, S8GBA v1.1.13 and
+  Atari 2600 v0.3.18. Card, PogoShell-loader and save-state adaptations were
+  retained; the FluBBa notices were corrected (only GBA_Shared is MIT).
+- `make verify-ezfomega` PASS in the 2026-12-18 five-lane release sweep
+  (171s, clean `d9ac604f` tree); hosted isolated-kernel CI run
+  `50351414346` succeeded. The 8.5.0 `ezkernel.bin` asset(s) were replaced in place
+  (1,952,864 bytes; SHA-256 `81f8b92b29d4a8750e018d589618e593479f5acc5c133870948c85cb04acf71b`); the downloaded assets were verified
+  byte-for-byte and the other release assets were preserved. Release
+  notes were updated in `1f6826c2`. No hardware qualification is claimed.

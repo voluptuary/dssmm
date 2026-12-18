@@ -550,6 +550,29 @@ log.
   (QUICKSTART §5, current-builds, lane AGENTS checkpoints, this §7/§8)
   refreshed to 8.5.0.
 
+### 2026-12-18 — pogo.gba plugin roll; 8.5.0 assets refreshed in place
+
+- Rolled the built-in plugins to their current pogo.gba pins: Satoru v1.13
+  (`d361a2e`), GBAmp3 v1.0.9 (`196d141`), GBAtxt v1.0.2 (`75ef05a`), GBAvid
+  v1.0.5 (`b3a1c08`, unchanged), Image Viewer v1.0.4 (`26e45aa`), NGPGBA
+  v0.6.6 (`3dbfd2c`), PCEAdvance v7.7.4 (`905b249`), S8GBA v1.1.13
+  (`9cc8eee`) and Atari 2600 v0.3.18 (`f45d079`). Card, PogoShell-loader
+  and save-state adaptations were retained; the FluBBa notices were
+  corrected (only GBA_Shared is MIT).
+- Commits `d9ac604f` (vendor refresh and lane pins) and `1f6826c2`
+  (release notes, current-state docs, release-refresh rules). The
+  five-lane release sweep at the clean tree passed (DE 122s, OMEGA 171s,
+  BLUE 95s, AIR 254s, SuperFW 1620s with `DSSMM_ARM_IGM=1`); hosted
+  isolated-kernel CI run `50351414346` succeeded for all five lanes and
+  the three SuperFW boards.
+- Release binaries rebuilt at `d9ac604f` (SuperFW Build 2262) and uploaded
+  in place of the old 8.5.0 assets; the downloaded replacements matched
+  byte-for-byte. DE `ezkernelnew.bin` `45b6d0fe`, OMEGA `ezkernel.bin`
+  `81f8b92b`, BLUE `ezbluekernel.bin` `748160ff`, AIR `ezairkernel.bin`
+  `70519113`, SuperFW SD `4a99fc2d` / Lite `4d67cc24` / Chis `1253ced2`.
+  The folder-art and license-update archives were preserved and DE remains
+  latest. No hardware qualification is claimed.
+
 Earlier history is condensed in `PROGRESS.md` and fully archived in
 `docs/history/root-journals-2026-11-26/`.
 
@@ -562,8 +585,8 @@ Earlier history is condensed in `PROGRESS.md` and fully archived in
    OMEGA/BLUE qualification and the affected Recent-artwork report remain open.
 3. Use `hardware-test/<lane>/<build>/README.md` for physical test instructions;
    preserve the original Build 911 source `0667532b`. The current SuperFW
-   release is `v8.5.0-superfw` / Build 2189 (source `4ed4d8e5`; tag `b675fb7`;
-   assets corrected in place, see the publication record). Only earlier Build 822 has
+   release is `v8.5.0-superfw` / Build 2262 (source `d9ac604f`; tag `b675fb7`;
+   assets refreshed in place, see the publication record). Only earlier Build 822 has
    board-identified Chis observations. SD/Lite remain without physical
    qualification. (8.4.3 Build 1096, source `5335137`, is historical.)
 4. Do not recreate withdrawn Build 640/Test 6 or resume Atari engine work here.

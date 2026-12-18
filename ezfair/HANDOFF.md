@@ -638,3 +638,17 @@ this roll and is not explained by it.
   This is software-only and is not part of the published v8.5.0 AIR release.
 - Continuation: review branch-correct integration for this working tree;
   no release or hardware qualification is authorized or implied.
+
+## 2026-12-18 — pogo.gba plugin roll; 8.5.0 asset refreshed in place
+
+- Rolled the built-in plugins from pogo.gba (vendor commit `d9ac604f`):
+  Satoru v1.13, GBAmp3 v1.0.9, GBAtxt v1.0.2, GBAvid v1.0.5 (unchanged),
+  Image Viewer v1.0.4, NGPGBA v0.6.6, PCEAdvance v7.7.4, S8GBA v1.1.13 and
+  Atari 2600 v0.3.18. Card, PogoShell-loader and save-state adaptations were
+  retained; the FluBBa notices were corrected (only GBA_Shared is MIT).
+- `make verify-ezfair` PASS in the 2026-12-18 five-lane release sweep
+  (254s, clean `d9ac604f` tree); hosted isolated-kernel CI run
+  `50351414346` succeeded. The 8.5.0 `ezairkernel.bin` asset(s) were replaced in place
+  (2,123,424 bytes; SHA-256 `70519113a6a0557d053a0043e65f22cc69891c9102f6bc18a9f4bfa68571ea6b`); the downloaded assets were verified
+  byte-for-byte and the other release assets were preserved. Release
+  notes were updated in `1f6826c2`. No hardware qualification is claimed.

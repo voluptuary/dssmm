@@ -2,9 +2,8 @@
 
 The current development kernel embeds GBAtxt v1.0.2 from the vendored source in
 `third_party/gbatxt` (pinned and licensed in `UPSTREAM.md`) as plugin type 15.
-The published v8.5.0 AIR package (replaced in place on 2026-12-17) predates this
-roll and bundles GBAtxt v1.0.1; the package is refreshed with this roll once the
-lane checks pass.
+The published v8.5.0 AIR package was refreshed in place on 2026-12-18 and now
+bundles GBAtxt v1.0.2 (downloaded package verified, SHA-256 `70519113`).
 The embedded LZ77 payload is 30,588 bytes. Space comes from representing
 FatFs's sorted Unicode-to-GBK lookup table as a 16-bit index into its existing
 GBK-to-Unicode table; an exhaustive table comparison found identical mappings.
