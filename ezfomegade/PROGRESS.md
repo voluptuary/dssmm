@@ -6,6 +6,14 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-17 — Prepare refreshed v8.5.0 plugin build
+
+- Commit `1560f2a1` updates the lane build pins/notes for upstream plugin
+  refreshes; the current public asset is unchanged pending the authorized
+  in-place replacement. `python3 scripts/agent-flow.py verify ezfomegade`
+  passes (180s; `build/verify-ezfomegade.log`). Software only; no hardware
+  qualification.
+
 ## 2026-12-16 — Reduce artwork-carousel repeat delay
 
 - Commit `31fdadcc` scales the existing thumbnail-carousel repeat delay to
