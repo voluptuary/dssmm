@@ -6,6 +6,13 @@ this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
+- Unpublished plugin-refresh candidate (2026-12-17): updated vendored
+  source pins/builds for Satoru v1.13, GBAmp3 v1.0.8, GBAvid, NGPGBA,
+  GBAtxt and Atari 2600. Full `make verify-ezfblue` passed (228s;
+  `build/verify-ezfblue.log`) before plugin evidence notes were updated.
+  The public asset is unchanged pending the authorized in-place replacement.
+  Software evidence only; hardware untested.
+
 - Published checkpoint (2026-12-17): the v8.5.0-blue asset was replaced in place from source `4ed4d8e5`; full local and hosted lane checks passed and the downloaded asset matched. Carousel artwork repeat delay is one-fifth of its prior duration; plain-list timing is unchanged. Plugin roll: GBAtxt v1.0.1 and Atari 2600 v0.3.18. Hardware untested. See `docs/releases/v8.5.0-blue-publication.json`.
 
 - Development checkpoint (2026-12-16, commit `7eee48b1`): thumbnail
