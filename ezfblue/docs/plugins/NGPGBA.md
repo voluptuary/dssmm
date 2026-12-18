@@ -34,6 +34,6 @@ v0.6.6 source. Generated plugin images stay in the build directory.
   Xvfb, no BIOS. The fixture stops at the page handoff like
   the other launch cases; plugin-internal menu/exit behavior
   is upstream-tested code behind the same PogoShell ABI.
-- Kernel image after this change: 2,003,680 bytes, 93,472
-  bytes below the 2 MiB limit. No physical-cartridge
+- Kernel image at the 2026-12-18 plugin roll: 1,978,216-byte compact
+  payload (sealed stock-size image 2,124,252 bytes). No physical-cartridge
   qualification was performed for this build.

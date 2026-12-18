@@ -10,6 +10,20 @@ Public notes focus on user-relevant changes and model guidance; GitHub already
 displays downloadable assets, so notes omit source-archive notices, redundant
 asset filenames/sizes, development-file warnings and checksums. Kernel source,
 tags, assets and release flags are unaffected by note edits.
+Plugin-level changes are named with a link to that plugin's release on
+[voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba/releases) (for
+example `[GBAtxt v1.0.2](https://github.com/voluptuary/pogo.gba/releases/tag/gbatxt-v1.0.2)`);
+only fixes made in this repository's kernel-side code are itemized.
+
+Release refreshes happen only from a clean, committed source tree after the
+affected lanes' full verifiers pass. They are in-place updates: preserve the
+release ID, tag and unrelated assets, replace only the intended binaries, and
+download and hash-verify each replacement. Update the notes rather than
+replacing them: append kernel-level changes in the appropriate sections, keep
+the built-in plugin versions listed in each body correct and current, and add a
+dated plugin-roll summary at the absolute bottom of the body. Update the root
+`README.md` and all affected pointers and references in the same change, and
+retitle the SuperFW release with its new build number.
 Older draft/report documents remain historical; the files below are canonical.
 
 | Release | Model | Canonical notes | GitHub |

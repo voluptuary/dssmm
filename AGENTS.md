@@ -297,14 +297,14 @@ Current published state (verify on GitHub before relying on it):
 
 | Lane | Release | Tag/source | Status |
 | --- | --- | --- | --- |
-| DE Rev. A/B | 8.5.0 | `v8.5.0` / tag `b675fb7`; assets corrected from `4ed4d8e5` on 2026-12-17 | Stable, latest |
-| Original OMEGA | 8.5.0 | `v8.5.0-omega` / tag `b675fb7`; assets corrected from `4ed4d8e5` on 2026-12-17 | Normal release, hardware-untested |
-| BLUE | 8.5.0 | `v8.5.0-blue` / tag `b675fb7`; assets corrected from `4ed4d8e5` on 2026-12-17 | Normal release, hardware-untested |
-| EZ-FLASH AIR | 8.5.0 | `v8.5.0-air` / tag `b675fb7`; package corrected from `4ed4d8e5` on 2026-12-17 | Prerelease, hardware-untested (8.4.3-fix1 remains at `v8.4.3-air-fix1` / `8d81406`) |
-| SuperFW | 8.5.0 Build 2189 | `v8.5.0-superfw` / tag `b675fb7`; assets corrected from `4ed4d8e5` on 2026-12-17 | Normal release; software-qualified for SD/Lite/Chis, no board-specific physical qualification for 8.5.0; SD/Lite remain physically unqualified |
+| DE Rev. A/B | 8.5.0 | `v8.5.0` / tag `b675fb7`; assets refreshed from `d9ac604f` on 2026-12-18 | Stable, latest |
+| Original OMEGA | 8.5.0 | `v8.5.0-omega` / tag `b675fb7`; assets refreshed from `d9ac604f` on 2026-12-18 | Normal release, hardware-untested |
+| BLUE | 8.5.0 | `v8.5.0-blue` / tag `b675fb7`; assets refreshed from `d9ac604f` on 2026-12-18 | Normal release, hardware-untested |
+| EZ-FLASH AIR | 8.5.0 | `v8.5.0-air` / tag `b675fb7`; package refreshed from `d9ac604f` on 2026-12-18 | Prerelease, hardware-untested (8.4.3-fix1 remains at `v8.4.3-air-fix1` / `8d81406`) |
+| SuperFW | 8.5.0 Build 2262 | `v8.5.0-superfw` / tag `b675fb7`; assets refreshed from `d9ac604f` on 2026-12-18 | Normal release; software-qualified for SD/Lite/Chis, no board-specific physical qualification for 8.5.0; SD/Lite remain physically unqualified |
 
 8.5.0 adds the refreshed Satoru GB/GBC runner and built-in PCEAdvance,
-GBAvid, S8GBA (SEGA 8-bit) and NGPGBA (NeoGeo Pocket) plugins lane-wide. The 2026-12-16 plugin roll adds GBAtxt v1.0.1 and Atari 2600 v0.3.18.
+GBAvid, S8GBA (SEGA 8-bit) and NGPGBA (NeoGeo Pocket) plugins lane-wide. The 2026-12-18 plugin roll refreshes Satoru v1.13, GBAmp3 v1.0.9, GBAtxt v1.0.2, Image Viewer v1.0.4, NGPGBA v0.6.6, PCEAdvance v7.7.4 and S8GBA v1.1.13; GBAvid v1.0.5 and Atari 2600 v0.3.18 are unchanged.
 (AIR embeds PCEAdvance/GBAvid/S8GBA; NGPGBA deferred at the 1 MiB kernel
 boundary; SuperFW keeps its portable PCEAdvance and bundled S8GBA). Per-lane
 canonical notes and publication records are in each project's
@@ -327,6 +327,23 @@ Release rules:
 - Keep public notes user-focused: model compatibility, real warnings, credits
   and validation limits. Omit GitHub source-archive notices, raw development-file
   warnings, asset filenames/byte counts and checksums.
+- Plugin-level changes are named with a link to that plugin's release on
+  <https://github.com/voluptuary/pogo.gba/releases> (for example
+  `[GBAtxt v1.0.2](https://github.com/voluptuary/pogo.gba/releases/tag/gbatxt-v1.0.2)`).
+  Do not enumerate plugin fixes in release notes unless the fix was made in
+  this repository's kernel-side code.
+- Start release work only when the whole repository is in a clean, committed
+  state, after the affected lanes' full verifiers pass. Refresh built-in
+  plugins from their pinned upstream source, then verify each lane for
+  regressions before publishing anything.
+- Release refreshes are in place, never replacements: keep the release ID, tag
+  and unrelated assets, replace only the intended binaries, and download and
+  hash-verify each replacement. Update the notes instead of replacing them:
+  append kernel-level changes in the appropriate sections, keep the built-in
+  plugin versions listed in each body correct and current, and add a dated
+  plugin-roll summary at the absolute bottom of the body. Update the root
+  `README.md` and every affected pointer and reference in the same change, and
+  retitle the SuperFW release with its new build number.
 - Mark undocumented historical changes as undocumented. Never attribute later
   features to an older binary. SuperFW Build 769 is the owner-approved exception
   that uses a cumulative fork catalog instead of delta/past sections; its

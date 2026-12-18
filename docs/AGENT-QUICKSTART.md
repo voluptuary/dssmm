@@ -99,11 +99,11 @@ Verify on GitHub before relying on release state.
 
 | Lane | Checkpoint | Evidence |
 | --- | --- | --- |
-| DE Rev. A/B | `v8.5.0`, tag `b675fb7`, assets from `4ed4d8e5` (2026-12-17) | Stable/latest; carousel repeat delay reduced to one-fifth; GBAtxt v1.0.1 and Atari 2600 v0.3.18; publication record in `ezfomegade/docs/releases/` |
-| Original OMEGA | `v8.5.0-omega`, tag `b675fb7`, assets from `4ed4d8e5` (2026-12-17) | `ezfomega/docs/`; carousel repeat delay reduced to one-fifth; hardware untested |
-| BLUE | `v8.5.0-blue`, tag `b675fb7`, assets from `4ed4d8e5` (2026-12-17) | `ezfblue/docs/`; carousel repeat delay reduced to one-fifth; hardware untested |
-| AIR | `v8.5.0-air`, tag `b675fb7`, package from `4ed4d8e5` (2026-12-17) | `ezfair/`; GBAtxt v1.0.1 included; prerelease, hardware untested |
-| SuperFW | `v8.5.0-superfw`, Build 2189, assets from `4ed4d8e5`; tag `b675fb7` | `superfw/docs/releases/v8.5.0-superfw.md` and publication record; software-qualified, no board-specific physical qualification |
+| DE Rev. A/B | `v8.5.0`, tag `b675fb7`, assets from `d9ac604f` (2026-12-18) | Stable/latest; carousel repeat delay reduced to one-fifth; 2026-12-18 plugin roll (Satoru v1.13, GBAmp3 v1.0.9, GBAtxt v1.0.2, Image v1.0.4, NGPGBA v0.6.6, PCEAdvance v7.7.4, S8GBA v1.1.13; Atari 2600 v0.3.18); publication record in `ezfomegade/docs/releases/` |
+| Original OMEGA | `v8.5.0-omega`, tag `b675fb7`, assets from `d9ac604f` (2026-12-18) | `ezfomega/docs/`; carousel repeat delay reduced to one-fifth; hardware untested |
+| BLUE | `v8.5.0-blue`, tag `b675fb7`, assets from `d9ac604f` (2026-12-18) | `ezfblue/docs/`; carousel repeat delay reduced to one-fifth; hardware untested |
+| AIR | `v8.5.0-air`, tag `b675fb7`, package from `d9ac604f` (2026-12-18) | `ezfair/`; 2026-12-18 plugin roll (GBAtxt v1.0.2); NGPGBA unbundled; prerelease, hardware untested |
+| SuperFW | `v8.5.0-superfw`, Build 2262, assets from `d9ac604f`; tag `b675fb7` | `superfw/docs/releases/v8.5.0-superfw.md` and publication record; software-qualified, no board-specific physical qualification |
 
 Historical checkpoints: 8.4.2 `v8.4.2` / `0667532b`, `v8.4.2-omega`, and `v8.4.2-blue`; SuperFW 8.4.3 Build 1096 / `5335137` and 8.4.2 Build 928 / `4093e38`. Hosted CI skips unchanged kernels.
 
