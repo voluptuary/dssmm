@@ -3247,7 +3247,7 @@ static int Capture_NOR_MotionThumb(u32 index, u16 *dst,
 static void Animate_Carousel_Move(u32 page, u32 selected, u32 total,
 	int vertical, u16 new_width, int new_transparent)
 {
-	static const u16 progress[] = {211, 256};
+	static const u16 progress[] = {85, 158, 211, 243, 256};
 	const u16 *images[4];
 	u16 widths[4];
 	int transparents[4];
@@ -5833,7 +5833,9 @@ re_showfile:
   updata=1;
 	Clear_Carousel_Thumbnail_Cache();
   u32 key_L=0;
-	setRepeat(5,1);
+	/* Fixed timing: a 10-frame press-vs-hold window, then one step per
+	 * 5-frame carousel animation (no adaptive scaling). */
+	setRepeat(10,5);
 	
 	if(page_num==NOR_list)
 	{

@@ -8864,44 +8864,6 @@ static void Launcher_ShiftThumbCache(int move, u32 new_center_index)
 	Launcher_BuildThumbCache(new_center_index);
 }
 
-static u32 Launcher_ThumbNavRepeatDelay(void)
-{
-    if(launcher_carousel_animations) {
-        return (!launcher_cache_selected.valid || !launcher_cache_selected.has_thumbnail) ? 2 : 0;
-    }
-	u32 total;
-	u32 incomplete_triplet;
-
-	if(Launcher_ActiveViewMode() != 2)
-	{
-		if(Launcher_ActiveViewMode() != 1)
-			return 1;
-
-		total = Launcher_GetTotalEntries();
-		incomplete_triplet =
-			!launcher_cache_selected.valid || !launcher_cache_selected.has_thumbnail ||
-			(launcher_cache_center_index == 0) || !launcher_cache_prev.valid || !launcher_cache_prev.has_thumbnail ||
-			((launcher_cache_center_index + 1) >= total) || !launcher_cache_next.valid || !launcher_cache_next.has_thumbnail;
-		if(recents_view_active && incomplete_triplet)
-			return 3;
-		return 2;
-	}
-
-	total = Launcher_GetTotalEntries();
-	incomplete_triplet =
-		!launcher_cache_selected.valid || !launcher_cache_selected.has_thumbnail ||
-		(launcher_cache_center_index == 0) || !launcher_cache_prev.valid || !launcher_cache_prev.has_thumbnail ||
-		((launcher_cache_center_index + 1) >= total) || !launcher_cache_next.valid || !launcher_cache_next.has_thumbnail;
-	if(incomplete_triplet)
-		return recents_view_active ? 3 : 2;
-
-	return recents_view_active ? 2 : 1;
-}
-
-static u32 Launcher_ListNavRepeatDelay(void)
-{
-	return 1;
-}
 
 static void __attribute__((unused)) Draw_ModernLauncher_SD_State(u32 show_offset, u32 file_select, int x_shift)
 {
@@ -15293,9 +15255,10 @@ re_showfile:
 	}
 	u32 start_hold_frames = 0;
 	u32 start_long_delete_done = 0;
-	u32 launcher_nav_repeat_delay = 0;
 	u32 launcher_wrap_old_file_select = 0;
-	setRepeat(5,1);
+	/* Fixed launcher timing: a 10-frame press-vs-hold window, then one
+	 * step per 5-frame carousel animation (no adaptive scaling). */
+	setRepeat(10,5);
 
 	/* Do not redraw the full SD background here. Folder enter/exit should
 	fall through to the targeted updata==1 redraw path below so the clock
@@ -15727,7 +15690,6 @@ re_showfile:
 			u16 keysheld = keysHeld();
 			u16 keysrepeat = keysDownRepeat();
 			u16 buffered_list_art_input = 0;
-			u16 launcher_nav_repeat_mask = 0;
 			u16 launcher_horz_step_forward = (LAUNCHER_HORZ_NAV_MODE == 1) ? KEY_DOWN : KEY_RIGHT;
 			u16 launcher_horz_step_back = (LAUNCHER_HORZ_NAV_MODE == 1) ? KEY_UP : KEY_LEFT;
 			u16 launcher_horz_jump_forward = (LAUNCHER_HORZ_NAV_MODE == 1) ? KEY_RIGHT : KEY_DOWN;
@@ -15747,24 +15709,6 @@ re_showfile:
 				}
 			}
 
-			if((page_num == SD_list) || (page_num == NOR_list))
-			{
-				/* Keep held navigation from running at the maximum key-repeat rate in
-				fast folders, but do not add the heavy delay that made thumbnail
-				traversal feel sluggish.  One main-loop beat is enough to stop the
-				almost-instant runaway scroll while preserving responsiveness. */
-				/* Apply the same repeat limiter to step and page-jump navigation.
-				Without this, a held jump direction can race around a wrapped list. */
-				launcher_nav_repeat_mask = KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT;
-
-				if(!(keysheld & launcher_nav_repeat_mask))
-					launcher_nav_repeat_delay = 0;
-				else if(launcher_nav_repeat_delay)
-				{
-					keysrepeat &= ~(launcher_nav_repeat_mask & ~keysdown);
-					launcher_nav_repeat_delay--;
-				}
-			}
 
             if(launcher_carousel_animations && !Launcher_IsListLikeMode())
             {
@@ -15938,7 +15882,6 @@ re_showfile:
 							Launcher_BuildThumbCache(show_offset + file_select);
 						else
 							Launcher_ShiftThumbCache(move, show_offset + file_select);
-						launcher_nav_repeat_delay = Launcher_ThumbNavRepeatDelay() / 5;
 						updata = LAUNCHER_UPDATE_CAROUSEL_SELECTION;
 						shift = 0;
 					}
@@ -15975,7 +15918,6 @@ re_showfile:
 							file_select = (list_game_total - 1) - show_offset;
 
 						Launcher_BuildThumbCache(show_offset + file_select);
-						launcher_nav_repeat_delay = Launcher_ThumbNavRepeatDelay() / 5;
 						updata = LAUNCHER_UPDATE_CAROUSEL_SELECTION;
 					}
 					shift = 0;
@@ -16003,7 +15945,6 @@ re_showfile:
 						file_select = new_absolute_index % 10;
 
 						Launcher_BuildThumbCache(show_offset + file_select);
-						launcher_nav_repeat_delay = Launcher_ThumbNavRepeatDelay() / 5;
 						updata = LAUNCHER_UPDATE_CAROUSEL_SELECTION;
 					}
 					shift = 0;
@@ -16062,7 +16003,6 @@ re_showfile:
 							Launcher_BuildThumbCache(show_offset + file_select);
 						else
 							Launcher_ShiftThumbCache(move, show_offset + file_select);
-						launcher_nav_repeat_delay = Launcher_ThumbNavRepeatDelay() / 5;
 						updata = LAUNCHER_UPDATE_CAROUSEL_SELECTION;
 						shift = 0;
 					}
@@ -16099,7 +16039,6 @@ re_showfile:
 							file_select = (list_game_total - 1) - show_offset;
 
 						Launcher_BuildThumbCache(show_offset + file_select);
-						launcher_nav_repeat_delay = Launcher_ThumbNavRepeatDelay() / 5;
 						updata = LAUNCHER_UPDATE_CAROUSEL_SELECTION;
 					}
 					shift = 0;
@@ -16127,7 +16066,6 @@ re_showfile:
 						file_select = new_absolute_index % 10;
 
 						Launcher_BuildThumbCache(show_offset + file_select);
-						launcher_nav_repeat_delay = Launcher_ThumbNavRepeatDelay() / 5;
 						updata = LAUNCHER_UPDATE_CAROUSEL_SELECTION;
 					}
 					shift = 0;
@@ -16187,7 +16125,6 @@ re_showfile:
 						Launcher_BuildThumbCache(Launcher_ResolveListEntryIndex(show_offset + file_select));
 				}
 				UIAudio_PlaySfx(UI_SFX_MOVE);
-				launcher_nav_repeat_delay = Launcher_ListNavRepeatDelay();
 				shift = 0;
 				thumbnail_nav_handled = 1;
 			}
@@ -16208,7 +16145,6 @@ re_showfile:
 	updata=2;
 	}
 					UIAudio_PlaySfx(UI_SFX_MOVE);
-						launcher_nav_repeat_delay = Launcher_ListNavRepeatDelay();
 					shift = 0;
 					if(Launcher_IsListArtMode())
 						Launcher_ShiftThumbCache(1, show_offset + file_select);
@@ -16219,7 +16155,6 @@ re_showfile:
 					file_select = 0;
 					updata = 1;
 					UIAudio_PlaySfx(UI_SFX_MOVE);
-					launcher_nav_repeat_delay = Launcher_ListNavRepeatDelay();
 					shift = 0;
 					if(Launcher_IsListArtMode())
 						Launcher_BuildThumbCache(0);
@@ -16231,13 +16166,11 @@ re_showfile:
 					file_select--;
 					updata=3;
 					UIAudio_PlaySfx(UI_SFX_MOVE);
-						launcher_nav_repeat_delay = Launcher_ListNavRepeatDelay();
 				}else{
 					if (show_offset){
 						show_offset--;
 						updata=((page_num == SD_list) && Launcher_IsListLikeMode()) ? 5 : 1;
 						UIAudio_PlaySfx(UI_SFX_MOVE);
-						launcher_nav_repeat_delay = Launcher_ListNavRepeatDelay();
 					}
 				}
 				shift = 0;
@@ -16257,7 +16190,6 @@ re_showfile:
 					}
 					updata = 1;
 					UIAudio_PlaySfx(UI_SFX_MOVE);
-					launcher_nav_repeat_delay = Launcher_ListNavRepeatDelay();
 					if(Launcher_IsListArtMode())
 						Launcher_BuildThumbCache(show_offset + file_select);
 				}
@@ -16273,14 +16205,12 @@ re_showfile:
 
 		updata=1;
 		UIAudio_PlaySfx(UI_SFX_MOVE);
-						launcher_nav_repeat_delay = Launcher_ListNavRepeatDelay();
 		}
 		else{
 			if(file_select){
 				file_select=0;
 				updata=1;
 				UIAudio_PlaySfx(UI_SFX_MOVE);
-						launcher_nav_repeat_delay = Launcher_ListNavRepeatDelay();
 				}
 			else if(Launcher_BrowserWrapAroundEnabled() && (list_game_total > 10))
 			{
@@ -16296,7 +16226,6 @@ re_showfile:
 				}
 				updata=1;
 				UIAudio_PlaySfx(UI_SFX_MOVE);
-				launcher_nav_repeat_delay = Launcher_ListNavRepeatDelay();
 				if(Launcher_IsListArtMode())
 					Launcher_BuildThumbCache(show_offset + file_select);
 			}
@@ -16314,7 +16243,6 @@ re_showfile:
 
 					updata=1;
 					UIAudio_PlaySfx(UI_SFX_MOVE);
-						launcher_nav_repeat_delay = Launcher_ListNavRepeatDelay();
 	}
 	else if(Launcher_BrowserWrapAroundEnabled() && (list_game_total > 10) && (show_offset + file_select + 1 >= list_game_total))
 	{
@@ -16322,7 +16250,6 @@ re_showfile:
 		file_select = 0;
 		updata=1;
 		UIAudio_PlaySfx(UI_SFX_MOVE);
-		launcher_nav_repeat_delay = Launcher_ListNavRepeatDelay();
 		if(Launcher_IsListArtMode())
 			Launcher_BuildThumbCache(0);
 	}
