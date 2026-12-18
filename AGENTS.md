@@ -297,10 +297,10 @@ Current published state (verify on GitHub before relying on it):
 
 | Lane | Release | Tag/source | Status |
 | --- | --- | --- | --- |
-| DE Rev. A/B | 8.5.0 | `v8.5.0` / tag `b675fb7`; assets refreshed from `d9ac604f` on 2026-12-18 | Stable, latest |
-| Original OMEGA | 8.5.0 | `v8.5.0-omega` / tag `b675fb7`; assets refreshed from `d9ac604f` on 2026-12-18 | Normal release, hardware-untested |
-| BLUE | 8.5.0 | `v8.5.0-blue` / tag `b675fb7`; assets refreshed from `d9ac604f` on 2026-12-18 | Normal release, hardware-untested |
-| EZ-FLASH AIR | 8.5.0 | `v8.5.0-air` / tag `b675fb7`; package refreshed from `d9ac604f` on 2026-12-18 | Prerelease, hardware-untested (8.4.3-fix1 remains at `v8.4.3-air-fix1` / `8d81406`) |
+| DE Rev. A/B | 8.5.0 | `v8.5.0` / tag `b675fb7`; assets refreshed from `3da55d69` on 2026-12-18 | Stable, latest |
+| Original OMEGA | 8.5.0 | `v8.5.0-omega` / tag `b675fb7`; assets refreshed from `3da55d69` on 2026-12-18 | Normal release, hardware-untested |
+| BLUE | 8.5.0 | `v8.5.0-blue` / tag `b675fb7`; assets refreshed from `3da55d69` on 2026-12-18 | Normal release, hardware-untested |
+| EZ-FLASH AIR | 8.5.0 | `v8.5.0-air` / tag `b675fb7`; package refreshed from `3da55d69` on 2026-12-18 | Prerelease, hardware-untested (8.4.3-fix1 remains at `v8.4.3-air-fix1` / `8d81406`) |
 | SuperFW | 8.5.0 Build 2262 | `v8.5.0-superfw` / tag `b675fb7`; assets refreshed from `d9ac604f` on 2026-12-18 | Normal release; software-qualified for SD/Lite/Chis, no board-specific physical qualification for 8.5.0; SD/Lite remain physically unqualified |
 
 8.5.0 adds the refreshed Satoru GB/GBC runner and built-in PCEAdvance,

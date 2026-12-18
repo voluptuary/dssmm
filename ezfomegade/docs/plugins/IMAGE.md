@@ -51,6 +51,6 @@ terms; gbaSD/FatFs as in `third_party/gbavid/UPSTREAM.md`).
   `third_party/image/README.md` (appended fit rendering per format
   on all six kernel profiles, including this lane's fat32 render).
 - Kernel image after this change (including the later interaction-
-  background compression and built-in GBAvid): 1,957,240 bytes,
-  139,912 bytes below the 2 MiB limit. No physical-cartridge
+  background compression and built-in GBAvid): 1,957,200 bytes,
+  139,952 bytes below the 2 MiB limit. No physical-cartridge
   qualification was performed.

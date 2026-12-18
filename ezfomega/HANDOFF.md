@@ -266,3 +266,17 @@ build; standalone uncached build passes). Roll commit `f88307e`.
   (1,952,864 bytes; SHA-256 `81f8b92b29d4a8750e018d589618e593479f5acc5c133870948c85cb04acf71b`); the downloaded assets were verified
   byte-for-byte and the other release assets were preserved. Release
   notes were updated in `1f6826c2`. No hardware qualification is claimed.
+
+## 2026-12-18 (second) — carousel press-vs-hold timing fix
+
+- Replaced the adaptive repeat-delay math with fixed launcher timings: a
+  10-frame press-vs-hold window and one step per full 5-frame carousel
+  animation. This unifies folder and file carousel pacing (the removed
+  delay depended on thumbnail-cache state) and removes the one-fifth
+  scaling that rounded the 0-3 frame base to 0.
+- Reverted `4d3b011b`: the 5-frame ease-out trajectory
+  `{85, 158, 211, 243, 256}` is restored. Host timing tests enforce the
+  fixed values and the trajectory. Source commit `3da55d69`.
+- `make verify-ezfomega` PASS (178s). Rebuilt 8.5.0 `ezkernel.bin`: 1,952,792 bytes,
+  SHA-256 `e0a956f2500cc7a09384e220632db5937d2022fc6fcd867c4de46f6118fb7264`; in-place upload and downloaded verification follow the
+  hosted CI run.

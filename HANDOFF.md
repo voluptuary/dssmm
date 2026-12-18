@@ -573,6 +573,19 @@ log.
   The folder-art and license-update archives were preserved and DE remains
   latest. No hardware qualification is claimed.
 
+### 2026-12-18 (second) — EZ carousel press-vs-hold timing fix
+
+- DE/OMEGA/BLUE now use fixed launcher timings (`setRepeat(10,5)`) instead
+  of the adaptive thumbnail-based repeat delay; AIR uses the same fixed
+  timing. The 5-frame animation trajectory reduced by `4d3b011b` is
+  restored, so a tap advances once and a hold steps once per full
+  animation. Folder and file carousel pacing is unified.
+- Commit `3da55d69`; four EZ lane verifiers passed (DE 131s, OMEGA 178s,
+  BLUE 113s, AIR 250s). Rebuilt assets: DE `ezkernelnew.bin` 1,957,200
+  (`c65fb9c8`), OMEGA `ezkernel.bin` 1,952,792 (`e0a956f2`), BLUE
+  `ezbluekernel.bin` 2,124,252 (`1dd4293c`), AIR `ezairkernel.bin`
+  2,123,424 (`e0a1a387`). SuperFW is unchanged at Build 2262 / `d9ac604f`.
+
 Earlier history is condensed in `PROGRESS.md` and fully archived in
 `docs/history/root-journals-2026-11-26/`.
 

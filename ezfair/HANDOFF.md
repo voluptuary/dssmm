@@ -652,3 +652,17 @@ this roll and is not explained by it.
   (2,123,424 bytes; SHA-256 `70519113a6a0557d053a0043e65f22cc69891c9102f6bc18a9f4bfa68571ea6b`); the downloaded assets were verified
   byte-for-byte and the other release assets were preserved. Release
   notes were updated in `1f6826c2`. No hardware qualification is claimed.
+
+## 2026-12-18 (second) — carousel press-vs-hold timing fix
+
+- Replaced the adaptive repeat-delay math with fixed launcher timings: a
+  10-frame press-vs-hold window and one step per full 5-frame carousel
+  animation. This unifies folder and file carousel pacing (the removed
+  delay depended on thumbnail-cache state) and removes the one-fifth
+  scaling that rounded the 0-3 frame base to 0.
+- Reverted `4d3b011b`: the 5-frame ease-out trajectory
+  `{85, 158, 211, 243, 256}` is restored. Host timing tests enforce the
+  fixed values and the trajectory. Source commit `3da55d69`.
+- `make verify-ezfair` PASS (250s). Rebuilt 8.5.0 `ezairkernel.bin`: 2,123,424 bytes,
+  SHA-256 `e0a1a387769c40f0f7898f497830d4adf4fc49a5a0adcc12f7c4d80594c3ac71`; in-place upload and downloaded verification follow the
+  hosted CI run.

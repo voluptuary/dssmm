@@ -5,15 +5,15 @@
   "release_name": "DS Style Merkin's Mix 8.5.0 — Original OMEGA",
   "tag": "v8.5.0-omega",
   "tag_commit": "b675fb73d4391bfcd4a760653419f88be969eca7",
-  "source_commit": "d9ac604f208466497eecda2c16ca407c7ce81e4a",
+  "source_commit": "3da55d69836fe809df96eaa0d7d3e17ce273f5db",
   "release_type": "normal",
   "release_body_matches_canonical_notes": true,
   "local_verify_all": {
     "exit_code": 0,
     "project_result": "PASS",
-    "source": "d9ac604f",
+    "source": "3da55d69",
     "log": "build/verify-ezfomega.log",
-    "verification": "full lane verifier passed in the 2026-12-18 five-lane release sweep at the clean d9ac604f tree"
+    "verification": "full lane verifier passed on the fixed-timing source (2026-12-18)"
   },
   "hosted_isolated_kernels": {
     "run_id": 50351414346,
@@ -23,8 +23,8 @@
   "downloaded_assets": [
     {
       "name": "ezkernel.bin",
-      "size": 1952864,
-      "sha256": "81f8b92b29d4a8750e018d589618e593479f5acc5c133870948c85cb04acf71b",
+      "size": 1952792,
+      "sha256": "e0a956f2500cc7a09384e220632db5937d2022fc6fcd867c4de46f6118fb7264",
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-omega/ezkernel.bin"
     },
     {
@@ -134,6 +134,17 @@
         "name": "ezkernel.bin",
         "size": 1952864,
         "sha256": "81f8b92b29d4a8750e018d589618e593479f5acc5c133870948c85cb04acf71b"
+      }
+    ]
+  },
+  "asset_correction_2026_12_18_timing": {
+    "source_commit": "3da55d69836fe809df96eaa0d7d3e17ce273f5db",
+    "note": "Firmware asset rebuilt in place on the unchanged v8.5.0 release after the carousel timing fix: fixed 10-frame press-vs-hold window, one step per full 5-frame animation, restored 5-frame animation trajectory, and unified folder/file pacing. Full lane verifier passed; downloaded-asset verification is recorded after upload.",
+    "assets": [
+      {
+        "name": "ezkernel.bin",
+        "size": 1952792,
+        "sha256": "e0a956f2500cc7a09384e220632db5937d2022fc6fcd867c4de46f6118fb7264"
       }
     ]
   }

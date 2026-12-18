@@ -38,7 +38,7 @@ Generated plugin images stay in the build directory.
   present): the real SD menu resolves the file as the
   built-in and the PogoShell argument block is verified in
   the mGBA fixture.
-- Kernel image after this change: 1,026,136 bytes, 22,440
+- Kernel image after this change: 1,026,144 bytes, 22,432
   bytes below the 1 MiB AIR asset boundary. No physical
   cartridge qualification was performed for this build
   (AIR hardware is unavailable to the owner).

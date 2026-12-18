@@ -5,15 +5,15 @@
   "release_name": "DS Style Merkin Mix 8.5.0 — EZ-FLASH OMEGA DE Rev. A/B",
   "tag": "v8.5.0",
   "tag_commit": "b675fb73d4391bfcd4a760653419f88be969eca7",
-  "source_commit": "d9ac604f208466497eecda2c16ca407c7ce81e4a",
+  "source_commit": "3da55d69836fe809df96eaa0d7d3e17ce273f5db",
   "release_type": "normal",
   "release_body_matches_canonical_notes": true,
   "local_verify_all": {
     "exit_code": 0,
     "project_result": "PASS",
-    "source": "d9ac604f",
+    "source": "3da55d69",
     "log": "build/verify-ezfomegade.log",
-    "verification": "full lane verifier passed in the 2026-12-18 five-lane release sweep at the clean d9ac604f tree"
+    "verification": "full lane verifier passed on the fixed-timing source (2026-12-18)"
   },
   "hosted_isolated_kernels": {
     "run_id": 50351414346,
@@ -23,8 +23,8 @@
   "downloaded_assets": [
     {
       "name": "ezkernelnew.bin",
-      "size": 1957240,
-      "sha256": "45b6d0fee615b9720ec10b9880e958b9c14a2b2ef460a26832b33723508ac8ec",
+      "size": 1957200,
+      "sha256": "c65fb9c8ee73f25b5903531d0db1b1ff1c11516c522c4e3a3dafe23a501b0b47",
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0/ezkernelnew.bin"
     },
     {
@@ -134,6 +134,17 @@
         "name": "ezkernelnew.bin",
         "size": 1957240,
         "sha256": "45b6d0fee615b9720ec10b9880e958b9c14a2b2ef460a26832b33723508ac8ec"
+      }
+    ]
+  },
+  "asset_correction_2026_12_18_timing": {
+    "source_commit": "3da55d69836fe809df96eaa0d7d3e17ce273f5db",
+    "note": "Firmware asset rebuilt in place on the unchanged v8.5.0 release after the carousel timing fix: fixed 10-frame press-vs-hold window, one step per full 5-frame animation, restored 5-frame animation trajectory, and unified folder/file pacing. Full lane verifier passed; downloaded-asset verification is recorded after upload.",
+    "assets": [
+      {
+        "name": "ezkernelnew.bin",
+        "size": 1957200,
+        "sha256": "c65fb9c8ee73f25b5903531d0db1b1ff1c11516c522c4e3a3dafe23a501b0b47"
       }
     ]
   }

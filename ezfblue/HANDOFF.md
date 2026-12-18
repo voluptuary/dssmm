@@ -272,3 +272,17 @@ build; standalone uncached build passes). Roll commit `f88307e`.
   (2,124,252 bytes; SHA-256 `748160ff392e6544b852ef5c491e4821834e3c145f9ef8e55e45fe587060ee6c`); the downloaded assets were verified
   byte-for-byte and the other release assets were preserved. Release
   notes were updated in `1f6826c2`. No hardware qualification is claimed.
+
+## 2026-12-18 (second) — carousel press-vs-hold timing fix
+
+- Replaced the adaptive repeat-delay math with fixed launcher timings: a
+  10-frame press-vs-hold window and one step per full 5-frame carousel
+  animation. This unifies folder and file carousel pacing (the removed
+  delay depended on thumbnail-cache state) and removes the one-fifth
+  scaling that rounded the 0-3 frame base to 0.
+- Reverted `4d3b011b`: the 5-frame ease-out trajectory
+  `{85, 158, 211, 243, 256}` is restored. Host timing tests enforce the
+  fixed values and the trajectory. Source commit `3da55d69`.
+- `make verify-ezfblue` PASS (113s). Rebuilt 8.5.0 `ezbluekernel.bin`: 2,124,252 bytes,
+  SHA-256 `1dd4293c717ccb2e913c5a307b43672561bbf79a2f0f125d951a32103abf15db`; in-place upload and downloaded verification follow the
+  hosted CI run.

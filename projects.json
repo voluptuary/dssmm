@@ -4,25 +4,25 @@
   "ezfomegade": {
    "directory": "ezfomegade",
    "branch": "ezfomegade",
-   "baseline_commit": "d9ac604f",
+   "baseline_commit": "3da55d69",
    "baseline_directory": "ezfomegade"
   },
   "ezfomega": {
    "directory": "ezfomega",
    "branch": "ezfomega",
-   "baseline_commit": "d9ac604f",
+   "baseline_commit": "3da55d69",
    "baseline_directory": "ezfomega"
   },
   "ezfblue": {
    "directory": "ezfblue",
    "branch": "ezfblue",
-   "baseline_commit": "d9ac604f",
+   "baseline_commit": "3da55d69",
    "baseline_directory": "ezfblue"
   },
   "ezfair": {
    "directory": "ezfair",
    "branch": "ezfair",
-   "baseline_commit": "d9ac604f",
+   "baseline_commit": "3da55d69",
    "baseline_directory": "ezfair"
   },
   "superfw": {
