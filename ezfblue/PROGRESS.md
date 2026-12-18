@@ -6,6 +6,13 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-17 — Prepare refreshed v8.5.0-blue plugin build
+
+- Updated lane build pins/plugin notes for upstream plugin refreshes. Full
+  `make verify-ezfblue` passes (228s; `build/verify-ezfblue.log`); public asset
+  remains unchanged pending the authorized in-place replacement. Software
+  evidence only; hardware untested.
+
 ## 2026-12-16 — Reduce artwork-carousel repeat delay
 
 - Commit `7eee48b1` divides the thumbnail-carousel repeat delay by five at all

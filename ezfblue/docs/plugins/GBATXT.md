@@ -2,7 +2,7 @@
 
 Development builds embed the GBAtxt PogoShell plugin from the
 vendored tree in `third_party/gbatxt` (voluptuary/pogo.gba `main`
-at `cac5f36`, GBAtxt v1.0.1; see `third_party/gbatxt/UPSTREAM.md`)
+at `c2f6eba`, GBAtxt v1.0.1; see `third_party/gbatxt/UPSTREAM.md`)
 as a built-in payload, like Satoru, PocketNES and the image
 viewer. The kernel build copies the vendored GBAtxt and GBAvid
 trees (GBAtxt builds on the shared gbaSD layer in
@@ -30,9 +30,10 @@ compact payload's layout headroom.)
 ## Software verification
 
 - `make verify-ezfblue` passes and includes
-  `tests/test-gbatxt-payload.py`: exact linked 35,748-byte
+  `tests/test-gbatxt-payload.py`: exact linked 35,844-byte
   payload after LZ77 decode, type-16 loader bounds and the
-  `.txt`/`.md` mapping.
+  `.txt`/`.md` mapping. Payload SHA-256:
+  `84c6a026d678ff657945e754ad5915619e57e524ba9a54974150e413c69391f1`.
 - `scripts/test-native-launch-mgba.sh` includes a `txt-plugin`
   case (`.txt` staged with `f_stat` always missing): the real
   menu resolves the file and reaches the bootmode-3 plugin

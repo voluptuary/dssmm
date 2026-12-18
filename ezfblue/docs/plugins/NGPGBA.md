@@ -6,7 +6,7 @@ Pocket/Color emulator from the vendored source in
 `third_party/ngpgba/UPSTREAM.md`) as a built-in payload,
 like Satoru, PocketNES, the image viewer, GBAviad, the
 Atari 2600 player and PCEAdvance. `scripts/build-ngpgba.sh`
-builds it with devkitARM in a temporary copy (124,004-byte
+builds it with devkitARM in a temporary copy (123,292-byte
 ROM). Generated plugin images
 stay in the build directory.
 
@@ -24,9 +24,10 @@ stay in the build directory.
 ## Software verification
 
 - `make verify-ezfblue` passes and includes
-  `tests/test-ngpgba-payload.py`: exact linked 124,004-byte
+  `tests/test-ngpgba-payload.py`: exact linked 123,292-byte
   payload after LZ77 decode, type-14 loader bounds and the
-  `.ngp`/`.ngc` mapping.
+  `.ngp`/`.ngc` mapping. Payload SHA-256:
+  `1cc8f00f53c3f3fdf7c0743415c74ab929b42182e89f40aef4f93989909275c7`.
 - `scripts/test-native-launch-mgba.sh` includes an
   `ngpgba-plugin` case (`.ngp` staged with no `PLUG/ngp.*`
   present): the real menu resolves the file as the built-in
