@@ -341,7 +341,9 @@ Release rules:
   hash-verify each replacement. Update the notes instead of replacing them:
   append kernel-level changes in the appropriate sections, keep the built-in
   plugin versions listed in each body correct and current, and add a dated
-  plugin-roll summary at the absolute bottom of the body. Update the root
+  plugin-roll summary at the absolute bottom of the body. Keep only the most
+  recent plugin-roll note; remove superseded roll notes (their text remains
+  in Git history). Update the root
   `README.md` and every affected pointer and reference in the same change, and
   retitle the SuperFW release with its new build number.
 - Mark undocumented historical changes as undocumented. Never attribute later

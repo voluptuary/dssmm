@@ -21,7 +21,9 @@ release ID, tag and unrelated assets, replace only the intended binaries, and
 download and hash-verify each replacement. Update the notes rather than
 replacing them: append kernel-level changes in the appropriate sections, keep
 the built-in plugin versions listed in each body correct and current, and add a
-dated plugin-roll summary at the absolute bottom of the body. Update the root
+dated plugin-roll summary at the absolute bottom of the body. Keep only the
+most recent plugin-roll note; remove superseded roll notes (their text remains
+in Git history). Update the root
 `README.md` and all affected pointers and references in the same change, and
 retitle the SuperFW release with its new build number.
 Older draft/report documents remain historical; the files below are canonical.
