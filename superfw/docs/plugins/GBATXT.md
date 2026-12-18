@@ -16,7 +16,7 @@ which the portable loader probes first on every board.
   undo, 128 KiB cap, Options persisted in the SRAM save file)
   is the vendored plugin's; see `third_party/gbatxt/README.md`.
 - SuperFW builds the upstream flags unmodified: the payload is
-  byte-identical across DSSMM lanes (35,748-byte ROM,
+  byte-identical across DSSMM lanes (35,844-byte ROM,
   24,289-byte UPKR asset at the Chis level-4 ratio).
 - Placement: the `GBTX` chunk sits in the post-trampoline assets
   region with the other bundled plugins; on Chis the image

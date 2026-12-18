@@ -6,6 +6,13 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-17 — Prepare refreshed v8.5.0 plugin build
+
+- Commit `316c9661` refreshes plugin pins and release/plugin notes. Full
+  `python3 scripts/agent-flow.py verify superfw` passes (898s;
+  `build/verify-superfw.log`). Public Build 2189 assets remain unchanged
+  pending the authorized in-place replacement. Software evidence only.
+
 ## 2026-12-17 — Build 2242: prevent final-frame carousel artwork shift
 
 - After Build 2239 removed the final one-pixel size shrink, the outgoing art

@@ -6,6 +6,13 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
+- Unpublished plugin-refresh candidate (2026-12-17, commit `316c9661`):
+  refreshed source pins/docs for Satoru v1.13, GBAmp3 v1.0.8, GBAtxt,
+  GBAvid, NGPGBA and Atari 2600. `python3 scripts/agent-flow.py verify
+  superfw` passes (898s; `build/verify-superfw.log`). The published Build
+  2189 assets remain unchanged pending the authorized in-place replacement.
+  Software-qualified only; no new board-specific physical qualification.
+
 - Hardware-test candidate Build 2242 (2026-12-17, commit `ac08be95`): Chis
   image at `hardware-test/superfw/build2242/superfw-chis.fw` (2,073,088 bytes,
   sha256 `2353db307386464bc53451784700b95234ad5c07547e22256dc61c91b61c2a4f`;

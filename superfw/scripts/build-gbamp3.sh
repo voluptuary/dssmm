@@ -3,10 +3,10 @@ set -euo pipefail
 
 output=$(realpath -m "$1")
 script_dir=$(cd -- "$(dirname -- "$0")" && pwd)
-# Pinned upstream commit: gbamp3 v1.0.0 tag (voluptuary/pogo.gba gbamp3/).
+# Pinned upstream commit: pogo.gba `9387f23` (GBAmp3 v1.0.8).
 # The SD/FatFs layer is the vendored gbavid gbaSD tree (see
 # third_party/gbamp3/UPSTREAM.md).
-revision=7aade42003faa513b0b73248e284088048958aa4
+revision=9387f235edbcc7cc7f32fef13fb9b285e40ec36d
 vendor=$(cd -- "$script_dir/../../third_party/gbamp3" && pwd)
 gbavid_vendor=$(cd -- "$script_dir/../../third_party/gbavid" && pwd)
 
