@@ -3,7 +3,7 @@ set -euo pipefail
 
 output=$(realpath -m "$1")
 script_dir=$(cd -- "$(dirname -- "$0")" && pwd)
-revision=cac5f360a2a0abeb62a290f7549d7bcfc905fd4c
+revision=c2f6eba
 vendor=$(cd -- "$script_dir/../../third_party/gbatxt" && pwd)
 gbavid_vendor=$(cd -- "$script_dir/../../third_party/gbavid" && pwd)
 
