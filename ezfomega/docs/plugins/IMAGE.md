@@ -50,7 +50,7 @@ terms; gbaSD/FatFs as in `third_party/gbavid/UPSTREAM.md`).
   and by the pogo.gba mGBA harnesses recorded in
   `third_party/image/README.md` (appended fit rendering per format
   on all six kernel profiles, including this lane's fat32 render).
-- Kernel image after this change: 1,953,392 bytes, 144,360 bytes
+- Kernel image after this change: 1,953,392 bytes, 143,760 bytes
   below the 2 MiB limit. Fitting the payload also restored the
   historical `-ffunction-sections -fdata-sections` /
   `--gc-sections` flags the Original Omega production Makefile

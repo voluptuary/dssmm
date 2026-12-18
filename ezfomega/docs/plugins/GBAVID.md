@@ -45,7 +45,7 @@ network. Generated plugin images stay in the build directory.
 - Player execution/streaming itself was verified upstream in the
   pogo.gba harnesses recorded in `third_party/gbavid/README.md`
   (appended and oversize direct-path playback on all profiles).
-- Kernel image after this change: 1,953,392 bytes, 144,360 bytes
+- Kernel image after this change: 1,953,392 bytes, 143,760 bytes
   below the 2 MiB limit (the space was reclaimed by compressing
   the interaction-only MENU/SET/START backgrounds; boot-path SD
   backgrounds stay raw). No physical-cartridge qualification was

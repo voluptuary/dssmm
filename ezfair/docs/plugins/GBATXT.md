@@ -9,7 +9,7 @@ FatFs's sorted Unicode-to-GBK lookup table as a 16-bit index into its existing
 GBK-to-Unicode table; an exhaustive table comparison found identical mappings.
 This saves 43,738 bytes while retaining the reverse table sentinel required by
 FatFs's fixed 16-step search.
-The built kernel is 1,026,632 bytes, 22,432 bytes below AIR's 1 MiB asset
+The built kernel is 1,026,632 bytes, 21,944 bytes below AIR's 1 MiB asset
 boundary. NGPGBA remains PLUG-only because it does not fit the remaining room.
 
 AIR resolves `/SYSTEM/PLUG/txt.*` before the built-in, so a user plugin can

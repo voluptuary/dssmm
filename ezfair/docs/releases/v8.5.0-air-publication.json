@@ -17,9 +17,9 @@
     "verification": "full lane verifier passed after the 2026-12-18 plugin update"
   },
   "hosted_isolated_kernels": {
-    "run_id": 50366729266,
+    "run_id": 50408972057,
     "conclusion": "success",
-    "url": "https://github.com/voluptuary/dssmm/actions/runs/50366729266"
+    "url": "https://github.com/voluptuary/dssmm/actions/runs/50408972057"
   },
   "downloaded_assets": [
     {
@@ -104,13 +104,18 @@
   },
   "asset_correction_2026_12_18_plugin_update": {
     "source_commit": "4c45732038023772016ed91e66e7f01749c1dffc",
-    "note": "Firmware assets replaced in place on the unchanged v8.5.0 release after the five-lane verifier sweep passed. pogo.gba plugin roll: Atari 2600 v0.3.19 (the locally built a26.gba is byte-identical to the official release asset), GBAmp3 v1.0.10 and NGPGBA v0.6.4 (upstream renumbered rebuild; lower than the previously vendored v0.6.6). Release notes were updated with linked plugin names and the single dated bottom roll note. Downloaded-asset verification is recorded after upload.",
+    "note": "Firmware assets replaced in place on the unchanged v8.5.0 release after the five-lane verifier sweep passed. pogo.gba plugin roll: Atari 2600 v0.3.19 (the locally built a26.gba is byte-identical to the official release asset), GBAmp3 v1.0.10 and NGPGBA v0.6.4 (upstream renumbered rebuild; lower than the previously vendored v0.6.6). Release notes were updated with linked plugin names and the single dated bottom roll note. Downloaded assets were compared byte-for-byte with the local candidates and SHA-256 verified.",
     "assets": [
       {
         "name": "ezairkernel.bin",
         "size": 2123424,
         "sha256": "1fe343a2746cb43d33b51805e37948c4b99c91afd1993e48f6b3823302d94418"
       }
-    ]
+    ],
+    "hosted_isolated_kernels": {
+      "run_id": 50408972057,
+      "conclusion": "success",
+      "url": "https://github.com/voluptuary/dssmm/actions/runs/50408972057"
+    }
   }
 }

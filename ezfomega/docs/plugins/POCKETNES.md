@@ -24,7 +24,7 @@
   `test-native-plugins-arm.py` with a generated NES ROM and on ezfair by
   its SD-mGBA PocketNES scenario.
 - Result (2026-12-07): all six launch-matrix cases pass on Original OMEGA, including
-  `pocketnes-plugin`. Kernel image 1,953,392 bytes (144,360 below the
+  `pocketnes-plugin`. Kernel image 1,953,392 bytes (143,760 below the
   2 MiB limit).
 
 Space note: embedding PocketNES (122,088-byte LZ payload) alongside
