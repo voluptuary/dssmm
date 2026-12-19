@@ -40,7 +40,7 @@ in the integration worktree and hosted CI.
 | Original OMEGA | 8.5.0 assets refreshed from `4c457320` (tag remains `b675fb7`) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-omega); full local/hosted lane checks and downloaded asset match; fixed carousel press-vs-hold timing; hardware untested |
 | BLUE | 8.5.0 assets refreshed from `4c457320` (tag remains `b675fb7`) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-blue); sealed stock-size image; full local/hosted lane checks and downloaded asset match; fixed carousel press-vs-hold timing; hardware untested |
 | AIR | 8.5.0 package refreshed from `4c457320` (tag remains `b675fb7`) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-air); prerelease; 2026-12-18 plugin roll (GBAtxt v1.0.2; NGPGBA unbundled); full AIR verifier and downloaded package match (`70519113`); hardware untested |
-| SuperFW SD/Lite/Chis | 8.5.0 Build 2272, source `9f4e4464` (tag remains `b675fb7`) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-superfw); local all-board release verification and hosted checks passed; downloaded firmware hashes match; software-qualified, no board-specific physical qualification; SD/Lite unqualified |
+| SuperFW SD/Lite/Chis | 8.5.0 Build 2277, source `cec602c0` (tag remains `b675fb7`) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-superfw); local all-board release verification and hosted checks passed; downloaded firmware hashes match; software-qualified, no board-specific physical qualification; SD/Lite unqualified |
 
 To reproduce a checkpoint's exact build stamp, make a detached worktree at the
 full source commit recorded in its JSON report and run the matching project

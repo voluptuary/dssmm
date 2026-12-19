@@ -83,7 +83,7 @@ compatible with OMEGA-family cards.
 
 ## SuperCard and SuperChis
 
-**[Download SuperFW 8.5.0 (Build 2272)](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-superfw)**
+**[Download SuperFW 8.5.0 (Build 2277)](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-superfw)**
 for **SuperChis/SuperChis Prime**, **SuperCard SD** or **SuperCard Lite**. Choose
 the file for your exact card. The optional folder-art pack is included.
 
@@ -98,7 +98,7 @@ game, use the D-pad to choose loading or writing to NOR; replacing games require
 confirmation. Hardware-specific features stay with the cards that support them.
 Prime has no hardware RTC or rumble, so themes switch manually.
 
-8.5.0 is software-qualified for SD/Lite/Chis (Build 2272). No board-specific
+8.5.0 is software-qualified for SD/Lite/Chis (Build 2277). No board-specific
 physical qualification has been recorded for 8.5.0; SD and Lite remain physically unqualified. Only SuperChis Prime v1.0 has historical hardware
 testing. Full EZ-FLASH menu parity and plugin compatibility are still in
 progress. Read the release’s known issues, back up saves/current firmware and

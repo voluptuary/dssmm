@@ -738,3 +738,11 @@ Software-qualified only; SD/Lite remain physically unqualified.
   View options toggle changes, so SETTINGS.TXT can no longer disagree with
   the menu (and cross-cart transfers keep the chosen value).
 - `make verify-superfw` PASS (692s).
+
+## 2026-12-19 (fifth) — 8.5.0-superfw Build 2277 published
+
+- Assets replaced in place (source `cec602c0`): SD `6e4aa00f`, Lite `d69bfb7d`,
+  Chis `e80dea07`. Release title updated to Build 2277; notes record the
+  carousel trajectory, Interface cleanup and Hide system files unification.
+- Hosted CI run `50508540693` succeeded; downloaded assets matched the local
+  candidates byte-for-byte. SD/Lite remain physically unqualified.

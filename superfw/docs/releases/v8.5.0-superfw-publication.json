@@ -2,41 +2,41 @@
   "recorded_utc": "2026-12-17T00:58:35+00:00",
   "release_url": "https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-superfw",
   "release_id": 476086208,
-  "release_name": "DS Style Merkin's Mix 8.5.0 — SuperFW Build 2272",
+  "release_name": "DS Style Merkin's Mix 8.5.0 — SuperFW Build 2277",
   "tag": "v8.5.0-superfw",
   "tag_commit": "b675fb73d4391bfcd4a760653419f88be969eca7",
-  "source_commit": "9f4e446466ac4f4f6f198ee1e4c0b93798926441",
+  "source_commit": "cec602c09efba33dc616a827123b4fead74934d6",
   "release_type": "normal",
   "release_body_matches_canonical_notes": true,
   "local_verify_all": {
     "exit_code": 0,
     "project_result": "PASS",
-    "source": "9f4e4464",
+    "source": "cec602c0",
     "log": "build/verify-superfw.log",
-    "verification": "verify-superfw passed with DSSMM_ARM_IGM=1 after the carousel motion port"
+    "verification": "verify-superfw passed after the carousel trajectory and settings changes (692s)"
   },
   "hosted_isolated_kernels": {
-    "run_id": 50499098188,
+    "run_id": 50508540693,
     "conclusion": "success",
-    "url": "https://github.com/voluptuary/dssmm/actions/runs/50499098188"
+    "url": "https://github.com/voluptuary/dssmm/actions/runs/50508540693"
   },
   "downloaded_assets": [
     {
       "name": "superfw-sd.fw",
       "size": 524288,
-      "sha256": "8715a27972a3ef616b5a1dbc34324939a1ec020880dcf3dbd6593566d68ddff6",
+      "sha256": "6e4aa00fb1dc002799a5b152286c4a53bd219b3ed876edfa4310fcb8cda71bc6",
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-superfw/superfw-sd.fw"
     },
     {
       "name": "superfw-lite.fw",
       "size": 500736,
-      "sha256": "86b2dc802a654b005d9d3d442b6e7e9f0d0703c08acd42e483cfb5c8c824f420",
+      "sha256": "d69bfb7dd1a9cf3d96c3c0a7015f1d9482738fec65af342a4eab58ae80831bcf",
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-superfw/superfw-lite.fw"
     },
     {
       "name": "superfw-chis.fw",
       "size": 2073088,
-      "sha256": "8d6bca9d1cb35c82d7128abde987c2106aaae03f0b65fa61a67937806c60420a",
+      "sha256": "e80dea073e9d422cb1bb9a6cd7b288117581e40c019a9d4e01aaeab7e5c07593",
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-superfw/superfw-chis.fw"
     },
     {
@@ -307,6 +307,32 @@
       "run_id": 50499098188,
       "conclusion": "success",
       "url": "https://github.com/voluptuary/dssmm/actions/runs/50499098188"
+    }
+  },
+  "asset_correction_2026_12_19_settings_motion": {
+    "source_commit": "cec602c09efba33dc616a827123b4fead74934d6",
+    "note": "SuperFW board images rebuilt in place on the unchanged v8.5.0-superfw release after the fixed EZ-FLASH carousel trajectory, Interface settings cleanup (Load style row removed; Last launch retained) and unified Hide system files state. Release title updated to Build 2277; verify-superfw passed. Downloaded assets were compared byte-for-byte with the local candidates and SHA-256 verified.",
+    "assets": [
+      {
+        "name": "superfw-sd.fw",
+        "size": 524288,
+        "sha256": "6e4aa00fb1dc002799a5b152286c4a53bd219b3ed876edfa4310fcb8cda71bc6"
+      },
+      {
+        "name": "superfw-lite.fw",
+        "size": 500736,
+        "sha256": "d69bfb7dd1a9cf3d96c3c0a7015f1d9482738fec65af342a4eab58ae80831bcf"
+      },
+      {
+        "name": "superfw-chis.fw",
+        "size": 2073088,
+        "sha256": "e80dea073e9d422cb1bb9a6cd7b288117581e40c019a9d4e01aaeab7e5c07593"
+      }
+    ],
+    "hosted_isolated_kernels": {
+      "run_id": 50508540693,
+      "conclusion": "success",
+      "url": "https://github.com/voluptuary/dssmm/actions/runs/50508540693"
     }
   }
 }

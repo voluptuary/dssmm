@@ -6,7 +6,7 @@ Each independent project preserves its own authorship and contribution history:
 - [Original OMEGA](https://github.com/voluptuary/dssmm/blob/dssmm/ezfomega/CREDITS.md)
 - [BLUE](https://github.com/voluptuary/dssmm/blob/dssmm/ezfblue/CREDITS.md)
 - [EZ-FLASH AIR](https://github.com/voluptuary/dssmm/blob/dssmm/ezfair/CREDITS.md) — experimental DSSMM-themed update package around AIR's bitmap renderer; published as a prerelease, not physically qualified.
-- [SuperFW](https://github.com/voluptuary/dssmm/tree/dssmm/superfw) — separate upstream firmware by David Guillen Fandos (`davidgfnet`) for SuperCard GBA carts, published as SuperFW 8.5.0 Build 2272. See `superfw/CREDITS.md` and `superfw/COPYING`.
+- [SuperFW](https://github.com/voluptuary/dssmm/tree/dssmm/superfw) — separate upstream firmware by David Guillen Fandos (`davidgfnet`) for SuperCard GBA carts, published as SuperFW 8.5.0 Build 2277. See `superfw/CREDITS.md` and `superfw/COPYING`.
 
 Merkin's Mix is maintained by Merkin / voluptuary. See those records for the contributions of FrankieT19, Sterophonick, the EZ-FLASH team, exploitz86, SkillerCMP, aidiadayo, Kekun, ChaN and other contributors. Kernel-input baselines are recorded in projects.json. Platform hardware protocols remain independent.
 
