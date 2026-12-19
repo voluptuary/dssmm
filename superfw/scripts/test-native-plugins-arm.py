@@ -6,6 +6,7 @@ from unicorn import Uc,UC_ARCH_ARM,UC_MODE_ARM,UC_HOOK_BLOCK,UC_HOOK_CODE,UC_HOO
 from unicorn.arm_const import *
 root=Path(__file__).resolve().parents[1];p=argparse.ArgumentParser();p.add_argument('--native-gbc',action='store_true');p.add_argument('--native-image',action='store_true');p.add_argument('--native-s8gba',action='store_true');p.add_argument('--pack',type=Path);p.add_argument('--extension');p.add_argument('--game-bytes',type=int,default=32768)
 p.add_argument('--game-rom',type=Path,help='Use a GB/GBC ROM instead of the generated test file')
+p.add_argument('--fault-read-sector',type=int,default=-1,help='Always fail sdcard_read_blocks covering this sector')
 p.add_argument('--output-rom',type=Path,help='Save the ROM assembled by the native loader for emulator testing')
 a=p.parse_args();assert 0<a.game_bytes<=3*1024*1024
 exact_stack = os.environ.get('DSSMM_ARM_IGM') == '1'
@@ -145,7 +146,11 @@ for extension,suffix,payload in cases:
    uc.reg_write(UC_ARM_REG_PC,uc.reg_read(UC_ARM_REG_LR));return
   if address not in (syms['sdcard_read_blocks'],syms['sdcard_write_blocks']):return
   buf,sector,count=(uc.reg_read(r)for r in (UC_ARM_REG_R0,UC_ARM_REG_R1,UC_ARM_REG_R2));assert count and sector+count<=8192
-  if address==syms['sdcard_read_blocks']:uc.mem_write(buf,bytes(disk[sector*512:(sector+count)*512]))
+  if address==syms['sdcard_read_blocks']:
+   if a.fault_read_sector>=0 and sector<=a.fault_read_sector<sector+count:
+    # Persistent card read error: the loader must fail cleanly, not hang or launch garbage.
+    state['faulted']=True;uc.reg_write(UC_ARM_REG_R0,1);uc.reg_write(UC_ARM_REG_PC,uc.reg_read(UC_ARM_REG_LR));return
+   uc.mem_write(buf,bytes(disk[sector*512:(sector+count)*512]))
   else:disk[sector*512:(sector+count)*512]=uc.mem_read(buf,count*512)
   uc.reg_write(UC_ARM_REG_R0,0);uc.reg_write(UC_ARM_REG_PC,uc.reg_read(UC_ARM_REG_LR))
  def bus(uc,access,address,size,value,user):
@@ -164,10 +169,15 @@ for extension,suffix,payload in cases:
    if symbol in syms:
     address=syms[symbol]
     cpu.hook_add(UC_HOOK_CODE,code,begin=address,end=address)
- try:cpu.emu_start(entry|1,0x01000000,count=30000000)
+ try:cpu.emu_start(entry|1,0x01000000,count=2000000 if a.fault_read_sector>=0 else 30000000)
  except Exception:
   print(f'{extension}: PC={cpu.reg_read(UC_ARM_REG_PC):08x} LR={cpu.reg_read(UC_ARM_REG_LR):08x} SP={cpu.reg_read(UC_ARM_REG_SP):08x}')
   raise
+ if a.fault_read_sector>=0:
+  assert state.get('faulted'),'Configured read fault was never reached'
+  assert not state['launched'],(extension,suffix,'Loader launched despite a persistent card read error')
+  print(f'Native {extension}.{suffix} read-fault recovery: no launch, no crash, bounded run.')
+  raise SystemExit(0)
  assert state['phases']==({0} if a.native_gbc else {0,1}),('Plugin/game progress phases missing',extension,sorted(state['phases']))
  assert state['launched'],(extension,suffix,'Native loader returned',cpu.reg_read(UC_ARM_REG_R0))
  assert state['minimum']>=syms['__IWRAM_END__']+128,'Native plugin stack crossed live globals'

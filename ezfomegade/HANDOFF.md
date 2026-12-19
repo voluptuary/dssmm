@@ -473,3 +473,10 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
   tie rule; with realistic counts (erased primary has no matches) recovery
   selects the intact shadow, which the test now asserts. No kernel source
   changed; recovery and transaction host tests pass.
+
+## 2026-12-19 (sixth) — corrupt-state inputs for the settings readers
+
+- `tests/launcher-settings-readers-host.c`: added overlong values (64/130
+  bytes), invalid UTF-8 and trailing CR/LF/TAB/NUL-adjacent cases. The
+  differential run against v8.2.0 matches over 1,585 comparable cases with
+  no overrun or behavior change.

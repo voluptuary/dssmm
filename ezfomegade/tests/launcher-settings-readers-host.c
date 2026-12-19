@@ -53,7 +53,14 @@ int main(void)
 	static const char *values[] = { "", "On", "on", "ON", "oN", "Off", "off", "OFF", "oFf", "Yes", "yes", "YES",
 		"No", "no", "NO", "1", "0", "10", "01", "1x", "0x", "00", "11", "2", "9", "x", "true", "false",
 		"enabled", "disabled", "On ", " On", "Off ", "O", "Of", "Onn", "Offf", "\xE5\xBC\x80", "\xE5\x85\xB3",
-		"ON_L", "OFF_L", "1on", "0off", "Y", "N", "Yes please", "No thanks", "-1", "+1", "On, Not SYSTEM" };
+		"ON_L", "OFF_L", "1on", "0off", "Y", "N", "Yes please", "No thanks", "-1", "+1", "On, Not SYSTEM",
+		/* Corrupt or adversarial file contents: overlong values, invalid
+		 * UTF-8 and trailing control characters must not run off a buffer. */
+		"On\r", "Off\n", "On\t", "\xFF\xFE", "\xC3", "\x80On", "On\x80",
+		"11111111111111111111111111111111111111111111111111111111111111",
+		"OnOnOnOnOnOnOnOnOnOnOnOnOnOnOnOnOnOnOnOnOnOnOnOnOnOnOnOnOnOnOnOn",
+		"0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789",
+		"OffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOffOff" };
 	static const char *on_set[]  = { "On", "\xE5\xBC\x80", "ON_L", "1on", "Yes" };
 	static const char *off_set[] = { "Off", "\xE5\x85\xB3", "OFF_L", "0off", "No" };
 	unsigned r, v, s, d;
