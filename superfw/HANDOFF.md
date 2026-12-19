@@ -746,3 +746,12 @@ Software-qualified only; SD/Lite remain physically unqualified.
   carousel trajectory, Interface cleanup and Hide system files unification.
 - Hosted CI run `50508540693` succeeded; downloaded assets matched the local
   candidates byte-for-byte. SD/Lite remain physically unqualified.
+
+## 2026-12-19 (sixth) — settings round-trip guard for shared keys
+
+- `tests/settings-roundtrip-test.c`: loads `Hide system files = On`,
+  `Boot mode = Addon` and `View mode = Vertical` from a real SETTINGS.TXT,
+  asserts the menu state matches, then saves after toggling Hide system
+  files and asserts the file writes `Off` and reloads it. This guards the
+  one-source-of-truth fix against regression.
+- `scripts/test-settings-io.sh` passes for all three board variants.

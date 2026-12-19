@@ -11,6 +11,14 @@ int main(void) {
  write_file("/SYSTEM/US-SETTINGS.TXT","theme=5\nfont=0\n");
  load_settings();assert(menu_theme==6 && !menu_accent && browser_view==1 && artwork_mode==1 && menu_font==1);
  char text[8192];
+ /* The shared EZ-FLASH keys and the menu state are one source of truth:
+    a value loaded from SETTINGS.TXT must be what the UI shows and what a
+    later save writes back (Hide system files regressed this way once). */
+ write_file(SETTINGS_FILEPATH,"Hide system files = On\r\nBoot mode = Addon\r\nView mode = Vertical\r\n");
+ load_settings();assert(hide_hidden==1 && menu_boot_mode==2 && browser_view==2);
+ hide_hidden=0;assert(save_settings());
+ read_file(SETTINGS_FILEPATH,text,sizeof(text));assert(strstr(text,"Hide system files = Off"));
+ load_settings();assert(!hide_hidden);
  for(unsigned theme=0;theme<8;theme++)for(unsigned accent=0;accent<ACCENT_COUNT;accent++)
  for(unsigned view=0;view<3;view++)for(unsigned art=0;art<3;art++) {
   menu_theme=theme;menu_accent=accent;browser_view=view;artwork_mode=art;
