@@ -462,3 +462,14 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
 - `make verify-ezfomegade` PASS (105s); source commit `4c457320`. Rebuilt 8.5.0
   `ezkernelnew.bin`: 1,957,800 bytes, SHA-256 `831abc6cbe58fec40fd85a84305a5eddd28d57d83647de2dc1cd641b87758f2d`. In-place upload and downloaded
   verification follow the hosted CI run.
+
+## 2026-12-19 (fifth) — NOR catalog recovery: exhaustive interruption sweep
+
+- `tests/nor-catalog-recovery-host.c`: the primary-erase interruption loop
+  now covers every byte boundary (was eight samples), and every header byte
+  is flipped once to prove a corrupted header is never trusted as active.
+- Audit finding: at cuts where the erased primary reads as a legacy raw
+  catalog, an equal synthetic match count can prefer it by the documented
+  tie rule; with realistic counts (erased primary has no matches) recovery
+  selects the intact shadow, which the test now asserts. No kernel source
+  changed; recovery and transaction host tests pass.

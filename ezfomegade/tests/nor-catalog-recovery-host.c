@@ -168,20 +168,48 @@ static void test_primary_erase_cuts(const uint8_t *old_image)
 {
 	uint8_t primary[IMAGE_SIZE];
 	uint8_t shadow[IMAGE_SIZE];
-	size_t cuts[] = { 0, 1, CATALOG_SIZE / 2, CATALOG_SIZE,
-		CATALOG_SIZE + 1, IMAGE_SIZE / 2, IMAGE_SIZE - 1, IMAGE_SIZE };
-	size_t i, j;
+	size_t cut, j;
 
-	for(i = 0; i < sizeof(cuts)/sizeof(cuts[0]); ++i)
+	/* Exhaustive erase interruption: every byte boundary is a possible
+	 * power-loss point, not just a few samples. */
+	for(cut = 0; cut <= IMAGE_SIZE; ++cut)
 	{
 		memcpy(primary, old_image, IMAGE_SIZE);
 		memcpy(shadow, old_image, IMAGE_SIZE);
-		for(j = 0; j < cuts[i]; ++j)
+		for(j = 0; j < cut; ++j)
 			primary[j] = 0xFF;
 		check(choose(primary, shadow, 3, 3) != NOR_CATALOG_SOURCE_NONE,
-			"every sampled primary erase interruption has a source");
+			"every primary erase interruption has a source");
+		if(cut > 0)
+		{
+			/* With realistic counts (the erased primary has no matching
+			 * games) an interrupted erase always recovers the shadow, even
+			 * once the erased header reads as a legacy raw catalog. */
+			check(choose(primary, shadow, 0, 3) == NOR_CATALOG_SOURCE_SHADOW,
+				"interrupted primary erase recovers the intact shadow");
+		}
+		if(cut > 0 && cut < IMAGE_SIZE &&
+			image_state(primary) != NOR_CATALOG_HEADER_LEGACY)
+			check(choose(primary, shadow, 3, 3) == NOR_CATALOG_SOURCE_SHADOW,
+				"non-legacy interrupted primary never outranks the shadow");
 		check(memcmp(shadow, old_image, CATALOG_SIZE) == 0,
 			"completed shadow remains intact during primary erase");
+	}
+}
+
+static void test_header_single_byte_corruption(const uint8_t *old_image)
+{
+	uint8_t damaged[IMAGE_SIZE];
+	size_t i;
+
+	/* A partially programmed or corrupted header must never be trusted as
+	 * the active catalog, whichever byte survived the power loss. */
+	for(i = 0; i < NOR_CATALOG_RECOVERY_HEADER_SIZE; ++i)
+	{
+		memcpy(damaged, old_image, IMAGE_SIZE);
+		damaged[CATALOG_SIZE + i] ^= 0xFF;
+		check(image_state(damaged) != NOR_CATALOG_HEADER_ACTIVE,
+			"single-byte header corruption is not active");
 	}
 }
 
@@ -227,6 +255,7 @@ int main(void)
 	check((8448U + NOR_CATALOG_RECOVERY_HEADER_SIZE) % 32U == 0,
 		"target catalog image remains aligned to GL buffer writes");
 	test_header_validation(old_image);
+	test_header_single_byte_corruption(old_image);
 	test_shadow_write_cuts(old_image);
 	test_primary_write_cuts(old_image, new_image);
 	test_primary_erase_cuts(old_image);
