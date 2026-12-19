@@ -8,24 +8,24 @@
   "physical_qualification": "Hardware-untested; software-only verification and downloaded-asset match. No physical qualification claimed.",
   "recorded_utc": "2026-12-17T00:58:35+00:00",
   "release_name": "DS Style Merkin's Mix 8.5.0 — EZ-FLASH Air",
-  "source_commit": "4c45732038023772016ed91e66e7f01749c1dffc",
+  "source_commit": "e6eb969af614a2e59c8ef95547e0ca6b2269688b",
   "local_verify_all": {
     "exit_code": 0,
     "project_result": "PASS",
-    "source": "4c457320",
+    "source": "e6eb969a",
     "log": "build/verify-ezfair.log",
-    "verification": "full lane verifier passed after the 2026-12-18 plugin update"
+    "verification": "verify-ezfair passed after the DIR label fix (308s)"
   },
   "hosted_isolated_kernels": {
-    "run_id": 50408972057,
+    "run_id": 50542666121,
     "conclusion": "success",
-    "url": "https://github.com/voluptuary/dssmm/actions/runs/50408972057"
+    "url": "https://github.com/voluptuary/dssmm/actions/runs/50542666121"
   },
   "downloaded_assets": [
     {
       "name": "ezairkernel.bin",
       "size": 2123424,
-      "sha256": "1fe343a2746cb43d33b51805e37948c4b99c91afd1993e48f6b3823302d94418",
+      "sha256": "a820d779c4c3380b665834ad6871af62fa5b68f6151bd05e50dc84ea566949bc",
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-air/ezairkernel.bin"
     },
     {
@@ -116,6 +116,22 @@
       "run_id": 50408972057,
       "conclusion": "success",
       "url": "https://github.com/voluptuary/dssmm/actions/runs/50408972057"
+    }
+  },
+  "asset_correction_2026_12_19_dir_label": {
+    "source_commit": "e6eb969af614a2e59c8ef95547e0ca6b2269688b",
+    "note": "AIR package replaced in place on the unchanged v8.5.0-air prerelease after the clipped DIR label fix (DrawHZText12 aborts glyphs once x>232; the folder type label moved from x=221 to x=212) and a literal-coordinate screen-bounds audit. verify-ezfair passed; downloaded asset was compared byte-for-byte and SHA-256 verified.",
+    "assets": [
+      {
+        "name": "ezairkernel.bin",
+        "size": 2123424,
+        "sha256": "a820d779c4c3380b665834ad6871af62fa5b68f6151bd05e50dc84ea566949bc"
+      }
+    ],
+    "hosted_isolated_kernels": {
+      "run_id": 50542666121,
+      "conclusion": "success",
+      "url": "https://github.com/voluptuary/dssmm/actions/runs/50542666121"
     }
   }
 }

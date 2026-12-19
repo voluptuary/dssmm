@@ -689,3 +689,11 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
   remain covered by the mGBA pixel fixtures.
 - verify-ezfair PASS (308s). docs/media/ezfair-menus.gif replaced with the
   re-recorded scene walk taken after the fix.
+
+## 2026-12-19 (ninth) — 8.5.0-air package a820d779 published
+
+- Replaced ezairkernel.bin in place (source `e6eb969a`; 2,123,424 bytes,
+  SHA-256 `a820d779`); the downloaded asset matched. The release body gained
+  one kernel-fix bullet for the DIR label; no other note content changed.
+- Hosted CI run `50542666121` succeeded. folder-art and license-update assets
+  untouched.

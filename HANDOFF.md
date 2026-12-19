@@ -640,6 +640,13 @@ log.
   would, and checks the colour table is not erased.
 - verify-ezfair PASS (290s); AIR fixture all 27 cases pass.
 
+### 2026-12-19 (fifth) — AIR DIR label fix published
+
+- v8.5.0-air ezairkernel.bin replaced in place with the `e6eb969a` build
+  (2,123,424 bytes, SHA-256 `a820d779`), downloaded and verified. The release
+  body was updated by appending one kernel-fix bullet to the existing notes.
+  Hosted CI run `50542666121` succeeded; the other AIR assets were preserved.
+
 Earlier history is condensed in `PROGRESS.md` and fully archived in
 `docs/history/root-journals-2026-11-26/`.
 
