@@ -16,9 +16,9 @@
     "verification": "verify-superfw passed with DSSMM_ARM_IGM=1 after the carousel motion port"
   },
   "hosted_isolated_kernels": {
-    "run_id": 50408972057,
+    "run_id": 50499098188,
     "conclusion": "success",
-    "url": "https://github.com/voluptuary/dssmm/actions/runs/50408972057"
+    "url": "https://github.com/voluptuary/dssmm/actions/runs/50499098188"
   },
   "downloaded_assets": [
     {
@@ -285,7 +285,7 @@
   },
   "asset_correction_2026_12_18_carousel_motion": {
     "source_commit": "9f4e446466ac4f4f6f198ee1e4c0b93798926441",
-    "note": "SuperFW board images rebuilt in place on the unchanged v8.5.0-superfw release after the EZ-FLASH fixed carousel trajectory was ported to browser_motion.h (five-frame table instead of the halving formula). Release title updated to Build 2272; verify-superfw passed with DSSMM_ARM_IGM=1. Downloaded-asset verification is recorded after upload.",
+    "note": "SuperFW board images rebuilt in place on the unchanged v8.5.0-superfw release after the EZ-FLASH fixed carousel trajectory was ported to browser_motion.h (five-frame table instead of the halving formula). Release title updated to Build 2272; verify-superfw passed with DSSMM_ARM_IGM=1. Downloaded assets were compared byte-for-byte with the local candidates and SHA-256 verified.",
     "assets": [
       {
         "name": "superfw-sd.fw",
@@ -302,6 +302,11 @@
         "size": 2073088,
         "sha256": "8d6bca9d1cb35c82d7128abde987c2106aaae03f0b65fa61a67937806c60420a"
       }
-    ]
+    ],
+    "hosted_isolated_kernels": {
+      "run_id": 50499098188,
+      "conclusion": "success",
+      "url": "https://github.com/voluptuary/dssmm/actions/runs/50499098188"
+    }
   }
 }
