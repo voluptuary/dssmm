@@ -598,6 +598,16 @@ log.
   In-place upload and downloaded verification follow hosted CI. No hardware
   qualification is claimed.
 
+### 2026-12-19 — SuperFW adopts the EZ-FLASH fixed carousel trajectory
+
+- `superfw/src/browser_motion.h` now uses the EZ lanes' fixed five-frame
+  progress table instead of a halving formula, with per-move state for
+  mid-animation retargets. Commit `9f4e4464`; `verify-superfw` passed with
+  `DSSMM_ARM_IGM=1` (1589s).
+- SuperFW board images rebuilt at Build 2272 (source `9f4e4464`): SD
+  `8715a279`, Lite `86b2dc80`, Chis `8d6bca9d`. The EZ lane assets are
+  unchanged because their kernels do not embed the git build number.
+
 Earlier history is condensed in `PROGRESS.md` and fully archived in
 `docs/history/root-journals-2026-11-26/`.
 
@@ -610,7 +620,7 @@ Earlier history is condensed in `PROGRESS.md` and fully archived in
    OMEGA/BLUE qualification and the affected Recent-artwork report remain open.
 3. Use `hardware-test/<lane>/<build>/README.md` for physical test instructions;
    preserve the original Build 911 source `0667532b`. The current SuperFW
-   release is `v8.5.0-superfw` / Build 2269 (source `4c457320`; tag `b675fb7`;
+   release is `v8.5.0-superfw` / Build 2272 (source `9f4e4464`; tag `b675fb7`;
    assets refreshed in place, see the publication record). Only earlier Build 822 has
    board-identified Chis observations. SD/Lite remain without physical
    qualification. (8.4.3 Build 1096, source `5335137`, is historical.)

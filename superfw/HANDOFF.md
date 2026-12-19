@@ -703,3 +703,14 @@ Software-qualified only; SD/Lite remain physically unqualified.
 - `make verify-superfw` PASS (1546s); source commit `4c457320`. Rebuilt 8.5.0
   `superfw-sd.fw`/`-lite.fw`/`-chis.fw`: 524,288 / 500,736 / 2,073,088 bytes, SHA-256 `4e34c6c8799f296106f9420340b9f11148bfc7138d9691267a13f34cfc2ed0ab / 1ceebd59a930d3874a5e50f829c89fe0d4356f9063ed89d43f9f4a600b9dc6b4 / c59fe79880a44c5b0a76141d70e6674fe0a56f6d8add17b844b4ebde7191e038`. The release title now records Build 2269. In-place upload and downloaded
   verification follow the hosted CI run.
+
+## 2026-12-19 — EZ-FLASH fixed carousel trajectory
+
+- Replaced `browser_motion.h`'s halving ease-out formula with the EZ-FLASH
+  fixed five-frame table `{85, 158, 211, 243, 256}`. A motion state tracks
+  each move, so a mid-animation retarget keeps the EZ lerp and the end
+  position is exact rather than asymptotic. `menu.c`, the preview ROM and
+  the motion host test were updated.
+- `make verify-superfw` PASS (1589s, `DSSMM_ARM_IGM=1`); source `9f4e4464`.
+  Board images rebuilt as Build 2272: SD `8715a279`, Lite `86b2dc80`,
+  Chis `8d6bca9d`. In-place upload and downloaded verification follow CI.
