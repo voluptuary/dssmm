@@ -679,3 +679,13 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
 - `make verify-ezfair` PASS (255s); source commit `4c457320`. Rebuilt 8.5.0
   `ezairkernel.bin`: 2,123,424 bytes, SHA-256 `1fe343a2746cb43d33b51805e37948c4b99c91afd1993e48f6b3823302d94418`. In-place upload and downloaded
   verification follow the hosted CI run.
+
+## 2026-12-19 (eighth) — clipped DIR label and screen-bounds audit
+
+- The folder type label was drawn at x=221; DrawHZText12 aborts a glyph once
+  x>232, so "DIR" rendered as "DI". All five DIR draws now use x=212.
+- Literal-coordinate audit of every DrawHZText12/DrawPic call across
+  ezfair/source: no remaining out-of-bounds draw. Expression-based coordinates
+  remain covered by the mGBA pixel fixtures.
+- verify-ezfair PASS (308s). docs/media/ezfair-menus.gif replaced with the
+  re-recorded scene walk taken after the fix.

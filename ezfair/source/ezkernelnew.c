@@ -569,7 +569,7 @@ void Show_ICON_filename_SD(u32 show_offset,u32 file_select,u32 haveThumbnail)
 		{
 			char msg[20];
 			sprintf(msg,"%s","DIR");
-			DrawHZText12(msg,0,221,y_offset + line*14, name_color,1);
+			DrawHZText12(msg,0,212,y_offset + line*14, name_color,1);
 		}
 	}
 
@@ -769,7 +769,7 @@ void IWRAM_CODE Refresh_filename(u32 show_offset,u32 file_select,u32 updown,u32 
 		
 		if(char_num1==32){
 			sprintf(msg,"%s","DIR");
-			DrawHZText12(msg,0,221,showy1, color1,1);
+			DrawHZText12(msg,0,212,showy1, color1,1);
 		}
 		if(char_num2==32){
 			Get_file_size(0,msg);
@@ -785,10 +785,10 @@ void IWRAM_CODE Refresh_filename(u32 show_offset,u32 file_select,u32 updown,u32 
 
 		sprintf(msg,"%s","DIR");
 		if(char_num1==32){
-			DrawHZText12(msg,0,221,showy1, color1,1);			
+			DrawHZText12(msg,0,212,showy1, color1,1);			
 		}
 		if(char_num2==32){
-			DrawHZText12(msg,0,221,showy2, color2,1);
+			DrawHZText12(msg,0,212,showy2, color2,1);
 		}
 	}
 	else if((file_select == need_show_folder)&& (updown ==2))
@@ -803,7 +803,7 @@ void IWRAM_CODE Refresh_filename(u32 show_offset,u32 file_select,u32 updown,u32 
 		
 		if(char_num1==32){
 			sprintf(msg,"%s","DIR");			
-			DrawHZText12(msg,0,221,showy1, color1,1);			
+			DrawHZText12(msg,0,212,showy1, color1,1);			
 		}
 		if(char_num2==32){
 			Get_file_size(0,msg);
