@@ -2950,7 +2950,7 @@ static int interface_motion_y(void) {
 
 /* DE-ordered Interface pane (SF-only rows trail the DE block) and
    the View options sub-pane, mirroring ezfomegade's categories. */
-static const uint8_t ui_interface_items[]={UiSetTimeSettings,UiSetClock,UiSetLang,UiSetSounds,UiSetTheme,UiSetTopBar,UiSetAccent,UiSetView,UiSetViewOptions,UiSetWrap,UiSetStartScreen,UiSetBootTo,UiSetRect,UiSetASpd,UiSetLoadStyle,UiSetBootMode,UiSetQuickStart};
+static const uint8_t ui_interface_items[]={UiSetTimeSettings,UiSetClock,UiSetLang,UiSetSounds,UiSetTheme,UiSetTopBar,UiSetAccent,UiSetView,UiSetViewOptions,UiSetWrap,UiSetStartScreen,UiSetBootTo,UiSetRect,UiSetASpd,UiSetBootMode,UiSetQuickStart,UiSetLastLaunch};
 static const uint8_t ui_view_options_items[]={UiSetHid,UiSetClean,UiSetListFolders,UiSetArtwork,UiSetArtPos,UiSetSideSize,UiSetVertSide,UiSetHorizSide,UiSetArtBorder,UiSetRounded,UiSetAnimations};
 /* DE View options filtering: carousel-only rows, art-position rows only
    with side art, art border hidden in plain list view. */

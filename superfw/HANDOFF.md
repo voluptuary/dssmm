@@ -723,3 +723,10 @@ Software-qualified only; SD/Lite remain physically unqualified.
   a different on/off behavior). The persisted `Last launch mode` value and its
   automatic tracking remain for compatibility; only the UI row is gone.
 - `make verify-superfw` PASS (701s).
+
+## 2026-12-19 (third) — Load style row decision
+
+- Owner decision after the duplicate scan: keep Hardware → Fast ROM Load
+  (`use_slowld`) and remove the Interface → Load style row; restore Last
+  launch, which is not a duplicate (different scope from Boot mode).
+- `make verify-superfw` PASS (707s).
