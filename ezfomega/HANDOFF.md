@@ -293,3 +293,15 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
 - `make verify-ezfomega` PASS (169s); source commit `4c457320`. Rebuilt 8.5.0
   `ezkernel.bin`: 1,953,392 bytes, SHA-256 `ccafdc302f4d30d2749c1a067659fdb9a2bb51aa21860d67d8b94f5c28ba4a80`. In-place upload and downloaded
   verification follow the hosted CI run.
+
+## 2026-12-19 (seventh) — artwork-draw host test brought inline with DE/BLUE
+
+- `scripts/test-launcher-artwork-draw-host.sh` and
+  `tests/launcher-artwork-draw-host.c` were the older design: two binaries
+  built at -O1 with sanitizers and run separately. DE/BLUE use one -O2
+  in-process differential binary.
+- Ported the DE versions. The test now takes 5.9s instead of ~91s with the
+  same coverage (766,800 span cases, 0 mismatches; 120,000 reference frames
+  and DMA counts matched).
+- `make verify-ezfomega` PASS: 105s (was 168s), inline with DE 107s and
+  BLUE 94s.

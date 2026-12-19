@@ -29,28 +29,17 @@ build_inc "$new_src" "$tmp/new.inc"
 grep -E '^#define LAUNCHER_THUMB_TRANSPARENT_SENTINEL[[:space:]]' "$new_src" > "$tmp/constants.h"
 [ "$(wc -l < "$tmp/constants.h")" -eq 1 ] || { echo "FAIL: sentinel constant not found" >&2; exit 1; }
 
-for v in ref new; do
-	extra=""; grep -q 'Launcher_SpanHasTransparent' "$tmp/$v.inc" && extra="-DHAVE_HELPER"
-	# Detect unaligned 32-bit loads, which are rotated by the ARM7TDMI.
-	gcc -std=gnu99 -O1 -Wall -Wno-unused-function -fsanitize=alignment -fno-sanitize-recover=alignment \
-		-DSOURCE_CONSTANTS="\"$tmp/constants.h\"" -DFUNCS_FILE="\"$tmp/$v.inc\"" $extra \
-		"$repo_root/tests/launcher-artwork-draw-host.c" -o "$tmp/$v"
-	"$tmp/$v" > "$tmp/$v.out" 2> "$tmp/$v.err" || { echo "FAIL: the $v build aborted (misaligned access?):" >&2; head -3 "$tmp/$v.err" >&2; exit 1; }
-done
-
-if grep -q '^span|' "$tmp/new.out" &&
-	! grep -q '^span|.*mismatches=0$' "$tmp/new.out"; then
-	echo "FAIL: helper disagrees with the exact scan:" >&2
-	grep '^span|' "$tmp/new.out" >&2
-	exit 1
-fi
-grep '^draw|' "$tmp/ref.out" > "$tmp/ref.draw"
-grep '^draw|' "$tmp/new.out" > "$tmp/new.draw"
-if cmp -s "$tmp/ref.draw" "$tmp/new.draw"; then
-	echo "Artwork drawing matches $ref: $(tail -1 "$tmp/new.draw" | cut -d'|' -f2-)"
-	grep '^span|' "$tmp/new.out" || true
-else
-	echo "FAIL: artwork drawing differs from $ref:" >&2
-	diff "$tmp/ref.draw" "$tmp/new.draw" | head -6 >&2
-	exit 1
+extra=""
+grep -q '^static .*Launcher_SpanHasTransparent' "$tmp/new.inc" && extra="-DHAVE_HELPER"
+# Compile both implementations with alignment instrumentation, then compare
+# every pixel and DMA count in the same process instead of serial checksums.
+gcc -std=gnu99 -O2 -Wall -Wno-unused-function -fsanitize=alignment -fno-sanitize-recover=alignment \
+    -DSOURCE_CONSTANTS="\"$tmp/constants.h\"" -DFUNCS_FILE="\"$tmp/new.inc\"" \
+    -DREFERENCE_FUNCS_FILE="\"$tmp/ref.inc\"" $extra \
+    "$repo_root/tests/launcher-artwork-draw-host.c" -o "$tmp/differential"
+"$tmp/differential" > "$tmp/results"
+cat "$tmp/results"
+if grep -q '^span|' "$tmp/results" && ! grep -q '^span|.*mismatches=0$' "$tmp/results"; then
+    echo "FAIL: helper disagrees with the exact scan" >&2
+    exit 1
 fi

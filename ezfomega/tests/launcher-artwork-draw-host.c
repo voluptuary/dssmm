@@ -27,12 +27,20 @@ static u32 Launcher_RoundedThumbPixelVisible(int dst_x, int dst_y, int w, int h)
 	return !(dx < 4 && dy < 4 && dx + dy < 3);
 }
 
+#define Launcher_PixelPair Reference_PixelPair
+#define Launcher_SpanHasTransparent Reference_SpanHasTransparent
+#define Launcher_DrawPicClipStride Reference_DrawPicClipStride
+#define Launcher_DrawPreparedThumbMasked Reference_DrawPreparedThumbMasked
+#include REFERENCE_FUNCS_FILE
+#undef Launcher_PixelPair
+#undef Launcher_SpanHasTransparent
+#undef Launcher_DrawPicClipStride
+#undef Launcher_DrawPreparedThumbMasked
 #include FUNCS_FILE
 
 static u32 rng_state = 0x1234567u;
 static u32 rnd(void) { rng_state ^= rng_state << 13; rng_state ^= rng_state >> 17; rng_state ^= rng_state << 5; return rng_state; }
 static u16 pixel(void) { return (u16)(rnd() & 0x7FFF); }
-static u32 fnv(u32 h, u32 v) { return (h ^ v) * 16777619u; }
 
 static u16 src_store[(80 + 2) * 140 + 16] __attribute__((aligned(8)));
 
@@ -83,13 +91,16 @@ static void fuzz_helper(void)
 
 int main(void)
 {
-	u32 acc = 2166136261u, hash;
-	int c, fn, i, w, h, stride, x, y, off, mode, r, col;
+	u16 initial[sizeof(g_vram) / sizeof(g_vram[0])];
+	u16 expected[sizeof(initial) / sizeof(initial[0])];
+	int c, fn, w, h, stride, x, y, off, mode, r, col;
 	long total = 0;
 
 #ifdef HAVE_HELPER
 	fuzz_helper();
 #endif
+	for (size_t i = 0; i < sizeof(initial)/sizeof(initial[0]); i++)
+		initial[i] = (u16)(0x4000 | ((i * 131) & 0x3FFF));
 	rng_state = 0x1234567u;
 	for(c = 0; c < 120000; c++)
 	{
@@ -109,20 +120,29 @@ int main(void)
 				if(mode == 7 && r % 3 == 0 && rnd() % 20 == 0) px = 0x8000;
 				src_store[off + r * stride + col] = px;
 			}
-		for(i = 0; i < 240 * 160; i++)
-			g_vram[i] = (u16)(0x4000 | ((i * 131) & 0x3FFF));
+		memcpy(g_vram, initial, sizeof(g_vram));
+		g_dma_calls = 0;
+		if(fn)
+			Reference_DrawPicClipStride(src_store + off, stride, x, y, w, h);
+		else
+			Reference_DrawPreparedThumbMasked(src_store + off, stride, x, y, w, h);
+		memcpy(expected, g_vram, sizeof(expected));
+		unsigned expected_copies = g_dma_calls;
+
+		memcpy(g_vram, initial, sizeof(g_vram));
 		g_dma_calls = 0;
 		if(fn)
 			Launcher_DrawPicClipStride(src_store + off, stride, x, y, w, h);
 		else
 			Launcher_DrawPreparedThumbMasked(src_store + off, stride, x, y, w, h);
-		hash = 2166136261u;
-		for(i = 0; i < 240 * 160; i++)
-			hash = fnv(hash, g_vram[i]);
-		acc = fnv(fnv(acc, hash), g_dma_calls); total += g_dma_calls;
-		if(c % 10000 == 9999)
-			printf("draw|%d|%08x\n", c + 1, acc);
+		if(memcmp(expected, g_vram, sizeof(g_vram)) || g_dma_calls != expected_copies)
+		{
+			fprintf(stderr, "Artwork reference mismatch in case %d (fn=%d, %dx%d at %d,%d)\n",
+			        c, fn, w, h, x, y);
+			return 1;
+		}
+		total += g_dma_calls;
 	}
-	printf("draw|final|%08x|dma_row_copies=%ld\n", acc, total);
+	printf("120000 reference frames and DMA counts match; %ld row copies.\n", total);
 	return 0;
 }
