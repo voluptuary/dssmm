@@ -730,3 +730,11 @@ Software-qualified only; SD/Lite remain physically unqualified.
   (`use_slowld`) and remove the Interface → Load style row; restore Last
   launch, which is not a duplicate (different scope from Boot mode).
 - `make verify-superfw` PASS (707s).
+
+## 2026-12-19 (fourth) — unify Hide system files state
+
+- Removed the separate `hide_system_files` variable: the shared
+  "Hide system files" key now reads and writes `hide_hidden`, the state the
+  View options toggle changes, so SETTINGS.TXT can no longer disagree with
+  the menu (and cross-cart transfers keep the chosen value).
+- `make verify-superfw` PASS (692s).

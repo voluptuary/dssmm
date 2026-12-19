@@ -67,7 +67,7 @@ uint8_t carousel_wrap = 1;
 char menu_username[LAUNCHER_NAME_BYTES];
 uint32_t menu_clock_seed=UINT32_MAX;
 uint8_t menu_font = FONT_STYLE_DSSMM; /* DE parity: DS themes always use the exact DE glyphs */
-uint8_t clean_list=0,hide_system_files=1,menu_clock_24=1,art_position=2,list_folders=0,side_size=0,art_border_mode=0,art_rounded_corners=0,menu_boot_to=0,wrap_list_mode=1,start_screen_enabled=1,vertical_side_align=2,horizontal_side_align=2,menu_sounds=0,menu_boot_mode=0,quick_start_hotkey=0,last_launch_mode=0;
+uint8_t clean_list=0,menu_clock_24=1,art_position=2,list_folders=0,side_size=0,art_border_mode=0,art_rounded_corners=0,menu_boot_to=0,wrap_list_mode=1,start_screen_enabled=1,vertical_side_align=2,horizontal_side_align=2,menu_sounds=0,menu_boot_mode=0,quick_start_hotkey=0,last_launch_mode=0;
 static uint8_t thumbnail_preference=1;
 static bool artwork_disabled;
 uint8_t artwork_mode = 1;
@@ -156,7 +156,7 @@ static unsigned shared_current(unsigned id) {
   switch(id) {
     case SharedTheme:return menu_theme==THEME_DSSMM_DARK || menu_theme==5;
     case SharedColour:return menu_accent;
-    case SharedHidden:return hide_system_files;
+    case SharedHidden:return hide_hidden;
     case SharedClean:return clean_list;
     case SharedView:return browser_view?browser_view:artwork_mode?3:0;
     case SharedArt:return artwork_mode?artwork_mode:thumbnail_preference;
@@ -207,7 +207,7 @@ static uint32_t saved_signature;
 static bool saved_signature_valid;
 static uint32_t settings_signature(void) {
   const uint32_t values[]={menu_theme,menu_accent,menu_topbar,carousel_wrap,wrap_list_mode,menu_font,artwork_mode,thumbnail_preference,browser_view,
-    lang_id,recent_menu,anim_speed,menu_animations,menu_sounds,menu_boot_mode,quick_start_hotkey,last_launch_mode,start_screen_enabled,hide_hidden,hide_system_files,clean_list,menu_clock_24,menu_clock_seed,
+    lang_id,recent_menu,anim_speed,menu_animations,menu_sounds,menu_boot_mode,quick_start_hotkey,last_launch_mode,start_screen_enabled,hide_hidden,clean_list,menu_clock_24,menu_clock_seed,
     hotkey_combo,boot_bios_splash,backup_sram_default,enable_cheats,use_slowld,use_fastew,use_verify_nor,
     patcher_default,ingamemenu_default,rtcpatch_default,rtcspeed_default,autoload_default,autosave_default,
     autosave_prefer_ds,rtcvalue_default};
@@ -253,7 +253,7 @@ static bool save_settings_mode(bool background) {
   const char * const views[]={"List","Horizontal","Vertical","List + art"};
 
   const char *values[]={menu_theme==THEME_DSSMM_DARK || menu_theme==5?"Dark":"Light",colors[menu_accent<ACCENT_COUNT?menu_accent:0],
-    hide_system_files?"On":"Off",clean_list?"On":"Off",views[shared_current(SharedView)],
+    hide_hidden?"On":"Off",clean_list?"On":"Off",views[shared_current(SharedView)],
     shared_current(SharedArt)==2?"Box":"Title",language_name(),menu_clock_24?"24 hour":"12 hour",artpos_names[shared_current(SharedArtPos)<3?shared_current(SharedArtPos):2],list_folders?"On":"Off",side_size?"Equal":"Small",art_border_names[shared_current(SharedArtBorder)<5?shared_current(SharedArtBorder):0],art_rounded_names[shared_current(SharedRounded)<4?shared_current(SharedRounded):0],boot_to_names[shared_current(SharedBootTo)<6?shared_current(SharedBootTo):0],wrap_names[shared_current(SharedWrapList)<3?shared_current(SharedWrapList):1],menu_animations?"On":"Off",start_screen_enabled?"On":"Off",rtcpatch_default?"On":"Off",vertical_side_names[shared_current(SharedVertSide)<4?shared_current(SharedVertSide):2],horizontal_side_names[shared_current(SharedHorizSide)<4?shared_current(SharedHorizSide):2],menu_sounds?"On":"Off",boot_mode_names[shared_current(SharedBootMode)<3?shared_current(SharedBootMode):0],quick_start_names[shared_current(SharedQuickStart)<11?shared_current(SharedQuickStart):0],last_launch_names[shared_current(SharedLastLaunch)<2?shared_current(SharedLastLaunch):0]};
   char common[1536];unsigned used=0;
   for(unsigned i=0;i<SharedCount;++i) {
@@ -436,7 +436,7 @@ static void read_setting(const char *key,const char *value) {
     switch(i) {
       case SharedTheme:menu_theme=!strcasecmp(value,"Dark")?THEME_DSSMM_DARK:THEME_DSSMM_LIGHT;break;
       case SharedColour:{static const char *const names[]={"Pale Blue","Blue","Green","Orange","Purple"};menu_accent=0;for(unsigned c=0;c<5;++c)if(!strcasecmp(value,names[c]))menu_accent=c;break;}
-      case SharedHidden:hide_system_files=setting_on(value);break;
+      case SharedHidden:hide_hidden=setting_on(value);break;
       case SharedClean:clean_list=setting_on(value);break;
       case SharedView:shared_view=!strcasecmp(value,"Horizontal")?1:!strcasecmp(value,"Vertical")?2:!strcasecmp(value,"List + art")||!strcasecmp(value,"List art")?3:0;break;
       case SharedArt:thumbnail_preference=!strcasecmp(value,"Box")?2:1;break;

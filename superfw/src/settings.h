@@ -56,7 +56,7 @@ extern uint8_t carousel_wrap;
 extern char menu_username[LAUNCHER_NAME_BYTES];
 extern uint32_t menu_clock_seed;
 extern uint8_t menu_font; /* Native or optional DSSMM printable ASCII font. */
-extern uint8_t clean_list,hide_system_files,menu_clock_24,menu_topbar,art_position,list_folders,side_size,art_border_mode,art_rounded_corners,menu_boot_to,wrap_list_mode;
+extern uint8_t clean_list,menu_clock_24,menu_topbar,art_position,list_folders,side_size,art_border_mode,art_rounded_corners,menu_boot_to,wrap_list_mode;
 extern const char * const artpos_names[3];
 extern const char * const art_border_names[5];
 extern const char * const art_rounded_names[4];
