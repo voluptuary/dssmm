@@ -763,3 +763,11 @@ Software-qualified only; SD/Lite remain physically unqualified.
   reached, no plugin launched, no crash and no stack-guard write within a
   bounded instruction budget. Verified with sector 0 (`sms.mb`), and the
   normal path still passes.
+
+## 2026-12-19 (eighth) — corrupt-settings boot matrix
+
+- `scripts/test-native-settings-mgba.sh`: after the two normal boots, the
+  virtual SD save is corrupted (first 32 KiB XOR pattern) and the linked
+  kernel is booted twice more. Each boot must keep the emulator alive,
+  produce a 240x160 screenshot with a non-blank sampled palette and leave
+  the image bootable again. Both corrupt boots pass.
