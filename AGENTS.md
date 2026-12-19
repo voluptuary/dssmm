@@ -346,6 +346,11 @@ Release rules:
   in Git history). Update the root
   `README.md` and every affected pointer and reference in the same change, and
   retitle the SuperFW release with its new build number.
+- Never re-add release-note text the owner deleted: the live release body is
+  authoritative for existing content. Fetch it before editing, append only new
+  kernel changes or items the owner specifically requested, and never upload a
+  whole canonical notes file over owner edits. Keep the canonical notes file in
+  sync with the owner-edited body.
 - Mark undocumented historical changes as undocumented. Never attribute later
   features to an older binary. SuperFW Build 769 is the owner-approved exception
   that uses a cumulative fork catalog instead of delta/past sections; its

@@ -15,6 +15,12 @@ Plugin-level changes are named with a link to that plugin's release on
 example `[GBAtxt v1.0.2](https://github.com/voluptuary/pogo.gba/releases/tag/gbatxt-v1.0.2)`);
 only fixes made in this repository's kernel-side code are itemized.
 
+Never re-add note text the owner deleted: the live release body is
+authoritative for existing content. Fetch it before editing, append only new
+kernel changes or specifically requested items, and do not upload a whole
+canonical notes file over owner edits; keep the canonical file in sync with the
+owner-edited body.
+
 Release refreshes happen only from a clean, committed source tree after the
 affected lanes' full verifiers pass. They are in-place updates: preserve the
 release ID, tag and unrelated assets, replace only the intended binaries, and

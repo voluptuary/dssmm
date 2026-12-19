@@ -617,6 +617,16 @@ log.
   system files fixes. Hosted CI run `50508540693` succeeded. No hardware
   qualification is claimed.
 
+### 2026-12-19 (third) — release notes restored to owner-edited bodies
+
+- Reconstructed all five 8.5.0 release bodies from the owner-curated snapshots
+  saved at session start, re-applying only the requested deltas (current plugin
+  versions, linked plugin names, one dated bottom roll note, SuperFW Build
+  2277 and its kernel changes). Content the owner had deleted is not re-added.
+- Added the rule to AGENTS.md section 6 and docs/releases/README.md: the live
+  release body is authoritative; never re-add deleted note text or upload a
+  whole canonical notes file over owner edits.
+
 Earlier history is condensed in `PROGRESS.md` and fully archived in
 `docs/history/root-journals-2026-11-26/`.
 
