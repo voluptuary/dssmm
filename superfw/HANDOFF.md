@@ -755,3 +755,11 @@ Software-qualified only; SD/Lite remain physically unqualified.
   files and asserts the file writes `Off` and reloads it. This guards the
   one-source-of-truth fix against regression.
 - `scripts/test-settings-io.sh` passes for all three board variants.
+
+## 2026-12-19 (seventh) — card read-fault injection in the ARM plugin replay
+
+- `scripts/test-native-plugins-arm.py`: new `--fault-read-sector N` fails every
+  `sdcard_read_blocks` covering that sector. The run asserts the fault was
+  reached, no plugin launched, no crash and no stack-guard write within a
+  bounded instruction budget. Verified with sector 0 (`sms.mb`), and the
+  normal path still passes.
