@@ -27,7 +27,7 @@ cp -a -- "$vendor/." "$work/s8gba/"
 
 # The enclosing kernel's recursive make flags do not apply to S8GBA.
 plugin_env_setup
-env -u MAKEFLAGS -u MFLAGS make -C "$work/s8gba" --no-print-directory
+env -u MAKEFLAGS -u MFLAGS -u TARGET -u BUILD -u OUTPUT -u SOURCES -u CFILES -u LDFLAGS make -C "$work/s8gba" --no-print-directory
 
 plugin_cache_store "$work/s8gba/s8gba.elf" "$work/s8gba/s8gba.gba"
 cp "$work/s8gba/s8gba.elf" "${output%.gba}.elf"

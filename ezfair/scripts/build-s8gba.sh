@@ -46,7 +46,7 @@ cp -a -- "$vendor/." "$work/s8gba/"
 # The enclosing kernel's recursive make flags do not apply to S8GBA.
 export DEVKITARM="${DEVKITARM:-${DEVKITPRO:-/opt/devkitpro}/devkitARM}"
 export LIBGBA="${LIBGBA:-${DEVKITPRO:-/opt/devkitpro}/libgba}"
-env -u MAKEFLAGS -u MFLAGS make -C "$work/s8gba" --no-print-directory
+env -u MAKEFLAGS -u MFLAGS -u TARGET -u BUILD -u OUTPUT -u SOURCES -u CFILES -u LDFLAGS make -C "$work/s8gba" --no-print-directory
 
 if [ "$use_cache" = 1 ]; then
     mkdir -p -- "$cache_dir"

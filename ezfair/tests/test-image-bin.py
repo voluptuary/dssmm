@@ -71,6 +71,28 @@ class ImageBin(unittest.TestCase):
         self.assertEqual(tool.LX16_SIZE, int(lx16_size[1], 16))
 
 
+    def test_every_bundled_asset_decodes_for_rendering(self):
+        """Every region of the shipped (themed) image must read and decode."""
+        asset = package_air.LOCAL_UPSTREAM
+        if not asset.is_file():
+            self.skipTest("pinned upstream image.bin not present")
+        upstream = asset.read_bytes()
+        self.assertEqual(len(upstream), tool.ASSET_SIZE)
+        tail = hashlib.sha256(upstream[tool.LX16_OFFSET:]).hexdigest()
+        for label, data in (("upstream", upstream), ("themed", air_theme.apply_theme(upstream))):
+            with patch.multiple(package_air, LX16_SHA256=tail):
+                tool.verify_image(data)  # layout, region dimensions and LX16/FPGA tail
+            for region in tool.REGIONS:
+                chunk = data[region["offset"]:region["offset"] + region["size"]]
+                self.assertEqual(len(chunk), region["size"], f'{label}/{region["name"]} short read')
+                if region["kind"] == "image":
+                    image = tool.decode_image(chunk, region["w"], region["h"])
+                    self.assertEqual(image.size, (region["w"], region["h"]),
+                                     f'{label}/{region["name"]} decoded size')
+            for name, offset in tool.COLOR_NAMES:
+                value = struct.unpack_from("<H", data, offset)[0]
+                self.assertNotEqual(value, 0xFFFF, f'{label}/{name} is erased')
+
     def test_png_and_color_round_trip_preserve_other_bytes(self):
         self.extract()
         self.rebuild()

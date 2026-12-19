@@ -276,6 +276,8 @@ run_case() {
     done
 }
 
+# The verifier runs two more mGBA captures in parallel, so 3 fixture jobs
+# (overridable for a standalone run) keeps the 4-core host from oversubscribing.
 CASE_JOBS=${AIR_FIXTURE_JOBS:-3}
 case_queue=()
 failures=()

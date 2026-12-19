@@ -30,7 +30,7 @@ cp -a -- "$gbavid_vendor/." "$work/gbavid/"
 cp -a -- "$vendor/." "$work/gbatxt/"
 
 plugin_env_setup
-env -u MAKEFLAGS -u MFLAGS make -C "$work/gbatxt" --no-print-directory
+env -u MAKEFLAGS -u MFLAGS -u TARGET -u BUILD -u OUTPUT -u SOURCES -u CFILES -u LDFLAGS make -C "$work/gbatxt" --no-print-directory
 
 plugin_cache_store "$work/gbatxt/txt.elf" "$work/gbatxt/txt.gba"
 cp "$work/gbatxt/txt.elf" "${output%.gba}.elf"

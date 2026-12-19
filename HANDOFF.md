@@ -627,6 +627,19 @@ log.
   release body is authoritative; never re-add deleted note text or upload a
   whole canonical notes file over owner edits.
 
+### 2026-12-19 (fourth) — nested build isolation; bundled AIR asset decode check
+
+- The AIR mGBA fixture passes BUILD/TARGET/OUTPUT/SOURCES/CFILES/LDFLAGS to its
+  make, and make exports command-line variables to recipes. Nested plugin
+  builds therefore compiled with the outer target names and could lose their
+  expected ELF output (seen as an intermittent missing s8gba.elf). All 33
+  plugin build scripts now unset those variables alongside MAKEFLAGS/MFLAGS
+  before invoking their own make.
+- ezfair/tests/test-image-bin.py decodes every image region of the pinned
+  upstream image and of the shipped DSSMM-themed image exactly as the renderer
+  would, and checks the colour table is not erased.
+- verify-ezfair PASS (290s); AIR fixture all 27 cases pass.
+
 Earlier history is condensed in `PROGRESS.md` and fully archived in
 `docs/history/root-journals-2026-11-26/`.
 

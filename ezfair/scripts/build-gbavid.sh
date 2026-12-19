@@ -44,7 +44,7 @@ cp -a -- "$vendor/." "$work/gbavid/"
 export DEVKITPRO="${DEVKITPRO:-/opt/devkitpro}"
 export DEVKITARM="${DEVKITARM:-$DEVKITPRO/devkitARM}"
 export PATH="$DEVKITARM/bin:$PATH"
-env -u MAKEFLAGS -u MFLAGS make -C "$work/gbavid/plugin" --no-print-directory
+env -u MAKEFLAGS -u MFLAGS -u TARGET -u BUILD -u OUTPUT -u SOURCES -u CFILES -u LDFLAGS make -C "$work/gbavid/plugin" --no-print-directory
 
 if [ "$use_cache" = 1 ]; then
     mkdir -p -- "$cache_dir"

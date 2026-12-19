@@ -25,7 +25,7 @@ mkdir -p -- "$work/gbavid"
 cp -a -- "$vendor/." "$work/gbavid/"
 
 plugin_env_setup
-env -u MAKEFLAGS -u MFLAGS make -C "$work/gbavid/plugin" --no-print-directory
+env -u MAKEFLAGS -u MFLAGS -u TARGET -u BUILD -u OUTPUT -u SOURCES -u CFILES -u LDFLAGS make -C "$work/gbavid/plugin" --no-print-directory
 
 plugin_cache_store "$work/gbavid/plugin/agv.elf" "$work/gbavid/plugin/agv.gba"
 cp "$work/gbavid/plugin/agv.elf" "${output%.gba}.elf"

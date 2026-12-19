@@ -27,7 +27,7 @@ cp -a -- "$vendor/." "$work/ngpgba/"
 
 # The enclosing kernel's recursive make flags do not apply to NGPGBA.
 plugin_env_setup
-env -u MAKEFLAGS -u MFLAGS make -C "$work/ngpgba" --no-print-directory
+env -u MAKEFLAGS -u MFLAGS -u TARGET -u BUILD -u OUTPUT -u SOURCES -u CFILES -u LDFLAGS make -C "$work/ngpgba" --no-print-directory
 
 plugin_cache_store "$work/ngpgba/ngpgba.elf" "$work/ngpgba/ngpgba.gba"
 cp "$work/ngpgba/ngpgba.elf" "${output%.gba}.elf"

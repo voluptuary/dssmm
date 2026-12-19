@@ -31,7 +31,7 @@ cp -a -- "$vendor/." "$work/gbamp3/"
 cp -a -- "$gbavid_vendor/." "$work/gbavid/"
 
 plugin_env_setup
-env -u MAKEFLAGS -u MFLAGS make -C "$work/gbamp3" --no-print-directory
+env -u MAKEFLAGS -u MFLAGS -u TARGET -u BUILD -u OUTPUT -u SOURCES -u CFILES -u LDFLAGS make -C "$work/gbamp3" --no-print-directory
 
 plugin_cache_store "$work/gbamp3/mp3.elf" "$work/gbamp3/mp3.gba"
 cp "$work/gbamp3/mp3.elf" "${output%.gba}.elf"

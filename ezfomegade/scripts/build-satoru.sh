@@ -28,7 +28,7 @@ cp -a -- "$vendor/." "$work/"
 
 # The enclosing kernel's recursive make flags do not apply to Satoru.
 plugin_env_setup
-env -u MAKEFLAGS -u MFLAGS make -C "$work" --no-print-directory \
+env -u MAKEFLAGS -u MFLAGS -u TARGET -u BUILD -u OUTPUT -u SOURCES -u CFILES -u LDFLAGS make -C "$work" --no-print-directory \
     VARIANT="$variant" LIBGBA="${LIBGBA:-$DEVKITPRO/libgba}"
 
 plugin_cache_store "$work/$name.elf" "$work/$name.gba"

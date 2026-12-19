@@ -33,7 +33,7 @@ cp -a -- "$vendor/." "$work/image/"
 cp -a -- "$gbavid_vendor/." "$work/gbavid/"
 
 plugin_env_setup
-env -u MAKEFLAGS -u MFLAGS make -C "$work/image/plugin" --no-print-directory
+env -u MAKEFLAGS -u MFLAGS -u TARGET -u BUILD -u OUTPUT -u SOURCES -u CFILES -u LDFLAGS make -C "$work/image/plugin" --no-print-directory
 
 plugin_cache_store "$work/image/plugin/image.elf" "$work/image/plugin/image.gba"
 cp "$work/image/plugin/image.elf" "${output%.gba}.elf"

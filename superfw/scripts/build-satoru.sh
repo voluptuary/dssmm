@@ -43,7 +43,7 @@ trap 'rm -rf -- "$work"' EXIT
 cp -a -- "$vendor/." "$work/"
 
 # The enclosing kernel's recursive make flags do not apply to Satoru.
-env -u MAKEFLAGS -u MFLAGS make -C "$work" --no-print-directory \
+env -u MAKEFLAGS -u MFLAGS -u TARGET -u BUILD -u OUTPUT -u SOURCES -u CFILES -u LDFLAGS make -C "$work" --no-print-directory \
     VARIANT="$variant" LIBGBA="${LIBGBA:-$DEVKITPRO/libgba}"
 
 if [ "$use_cache" = 1 ]; then
