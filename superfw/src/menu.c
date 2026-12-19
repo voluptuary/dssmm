@@ -1328,6 +1328,7 @@ static unsigned carousel_hot_generation;
 static bool carousel_hot_valid;
 static int carousel_hot_index;
 static int browser_motion_offset;
+static browser_motion_state browser_motion;
 /* Decoded carousel background cache in the SDRAM gap after the SFX
    bounce area (SFX clips are capped at 65520 samples < 0x10000;
    SDRAM state entries follow at 0x08E40000). The RLE background
@@ -3571,7 +3572,7 @@ void menu_render(unsigned fcnt) {
     return;
   }
   if (carousel_source_active() && browser_view && menu_animations)
-    browser_motion_offset = browser_motion_advance(browser_motion_offset, fcnt);
+    browser_motion_offset = browser_motion_advance(&browser_motion, browser_motion_offset, fcnt);
   else
     browser_motion_offset = 0;
   if(!menu_animations){
@@ -4630,7 +4631,7 @@ static void keypress_menu_recent(unsigned newkeys) {
       if(previous!=smenu.recent.selector &&
           (newkeys&(KEY_BUTTUP|KEY_BUTTDOWN|KEY_BUTTLEFT|KEY_BUTTRIGHT))) {
         int direction=(newkeys&(KEY_BUTTDOWN|KEY_BUTTRIGHT))?1:-1;
-        browser_motion_offset=browser_motion_retarget(browser_motion_offset,direction);
+        browser_motion_offset=browser_motion_retarget(&browser_motion,browser_motion_offset,direction);
       }
     } else {
       if (newkeys & KEY_BUTTUP)
@@ -4764,7 +4765,7 @@ static void keypress_menu_browse(unsigned newkeys) {
   if (browser_view && smenu.browser.selector != old_selector &&
       (newkeys & (KEY_BUTTUP | KEY_BUTTDOWN | KEY_BUTTLEFT | KEY_BUTTRIGHT))) {
     int direction=(newkeys&(KEY_BUTTDOWN|KEY_BUTTRIGHT))?1:-1;
-    browser_motion_offset=browser_motion_retarget(browser_motion_offset,direction);
+    browser_motion_offset=browser_motion_retarget(&browser_motion,browser_motion_offset,direction);
     artwork_cached = false;
   carousel_hot_valid = false;
   }
@@ -4822,7 +4823,7 @@ static void keypress_menu_norbrowse(unsigned newkeys) {
   if(browser_view && old_selector!=smenu.fbrowser.selector &&
       (newkeys&(KEY_BUTTUP|KEY_BUTTDOWN|KEY_BUTTLEFT|KEY_BUTTRIGHT))) {
     int direction=(newkeys&(KEY_BUTTDOWN|KEY_BUTTRIGHT))?1:-1;
-    browser_motion_offset=browser_motion_retarget(browser_motion_offset,direction);
+    browser_motion_offset=browser_motion_retarget(&browser_motion,browser_motion_offset,direction);
     artwork_cached=false;carousel_hot_valid=false;
   }
 

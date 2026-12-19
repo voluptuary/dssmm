@@ -4,25 +4,37 @@
 
 enum { BROWSER_MOTION_UNIT = 256, BROWSER_MOTION_LIMIT = 3 * 256 };
 
-static inline int browser_motion_retarget(int offset, int selection_delta) {
+/* Fixed ease-out trajectory from the EZ-FLASH carousel
+ * (Launcher_AnimateCarouselMove): five frames from 0 to 256, where 256
+ * is the settled end position. The EZ-FLASH lanes standardized on this
+ * table instead of a formula, so SuperFW uses the same motion. */
+static const unsigned short browser_motion_progress[] = {85, 158, 211, 243, 256};
+
+typedef struct {
+  int start;      /* remaining distance when the current move began */
+  unsigned frame; /* index into browser_motion_progress */
+} browser_motion_state;
+
+static inline int browser_motion_retarget(browser_motion_state *m, int offset, int selection_delta) {
   int next = offset + selection_delta * BROWSER_MOTION_UNIT;
   if (next > BROWSER_MOTION_LIMIT) next = BROWSER_MOTION_LIMIT;
   if (next < -BROWSER_MOTION_LIMIT) next = -BROWSER_MOTION_LIMIT;
+  if (next != offset) { m->start = next; m->frame = 0; }
   return next;
 }
 
-static inline int browser_motion_advance(int offset, unsigned frames) {
-  if (!offset || !frames) return offset;
-  int abs_offset = offset < 0 ? -offset : offset;
-  for (unsigned i = 0; i < frames; ++i) {
-    /* Ease-out: step is half the remaining distance, rounded up.
-     * This gives a smooth deceleration: 256 -> 128 -> 64 -> 32 -> 16 -> 8 -> 4 -> 2 -> 1 -> 0. */
-    int step = (abs_offset + 1) / 2;
-    if (step < 1) step = 1;
-    if (step >= abs_offset) return 0;
-    abs_offset -= step;
-  }
-  return offset < 0 ? -abs_offset : abs_offset;
+/* Advances the fixed trajectory; `offset` is the remaining distance. */
+static inline int browser_motion_advance(browser_motion_state *m, int offset, unsigned frames) {
+  const unsigned last = sizeof(browser_motion_progress) / sizeof(browser_motion_progress[0]);
+  if (!frames) return offset;
+  if (!offset) { m->start = 0; m->frame = 0; return 0; }
+  /* A fresh offset (reset or direct call) restarts the trajectory. */
+  if (!m->start || (m->start < 0) != (offset < 0)) { m->start = offset; m->frame = 0; }
+  m->frame += frames;
+  if (m->frame >= last) { m->start = 0; m->frame = 0; return 0; }
+  int abs_start = m->start < 0 ? -m->start : m->start;
+  int remaining = (abs_start * (256 - (int)browser_motion_progress[m->frame - 1]) + 255) / 256;
+  return m->start < 0 ? -remaining : remaining;
 }
 
 #endif

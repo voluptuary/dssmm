@@ -247,6 +247,7 @@ int main(void) {
   smenu.tools.selector = PREVIEW_OPTION < ToolsMAX ? PREVIEW_OPTION : ToolsMAX-1;
   REG_DISPCNT = 4 | 0x0400; /* Mode 4, BG2 enabled, framebuffer page 0 */
   int selected = 1, offset = 0, vertical = PREVIEW_VERTICAL, box_mode = PREVIEW_BOX;
+  browser_motion_state motion = {0};
   unsigned old_keys = 0, back_page = 1, demo_frame = 0;
   for (;;) {
     ++frame_count;
@@ -262,10 +263,10 @@ int main(void) {
     if(PREVIEW_SCREEN==2) {
       if(pressed)keypress_menu_uisettings(pressed);
     } else {
-    if (pressed & KEY_LEFT) { if (selected > 0) { --selected; offset = browser_motion_retarget(offset, -1); } }
-    if (pressed & KEY_RIGHT) { if (selected < 2) { ++selected; offset = browser_motion_retarget(offset, 1); } }
-    if (pressed & KEY_UP) { if (selected > 0) { --selected; offset = browser_motion_retarget(offset, -1); } }
-    if (pressed & KEY_DOWN) { if (selected < 2) { ++selected; offset = browser_motion_retarget(offset, 1); } }
+    if (pressed & KEY_LEFT) { if (selected > 0) { --selected; offset = browser_motion_retarget(&motion, offset, -1); } }
+    if (pressed & KEY_RIGHT) { if (selected < 2) { ++selected; offset = browser_motion_retarget(&motion, offset, 1); } }
+    if (pressed & KEY_UP) { if (selected > 0) { --selected; offset = browser_motion_retarget(&motion, offset, -1); } }
+    if (pressed & KEY_DOWN) { if (selected < 2) { ++selected; offset = browser_motion_retarget(&motion, offset, 1); } }
     if (pressed & KEY_A) vertical = !vertical;
     if (pressed & KEY_B) { selected = 1; offset = 0; }
     if (pressed & KEY_L) box_mode = 0;
@@ -274,11 +275,11 @@ int main(void) {
     ++text_animation;
     if (PREVIEW_AUTOMOVE && ++demo_frame % 120 == 0) {
       int next = selected == 1 ? 0 : 1;
-      offset = browser_motion_retarget(offset, next - selected);
+      offset = browser_motion_retarget(&motion, offset, next - selected);
       selected = next;
       text_animation = 0;
     }
-    offset = PREVIEW_OFFSET ? PREVIEW_OFFSET : browser_motion_advance(offset, 1);
+    offset = PREVIEW_OFFSET ? PREVIEW_OFFSET : browser_motion_advance(&motion, offset, 1);
     volatile uint8_t *back = VRAM + (back_page ? 0xA000 : 0);
     volatile uint16_t *timers = (volatile uint16_t *)0x04000100;
     if (PREVIEW_TIMING) {
