@@ -714,3 +714,12 @@ Software-qualified only; SD/Lite remain physically unqualified.
 - `make verify-superfw` PASS (1589s, `DSSMM_ARM_IGM=1`); source `9f4e4464`.
   Board images rebuilt as Build 2272: SD `8715a279`, Lite `86b2dc80`,
   Chis `8d6bca9d`. In-place upload and downloaded verification follow CI.
+
+## 2026-12-19 (second) — Interface settings order and duplicate removal
+
+- Moved Load style down the Interface list to directly above Boot mode.
+- Removed the Last launch row: its Clean/Addon values duplicate Boot mode for
+  the quick-start path and it has no EZ-FLASH counterpart (EZ's Resume last is
+  a different on/off behavior). The persisted `Last launch mode` value and its
+  automatic tracking remain for compatibility; only the UI row is gone.
+- `make verify-superfw` PASS (701s).
