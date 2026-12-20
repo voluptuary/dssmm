@@ -38,6 +38,8 @@ if [[ "$test_mode" != none ]]; then
   python3 scripts/test-native-plugins-arm.py
   python3 scripts/test-native-plugins-arm.py --native-gbc
   python3 scripts/test-native-plugins-arm.py --native-image
+  # Mid-load card read error: no launch, then the same load must recover clean.
+  python3 scripts/test-native-plugins-arm.py --extension sms --fault-read-after 10 --recover
   python3 scripts/test-menu-sfx-arm.py
   python3 scripts/check-ingame-package.py
 fi

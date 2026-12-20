@@ -771,3 +771,34 @@ Software-qualified only; SD/Lite remain physically unqualified.
   kernel is booted twice more. Each boot must keep the emulator alive,
   produce a 240x160 screenshot with a non-blank sampled palette and leave
   the image bootable again. Both corrupt boots pass.
+
+## 2026-12-20 — Harness debt: corrupt-state matrix, disk fault recovery, WAITCNT handoff, cross-lane settings
+
+- `scripts/test-native-settings-mgba.sh` now boots the linked kernel against
+  nine corrupted virtual-SD images: XOR, erased (0xFF), zeroed, boot sector,
+  FAT, root directory, and three targeted `/SYSTEM/SETTINGS.TXT` corruptions
+  (binary content, hostile text, directory-size lie). Each case starts from
+  the pristine post-boot image; the settings cases boot twice so the image the
+  first boot leaves must itself stay bootable. Every corrupt boot rendered a
+  240x160 non-blank screen without hanging. This is SRAM-backed FatFs
+  corruption, not card power-cycle or physical hardware.
+- `scripts/test-native-plugins-arm.py` gains `--fault-read-after N` (fail every
+  card read after N successes) and `--recover` (rerun the same load without the
+  fault and require a launch). The normal SMS load performs 260 reads and no
+  writes, so reads are this loader's disk fault surface; write faults stay
+  covered by the settings FatFs short-write/commit tests. First-read and
+  mid-load faults both failed cleanly and then launched on the recovery run;
+  `build.sh` runs the mid-load case.
+- The same replay asserts WAITCNT is `0x4000` at every plugin handoff (SMS,
+  Satoru GB/GBC, image viewer), checking the cartridge wait state at the
+  launch boundary rather than inferring it. No Unicorn cycle model was added:
+  Unicorn does not model ARM7TDMI cycles or GBA wait states, and timing
+  evidence in this repository stays frame-based; a hand-built cycle number
+  would be fabricated.
+- `tests/settings-roundtrip-test.c` loads a full EZ-style SETTINGS.TXT (BOM,
+  CRLF, comments, padded separators, duplicate keys, all 24 shared keys),
+  asserts the menu state, then asserts a save writes each shared key exactly
+  once, preserves unknown DE keys and reloads to the same state. The EZ lanes'
+  own readers stay pinned by their differential tests; SuperFW is the lane
+  that consumes their files, so the cross-lane corpus lives there.
+- `make verify-superfw` PASS (778s, log `build/verify-superfw.log`).
