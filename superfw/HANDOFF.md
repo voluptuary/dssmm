@@ -819,4 +819,4 @@ Software-qualified only; SD/Lite remain physically unqualified.
 - Owner reports on SuperChis Prime that the built-in plugin PCE
   icon/Exit return and the GG/SMS/plugin Exit paths all work. Recorded as
   a Chis physical observation; SD/Lite remain unqualified.
-- verify-superfw PASS (911s).
+- verify-superfw PASS (`build/verify-superfw.log`).
