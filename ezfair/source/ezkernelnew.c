@@ -29,6 +29,7 @@
 #include "draw.h"
 #include "ezkernel.h"
 #include "launcher_navigation.h"
+#include "start_art.h"
 #include "launcher_favourites.h"
 #include "launcher_names.h"
 #include "Ezcard_OP.h"
@@ -4868,6 +4869,45 @@ static void Draw_StartSettingsButton(void)
 }
 
 
+/* DE Start artwork: the 8bpp index bitmap decompresses into the free lower
+   half of the file cache (the last-played thumbnail uses +0x10000). */
+#define START_ART_BUFFER (pReadCache)
+
+static void Materialize_Start_Art(void)
+{
+	const u8 *src = (const u8 *)start_art_lz + 4;
+	u8 *dst = START_ART_BUFFER;
+	u32 out = 0;
+	while(out < START_ART_PIXELS)
+	{
+		u8 flags = *src++;
+		for(int bit = 7; bit >= 0 && out < START_ART_PIXELS; bit--)
+		{
+			if(flags & (1 << bit))
+			{
+				u16 token = (src[0] << 8) | src[1];
+				src += 2;
+				int distance = (token & 0xFFF) + 1;
+				int length = (token >> 12) + 3;
+				for(int k = 0; k < length && out < START_ART_PIXELS; k++, out++)
+					dst[out] = dst[out - distance];
+			}
+			else
+				dst[out++] = *src++;
+		}
+	}
+}
+
+static void Draw_Start_Art(void)
+{
+	u16 palette[START_ART_PALETTE_COUNT];
+	for(int i = 0; i < START_ART_PALETTE_COUNT; i++)
+		palette[i] = AirAppearance_Pixel(start_art_palette[i], 0);
+	u16 *screen = (u16 *)VideoBuffer;
+	for(int i = 0; i < START_ART_PIXELS; i++)
+		screen[i] = palette[START_ART_BUFFER[i]];
+}
+
 static u32 Show_Start_window(u32 *selection)
 {
 	u32 selected = *selection;
@@ -4876,22 +4916,12 @@ static u32 Show_Start_window(u32 *selection)
 	int anim_from = -1;
 	u32 anim_step = 0;
 	static const u16 anim_progress[] = {69, 125, 169, 203, 226, 241, 250, 254, 255, 256};
+	Materialize_Start_Art();
 	for(;;)
 	{
 		VBlankIntrWait();
+		Draw_Start_Art();
 		Draw_TopBarGradient(1);
-		ClearWithBG((u16 *)gImage_SD, 0, 19, 240, 141, 1);
-		/* DE START 48px square grid: verticals at 24+48k, horizontals at */
-		/* 42+48k, 3x3 blobs at intersections, all shade 21. Panels below */
-		/* are drawn over it and sit between the grid lines, as on DE. */
-		for(int x = 24; x < 240; x += 48)
-			Clear(x, 19, 1, 141, RGB(21, 21, 21), 1);
-		for(int y = 42; y < 160; y += 48)
-		{
-			Clear(0, y, 240, 1, RGB(21, 21, 21), 1);
-			for(int x = 24; x < 240; x += 48)
-				Clear(x - 1, y - 1, 3, 3, RGB(21, 21, 21), 1);
-		}
 		{
 			u8 time[3] = {0};
 			char clockmsg[16];
@@ -4903,32 +4933,6 @@ static u32 Show_Start_window(u32 *selection)
 			DrawHZText12("DS Style", 0, 7, 4, 0x7fff, 1);
 			DrawHZText12(clockmsg, 0, 232 - (int)strlen(clockmsg) * 6, 4, 0x7fff, 1);
 		}
-		Draw_StartTileFill(25, 43, 190, 47);
-		Clear(25, 43, 190, 1, 0, 1);
-		Clear(25, 89, 190, 1, 0, 1);
-		Clear(25, 43, 1, 47, 0, 1);
-		Clear(214, 43, 1, 47, 0, 1);
-		Clear(26, 44, 188, 1, RGB(31, 31, 31), 1);
-		Clear(26, 88, 188, 1, RGB(31, 31, 31), 1);
-		Clear(26, 44, 1, 45, RGB(31, 31, 31), 1);
-		Clear(213, 44, 1, 45, RGB(31, 31, 31), 1);
-		for(int row = 0; row < 41; row++)
-		{
-			u8 shade = (row & 1) ? 31 : 28;
-			if(air_dark) shade = AirAppearance_DarkShade(shade);
-			Clear(90, 46 + row, 122, 1, RGB(shade, shade, shade), 1);
-		}
-		{
-			/* Medium-grey inner frame around the title stripes (DE START art: */
-			/* shade-20 top/bottom rows and right column inside the white line). */
-			u8 fshade = 20;
-			if(air_dark) fshade = AirAppearance_DarkShade(fshade);
-			u16 frame = RGB(fshade, fshade, fshade);
-			Clear(90, 45, 123, 1, frame, 1);
-			Clear(90, 87, 123, 1, frame, 1);
-			Clear(212, 45, 1, 43, frame, 1);
-		}
-		Clear(89, 45, 1, 43, RGB(air_dark ? AirAppearance_DarkShade(15) : 15, air_dark ? AirAppearance_DarkShade(15) : 15, air_dark ? AirAppearance_DarkShade(15) : 15), 1);
 		Draw_StartLastPlayed();
 		Draw_StartBox(25, 92, 94, 45, "SD Card", selected == 1);
 		Draw_StartBox(122, 92, 93, 45, "NOR Flash", selected == 2);

@@ -728,3 +728,23 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
   directions, the SYSTEM exception and single-entry lists.
 - verify-ezfair PASS (303s). The boundary presentation itself is covered
   by the host index test; the mGBA cases cover normal-position regressions.
+
+## 2026-12-20 (twelfth) - DE Start artwork
+
+- The Start screen now draws DE's actual START artwork instead of the
+  procedural grid/panel approximation: AIR's SD background, 48px grid,
+  last-played panel fill/frame/stripes and edge lines are replaced by the
+  bitmap, while the dynamic contents (thumbnail, wrapped name, SD/NOR/
+  Settings boxes, selection corners, clock) stay procedural on top.
+- Space: the artwork is converted losslessly to 8bpp (10 colours) and
+  LZ77-compressed by scripts/generate-start-art.py (committed input
+  source/start_art.h: 5,028 bytes vs 9,268 for the 16bpp original). It
+  decompresses into the free lower half of pReadCache at Start entry;
+  the last-played thumbnail keeps +0x10000. No image.bin or asset-table
+  growth. Kernel 1,031,648 bytes, 16,928 below the 1 MiB AIR asset
+  boundary.
+- Dark mode reuses AIR's DE shade remap through AirAppearance_Pixel on
+  the ten-entry palette, so the same bitmap serves both themes.
+- All 27 mGBA cases and verify-ezfair PASS (286s); the existing Start
+  pixel probes (panel divider, saved appearance, Settings return) still
+  hold against the DE artwork.
