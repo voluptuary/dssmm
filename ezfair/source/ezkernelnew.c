@@ -3361,8 +3361,9 @@ static void Draw_SD_CarouselVertical(u32 show_offset, u32 file_select,
 	char cleanbuf[128];
 	u32 total = folder_total + game_total_SD;
 	u32 selected = show_offset + file_select;
-	u32 previous = selected ? selected - 1 : total;
-	u32 next = selected + 1 < total ? selected + 1 : total;
+	int wrap = LauncherNavigationWrapAllowed(air_wrap, currentpath);
+	u32 previous = LauncherNavigationNeighbour(selected, total, -1, wrap);
+	u32 next = LauncherNavigationNeighbour(selected, total, 1, wrap);
 	int file_index = LauncherNavigationFileIndex(selected, folder_total,
 		game_total_SD);
 	if(file_index >= 0 && air_animations && preview_width == Thumbnail_width())
@@ -3414,8 +3415,9 @@ static void Draw_NOR_CarouselVertical(u32 show_offset, u32 file_select)
 		Show_free_space();
 		return;
 	}
-	u32 previous = selected ? selected - 1 : game_total_NOR;
-	u32 next = selected + 1 < game_total_NOR ? selected + 1 : game_total_NOR;
+	int wrap = LauncherNavigationWrapAllowed(air_wrap, currentpath);
+	u32 previous = LauncherNavigationNeighbour(selected, game_total_NOR, -1, wrap);
+	u32 next = LauncherNavigationNeighbour(selected, game_total_NOR, 1, wrap);
 	width = Load_NOR_Thumbnail(selected, &transparent);
 	if(width == Thumbnail_width() && air_animations)
 		Animate_Carousel_Move(NOR_list, selected, game_total_NOR, 1,
@@ -3446,8 +3448,9 @@ static void Draw_SD_Carousel(u32 show_offset, u32 file_select,
 	char cleanbuf[128];
 	u32 total = folder_total + game_total_SD;
 	u32 selected = show_offset + file_select;
-	u32 previous = selected ? selected - 1 : total;
-	u32 next = selected + 1 < total ? selected + 1 : total;
+	int wrap = LauncherNavigationWrapAllowed(air_wrap, currentpath);
+	u32 previous = LauncherNavigationNeighbour(selected, total, -1, wrap);
+	u32 next = LauncherNavigationNeighbour(selected, total, 1, wrap);
 	int file_index = LauncherNavigationFileIndex(selected, folder_total,
 		game_total_SD);
 	u16 center_width = Thumbnail_width();
@@ -3562,8 +3565,9 @@ static void Draw_NOR_Carousel(u32 show_offset, u32 file_select)
 		Show_free_space();
 		return;
 	}
-	u32 previous = selected ? selected - 1 : game_total_NOR;
-	u32 next = selected + 1 < game_total_NOR ? selected + 1 : game_total_NOR;
+	int wrap = LauncherNavigationWrapAllowed(air_wrap, currentpath);
+	u32 previous = LauncherNavigationNeighbour(selected, game_total_NOR, -1, wrap);
+	u32 next = LauncherNavigationNeighbour(selected, game_total_NOR, 1, wrap);
 
 	width = Load_NOR_Thumbnail(selected, &transparent);
 	if(width == center_width && air_animations)

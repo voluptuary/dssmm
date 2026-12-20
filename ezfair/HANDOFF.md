@@ -715,3 +715,16 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
   saved-appearance case keeps 0xff. All 27 mGBA cases and verify-ezfair
   PASS (306s).
 - NOR keeps its baked strip until it has its own fixture check.
+
+## 2026-12-20 (eleventh) - carousel neighbours wrap at the list ends
+
+- The SD/NOR horizontal and vertical carousels now wrap their side
+  previews when Wrap list allows it, matching DE's carousel (DE wraps the
+  incoming slot on launcher_wrap_around). "On, Not SYSTEM" keeps the
+  system folder non-wrapping through LauncherNavigationWrapAllowed(),
+  which follows the same path rule as list navigation.
+- LauncherNavigationNeighbour() returns the wrapped neighbour or total
+  for no neighbour; the exhaustive host test covers wrap on/off, both
+  directions, the SYSTEM exception and single-entry lists.
+- verify-ezfair PASS (303s). The boundary presentation itself is covered
+  by the host index test; the mGBA cases cover normal-position regressions.
