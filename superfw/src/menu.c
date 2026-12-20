@@ -1843,14 +1843,25 @@ static void thumb_draw_border(volatile uint8_t *frame, int x, int y, int w, int 
    selection bar: no opaque backing is painted, so the blit's transparency
    mask keeps the selection bar and background visible through transparent
    pixels while opaque pixels cover them. */
-static void render_list_artwork(volatile uint8_t *frame, unsigned xoff, unsigned ay) {
+static void render_list_artwork(volatile uint8_t *frame, unsigned xoff, unsigned ay,
+                                unsigned aw, unsigned ah) {
   bool rounded = thumb_rounded_for(&preview_info);
   uint8_t corner_saved[48];
-  if(rounded) thumb_corner_transfer(frame, xoff, ay, preview_info.width, preview_info.height, corner_saved, false);
-  if(artwork_blit_frame((volatile uint16_t *)frame, sdr_state->artwork_pixels,
-                        &preview_info, xoff, ay)) {
-    if(rounded) thumb_corner_transfer(frame, xoff, ay, preview_info.width, preview_info.height, corner_saved, true);
-    if(art_border_mode) thumb_draw_border(frame, xoff, ay, preview_info.width, preview_info.height, art_border_color(true), rounded);
+#ifdef DSSMM_DE_LIST_ART_RAIL
+  unsigned w = aw, h = ah;
+  if(rounded) thumb_corner_transfer(frame, xoff, ay, w, h, corner_saved, false);
+  bool drawn = artwork_blit_scaled((volatile uint16_t *)frame, sdr_state->artwork_pixels,
+                                   &preview_info, xoff, ay, w, h);
+#else
+  (void)aw; (void)ah;
+  unsigned w = preview_info.width, h = preview_info.height;
+  if(rounded) thumb_corner_transfer(frame, xoff, ay, w, h, corner_saved, false);
+  bool drawn = artwork_blit_frame((volatile uint16_t *)frame, sdr_state->artwork_pixels,
+                                  &preview_info, xoff, ay);
+#endif
+  if(drawn) {
+    if(rounded) thumb_corner_transfer(frame, xoff, ay, w, h, corner_saved, true);
+    if(art_border_mode) thumb_draw_border(frame, xoff, ay, w, h, art_border_color(true), rounded);
   }
 }
 
@@ -1867,7 +1878,7 @@ static void render_browser_list(volatile uint8_t *frame) {
      rectangle (DE parity) so they do not show through its transparent
      canvas. */
   bool art_shown = false;
-  unsigned art_x = 0, art_y = 0, art_h = 0;
+  unsigned art_x = 0, art_y = 0, art_w = 0, art_h = 0;
   if (artwork_mode && smenu.browser.dispentries > 0 && smenu.browser.selector >= 0) {
     const t_centry *selected = sdr_state->filefilter[smenu.browser.selector];
     char rom[MAX_FN_LEN];
@@ -1883,11 +1894,21 @@ static void render_browser_list(volatile uint8_t *frame) {
       }
       if (artwork_valid) {
         art_shown = true;
+#ifdef DSSMM_DE_LIST_ART_RAIL
+        /* DE list-art rail geometry: a fixed 90x60 (Title) or 60x60 (Box)
+           slot eight pixels from the right edge, Top/Center/Bottom. Chis-only
+           because the SD/Lite firmware image is already at its flash limit. */
+        art_w = preview_info.width <= 80 ? 60 : 90;
+        art_h = 60;
+        art_x = SCREEN_WIDTH - 8 - art_w;
+        art_y = art_position == 0 ? 27 : art_position == 1 ? 20 + (140 - art_h) / 2 : SCREEN_HEIGHT - 8 - art_h;
+#else
         art_x = 120 + (120 - preview_info.width) / 2;
         art_y = 40;
         if(preview_info.height < 92)
           art_y = art_position == 0 ? 40 : art_position == 1 ? 40 + (92 - preview_info.height) / 2 : 40 + 92 - preview_info.height;
         art_h = preview_info.height;
+#endif
       }
     }
   }
@@ -1942,7 +1963,7 @@ static void render_browser_list(volatile uint8_t *frame) {
   }
 
   if (art_shown)
-    render_list_artwork(frame, art_x, art_y);
+    render_list_artwork(frame, art_x, art_y, art_w, art_h);
 
   // Draw path, cut left part if necessary.
   draw_text_leftovf(smenu.browser.cpath, frame, 8, 144, SCREEN_WIDTH - 88);

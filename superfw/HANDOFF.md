@@ -802,3 +802,21 @@ Software-qualified only; SD/Lite remain physically unqualified.
   own readers stay pinned by their differential tests; SuperFW is the lane
   that consumes their files, so the cross-lane corpus lives there.
 - `make verify-superfw` PASS (778s, log `build/verify-superfw.log`).
+
+## 2026-12-20 - List+Art rail matches DE on Chis; owner confirms plugin Exit
+
+- List+Art preview now uses DE's rail geometry on Chis: a fixed 90x60
+  (Title) or 60x60 (Box) slot eight pixels from the right edge with
+  Top/Center/Bottom at y=27/60/92, nearest-neighbour scaled into the slot.
+  Names and sizes clip around the rail; borders and rounded corners use
+  the slot rect. The SD and Lite firmware images are already at their
+  flash limit, so those boards keep the previous rail under
+  `DSSMM_DE_LIST_ART_RAIL` (Chis-only, like board-specific plugin
+  bundling) rather than dropping the parity change.
+- `scripts/test-list-artwork.sh` compiles the Chis geometry and asserts the
+  scaled transparent/opaque columns, text clipping, size suppression and
+  native-theme OAM suppression; it passes.
+- Owner reports on SuperChis Prime that the built-in plugin PCE
+  icon/Exit return and the GG/SMS/plugin Exit paths all work. Recorded as
+  a Chis physical observation; SD/Lite remain unqualified.
+- verify-superfw PASS (911s).
