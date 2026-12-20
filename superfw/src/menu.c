@@ -367,12 +367,23 @@ static struct {
 } smenu;
 
 /* Start/settings navigation is independent of native tab numbering. */
+#ifdef DSSMM_HELP_CATEGORY
+#define LAUNCHER_CATEGORY_COUNT 6
+#else
+#define LAUNCHER_CATEGORY_COUNT 5
+#endif
 static uint8_t launcher_page,launcher_selected=1,launcher_category,launcher_settings_group,launcher_browser_panel=1;
+#ifdef DSSMM_HELP_CATEGORY
+static uint8_t launcher_help_topic;
+#endif
 static bool launcher_valid[2];
 typedef struct { int16_t x,y,w,h; } t_start_rect;
 static struct { t_start_rect from,to; unsigned start; bool active; } launcher_motion;
 static struct { int16_t from_y,to_y; unsigned start; bool active; } settings_motion;
 static struct { int16_t from_y,to_y; unsigned start; bool active; } interface_motion;
+#ifdef DSSMM_HELP_CATEGORY
+static struct { int16_t from_y,to_y; unsigned start; bool active; } help_motion;
+#endif
 static unsigned ui_return_selector;
 static struct { int16_t from_y,to_y; unsigned start; bool active; } set_motion;
 static struct { int16_t from_y,to_y; unsigned start; bool active; } tools_motion;
@@ -3525,7 +3536,11 @@ static void render_dssmm_settings_background(volatile uint8_t *frame,const char 
 }
 
 static void render_settings_home(volatile uint8_t *frame) {
-  static const char * const labels[]={"Interface","Games","Hardware","System","Info"};
+  static const char * const labels[]={"Interface","Games","Hardware","System","Info"
+#ifdef DSSMM_HELP_CATEGORY
+    ,"Help"
+#endif
+  };
   render_dssmm_settings_background(frame,"Settings");
   int line_h=menu_theme>=THEME_DSSMM_LIGHT?14:18;
   unsigned step=settings_motion.active?MIN(frame_count-settings_motion.start,8):8;
@@ -3534,13 +3549,113 @@ static void render_settings_home(volatile uint8_t *frame) {
     24+(int)launcher_category*line_h;
   draw_menu_selection(frame,highlight_y,112,224);
   if(settings_motion.active && step==8)settings_motion.active=false;
-  for(unsigned i=0;i<5;++i) {
+  for(unsigned i=0;i<LAUNCHER_CATEGORY_COUNT;++i) {
     unsigned y=(menu_theme>=THEME_DSSMM_LIGHT?24:menu_font==FONT_STYLE_DSSMM?22:24)+i*line_h;
     draw_text_ovf(labels[i],frame,19,y,93);
     draw_text_ovf_color(">",frame,119,y,104,i==launcher_category?SELECTED_TEXT:FT_COLOR);
   }
 
 }
+
+#ifdef DSSMM_HELP_CATEGORY
+/* DSSMM_HELP_DATA_BEGIN */
+static const char *const help_controls_lines[]={
+  "D-pad  Select a panel",
+  "A      Open or confirm",
+  "B      Back one page",
+  "Start   Return home",
+  "Up/Down Choose topic",
+  "Hold A on Start to",
+  "launch Last Played"
+};
+static const char *const help_operation_lines[]={
+  "Settings save to",
+  "SYSTEM/SETTINGS.TXT",
+  "Interface sets font,",
+  "theme, view and art.",
+  "Games and Hardware",
+  "filter native options.",
+  "Clock runs in menu."
+};
+static const char *const help_artwork_lines[]={
+  "IMGS: wide art",
+  "IMGS2: box art",
+  "CUSTOM overrides names",
+  "and folder artwork.",
+  "Title art may use the",
+  "GBA header code BMP.",
+  "Artwork Off hides art."
+};
+static const char *const help_plugins_lines[]={
+  "PLUG/<ext> runs a",
+  "PogoShell plugin first.",
+  "Built-ins: GBC, NES,",
+  "PCE, SMS/GG, Atari,",
+  "image, MP3 and txt.",
+  "Plugins get the file and",
+  "a 0x58-byte argument block."
+};
+static const char *const help_about_lines[]={
+  "SuperFW DSSMM kernel",
+  "DS Style by FrankieT19",
+  "Merkin's Mix fork",
+  "SuperFW by davidgfnet",
+  "PogoShell lineage",
+  "Info shows build and",
+  "card hardware details"
+};
+static unsigned launcher_help_topic_total(void) {return 5;}
+static const char *launcher_help_topic_name(unsigned topic) {
+  switch(topic) {
+  case 1:return "Operation";
+  case 2:return "Artwork";
+  case 3:return "Plugins";
+  case 4:return "About";
+  default:return "Controls";
+  }
+}
+static const char *const *launcher_help_lines(unsigned topic) {
+  switch(topic) {
+  case 1:return help_operation_lines;
+  case 2:return help_artwork_lines;
+  case 3:return help_plugins_lines;
+  case 4:return help_about_lines;
+  default:return help_controls_lines;
+  }
+}
+static unsigned launcher_help_line_total(void) {return 7;}
+static int launcher_help_line_y(unsigned row) {
+  const int line_h=menu_font==FONT_STYLE_DSSMM?14:18;
+  return (menu_font==FONT_STYLE_DSSMM?22:24)+(int)row*line_h;
+}
+static int launcher_help_highlight_y(void) {
+  if(!help_motion.active)return launcher_help_line_y(launcher_help_topic);
+  unsigned step=MIN(frame_count-help_motion.start,8);
+  int y=help_motion.from_y+((int)(help_motion.to_y-help_motion.from_y)*(int)step)/8;
+  if(step==8)help_motion.active=false;
+  return y;
+}
+/* DSSMM_HELP_DATA_END */
+
+static void render_launcher_help_list(volatile uint8_t *frame) {
+  render_dssmm_settings_background(frame,"Help");
+  draw_menu_selection(frame,launcher_help_highlight_y(),112,224);
+  for(unsigned i=0;i<launcher_help_topic_total();++i)
+    draw_text_ovf_color(">",frame,119,launcher_help_line_y(i),104,
+                        i==launcher_help_topic?SELECTED_TEXT:FT_COLOR);
+  for(unsigned i=0;i<launcher_help_topic_total();++i)
+    draw_text_ovf(launcher_help_topic_name(i),frame,23,launcher_help_line_y(i),88);
+}
+
+static void render_launcher_help_topic(volatile uint8_t *frame) {
+  render_dssmm_settings_background(frame,launcher_help_topic_name(launcher_help_topic));
+  const char *const *lines=launcher_help_lines(launcher_help_topic);
+  for(unsigned i=0;i<launcher_help_line_total();++i)
+    draw_text_ovf(lines[i],frame,12,launcher_help_line_y(i),216);
+  draw_text_ovf("B: Back",frame,12,146,96);
+  draw_rightj_text("Start: Home",frame,228,146);
+}
+#endif
 
 static const struct {
   const t_mrender_fn render;
@@ -3657,14 +3772,21 @@ void menu_render(unsigned fcnt) {
   if(launcher || (smenu.menu_tab!=MENUTAB_UILANG && smenu.menu_tab!=MENUTAB_VIEWOPTS))interface_motion.active=false;
   if(launcher || smenu.menu_tab!=MENUTAB_SETTINGS)set_motion.active=false;
   if(launcher || smenu.menu_tab!=MENUTAB_TOOLS)tools_motion.active=false;
+#ifdef DSSMM_HELP_CATEGORY
+  if(launcher && launcher_page==3 && help_motion.active)launcher_invalidate();
+#endif
   if(launcher) {
     if(!launcher_valid[framen]) {
       if(launcher_page==1)render_start(frame);
-      else {dssmm_background_clear(frame,menu_theme==THEME_DSSMM_DARK,0,16,240,144);render_settings_home(frame);}
+      else if(launcher_page==2) {dssmm_background_clear(frame,menu_theme==THEME_DSSMM_DARK,0,16,240,144);render_settings_home(frame);}
+#ifdef DSSMM_HELP_CATEGORY
+      else if(launcher_page==3)render_launcher_help_list(frame);
+      else render_launcher_help_topic(frame);
+#endif
       launcher_valid[framen]=true;
     }
     if(launcher_page==1){render_start_bar(frame);launcher_draw_selection(frame);}
-    else render_dssmm_settings_header(frame,"Settings");
+    else if(launcher_page==2)render_dssmm_settings_header(frame,"Settings");
     render_menu_notice(frame);
     return;
   }
@@ -5226,9 +5348,9 @@ static void launcher_settings_move(unsigned newkeys) {
       (int)MIN(frame_count-settings_motion.start,8))/8:
     24+(int)previous*line_h;
   if(newkeys&KEY_BUTTUP)launcher_category=launcher_category?launcher_category-1:0;
-  if(newkeys&KEY_BUTTDOWN)launcher_category=MIN(4,launcher_category+1);
-  if(newkeys&KEY_BUTTL)launcher_category=launcher_category?launcher_category-1:4;
-  if(newkeys&KEY_BUTTR)launcher_category=(launcher_category+1)%5;
+  if(newkeys&KEY_BUTTDOWN)launcher_category=MIN(LAUNCHER_CATEGORY_COUNT-1,launcher_category+1);
+  if(newkeys&KEY_BUTTL)launcher_category=launcher_category?launcher_category-1:LAUNCHER_CATEGORY_COUNT-1;
+  if(newkeys&KEY_BUTTR)launcher_category=(launcher_category+1)%LAUNCHER_CATEGORY_COUNT;
   if(launcher_category!=previous) {
     settings_motion.from_y=from;
     settings_motion.to_y=24+launcher_category*line_h;
@@ -5236,6 +5358,23 @@ static void launcher_settings_move(unsigned newkeys) {
     settings_motion.active=true;
   }
 }
+
+#ifdef DSSMM_HELP_CATEGORY
+/* DSSMM_HELP_INPUT_BEGIN */
+static void launcher_help_move(unsigned newkeys) {
+  unsigned previous=launcher_help_topic,count=launcher_help_topic_total();
+  int from=launcher_help_highlight_y();
+  if(newkeys&KEY_BUTTUP)launcher_help_topic=launcher_help_topic?launcher_help_topic-1:0;
+  if(newkeys&KEY_BUTTDOWN)launcher_help_topic=MIN(count-1,(unsigned)launcher_help_topic+1);
+  if(launcher_help_topic!=previous) {
+    help_motion.from_y=from;
+    help_motion.to_y=launcher_help_line_y(launcher_help_topic);
+    help_motion.start=frame_count;
+    help_motion.active=true;
+  }
+}
+/* DSSMM_HELP_INPUT_END */
+#endif
 
 /* Menu sound effects: DE (ezfomegade) UIAudio samples converted
    byte-exact by tools/convert-de-sfx.py into the raw SFXD ROM-tail
@@ -5551,6 +5690,9 @@ void menu_keypress(unsigned newkeys) {
         if(newkeys&KEY_BUTTB)launcher_page=1;
         if(newkeys&KEY_BUTTA) {
           static const uint8_t tabs[]={MENUTAB_UILANG,MENUTAB_SETTINGS,MENUTAB_SETTINGS,MENUTAB_TOOLS,MENUTAB_INFO};
+#ifdef DSSMM_HELP_CATEGORY
+          if(launcher_category==5){launcher_page=3;return;}
+#endif
           launcher_page=0;smenu.menu_tab=tabs[launcher_category];
           if(launcher_category==1 || launcher_category==2) {
             launcher_settings_group=launcher_category;smenu.set.selector=settings_option_at(0);
@@ -5558,6 +5700,18 @@ void menu_keypress(unsigned newkeys) {
         }
         return;
       }
+#ifdef DSSMM_HELP_CATEGORY
+      if(launcher_page==3) {
+        launcher_help_move(newkeys);
+        if(newkeys&KEY_BUTTB)launcher_page=2;
+        if(newkeys&KEY_BUTTA)launcher_page=4;
+        return;
+      }
+      if(launcher_page==4) {
+        if(newkeys&KEY_BUTTB)launcher_page=3;
+        return;
+      }
+#endif
 #ifdef SUPPORT_NORGAMES
       if((newkeys&KEY_BUTTB) && smenu.menu_tab==MENUTAB_NORBROWSE){launcher_page=1;launcher_selected=launcher_browser_panel=2;return;}
 #endif

@@ -820,3 +820,20 @@ Software-qualified only; SD/Lite remain physically unqualified.
   icon/Exit return and the GG/SMS/plugin Exit paths all work. Recorded as
   a Chis physical observation; SD/Lite remain unqualified.
 - verify-superfw PASS (`build/verify-superfw.log`).
+
+## 2026-12-20 (second) - Help category restored beside Info on Chis
+
+- Restored the DSSMM Help category from the pre-f56880b implementation:
+  a topic list with DE selection motion and seven-line topic pages for
+  Controls, Operation, Artwork, Plugins and About. A opens a topic,
+  B backs out, START still returns to the Start screen.
+- Info remains its own category for the firmware-flash unlock; the
+  Settings hub shows six entries on Chis (Interface, Games, Hardware,
+  System, Info, Help).
+- The SD and Lite flash images cannot hold the extra text/code, so Help
+  is bundled Chis-only under `DSSMM_HELP_CATEGORY`, the same
+  board-conditional approach as plugin bundling.
+- `scripts/test-dssmm-help.sh` (five topics, 36-column bound, selection
+  motion, native-font layout) is restored and queued in verify.sh;
+  test-launcher-navigation.sh now covers the six-category hub and the
+  Help page entry. verify-superfw PASS (727s).

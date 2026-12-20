@@ -24,6 +24,10 @@ out='''#include <assert.h>
 #define KEY_BUTTUP 64
 #define KEY_BUTTDOWN 128
 #define MIN(a,b) ((a)<(b)?(a):(b))
+#define LAUNCHER_CATEGORY_COUNT 6
+#define DSSMM_HELP_CATEGORY
+static unsigned help_moves;
+static void launcher_help_move(unsigned keys){(void)keys;++help_moves;}
 static unsigned menu_theme=6,launcher_page=1,launcher_selected=1,launcher_category,launcher_settings_group,launcher_browser_panel=1;
 static unsigned start_screen_enabled=1;
 static unsigned frame_count;
@@ -74,8 +78,8 @@ int main(void) {
  frame_count=4;press(KEY_BUTTDOWN);assert(launcher_category==2);
  assert(settings_motion.from_y==31 && settings_motion.to_y==52);
  for(unsigned i=0;i<9;++i)press(KEY_BUTTDOWN);
- assert(launcher_category==4);press(KEY_BUTTA);
- assert(!launcher_page && smenu.menu_tab==MENUTAB_INFO);
+ assert(launcher_category==5);press(KEY_BUTTA);
+ assert(launcher_page==3);
  press(KEY_BUTTB);assert(launcher_page==2);
  for(unsigned i=0;i<9;++i)press(KEY_BUTTUP);
  assert(!launcher_category);press(KEY_BUTTA);
