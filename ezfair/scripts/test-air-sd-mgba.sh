@@ -226,7 +226,9 @@ if sys.argv[1] == "start-screen-saved":
         raise SystemExit(f"AIR mGBA legacy appearance fallback failed: {trace[:52].hex()}")
     print("AIR mGBA Start: legacy Light/Pale Blue restored when shared appearance keys are absent")
     sys.exit()
-if (trace[45:50] != bytes(range(0x81, 0x86)) or trace[50] != 0xff
+if (trace[45:50] != bytes(range(0x81, 0x86))
+        or trace[50] != (0x86 if sys.argv[1] == "start-screen" else 0xff)
+        or trace[58] != (0x88 if sys.argv[1] == "start-screen" else 0xff)
         or trace[15] != 0):
     raise SystemExit(f"AIR mGBA Start and appearance failed: SRAM trace {trace[:52].hex()}")
 print("AIR mGBA Start: boot, SD, Settings-to-Help, Recents navigation and return to Start passed")

@@ -697,3 +697,21 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
   one kernel-fix bullet for the DIR label; no other note content changed.
 - Hosted CI run `50542666121` succeeded. folder-art and license-update assets
   untouched.
+
+## 2026-12-20 (tenth) - SD/Recents browser strip follows the accent
+
+- The SD browser and Recents/Favorites pages now recolour their baked
+  top-bar gradient to the selected accent (non-default accents only; the
+  default stays byte-identical and keeps the baked strip). Baked glyphs
+  (the SD logo) are preserved pixel-exactly, and strip-restoring clears
+  (file counter, clock, error text, page redraws) use the same recolour so
+  no baked patch reappears.
+- No new assets: the strip is generated at runtime from the shared
+  TopBar_RowColour() formula already used by Start/Settings/Help. Kernel
+  1,026,640 bytes (8 bytes of code), 21,936 below the 1 MiB AIR asset
+  boundary.
+- Fixture scenario 14 (Dark/Purple) now proves the SD and Recents strips
+  match the Start strip (TRACE[50]=0x86, TRACE[58]=0x88); the
+  saved-appearance case keeps 0xff. All 27 mGBA cases and verify-ezfair
+  PASS (306s).
+- NOR keeps its baked strip until it has its own fixture check.

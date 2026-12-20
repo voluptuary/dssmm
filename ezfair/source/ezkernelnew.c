@@ -919,6 +919,9 @@ void Refresh_filename_NOR(u32 show_offset,u32 file_select,u32 updown)
 
 }
 //---------------------------------------------------------------------------------
+static void Recolor_TopBarRect(const u16 *bg, int x, int y, int w, int h, int direct);
+static void Restore_TopBarRect(const u16 *bg, int x, int y, int w, int h, int direct);
+
 void Show_game_num(u32 count,u32 page_num)
 {
 	char msg[20];
@@ -928,7 +931,7 @@ void Show_game_num(u32 count,u32 page_num)
 		sprintf(msg,"[%03lu/%03lu]",count,game_total_SD+folder_total);
 		/* Clear first: callers only repaint the clock slice, so a bare
 		   redraw stacks the new digits over the old counter. */
-		ClearWithBG((u16*)gImage_SD, 84, 2, 96, 13, 1);
+		Restore_TopBarRect((u16*)gImage_SD, 84, 2, 96, 13, 1);
 		DrawHZText12(msg,0,(240 - (int)strlen(msg) * 6) / 2,3, 0x7fff,1);
 	}
 }
@@ -1636,7 +1639,7 @@ void ShowTime(u32 page_num ,u32 page_mode)
 	if(page_num == air_clock_cache_page && !strcmp(msgtime, air_clock_cache))
 		return;
 	if(page_num==SD_list)
-		ClearWithBG((u16*)gImage_SD,184, 3, 50, 13, 1);
+		Restore_TopBarRect((u16*)gImage_SD,184, 3, 50, 13, 1);
 	else if (page_num==NOR_list)
 		ClearWithBG((u16*)gImage_NOR,184, 3, 50, 13, 1);
 	DrawHZText12(msgtime,0,232 - (int)strlen(msgtime) * 6,3,0x7fff,1);
@@ -3842,6 +3845,8 @@ static u32 show_path_list(char *title,
 
 	if(!total || !*total) {
 		DrawPic((u16*)gImage_RECENTLY, 0, 0, 240, 160, 0, 0, 1);
+		if(air_accent)
+			Recolor_TopBarRect((u16*)gImage_RECENTLY, 0, 0, 240, 19, 1);
 		Draw_Topbar_PageTitle(title);
 		DrawHZText12(allow_remove ? "No favorites yet" : "No recent games",
 			0,(240 - (int)strlen(allow_remove ? "No favorites yet" : "No recent games") * 6) / 2,74,gl_color_text,1);
@@ -3862,6 +3867,8 @@ static u32 show_path_list(char *title,
 		VBlankIntrWait();
 		if(re_show) {
 			DrawPic((u16*)gImage_RECENTLY, 0, 0, 240, 160, 0, 0, 1);
+			if(air_accent)
+				Recolor_TopBarRect((u16*)gImage_RECENTLY, 0, 0, 240, 19, 1);
 			Draw_Topbar_PageTitle(title);
 			for(i=0;i<*total && i<AIR_MAX_FAVOURITES;i++) {
 				u16 color = (i==select)?0x7FFF:gl_color_text;
@@ -3942,7 +3949,7 @@ void Show_error_num(u8 error_num)
 {
 	char msg[50];
 
-	ClearWithBG((u16*)gImage_SD,90, 2, 90, 13, 1);
+	Restore_TopBarRect((u16*)gImage_SD,90, 2, 90, 13, 1);
 	switch(error_num)
 	{
 		case 0x0:
@@ -4327,23 +4334,52 @@ static void Draw_StartLastPlayed(void)
 	}
 }
 
-static void Draw_TopBarGradient(int direct)
+static u16 TopBar_RowColour(int y)
 {
+	if(y >= 18)
+		return 0;
 	u16 base = air_accent ? gl_color_selectBG_sd : RGB(10, 14, 17);
 	int r = base & 31;
 	int g = (base >> 5) & 31;
 	int b = (base >> 10) & 31;
 	/* Smooth row bands lightened toward white at the top (the DE strip */
 	/* shape), with no per-pixel dither dots. */
-	for(int y = 0; y < 18; y++)
+	int lift = 17 - y;
+	int rr = r + 2 + (31 - r) * lift / 68;
+	int gg = g + 2 + (31 - g) * lift / 68;
+	int bb = b + 2 + (31 - b) * lift / 68;
+	return RGB(rr > 31 ? 31 : rr, gg > 31 ? 31 : gg, bb > 31 ? 31 : bb);
+}
+
+static void Draw_TopBarGradient(int direct)
+{
+	for(int y = 0; y < 19; y++)
+		Clear(0, y, 240, 1, TopBar_RowColour(y), direct);
+}
+
+/* Recolour the baked browser strip to the selected accent while keeping its
+   baked glyph pixels (the SD logo). Only used for non-default accents, so the
+   default appearance stays byte-identical. */
+static void Recolor_TopBarRect(const u16 *bg, int x, int y, int w, int h, int direct)
+{
+	u16 *dst = direct ? (u16 *)VideoBuffer : (u16 *)Vcache;
+	for(int row = y; row < y + h && row < 19; row++)
 	{
-		int lift = 17 - y;
-		int rr = r + 2 + (31 - r) * lift / 68;
-		int gg = g + 2 + (31 - g) * lift / 68;
-		int bb = b + 2 + (31 - b) * lift / 68;
-		Clear(0, y, 240, 1, RGB(rr > 31 ? 31 : rr, gg > 31 ? 31 : gg, bb > 31 ? 31 : bb), direct);
+		u16 colour = TopBar_RowColour(row);
+		for(int col = x; col < x + w && col < 240; col++)
+		{
+			int index = row * 240 + col;
+			dst[index] = bg[index] == 0x7fff ? 0x7fff : colour;
+		}
 	}
-	Clear(0, 18, 240, 1, 0, direct);
+}
+
+static void Restore_TopBarRect(const u16 *bg, int x, int y, int w, int h, int direct)
+{
+	if(air_accent)
+		Recolor_TopBarRect(bg, x, y, w, h, direct);
+	else
+		ClearWithBG((u16 *)bg, x, y, w, h, direct);
 }
 
 
@@ -5845,6 +5881,8 @@ re_showfile:
 	else if(page_num==SD_list)
 	{
 		DrawPic((u16*)gImage_SD, 0, 0, 240, 160, 0, 0, 1);	
+		if(air_accent)
+			Recolor_TopBarRect((u16*)gImage_SD, 0, 0, 240, 19, 1);
 		Invalidate_air_clock();
 	}
 	
@@ -5899,8 +5937,8 @@ re_showfile:
 	    if(updata==1){//reshow all
 	    	if(page_num==SD_list)
 	    	{
-	    		ClearWithBG((u16*)gImage_SD,0, 0, 90, 20, 1);
-	    		ClearWithBG((u16*)gImage_SD,185+6, 3, 6*3, 16, 1);
+	    		Restore_TopBarRect((u16*)gImage_SD,0, 0, 90, 20, 1);
+	    		Restore_TopBarRect((u16*)gImage_SD,185+6, 3, 6*3, 16, 1);
 	    			Invalidate_air_clock();
 	    		if(Thumbnail_is_vertical() && !sd_list_only)
 	    		{
@@ -6044,6 +6082,8 @@ re_showfile:
 					if(!init_favourites())
 					{
 						DrawPic((u16*)gImage_RECENTLY, 0, 0, 240, 160, 0, 0, 1);
+						if(air_accent)
+							Recolor_TopBarRect((u16*)gImage_RECENTLY, 0, 0, 240, 19, 1);
 						Draw_Topbar_PageTitle("Favorites"); DrawHZText12("Unable to read favorites",0,48,74,
 							gl_color_text,1);
 						wait_btn();
@@ -6060,6 +6100,8 @@ re_showfile:
 					if(!init_recently_play())
 					{
 						DrawPic((u16*)gImage_RECENTLY, 0, 0, 240, 160, 0, 0, 1);
+						if(air_accent)
+							Recolor_TopBarRect((u16*)gImage_RECENTLY, 0, 0, 240, 19, 1);
 						Draw_Topbar_PageTitle("Recent games"); DrawHZText12("Unable to read recent games",0,45,74,
 							gl_color_text,1);
 						wait_btn();
@@ -6148,7 +6190,7 @@ re_showfile:
 	    	else
 	    	{
 	    		Refresh_filename(show_offset,file_select,updata,preview_visible);
-	    		ClearWithBG((u16*)gImage_SD,185, 0, 30, 18, 1);
+	    		Restore_TopBarRect((u16*)gImage_SD,185, 0, 30, 18, 1);
 	    			Invalidate_air_clock();
 	    		Show_game_num(file_select+show_offset+1,page_num );
 	    	}

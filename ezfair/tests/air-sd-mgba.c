@@ -999,11 +999,33 @@ void __wrap_scanKeys(void)
 	{
 		const u16 purple = RGB(17, 0, 26);
 		const u16 pale_blue = RGB(10, 14, 17);
+		static u16 start_strip[3];
+		static const unsigned strip_x[3] = {100, 120, 140};
+		/* Row 16 is below every title/clock glyph. */
 		if(pixels[92 * 240 + 25] == purple && pixels[18 * 240 + 230] == RGB(0, 0, 0))
+		{
 			TRACE[45] = 0x81; /* Start boots with the requested Dark/Purple pair. */
+			for(unsigned s = 0; s < 3; s++)
+				start_strip[s] = pixels[16 * 240 + strip_x[s]];
+		}
 		if(TRACE[45] == 0x81 && pixels[21 * 240 + 110] == purple &&
 		   pixels[55 * 240 + 230] == RGB(0, 0, 0))
+		{
 			TRACE[46] = 0x82; /* SD tile opens the SD browser (DE strip/body). */
+			/* The SD strip follows the accent like Start/Settings instead
+			   of staying on the baked Pale Blue strip. */
+			if(pixels[16 * 240 + strip_x[0]] == start_strip[0] &&
+			   pixels[16 * 240 + strip_x[1]] == start_strip[1] &&
+			   pixels[16 * 240 + strip_x[2]] == start_strip[2])
+				TRACE[50] = 0x86;
+		}
+		/* Recents is reached later; its selected-row bar marks the page and
+		   its strip must follow the accent too. */
+		if(TRACE[48] == 0x84 && pixels[20 * 240 + 10] == purple &&
+		   pixels[16 * 240 + strip_x[0]] == start_strip[0] &&
+		   pixels[16 * 240 + strip_x[1]] == start_strip[1] &&
+		   pixels[16 * 240 + strip_x[2]] == start_strip[2])
+			TRACE[58] = 0x88;
 		/* START reopens the Start screen: its panel divider (dark-shade
 		   16 at (89,66)) only exists there, not in the SD browser. */
 		TRACE[43] = (u8)replay_step;
