@@ -837,3 +837,15 @@ Software-qualified only; SD/Lite remain physically unqualified.
   motion, native-font layout) is restored and queued in verify.sh;
   test-launcher-navigation.sh now covers the six-category hub and the
   Help page entry. verify-superfw PASS (727s).
+
+## 2026-12-20 (third) - Help mGBA scenes
+
+- Native preview scenes 36/37 render the Help topic list and the first
+  topic page through the real category handler (category clamped, so a
+  build without Help stays on the Settings hub). The visual test asserts
+  every expected row band has rendered ink over the settings background
+  and that the page frame is intact; both fonts pass.
+- `build-browser-preview.sh` now defines LAUNCHER_CATEGORY_COUNT,
+  DSSMM_HELP_CATEGORY and a launcher_help_move stub so its extracted hub
+  and keypress code compiles against the Chis UI.
+- verify-superfw PASS (759s).

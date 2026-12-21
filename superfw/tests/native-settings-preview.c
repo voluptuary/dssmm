@@ -119,6 +119,18 @@ static void visual_scene(void) {
     ((void(*)(unsigned))(NATIVE_reload_theme|1u))(VAR8(NATIVE_menu_theme));
     return;
   }
+  if(TEST_SCENE==36 || TEST_SCENE==37) {
+    /* Clamp through the real category handler so a build without the Help
+       category simply stays on the Settings hub instead of indexing past it. */
+    VAR8(NATIVE_launcher_page)=2;
+    VAR8(NATIVE_launcher_category)=0;
+    for(int i=0;i<9;i++)key(128);
+    if(VAR8(NATIVE_launcher_category)==5) {
+      key(1); /* A opens Help */
+      if(TEST_SCENE==37)key(1); /* A opens the first topic */
+    }
+    return;
+  }
   if(TEST_SCENE>=20) {
     VAR8(NATIVE_launcher_page)=2;
     VAR8(NATIVE_launcher_category)=0;

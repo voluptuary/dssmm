@@ -10,7 +10,7 @@ fi
 python3 "$root/scripts/build-native-settings-preview.py" --scene 0 >/dev/null
 nor_supported=$(python3 -c 'import json,sys;print(int(json.load(open(sys.argv[1]))["nor_supported"]))' "$out/fixture.json")
 for font in ${DSSMM_PREVIEW_FONTS:-1 0}; do
-for scene in ${DSSMM_PREVIEW_SCENES:-1 2 3 4 5 6 7 8 9 10 11 12 13 14 20 21 22}; do
+for scene in ${DSSMM_PREVIEW_SCENES:-1 2 3 4 5 6 7 8 9 10 11 12 13 14 20 21 22 36 37}; do
  if [[ ( "$scene" = 4 || "$scene" = 13 ) && "$nor_supported" = 0 ]]; then continue; fi
  python3 "$root/scripts/build-native-settings-preview.py" --scene "$scene" --font "$font" --theme "${DSSMM_PREVIEW_THEME:-6}" --topbar "${DSSMM_PREVIEW_TOPBAR:-0}"
  SDL_AUDIODRIVER=dummy xvfb-run -a bash -c '
@@ -37,8 +37,11 @@ source=struct.unpack('<38400H',(root/('assets/backgrounds/'+('dark' if dark else
 points=[]
 if scene in (10,15):
  points=[]
-elif scene in (9,20,21,22,25):
+elif scene in (9,20,21,22,25,36):
  points=[(x,y,x) for y in (149,150,151) for x in range(112,224)]
+elif scene==37:
+ # Topic pages carry left/right footer text; check the free center band.
+ points=[(x,y,x) for y in (149,150,151) for x in range(60,150)]
 elif scene==26:
  points=[(x,y,x) for y in (149,150,151) for x in range(112,158)]
 else:
@@ -50,6 +53,17 @@ else:
 for x,y,sx in points:
  pixel=source[y*240+sx];expected=tuple((((pixel>>b)&31)<<3)|(((pixel>>b)&31)>>2) for b in (0,5,10))
  assert tuple(rows[y][x*3:x*3+3])==expected,f'Scene{scene}: text/selection crossed frame at{x},{y}'
+if scene in (36,37):
+ # Help must actually render text over the settings background, not just
+ # frame. Count changed pixels inside the content area and require ink in
+ # every expected row band (five topics, or seven topic lines).
+ rgb=lambda x,y:tuple(rows[y][x*3:x*3+3])
+ bg=lambda x,y:tuple((((source[y*240+x]>>b)&31)<<3)|(((source[y*240+x]>>b)&31)>>2) for b in (0,5,10))
+ bands=range(5) if scene==36 else range(7)
+ for band in bands:
+  y=22+band*14 if font==1 else 24+band*18
+  ink=sum(1 for yy in range(y,y+12) for x in range(20,220) if rgb(x,yy)!=bg(x,yy))
+  assert ink>20,f'Scene{scene}: Help row {band} has no rendered text'
 if scene==20 and font==1 and not dark:
  # DE glyphs/baseline identical; owner-directed -4px label shift (x23->19,
  # so long labels fit the panel), so the mask window shifts with the text.
