@@ -14821,8 +14821,10 @@ refind_file:
 
 		/* Clamp restored SD selection after changing folders so the launcher
 		cannot point past the rebuilt directory contents and render blank. */
+		/* The wrap exception only makes sense where the absolute index is
+		resolved modulo the list; carousel views use it directly. */
 		if((show_offset + file_select >= game_folder_total) &&
-		!(Launcher_BrowserWrapAroundEnabled() && (game_folder_total > 10) && (show_offset < game_folder_total) && (file_select < 10)))
+		!(Launcher_IsListLikeMode() && Launcher_BrowserWrapAroundEnabled() && (game_folder_total > 10) && (show_offset < game_folder_total) && (file_select < 10)))
 		{
 			if(game_folder_total == 0)
 			{
@@ -14847,7 +14849,7 @@ refind_file:
 		file_select = gl_nor_file_select_saved;
 		if(file_select > 9) file_select = 9;
 		if((show_offset + file_select >= game_total_NOR) &&
-		!(Launcher_BrowserWrapAroundEnabled() && (game_total_NOR > 10) && (show_offset < game_total_NOR) && (file_select < 10)))
+		!(Launcher_IsListLikeMode() && Launcher_BrowserWrapAroundEnabled() && (game_total_NOR > 10) && (show_offset < game_total_NOR) && (file_select < 10)))
 		{
 			if(game_total_NOR == 0)
 			{

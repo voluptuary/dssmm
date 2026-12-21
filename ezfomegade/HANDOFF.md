@@ -494,3 +494,7 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
 - Follow-up: the title-thumbnail slots are pitched by header+pixels now
   (prev/next no longer overwrite the previous image's tail) and the stale
   staging assertion uses the real offset. verify-ezfomegade PASS (146s).
+- Follow-up: the wrap restore exception is now limited to list-like views, so
+  a carousel entered from Settings with an out-of-range restored index is
+  clamped instead of opening blank and unresponsive. verify-ezfomegade PASS
+  (146s).
