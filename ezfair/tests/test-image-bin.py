@@ -142,12 +142,14 @@ class ImageBin(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "LX16/FPGA"):
             tool.verify_image(bad)
 
-    def test_themed_splash_matches_de_firmware_pixels(self):
+    def test_themed_splash_matches_committed_artwork(self):
+        # Pins the owner-supplied splash (images/SPLASH.png, copied from
+        # docs/media/SPLASH-DSSMM.png) as converted into AIR's splash region.
         splash = next(region for region in tool.REGIONS if region["name"] == "splash")
         start = splash["offset"]
         pixels = air_theme.apply_theme(self.original)[start:start + splash["size"]]
         self.assertEqual(hashlib.sha256(pixels).hexdigest(),
-                         "56df22b9e2be224dee0f385395fe64903436107e523eb50f8b44ea68866f1a0b")
+                         "014885bf8aae6291898a1235c9173771fc24322ffcfac366335e5d9277b6d637")
 
 
 if __name__ == "__main__":

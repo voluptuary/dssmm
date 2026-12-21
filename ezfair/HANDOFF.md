@@ -748,3 +748,11 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
 - All 27 mGBA cases and verify-ezfair PASS (286s); the existing Start
   pixel probes (panel divider, saved appearance, Settings return) still
   hold against the DE artwork.
+
+## 2026-12-21 (thirteenth) - Splash artwork
+
+- Replaced images/SPLASH.png with the owner's SPLASH-DSSMM artwork from
+  docs/media; image-theme regenerated build-image/image.bin (1,074,848
+  bytes). The image-bin splash test now pins the committed artwork instead
+  of DE's old firmware pixels.
+- verify-ezfair PASS (277s). Software evidence only.

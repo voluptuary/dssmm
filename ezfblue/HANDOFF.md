@@ -299,3 +299,11 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
 - `make verify-ezfblue` PASS (93s); source commit `4c457320`. Rebuilt 8.5.0
   `ezbluekernel.bin`: 2,124,252 bytes, SHA-256 `d799bc9222d4798c758ef0fb4c4bf256d4c0d646b3197408d2d9a3db8195d06e`. In-place upload and downloaded
   verification follow the hosted CI run.
+
+## 2026-12-21 - Splash artwork
+
+- Replaced images/SPLASH.png with the owner's SPLASH-DSSMM artwork from
+  docs/media and regenerated images/SPLASH.h and
+  targets/blue/source/launcher_splash_lz.h: 9,208 packed bytes with an
+  exact 76,800-byte round trip.
+- verify-ezfblue PASS (166s). Software evidence only.

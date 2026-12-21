@@ -888,3 +888,13 @@ Software-qualified only; SD/Lite remain physically unqualified.
   claims board-specific built-ins (Info lists the card).
 - The owner uploaded splash-screen artwork to docs/media (SPLASH-DSSMM,
   SPLASH-Omega, SPLASH-SuperCard); it is not wired into the boot path yet.
+
+## 2026-12-21 - SuperCard boot splash
+
+- The boot splash uses the owner's SuperCard artwork
+  (docs/media/SPLASH-SuperCard.png). scripts/generate-splash.py converts
+  it to an 8bpp index bitmap with a four-colour palette and UPKR-compresses
+  it (1,240 bytes); the firmware decompresses it in place into the Mode 4
+  framebuffer (no extra RAM) after video setup and holds it for 60 frames.
+  All three boards fit.
+- verify-superfw PASS.

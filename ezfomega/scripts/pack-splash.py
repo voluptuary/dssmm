@@ -29,8 +29,10 @@ static const u8 launcher_splash_lz[] __attribute__((aligned(4))) = {
 };
 static void Launcher_DrawPackedSplash(void)
 {
+    register const void *source asm("r0") = launcher_splash_lz;
+    register void *destination asm("r1") = (void*)0x06000000;
     REG_DISPCNT |= 0x0080;
-    LZ77UnCompVram(launcher_splash_lz, (void*)VRAM);
+    asm volatile("swi 0x12" : "+r"(source), "+r"(destination) : : "r2", "r3", "cc", "memory");
 }
 '''
 (root / 'source/launcher_splash_lz.h').write_text(text)

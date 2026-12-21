@@ -305,3 +305,12 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
   and DMA counts matched).
 - `make verify-ezfomega` PASS: 105s (was 168s), inline with DE 107s and
   BLUE 94s.
+
+## 2026-12-21 - Splash artwork
+
+- Replaced images/SPLASH.png with the owner's SPLASH-Omega artwork from
+  docs/media and regenerated images/SPLASH.h (240x160 BGR555) and
+  source/launcher_splash_lz.h: 9,208 packed bytes with an exact
+  76,800-byte round trip. pack-splash.py now emits the explicit SWI 0x12
+  wrapper that its committed header already used.
+- verify-ezfomega PASS (130s). Software evidence only.
