@@ -210,7 +210,9 @@ static uint32_t settings_signature(void) {
     lang_id,recent_menu,anim_speed,menu_animations,menu_sounds,menu_boot_mode,quick_start_hotkey,last_launch_mode,start_screen_enabled,hide_hidden,clean_list,menu_clock_24,menu_clock_seed,
     hotkey_combo,boot_bios_splash,backup_sram_default,enable_cheats,use_slowld,use_fastew,use_verify_nor,
     patcher_default,ingamemenu_default,rtcpatch_default,rtcspeed_default,autoload_default,autosave_default,
-    autosave_prefer_ds,rtcvalue_default};
+    autosave_prefer_ds,rtcvalue_default,
+    art_position,list_folders,side_size,art_border_mode,art_rounded_corners,menu_boot_to,
+    vertical_side_align,horizontal_side_align};
   uint32_t hash=2166136261u;
   for(unsigned i=0;i<sizeof(values)/sizeof(*values);++i)hash=(hash^values[i])*16777619u;
   return hash;

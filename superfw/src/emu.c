@@ -174,7 +174,7 @@ unsigned ngpgba_header(uint8_t *buffer, const char *fn, unsigned fs) {
   memset(&hdr, 0, sizeof(hdr));
   strbcpy(hdr.title,bname,sizeof(hdr.title));
   hdr.romsize = fs;
-  hdr.ident = 0x1A50474E;   // PGN + 0x1A (little endian)
+  hdr.ident = 0x1A50474E;   // "NGP" + 0x1A (little endian)
   memcpy32(buffer, &hdr, sizeof(hdr));
 
   return sizeof(hdr);

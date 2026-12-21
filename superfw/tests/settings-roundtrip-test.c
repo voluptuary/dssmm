@@ -102,6 +102,13 @@ int main(void) {
  assert(strstr(text,"Unknown DE key = keep me") && strstr(text,"SuperFW.accent=4"));
  menu_accent=0;load_settings();
  assert(menu_accent==4 && menu_topbar==3 && menu_theme==THEME_DSSMM_DARK && menu_sounds);
+ /* Every persisted value must enter the save signature: changing only one
+    of the shared keys must still write the file. */
+ art_position=0;assert(save_settings());
+ art_position=2;assert(save_settings());
+ read_file(SETTINGS_FILEPATH,text,sizeof(text));
+ assert(strstr(text,"Art position = Bottom"));
+ art_position=0;load_settings();assert(art_position==2);
  assert(f_unlink("/SYSTEM/US-SETTINGS.TXT")==FR_OK);assert(f_unlink(UISETTINGS_FILEPATH)==FR_OK);assert(f_unlink(SETTINGS_FILEPATH)==FR_OK);char q[1024];path(q,"/SYSTEM");assert(!rmdir(q));assert(!rmdir(root));
  puts("Unified settings: all themes, all seven accents, views and artwork modes survive real saves and reloads; EZ-style cross-lane file round-trips; legacy sidecar ignored.");
 }

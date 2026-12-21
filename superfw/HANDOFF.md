@@ -898,3 +898,36 @@ Software-qualified only; SD/Lite remain physically unqualified.
   framebuffer (no extra RAM) after video setup and holds it for 60 frames.
   All three boards fit.
 - verify-superfw PASS.
+
+## 2026-12-21 (second) - Adversarial audit batch 1
+
+Fixed after verifying each against the code:
+- patcher.c: patch_apply_rom() now rejects a NULL patch (the NOR launch
+  passed get_game_patch(), which is NULL with no applicable patch, and the
+  function dereferenced it); multi-byte patch writes check their full
+  extent (FITS) instead of only the first byte; program writes are bounded
+  by MAX_PATCH_PRG and by the operand words in the op stream.
+- patchengine.c: both patch loaders close the file on every path; the
+  deserializer rejects program lengths past data[].
+- nds_loader.c: ARM9/ARM7 load and entry bounds no longer rely on
+  overflowing address sums.
+- directsave_emu.c: EEPROM/flash size guards use division, so a wrapped
+  block_num/4096 or sectnum/4096 cannot pass.
+- settings.c: settings_signature() now includes the eight persisted values
+  it omitted (art position, list folders, side size, art border, rounded
+  corners, boot to, vertical/horizontal side), which were silently dropped
+  from saves; settings-roundtrip-test.c covers one of them.
+- utf_util.c: utf8_chlen() only accepts complete continuation sequences, so
+  truncated UTF-8 cannot walk past the terminator; utf_util_test.c covers
+  the truncated cases.
+- Corrected contradictory comments: patch DB magic is PDB1 (not PTDB) and
+  the emu ident is NGP + 0x1A (not PGN).
+
+Verified but deferred (needs a layout decision):
+- menu.c fixed SDRAM buffers (SFX bounce 0x08E00000, carousel BG cache
+  0x08E10000, SFXD 0x08E20000) sit inside the tail of t_sdram_state's
+  fentries (which ends at 0x08E40000); folders past ~7,930 entries can be
+  clobbered. Moving them needs a max-entry/SFX-clip/recent-count trade.
+
+Remaining reported findings from the four sub-audits are listed in
+docs/AUDIT-2026-12-21.md for continuation. verify-superfw PASS (876s).

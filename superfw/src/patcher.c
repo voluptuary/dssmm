@@ -30,7 +30,7 @@
 #pragma GCC optimize ("Os")
 
 typedef struct {
-  uint32_t signature;    // "PTDB" in ASCII
+  uint32_t signature;    // "PDB1" in ASCII (little-endian 0x31424450)
   uint32_t dbversion;    // Format version
   uint32_t patchcnt;     // Patch count
   uint32_t idxcnt;       // Number of main index entries
@@ -93,7 +93,7 @@ void patchmem_dbinfo(const uint8_t *dbptr, uint32_t *pcnt, char *version, char *
 // Routines to lookup patches from the patch database in memory
 bool patchmem_lookup(const uint8_t *gamecode, const uint8_t *dbptr, t_patch *pdata) {
   const t_db_header *dbh = (t_db_header*)dbptr;
-  if (dbh->signature != 0x31424450 ||      // PTDB signature mismatch
+  if (dbh->signature != 0x31424450 ||      // PDB1 signature mismatch
       dbh->dbversion != 0x00020000)        // Version check
     return false;
 
@@ -298,45 +298,54 @@ void apply_patch_ops(
     uint32_t opc = ops[i] >> 28;
     uint32_t arg = (ops[i] >> 25) & 7;
     uint32_t moff = ops[i] & 0x1FFFFFF;
+    /* A multi-byte write must fit entirely, not just start inside. */
+#define FITS(off, len) ((off) >= baseaddr && (len) <= bufsize && \
+                        (off) - baseaddr <= bufsize - (len))
 
     switch (opc) {
     case 0x0:
       // Patch a full program into an address.
+      if (arg >= MAX_PATCH_PRG)
+        break;
       for (unsigned j = 0; j < prgs[arg].length; j++)
         if (moff + j >= baseaddr && moff + j < baseaddr + bufsize)
           write_mem8(&buffer[moff + j - baseaddr], prgs[arg].data[j]);
       break;
     case 0x1:   // Patch Thumb instruction
-      if (moff >= baseaddr && moff < baseaddr + bufsize)
+      if (FITS(moff, 2))
         write_mem16(&buffer[moff - baseaddr], 0x46C0);   // mov r8, r8
       break;
     case 0x2:   // Patch ARM instruction
-      if (moff >= baseaddr && moff < baseaddr + bufsize)
+      if (FITS(moff, 4))
         write_mem32(&buffer[moff - baseaddr], 0xE1A00000);   // mov r0, r0
       break;
     case 0x3:   // Write N bytes to address
+      if (i + 1 + (arg / 4) >= pcount)
+        break;
       for (unsigned j = 0; j < arg + 1; j++)
         if (moff + j >= baseaddr && moff + j < baseaddr + bufsize)
           write_mem8(&buffer[moff + j - baseaddr], ops[i + 1 + (j / 4)] >> ((j & 3) * 8));
       i += (arg + 1 + 3) / 4;
       break;
     case 0x4:   // Write N words to address
+      if (i + arg + 1 >= pcount)
+        break;
       for (unsigned j = 0; j < arg + 1; j++, i++)
-        if (moff + j * 4 >= baseaddr && moff + j * 4 < baseaddr + bufsize)
+        if (FITS(moff + j * 4, 4))
           write_mem32(&buffer[moff + j * 4 - baseaddr], ops[i + 1]);
       break;
     case 0x5:   // Patch function with a dummy one
       switch (arg) {
         case 0:
         case 1:
-          if (moff >= baseaddr && moff < baseaddr + bufsize)
+          if (FITS(moff, 4))
             write_mem32(&buffer[moff - baseaddr], arg ? FN_THUMB_RET1 : FN_THUMB_RET0);
           break;
         case 4:
         case 5:
-          if (moff >= baseaddr && moff < baseaddr + bufsize)
+          if (FITS(moff, 4))
             write_mem32(&buffer[moff - baseaddr], (arg == 5) ? FN_ARM_RET1 : FN_ARM_RET0);
-          if (moff + 4 >= baseaddr && moff + 4 < baseaddr + bufsize)
+          if (FITS(moff + 4, 4))
             write_mem32(&buffer[moff + 4 - baseaddr], FN_ARM_RETBX);
           break;
       };
@@ -351,7 +360,7 @@ void apply_patch_ops(
       if (arg < ARRAY_SIZE(psi->sfns->eeprom_fncs)) {
         unsigned fnsz = *psi->sfns->eeprom_fncs[arg].size;
         copy_func16(buffer, bufsize, baseaddr, moff, psi->sfns->eeprom_fncs[arg].ptr, fnsz);
-        if (moff + fnsz >= baseaddr && moff + fnsz < baseaddr + bufsize)
+        if (FITS(moff + fnsz, 4))
           write_mem32(&buffer[moff + fnsz - baseaddr], psi->dspayload_addr);
         break;
       }
@@ -361,7 +370,7 @@ void apply_patch_ops(
       if (arg < ARRAY_SIZE(psi->sfns->flash_fncs)) {
         unsigned fnsz = *psi->sfns->flash_fncs[arg].size;
         copy_func16(buffer, bufsize, baseaddr, moff, psi->sfns->flash_fncs[arg].ptr, fnsz);
-        if (moff + fnsz >= baseaddr && moff + fnsz < baseaddr + bufsize)
+        if (FITS(moff + fnsz, 4))
           write_mem32(&buffer[moff + fnsz - baseaddr], psi->dspayload_addr);
       }
     };
@@ -384,6 +393,9 @@ bool patch_apply_rom(
   uint32_t igmenu_addr,
   uint32_t ds_addr
 ) {
+  /* Callers pass get_game_patch(), which is NULL when no patch applies. */
+  if (!pdata)
+    return false;
   const uint32_t *ops = &pdata->op[0];
   // Save patch routines vary depending on whether DirectSave is enabled or not.
   const t_psave_info psi = {

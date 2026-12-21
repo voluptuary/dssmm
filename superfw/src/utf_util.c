@@ -20,16 +20,20 @@
 
 // Decodes the pointed string and returns the number of bytes it takes.
 unsigned utf8_chlen(const char *s) {
-  uint8_t fchar = (uint8_t)*s;
+  const uint8_t *u = (const uint8_t *)s;
+  uint8_t fchar = u[0];
 
   if ((fchar & 0x80) == 0x00)
     return 1;
-  else if ((fchar & 0xE0) == 0xC0)
-    return 2;
-  else if ((fchar & 0xF0) == 0xE0)
-    return 3;
-
-  return 4;
+  unsigned length = (fchar & 0xE0) == 0xC0 ? 2 :
+                    (fchar & 0xF0) == 0xE0 ? 3 :
+                    (fchar & 0xF8) == 0xF0 ? 4 : 1;
+  /* Truncated or invalid sequences consume only the lead byte; walking past
+     the terminator would read beyond the string. */
+  for (unsigned i = 1; i < length; i++)
+    if ((u[i] & 0xC0) != 0x80)
+      return 1;
+  return length;
 }
 
 // Returns the number of unicode characters in an encoded utf-8 buffer.

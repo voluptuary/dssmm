@@ -138,10 +138,11 @@ static unsigned load_nds_file(FIL *fd, const void *dldi_driver) {
   if (hdr->arm9_load_size > MAINRAM_MAX_PAYLOAD)
     return ERR_NDS_TOO_BIG;
   if (hdr->arm9_load_addr < MAINRAM_MIN_ADDR ||
-      hdr->arm9_load_addr + hdr->arm9_load_size >= MAINRAM_MAX_ADDR)
+      hdr->arm9_load_addr >= MAINRAM_MAX_ADDR ||
+      hdr->arm9_load_size >= MAINRAM_MAX_ADDR - hdr->arm9_load_addr)
     return ERR_NDS_BAD_ADDRS;
   if (hdr->arm9_entrypoint < hdr->arm9_load_addr ||
-      hdr->arm9_entrypoint > hdr->arm9_load_addr + hdr->arm9_load_size)
+      hdr->arm9_entrypoint - hdr->arm9_load_addr > hdr->arm9_load_size)
     return ERR_NDS_BAD_ENTRYP;
 
   // ARM7 size, addresses and entrypoint
@@ -149,17 +150,19 @@ static unsigned load_nds_file(FIL *fd, const void *dldi_driver) {
     if (hdr->arm7_load_size > WRAM_MAX_PAYLOAD)
       return ERR_NDS_TOO_BIG;
     if (hdr->arm7_load_addr < WRAM_MIN_ADDR ||
-        hdr->arm7_load_addr + hdr->arm7_load_size >= WRAM_MAX_ADDR)
+        hdr->arm7_load_addr >= WRAM_MAX_ADDR ||
+        hdr->arm7_load_size >= WRAM_MAX_ADDR - hdr->arm7_load_addr)
       return ERR_NDS_BAD_ADDRS;
   } else {
     if (hdr->arm7_load_size > MAINRAM_MAX_PAYLOAD)
       return ERR_NDS_TOO_BIG;
     if (hdr->arm7_load_addr < MAINRAM_MIN_ADDR ||
-        hdr->arm7_load_addr + hdr->arm7_load_size >= MAINRAM_MAX_ADDR)
+        hdr->arm7_load_addr >= MAINRAM_MAX_ADDR ||
+        hdr->arm7_load_size >= MAINRAM_MAX_ADDR - hdr->arm7_load_addr)
       return ERR_NDS_BAD_ADDRS;
   }
   if (hdr->arm7_entrypoint < hdr->arm7_load_addr ||
-      hdr->arm7_entrypoint > hdr->arm7_load_addr + hdr->arm7_load_size)
+      hdr->arm7_entrypoint - hdr->arm7_load_addr > hdr->arm7_load_size)
     return ERR_NDS_BAD_ENTRYP;
 
   // Clear the main memory areas where payload can be loaded.

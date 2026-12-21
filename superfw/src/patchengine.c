@@ -612,6 +612,11 @@ bool unserialize_patch(const uint8_t *buffer, unsigned size, t_patch *patch) {
   buffer += sizeof(patch->prgs);
   memcpy(patch->op, buffer, sizeof(patch->op));
 
+  /* Programs are copied into the image by length; a length past data[]
+     would read out of bounds. */
+  for (unsigned i = 0; i < MAX_PATCH_PRG; ++i)
+    if (patch->prgs[i].length > sizeof(patch->prgs[i].data))
+      return false;
   return patch->wcnt_ops + patch->save_ops + patch->irqh_ops + patch->rtc_ops <= MAX_PATCH_OPS;
 }
 
@@ -630,7 +635,9 @@ bool load_rom_patches(const char *romfn, t_patch *patches) {
 
   uint8_t buf[1024];
   UINT rdbytes;
-  if (FR_OK != f_read(&fd, buf, sizeof(buf), &rdbytes))
+  FRESULT result = f_read(&fd, buf, sizeof(buf), &rdbytes);
+  f_close(&fd);
+  if (FR_OK != result)
     return false;
 
   return unserialize_patch(buf, rdbytes, patches);
@@ -651,7 +658,9 @@ bool load_cached_patches(const char *romfn, t_patch *patches) {
 
   uint8_t buf[1024];
   UINT rdbytes;
-  if (FR_OK != f_read(&fd, buf, sizeof(buf), &rdbytes))
+  FRESULT result = f_read(&fd, buf, sizeof(buf), &rdbytes);
+  f_close(&fd);
+  if (FR_OK != result)
     return false;
 
   return unserialize_patch(buf, rdbytes, patches);

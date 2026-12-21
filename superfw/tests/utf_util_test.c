@@ -38,6 +38,13 @@ int main() {
   assert(4 == utf8_strlen("s㐀㐁a"));
   assert(1 == utf8_strlen("😀"));
   assert(4 == utf8_strlen("a😀😀a"));
+  /* Truncated or invalid sequences consume only the lead byte and must not
+     walk past the terminator. */
+  assert(1 == utf8_strlen("\xE9"));
+  assert(1 == utf8_strlen("\xC3"));
+  assert(2 == utf8_strlen("a\xE9"));
+  assert(2 == utf8_strlen("\xE9" "z"));
+  assert(2 == utf8_strlen("\xF0\x9F"));
 
   assert('f'  == utf8_decode("f"));
   assert(0xE7 == utf8_decode("ç"));
