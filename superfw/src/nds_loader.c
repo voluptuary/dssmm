@@ -189,7 +189,7 @@ static unsigned load_nds_file(FIL *fd, const void *dldi_driver) {
       offset += next_offset;
 
       t_dldi_header *dldi_stub = (t_dldi_header*)&arm7_addr[offset];
-      if (dldi_stub_validate(dldi_stub, driver_size))
+      if (dldi_stub_validate(dldi_stub, driver_size, hdr->arm7_load_size - offset))
         dldi_stub_patch((t_dldi_driver*)dldi_stub, driver);
       offset += 4;
     }
@@ -218,7 +218,7 @@ static unsigned load_nds_file(FIL *fd, const void *dldi_driver) {
       offset += next_offset;
 
       t_dldi_header *dldi_stub = (t_dldi_header*)&arm9_addr[offset];
-      if (dldi_stub_validate(dldi_stub, driver_size))
+      if (dldi_stub_validate(dldi_stub, driver_size, hdr->arm9_load_size - offset))
         dldi_stub_patch((t_dldi_driver*)dldi_stub, driver);
       offset += 4;
     }

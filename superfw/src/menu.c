@@ -5303,10 +5303,10 @@ static void keypress_menu_tools(unsigned newkeys) {
       set_supercard_mode(MAPPED_SDRAM, true, false);
 
       progress_action=ProgressRamTest;
-      if (sdram_test(loadrom_progress_abort))
-        spop.alert_msg = msgs[lang_id][MSG_BAD_SDRAM];
-      else
-        spop.alert_msg = msgs[lang_id][MSG_GOOD_RAM];
+      { int sdres = sdram_test(loadrom_progress_abort);
+        spop.alert_msg = sdres < 0 ? msgs[lang_id][MSG_BAD_SDRAM] :
+                         sdres > 0 ? msgs[lang_id][MSG_CANCEL] :
+                                     msgs[lang_id][MSG_GOOD_RAM]; }
 
       set_supercard_mode(MAPPED_SDRAM, true, true);
     }

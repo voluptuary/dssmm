@@ -71,7 +71,7 @@ typedef struct {
 int dldi_stub_find(const void *buffer, unsigned buf_size);
 
 // Validates a DLDI stub, given a required driver size.
-bool dldi_stub_validate(const t_dldi_header *h, unsigned required_size);
+bool dldi_stub_validate(const t_dldi_header *h, unsigned required_size, unsigned remaining);
 
 // Patches a DLDI driver into a DLDI stub, properly handling flags and relocations.
 void dldi_stub_patch(t_dldi_driver *stub, const t_dldi_driver *driver);

@@ -304,7 +304,7 @@ bool flash_program(uint32_t baseaddr, const uint8_t *buf, unsigned size) {
   for (unsigned i = 0; i < size; i += 512) {
     uint16_t tmp[256];
     set_supercard_mode(MAPPED_SDRAM, true, true);
-    memcpy(tmp, &buf[i], sizeof(tmp));
+    memcpy(tmp, &buf[i], MIN(512U, size - i));
 
     FLASH_WE_MODE();
     for (unsigned off = 0; off < 512 && i+off < size; off += 2) {
@@ -340,6 +340,9 @@ bool flash_program(uint32_t baseaddr, const uint8_t *buf, unsigned size) {
 
 // Programs the built-in flash memory using the internal write buffer.
 bool flash_program_buffered(uint32_t baseaddr, const uint8_t *buf, unsigned size, unsigned bufsize) {
+  /* The buffer word count is (bufsize/2 - 1), so zero or odd sizes are invalid. */
+  if (!bufsize || (bufsize & 1))
+    return false;
   // Reset any previous command that might be ongoing.
   FLASH_WE_MODE();
   SLOT2_BASE_U16[0] = 0x00F0;
@@ -351,7 +354,7 @@ bool flash_program_buffered(uint32_t baseaddr, const uint8_t *buf, unsigned size
       uint32_t b32[128];
     } tmp;
     set_supercard_mode(MAPPED_SDRAM, true, true);
-    dma_memcpy32(tmp.b32, &buf[i], sizeof(tmp) / 4);
+    dma_memcpy32(tmp.b32, &buf[i], (MIN(512U, size - i) + 3) / 4);
     FLASH_WE_MODE();
 
     for (unsigned off = 0; off < 512 && i+off < size; off += wrsize) {
@@ -403,7 +406,11 @@ void flash_read(uint32_t baseaddr, uint8_t *buf, unsigned size) {
     memcpy32(tmp, ptr, 512);
 
     set_supercard_mode(MAPPED_SDRAM, true, true);
-    memcpy32(&buf[i], tmp, tocpy);
+    /* memcpy32 copies whole words; keep the tail byte-exact. */
+    unsigned words = tocpy & ~3u;
+    memcpy32(&buf[i], tmp, words);
+    for (unsigned j = words; j < tocpy; ++j)
+      buf[i + j] = ((uint8_t *)tmp)[j];
     FLASH_WE_MODE();
   }
 

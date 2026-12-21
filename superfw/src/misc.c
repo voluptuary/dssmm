@@ -65,8 +65,10 @@ int sdram_test(progress_abort_fn progcb) {
 
     // Update progress every now and then.
     if (!((i+1) & 0xFFFF)) {
-      if (progcb(i >> 16, 128))
+      if (progcb(i >> 16, 128)) {
+        ret = 1;      // Aborted, not a pass.
         break;
+      }
     }
   }
 

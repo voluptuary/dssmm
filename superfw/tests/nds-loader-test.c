@@ -6,7 +6,7 @@ FRESULT f_lseek(FIL *file,FSIZE_t offset){return fseek(handles[file->obj.id],off
 void memset32(void *dst,uint32_t value,unsigned size){assert(!value);memset(dst,0,size);}
 void memcpy32(void *restrict dst,const void *restrict src,unsigned size){memcpy(dst,src,size);}
 int dldi_stub_find(const void *buffer,unsigned size){(void)buffer;(void)size;return -1;}
-bool dldi_stub_validate(const t_dldi_header *header,unsigned size){(void)header;(void)size;return false;}
+bool dldi_stub_validate(const t_dldi_header *header,unsigned size,unsigned remaining){(void)header;(void)size;(void)remaining;return false;}
 void dldi_stub_patch(t_dldi_driver *stub,const t_dldi_driver *driver){(void)stub;(void)driver;abort();}
 static void write_header(const t_nds_header *header) {
  char name[1024];path(name,"/test.nds");FILE *file=fopen(name,"wb");assert(file);

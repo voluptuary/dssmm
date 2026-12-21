@@ -40,10 +40,14 @@ int dldi_stub_find(const void *buffer, unsigned buf_size) {
   return -1;
 }
 
-// Validates a DLDI stub, given a required driver size.
-bool dldi_stub_validate(const t_dldi_header *h, unsigned required_size) {
-  // Has enough size to patch the driver.
-  return ((1 << h->avail_size) >= required_size);
+// Validates a DLDI stub, given a required driver size and the bytes left
+// in the payload from the stub onward.
+bool dldi_stub_validate(const t_dldi_header *h, unsigned required_size, unsigned remaining) {
+  if (!h || h->avail_size >= 32)
+    return false;
+  unsigned available = 1u << h->avail_size;
+  // Enough room for the driver, and the claimed room is really there.
+  return available >= required_size && available <= remaining;
 }
 
 // Patches a DLDI driver into a DLDI stub, properly handling flags and relocations.
@@ -51,16 +55,27 @@ void dldi_stub_patch(t_dldi_driver *stub, const t_dldi_driver *driver) {
   // Extract info from the driver.
   uint32_t dldi_stub_base = stub->h.addr_start;
   uint8_t avail_size = stub->h.avail_size;
+  if (avail_size >= 32 || driver->h.addr_end < driver->h.addr_start)
+    return;
+  unsigned available = 1u << avail_size;
 
   // The driver might be smaller, extract real size from start/end addrs.
   unsigned driver_size = driver->h.addr_end - driver->h.addr_start;
-  memcpy32(stub, driver, driver_size);
+  if (driver_size > available)
+    return;
+  /* memcpy32 rounds up to whole words; keep the tail byte-exact. */
+  unsigned words = driver_size & ~3u;
+  memcpy32(stub, driver, words);
+  for (unsigned i = words; i < driver_size; ++i)
+    ((uint8_t *)stub)[i] = ((const uint8_t *)driver)[i];
 
   // Restore/Copy some patched fields.
   stub->h.avail_size = avail_size;
 
-  // Clear DLDI's bss area.
-  if (driver->h.fix_flags & DLDI_FIX_BSS) {
+  // Clear DLDI's bss area (only when its range is inside the driver).
+  if ((driver->h.fix_flags & DLDI_FIX_BSS) &&
+      driver->h.bss_end >= driver->h.bss_start &&
+      driver->h.bss_start >= driver->h.addr_start && driver->h.bss_end <= driver->h.addr_end) {
     unsigned bss_size = driver->h.bss_end - driver->h.bss_start;
     unsigned bss_offs = driver->h.bss_start - driver->h.addr_start;
     uint32_t *bss_ptr = (uint32_t*)(((uint8_t*)stub) + bss_offs);
@@ -68,8 +83,10 @@ void dldi_stub_patch(t_dldi_driver *stub, const t_dldi_driver *driver) {
       *bss_ptr++ = 0;
   }
 
-  // Proceed to relocate GOT entries.
-  if (driver->h.fix_flags & DLDI_FIX_GOT) {
+  // Proceed to relocate GOT entries (only when its range is inside the driver).
+  if ((driver->h.fix_flags & DLDI_FIX_GOT) &&
+      driver->h.got_end >= driver->h.got_start &&
+      driver->h.got_start >= driver->h.addr_start && driver->h.got_end <= driver->h.addr_end) {
     unsigned got_size = driver->h.got_end - driver->h.got_start;
     unsigned got_offs = driver->h.got_start - driver->h.addr_start;
     uint32_t *got_ptr = (uint32_t*)(((uint8_t*)stub) + got_offs);

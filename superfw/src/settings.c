@@ -675,7 +675,9 @@ bool save_rom_settings(const char *fn, const t_rom_load_settings *rld, const t_r
 
     UINT wrbytes;
     res = f_write(&fd, buf, strlen(buf), &wrbytes);
-    if (res == FR_OK && f_close(&fd) != FR_OK)
+    if (res == FR_OK && wrbytes != strlen(buf))
+      res = FR_DISK_ERR;
+    if (f_close(&fd) != FR_OK && res == FR_OK)
       res = FR_DISK_ERR;
   }
 

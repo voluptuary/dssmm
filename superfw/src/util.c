@@ -140,9 +140,11 @@ void timestamp2date(uint32_t ts, t_dec_date *out) {
   out->hour = ts % 24;
   ts /= 24;
 
+  /* year is int8_t and the documented range is 2000-2099; clamp instead of
+     wrapping for an out-of-range persisted timestamp. */
   out->year = 0;
-  while(1) {
-    unsigned dcnt = isleap(out->year) ? 366 : 365;
+  while(out->year < 99) {
+    unsigned dcnt = isleap((uint8_t)out->year) ? 366 : 365;
     if (ts < dcnt)
       break;
     out->year++;
@@ -150,15 +152,17 @@ void timestamp2date(uint32_t ts, t_dec_date *out) {
   }
 
   out->month = 0;
-  while(1) {
-    unsigned mcnt = daycnt[isleap(out->year) ? 1 : 0][out->month];
-    out->month++;
+  while(out->month < 11) {
+    unsigned mcnt = daycnt[isleap((uint8_t)out->year) ? 1 : 0][out->month];
     if (ts < mcnt)
       break;
     ts -= mcnt;
+    out->month++;
   }
 
   out->day = ts + 1;
+  { unsigned maxday = daycnt[isleap((uint8_t)out->year) ? 1 : 0][out->month];
+    if (out->day > (int)maxday) out->day = maxday; }
 }
 
 void fixdate(t_dec_date *d) {
