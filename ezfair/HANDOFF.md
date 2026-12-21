@@ -756,3 +756,11 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
   bytes). The image-bin splash test now pins the committed artwork instead
   of DE's old firmware pixels.
 - verify-ezfair PASS (277s). Software evidence only.
+
+## 2026-12-21 (fourteenth) - Ported DE audit fixes
+
+- GBApatch.c: initialize the .mde result and guard the pc-relative
+  address underflow (same defects fixed in the DE lane).
+- ezkernelnew.c: the FAT16 chain walk ends at 0xFFF7 instead of treating
+  the FAT16 EOC range as data clusters.
+- verify-ezfair PASS (305s).
