@@ -1077,15 +1077,18 @@ static void load_patchdb_action(bool confirm) {
       for (unsigned off = 0; off < spop.p.pdb_ld.fs; off += 1024) {
         UINT rdbytes;
         uint32_t tmp[1024/4];
-        if (FR_OK != f_read(&fd, tmp, sizeof(tmp), &rdbytes)) {
+        unsigned chunk = spop.p.pdb_ld.fs - off < sizeof(tmp) ? spop.p.pdb_ld.fs - off : sizeof(tmp);
+        if (FR_OK != f_read(&fd, tmp, chunk, &rdbytes) || rdbytes != chunk) {
+          f_close(&fd);
           spop.alert_msg = msgs[lang_id][MSG_ERR_GENERIC];
           return;
         }
 
         set_supercard_mode(MAPPED_SDRAM, true, false);
-        dma_memcpy32(ROM_PATCHDB_U8 + off, tmp, sizeof(tmp)/4);
+        dma_memcpy32(ROM_PATCHDB_U8 + off, tmp, (rdbytes + 3) / 4);
         set_supercard_mode(MAPPED_SDRAM, true, true);
       }
+      f_close(&fd);
     }
     spop.alert_msg = msgs[lang_id][MSG_OK_GENERIC];
   }
@@ -1234,7 +1237,9 @@ NOINLINE static void browser_open(const char *fn, uint32_t fs) {
       else {
         UINT rdbytes;
         uint8_t tmp[512];
-        if (FR_OK != f_read(&fd, tmp, sizeof(tmp), &rdbytes) || rdbytes != sizeof(tmp))
+        FRESULT rres = f_read(&fd, tmp, sizeof(tmp), &rdbytes);
+        f_close(&fd);
+        if (FR_OK != rres || rdbytes != sizeof(tmp))
           spop.alert_msg = msgs[lang_id][MSG_FWUP_ERRRD];
         else if (!validate_gba_header(tmp))  // Is it a valid GBA ROM header?
           spop.alert_msg = msgs[lang_id][MSG_FWUP_BADHD];
@@ -1244,7 +1249,6 @@ NOINLINE static void browser_open(const char *fn, uint32_t fs) {
           spop.p.update.curr_state = FlashingReady;
           spop.pop_num = POPUP_FWFLASH;
           strbcpy(spop.p.update.fn, fn, sizeof(spop.p.update.fn));
-          f_close(&fd);
         }
       }
     }
@@ -1652,9 +1656,14 @@ static void draw_central_text_ovf(const char *t, volatile uint8_t *frame, unsign
 static void draw_central_text_wrapped(const char *t, volatile uint8_t *frame, unsigned x, unsigned y, unsigned maxw) {
   while (*t) {
     char tmp[128];
-    unsigned outw;
+    unsigned outw = 0;
     unsigned linechars = font_width_cap_space(t, maxw, &outw);
     unsigned charcnt = linechars ?: utf8_strlen(t);
+    /* A single unbreakable word can exceed the line buffer. */
+    if (charcnt > sizeof(tmp) - 1)
+      charcnt = sizeof(tmp) - 1;
+    if (!charcnt)
+      break;
     uint8_t *basept = (uint8_t*)&frame[y * SCREEN_WIDTH + x - outw / 2];
 
     memcpy(tmp, t, charcnt);

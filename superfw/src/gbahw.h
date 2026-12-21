@@ -86,7 +86,7 @@
 #define DMA_DAD(n)       (*(((volatile uint32_t *)(0x040000B4) + (n) * 3)))
 #define DMA_CTL(n)       (*(((volatile uint32_t *)(0x040000B8) + (n) * 3)))
 
-#define MEM_PALETTE_SIZE (96*1024)
+#define MEM_PALETTE_SIZE 1024     // The GBA palette is 512 halfwords.
 #define MEM_PALETTE      (((volatile uint16_t *) 0x05000000))
 
 #define MEM_VRAM_SIZE    (96*1024)
