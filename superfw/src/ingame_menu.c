@@ -802,9 +802,11 @@ bool action_reset_fw() {
 }
 bool action_reset_fw_nosave() {
   // Skip saving on reboot!
-  if (program_sram_dump(NULL, 0))
-    reset_fw();    // Go ahead and reboot to flash.
-
+  if (!program_sram_dump(NULL, 0)) {
+    popup.msg = msgs[ingame_menu_lang][IMENU_MSG_SAVEERR];
+    return false;
+  }
+  reset_fw();    // Go ahead and reboot to flash.
   popup.msg = msgs[ingame_menu_lang][IMENU_MSG_SAVEC];
   return false;
 }
@@ -1016,6 +1018,7 @@ bool state_load() {
       npf_snprintf(fn, sizeof(fn), "%s.%d.state", savestate_pattern, -state_slot);
       if (FR_OK == f_open(&fd, fn, FA_READ)) {
         bool success = readfd_mem_snapshot(&fd);
+        f_close(&fd);
         popup.msg = msgs[ingame_menu_lang][success ? IMENU_QLD_OK : IMENU_PLD_ERR];
       }
       else

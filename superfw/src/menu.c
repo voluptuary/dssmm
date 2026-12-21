@@ -497,7 +497,19 @@ typedef struct {
   uint8_t artwork_bmp_buffer[ARTWORK_BMP_MAX_SIZE] __attribute__((aligned(4)));
 } t_sdram_state;
 
-_Static_assert (sizeof(t_sdram_state) <= 14.5*1024*1024, "scratch SDRAM doesn't exceed 14.5MB");
+/* Fixed work buffers live in the SDRAM gap between the state and the font
+   base (0x08E80000). The asserts keep every region from overlapping. */
+#define MENU_SFX_BOUNCE_ADDR   0x08E20000u
+#define CAROUSEL_BG_CACHE_ADDR 0x08E40000u
+#define MENU_SFXD_RAM_ADDR     0x08E4A000u
+_Static_assert (sizeof(t_sdram_state) <= MENU_SFX_BOUNCE_ADDR - 0x08000000,
+                "SDRAM state overlaps the SFX bounce buffer");
+_Static_assert (MENU_SFX_BOUNCE_ADDR + 0x20000 <= CAROUSEL_BG_CACHE_ADDR,
+                "SFX bounce buffer overlaps the carousel background cache");
+_Static_assert (CAROUSEL_BG_CACHE_ADDR + 240 * 160 <= MENU_SFXD_RAM_ADDR,
+                "Carousel background cache overlaps the SFXD bank");
+_Static_assert (MENU_SFXD_RAM_ADDR + 0x10000 <= 0x08E80000,
+                "SFXD bank overlaps the font partition");
 
 t_sdram_state *sdr_state = (t_sdram_state*)0x08000000;
 uint8_t *hiscratch = (uint8_t*)ROM_HISCRATCH_U8;
@@ -1362,14 +1374,11 @@ static bool carousel_hot_valid;
 static int carousel_hot_index;
 static int browser_motion_offset;
 static browser_motion_state browser_motion;
-/* Decoded carousel background cache in the SDRAM gap after the SFX
-   bounce area (SFX clips are capped at 65520 samples < 0x10000;
-   SDRAM state entries follow at 0x08E40000). The RLE background
-   decode costs ~90k instructions; during carousel motion it ran
-   every frame on top of three scaled blits. Cache the decoded
-   frame per (dark,kind): settled frames DMA it whole, motion
-   frames restore only previous/current item rects from it. */
-#define CAROUSEL_BG_CACHE_ADDR 0x08E10000u
+/* The RLE background decode costs ~90k instructions; during carousel
+   motion it ran every frame on top of three scaled blits. Cache the
+   decoded frame per (dark,kind): settled frames DMA it whole, motion
+   frames restore only previous/current item rects from it. The address
+   is in the SDRAM layout block near t_sdram_state. */
 static int carousel_bg_cache_kind = -1;
 static bool carousel_bg_cache_dark;
 /* Previous item rects per Mode 4 page: pages alternate per flip, so
@@ -5442,11 +5451,10 @@ static int menu_sfx_playing;
 volatile int menu_sfx_expired;
 static uint32_t menu_sfx_clip_samples;
 static uint16_t menu_sfx_last_tm1;
-/* Whole-clip bounce buffer in the SDRAM gap between the 14 MiB
-   plugin aperture end (0x08E00000) and the font base (0x08E80000):
-   only the first 256 KiB of the gap is unused (the SDRAM state
-   entries follow), far more than any clip's padded length (max
-   36704 samples today; play() refuses >65520). The gap stays
+/* Whole-clip bounce buffer after the SDRAM state and before the font
+   base (see the layout asserts near t_sdram_state), far more than any
+   clip's padded length (max 36704 samples today; play() refuses
+   >65520). The gap stays
    readable while the SD interface is mapped (like the fonts),
    unlike the assets region at 0x09E00000 under the SD overlay. Playback mirrors DE
    UIAudio exactly: DMA1 FIFO + REPEAT + 4-word count loops the
@@ -5456,13 +5464,9 @@ static uint16_t menu_sfx_last_tm1;
    timing can loop or replay a clip. Cart-window scan/DMA proved
    inaudible and contending on SuperChis (Builds 1543-1546);
    chunked EWRAM refill (1547-1552) left boundary/refill artifacts. */
-#define MENU_SFX_BOUNCE_ADDR 0x08E00000u
 /* SFXD asset is UPKR-compressed in flash (17,216 of 49,200 bytes)
-   and unpacked once, on first play, into the unused SDRAM hole
-   after the carousel background cache (38,400 bytes at
-   0x08E10000) and before the SDRAM state entries at 0x08E40000.
-   The bounce buffer above remains the per-clip staging area. */
-#define MENU_SFXD_RAM_ADDR 0x08E20000u
+   and unpacked once, on first play, after the carousel background
+   cache. The bounce buffer above remains the per-clip staging area. */
 static bool menu_sfxd_ready;
 static bool menu_sfxd_tried;
 static void menu_sfx_stop_hw(void)

@@ -26,8 +26,8 @@
 // Config config maximum values here and there
 #define MAX_FN_LEN                 256
 #define FLASHG_MAXFN_CNT           32            // No more than 32 games in NOR
-#define BROWSER_MAXFN_CNT     (16*1024)
-#define RECENT_MAXFN_CNT          (200)
+#define BROWSER_MAXFN_CNT     16000
+#define RECENT_MAXFN_CNT          (64)
 
 #define MAX_BACKUP_CNT             16
 

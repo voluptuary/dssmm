@@ -931,3 +931,20 @@ Verified but deferred (needs a layout decision):
 
 Remaining reported findings from the four sub-audits are listed in
 docs/AUDIT-2026-12-21.md for continuation. verify-superfw PASS (876s).
+
+## 2026-12-21 (third) - SDRAM layout fix and more audit findings
+
+- The three fixed SDRAM work buffers (SFX bounce, carousel background
+  cache, SFXD bank) moved out of the tail of t_sdram_state: the browser
+  entry count is now 16,000 (was 16,384) and the recent list 64 (was 200),
+  and the buffers sit at 0x08E20000/0x08E40000/0x08E4A000 before the font
+  base. Four static asserts pin the layout. Folders past ~7,900 entries
+  could previously clobber the sound/background buffers.
+- Also fixed: DLDI exact-fit scan position, a -1 flash read when no NOR
+  entry is valid, a save-error message after a failed SRAM dump, a leaked
+  savestate file, and two contradictory comments.
+- Verification in this environment: all three board builds PASS, six
+  affected host tests PASS, and a clean-save mGBA scene boot shows the
+  green render marker. The verify-superfw wrapper's isolated-worktree
+  path was unreliable in this environment (it built an old commit), so
+  the working tree was verified directly instead.

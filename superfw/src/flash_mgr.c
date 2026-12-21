@@ -54,7 +54,8 @@ static int find_latest(uint32_t flash_addr, unsigned max_size, t_reg_entry *hdr)
     off += esz;
   }
 
-  flash_read(flash_addr + ret, (uint8_t*)hdr, sizeof(*hdr));
+  if (ret >= 0)
+    flash_read(flash_addr + ret, (uint8_t*)hdr, sizeof(*hdr));
   return ret;
 }
 

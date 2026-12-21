@@ -28,7 +28,7 @@ int dldi_stub_find(const void *buffer, unsigned buf_size) {
     return -1;
 
   const uint8_t *buf8 = (uint8_t*)buffer;
-  for (unsigned i = 0; i < buf_size - sizeof(t_dldi_header); i += 4) {
+  for (unsigned i = 0; i + sizeof(t_dldi_header) <= buf_size; i += 4) {
     const t_dldi_header *h = (t_dldi_header*)&buf8[i];
     if (h->magic == 0xBF8DA5ED &&
         h->signature[0] == 0x69684320 && h->signature[1] == 0x006d6873) {

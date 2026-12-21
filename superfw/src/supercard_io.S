@@ -728,7 +728,7 @@ receive_sdcard_response:
 
 .global send_sdcard_commandbuf
 .thumb_func
-// Waits for a response (or returns error) and receives a response to a buffer.
+// Sends a command buffer to the card.
 // r0: buffer pointer to send
 // r1: command length in bytes
 send_sdcard_commandbuf:
