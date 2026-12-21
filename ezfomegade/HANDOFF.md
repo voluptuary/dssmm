@@ -502,3 +502,9 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
   the saved NOR selection, and Boot_NOR_game refuses an out-of-range index.
   Previously a stale SD-page selection could index pNorFS unchecked.
   verify-ezfomegade PASS (140s).
+- Follow-up batch: FAT16 chain end stops at 0xFFF7; alias display only when a
+  name is actually truncated; scrolling compares display units; DrawPic honors
+  its horizontal clip; Clear/ClearWithBG/DrawPic reject off-screen origins; the
+  text surface clamp no longer treats zero as unlimited; the firmware update
+  message prints the version byte; the Chinese font comment matches the code;
+  the SETTINGS.TXT language comment lists Thai. verify-ezfomegade PASS (144s).

@@ -26,6 +26,7 @@ void IWRAM_CODE Clear(u16 x, u16 y, u16 w, u16 h, u16 c, u8 isDrawDirect)
 	else
 		p = Vcache;
 
+    if(x>=240 || y>=160) return;
     hh = (y+h>160)?160:(y+h);
     ww  = (x+w>240)?(240-x):w;
 
@@ -47,6 +48,7 @@ void IWRAM_CODE ClearWithBG(u16* pbg,u16 x, u16 y, u16 w, u16 h, u8 isDrawDirect
 	else
 		p = Vcache;
 
+    if(x>=240 || y>=160) return;
     hh = (y+h>160)?160:(y+h);
     ww  = (x+w>240)?(240-x):w;
 
@@ -64,6 +66,7 @@ void IWRAM_CODE DrawPic(u16 *GFX, u16 x, u16 y, u16 w, u16 h, u8 isTrans, u16 tc
 	else
 		p = Vcache;
 		
+  if(x>=240 || y>=160) return;
   hh = (y+h>160)?160:(y+h);
   ww  = (x+w>240)?(240-x):w;	
 	
@@ -80,7 +83,7 @@ void IWRAM_CODE DrawPic(u16 *GFX, u16 x, u16 y, u16 w, u16 h, u8 isTrans, u16 tc
 	else
 	{
 		for(yi=y; yi < hh; yi++)
-			dmaCopy(GFX+(yi-y)*w,p+yi*240+x,w*2); 
+			dmaCopy(GFX+(yi-y)*w,p+yi*240+x,ww*2); 
 	}
 }
 //---------------------------------------------------------------------------------
@@ -496,11 +499,14 @@ static void DrawHZText12Surface(char *str, u16 len, u16 x, u16 y, u16 c, u16 *v)
 
 	l=strlen(str);
 
-	if(x>=240 || y>=160)
+	/* ASCII glyphs are 8px wide: at x>232 even one would cross the row.
+	   A zero len means unlimited, so clamp it to the actual room and never
+	   let the loop treat a zero as unlimited again. */
+	if(x>=240 || y>=160 || x>232)
 		return;
 	if(len==0 || len>(240-x)/6)
 		len=(240-x)/6;
-    while((hi<l) && ((len == 0) || (shown < len)))
+    while((hi<l) && (shown < len))
     {
 		c1 = str[hi];
     	hi++;

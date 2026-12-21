@@ -549,7 +549,7 @@ static void Launcher_CopyIndexedName(char *dst, u32 dst_size, const TCHAR *filen
 
 	source_length = strlen(filename);
 	copy_length = (source_length < dst_size - 1) ? source_length : dst_size - 1;
-	if(source_length >= dst_size - 1 && flags)
+	if(source_length > dst_size - 1 && flags)
 		*flags |= FM_ENTRY_ALIAS_DISPLAY;
 	/* FatFs exposes CP936 OEM bytes. Never leave half of a double-byte glyph
 	   at the end of the clipped display prefix. */
@@ -3204,7 +3204,7 @@ void Filename_loop(u32 shift,u32 show_offset,u32 file_select,u32 haveThumbnail)
 				Launcher_GetSDListDisplayNameWithFavourite(absolute_index - folder_total, char_num, temp_filename, sizeof(temp_filename));
 		}
 
-		namelen = strlen(temp_filename);
+		namelen = DrawText12VisibleLength(temp_filename);
 		if(namelen >(char_num-1) )
 		{
 			u32 cycle_len;
@@ -4677,7 +4677,7 @@ u32 Check_game_RTS_FAT(TCHAR *filename,u32 game_save_rts)
 	#endif
 	if((&EZcardFs)->fs_type == FS_FAT16)
 	{
-		lastest_cluster = 0xFFFF;
+		lastest_cluster = 0xFFF7; // FAT16 EOC starts at 0xFFF8
 	}
 	else{
 		lastest_cluster = 0xFFFFFF7;
@@ -11392,7 +11392,7 @@ static void Launcher_SaveUnifiedSettings(void)
         f_printf(&f, "\n# Options: On, Off\n");
         f_printf(&f, "# Sounds controls launcher UI button sounds after startup.\n");
         f_printf(&f, "Sounds = %s\n", launcher_sounds_enabled ? "On" : "Off");
-        f_printf(&f, "\n# Options: English (UK), English (US), Espa\303\261ol, Fran\303\247ais, Portugu\303\252s, Deutsch, T\303\274rk\303\247e, Italiano, Nederlands, Svenska, Suomi, Chinese\n");
+        f_printf(&f, "\n# Options: English (UK), English (US), Espa\303\261ol, Fran\303\247ais, Portugu\303\252s, Deutsch, T\303\274rk\303\247e, Italiano, Nederlands, Svenska, Suomi, Chinese, Thai\n");
         f_printf(&f, "Language = %s\n", Launcher_LanguageName());
         f_printf(&f, "\n# Options: Start, Select, L, A, B\n");
         f_printf(&f, "Quick start hotkey = %s\n", Launcher_KeyName((u8)gl_auto_start_key));

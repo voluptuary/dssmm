@@ -505,7 +505,7 @@ void LoadChinese(void)
 	gl_enabled = (char*)zh_enabled;
 	gl_disabled = (char*)zh_disabled;
 
-	// For Chinese, Use old font
+	// Chinese uses the shared ASCII font like the other languages.
 	gl_font_above_extent = 0;
 	ASC_DATA = (unsigned char*)ASC_DATA_NEW;
 

@@ -679,7 +679,7 @@ void IWRAM_CODE Check_FW_update()
 	}
 
 	if (updateFirmware) {
-		sprintf(msg,"Current firmware version: V%02d",DEcard_FW_readver);
+		sprintf(msg,"Current firmware version: V%02d",DEcard_FW_ver);
 		DrawHZText12(msg,0,2,offset_Y+1*line_x, 0x7FFF,1);
 
 		sprintf(msg,"Please use the OFFICIAL kernel to");
