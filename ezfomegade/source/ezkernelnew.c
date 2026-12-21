@@ -140,9 +140,12 @@ static u32 launcher_start_title_scroll_frame = 0;
 #define LAUNCHER_LIST_ART_BUFFERABLE_KEYS (KEY_A | KEY_B)
 #define LAUNCHER_THUMB_BMP_HEADER 0x36
 #define LAUNCHER_THUMB_STRIDE (120 * 80 * 2)
+/* Each slot is read from header-before-pixels, so the pitch must include
+   the header or one slot overwrites the tail of the previous image. */
+#define LAUNCHER_THUMB_SLOT (LAUNCHER_THUMB_BMP_HEADER + LAUNCHER_THUMB_STRIDE)
 #define LAUNCHER_THUMB_SELECTED_OFFSET (0x10000 + LAUNCHER_THUMB_BMP_HEADER)
-#define LAUNCHER_THUMB_PREV_OFFSET (LAUNCHER_THUMB_SELECTED_OFFSET + LAUNCHER_THUMB_STRIDE)
-#define LAUNCHER_THUMB_NEXT_OFFSET (LAUNCHER_THUMB_SELECTED_OFFSET + 2 * LAUNCHER_THUMB_STRIDE)
+#define LAUNCHER_THUMB_PREV_OFFSET (LAUNCHER_THUMB_SELECTED_OFFSET + LAUNCHER_THUMB_SLOT)
+#define LAUNCHER_THUMB_NEXT_OFFSET (LAUNCHER_THUMB_SELECTED_OFFSET + 2 * LAUNCHER_THUMB_SLOT)
 /* Marked artwork stores "DST1" in the BMP reserved header bytes (6..9).
    Tagged pixels use 0x8000 in RAM as a transparent sentinel; ordinary BMPs
    and the existing GBA/CUSTOM collections are left byte-for-byte unchanged. */
@@ -183,7 +186,7 @@ typedef char LauncherListThumbStageEndsBeforeSelectedRow[
 typedef char LauncherListRowFitsTailScratch[
 	(LAUNCHER_LIST_ROW_CACHE_TAIL + LAUNCHER_LIST_ROW_BYTES <= MAX_pReadCache_size) ? 1 : -1];
 typedef char LauncherTitleThumbsEndBeforeTail[
-	(0x19800 + LAUNCHER_THUMB_BMP_HEADER + 120 * 80 * 2 <= LAUNCHER_LIST_ROW_CACHE_TAIL) ? 1 : -1];
+	(LAUNCHER_THUMB_NEXT_OFFSET + 120 * 80 * 2 <= LAUNCHER_LIST_ROW_CACHE_TAIL) ? 1 : -1];
 
 static u16 launcher_start_preview_cache[LAUNCHER_START_PREVIEW_CACHE_COUNT][LAUNCHER_START_THUMB_W * LAUNCHER_START_THUMB_H]EWRAM_BSS;
 static char launcher_start_preview_path[LAUNCHER_START_PREVIEW_CACHE_COUNT][LAUNCHER_START_PREVIEW_PATH_LEN]EWRAM_BSS;
