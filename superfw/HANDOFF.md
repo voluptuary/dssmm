@@ -948,3 +948,17 @@ docs/AUDIT-2026-12-21.md for continuation. verify-superfw PASS (876s).
   green render marker. The verify-superfw wrapper's isolated-worktree
   path was unreliable in this environment (it built an old commit), so
   the working tree was verified directly instead.
+
+## 2026-12-21 (fourth) - Hardware-test feedback fixes
+
+- List+Art: the DE rail is clamped above the 16px address bar (the Bottom
+  position overlapped it by 8px).
+- Help: the top-bar text is redrawn every frame (the per-frame bar
+  background was erasing the cached header); topic pages now use the Info
+  menu's full-width lined panel with padded text and footer hints.
+- Settings > System: the selected row's text uses the white selected-text
+  palette entry, so a dark accent keeps contrast.
+- Interface/View options: A applies the same value change as Right; rows
+  with a dedicated A action keep it.
+- Verified on the Chis build: board build PASS, Help visual scenes 36/37
+  PASS.

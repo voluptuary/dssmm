@@ -1957,6 +1957,9 @@ static void render_browser_list(volatile uint8_t *frame) {
         art_h = 60;
         art_x = SCREEN_WIDTH - 8 - art_w;
         art_y = art_position == 0 ? 27 : art_position == 1 ? 20 + (140 - art_h) / 2 : SCREEN_HEIGHT - 8 - art_h;
+        /* Keep the rail above the bottom address bar (16px). */
+        if(art_y + art_h > SCREEN_HEIGHT - 16)
+          art_y = SCREEN_HEIGHT - 16 - art_h;
 #else
         art_x = 120 + (120 - preview_info.width) / 2;
         art_y = 40;
@@ -3240,8 +3243,13 @@ void render_tools(volatile uint8_t *frame) {
     if(tools_motion.active && motion_step==8)tools_motion.active=false;
   }
   unsigned top = menu_theme>=THEME_DSSMM_LIGHT ? 86 - (pitch*(ToolsMAX-1)+16)/2 : 26;
-  for (unsigned i = 0; i < ToolsMAX; i++)
-    draw_text_ovf(msgs[lang_id][MSG_TOOLS0_SDRAM + i], frame, 22, top + pitch * i, 206);
+  for (unsigned i = 0; i < ToolsMAX; i++) {
+    /* The selection bar is dark for dark accents; keep its text legible. */
+    if (menu_theme >= THEME_DSSMM_LIGHT && i == smenu.tools.selector)
+      draw_text_ovf_color(msgs[lang_id][MSG_TOOLS0_SDRAM + i], frame, 22, top + pitch * i, 206, SELECTED_TEXT);
+    else
+      draw_text_ovf(msgs[lang_id][MSG_TOOLS0_SDRAM + i], frame, 22, top + pitch * i, 206);
+  }
 
   smenu.anim_state = (smenu.anim_state + 1) & 255;
   draw_central_text("▸", frame, menu_theme>=THEME_DSSMM_LIGHT?10:11 + (smenu.anim_state >> 6), top + pitch * smenu.tools.selector);
@@ -3700,12 +3708,18 @@ static void render_launcher_help_list(volatile uint8_t *frame) {
 }
 
 static void render_launcher_help_topic(volatile uint8_t *frame) {
-  render_dssmm_settings_background(frame,launcher_help_topic_name(launcher_help_topic));
+  /* Same full-width lined panel as the Info menu, with padded text. */
+  draw_lined_panel(frame);
+  render_dssmm_settings_header(frame,launcher_help_topic_name(launcher_help_topic));
   const char *const *lines=launcher_help_lines(launcher_help_topic);
-  for(unsigned i=0;i<launcher_help_line_total();++i)
-    draw_text_ovf(lines[i],frame,12,launcher_help_line_y(i),216);
-  draw_text_ovf("B: Back",frame,12,146,96);
-  draw_rightj_text("Start: Home",frame,228,146);
+  const int row0=26;
+  const int line_h=menu_font==FONT_STYLE_DSSMM?14:16;
+  const unsigned rows=launcher_help_line_total();
+  for(unsigned i=0;i<rows;++i)
+    draw_text_ovf(lines[i],frame,8,row0+(int)i*line_h,224);
+  const int hint_y=row0+(int)rows*line_h+2;
+  draw_text_ovf("B: Back",frame,8,hint_y,96);
+  draw_rightj_text("Start: Home",frame,232,hint_y);
 }
 #endif
 
@@ -3839,6 +3853,12 @@ void menu_render(unsigned fcnt) {
     }
     if(launcher_page==1){render_start_bar(frame);launcher_draw_selection(frame);}
     else if(launcher_page==2)render_dssmm_settings_header(frame,"Settings");
+#ifdef DSSMM_HELP_CATEGORY
+    /* The top bar background is redrawn every frame, so the header text must
+       be too, or the cached page loses it after the first frame. */
+    else if(launcher_page==3)render_dssmm_settings_header(frame,"Help");
+    else render_dssmm_settings_header(frame,launcher_help_topic_name(launcher_help_topic));
+#endif
     render_menu_notice(frame);
     return;
   }
@@ -5134,6 +5154,10 @@ static void open_menu_clock(void) {
 }
 
 static void keypress_menu_uisettings(unsigned newkeys) {
+  /* DE parity: A on a value row applies the same change as Right. The rows
+     with a dedicated A action still handle it below. */
+  if (newkeys & KEY_BUTTA)
+    newkeys |= KEY_BUTTRIGHT;
   int previous=smenu.uiset.selector,previous_off=smenu.uiset.seloff;
   int from=interface_motion_y();
   unsigned previous_font=menu_font;

@@ -40,8 +40,9 @@ if scene in (10,15):
 elif scene in (9,20,21,22,25,36):
  points=[(x,y,x) for y in (149,150,151) for x in range(112,224)]
 elif scene==37:
- # Topic pages carry left/right footer text; check the free center band.
- points=[(x,y,x) for y in (149,150,151) for x in range(60,150)]
+ # Topic pages use the lined Info panel; its content is asserted below and
+ # the header is procedural, so there is no raw-background row to compare.
+ points=[]
 elif scene==26:
  points=[(x,y,x) for y in (149,150,151) for x in range(112,158)]
 else:
@@ -61,7 +62,8 @@ if scene in (36,37):
  bg=lambda x,y:tuple((((source[y*240+x]>>b)&31)<<3)|(((source[y*240+x]>>b)&31)>>2) for b in (0,5,10))
  bands=range(5) if scene==36 else range(7)
  for band in bands:
-  y=22+band*14 if font==1 else 24+band*18
+  if scene==36: y=22+band*14 if font==1 else 24+band*18
+  else: y=26+band*(14 if font==1 else 16)
   ink=sum(1 for yy in range(y,y+12) for x in range(20,220) if rgb(x,yy)!=bg(x,yy))
   assert ink>20,f'Scene{scene}: Help row {band} has no rendered text'
 if scene==20 and font==1 and not dark:
