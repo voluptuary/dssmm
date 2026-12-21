@@ -53,6 +53,8 @@
 #include "ingame.h"
 #include "emu.h"
 #include "recent.h"
+#include "favourite.h"
+#include "key_gestures.h"
 #include "flash_mgr.h"
 #include "flash.h"
 #include "sha256.h"
@@ -389,6 +391,12 @@ static struct { int16_t from_y,to_y; unsigned start; bool active; } set_motion;
 static struct { int16_t from_y,to_y; unsigned start; bool active; } tools_motion;
 static bool restart_required;
 static bool recent_dirty;
+/* DE hold/double-tap events and the shared favourites list. */
+#define KEY_START_LONG    0x8000
+#define KEY_SELECT_DOUBLE 0x4000
+#ifdef DSSMM_FAVOURITES
+static t_favourites favourites __attribute__((section(".sbss"),aligned(4)));
+#endif
 static void launcher_invalidate(void) {launcher_valid[0]=launcher_valid[1]=false;}
 unsigned insert_recent_fn(t_rentry *rentries, unsigned rcount, const char *fn, unsigned flags);
 
@@ -1132,6 +1140,18 @@ static void recent_reload() {
   smenu.anim_state = 0;
   smenu.recent.maxentries = recent_load_merged(sdr_state->rentries,(t_rentry*)sdr_state->scratch);
 }
+
+#ifdef DSSMM_FAVOURITES
+/* Toggle a path in the shared favourites list and persist it; a failed save
+   reloads the on-disk list so the cache never disagrees with the card. */
+static bool favourite_toggle_path(const char *path) {
+  char stable[FAVOURITE_PATH_MAX];
+  strbcpy(stable, path, sizeof(stable));
+  if (!favourite_toggle(&favourites, stable)) return false;
+  if (!favourite_save(&favourites)) { favourite_load(&favourites); return false; }
+  return true;
+}
+#endif
 
 static void browser_invalidate_artwork(void);
 static void browser_reload(void);
@@ -3565,8 +3585,8 @@ static const char *const help_controls_lines[]={
   "B      Back one page",
   "Start   Return home",
   "Up/Down Choose topic",
-  "Hold A on Start to",
-  "launch Last Played"
+  "Hold Start deletes",
+  "Double Select favourites"
 };
 static const char *const help_operation_lines[]={
   "Settings save to",
@@ -3589,11 +3609,11 @@ static const char *const help_artwork_lines[]={
 static const char *const help_plugins_lines[]={
   "PLUG/<ext> runs a",
   "PogoShell plugin first.",
-  "Built-ins: GBC, NES,",
-  "PCE, SMS/GG, Atari,",
-  "image, MP3 and txt.",
-  "Plugins get the file and",
-  "a 0x58-byte argument block."
+  "Built-ins vary by board;",
+  "Info lists this card.",
+  "Plugins get the file,",
+  "the full path and a",
+  "0x58-byte argument block."
 };
 static const char *const help_about_lines[]={
   "SuperFW DSSMM kernel",
@@ -3896,6 +3916,9 @@ void menu_init(int sram_testres) {
 
   // Load recent ROMs (we could disable this for speed)
   recent_reload();
+#ifdef DSSMM_FAVOURITES
+  favourite_load(&favourites);
+#endif
 
   reload_theme(menu_theme);
   launcher_page=menu_theme>=THEME_DSSMM_LIGHT?1:0;launcher_selected=1;
@@ -4817,7 +4840,14 @@ static void keypress_menu_recent(unsigned newkeys) {
           spop.alert_msg = msgs[lang_id][MSG_ERR_READ];
       }
     }
-    else if (newkeys & KEY_BUTTSEL) {
+#ifdef DSSMM_FAVOURITES
+    else if (newkeys & KEY_SELECT_DOUBLE) {
+      // DE gesture: double SELECT toggles the selected entry's favourite.
+      if (smenu.recent.selector < smenu.recent.maxentries)
+        favourite_toggle_path(sdr_state->rentries[smenu.recent.selector].fpath);
+    }
+#endif
+    else if (newkeys & KEY_START_LONG) {
       void recent_del_cb(bool confirm) {
         if (confirm)
           delete_recent_flush(smenu.recent.selector);
@@ -4881,12 +4911,23 @@ static void keypress_menu_browse(unsigned newkeys) {
         browser_open(path, e->filesize);
       }
     }
-    else if (newkeys & KEY_BUTTSEL) {
+    else if (newkeys & KEY_START_LONG) {
       // Shows a file management menu.
       spop.pop_num = POPUP_FILE_MGR;
       spop.anim = 0;
       spop.selector = 0;
     }
+#ifdef DSSMM_FAVOURITES
+    else if (newkeys & KEY_SELECT_DOUBLE) {
+      // DE gesture: double SELECT toggles the selected file's favourite.
+      t_centry *e = sdr_state->filefilter[smenu.browser.selector];
+      if (e && !(e->attr & AM_DIR)) {
+        char path[MAX_FN_LEN];
+        npf_snprintf(path, sizeof(path), "%s%s", smenu.browser.cpath, e->fname);
+        favourite_toggle_path(path);
+      }
+    }
+#endif
   }
   if (newkeys & KEY_BUTTB) {
     // Try to go up in the dir structure
@@ -4933,7 +4974,7 @@ static void keypress_menu_norbrowse(unsigned newkeys) {
 
     if (newkeys & KEY_BUTTA)
       browser_open_nor(&sdr_state->nordata.games[smenu.fbrowser.selector]);
-    else if (newkeys & KEY_BUTTSEL) {
+    else if (newkeys & KEY_START_LONG) {
       // Prompt NOR entry deletion.
       void remove_nor_action(bool confirm) {
         if (!confirm)
@@ -5753,6 +5794,20 @@ void menu_keypress(unsigned newkeys) {
 
 // Only repeat keys A/B and Dir
 const uint16_t keyrep = 0x0F3;
+#ifdef DSSMM_DE_GESTURES
+static key_gesture_state gestures;
+
+/* Lists where DE uses long START to delete and double SELECT to favourite. */
+static bool menu_list_context(void) {
+  if(launcher_page || spop.pop_num || spop.qpop.message || spop.alert_msg ||
+     spop.rtcpop.callback) return false;
+  if(smenu.menu_tab == MENUTAB_RECENT) return !browser_view;
+#ifdef SUPPORT_NORGAMES
+  if(smenu.menu_tab == MENUTAB_NORBROWSE) return !browser_view;
+#endif
+  return smenu.menu_tab == MENUTAB_ROMBROWSE && !browser_view;
+}
+#endif
 static uint32_t keyreptmr[10] = {0};
 static uint8_t  keyrepcnt[10] = {0};
 static uint32_t prev_keys = 0;
@@ -5784,6 +5839,18 @@ uint16_t get_keypress() {
       keyreptmr[i] = 0;
   }
 
+#ifdef DSSMM_DE_GESTURES
+  unsigned events = key_gesture_step(&gestures, ckeys & KEY_BUTTSTA,
+      mkeys & KEY_BUTTSTA, mkeys & KEY_BUTTSEL, menu_list_context());
+  mkeys &= ~(KEY_BUTTSTA | KEY_BUTTSEL);
+  if(events & KEY_GESTURE_START) mkeys |= KEY_BUTTSTA;
+  if(events & KEY_GESTURE_START_LONG) mkeys |= KEY_START_LONG;
+  if(events & KEY_GESTURE_SELECT_DOUBLE) mkeys |= KEY_SELECT_DOUBLE;
+#else
+  /* Boards without the DE gesture layer keep SELECT's established action. */
+  if(mkeys & KEY_BUTTSEL) mkeys |= KEY_START_LONG;
+  mkeys &= ~KEY_BUTTSEL;
+#endif
   prev_keys = ckeys;
   return mkeys;
 }

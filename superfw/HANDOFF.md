@@ -816,9 +816,11 @@ Software-qualified only; SD/Lite remain physically unqualified.
 - `scripts/test-list-artwork.sh` compiles the Chis geometry and asserts the
   scaled transparent/opaque columns, text clipping, size suppression and
   native-theme OAM suppression; it passes.
-- Owner reports on SuperChis Prime that the built-in plugin PCE
-  icon/Exit return and the GG/SMS/plugin Exit paths all work. Recorded as
-  a Chis physical observation; SD/Lite remain unqualified.
+- Owner reports on SuperChis Prime that Exit works for the built-in
+  plugins (PCE return, GG/SMS and PogoShell paths); an earlier Build 777
+  observation also recorded a correct PCE exit. The PCE icon already
+  exists in software (res/icon-pce.h, ICON_PCECARD for .pce), so both
+  items are closed. SD/Lite remain unqualified.
 - verify-superfw PASS (`build/verify-superfw.log`).
 
 ## 2026-12-20 (second) - Help category restored beside Info on Chis
@@ -868,3 +870,21 @@ Software-qualified only; SD/Lite remain physically unqualified.
   switches, so milestone 2 must choose the gesture (double-tap with deferred
   delete, or a new key) before implementing the list view, heart marker and
   Start panel source.
+
+## 2026-12-20 (fifth) - DE gestures everywhere, SD matches Lite, Help on all boards
+
+- Lists use DE's gestures on every board: a long START hold opens the
+  delete/file-manager action, a short START still opens Start (on release),
+  and a double SELECT toggles a favourite. The timing is in
+  src/key_gestures.h and host-tested (deferred Start, long-hold latch,
+  double-tap window).
+- The SuperCard SD plugin set now matches Lite (Satoru, PocketNES, A26,
+  GBAvid, GBAmp3, S8GBA, SFX): Image, PCEAdvance and GBAtxt are no longer
+  bundled there, GBAmp3 is. The SD boot ROM is 502,272/524,288 (about
+  22 KB headroom; it was 352 bytes) and Lite is 502,252/507,904 (5,652
+  bytes). NGPGBA was never bundled on either board (Chis-only). The
+  SD/Lite firmware payload compresses at UPKR level 9.
+- Help is now enabled on SD and Lite too, and its Plugins page no longer
+  claims board-specific built-ins (Info lists the card).
+- The owner uploaded splash-screen artwork to docs/media (SPLASH-DSSMM,
+  SPLASH-Omega, SPLASH-SuperCard); it is not wired into the boot path yet.
