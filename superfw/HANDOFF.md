@@ -860,4 +860,11 @@ Software-qualified only; SD/Lite remain physically unqualified.
   capacity, overflow blocking, short writes, install-rename rollback and
   backup recovery. It caught a read-error latch that survived into the
   next load; favourite_load now resets it per call.
-- Not yet wired into the UI (milestone 2).
+- Not yet wired into the UI (milestone 2). Continuation notes from the DE
+  reference: DE toggles a favourite with a double-tap SELECT in both the SD
+  list and the Recents view, and stores the Start favourite index in
+  SETTINGS.TXT ("Favourite index") with FAVINDEX.TXT as its legacy source.
+  SuperFW uses SELECT for delete in those views and L/R for global tab
+  switches, so milestone 2 must choose the gesture (double-tap with deferred
+  delete, or a new key) before implementing the list view, heart marker and
+  Start panel source.
