@@ -261,6 +261,7 @@ INFILES=src/gba_ewram_crt0.S \
         src/artwork.c \
         src/artwork_file.c \
         src/recent.c \
+        src/favourite.c \
         src/cheats.c \
         src/flash.c \
         src/sha256.c \

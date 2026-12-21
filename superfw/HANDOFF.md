@@ -849,3 +849,15 @@ Software-qualified only; SD/Lite remain physically unqualified.
   DSSMM_HELP_CATEGORY and a launcher_help_move stub so its extracted hub
   and keypress code compiles against the Chis UI.
 - verify-superfw PASS (759s).
+
+## 2026-12-20 (fourth) - Favourites storage (milestone 1)
+
+- Added src/favourite.c/h: a DE-compatible /SYSTEM/FAVOURITES.TXT path
+  list (10 entries, 256-byte paths) with chunked loading, CRLF and
+  non-path row skipping, .bak recovery, overlong-row write blocking,
+  atomic tmp/backup save, find and toggle.
+- test-favourites.sh covers the absent file, CRLF and duplicates,
+  capacity, overflow blocking, short writes, install-rename rollback and
+  backup recovery. It caught a read-error latch that survived into the
+  next load; favourite_load now resets it per call.
+- Not yet wired into the UI (milestone 2).

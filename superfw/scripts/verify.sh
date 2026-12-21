@@ -223,6 +223,7 @@ queue_check test-theme-settings bash "$project_root/scripts/test-theme-settings.
 queue_check test-settings-io bash "$project_root/scripts/test-settings-io.sh"
 queue_check test-clean-list bash "$project_root/scripts/test-clean-list.sh"
 queue_check test-recents bash "$project_root/scripts/test-recents.sh"
+queue_check test-favourites bash "$project_root/scripts/test-favourites.sh"
 queue_check test-recent-artwork bash "$project_root/scripts/test-recent-artwork.sh"
 queue_check test-carousel-source bash "$project_root/scripts/test-carousel-source.sh"
 queue_check test-fileutil-boundaries bash "$project_root/scripts/test-fileutil-boundaries.sh"
