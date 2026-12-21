@@ -3626,7 +3626,8 @@ static const char *const help_controls_lines[]={
   "Start   Return home",
   "Up/Down Choose topic",
   "Hold Start deletes",
-  "Double Select favourites"
+  "Double Select favourites",
+  NULL
 };
 static const char *const help_operation_lines[]={
   "Settings save to",
@@ -3635,7 +3636,8 @@ static const char *const help_operation_lines[]={
   "theme, view and art.",
   "Games and Hardware",
   "filter native options.",
-  "Clock runs in menu."
+  "Clock runs in menu.",
+  NULL
 };
 static const char *const help_artwork_lines[]={
   "IMGS: wide art",
@@ -3644,7 +3646,8 @@ static const char *const help_artwork_lines[]={
   "and folder artwork.",
   "Title art may use the",
   "GBA header code BMP.",
-  "Artwork Off hides art."
+  "Artwork Off hides art.",
+  NULL
 };
 static const char *const help_plugins_lines[]={
   "PLUG/<ext> runs a",
@@ -3653,16 +3656,15 @@ static const char *const help_plugins_lines[]={
   "Info lists this card.",
   "Plugins get the file,",
   "the full path and a",
-  "0x58-byte argument block."
+  "0x58-byte argument block.",
+  NULL
 };
 static const char *const help_about_lines[]={
   "SuperFW DSSMM kernel",
-  "DS Style by FrankieT19",
-  "Merkin's Mix fork",
   "SuperFW by davidgfnet",
-  "PogoShell lineage",
-  "Info shows build and",
-  "card hardware details"
+  "DS Style by FrankieT19",
+  "Mixed by Merkin",
+  NULL
 };
 static unsigned launcher_help_topic_total(void) {return 5;}
 static const char *launcher_help_topic_name(unsigned topic) {
@@ -3683,7 +3685,12 @@ static const char *const *launcher_help_lines(unsigned topic) {
   default:return help_controls_lines;
   }
 }
-static unsigned launcher_help_line_total(void) {return 7;}
+static unsigned launcher_help_line_total(unsigned topic) {
+  const char *const *lines=launcher_help_lines(topic);
+  unsigned count=0;
+  while(lines[count] && *lines[count])count++;
+  return count;
+}
 static int launcher_help_line_y(unsigned row) {
   const int line_h=menu_font==FONT_STYLE_DSSMM?14:18;
   return (menu_font==FONT_STYLE_DSSMM?22:24)+(int)row*line_h;
@@ -3714,10 +3721,10 @@ static void render_launcher_help_topic(volatile uint8_t *frame) {
   const char *const *lines=launcher_help_lines(launcher_help_topic);
   const int row0=26;
   const int line_h=menu_font==FONT_STYLE_DSSMM?14:16;
-  const unsigned rows=launcher_help_line_total();
+  const unsigned rows=launcher_help_line_total(launcher_help_topic);
   for(unsigned i=0;i<rows;++i)
     draw_text_ovf(lines[i],frame,8,row0+(int)i*line_h,224);
-  const int hint_y=row0+(int)rows*line_h+2;
+  const int hint_y=row0+(int)rows*line_h+8;
   draw_text_ovf("B: Back",frame,8,hint_y,96);
   draw_rightj_text("Start: Home",frame,232,hint_y);
 }
@@ -5137,8 +5144,7 @@ static uint8_t step_color_choice(uint8_t current, int direction, uint8_t count) 
   unsigned position = 0;
   while (position < count && order[position] != current) ++position;
   if (position == count) position = 0;
-  if (direction < 0 && position) --position;
-  if (direction > 0 && position + 1 < count) ++position;
+  position = (position + (direction < 0 ? count - 1 : 1)) % count;
   return order[position];
 }
 
@@ -5169,7 +5175,7 @@ static void keypress_menu_uisettings(unsigned newkeys) {
       smenu.uiset.selector = ui_option_at(MIN(count-1,pos+1)); }
   if (newkeys & KEY_BUTTLEFT) {
     if (smenu.uiset.selector == UiSetTheme)
-      menu_theme = menu_theme ? menu_theme - 1 : 0;
+      menu_theme = (menu_theme + THEME_COUNT - 1) % THEME_COUNT;
     else if (smenu.uiset.selector == UiSetArtwork)
       artwork_mode = (artwork_mode + 2) % 3;
     else if (smenu.uiset.selector == UiSetView) {
@@ -5183,7 +5189,7 @@ static void keypress_menu_uisettings(unsigned newkeys) {
     else if (smenu.uiset.selector == UiSetAccent)
       menu_accent = step_color_choice(menu_accent, -1, ACCENT_COUNT);
     else if (smenu.uiset.selector == UiSetASpd)
-      anim_speed = anim_speed ? anim_speed - 1 : 0;
+      anim_speed = (anim_speed + animspd_cnt - 1) % animspd_cnt;
     else if (smenu.uiset.selector == UiSetWrap)
       wrap_list_mode = (wrap_list_mode + 2) % 3, carousel_wrap = wrap_list_mode != 0, browser_invalidate_artwork();
     else if (smenu.uiset.selector == UiSetArtPos)
@@ -5230,7 +5236,7 @@ static void keypress_menu_uisettings(unsigned newkeys) {
   }
   if (newkeys & KEY_BUTTRIGHT) {
     if (smenu.uiset.selector == UiSetTheme)
-      menu_theme = MIN(THEME_COUNT - 1, menu_theme + 1);
+      menu_theme = (menu_theme + 1) % THEME_COUNT;
     else if (smenu.uiset.selector == UiSetArtwork)
       artwork_mode = (artwork_mode + 1) % 3;
     else if (smenu.uiset.selector == UiSetView) {
@@ -5244,7 +5250,7 @@ static void keypress_menu_uisettings(unsigned newkeys) {
     else if (smenu.uiset.selector == UiSetAccent)
       menu_accent = step_color_choice(menu_accent, 1, ACCENT_COUNT);
     else if (smenu.uiset.selector == UiSetASpd)
-      anim_speed = MIN(animspd_cnt - 1, anim_speed + 1);
+      anim_speed = (anim_speed + 1) % animspd_cnt;
     else if (smenu.uiset.selector == UiSetWrap)
       wrap_list_mode = (wrap_list_mode + 1) % 3, carousel_wrap = wrap_list_mode != 0, browser_invalidate_artwork();
     else if (smenu.uiset.selector == UiSetArtPos)

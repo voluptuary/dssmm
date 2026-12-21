@@ -962,3 +962,12 @@ docs/AUDIT-2026-12-21.md for continuation. verify-superfw PASS (876s).
   with a dedicated A action keep it.
 - Verified on the Chis build: board build PASS, Help visual scenes 36/37
   PASS.
+
+## 2026-12-21 (fifth) - Help polish and option wrap
+
+- Help topic hints sit 6px lower inside the panel.
+- The About page now reads SuperFW by davidgfnet, DS Style by FrankieT19,
+  then "Mixed by Merkin"; topic pages are variable length instead of a
+  fixed seven rows.
+- Settings value rows (theme, animation speed, top bar, accent) wrap at
+  the ends instead of clamping, matching the other modulo rows.

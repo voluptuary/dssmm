@@ -27,11 +27,12 @@ static struct { int16_t from_y,to_y; unsigned start; bool active; } help_motion;
 '''+data+'\n'+input_fn+'''
 int main(void) {
   assert(launcher_help_topic_total()==5);
-  assert(launcher_help_line_total()==7);
   for(unsigned t=0;t<launcher_help_topic_total();++t) {
     assert(launcher_help_topic_name(t) && *launcher_help_topic_name(t));
     const char *const *lines=launcher_help_lines(t);
-    for(unsigned i=0;i<launcher_help_line_total();++i) {
+    unsigned n=launcher_help_line_total(t);
+    assert(n>=1 && n<=7);
+    for(unsigned i=0;i<n;++i) {
       assert(lines[i] && *lines[i]);
       assert(strlen(lines[i])<=36);
     }
