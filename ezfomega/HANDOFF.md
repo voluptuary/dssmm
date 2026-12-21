@@ -314,3 +314,10 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
   76,800-byte round trip. pack-splash.py now emits the explicit SWI 0x12
   wrapper that its committed header already used.
 - verify-ezfomega PASS (130s). Software evidence only.
+
+## 2026-12-21 - Ported DE audit fixes
+
+- GBApatch.c: clamp the patch-info count to EMax, initialize the .mde
+  result and guard the pc-relative address underflow (the same defects
+  fixed in the DE lane).
+- verify-ezfomega PASS (117s).

@@ -642,7 +642,11 @@ u32 Get_spend_address(u32* Data)
   if(updown == 0x00900000)
 		address = ii*4 + offset+16;
 	else if (updown == 0x00100000)
+	{
+		if(offset > ii*4 + 16)
+			return 0;
 		address = ii*4 - offset+16;
+	}
 	else
 		address = 0;
 
@@ -770,6 +774,7 @@ void GBA_patch_init_buffer(u32* buffer)
 	Nes_index = buffer[start+3];
 	g_Offset = buffer[start+4];
 	iCount2 = buffer[start+5];
+	if(iCount2 > EMax)iCount2 = 0;
 	iTrimSize = buffer[start+6];
 	EA_offset = buffer[start+7];
 
@@ -887,7 +892,7 @@ void make_mde_name(TCHAR*mdenamebuf,TCHAR* gamefilename)
 u8 Check_mde_file(TCHAR* gamefilename)
 {
 	UINT  ret;
-	u32 find_the_mdefile;
+	u32 find_the_mdefile = 0;
 	u32 mdefilesize;
 	u32 res;
 
