@@ -480,3 +480,14 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
   bytes), invalid UTF-8 and trailing CR/LF/TAB/NUL-adjacent cases. The
   differential run against v8.2.0 matches over 1,585 comparable cases with
   no overrun or behavior change.
+
+## 2026-12-21 - Adversarial audit batch 1
+
+- GBApatch.c: Check_pat rejects .pat files outside 304..MAX_pReadCache_size
+  and short reads; iCount2 is clamped to EMax; Check_mde_file initializes
+  find_the_mdefile and opens the file once; Get_spend_address rejects the
+  unsigned underflow in the ldr pc-relative case.
+- showcht.c: the CR removal now only drops an actual CR, so LF-only .cht
+  values keep their last character.
+- verify-ezfomegade PASS (129s).
+- Remaining reported DE findings are tracked in docs/AUDIT-2026-12-21.md.

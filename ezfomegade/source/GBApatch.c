@@ -650,7 +650,12 @@ u32 Get_spend_address(u32* Data)
   if(updown == 0x00900000)
 		address = ii*4 + offset+16;
 	else if (updown == 0x00100000)
+	{
+		/* Unsigned subtraction would wrap below the buffer. */
+		if(offset > ii*4 + 16)
+			return 0;
 		address = ii*4 - offset+16;
+	}
 	else
 		address = 0;
 
@@ -779,6 +784,9 @@ void GBA_patch_init_buffer(u32* buffer)
 	Nes_index = buffer[start+3];
 	g_Offset = buffer[start+4];
 	iCount2 = buffer[start+5];
+	/* The patch-info table has EMax entries; a corrupt count must not walk
+	   past it into arbitrary writes. */
+	if(iCount2 > EMax)iCount2 = 0;
 	iTrimSize = buffer[start+6];
 	EA_offset = buffer[start+7];
 
@@ -805,9 +813,15 @@ u32 Check_pat(TCHAR* gamefilename)
 		if(res == FR_OK)//have a old file
 		{
 			patfilesize = f_size(&gfile);
-			f_read(&gfile, pReadCache, patfilesize, &ret);
+			/* The parser consumes a fixed header after the table; never
+			   read past the EWRAM cache and never parse a short read. */
+			if(patfilesize < 304 || patfilesize > MAX_pReadCache_size ||
+			   f_read(&gfile, pReadCache, patfilesize, &ret) != FR_OK ||
+			   ret != patfilesize)
+				find_the_patfile = 0;
+			else
+				find_the_patfile = 1;
 			f_close(&gfile);
-			find_the_patfile = 1;
 		}
 		else
 		{
@@ -893,7 +907,7 @@ void make_mde_name(TCHAR*mdenamebuf,TCHAR* gamefilename)
 u8 Check_mde_file(TCHAR* gamefilename)
 {
 	UINT  ret;
-	u32 find_the_mdefile;
+	u32 find_the_mdefile = 0;
 	u32 mdefilesize;
 	u32 res;
 
@@ -903,11 +917,10 @@ u8 Check_mde_file(TCHAR* gamefilename)
 	res=f_chdir("/SYSTEM/SAVER");
 	if(res == FR_OK)
 	{
-		res = f_open(&gfile,mdenamebuf, FA_OPEN_EXISTING);
+		res = f_open(&gfile,mdenamebuf, FA_READ);
 
 		if(res == FR_OK)//have a old file
 		{
-			f_open(&gfile,mdenamebuf, FA_READ);
 			mdefilesize = f_size(&gfile);
 			if(mdefilesize <= MAX_pReadCache_size &&
 			   f_read(&gfile, pReadCache, mdefilesize, &ret) == FR_OK && ret == mdefilesize)
