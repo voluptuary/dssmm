@@ -14590,6 +14590,21 @@ static u32 Get_path_depth(const TCHAR *path)
 //---------------------------------------------------------------------------------
 #include "system_browser.h"
 
+/* Restore the saved NOR selection after returning to the NOR page from
+   Start/Settings; the carousel and boot paths use it directly. */
+static void Launcher_RestoreNorSelection(u32 *show_offset, u32 *file_select)
+{
+	*show_offset = gl_nor_show_offset_saved;
+	*file_select = gl_nor_file_select_saved;
+	if(*file_select > 9) *file_select = 9;
+	if(*show_offset + *file_select >= game_total_NOR)
+	{
+		if(game_total_NOR == 0) { *show_offset = 0; *file_select = 0; }
+		else if(game_total_NOR <= 10) { *show_offset = 0; *file_select = game_total_NOR - 1; }
+		else { *show_offset = game_total_NOR - 10; *file_select = 9; }
+	}
+}
+
 int main(void) {
 
 	irqInit();
@@ -15224,6 +15239,7 @@ re_showfile:
 						recents_view_active = 0;
 						Launcher_CloseSystemBrowser();
 						page_num = NOR_list;
+						Launcher_RestoreNorSelection(&show_offset, &file_select);
 						launcher_force_full_redraw = 1;
 					}
 					else if(res == 1){
@@ -15264,6 +15280,7 @@ re_showfile:
 						recents_view_active = 0;
 						Launcher_CloseSystemBrowser();
 						page_num = NOR_list;
+						Launcher_RestoreNorSelection(&show_offset, &file_select);
 						launcher_start_selected = 2;
 						launcher_force_full_redraw = 1;
 					}
@@ -16340,6 +16357,8 @@ void Boot_NOR_game(u32 show_offset,	u32 file_select,u32 key_L)
 	BYTE error_num;
 	u32 res;
 
+	if(show_offset + file_select >= game_total_NOR)
+		return;
 	Launcher_BeginLaunchScreen();
 	//DrawHZText12(gl_Loading,0,(240-strlen(gl_Loading)*6)/2,74, gl_color_text,1);
 

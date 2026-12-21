@@ -498,3 +498,7 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
   a carousel entered from Settings with an out-of-range restored index is
   clamped instead of opening blank and unresponsive. verify-ezfomegade PASS
   (146s).
+- Follow-up: returning to the NOR page from Start/Settings restores and clamps
+  the saved NOR selection, and Boot_NOR_game refuses an out-of-range index.
+  Previously a stale SD-page selection could index pNorFS unchecked.
+  verify-ezfomegade PASS (140s).
