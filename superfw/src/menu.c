@@ -1547,7 +1547,11 @@ static void draw_text_ovf_color(const char *t, volatile uint8_t *frame, unsigned
     draw_text_idx8_bus16(t, basept, SCREEN_WIDTH, color);
   else {
     char tmpbuf[256];
-    unsigned numchars = font_width_cap(t, maxw - THREEDOTS_WIDTH);
+    /* A narrow field must not underflow into an unbounded copy. */
+    unsigned room = maxw > THREEDOTS_WIDTH ? maxw - THREEDOTS_WIDTH : 0;
+    unsigned numchars = font_width_cap(t, room);
+    if (numchars > sizeof(tmpbuf) - 4)
+      numchars = sizeof(tmpbuf) - 4;
     memcpy(tmpbuf, t, numchars);
     memcpy(&tmpbuf[numchars], "...", 4);
     draw_text_idx8_bus16(tmpbuf, basept, SCREEN_WIDTH, color);
@@ -1654,7 +1658,11 @@ static void draw_central_text_ovf(const char *t, volatile uint8_t *frame, unsign
     draw_text_idx8_bus16(t, basept, SCREEN_WIDTH, (y<19 && menu_theme>=THEME_DSSMM_LIGHT?TOP_TEXT:FT_COLOR));
   } else {
     char tmpbuf[256];
-    unsigned numchars = font_width_cap(t, maxw - THREEDOTS_WIDTH);
+    /* A narrow field must not underflow into an unbounded copy. */
+    unsigned room = maxw > THREEDOTS_WIDTH ? maxw - THREEDOTS_WIDTH : 0;
+    unsigned numchars = font_width_cap(t, room);
+    if (numchars > sizeof(tmpbuf) - 4)
+      numchars = sizeof(tmpbuf) - 4;
     memcpy(tmpbuf, t, numchars);
     memcpy(&tmpbuf[numchars], "...", 4);
     uint8_t *basept = (uint8_t*)&frame[y * SCREEN_WIDTH + x - maxw / 2];
@@ -2226,7 +2234,15 @@ static void render_browser_carousel(volatile uint8_t *frame, bool vertical) {
   } else {
     unsigned tx = vertical ? 98 : 42, ty = vertical ? 85 : 122;
     unsigned tw = vertical ? 136 : 156;
-    if(menu_theme>=THEME_DSSMM_LIGHT)dssmm_background_clear(frame,menu_theme==THEME_DSSMM_DARK,tx,ty,tw,16);
+    unsigned bg_kind = vertical ? DSSMM_BG_VERTICAL : DSSMM_BG_HORIZONTAL;
+    /* dssmm_background_clear reproduces only the SD_LIST scanlines; the
+       carousel streams differ, so restore the band from the decoded cache
+       when it matches (same rects as the motion path). */
+    if(menu_theme>=THEME_DSSMM_LIGHT &&
+       carousel_bg_cache_kind == (int)bg_kind &&
+       carousel_bg_cache_dark == (menu_theme==THEME_DSSMM_DARK))
+      carousel_background_restore_rect(frame, tx, ty, tx + tw, ty + 16);
+    else if(menu_theme>=THEME_DSSMM_LIGHT)dssmm_background_clear(frame,menu_theme==THEME_DSSMM_DARK,tx,ty,tw,16);
     else for (unsigned row = 0; row < 16; ++row)
       dma_memset16(frame + (ty+row)*240 + tx, dup8(BG_COLOR), tw/2);
     if(menu_theme<THEME_DSSMM_LIGHT)dma_memset16(frame+144*240,dup8(BG_COLOR),240*16/2);
