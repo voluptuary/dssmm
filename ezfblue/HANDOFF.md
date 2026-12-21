@@ -307,3 +307,10 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
   targets/blue/source/launcher_splash_lz.h: 9,208 packed bytes with an
   exact 76,800-byte round trip.
 - verify-ezfblue PASS (166s). Software evidence only.
+
+## 2026-12-21 - Ported DE audit fixes
+
+- showcht.c: remove only a real CR from cheat values (LF-only files kept
+  their last character).
+- GBApatch.c: guard the pc-relative address underflow.
+- verify-ezfblue PASS (164s).

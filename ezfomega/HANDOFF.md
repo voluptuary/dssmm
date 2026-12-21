@@ -321,3 +321,5 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
   result and guard the pc-relative address underflow (the same defects
   fixed in the DE lane).
 - verify-ezfomega PASS (117s).
+- Follow-up: showcht.c removes only a real CR from cheat values (LF-only
+  files kept their last character). verify-ezfomega PASS (116s).

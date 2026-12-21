@@ -478,7 +478,7 @@ u32 Get_CHT_val(FIL* file,char*KEY_section,char*KEY_secval/*,char getbuff[]*/)
 
       }
       if(_vlen > 0)
-        _vlen--; //remove 0xd
+        if(_vlen > 0 && _paramv[_vlen-1] == '\r') _vlen--; //remove 0xd
         _paramv[_vlen] = '\0';
 
         if( strcmp(KEY_section,section)== 0)
@@ -526,7 +526,7 @@ u32 Get_CHT_val(FIL* file,char*KEY_section,char*KEY_secval/*,char getbuff[]*/)
                 {
                         _paramv[_vlen++] = buf[i];
               }
-               _vlen--; //remove 0xd
+               if(_vlen > 0 && _paramv[_vlen-1] == '\r') _vlen--; //remove 0xd
                _paramv[_vlen] = '\0';
 
               }

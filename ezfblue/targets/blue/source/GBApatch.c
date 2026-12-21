@@ -679,7 +679,11 @@ u32 Get_spend_address(u32* Data)
   if(updown == 0x00900000)
 		address = ii*4 + offset+16;
 	else if (updown == 0x00100000)
+	{
+		if(offset > ii*4 + 16)
+			return 0;
 		address = ii*4 - offset+16;
+	}
 	else
 		address = 0;
   
