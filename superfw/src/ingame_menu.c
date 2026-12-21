@@ -845,8 +845,12 @@ bool action_reset_menu() {
   return false;
 }
 
+unsigned cheats_cnt();
+
 bool action_cheats_menu() {
-  if (cheat_base_addr) {
+  /* An empty .cht still has a header, so the base address alone is not
+     enough: opening the menu with no entries would act past the header. */
+  if (cheat_base_addr && cheats_cnt()) {
     submenu = MenuCheats;
     copt = 0;
   }
@@ -910,6 +914,8 @@ bool action_save_reset() {
 }
 
 bool cheat_active_action() {
+  if (copt >= cheats_cnt())
+    return false;
   // We access the ROM-mapped data, need full access to the ROM.
   set_supercard_mode(MAPPED_SDRAM, true, false);
 
@@ -1307,11 +1313,11 @@ void ingame_menu_loop(uint32_t *use_cheats_hook) {
         unsigned inc_but = menudata[submenu].vertical ? KEY_BUTTDOWN : KEY_BUTTRIGHT;
         unsigned opcnt = menudata[submenu].opt_count ?: menudata[submenu].optcnt_cb();
         if (pressed & dec_but) {
-          copt = (copt + opcnt - 1) % opcnt;
+          if (opcnt) copt = (copt + opcnt - 1) % opcnt;
           franim = 0;
         }
         else if (pressed & inc_but) {
-          copt = (copt + 1) % opcnt;
+          if (opcnt) copt = (copt + 1) % opcnt;
           franim = 0;
         }
         else

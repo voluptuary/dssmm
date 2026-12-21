@@ -570,8 +570,10 @@ bool file_is_contiguous(const char *fn, LBA_t *lba) {
     return false;
 
   int iscont = 0;
-  if (FR_OK != test_contiguous_file(&fd, &iscont))
+  if (FR_OK != test_contiguous_file(&fd, &iscont)) {
+    f_close(&fd);
     return false;
+  }
 
   if (iscont) {
     LBA_t lbaoff = fd.obj.fs->database + fd.obj.fs->csize * (fd.obj.sclust - 2);

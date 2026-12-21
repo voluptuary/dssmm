@@ -31,6 +31,8 @@ void dma_memset16(volatile void *ptr, uint16_t value, uint16_t count) {
 }
 
 void dma_memcpy16(volatile void *dst, const void *src, uint16_t count) {
+  if (!count)
+    return;        // Zero is not a valid count!
   DMA_SAD(3) = (uint32_t)src;
   DMA_DAD(3) = (uint32_t)dst;
   DMA_CTL(3) = ((DMA_DST_INC | DMA_SRC_INC | DMA_ENABLE) << 16) | count;
@@ -38,6 +40,8 @@ void dma_memcpy16(volatile void *dst, const void *src, uint16_t count) {
 }
 
 void dma_memcpy32(volatile void *dst, const void *src, uint16_t count) {
+  if (!count)
+    return;        // Zero is not a valid count!
   DMA_SAD(3) = (uint32_t)src;
   DMA_DAD(3) = (uint32_t)dst;
   DMA_CTL(3) = ((DMA_TRANSFER32 | DMA_DST_INC | DMA_SRC_INC | DMA_ENABLE) << 16) | count;

@@ -72,7 +72,8 @@ DRESULT disk_ioctl (
     return 0;
   case GET_SECTOR_COUNT:
     // This is only used to create a new filesystem really!
-    return 0;
+    // Report unsupported rather than OK without filling the output.
+    return RES_PARERR;
   };
 }
 

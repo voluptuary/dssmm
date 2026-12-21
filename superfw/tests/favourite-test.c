@@ -43,6 +43,20 @@ int main(void) {
   assert(!favourite_toggle(&loaded, "/ROMS/overflow.gba"));
   assert(loaded.count == FAVOURITE_MAX_ENTRIES);
 
+  /* More rows than the cache holds must block saving instead of dropping
+     them on the next write. */
+  {
+    char many[FAVOURITE_MAX_ENTRIES + 2][32];
+    char file_text[sizeof(many)] = "";
+    for (unsigned i = 0; i < FAVOURITE_MAX_ENTRIES + 1; ++i) {
+      snprintf(many[i], sizeof(many[i]), "/ROMS/%u.gba\n", i);
+      strcat(file_text, many[i]);
+    }
+    write_file(FAVOURITES_FILEPATH, file_text);
+    assert(favourite_load(&loaded) && loaded.blocked &&
+           loaded.count == FAVOURITE_MAX_ENTRIES);
+  }
+
   /* A row too long for the cache blocks saving so it cannot be dropped. */
   char row[FAVOURITE_PATH_MAX + 8];
   row[0] = '/';

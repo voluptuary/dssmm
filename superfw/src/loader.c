@@ -163,7 +163,8 @@ bool load_ingame_menu(
 
   // Decode the fixed built-in payload into the same native install allocation.
   t_igmenu *igm = (t_igmenu*)base_addr;
-  upkr_unpack16(ptr,ingame_menu_packed);
+  if (upkr_unpack16(ptr,ingame_menu_packed) != menu_size)
+    return false;
 
   // Decode the start instruction, calculate branch target.
   uint16_t hotk = hotkey_list[hotkey_combo].mask;
@@ -558,7 +559,7 @@ static unsigned load_pogo_plugin(const char *fn, uint32_t fs, progress_fn progre
   current_pogo_stage=0;
   const char *ext=pogo_plugin_extension(fn);
   if(!ext || strlen(ext)>16)return ERR_LOAD_NOEMU;
-  char path[64];FIL file;bool found=false;unsigned mode=0;
+  char path[64];FIL file={0};bool found=false;unsigned mode=0;
   for(unsigned i=0;i<4;i++) {
     pogo_plugin_candidate_path(path,ext,i);
     FRESULT r=f_open(&file,path,FA_READ);

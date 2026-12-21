@@ -21,7 +21,11 @@ static unsigned append_favourite_line(t_favourites *favourites, char *line, unsi
     favourites->blocked = true;
     return favourites->count;
   }
-  if (favourites->count >= FAVOURITE_MAX_ENTRIES) return favourites->count;
+  if (favourites->count >= FAVOURITE_MAX_ENTRIES) {
+    /* A row past the cache would be dropped by the next save. */
+    favourites->blocked = true;
+    return favourites->count;
+  }
   memcpy(favourites->path[favourites->count], line, length + 1);
   return favourites->count + 1;
 }
@@ -50,7 +54,7 @@ bool favourite_load(t_favourites *favourites) {
   char block[512], line[FAVOURITE_PATH_MAX] __attribute__((aligned(4)));
   unsigned used = 0;
   bool discard = false, overflow = false;
-  while (favourites->count < FAVOURITE_MAX_ENTRIES && !favourites->blocked) {
+  while (!favourites->blocked) {
     UINT got;
     if (f_read(&file, block, sizeof(block), &got) != FR_OK) {
       favourites_read_ok = false;
@@ -61,8 +65,7 @@ bool favourite_load(t_favourites *favourites) {
       else if (used && overflow) favourites->blocked = true;
       break;
     }
-    for (unsigned i = 0; i < got && favourites->count < FAVOURITE_MAX_ENTRIES &&
-         !favourites->blocked; ++i) {
+    for (unsigned i = 0; i < got && !favourites->blocked; ++i) {
       if (block[i] == '\n') {
         if (!discard) favourites->count = append_favourite_line(favourites, line, used);
         else if (overflow) favourites->blocked = true;

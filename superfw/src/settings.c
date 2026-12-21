@@ -359,8 +359,10 @@ static void parse_ui_settings(void *usr, const char *var, const char *value) {
   } else if (!strcmp(var, "ui_version")) {
     ui_settings_version = parseuint(value);
   } else if (!strcmp(var, "langcode")) {
-    uint16_t code = ((uint8_t)value[0]) | (((uint8_t)value[1]) << 8);
-    lang_id = lang_lookup(code);
+    if (value[0] && value[1]) {
+      uint16_t code = ((uint8_t)value[0]) | (((uint8_t)value[1]) << 8);
+      lang_id = lang_lookup(code);
+    }
   } else {
     static const struct {
       const char *s;
