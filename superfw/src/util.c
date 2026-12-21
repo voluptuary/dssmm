@@ -202,23 +202,40 @@ void memset32(void * dst, uint32_t value, unsigned count) {
 
 void memmove32(void *dst, void *src, unsigned count) {
   // Move forward/backwards depending on the pointer overlap.
-  if (dst == src)
+  if (dst == src || !count)
     return;
 
-  // Round up to uint32 sized.
-  count = count & ~3U;
+  // Word copies for the bulk, exact byte copies for the tail (callers pass
+  // arbitrary lengths such as font size plus cheat file size).
+  uint8_t *dst8 = (uint8_t*)dst;
+  uint8_t *src8 = (uint8_t*)src;
+  unsigned words = count & ~3U;
+
+  /* ARM word accesses require alignment; fall back to bytes otherwise. */
+  if (((uintptr_t)dst | (uintptr_t)src) & 3U) {
+    if ((uintptr_t)dst < (uintptr_t)src)
+      for (unsigned i = 0; i < count; i++) dst8[i] = src8[i];
+    else
+      for (unsigned i = count; i-- > 0;) dst8[i] = src8[i];
+    return;
+  }
 
   if ((uintptr_t)dst < (uintptr_t)src) {
     // Copy regularly, the dest buffer is *before* the src one.
     uint32_t *dst32 = (uint32_t*)dst;
     uint32_t *src32 = (uint32_t*)src;
-    for (unsigned i = 0; i < count; i+=4)
+    for (unsigned i = 0; i < words; i+=4)
       *dst32++ = *src32++;
+    for (unsigned i = words; i < count; i++)
+      dst8[i] = src8[i];
   } else {
-    // Copy backwards, otherwise we destroy the src buffer.
-    uint32_t *dst32 = (uint32_t*)(((uint8_t*)dst) + count);
-    uint32_t *src32 = (uint32_t*)(((uint8_t*)src) + count);
-    for (unsigned i = 0; i < count; i+=4)
+    // Copy backwards, otherwise we destroy the src buffer: tail first, then
+    // whole words from the end.
+    for (unsigned i = count; i-- > words;)
+      dst8[i] = src8[i];
+    uint32_t *dst32 = (uint32_t*)(dst8 + words);
+    uint32_t *src32 = (uint32_t*)(src8 + words);
+    for (unsigned i = 0; i < words; i+=4)
       *(--dst32) = *(--src32);
   }
 }
