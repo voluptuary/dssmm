@@ -25,6 +25,7 @@ void IWRAM_CODE Clear(u16 x, u16 y, u16 w, u16 h, u16 c, u8 isDrawDirect)
 	else
 		p = Vcache;
 
+    if(x>=240 || y>=160) return;
     hh = (y+h>160)?160:(y+h);
     ww  = (x+w>240)?(240-x):w;
 
@@ -46,6 +47,7 @@ void IWRAM_CODE ClearWithBG(u16* pbg,u16 x, u16 y, u16 w, u16 h, u8 isDrawDirect
 	else
 		p = Vcache;
 
+    if(x>=240 || y>=160) return;
     hh = (y+h>160)?160:(y+h);
     ww  = (x+w>240)?(240-x):w;
 
@@ -63,6 +65,7 @@ void IWRAM_CODE DrawPic(u16 *GFX, u16 x, u16 y, u16 w, u16 h, u8 isTrans, u16 tc
 	else
 		p = Vcache;
 		
+  if(x>=240 || y>=160) return;
   hh = (y+h>160)?160:(y+h);
   ww  = (x+w>240)?(240-x):w;	
 	
@@ -79,7 +82,7 @@ void IWRAM_CODE DrawPic(u16 *GFX, u16 x, u16 y, u16 w, u16 h, u8 isTrans, u16 tc
 	else
 	{
 		for(yi=y; yi < hh; yi++)
-			dmaCopy(GFX+(yi-y)*w,p+yi*240+x,w*2); 
+			dmaCopy(GFX+(yi-y)*w,p+yi*240+x,ww*2); 
 	}
 }
 //---------------------------------------------------------------------------------

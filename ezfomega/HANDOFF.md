@@ -324,3 +324,5 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
 - Follow-up: showcht.c removes only a real CR from cheat values (LF-only
   files kept their last character). verify-ezfomega PASS (116s).
 - Follow-up: a preamble cheat (before any [section]) compiles under the implicit empty section name, matching DE.
+- Follow-up: draw.c rejects off-screen origins and honors the horizontal clip;
+  the FAT16 chain walk stops at 0xFFF7. verify-ezfomega PASS (149s).
