@@ -32,7 +32,7 @@ u32 w_cheat_on;
 
 SPatchInfo2 iPatchInfo2[EMax];
 u32 iCount2;
-extern ST_entry pCHEAT[256];
+extern ST_entry pCHEAT[MAX_CHEAT_ENTRIES];
 
 #define sizeofa(array) (sizeof(array)/sizeof(array[0]))
 extern u32 FAT_table_buffer[FAT_table_size/4]EWRAM_BSS;
@@ -823,7 +823,7 @@ void GBA_patch_init_buffer(u32* buffer)
 	Nes_index = buffer[start+3];
 	g_Offset = buffer[start+4];
 	iCount2 = buffer[start+5];
-	if (iCount2 > EMax) iCount2 = EMax;
+	if (iCount2 > EMax) iCount2 = 0;
 			 
 	iTrimSize = buffer[start+6];
 	EA_offset = buffer[start+7];
@@ -1025,13 +1025,13 @@ u8 Make_mde_file(TCHAR* gamefilename,u8 Save_num)
 			f_lseek(&gfile, 0x0000);
 			
 			w_buffer[0] = Save_num;
-			res=f_write(&gfile, (void*)w_buffer, sizeof(w_buffer), (UINT*)&written);
-
-			f_close(&gfile);
+			FRESULT wres=f_write(&gfile, (void*)w_buffer, sizeof(w_buffer), (UINT*)&written);
+			FRESULT cres=f_close(&gfile);
+			res = wres != FR_OK ? wres : cres;
 		}
 	}
-	res=f_chdir(currentpath);
-	return res;
+	FRESULT dres=f_chdir(currentpath);
+	return res != FR_OK ? res : dres;
 }
 //------------------------------------------------------------------
 u32 Check_RTS(TCHAR *gamefilename)
@@ -1082,6 +1082,8 @@ u32 use_internal_engine(u8 gamecode[])
 	dmaCopy((void*)reset_table, (void*)pReadCache, sizeof(reset_table));
 	for(i=0;i<sizeof(reset_table)/4;i++)
 	{
+		if( ((vu32*)pReadCache)[i] == 0xFFFFFFFFu )
+			break;
 		count0x3007FFC = ((vu32*)pReadCache)[i+1];				
 
 		if( ((vu32*)pReadCache)[i] == *(vu32*)gamecode )

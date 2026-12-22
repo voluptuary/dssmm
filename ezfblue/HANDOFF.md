@@ -327,3 +327,4 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
   are intentional); .pat files need a complete header; the .mde file is read
   from SYSTEM/SAVER like it is written.
 - verify-ezfblue PASS (167s).
+- Follow-up: alias flag only on real truncation, pCHEAT bound matches, corrupt patch count rejected, reset-table sentinel checked, .mde result kept, thumbnail loads invalidate the background, empty-folder delete prompt bounded, 3-line title row aligned. verify-ezfblue PASS (185s).

@@ -562,7 +562,7 @@ static void Launcher_CopyIndexedName(char *dst, u32 dst_size, const TCHAR *filen
 
 	source_length = strlen(filename);
 	copy_length = (source_length < dst_size - 1) ? source_length : dst_size - 1;
-	if(source_length >= dst_size - 1 && flags)
+	if(source_length > dst_size - 1 && flags)
 		*flags |= FM_ENTRY_ALIAS_DISPLAY;
 	/* FatFs exposes CP936 OEM bytes. Never leave half of a double-byte glyph
 	   at the end of the clipped display prefix; a trail byte can look like a
@@ -8237,6 +8237,7 @@ static int Launcher_LoadListArtScaledSlot(u32 absolute_index, int w, int h)
 
 	slot = Launcher_ChooseListArtScaledSlot(launcher_cache_center_index);
 	has_art = Launcher_LoadThumbDataForIndex(absolute_index, thumb_data, &custom_thumbnail);
+	Launcher_InvalidateMaterializedBG(); /* the thumbnail load reused pReadCache */
 	if(has_art)
 	{
 		Launcher_ScaleThumbToBox((const u16*)thumb_data,
@@ -13774,7 +13775,7 @@ static void Launcher_DrawStartLastTitleEx(u32 selected, u32 redraw_marker)
         /* Three-line titles are centred by the drawn middle line itself,
            not by the top of that middle line.  DrawHZText12 is 12px high,
            so lift the block by half a glyph height. */
-        text_y = centre_y - line_h - 6;
+        text_y = centre_y - line_h - 5;
     }
     else
     {
@@ -15650,6 +15651,7 @@ re_showfile:
 					select_tap_timer = 0;
 					launcher_select_release_cooldown = 20;
 					if((page_num == SD_list) && !recents_view_active && (selected_index >= folder_total) &&
+					(selected_index < folder_total + game_total_SD) &&
 					Launcher_IsLaunchableFilename((TCHAR*)Launcher_FileIdentityName(&pFilename_buffer[selected_index - folder_total])))
 					{
 						p_folder_select_show_offset[folder_select] = show_offset;
@@ -16115,7 +16117,8 @@ re_showfile:
 				{
 					u32 selected_index = Launcher_ResolveListEntryIndex(show_offset + file_select);
 					start_long_delete_done = 1;
-					if((page_num == SD_list) && !recents_view_active && (selected_index >= folder_total))
+					if((page_num == SD_list) && !recents_view_active && (selected_index >= folder_total) &&
+						(selected_index < folder_total + game_total_SD))
 					{
 						UIAudio_PlaySfx(UI_SFX_MENU);
 						u32 delete_confirmed;
