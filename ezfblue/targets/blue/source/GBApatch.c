@@ -852,7 +852,7 @@ u32 Check_pat(TCHAR* gamefilename)
 		{
 			patfilesize = f_size(&gfile);		
 			
-			if(patfilesize > MAX_pReadCache_size){
+			if(patfilesize < 304 || patfilesize > MAX_pReadCache_size){
 				f_close(&gfile);
 				find_the_patfile = 0;
 			}else{
@@ -956,7 +956,7 @@ u8 Check_mde_file(TCHAR* gamefilename)
 	TCHAR mdenamebuf[100];	
 	make_mde_name(mdenamebuf,gamefilename);
 	
-	res=f_chdir("/SAVER");
+	res=f_chdir(SAVER_FOLDER);
 	if(res == FR_OK)
 	{
 		res = f_open(&gfile,mdenamebuf, FA_READ);

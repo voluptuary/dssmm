@@ -565,9 +565,16 @@ static void Launcher_CopyIndexedName(char *dst, u32 dst_size, const TCHAR *filen
 	if(source_length >= dst_size - 1 && flags)
 		*flags |= FM_ENTRY_ALIAS_DISPLAY;
 	/* FatFs exposes CP936 OEM bytes. Never leave half of a double-byte glyph
-	   at the end of the clipped display prefix. */
-	if(copy_length && Launcher_IsCP936LeadByte((u8)filename[copy_length - 1]))
-		copy_length--;
+	   at the end of the clipped display prefix; a trail byte can look like a
+	   lead byte, so scan the pairs from the start and only when truncated. */
+	if(source_length > copy_length)
+	{
+		unsigned i = 0;
+		while(i < copy_length)
+			i += (Launcher_IsCP936LeadByte((u8)filename[i]) && i + 1 < source_length) ? 2 : 1;
+		if(i > copy_length)
+			copy_length--;
+	}
 	memcpy(dst, filename, copy_length);
 	dst[copy_length] = '\0';
 }
@@ -1443,7 +1450,7 @@ static void Launcher_DrawThemeBGFull(const u16 *base)
     Launcher_EndLaunchIndicator();
 	int top = Launcher_GetThemeTopIndexForBase(base);
 
-	if(top >= 0 && (top == launcher_current_topbar))
+	if(top >= 0 && (top == launcher_current_topbar) && (base == launcher_current_theme_bg))
 	{
 		ClearWithBG((u16*)base, 0, LAUNCHER_TOP_BAR_HEIGHT, 240, 160 - LAUNCHER_TOP_BAR_HEIGHT, 1);
 		Launcher_ClearProceduralTop(top, 70, 2, 170, 15);
@@ -9799,7 +9806,8 @@ static u32 Apply_last_played_selection(u32 *show_offset, u32 *file_select)
 		return 0;
 	for(i = 0; i < game_total_SD; i++)
 	{
-		if(strcasecmp(Launcher_FileIdentityName(&pFilename_buffer[i]), Launcher_PathIdentity(resolved_name, alias)) == 0)
+		const char *identity = Launcher_FileIdentityName(&pFilename_buffer[i]);
+		if(strcasecmp(identity, resolved_name) == 0 || (alias[0] && strcasecmp(identity, alias) == 0))
 		{
 			absolute_index = folder_total + i;
 			if(absolute_index < 10)

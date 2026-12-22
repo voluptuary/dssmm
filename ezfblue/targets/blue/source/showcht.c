@@ -519,7 +519,7 @@ u32 Get_CHT_val(FIL* file,char*KEY_section,char*KEY_secval/*,char getbuff[]*/)
 		     	 	if (buf[i] == '=')
 		          goto endcht;
 		      }
-				if(buf_len > (int)(MAX_BUF_LEN - _vlen))
+				if(buf_len >= (int)(MAX_BUF_LEN - _vlen))
 					return 0;
 			    for (i=0; i<buf_len; ++i)
 		    	{
@@ -986,7 +986,9 @@ buflen= Get_CHT_val(file,section_name,((FM_CHT_LINE*)pCHTbuffer)[tol].LINEname);
 					is_address = 1;
 					address_add=0;
 					memset(address_buf,0x00,sizeof(address_buf));
+					memset(val_buf,0x00,sizeof(val_buf));
 					address_len=0;
+					val_len=0;
 					continue;
 				}
 
@@ -1003,9 +1005,11 @@ buflen= Get_CHT_val(file,section_name,((FM_CHT_LINE*)pCHTbuffer)[tol].LINEname);
 						malformed_code = 1;
 				}
 			}
-			ST_entry cheat = { str2hex(address_buf)+address_add,str2hex(val_buf) };
-			if(!malformed_code && gl_cheat_count < MAX_CHEAT_ENTRIES)
-				pCHEAT[gl_cheat_count++] = cheat;
+			if(address_len) {
+				ST_entry cheat = { str2hex(address_buf)+address_add,str2hex(val_buf) };
+				if(!malformed_code && gl_cheat_count < MAX_CHEAT_ENTRIES)
+					pCHEAT[gl_cheat_count++] = cheat;
+			}
 			if(malformed_code)
 				gl_cheat_count = cheat_start_count;
 

@@ -316,3 +316,14 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
 - verify-ezfblue PASS (164s).
 - Follow-up: a preamble cheat (before any [section]) compiles under the implicit empty section name, matching DE.
 - Follow-up: draw.c rejects off-screen origins and honors the horizontal clip; the FAT16 chain walk stops at 0xFFF7. verify-ezfblue PASS (185s).
+
+## 2026-12-21 - Adversarial audit batch 2
+
+- Theme background fast path also checks the image, not only the top-strip
+  index; CP936 display clipping scans complete pairs and only when the name
+  was truncated; resume/quick-launch identity accepts the LFN or the alias.
+- Cheat parsing reserves the value-buffer terminator and resets the value at
+  each separator; a pending address alone still commits (address-only rows
+  are intentional); .pat files need a complete header; the .mde file is read
+  from SYSTEM/SAVER like it is written.
+- verify-ezfblue PASS (167s).
