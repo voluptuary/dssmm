@@ -17348,7 +17348,9 @@ load_file:
                             return 0;
                         }
 
-						if((gl_engine_sel==0) || (gl_select_lang == 0xE2E2))
+						/* Fast engine (0) uses the FPGA SD->PSRAM loader when the game is
+						   supported; Manual (1) forces the CPU copy. */
+						if((gl_engine_sel==1) || (gl_select_lang == 0xE2E2))
 						{
 							get_find:
 					FAT_table_buffer[0x1F4/4] = SET_PARAMETER_MODE;

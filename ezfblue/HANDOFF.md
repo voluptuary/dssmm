@@ -328,3 +328,4 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
   from SYSTEM/SAVER like it is written.
 - verify-ezfblue PASS (167s).
 - Follow-up: alias flag only on real truncation, pCHEAT bound matches, corrupt patch count rejected, reset-table sentinel checked, .mde result kept, thumbnail loads invalidate the background, empty-folder delete prompt bounded, 3-line title row aligned. verify-ezfblue PASS (185s).
+- Follow-up: the Fast/Manual boot-engine condition matches its labels (Fast uses the FPGA loader when supported).
