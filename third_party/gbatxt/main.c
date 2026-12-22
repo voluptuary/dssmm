@@ -16,7 +16,7 @@
 #include "font8x8n.h"  /* PocketNES font: menus only (editor text uses DSSMM) */
 
 #ifndef GBATXT_VERSION_STRING
-#define GBATXT_VERSION_STRING "1.0.2"
+#define GBATXT_VERSION_STRING "1.0.3"
 #endif
 
 #define REG_DISPCNT   (*(volatile uint16_t *)0x04000000)
@@ -427,7 +427,7 @@ static void rebuild_lines(void)
     if (cur_line >= nlines) cur_line = nlines - 1;
     if (cur_col > line_len[cur_line]) cur_col = line_len[cur_line];
 }
-/* Visual segments of a line (soft wrap at 30 cols, break at last space
+/* Visual segments of a line (soft wrap at TXT_COLS, break at last space
  * or hard-break). Iterator form: seg_at walks from col 0. */
 static unsigned seg_len_at(unsigned line, unsigned s)
 {

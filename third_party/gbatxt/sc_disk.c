@@ -304,12 +304,18 @@ DRESULT disk_ioctl(BYTE pdrv, BYTE cmd, void *buff)
 {
     (void)pdrv;
     switch (cmd) {
+    case CTRL_SYNC:
+        return RES_OK;
     case GET_SECTOR_SIZE:
         *(WORD *)buff = 512;
         return RES_OK;
-    case GET_SECTOR_COUNT:
-        return RES_OK; /* only used to create a new filesystem */
-    default:
+    case GET_BLOCK_SIZE:
+        *(DWORD *)buff = 1;
         return RES_OK;
+    case GET_SECTOR_COUNT:
+        /* Only used to create a new filesystem, which this plugin does not. */
+        return RES_PARERR;
+    default:
+        return RES_PARERR;
     }
 }

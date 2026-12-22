@@ -46,3 +46,7 @@ Refresh (2026-12-18): current GBAtxt pin is v1.0.2 at
 fixes and matching `current/` release payload. The lane build scripts now
 pin this full source commit; SuperCard and EZ-FLASH disk paths remain the
 vendored DSSMM adaptations documented above.
+
+Refresh (2026-12-22): GBAtxt v1.0.3 from pogo.gba `aea47502` (release
+build; also `d0a91c06` wrap comment and disk_ioctl contract). Merged by
+commit, not version. All five lane verifiers passed.
