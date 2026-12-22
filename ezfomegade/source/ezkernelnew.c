@@ -4961,6 +4961,17 @@ u8 Get_saveMODE(u8 Save_num,u32 gamefilesize)
 	return saveMODE;
 }
 //---------------------------------------------------------------
+#ifdef DSSMM_LOAD_PROFILE
+/* Coarse frame tick from the raster counter (DE has no systime). */
+static u32 prof_last_line, prof_frames;
+static u32 Profile_Tick(void)
+{
+	u32 line = *(volatile u16 *)0x04000006 & 0xFF;
+	if(line < prof_last_line) prof_frames++;
+	prof_last_line = line;
+	return prof_frames;
+}
+#endif
 u32 IWRAM_CODE Loadfile2PSRAM(TCHAR *filename)
 {
 	UIAudio_StopForSharedBufferUse();
@@ -4991,6 +5002,9 @@ u32 IWRAM_CODE Loadfile2PSRAM(TCHAR *filename)
 		goto close_failed;
 	if(!launcher_launch_screen_active) Clear(0, 160 - 15, 240, 15, gl_color_cheat_black, 1);
 	ShowbootProgress(gl_copying_data);
+#ifdef DSSMM_LOAD_PROFILE
+	u32 prof_start = Profile_Tick(), prof_read = 0, prof_copy = 0;
+#endif
 	for(blocknum = 0; blocknum < filesize; )
 	{
 		if(!launcher_launch_screen_active)
@@ -5000,8 +5014,15 @@ u32 IWRAM_CODE Loadfile2PSRAM(TCHAR *filename)
 			DrawHZText12(msg,0,78+54,160-15,gl_color_text,1);
 		}
 		Launcher_InvalidateMaterializedBG();
+#ifdef DSSMM_LOAD_PROFILE
+		u32 prof_tick = Profile_Tick();
+#endif
 		if(!PSRAM_ReadFileChunk(&gfile, pReadCache, filesize - blocknum, 0xFF, &read_size))
 			goto close_failed;
+#ifdef DSSMM_LOAD_PROFILE
+		prof_read += Profile_Tick() - prof_tick;
+		prof_tick = Profile_Tick();
+#endif
 
 		if((gl_reset_on==1) || (gl_rts_on==1) || (gl_sleep_on==1) || (gl_cheat_on==1))
 			PatchInternal((u32*)pReadCache,MAX_pReadCache_size,blocknum);
@@ -5019,8 +5040,25 @@ u32 IWRAM_CODE Loadfile2PSRAM(TCHAR *filename)
 			chunk_offset += plan.size;
 		}
 		blocknum += read_size;
+#ifdef DSSMM_LOAD_PROFILE
+		prof_copy += Profile_Tick() - prof_tick;
+#endif
 	}
 	res = f_close(&gfile);
+#ifdef DSSMM_LOAD_PROFILE
+	{
+		FIL prof;
+		char prow[96];
+		int plen = sprintf(prow, "size=%lu read=%lu copy=%lu total=%lu frames\n",
+			(unsigned long)filesize, (unsigned long)prof_read,
+			(unsigned long)prof_copy, (unsigned long)(Profile_Tick() - prof_start));
+		if(plen > 0 && f_open(&prof, "/LOADPROF.TXT", FA_WRITE | FA_CREATE_ALWAYS) == FR_OK) {
+			UINT pwritten;
+			f_write(&prof, prow, (UINT)plen, &pwritten);
+			f_close(&prof);
+		}
+	}
+#endif
 	file_open = 0;
 	SetPSRampage(0);
 	return res == FR_OK ? 0 : 1;
@@ -16771,6 +16809,33 @@ u8 NOR_list_MENU(u32 show_offset,	u32 file_select)
 	return 0;
 }
 //---------------------------------------------------------------
+#ifdef DSSMM_LOAD_PROFILE
+/* Launch phase stamps; read them from /LOADPHASE.TXT after a launch. */
+static u32 prof_phase_t[10];
+static const char *prof_phase_n[10];
+static unsigned prof_phase_c;
+static void Profile_Phase(const char *name)
+{
+	if(prof_phase_c < 10) { prof_phase_t[prof_phase_c]=Profile_Tick(); prof_phase_n[prof_phase_c]=name; prof_phase_c++; }
+}
+static void Profile_PhaseWrite(void)
+{
+	FIL file; char out[256]; int len=0;
+	for(unsigned i=1;i<prof_phase_c;i++)
+		len += sprintf(out+len, "%s=%lu\n", prof_phase_n[i],
+			(unsigned long)(prof_phase_t[i]-prof_phase_t[i-1]));
+	if(len > 0 && f_open(&file, "/LOADPHASE.TXT", FA_WRITE | FA_CREATE_ALWAYS) == FR_OK) {
+		UINT written;
+		f_write(&file, out, (UINT)len, &written);
+		f_close(&file);
+	}
+	prof_phase_c = 0;
+}
+#define PROFILE_PHASE(name) Profile_Phase(name)
+#else
+#define PROFILE_PHASE(name)
+#endif
+//---------------------------------------------------------------
 static u32 Launcher_LoadTrimSize(TCHAR *filename, u32 romsize, u32 mode, BYTE save_mode)
 {
 	FRESULT result;
@@ -17311,10 +17376,12 @@ load_file:
 				gl_cheat_on = Read_SET_info(assress_v_cheat);
 				if((gl_reset_on==1) || (gl_rts_on==1) || (gl_sleep_on==1) || (gl_cheat_on==1))
 				{
-					if(gl_rts_on==1)
+					PROFILE_PHASE("start");
+				if(gl_rts_on==1)
 					{
 						ShowbootProgress(gl_check_RTS);
 						u32 size = Check_RTS(pfilename);
+						PROFILE_PHASE("rts");
 						if(size ==0){
 							error_num = 6;
 							Show_error_num(error_num);
@@ -17323,6 +17390,7 @@ load_file:
 					}
 					ShowbootProgress(gl_check_pat);
 					have_pat = Check_pat(pfilename);
+					PROFILE_PHASE("pat");
 					if(have_pat==1)
 					{
 				Send_FATbuffer(FAT_table_buffer,0);//Loading rom
@@ -17337,6 +17405,7 @@ load_file:
 							Show_error_num(1);
 							return 0;
 						}
+						PROFILE_PHASE("trim");
 
 						if((gl_engine_sel==0) || (gl_select_lang == 0xE2E2))
 						{
@@ -17348,8 +17417,10 @@ load_file:
 						Show_error_num(1);
 						return 1;
 					}
+							PROFILE_PHASE("copy");
 							ShowbootProgress(gl_make_pat);
 							Make_pat_file(pfilename);
+							PROFILE_PHASE("makepat");
 						}
 						else
 						{
@@ -17366,6 +17437,7 @@ load_file:
 					}
 			Patch_SpecialROM_sleepmode();//
 			GBApatch_PSRAM((u32*)PSRAMBase_S98,gamefilesize);
+			PROFILE_PHASE("gbapatch");
 				}
 				else{//no select switch ,CLEAN
 					Send_FATbuffer(FAT_table_buffer,0);//Loading rom
@@ -17376,6 +17448,9 @@ load_file:
 			else
 				reset_choice = gl_toggle_reset;
 			Launcher_FinishLaunch();
+#ifdef DSSMM_LOAD_PROFILE
+			Profile_PhaseWrite();
+#endif
 			SetRompageWithHardReset(0x200,reset_choice);
 		break;
 	case 2://WRITE TO NOR CLEAN

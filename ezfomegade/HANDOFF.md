@@ -522,3 +522,16 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
   suspicion was checked: the helper matches the renderer's two-unit invalid-pair
   placeholder, differing only by one unit for a lone trailing lead byte.
   verify-ezfomegade PASS.
+
+## 2026-12-22 - Game-load slowdown investigation
+
+- Ruled out, with evidence: the PSRAM copy loop, Read_SD_sectors, the FatFs
+  configuration and Process_savefile are byte-for-byte unchanged since
+  v8.4.0; Slot-Advance's omega-de loader uses the same f_read + one page
+  switch + DMA shape.
+- Added a LOAD_PROFILE=1 build option that writes /LOADPHASE.TXT (launch
+  phase frame counts: rts, pat, trim, copy, makepat, gbapatch) and
+  /LOADPROF.TXT (copy read vs copy frames). Normal builds are unchanged;
+  verify-ezfomegade PASS (131s).
+- A profiling image is in hardware-test/ezfomegade/build-profile/; the
+  next step is reading its output from a real launch.

@@ -248,6 +248,9 @@ gbatxt_payload.o: gbatxt.gba.lz
 
 # Keep launcher size bounded; hot animation routines select their own optimisation.
 ezkernelnew.o: CFLAGS += -Os
+ifneq ($(LOAD_PROFILE),)
+CFLAGS += -DDSSMM_LOAD_PROFILE
+endif
 
 $(OFILES_SOURCES) : $(HFILES)
 
