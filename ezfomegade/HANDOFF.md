@@ -508,3 +508,6 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
   text surface clamp no longer treats zero as unlimited; the firmware update
   message prints the version byte; the Chinese font comment matches the code;
   the SETTINGS.TXT language comment lists Thai. verify-ezfomegade PASS (144s).
+- Follow-up: a preamble cheat (before any [section]) now compiles under the
+  implicit empty section name instead of being selectable but skipped.
+  verify-ezfomegade PASS (144s).
