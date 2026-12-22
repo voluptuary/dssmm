@@ -971,3 +971,10 @@ docs/AUDIT-2026-12-21.md for continuation. verify-superfw PASS (876s).
   fixed seven rows.
 - Settings value rows (theme, animation speed, top bar, accent) wrap at
   the ends instead of clamping, matching the other modulo rows.
+
+## 2026-12-21 (sixth) - Help hint row standardized
+
+- The B/Start hint row sits at one fixed position on every Help topic page
+  (DSSMM font y=134, native y=132) instead of following the text, so short
+  pages like About no longer place it high; text rows are capped at seven.
+- About's first line reads "SuperFW DSSMM Kernel".

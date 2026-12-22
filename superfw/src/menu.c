@@ -3660,7 +3660,7 @@ static const char *const help_plugins_lines[]={
   NULL
 };
 static const char *const help_about_lines[]={
-  "SuperFW DSSMM kernel",
+  "SuperFW DSSMM Kernel",
   "SuperFW by davidgfnet",
   "DS Style by FrankieT19",
   "Mixed by Merkin",
@@ -3720,11 +3720,14 @@ static void render_launcher_help_topic(volatile uint8_t *frame) {
   render_dssmm_settings_header(frame,launcher_help_topic_name(launcher_help_topic));
   const char *const *lines=launcher_help_lines(launcher_help_topic);
   const int row0=26;
-  const int line_h=menu_font==FONT_STYLE_DSSMM?14:16;
-  const unsigned rows=launcher_help_line_total(launcher_help_topic);
+  const int line_h=14;
+  unsigned rows=launcher_help_line_total(launcher_help_topic);
+  if(rows>7)rows=7;
   for(unsigned i=0;i<rows;++i)
     draw_text_ovf(lines[i],frame,8,row0+(int)i*line_h,224);
-  const int hint_y=row0+(int)rows*line_h+8;
+  /* One fixed hint row on every topic page, two pixels below the old
+     seven-line position. */
+  const int hint_y=menu_font==FONT_STYLE_DSSMM?134:132;
   draw_text_ovf("B: Back",frame,8,hint_y,96);
   draw_rightj_text("Start: Home",frame,232,hint_y);
 }
