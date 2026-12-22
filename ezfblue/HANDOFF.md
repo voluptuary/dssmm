@@ -315,3 +315,4 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
 - GBApatch.c: guard the pc-relative address underflow.
 - verify-ezfblue PASS (164s).
 - Follow-up: a preamble cheat (before any [section]) compiles under the implicit empty section name, matching DE.
+- Follow-up: draw.c rejects off-screen origins and honors the horizontal clip; the FAT16 chain walk stops at 0xFFF7. verify-ezfblue PASS (185s).

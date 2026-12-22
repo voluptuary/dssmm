@@ -4696,7 +4696,7 @@ u32 Check_game_RTS_FAT(TCHAR *filename,u32 game_save_rts)
 	#endif
 	if((&EZcardFs)->fs_type == FS_FAT16)
 	{
-		lastest_cluster = 0xFFFF;
+		lastest_cluster = 0xFFF7; // FAT16 EOC starts at 0xFFF8
 	}
 	else{
 		lastest_cluster = 0xFFFFFF7;
