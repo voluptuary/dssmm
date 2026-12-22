@@ -815,6 +815,7 @@ u32 Check_cheat_file(TCHAR *gamefilename)
 					}
 				}
 			}			
+			f_close(&gfile);
 		}
 		return 0;
 	}	

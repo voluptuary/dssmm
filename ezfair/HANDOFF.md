@@ -772,3 +772,4 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
 - Follow-up: Loadfile2NOR closes its file on every early return, checks the catalog before allocating NOR pages, and verifies each block read (padding only the short tail). verify-ezfair PASS (294s).
 - Follow-up: the cheat list clamps its window, error 6 has a fallback text, the .mde write result is kept, directory classification is bitwise, and the EMU-to-NOR loader closes its file and checks the catalog before allocation. verify-ezfair PASS (308s).
 - Follow-up: favourite hearts use the full LFN, the save file is closed before replacement, the CUSTOM art path cannot truncate, a failed delete is shown, and 64-bit math guards the NOR layout sums. verify-ezfair PASS (304s).
+- Follow-up: the cheat-ID file is closed on the no-match path. verify-ezfair PASS (294s).
