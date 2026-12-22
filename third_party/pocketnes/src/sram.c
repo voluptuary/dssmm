@@ -1255,7 +1255,9 @@ void readconfig() {
 		
 		i = cfg2->displaytype;					//restore display type
 		scaling = (i & 0xF);
+		if (scaling > 3) scaling = 3;			//(ui cycles 0-3; a corrupt config must not index past the tables)
 		gammavalue = (i & 0xE0)>>5;				//restore gamma value
+		if (gammavalue > 4) gammavalue = 4;		//(brightxt has 5 entries)
 		i = cfg2->misc;
 		stime = i & 0x3;						//restore autosleep time
 		autostate = (i & 0x60)>>5;				//restore autostate setting

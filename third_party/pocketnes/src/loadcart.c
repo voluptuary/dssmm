@@ -1974,6 +1974,18 @@ void init_cache(u8* nes_header, int do_reset)
 			_rombase=cachebase;
 		}
 		assign_pages(comptype, _rombase, page_size);
+		//CHR ROM larger than 256K needs 8-bit virtual page numbers (bigchr.c
+		//patches the chr*_ functions).  Restored: the rebuild-tree adoption
+		//had left this call in a commented block, so it never ran.
+		if (comptype==0 && vrompages>0)
+		{
+			u8 *_vrombase=_rombase+(cartflags&TRAINER?512:0)+rompages*16384;
+			bigchr_setup(_vrombase, vrompages*8);
+		}
+		else
+		{
+			bigchr_setup(NULL,0);
+		}
 	}
 	/*
 	if (vrompages==0)

@@ -33,6 +33,7 @@ typedef enum
 	SAVE_VRAM4,
 	SAVE_NONE,
 	SAVE_SRMX,
+	SAVE_MAPR,
 	SAVE_INVALID
 } Savefunc_t;
 
@@ -45,6 +46,7 @@ static int save_vram1(save_ptr *dest, const u8* src, int size, u32 tag);
 static int save_vram4(save_ptr *dest, const u8* src, int size, u32 tag);
 static int save_none(save_ptr *dest, const u8* src, int size, u32 tag);
 static int save_srmx(save_ptr *dest, const u8* src, int size, u32 tag);
+static int save_mapr(save_ptr *dest, const u8* src, int size, u32 tag);
 static int save_invalid(save_ptr *dest, const u8* src, int size, u32 tag);
 
 static int load_normal(u8* dest, load_ptr *src, int actualsize, int expectedsize);
@@ -55,6 +57,7 @@ static int load_vram1(u8* dest, load_ptr *src, int actualsize, int expectedsize)
 static int load_vram4(u8* dest, load_ptr *src, int actualsize, int expectedsize);
 static int load_none(u8* dest, load_ptr *src, int actualsize, int expectedsize);
 static int load_srmx(u8* dest, load_ptr *src, int actualsize, int expectedsize);
+static int load_mapr(u8* dest, load_ptr *src, int actualsize, int expectedsize);
 static int load_invalid(u8* dest, load_ptr *src, int actualsize, int expectedsize);
 
 extern const char saveversion[];
@@ -101,6 +104,7 @@ const savefunc save_functions[]=
 	save_vram4,
 	save_none,
 	save_srmx,
+	save_mapr,
 	save_invalid
 };
 const loadfunc load_functions[]=
@@ -113,6 +117,7 @@ const loadfunc load_functions[]=
 	load_vram4,
 	load_none,
 	load_srmx,
+	load_mapr,
 	load_invalid
 };
 
@@ -126,7 +131,7 @@ const char save_function_numbers[]=
 	SAVE_VRAM1,
 	SAVE_NORMAL,
 	SAVE_VRAM4,
-	SAVE_NORMAL,
+	SAVE_MAPR,
 	SAVE_NORMAL,
 	SAVE_NORMAL,
 	SAVE_DEREF,
@@ -175,7 +180,8 @@ typedef enum
 	BLOCK_SND0 = 1 << 12,
 	BLOCK_SND1 = 1 << 13,
 	BLOCK_TIME = 1 << 14,
-	BLOCK_NOPE = 1 << 15,
+	BLOCK_SRMX = 1 << 15,
+	BLOCK_NOPE = 1 << 16,
 } BlockLoaded_T;
 
 
@@ -196,7 +202,7 @@ void *const addresses[]=
 	(void*)NULL,
 	(void*)sound_state,
 	(void*)TimeoutState,
-	(void*)NULL
+	(void*)NULL	//SRMX: save_srmx/load_srmx use mmc5_chip0_extra() instead
 };
 
 #define NUM_TAGS ARRSIZE(addresses)-1
@@ -222,7 +228,7 @@ const int sizes[]=
 	-1,     //snd0 (invalid)
 	sizeof(sound_state),
 	208,	//TimeoutState
-	-1		//invalid
+	MMC5_RAM_EXTRA	//SRMX (MMC5 PRG RAM banks 1-3)
 };
 
 int dumpdata(save_ptr *dest, int tagid)
@@ -556,6 +562,58 @@ int load_srmx(u8* dest, load_ptr *src, int actualsize, int expectedsize)
 	u8 *p=mmc5_chip0_extra();
 	if (p==NULL) return load_writeonly(dest,src,actualsize,expectedsize);
 	return load_normal(p,src,actualsize,expectedsize);
+}
+//The MAPR block is mapperstate followed by mapper 211's CHR registers, which
+//live outside mapperstate (map211.s .sbss), so a savestate restores them too.
+//Old savestates carry only the mapperstate part and are loaded as before.
+#define MAPR_STATE_SIZE 48
+#define JY_REGS_SIZE 20
+extern u8 jy_chrlo[8], jy_chrhi[8], jy_ntlo[4];
+
+int save_mapr(save_ptr *dest, const u8* src, int size, u32 tag)
+{
+	(void)size;
+	write_u32(*dest,tag);
+	write_u32(*dest,MAPR_STATE_SIZE+JY_REGS_SIZE);
+	write_mem_block(*dest,src,MAPR_STATE_SIZE);
+	write_mem_block(*dest,jy_chrlo,8);
+	write_mem_block(*dest,jy_chrhi,8);
+	write_mem_block(*dest,jy_ntlo,4);
+	return MAPR_STATE_SIZE+JY_REGS_SIZE;
+}
+int load_mapr(u8* dest, load_ptr *src, int actualsize, int expectedsize)
+{
+	u8 *parts[3];
+	int lens[3];
+	int left;
+	int i;
+	(void)expectedsize;
+	if (dest==NULL || actualsize<0)
+	{
+		if (actualsize>0) seek_ahead(*src,actualsize);
+		return -1;
+	}
+	if (actualsize<MAPR_STATE_SIZE)
+	{
+		read_mem_block(dest,*src,actualsize);
+		return actualsize;
+	}
+	read_mem_block(dest,*src,MAPR_STATE_SIZE);
+	left=actualsize-MAPR_STATE_SIZE;
+	if (left>JY_REGS_SIZE)
+	{
+		seek_ahead(*src,left-JY_REGS_SIZE);
+		left=JY_REGS_SIZE;
+	}
+	parts[0]=jy_chrlo; parts[1]=jy_chrhi; parts[2]=jy_ntlo;
+	lens[0]=8; lens[1]=8; lens[2]=4;
+	for (i=0;i<3 && left>0;i++)
+	{
+		int n=left<lens[i]?left:lens[i];
+		read_mem_block(parts[i],*src,n);
+		left-=n;
+	}
+	return MAPR_STATE_SIZE+JY_REGS_SIZE;
 }
 int save_invalid(save_ptr *dest, const u8* src, int size, u32 tag)
 {

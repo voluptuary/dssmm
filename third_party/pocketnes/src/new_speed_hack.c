@@ -589,6 +589,8 @@ int bytecmp(const u8 *p1, const u8 *p2, int size)
 	{
 		int diff = *p1 - *p2;
 		if (diff != 0) return diff;
+		p1++;
+		p2++;
 		size--;
 	}
 	return 0;
