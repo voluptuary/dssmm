@@ -16821,7 +16821,7 @@ static void Profile_Phase(const char *name)
 static void Profile_PhaseWrite(void)
 {
 	FIL file; char out[256]; int len=0;
-	for(unsigned i=1;i<prof_phase_c;i++)
+	for(unsigned i=0;i<prof_phase_c;i++)
 		len += sprintf(out+len, "%s=%lu\n", prof_phase_n[i],
 			(unsigned long)(prof_phase_t[i]-prof_phase_t[i-1]));
 	if(len > 0 && f_open(&file, "/LOADPHASE.TXT", FA_WRITE | FA_CREATE_ALWAYS) == FR_OK) {
@@ -17357,15 +17357,20 @@ load_file:
 		case 0://DirectPSRAM CLEAN BOOT
 
 			ShowbootProgress(gl_loading_game);
+			PROFILE_PHASE("clean");
 
 				Send_FATbuffer(FAT_table_buffer,0);
 				GBApatch_Cleanrom((u32*)PSRAMBase_S98,gamefilesize);
+				PROFILE_PHASE("cleanrom");
 				//wait_btn();
 			if(key_L)
 				reset_choice = !gl_toggle_reset;
 			else
 				reset_choice = gl_toggle_reset;
 					Launcher_FinishLaunch();
+#ifdef DSSMM_LOAD_PROFILE
+					Profile_PhaseWrite();
+#endif
 					SetRompageWithHardReset(0x200,reset_choice);
 			break;
 	case 1://PSRAM BOOT WITH ADDON
@@ -17456,7 +17461,12 @@ load_file:
 	case 2://WRITE TO NOR CLEAN
 		UIAudio_StopForSharedBufferUse();
 		f_chdir(currentpath);//return to game folder
+		PROFILE_PHASE("nor");
 				res = Loadfile2NOR(pfilename, currentpath, gl_norOffset,0x0,SAVEMODE);
+		PROFILE_PHASE("norload");
+#ifdef DSSMM_LOAD_PROFILE
+		Profile_PhaseWrite();
+#endif
 				if(res==0)//ok
 				{
 					if(gl_norOffset==0)//first game need set saveMODE
