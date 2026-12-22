@@ -764,3 +764,4 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
 - ezkernelnew.c: the FAT16 chain walk ends at 0xFFF7 instead of treating
   the FAT16 EOC range as data clusters.
 - verify-ezfair PASS (305s).
+- Follow-up: Read_NORgame_info bounds its copy loop to the NOR catalog array (it wrote twice the array size into EWRAM). verify-ezfair PASS (294s).

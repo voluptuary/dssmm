@@ -386,7 +386,7 @@ int IWRAM_CODE Save_SET_info(u16 * SET_info_buffer,u32 buffersize)
 void IWRAM_CODE Read_NOR_info()
 {
     register u32 loopwrite ;
-    for(loopwrite=0; loopwrite<sizeof(FM_NOR_FS)*0x40; loopwrite++) {
+    for(loopwrite=0;loopwrite<MAX_NOR*sizeof(FM_NOR_FS)/2; loopwrite++) {
         ((u16*)pNorFS)[loopwrite] = *((vu16 *)(FlashBase_S71+NOR_info_offset+loopwrite*2));
     }
 }
