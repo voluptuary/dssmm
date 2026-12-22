@@ -1000,3 +1000,14 @@ docs/AUDIT-2026-12-21.md for continuation. verify-superfw PASS (876s).
   program and verify times. Normal builds are unchanged (Chis build PASS).
 - A profiling image is in hardware-test/superfw/build-2351-profile/ so the
   dominant half can be measured before optimizing.
+
+## 2026-12-21 (tenth) - Carousel page jump, splash palette order, profiler marker
+
+- Carousel views: Up/Down jump ten entries (DE/OMEGA parity), Left/Right
+  step one; list views keep one row per press.
+- Boot splash: the palette is loaded before the bitmap and the display is
+  blanked during the decode, removing the inverted flash.
+- The load profiler writes a "begin" marker as soon as the SD load path is
+  entered, so an absent file means the path was not used.
+- All three board builds PASS; launcher navigation and carousel motion host
+  tests PASS.

@@ -88,6 +88,14 @@ static void Prof_Begin(void)
   PROF_TM2CNT = 0x0080;   /* enable, prescaler 1 */
   PROF_TM3CNT = 0x0084;   /* enable, cascade from Timer 2 */
   prof_last = Prof_Now();
+  /* Marker so an absent file means the SD load path was not used, and a
+     "begin"-only file means the final write failed. */
+  FIL file;
+  if (f_open(&file, "/LOADPROF.TXT", FA_WRITE | FA_CREATE_ALWAYS) == FR_OK) {
+    UINT written;
+    f_write(&file, "begin\n", 6, &written);
+    f_close(&file);
+  }
 }
 static void Prof_Write(uint32_t romsize)
 {

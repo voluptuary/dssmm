@@ -167,10 +167,14 @@ uint32_t systime() {
 /* Boot splash: the 8bpp index bitmap decompresses in place into the Mode 4
    framebuffer (no extra RAM) and the tiny palette goes to MEM_PALETTE. */
 static void render_boot_splash(void) {
-  upkr_unpack16((uint8_t *)0x06000000, (const uint8_t *)splash_upkr);
+  /* Palette first, and keep the partially decoded bitmap off screen: with
+     the previous boot palette it showed as an inverted flash. */
   volatile uint16_t *palette = (volatile uint16_t *)0x05000000;
   for (unsigned i = 0; i < SPLASH_PALETTE_COUNT; i++)
     palette[i] = splash_palette[i];
+  REG_DISPCNT &= ~0x40;
+  upkr_unpack16((uint8_t *)0x06000000, (const uint8_t *)splash_upkr);
+  REG_DISPCNT |= 0x40;
   for (unsigned i = 0; i < 60; i++)
     wait_for_vblank();
 }

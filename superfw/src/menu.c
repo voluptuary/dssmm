@@ -1561,6 +1561,13 @@ static void draw_text_ovf(const char *t,volatile uint8_t *frame,unsigned x,unsig
   draw_text_ovf_color(t,frame,x,y,maxw,FT_COLOR);
 }
 
+/* Text colour that stays legible on the selection bar (dark accents). */
+static uint8_t selection_text_color(void) {
+  uint16_t color = MEM_PALETTE[HI_COLOR];
+  unsigned brightness = (color & 31) * 3 + ((color >> 5) & 31) * 6 + ((color >> 10) & 31);
+  return brightness > 31 * 5 ? FT_COLOR : SELECTED_TEXT;
+}
+
 
 static void draw_text_leftovf(const char *t, volatile uint8_t *frame, unsigned x, unsigned y, unsigned maxw) {
   uint8_t *basept = (uint8_t*)&frame[y * SCREEN_WIDTH + x];
@@ -1573,11 +1580,11 @@ static void draw_text_leftovf(const char *t, volatile uint8_t *frame, unsigned x
   }
 }
 
-static void draw_text_ovf_rotate(const char *t, volatile uint8_t *frame, unsigned x, unsigned y, unsigned maxw, unsigned *franim) {
+static void draw_text_ovf_rotate_color(const char *t, volatile uint8_t *frame, unsigned x, unsigned y, unsigned maxw, unsigned *franim, uint8_t color) {
   uint8_t *basept = (uint8_t*)&frame[y * SCREEN_WIDTH + x];
   unsigned twidth = font_width(t);
   if (twidth <= maxw)
-    draw_text_idx8_bus16(t, basept, SCREEN_WIDTH, (y<19 && menu_theme>=THEME_DSSMM_LIGHT?TOP_TEXT:FT_COLOR));
+    draw_text_idx8_bus16(t, basept, SCREEN_WIDTH, color);
   else {
     unsigned anim = *franim > ANIM_INITIAL_WAIT ? (*franim - ANIM_INITIAL_WAIT) >> 4 : 0;
 
@@ -1589,8 +1596,13 @@ static void draw_text_ovf_rotate(const char *t, volatile uint8_t *frame, unsigne
       *franim = ANIM_INITIAL_WAIT + ((anim - pixw) << 4);
     { size_t cur = strlen(tmpbuf), room = sizeof(tmpbuf) - 1 - cur, add = strlen(t); if(add > room) add = room; memcpy(tmpbuf + cur, t, add); tmpbuf[cur + add] = 0; }
 
-    draw_text_idx8_bus16_range(tmpbuf, basept, anim, maxw, SCREEN_WIDTH, (y<19 && menu_theme>=THEME_DSSMM_LIGHT?TOP_TEXT:FT_COLOR));
+    draw_text_idx8_bus16_range(tmpbuf, basept, anim, maxw, SCREEN_WIDTH, color);
   }
+}
+
+static void draw_text_ovf_rotate(const char *t, volatile uint8_t *frame, unsigned x, unsigned y, unsigned maxw, unsigned *franim) {
+  draw_text_ovf_rotate_color(t, frame, x, y, maxw, franim,
+    (y<19 && menu_theme>=THEME_DSSMM_LIGHT?TOP_TEXT:FT_COLOR));
 }
 
 static void draw_box_outline(volatile uint8_t *frame, unsigned left, unsigned right, unsigned top, unsigned bottom, uint8_t color) {
@@ -1639,10 +1651,14 @@ static void draw_button_box(
 }
 
 
-static void draw_rightj_text(const char *t, volatile uint8_t *frame, unsigned x, unsigned y) {
+static void draw_rightj_text_color(const char *t, volatile uint8_t *frame, unsigned x, unsigned y, uint8_t color) {
   unsigned twidth = font_width(t);
   uint8_t *basept = (uint8_t*)&frame[y * SCREEN_WIDTH + x - twidth];
-  draw_text_idx8_bus16(t, basept, SCREEN_WIDTH, (y<19 && menu_theme>=THEME_DSSMM_LIGHT?TOP_TEXT:FT_COLOR));
+  draw_text_idx8_bus16(t, basept, SCREEN_WIDTH, color);
+}
+
+static void draw_rightj_text(const char *t, volatile uint8_t *frame, unsigned x, unsigned y) {
+  draw_rightj_text_color(t, frame, x, y, (y<19 && menu_theme>=THEME_DSSMM_LIGHT?TOP_TEXT:FT_COLOR));
 }
 
 static void draw_central_text(const char *t, volatile uint8_t *frame, unsigned x, unsigned y) {
@@ -1734,8 +1750,8 @@ void render_recent(volatile uint8_t *frame) {
 
     // Animate the row entries if they are too long!
     if (i == smenu.recent.selector - smenu.recent.seloff)
-      draw_text_ovf_rotate(fn, frame, 20, y,
-                           SCREEN_WIDTH - 24, &smenu.anim_state);
+      draw_text_ovf_rotate_color(fn, frame, 20, y,
+                           SCREEN_WIDTH - 24, &smenu.anim_state, selection_text_color());
     else
       draw_text_ovf(fn, frame, 20, y, SCREEN_WIDTH - 24);
   }
@@ -1768,14 +1784,17 @@ void render_flashbrowser(volatile uint8_t *frame) {
       // Animate the row entries if they are too long!
       char szstr[16];
       human_size(szstr, sizeof(szstr), e->numblks * NOR_BLOCK_SIZE);
-      draw_rightj_text(szstr, frame, SCREEN_WIDTH - 2, NOR_ROW_TOP + i * 16);
+      if (i == smenu.fbrowser.selector - smenu.fbrowser.seloff)
+        draw_rightj_text_color(szstr, frame, SCREEN_WIDTH - 2, NOR_ROW_TOP + i * 16, selection_text_color());
+      else
+        draw_rightj_text(szstr, frame, SCREEN_WIDTH - 2, NOR_ROW_TOP + i * 16);
 
       // Animate the row entries if they are too long!
       const char *romname = &e->game_name[e->bnoffset];
       char display[MAX_FN_LEN];if(clean_list){clean_display_name(display,sizeof(display),romname);romname=display;}
       if (i == smenu.fbrowser.selector - smenu.fbrowser.seloff)
-        draw_text_ovf_rotate(romname, frame, 20, NOR_ROW_TOP + i * 16,
-                             SCREEN_WIDTH - 26 - font_width(szstr), &smenu.anim_state);
+        draw_text_ovf_rotate_color(romname, frame, 20, NOR_ROW_TOP + i * 16,
+                             SCREEN_WIDTH - 26 - font_width(szstr), &smenu.anim_state, selection_text_color());
       else
         draw_text_ovf(romname, frame, 20, NOR_ROW_TOP + i * 16, SCREEN_WIDTH - 26 - font_width(szstr));
     }
@@ -1994,7 +2013,8 @@ static void render_browser_list(volatile uint8_t *frame) {
       if (!(e->attr & AM_DIR)) {
         human_size(szstr, sizeof(szstr), e->filesize);
         if (!row_hits_art)
-          draw_rightj_text(szstr, frame, SCREEN_WIDTH - 2, row_y);
+          draw_rightj_text_color(szstr, frame, SCREEN_WIDTH - 2, row_y,
+            smenu.browser.selector == smenu.browser.seloff + i ? selection_text_color() : FT_COLOR);
       }
 
       char display[MAX_FN_LEN];const char *shown=e->fname;
@@ -2006,7 +2026,7 @@ static void render_browser_list(volatile uint8_t *frame) {
       }
       // Animate the row entries if they are too long!
       if (i == smenu.browser.selector - smenu.browser.seloff)
-        draw_text_ovf_rotate(shown, frame, 20, row_y, text_maxw, &smenu.anim_state);
+        draw_text_ovf_rotate_color(shown, frame, 20, row_y, text_maxw, &smenu.anim_state, selection_text_color());
       else
         draw_text_ovf(shown, frame, 20, row_y, text_maxw);
     }
@@ -4844,12 +4864,14 @@ static void keypress_menu_recent(unsigned newkeys) {
   if (smenu.recent.maxentries) {
     if(browser_view) {
       int previous=smenu.recent.selector;
+      /* DE/OMEGA carousel parity: Up/Down jump ten entries. */
+      int carousel_jump=browser_view?10:1;
       if(newkeys&KEY_BUTTUP)
         smenu.recent.selector=browser_carousel_step(smenu.recent.selector,
-            smenu.recent.maxentries,-1,carousel_wrap);
+            smenu.recent.maxentries,-carousel_jump,carousel_wrap);
       if(newkeys&KEY_BUTTDOWN)
         smenu.recent.selector=browser_carousel_step(smenu.recent.selector,
-            smenu.recent.maxentries,1,carousel_wrap);
+            smenu.recent.maxentries,carousel_jump,carousel_wrap);
       if(newkeys&KEY_BUTTLEFT)
         smenu.recent.selector=browser_carousel_step(smenu.recent.selector,
             smenu.recent.maxentries,-1,carousel_wrap);
@@ -4937,10 +4959,12 @@ static void keypress_menu_browse(unsigned newkeys) {
   }
   if (smenu.browser.dispentries) {
     // Move menu up and down
+    /* DE/OMEGA carousel parity: Up/Down jump ten entries, Left/Right one. */
+    int browser_jump = browser_view ? 10 : 1;
     if (newkeys & KEY_BUTTUP)
-      smenu.browser.selector=browser_carousel_step(smenu.browser.selector,smenu.browser.dispentries,-1,browser_view && wrap_enabled_for(smenu.browser.cpath));
+      smenu.browser.selector=browser_carousel_step(smenu.browser.selector,smenu.browser.dispentries,-browser_jump,browser_view && wrap_enabled_for(smenu.browser.cpath));
     if (newkeys & KEY_BUTTDOWN)
-      smenu.browser.selector=browser_carousel_step(smenu.browser.selector,smenu.browser.dispentries,1,browser_view && wrap_enabled_for(smenu.browser.cpath));
+      smenu.browser.selector=browser_carousel_step(smenu.browser.selector,smenu.browser.dispentries,browser_jump,browser_view && wrap_enabled_for(smenu.browser.cpath));
     if (newkeys & KEY_BUTTLEFT) {
       int step = browser_view ? 1 : BROWSER_ROWS;
       smenu.browser.selector=browser_view?browser_carousel_step(smenu.browser.selector,smenu.browser.dispentries,-1,wrap_enabled_for(smenu.browser.cpath)):MAX(0,smenu.browser.selector-step);
@@ -5021,10 +5045,12 @@ static void keypress_menu_browse(unsigned newkeys) {
 static void keypress_menu_norbrowse(unsigned newkeys) {
   int old_selector=smenu.fbrowser.selector;
   if (smenu.fbrowser.maxentries) {
+    /* DE/OMEGA carousel parity: Up/Down jump ten entries, Left/Right one. */
+    int nor_jump = browser_view ? 10 : 1;
     if (newkeys & KEY_BUTTUP)
-      smenu.fbrowser.selector = browser_carousel_step(smenu.fbrowser.selector,smenu.fbrowser.maxentries,-1,browser_view && wrap_enabled_for(NULL));
+      smenu.fbrowser.selector = browser_carousel_step(smenu.fbrowser.selector,smenu.fbrowser.maxentries,-nor_jump,browser_view && wrap_enabled_for(NULL));
     if (newkeys & KEY_BUTTDOWN)
-      smenu.fbrowser.selector = browser_carousel_step(smenu.fbrowser.selector,smenu.fbrowser.maxentries,1,browser_view && wrap_enabled_for(NULL));
+      smenu.fbrowser.selector = browser_carousel_step(smenu.fbrowser.selector,smenu.fbrowser.maxentries,nor_jump,browser_view && wrap_enabled_for(NULL));
     if (newkeys & KEY_BUTTLEFT) {
       smenu.fbrowser.selector = browser_view?browser_carousel_step(smenu.fbrowser.selector,smenu.fbrowser.maxentries,-1,wrap_enabled_for(NULL)):MAX(0,smenu.fbrowser.selector-NORGAMES_ROWS);
       smenu.fbrowser.seloff   = MAX(0, smenu.fbrowser.seloff - NORGAMES_ROWS);
