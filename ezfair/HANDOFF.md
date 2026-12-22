@@ -769,3 +769,4 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
 - Follow-up: cheat parsing bounds address_buf/val_buf/pCHEAT, and the cheat patch copy is clamped to the 0x5400-byte VRAM area. verify-ezfair PASS (296s).
 - Follow-up: GBApatch Write() clamps to the full 128 KiB window, SetTrimSize() no longer underflows on a block-aligned ROM size, CheckNes() resets its file-scope NES state, and Get_spend_address() rejects a zero address. verify-ezfair PASS (294s).
 - Follow-up: pCHEAT's extern size matches its definition, GetFileListFromNor restores the previous IME, Check_mde_file opens once, draw Clear() rejects off-screen origins, and Save_savefile always closes its file. verify-ezfair PASS (308s).
+- Follow-up: Loadfile2NOR closes its file on every early return, checks the catalog before allocating NOR pages, and verifies each block read (padding only the short tail). verify-ezfair PASS (294s).

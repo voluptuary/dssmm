@@ -289,7 +289,7 @@ u32 IWRAM_CODE Loadfile2NOR(TCHAR *filename, u32 NORaddress,u16 have_patch,u8 SA
 		memcpy(tmpNorFS.gamename,temp,0x10);
 		tmpNorFS.rompage = NORaddress >> 17;
 		
-		if(filesize > 0x07C00000) return 2;
+		if(filesize > 0x07C00000) { f_close(&gfile); return 2; }
 		fileneedsize = ((((filesize+0x3FFFF)/0x40000)*0x40000));
 		if(have_patch)
 		{			
@@ -300,10 +300,11 @@ u32 IWRAM_CODE Loadfile2NOR(TCHAR *filename, u32 NORaddress,u16 have_patch,u8 SA
 			}
 		}
 
+		/* Check the catalog before allocating NOR pages. */
+		if(game_total_NOR>=MAX_NOR) { f_close(&gfile); return 2; }
 		Check_NOR_flash();
 		u32 Write2Addr = Find_NOR_space(fileneedsize);
-		if(Write2Addr==0)return 2;
-		if(game_total_NOR>=MAX_NOR)return 2;
+		if(Write2Addr==0) { f_close(&gfile); return 2; }
 				
 		/*if(	fileneedsize > (0x8000000-NORaddress)){ //1Gbit flash
 			return 2; //Not enough NOR space 
@@ -336,7 +337,9 @@ u32 IWRAM_CODE Loadfile2NOR(TCHAR *filename, u32 NORaddress,u16 have_patch,u8 SA
 			DrawHZText12(msg,0,70+54,160-15,gl_color_text,1);
 			
 			
-			f_read(&gfile, pReadCache, 0x20000, (UINT *)&ret);//pReadCache max 0x20000 Byte
+			u32 want = filesize - blocknum < 0x20000 ? filesize - blocknum : 0x20000;
+			if(f_read(&gfile, pReadCache, want, (UINT *)&ret) != FR_OK || ret != want) { f_close(&gfile); return 3; }
+			if(want < 0x20000) memset(pReadCache+want, 0xFF, 0x20000-want);
 			
 			
 			if(have_patch){
