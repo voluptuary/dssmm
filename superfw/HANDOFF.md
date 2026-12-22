@@ -1011,3 +1011,4 @@ docs/AUDIT-2026-12-21.md for continuation. verify-superfw PASS (876s).
   entered, so an absent file means the path was not used.
 - All three board builds PASS; launcher navigation and carousel motion host
   tests PASS.
+- Follow-up: the splash fix now sets the palette first without blanking the display; the decode stays under the correct palette, so there is no inverted or black flash.
