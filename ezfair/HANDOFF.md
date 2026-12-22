@@ -766,3 +766,4 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
 - verify-ezfair PASS (305s).
 - Follow-up: Read_NORgame_info bounds its copy loop to the NOR catalog array (it wrote twice the array size into EWRAM). verify-ezfair PASS (294s).
 - Follow-up: NOR streaming and EMU-to-NOR loads check every f_read (padding only the short tail), the Help pane can reach all five topics, all ten View options rows are selectable, and the weekday index is clamped to 0..6. verify-ezfair PASS (304s).
+- Follow-up: cheat parsing bounds address_buf/val_buf/pCHEAT, and the cheat patch copy is clamped to the 0x5400-byte VRAM area. verify-ezfair PASS (296s).

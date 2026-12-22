@@ -599,7 +599,7 @@ void Analyze_KEYVAL(FIL* file,u32 total)
 					}
 					else{	//next ','
 						ST_entry cheat = { str2hex(address_buf)+address_add,str2hex(val_buf) };
-						pCHEAT[gl_cheat_count++] = cheat;
+						if(gl_cheat_count < 3000) pCHEAT[gl_cheat_count++] = cheat;
 		
 						address_add++;
 					}
@@ -610,7 +610,7 @@ void Analyze_KEYVAL(FIL* file,u32 total)
 				}
 				else if(_paramv[i] == ';'){
 					ST_entry cheat = { str2hex(address_buf)+address_add,str2hex(val_buf) };
-					pCHEAT[gl_cheat_count++] = cheat;	
+					if(gl_cheat_count < 3000) pCHEAT[gl_cheat_count++] = cheat;	
 					
 					
 					is_val = 0;
@@ -622,14 +622,14 @@ void Analyze_KEYVAL(FIL* file,u32 total)
 				}
 				
 				if(is_val){
-					val_buf[val_len++] = _paramv[i];
+					if(val_len < sizeof(val_buf)-1) val_buf[val_len++] = _paramv[i];
 				}
 				else{
-					address_buf[address_len++] = _paramv[i];
+					if(address_len < sizeof(address_buf)-1) address_buf[address_len++] = _paramv[i];
 				}							
 			}
 			ST_entry cheat = { str2hex(address_buf)+address_add,str2hex(val_buf) };
-			pCHEAT[gl_cheat_count++] = cheat;
+			if(gl_cheat_count < 3000) pCHEAT[gl_cheat_count++] = cheat;
 						
 		}
 	}

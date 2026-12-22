@@ -392,11 +392,15 @@ void Patch_Reset_Cheat(u32 *Data)
 	u8*p_no_cheat_end =  (u8*)no_CHEAT_end;
 	
 	u32 cheat_count_offset = (u8*)Cheat_count - p_patch_start;		
-	*(vu32*)(patchbuffer+cheat_count_offset) = gl_cheat_count;	
+	/* The patch buffer ends at 0x06018000: never write past it. */
+	u32 static_size = p_no_cheat_end-p_patch_start;
+	u32 max_cheats = static_size < 0x5400 ? (0x5400 - static_size) / 8 : 0;
+	u32 cheat_count = gl_cheat_count < max_cheats ? gl_cheat_count : max_cheats;
+	*(vu32*)(patchbuffer+cheat_count_offset) = cheat_count;	
 	
 	u32 cheat_offset = (u8*)CHEAT - p_patch_start;
 
-	for (u32 ii = 0; ii<gl_cheat_count; ii++)
+	for (u32 ii = 0; ii<cheat_count; ii++)
 	{
 		if(pCHEAT[ii].address >= 0x40000)
 		{
@@ -410,7 +414,7 @@ void Patch_Reset_Cheat(u32 *Data)
 	}
 
 	u32 copysize = p_no_cheat_end-p_patch_start ;
-	copysize = copysize +  gl_cheat_count*8;
+	copysize = copysize +  cheat_count*8;
 	
 	if(	iTrimSize+copysize > 0x2000000){
 		copysize = 0x2000000 - iTrimSize;
