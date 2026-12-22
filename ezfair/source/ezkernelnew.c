@@ -1973,7 +1973,11 @@ u32 IWRAM_CODE LoadEMU2NOR(TCHAR *filename, u32 NORaddress,u32 is_EMU)
 		return 1;
 		
 	if(filesize > 0x07C00000) { f_close(&gfile); return 2; }
-	fileneedsize = ((((fileneedsize+filesize+0x3FFFF)/0x40000)*0x40000));
+	{
+		unsigned long long need = ((((unsigned long long)fileneedsize+filesize+0x3FFFF)/0x40000)*0x40000);
+		if(need > 0x8000000ULL) { f_close(&gfile); return 2; }
+		fileneedsize = (u32)need;
+	}
 
 	if(game_total_NOR >= MAX_NOR) { f_close(&gfile); return 2; }
 	Check_NOR_flash();		
@@ -2200,6 +2204,8 @@ u32 IWRAM_CODE LoadPlugin2NOR(TCHAR *filename, u32 is_EMU)
 	f_close(&gfile);
 	if(!filesize)
 		return 1;
+	if((unsigned long long)rom_start + filesize > 0xE00000)
+		return 2;
 	rom_start = Air_AlignUp(plugin_size, 4);
 	args_offset = Air_AlignUp(rom_start + filesize, 0x8000);
 	need = Air_AlignUp(args_offset + 0x58, 0x40000);
@@ -2884,7 +2890,7 @@ static u16 Load_FolderThumbnail(const char *name, int *transparent)
 {
 	/* DE CUSTOM folder art: <Thumbnail_root>/CUSTOM/<folder name>.bmp, */
 	/* matched by complete folder name; opened directly, no manifest. */
-	char picpath[64];
+	char picpath[128];
 	if(!name || !name[0])
 		return 0;
 	snprintf(picpath, sizeof(picpath), "%s/CUSTOM/%s.bmp", Thumbnail_root(), name);
@@ -3384,7 +3390,7 @@ static void Draw_SD_CarouselVertical(u32 show_offset, u32 file_select,
 				TITLE_WIDTH, THUMBNAIL_HEIGHT, 0, air_rounded_corners != 0, 1);
 		Cache_Carousel_Thumbnail(SD_list, selected, preview_width, center_transparent);
 		Draw_CarouselTitleInBox(Air_DisplayName(pFilename_buffer[file_index].filename, cleanbuf, sizeof(cleanbuf), 0), 93, 62, 141, 56);
-		if(Air_IsFavouriteFile(pFilename_buffer[file_index].filename))
+		if(Air_IsFavouriteFile(File_io_name(&pFilename_buffer[file_index])))
 			Draw_FavouriteHeart(97, 64);
 	}
 	else
@@ -3480,7 +3486,7 @@ static void Draw_SD_Carousel(u32 show_offset, u32 file_select,
 		Cache_Carousel_Thumbnail(SD_list, selected, preview_width,
 			center_transparent);
 		Draw_CarouselTitleInBox(Air_DisplayName(pFilename_buffer[file_index].filename, cleanbuf, sizeof(cleanbuf), 0), 39, 115, 162, 39);
-		if(Air_IsFavouriteFile(pFilename_buffer[file_index].filename))
+		if(Air_IsFavouriteFile(File_io_name(&pFilename_buffer[file_index])))
 			Draw_FavouriteHeart(45, 118);
 	}
 	else
@@ -3942,7 +3948,8 @@ void SD_list_L_START(u32 show_offset,u32 file_select,u32 folder_total)
 		if (keysdown & KEY_A) {
 			TCHAR *pdelfilename;			
 			pdelfilename = File_io_name(&pFilename_buffer[show_offset+file_select-folder_total]);	
-			/*res = */f_unlink(pdelfilename);	
+			if(f_unlink(pdelfilename) != FR_OK)
+				DrawHZText12("Delete failed",0,66,118-15,RGB(31,00,00),1);
 			break;
 		}
 		else if(keysdown & KEY_B){
@@ -6716,6 +6723,7 @@ u8 FRAM_save_op(u8 OP)
 	else if(OP == OP_SAVE){ //bak fram save
 		if(res == FR_OK)//have a old save file	
 		{					
+			f_close(&gfile);
 			DrawHZText12(gl_file_exist,0,66,118-15,RGB(31,00,00),1);
 			while(1){
 				VBlankIntrWait();
