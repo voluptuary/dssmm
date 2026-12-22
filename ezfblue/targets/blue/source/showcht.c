@@ -928,16 +928,21 @@ void Analyze_KEYVAL(FIL* file,u32 total)
 		{
 			gl_cheat_selected_count++;
 			cheat_start_count = gl_cheat_count;
+			char *section_name;
 			if(tol == 0)
-				continue;
-			u32 current_select = tol - 1;
-			while(current_select > 0 && ((FM_CHT_LINE*)pCHTbuffer)[current_select].is_section != 1)
+				section_name = "";   /* preamble cheat: implicit unnamed section */
+			else
 			{
-				current_select--;
+				u32 current_select = tol - 1;
+				while(current_select > 0 && ((FM_CHT_LINE*)pCHTbuffer)[current_select].is_section != 1)
+				{
+					current_select--;
+				}
+				if(((FM_CHT_LINE*)pCHTbuffer)[current_select].is_section != 1)
+					continue;
+				section_name = ((FM_CHT_LINE*)pCHTbuffer)[current_select].LINEname;
 			}
-			if(((FM_CHT_LINE*)pCHTbuffer)[current_select].is_section != 1)
-				continue;
-					buflen= Get_CHT_val(file,((FM_CHT_LINE*)pCHTbuffer)[current_select].LINEname,((FM_CHT_LINE*)pCHTbuffer)[tol].LINEname);
+buflen= Get_CHT_val(file,section_name,((FM_CHT_LINE*)pCHTbuffer)[tol].LINEname);
 					if(buflen == 0)
 						continue;
 
