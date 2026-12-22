@@ -57,7 +57,7 @@
 #define PATCH_DB_ADDR    0x09D00000     @ Where patch db lives
 #define ASSETS_ADDR      0x09E00000     @ Where assets (emu/menu) live
 
-#if defined(SUPERCARD_LITE_IO) && defined(COMPRESS_FONTS)
+#if (defined(SUPERCARD_LITE_IO) || defined(SUPERCARD_FLASH_ADDRPERM)) && defined(COMPRESS_FONTS)
 #define LITE_FONT_PLANES
 #endif
 

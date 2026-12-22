@@ -1031,3 +1031,12 @@ docs/AUDIT-2026-12-21.md for continuation. verify-superfw PASS (876s).
   pushed the Lite image 2,560 bytes over its 496 KiB budget, so A26 is no
   longer bundled on Lite (all other emulators and Help remain). Lite build
   PASS; Chis and SD PASS; the four EZ lanes PASS.
+
+## 2026-12-21 (thirteenth) - SD/Lite standardization, splash removed
+
+- SD now uses the Lite font pack (plane-reordered) and the same boot
+  plane-restore path; the boot-resource test accepts it on both boards.
+- The SuperCard boot splash, its asset and its generator were removed.
+- A26 is no longer bundled on SD either. Owner policy: SD mirrors Lite, so
+  if a plugin does not fit Lite it is dropped from SD too. SD gains ~30KB.
+- All three boards PASS.

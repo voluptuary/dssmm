@@ -63,12 +63,12 @@ ifeq ($(BOARD),lite)
   FWFLAVOUR = "Lite"
 else ifeq ($(BOARD),sd)
   FIRMWARE_OPT := -Os
-  COMPRESSED_FONTS := res/fonts-dssmm-nocjk.pack.upkr
+  COMPRESSED_FONTS := res/fonts-dssmm-lite.pack.upkr
   DROP_LANGS := zh
   GLOBAL_DEFINES += -DSUPERCARD_FLASH_ADDRPERM -DDSSMM_SFXD_NOSTARTUP -DDSSMM_DE_GESTURES -DDSSMM_FAVOURITES -DDSSMM_HELP_CATEGORY
   BUNDLE_GBC_EMULATOR = 1
   BUNDLE_POCKETNES = 1
-  BUNDLE_A26 = 1
+  # Matches Lite: if a plugin does not fit Lite it is not bundled here.
   BUNDLE_GBAVID = 1
   BUNDLE_GBAMP3 = 1
   BUNDLE_S8GBA = 1
