@@ -327,3 +327,12 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
 - Follow-up: draw.c rejects off-screen origins and honors the horizontal clip;
   the FAT16 chain walk stops at 0xFFF7. verify-ezfomega PASS (149s).
 - Follow-up: Read_NORgame_info bounds its copy loop to the NOR catalog array (it wrote twice the array size into EWRAM). verify-ezfomega PASS (116s).
+
+## 2026-12-21 - Adversarial audit batch 2
+
+- Show_error_num uses a 128-byte buffer and snprintf (Thai error text
+  overflowed the old 50-byte buffer); the View options list is sized from
+  its item table; Check_saveMODE invalidates the materialized background;
+  Get_spend_address rejects the zero fallback; Check_pat requires a
+  complete .pat header; Check_mde_file opens the file for reading.
+- verify-ezfomega PASS (146s).

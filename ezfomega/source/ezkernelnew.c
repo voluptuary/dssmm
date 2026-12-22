@@ -3386,7 +3386,7 @@ void IWRAM_CODE Refresh_filename(u32 show_offset,u32 file_select,u32 updown,u32 
 		{ char fav_name2[256]; Launcher_GetSDListDisplayNameWithFavourite(0, fav_name2, sizeof(fav_name2)); DrawHZText12(fav_name2, char_num2, 1+16, showy2, name_color2,1); }
 
 		if(!launcher_clean_list && char_num1==32){
-			sprintf(msg,"%s","DIR");
+			snprintf(msg,sizeof(msg),"%s","DIR");
 			DrawHZText12(msg,0,221,showy1, name_color1,1);
 		}
 		if(!launcher_clean_list && char_num2==32){
@@ -3399,7 +3399,7 @@ void IWRAM_CODE Refresh_filename(u32 show_offset,u32 file_select,u32 updown,u32 
 		{ char list_name1[256]; Launcher_GetFolderListDisplayName(show_offset+xx1, 32, list_name1, sizeof(list_name1)); DrawHZText12(list_name1, char_num1, 1+16, showy1, name_color1,1); }
 		{ char list_name2[256]; Launcher_GetFolderListDisplayName(show_offset+xx2, 32, list_name2, sizeof(list_name2)); DrawHZText12(list_name2, char_num2, 1+16, showy2, name_color2,1); }
 
-		sprintf(msg,"%s","DIR");
+		snprintf(msg,sizeof(msg),"%s","DIR");
 		if(!launcher_clean_list && char_num1==32){
 			DrawHZText12(msg,0,221,showy1, name_color1,1);
 		}
@@ -3413,7 +3413,7 @@ void IWRAM_CODE Refresh_filename(u32 show_offset,u32 file_select,u32 updown,u32 
 		{ char fav_name2[256]; Launcher_GetSDListDisplayNameWithFavourite(0, fav_name2, sizeof(fav_name2)); DrawHZText12(fav_name2, char_num2, 1+16, showy2, name_color2,1); }
 
 		if(!launcher_clean_list && char_num1==32){
-			sprintf(msg,"%s","DIR");
+			snprintf(msg,sizeof(msg),"%s","DIR");
 			DrawHZText12(msg,0,221,showy1, name_color1,1);
 		}
 		if(!recents_view_active && !launcher_clean_list && char_num2==32){
@@ -4963,6 +4963,7 @@ u8 Check_saveMODE(u8 gamecode[])
 	UIAudio_StopForSharedBufferUse();
 	u32 i;
 	BYTE savemode = 0x10;
+	Launcher_InvalidateMaterializedBG();
 	dmaCopy((void*)saveMODE_table, (void*)pReadCache, sizeof(saveMODE_table));
 	for(i=0;i<sizeof(saveMODE_table)/sizeof(SAVE_MODE_);i++)
 	{
@@ -9720,34 +9721,34 @@ static void Launcher_ShowLaunchError(const char *message)
 
 void Show_error_num(u8 error_num)
 {
-    char msg[50];
+    char msg[128];
     u32 launching = launcher_launch_screen_active;
     if(!launching) Launcher_ClearWithThemeBG(Launcher_GetBGImage(),90, 2, 90, 13);
 	switch(error_num)
 	{
 		case 0x0:
-			sprintf(msg,"%s",gl_error_0);
+			snprintf(msg,sizeof(msg),"%s",gl_error_0);
 			break;
 		case 0x1:
-			sprintf(msg,"%s",gl_error_1);
+			snprintf(msg,sizeof(msg),"%s",gl_error_1);
 			break;
 		case 0x2:
-			sprintf(msg,"%s",gl_error_2);
+			snprintf(msg,sizeof(msg),"%s",gl_error_2);
 			break;
 		case 0x3:
-			sprintf(msg,"%s",gl_error_3);
+			snprintf(msg,sizeof(msg),"%s",gl_error_3);
 			break;
 		case 0x4:
-			sprintf(msg,"%s",gl_error_4);
+			snprintf(msg,sizeof(msg),"%s",gl_error_4);
 			break;
 		case 0x5:
-			sprintf(msg,"%s",gl_error_5);
+			snprintf(msg,sizeof(msg),"%s",gl_error_5);
 			break;
 		case 0x6:
-			sprintf(msg,"%s",gl_error_6);
+			snprintf(msg,sizeof(msg),"%s",gl_error_6);
 			break;
 		default:
-			sprintf(msg,"%s","error?");
+			snprintf(msg,sizeof(msg),"%s","error?");
 			break;
 	}
 
@@ -14381,7 +14382,7 @@ static const u32 launcher_settings_interface_items[] = {
 static const u32 launcher_settings_view_items[] = {
     SETTINGS_LIST_FOLDERS, SETTINGS_CLEAN_LIST, SETTINGS_THUMBNAILS, SETTINGS_ART_POSITION, SETTINGS_ART_BORDER,
     SETTINGS_ROUNDED_CORNERS, SETTINGS_ANIMATIONS, SETTINGS_SIDE_SIZE };
-static u32 launcher_settings_visible_view[7];
+static u32 launcher_settings_visible_view[sizeof(launcher_settings_view_items)/sizeof(launcher_settings_view_items[0])];
 static const u32 launcher_settings_games_items[] = { SETTINGS_BOOT_ENGINE, SETTINGS_AUTO_SAVE, SETTINGS_AUTO_START, SETTINGS_ADDON_SETTINGS, SETTINGS_BOOT_MODE, SETTINGS_SLEEP_HOTKEY, SETTINGS_ADDON_HOTKEY, SETTINGS_FULL_INTRO, SETTINGS_BACKUP_SAVES, SETTINGS_REMEMBER_CHEATS };
 static const u32 launcher_settings_hardware_items[] = { SETTINGS_INGAME_RTC };
 

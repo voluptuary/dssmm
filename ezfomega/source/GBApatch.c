@@ -648,7 +648,7 @@ u32 Get_spend_address(u32* Data)
 		address = ii*4 - offset+16;
 	}
 	else
-		address = 0;
+		return 0;
 
   if(	(Data[address/4] > 0x03007E80) /*|| (Data[address/4] == 0x03007E00)*/ || (Data[address/4] == 0x0203FFFC) )
   {
@@ -801,7 +801,7 @@ u32 Check_pat(TCHAR* gamefilename)
 		if(res == FR_OK)//have a old file
 		{
 			patfilesize = f_size(&gfile);
-			if(patfilesize <= MAX_pReadCache_size &&
+			if(patfilesize >= 304 && patfilesize <= MAX_pReadCache_size &&
 			   f_read(&gfile, pReadCache, patfilesize, &ret) == FR_OK && ret == patfilesize)
 				find_the_patfile = 1;
 			else
@@ -902,7 +902,7 @@ u8 Check_mde_file(TCHAR* gamefilename)
 	res=f_chdir("/SYSTEM/SAVER");
 	if(res == FR_OK)
 	{
-		res = f_open(&gfile,mdenamebuf, FA_OPEN_EXISTING);
+		res = f_open(&gfile,mdenamebuf, FA_READ);
 
 		if(res == FR_OK)//have a old file
 		{
