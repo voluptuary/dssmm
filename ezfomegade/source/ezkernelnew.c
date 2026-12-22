@@ -4962,14 +4962,31 @@ u8 Get_saveMODE(u8 Save_num,u32 gamefilesize)
 }
 //---------------------------------------------------------------
 #ifdef DSSMM_LOAD_PROFILE
-/* Coarse frame tick from the raster counter (DE has no systime). */
-static u32 prof_last_line, prof_frames;
+/* Millisecond clock from Timer 2 cascading into Timer 3 (32-bit at
+   16.78 MHz, wraps after ~256 s). Timers are stopped before boot. */
+#define PROF_TM2D   (*(volatile u16 *)0x04000108)
+#define PROF_TM2CNT (*(volatile u16 *)0x0400010A)
+#define PROF_TM3D   (*(volatile u16 *)0x0400010C)
+#define PROF_TM3CNT (*(volatile u16 *)0x0400010E)
+static u32 prof_last_clock, prof_started;
+static u32 Profile_Clock(void)
+{
+	u16 hi, lo, hi2;
+	do { hi = PROF_TM3D; lo = PROF_TM2D; hi2 = PROF_TM3D; } while (hi != hi2);
+	return ((u32)hi2 << 16) | lo;
+}
 static u32 Profile_Tick(void)
 {
-	u32 line = *(volatile u16 *)0x04000006 & 0xFF;
-	if(line < prof_last_line) prof_frames++;
-	prof_last_line = line;
-	return prof_frames;
+	if(!prof_started) {
+		PROF_TM2CNT = 0; PROF_TM3CNT = 0;
+		PROF_TM2CNT = 0x0080;   /* enable, prescaler 1 */
+		PROF_TM3CNT = 0x0084;   /* enable, cascade from Timer 2 */
+		prof_started = 1; prof_last_clock = 0;
+	}
+	u32 now = Profile_Clock();
+	u32 delta = now - prof_last_clock;
+	prof_last_clock = now;
+	return delta / 16779;   /* 16.78 MHz -> milliseconds */
 }
 #endif
 u32 IWRAM_CODE Loadfile2PSRAM(TCHAR *filename)
@@ -5049,7 +5066,7 @@ u32 IWRAM_CODE Loadfile2PSRAM(TCHAR *filename)
 	{
 		FIL prof;
 		char prow[96];
-		int plen = sprintf(prow, "size=%lu read=%lu copy=%lu total=%lu frames\n",
+		int plen = sprintf(prow, "size=%lu read=%lu copy=%lu total=%lu ms\n",
 			(unsigned long)filesize, (unsigned long)prof_read,
 			(unsigned long)prof_copy, (unsigned long)(Profile_Tick() - prof_start));
 		if(plen > 0 && f_open(&prof, "/LOADPROF.TXT", FA_WRITE | FA_CREATE_ALWAYS) == FR_OK) {
@@ -16829,6 +16846,7 @@ static void Profile_PhaseWrite(void)
 		f_write(&file, out, (UINT)len, &written);
 		f_close(&file);
 	}
+	PROF_TM2CNT = 0; PROF_TM3CNT = 0; prof_started = 0;
 	prof_phase_c = 0;
 }
 #define PROFILE_PHASE(name) Profile_Phase(name)
