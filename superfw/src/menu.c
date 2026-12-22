@@ -4960,7 +4960,8 @@ static void keypress_menu_browse(unsigned newkeys) {
   if (smenu.browser.dispentries) {
     // Move menu up and down
     /* DE/OMEGA carousel parity: Up/Down jump ten entries, Left/Right one. */
-    int browser_jump = browser_view ? 10 : 1;
+    /* Folder listings stay a list even in carousel view. */
+    int browser_jump = (browser_view && !browser_folders_only()) ? 10 : 1;
     if (newkeys & KEY_BUTTUP)
       smenu.browser.selector=browser_carousel_step(smenu.browser.selector,smenu.browser.dispentries,-browser_jump,browser_view && wrap_enabled_for(smenu.browser.cpath));
     if (newkeys & KEY_BUTTDOWN)

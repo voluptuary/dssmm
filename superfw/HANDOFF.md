@@ -1012,3 +1012,4 @@ docs/AUDIT-2026-12-21.md for continuation. verify-superfw PASS (876s).
 - All three board builds PASS; launcher navigation and carousel motion host
   tests PASS.
 - Follow-up: the splash fix now sets the palette first without blanking the display; the decode stays under the correct palette, so there is no inverted or black flash.
+- Follow-up: the Up/Down ten-entry jump only applies when the carousel is actually rendered, so folder listings (List folders) keep one row per press.
