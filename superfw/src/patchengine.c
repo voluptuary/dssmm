@@ -327,7 +327,10 @@ void patchengine_finalize(t_patch_builder *patchb) {
     p->op[i] = 0;
 
   // If the rom is big, annotate the trailing data.
-  if (patchb->filesize >= MAX_ROM_SIZE_IGM && patchb->ldatacnt >= 4096) {
+  /* Only erased padding is a hole; a long run of real data must not be
+     handed to the in-game menu as free space. */
+  if (patchb->filesize >= MAX_ROM_SIZE_IGM && patchb->ldatacnt >= 4096 &&
+      patchb->ldata == 0xFFFFFFFF) {
     // Calculate address and hole size, round up!
     uint32_t saddr = patchb->filesize - patchb->ldatacnt;
     uint32_t eaddr = patchb->filesize;
@@ -374,6 +377,8 @@ bool patchengine_process_window(const uint32_t *rom, unsigned romsize,
       const unsigned remaining = romsize - i * 4;
       const uint32_t addr = patchb->rom_offset + i * 4;
       const uint32_t romword = rom[i];
+      if (addr < patchb->skip_until)
+        continue;
 
       // Count the number of identical words
       if (ldata == romword)

@@ -983,3 +983,12 @@ docs/AUDIT-2026-12-21.md for continuation. verify-superfw PASS (876s).
 
 - Owner reports Build 2325 works on SuperChis Prime. Recorded as a Chis
   physical observation; SD/Lite remain unqualified.
+
+## 2026-12-21 (eighth) - Audit continuation
+
+- patchengine: a trailing hole is annotated only for erased 0xFFFFFFFF
+  padding (a long run of real data could be overwritten by the in-game
+  menu), and the flash-setup skip is honored inside a window.
+- patches.S: the device erase loop clears 64 KiB, not 256 KiB.
+- The three patch-generation sites report an error instead of always OK.
+- All three board builds PASS; patch-engine and loader-layout host tests PASS.

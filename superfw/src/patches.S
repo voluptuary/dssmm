@@ -134,7 +134,7 @@ END_FUNC(patch_flash_read_sram64k)
 // Clears the full flash device (fills it with 0xFF)
 // Has 90 bytes of space.
 START_FUNC(patch_flash_erase_device_sram64k)
-  mov r0, #64                // Clear 64KiB
+  mov r0, #16                // Clear 64KiB (16Ki iterations of four bytes)
   lsl r0, #10
   ldr r2, =0x0E000000        // Load the SRAM base (0x0E000000)
   mov r1, #0xFF              // Clear with all-set-bits
