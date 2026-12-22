@@ -37,6 +37,9 @@
 #include "common.h"
 #include "fatfs/ff.h"
 #include "flash.h"
+#ifdef DSSMM_BOOT_SPLASH
+#include "res/splash.h"
+#endif
 
 // Global variables
 FATFS sdfs;          // FatFS mounted filesystem
@@ -163,6 +166,21 @@ uint32_t systime() {
   return (frame_count * 50) / 3;
 }
 
+#ifdef DSSMM_BOOT_SPLASH
+/* Boot splash: the 8bpp index bitmap decompresses in place into the Mode 4
+   framebuffer (no extra RAM) and the tiny palette goes to MEM_PALETTE. */
+static void render_boot_splash(void) {
+  /* Palette first: decoding into the framebuffer under the previous boot
+     palette is what showed as an inverted flash. */
+  volatile uint16_t *palette = (volatile uint16_t *)0x05000000;
+  for (unsigned i = 0; i < SPLASH_PALETTE_COUNT; i++)
+    palette[i] = splash_palette[i];
+  upkr_unpack16((uint8_t *)0x06000000, (const uint8_t *)splash_upkr);
+  for (unsigned i = 0; i < 60; i++)
+    wait_for_vblank();
+}
+#endif
+
 static int main_gba() {
   // Setup (if enabled) the SIO in UART mode so we can log stuff.
   #ifdef ENABLE_UART_LOGGING
@@ -189,6 +207,9 @@ static int main_gba() {
 
   // Configure video and V-Blank timing for the pending-save screen and menu.
   setup_video();
+#ifdef DSSMM_BOOT_SPLASH
+  render_boot_splash();
+#endif
   REG_DISPSTAT |= DISPSTAT_VBLANK_IRQ;
   REG_IRQ_HANDLER_ADDR = (uintptr_t)&gba_irq_handler;
   REG_IF = 0xFFFF;

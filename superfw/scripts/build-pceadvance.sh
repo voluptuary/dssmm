@@ -22,4 +22,5 @@ if [ "$actual" != "$expected_sha256" ]; then
     echo "pce.gba sha256 mismatch: $actual != $expected_sha256" >&2
     exit 2
 fi
+python3 "$payloads/check-payload.py" pceadvance "$vendor" "$payloads/pce.gba"
 cp -- "$payloads/pce.gba" "$output"

@@ -1051,3 +1051,13 @@ docs/AUDIT-2026-12-21.md for continuation. verify-superfw PASS (876s).
   suite if any caller compares the return value with a size. Queued in
   verify.sh.
 - Chis board build and the loader-layout host test PASS.
+
+## 2026-12-22 (third) - Payload freshness and the Chis splash
+
+- PocketNES stages pogo's 9.98 release binary (the old 9.99 payload was
+  stale). Every staged payload is now checked against
+  third_party/payloads/manifest.json, which pins its sha256 AND a
+  fingerprint of the vendored source tree, so a source change without a
+  refreshed payload fails the build regardless of version strings.
+- The boot splash is restored for Chis only behind DSSMM_BOOT_SPLASH; SD
+  and Lite stay splash-free. Chis and Lite board builds PASS.

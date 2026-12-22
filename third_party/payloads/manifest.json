@@ -1,0 +1,10 @@
+{
+  "pocketnes": {
+    "payload_sha256": "072ccf08176d0944b5bb1895d7eb6240dc7d4be8141305c42291ad6c6e7020de",
+    "source_tree_sha256": "c1d4b91ae922d20a0b75dac7804d302f72b55ee0f670e702c80054398e7bc5b4"
+  },
+  "pceadvance": {
+    "payload_sha256": "8ba9407e58b193ae39e7893d14a18ffc58e623ba352d3dea49be8b34364a372d",
+    "source_tree_sha256": "0403a1551adc7d82f00aa8e45b63599c77ca5f37cdbc4679ad5feac710dfc93a"
+  }
+}
