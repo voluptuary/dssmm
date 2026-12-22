@@ -2014,12 +2014,16 @@ u32 Stage_kernel_update(const TCHAR *src_name)
 
     memset(src_path, 0, sizeof(src_path));
 
+    int path_length;
     if (src_name[0] == '/')
-        snprintf(src_path, sizeof(src_path), "%s", src_name);
+        path_length = snprintf(src_path, sizeof(src_path), "%s", src_name);
     else if (!strcmp(currentpath, "/"))
-        snprintf(src_path, sizeof(src_path), "/%s", src_name);
+        path_length = snprintf(src_path, sizeof(src_path), "/%s", src_name);
     else
-        snprintf(src_path, sizeof(src_path), "%s/%s", currentpath, src_name);
+        path_length = snprintf(src_path, sizeof(src_path), "%s/%s", currentpath, src_name);
+    /* A truncated path could name a different existing file. */
+    if (path_length < 0 || path_length >= (int)sizeof(src_path))
+        return 0;
 
     if (!Get_file_size_path(src_path, &src_size))
         return 0;
@@ -9202,22 +9206,15 @@ u32 Check_file_type(TCHAR *pfilename)
 	/* DSSMM (2026-12-14): a user plugin in /SYSTEM/PLUG wins per
 	 * extension over every built-in payload (DE parity with AIR and
 	 * SuperFW); probe before the built-in type branches below. */
-	snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/%s.bin", ext);
-	res = f_stat(plugin, NULL);
-	if(res == FR_OK)
-		return 4;
-	snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/%s.gba", ext);
-	res = f_stat(plugin, NULL);
-	if(res == FR_OK)
-		return 5;
-	snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/%s.mb", ext);
-	res = f_stat(plugin, NULL);
-	if(res == FR_OK)
-		return 6;
-	snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/%s.mbz", ext);
-	res = f_stat(plugin, NULL);
-	if(res == FR_OK)
-		return 7;
+	static const char *const plugin_suffixes[] = {".bin", ".gba", ".mb", ".mbz"};
+	for (unsigned i = 0; i < 4; i++) {
+		int length = snprintf(plugin, sizeof(plugin), "/SYSTEM/PLUG/%s%s", ext, plugin_suffixes[i]);
+		/* Skip a name that does not fit rather than probing a truncated path. */
+		if (length < 0 || length >= (int)sizeof(plugin))
+			continue;
+		if (f_stat(plugin, NULL) == FR_OK)
+			return 4 + i;
+	}
 
 	if(!strcasecmp(ext, "nes"))
 		return 8;	//built-in PocketNES payload (pocketnes_lz); /SYSTEM/PLUG still wins above

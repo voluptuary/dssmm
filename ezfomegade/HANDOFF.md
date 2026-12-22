@@ -511,3 +511,8 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
 - Follow-up: a preamble cheat (before any [section]) now compiles under the
   implicit empty section name instead of being selectable but skipped.
   verify-ezfomegade PASS (144s).
+- Follow-up: kernel-update source paths and plugin probe paths are rejected or
+  skipped when they would be truncated (a truncated path can name a different
+  existing file). The IME, NDS/VRAM, RTC and SD-write suspicions are dismissed
+  with GBATEK/FatFs evidence in the audit document.
+  verify-ezfomegade PASS (121s).
