@@ -1,8 +1,3 @@
-/* Original project: S8GBA (FluBBaOfWard/S8GBA), imported through
- * voluptuary/pogo.gba. GBA_Shared is MIT; other FluBBa components carry
- * retained all-rights-reserved headers; see UPSTREAM.md for license context.
- * DSSMM modification: menu/card integration, GG EEPROM persistence, and
- * reject missing/empty ROM input before loadCart(). Date: 2026-12-18. */
 #include <gba.h>
 #include <string.h>
 

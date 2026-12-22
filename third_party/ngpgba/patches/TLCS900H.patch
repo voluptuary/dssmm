@@ -1,0 +1,176 @@
+diff --git a/TLCS900H.s b/TLCS900H.s
+--- a/TLCS900H.s
++++ b/TLCS900H.s
+@@ -4,6 +4,7 @@
+ //
+ //  Created by Fredrik Ahlström on 2008-04-02.
+ //  Copyright © 2008-2026 Fredrik Ahlström. All rights reserved.
++//  Modified in this repository; see Git history for details.
+ //
+ #ifdef __arm__
+ 
+@@ -902,7 +903,46 @@
+ ;@----------------------------------------------------------------------------
+ encode_r0_pc:
+ ;@----------------------------------------------------------------------------
+-	bic t9pc,r0,#0xFF000000		;@ use t9pc as garbage register.
++	;@ Modified in this repository: fast decode replicating t9LoadB (no call/load);
++	;@ Low/IO/unmapped targets fall back to reencode_pc below.
++	bic r0,r0,#0xFF000000		;@ guest target address
++	movs r2,r0,lsr#8
++	beq encodeSlow
++	movs r2,r2,lsr#6
++	cmp r2,#1
++	beq encodeRam
++	cmp r2,#2
++	beq encodeVram
++	mov r2,r2,lsr#7
++	cmp r2,#1
++	beq encodeRomLo
++	cmp r2,#4
++	beq encodeRomHi
++	cmp r2,#7
++	beq encodeBios
++	b encodeSlow
++encodeRam:
++	ldr r1,=ngpRAM-0x4000
++	b encodeDone
++encodeVram:
++	tst r0,#0x007000
++	beq encodeSlow			;@ 0x8000-0x8FFF is IO space
++	ldr r1,=k2geRAM-0x9000
++	b encodeDone
++encodeRomLo:
++	ldr r1,[t9ptr,#romBaseLo]
++	b encodeDone
++encodeRomHi:
++	ldr r1,[t9ptr,#romBaseHi]
++	b encodeDone
++encodeBios:
++	ldr r1,[t9ptr,#biosBase]
++encodeDone:
++	add t9pc,r1,r0			;@ host PC
++	str r1,[t9ptr,#tlcsLastBank]
++	bx lr
++encodeSlow:
++	mov t9pc,r0				;@ use t9pc as garbage register.
+ ;@----------------------------------------------------------------------------
+ reencode_pc:
+ ;@----------------------------------------------------------------------------
+@@ -1069,9 +1109,9 @@
+ 	bx lr
+ ;@----------------------------------------------------------------------------
+ #ifdef NDS
+-	.section .dtcm, "a", %progbits			;@ For the NDS
++	.section .dtcm, "ax", %progbits				;@ For the NDS
+ #elif GBA
+-	.section .iwram, "a", %progbits			;@ For the GBA
++	.section .iwram, "ax", %progbits			;@ For the GBA
+ #else
+ 	.section .text
+ #endif
+diff --git a/TLCS900H_int.s b/TLCS900H_int.s
+--- a/TLCS900H_int.s
++++ b/TLCS900H_int.s
+@@ -1,3 +1,4 @@
++// Modified in this repository; see Git history for details.
+ //
+ //  TLCS900H_int.s
+ //  TLCS900H
+@@ -1027,10 +1028,9 @@
+ ;@----------------------------------------------------------------------------
+ updateTimers:				;@ r0 = cputicks (515)
+ ;@----------------------------------------------------------------------------
+-	ldrb r1,[t9ptr,#tlcsHaltMode]
+-	cmp r1,#0					;@ 0=RUN mode?
+-	bxne lr
+-	stmfd sp!,{r4-r6,lr}
++	stmfd sp!,{r4-r6,lr}		;@ Modified in this repository: timers keep
++								;@ running while halted (a HALT waiting for a
++								;@ timer interrupt must be able to wake).
+ 
+ 	mov r6,r0
+ 	mov r5,#0					;@ r5 = h_int / timer0 / timer1
+diff --git a/TLCS900H_reg.s b/TLCS900H_reg.s
+--- a/TLCS900H_reg.s
++++ b/TLCS900H_reg.s
+@@ -1201,43 +1201,43 @@
+ ;@----------------------------------------------------------------------------
+ regMULB:					;@ Multiply
+ ;@----------------------------------------------------------------------------
+-	ldrb r1,[t9gprBank,t9Reg,ror#30]
+-	ldrb r2,[t9gprBank,t9Reg2]	;@ reg R
+ 	and t9Reg2,r0,#0x06			;@ From Second
+ 	mov t9Reg2,t9Reg2,lsl#1
+-	mul r0,r1,r2
++	ldrb r1,[t9gprBank,t9Reg,ror#30]
++	ldrb r0,[t9gprBank,t9Reg2]	;@ reg R
++	mul r0,r1,r0
+ 	strh r0,[t9gprBank,t9Reg2]	;@ reg R
+ 	t9fetch 18
+ ;@----------------------------------------------------------------------------
+ regMULW:					;@ Multiply
+ ;@----------------------------------------------------------------------------
+-	ldrh r1,[t9gprBank,t9Reg]
+-	ldrh r2,[t9gprBank,t9Reg2]	;@ reg R
+ 	and t9Reg2,r0,#0x07			;@ From Second
+ 	mov t9Reg2,t9Reg2,lsl#2
+-	mul r0,r1,r2
++	ldrh r1,[t9gprBank,t9Reg]
++	ldrh r0,[t9gprBank,t9Reg2]	;@ reg R
++	mul r0,r1,r0
+ 	str r0,[t9gprBank,t9Reg2]	;@ reg R
+ 	t9fetch 26
+ 
+ ;@----------------------------------------------------------------------------
+ regMULSB:					;@ Multiply Signed
+ ;@----------------------------------------------------------------------------
+-	ldrsb r1,[t9gprBank,t9Reg]
+-	ldrsb r2,[t9gprBank,t9Reg2]	;@ reg R
+ 	and t9Reg2,r0,#0x06			;@ From Second
+ 	mov t9Reg,t9Reg,ror#30
+ 	mov t9Reg2,t9Reg2,lsl#1
+-	mul r0,r1,r2
++	ldrsb r1,[t9gprBank,t9Reg]
++	ldrsb r0,[t9gprBank,t9Reg2]	;@ reg R
++	mul r0,r1,r0
+ 	strh r0,[t9gprBank,t9Reg2]	;@ reg R
+ 	t9fetch 18
+ ;@----------------------------------------------------------------------------
+ regMULSW:					;@ Multiply Signed
+ ;@----------------------------------------------------------------------------
+-	ldrsh r1,[t9gprBank,t9Reg]
+-	ldrsh r2,[t9gprBank,t9Reg2]	;@ reg R
+ 	and t9Reg2,r0,#0x07			;@ From Second
+ 	mov t9Reg2,t9Reg2,lsl#2
+-	mul r0,r1,r2
++	ldrsh r1,[t9gprBank,t9Reg]
++	ldrsh r0,[t9gprBank,t9Reg2]	;@ reg R
++	mul r0,r1,r0
+ 	str r0,[t9gprBank,t9Reg2]	;@ reg R
+ 	t9fetch 26
+ 
+@@ -1245,9 +1245,9 @@
+ regDIVB:					;@ Division
+ ;@----------------------------------------------------------------------------
+ 	and t9Reg2,r0,#0x06			;@ From Second
++	mov t9Reg2,t9Reg2,lsl#1
+ 	ldrb r1,[t9gprBank,t9Reg,ror#30]
+ 	ldrh r0,[t9gprBank,t9Reg2]	;@ reg R
+-	mov t9Reg2,t9Reg2,lsl#1
+ 	bl generic_DIV_B
+ 	strh r0,[t9gprBank,t9Reg2]	;@ reg R
+ 	t9fetch 18
+@@ -1265,10 +1265,10 @@
+ regDIVSB:					;@ Division Signed
+ ;@----------------------------------------------------------------------------
+ 	and t9Reg2,r0,#0x06			;@ From Second
++	mov t9Reg,t9Reg,ror#30
++	mov t9Reg2,t9Reg2,lsl#1
+ 	ldrsb r1,[t9gprBank,t9Reg]
+ 	ldrsh r0,[t9gprBank,t9Reg2]	;@ reg R
+-	mov t9Reg,t9Reg,ror#30
+-	mov t9Reg2,t9Reg2,lsl#1
+ 	bl generic_DIV_B
+ 	strh r0,[t9gprBank,t9Reg2]	;@ reg R
+ 	t9fetch 18

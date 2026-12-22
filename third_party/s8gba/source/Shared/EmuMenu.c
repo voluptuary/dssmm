@@ -1,6 +1,3 @@
-/* Original project: S8GBA GBA_Shared menu by FluBBa; MIT, see
- * source/Shared/LICENSE.txt. DSSMM modification: synchronize the plugin
- * version string to v1.1.13. Date: 2026-12-18. */
 #include <gba.h>
 
 #include <string.h>
@@ -21,7 +18,7 @@
 /* Keep in sync with the s8gba-v<version> release tag and
  * EMUVERSION in Gui.c. */
 #ifndef S8GBA_VERSION_STRING
-#define S8GBA_VERSION_STRING "1.1.13"
+#define S8GBA_VERSION_STRING "1.1.9"
 #endif
 
 extern const Menu *const menus[];

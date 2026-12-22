@@ -1,5 +1,4 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
-/* Original project: GBAvid in voluptuary/pogo.gba; GPL-2.0-or-later, see retained component notices. DSSMM modification: retain bounded PogoShell path parsing, the play-failure panel, and card-specific disk selection. Date: 2026-12-18. */
 /* gbavid: AGV video player plugin for DSSMM (PogoShell) kernels.
  * Frame decode, audio ring/DMA pacing and the menu font are adapted from
  * the upstream argie EZ-FLASH .AGV SD player (gbavideo.github.io
@@ -8,7 +7,7 @@
  * code for this repository. Modified in this repository; see Git
  * history for details. AGV format: 40-byte header, u32 frame index
  * (bit31 = keyframe), frames of 600-byte mode map + u16 payload,
- * 8-bit PCM audio region at audio_offset (see upstream-player/). Date: 2026-12-18. */
+ * 8-bit PCM audio region at audio_offset (see upstream-player/). */
 #include <stdint.h>
 #include <stddef.h>
 #include "ff.h"
@@ -55,7 +54,7 @@
 #define KEY_L      (1 << 9)
 #define RGB15(r, g, b) ((uint16_t)((r) | ((g) << 5) | ((b) << 10)))
 /* PocketNES palette 4 normal and palette 5 highlight (0x7fff/0x7ff7),
- * the exact text colors the verified a26 and PocketNES menus use. */
+ * the exact text colours the verified a26 and PocketNES menus use. */
 #define TEXT_NORMAL RGB15(31, 31, 31)
 #define TEXT_HILITE RGB15(23, 31, 31)
 
@@ -256,7 +255,7 @@ static const uint8_t font8x8n[86][32] = {
  * a26 and PocketNES menus use: 1 is the black anti-alias edge and
  * 2..8 step up to white. Scaling by 15 (the nibble type's range) rather
  * than 8 made every glyph render at ~half brightness, which read as a
- * dark gray-green against the menu background. */
+ * dark grey-green against the menu background. */
 static uint16_t shade15(uint16_t c, unsigned n)
 {
     static const uint8_t ramp[16] = {
@@ -1317,25 +1316,6 @@ static void draw_browser(int sel, int top)
     draw_str(8, 150, "A PLAY  B EXIT  L+R MENU", TEXT_NORMAL, 1);
 }
 
-/* Plain-English failure screen for an explicit play attempt (browser
- * selection or kernel-passed path) that could not start. */
-static void show_play_error(void)
-{
-    uint16_t prev = keys_now();
-    for (;;) {
-        wait_vblank();
-        fill_rect(0, 0, 240, 160, RGB15(0, 0, 0));
-        draw_str(20, 70, "VIDEO COULD NOT BE PLAYED", TEXT_NORMAL, 1);
-        draw_str(44, 86, "FILE MAY BE CORRUPT", TEXT_NORMAL, 1);
-        draw_str(72, 102, "OR TRUNCATED", TEXT_NORMAL, 1);
-        draw_str(88, 126, "PRESS B", TEXT_NORMAL, 1);
-        uint16_t keys = keys_now();
-        uint16_t pressed = (uint16_t)(keys & ~(uint16_t)prev);
-        prev = keys;
-        if (pressed & KEY_B) return;
-    }
-}
-
 /* Play one SD file through the streaming backend (FatFs + gbaSD).
  * Returns 1 when playback actually started. */
 static int play_sd_entry(const char *path, const char *name)
@@ -1382,8 +1362,7 @@ static void run_browser(void)
         else if (pressed & KEY_L) { sel -= 11; if (sel < 0) sel = 0; }
         else if (pressed & KEY_R) { sel += 11; if (sel >= entry_count) sel = entry_count - 1; if (sel < 0) sel = 0; }
         else if ((pressed & KEY_A) && entry_count > 0) {
-            if (!play_sd_entry(entries[sel].path, entries[sel].name))
-                show_play_error();
+            play_sd_entry(entries[sel].path, entries[sel].name);
             prev = keys_now();
             draw_browser(sel, top);
             continue;
@@ -1480,8 +1459,6 @@ int main(void)
             draw_scanning();
             scan_card(NULL);
             run_browser();
-        } else if (abi_path[0]) {
-            show_play_error();
         }
 #endif
         draw_scanning();
@@ -1506,8 +1483,7 @@ int main(void)
         if (found) {
             /* Kernel-selected oversize file: play it now, then rescan
              * for the browser list. */
-            if (!play_sd_entry(found_entry.path, found_entry.name))
-                show_play_error();
+            play_sd_entry(found_entry.path, found_entry.name);
             draw_scanning();
             scan_card(NULL);
         }

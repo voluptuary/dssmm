@@ -171,3 +171,9 @@ Fredrik Ahlström
 <https://www.github.com/FluBBaOfWard>
 
 X/Twitter @TheRealFluBBa
+
+## DSSMM vendoring
+
+DSSMM copies this directory over `third_party/s8gba`; keep it drop-in: self-contained build inputs, LF line endings, and no DSSMM-only edits inside the tree. The contract and the full switch list are in the pogo.gba repository's [`docs/provenance/dssmm-vendoring.md`](https://github.com/voluptuary/pogo.gba/blob/main/docs/provenance/dssmm-vendoring.md).
+
+Build entry: `make -C s8gba`.

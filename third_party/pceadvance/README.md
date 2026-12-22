@@ -164,3 +164,9 @@ PC Engine|Gameboy Advance
 :----|:----
 64KB of VRAM which can be background and/or sprites|64KB background VRAM and 32KB sprite VRAM
 CPU runs at either 1.78MHz (like the NES) or at 7.2MHz <br />all games seem to use the fast mode|CPU runs at 16MHz
+
+## DSSMM vendoring
+
+DSSMM copies this directory over `third_party/pceadvance`; keep it drop-in: self-contained build inputs, LF line endings, and no DSSMM-only edits inside the tree. The contract and the full switch list are in the pogo.gba repository's [`docs/provenance/dssmm-vendoring.md`](https://github.com/voluptuary/pogo.gba/blob/main/docs/provenance/dssmm-vendoring.md).
+
+Build entry: `make -C pceadvance`.

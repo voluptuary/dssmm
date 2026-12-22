@@ -1,4 +1,3 @@
-/* Original project: Satoru by Excalica, GPL-2.0, see LICENSE. DSSMM modification: refresh to Merkin’s Mix v1.13 while retaining card-specific PogoShell integration. Date: 2026-12-18. */
  .text	@game speed hacks (Shantae and other WayForward games, Dragon Warrior 3, Bionic
 	@Commando): ROM, IWRAM is needed by every game. What setup patched is in IWRAM (wf_*)
 	.pushsection .iwram.0, "ax", %progbits	@Shantae calls it constantly (17% of its time)

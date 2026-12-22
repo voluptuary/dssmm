@@ -1,4 +1,3 @@
-/* Original project: Satoru by Excalica, GPL-2.0, see LICENSE. DSSMM modification: refresh to Merkin’s Mix v1.13 while retaining the established per-card build configuration. Date: 2026-12-18. */
 #ifndef __CONFIG_H__
 #define __CONFIG_H__
 
@@ -14,7 +13,9 @@
 //Little Sound DJ Hack requires M3/G6/Supercard
 
 //DEFAULT settings
-#define RTCSUPPORT 1
+#ifndef RTCSUPPORT
+#define RTCSUPPORT 1	//make RTCSUPPORT=0 for carts without a clock (DSSMM lanes)
+#endif
 #define SPLASH 1
 #define CARTSRAM 1
 #define USETRIM 1
@@ -63,6 +64,7 @@
 #endif
 
 #ifdef _GBAMP_VERSION
+	#undef RTCSUPPORT
 	#define RTCSUPPORT 0
 	#define CARTSRAM 0
 	#define MOVIEPLAYER 1

@@ -1,7 +1,3 @@
-/* Original project: S8GBA GBA_Shared file helper by FluBBa; MIT, see
- * source/Shared/LICENSE.txt. DSSMM modification: bound PogoShell ABI
- * parsing and retain the ROM basename needed for system selection.
- * Date: 2026-12-18. */
 // Modified in this repository; see Git history for details.
 #include <gba.h>
 

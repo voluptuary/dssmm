@@ -1,8 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
-/* Original project: Image viewer in voluptuary/pogo.gba; GPL-2.0-or-later. DSSMM modification: reject malformed and overflowing BMP dimensions before decode. Date: 2026-12-18. */
 /* image plugin: BMP decoder (uncompressed 1/4/8/16/24/32 bpp, plus
  * BI_BITFIELDS for 16/32 bpp; top-down and bottom-up). Modified in
- * this repository; see Git history for details. Date: 2026-12-18. */
+ * this repository; see Git history for details. */
 #include <string.h>
 #include "img_decoders.h"
 
@@ -58,7 +57,7 @@ static int bmp_read_head(ImgReader *r, BmpHead *bh)
          * header (file offset 54): after a 40-byte DIB they're the
          * external masks, and V2-V5 headers embed them there too.
          * (Reading at 14+dibsize read pixel data for V4/V5 files and
-         * inverted their colors.) */
+         * inverted their colours.) */
         if (img_seek(r, 54) != 0 ||
             img_read_exact(r, m, sizeof(m)) != 0)
             return IMG_ERR_FORMAT;

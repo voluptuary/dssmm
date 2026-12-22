@@ -1,4 +1,4 @@
-/* Original project: 2600 GBA / x2600 Virtual VCS; GPL-3.0, see COPYING. DSSMM modification: align raster buffers and invalidate the compose-skip stamp after queued updates. Date: 2026-12-18. */
+/* Modified in this repository; see Git history for details. */
 /*****************************************************************************
 
    This file is part of Virtual VCS, the Atari 2600 Emulator

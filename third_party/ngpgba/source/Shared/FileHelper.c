@@ -1,6 +1,3 @@
-/* Original project: NGPGBA GBA_Shared file helper by FluBBa; MIT, see
- * LICENSE.txt. DSSMM modification: bound the PogoShell ABI string walk
- * to EWRAM and preserve the launched ROM basename. Date: 2026-12-18. */
 // Modified in this repository; see Git history for details.
 #include <gba.h>
 
@@ -129,21 +126,21 @@ const PogoFile *getPogoFile() {
 		const volatile u32 *abi = (const volatile u32 *)0x0203FBF8;
 		if (abi[2] == 0xFAB0BABE && abi[3] == 2 && abi[0] != 0 &&
 		    (abi[1] & 3) == 0 && abi[1] >= 0x08000000 && abi[0] <= 0x08E00000 && abi[1] <= 0x08E00000 - abi[0]) {
+			// The command line lives in the EWRAM string area below
+			// 0x02040000: bound every walk and copy so a malformed or
+			// unterminated string cannot run off the end.
 			const char *s = (const char *)0x0203FC08;
-			const char *send = (const char *)0x02040000;	// end of the ABI string area in EWRAM
+			const char *limit = (const char *)0x02040000;
 			pogoFile.romPtr = (u8 *)abi[1];
 			pogoFile.size = abi[0];
 			memset(pogoFile.name, 0, sizeof(pogoFile.name));
-			while (s < send && *s) s++;		// Skip plugin name
-			if (s == send) return &pogoFile;	// Malformed ABI: no plugin-name terminator
-			s++;					// Skip '\0'; '/' belongs to the next string
-			if (s < send && *s == '/') s++;
-			{
-				int n = 0;
-				while (s < send && *s && n < (int)sizeof(pogoFile.name) - 1)
-					pogoFile.name[n++] = *s++;
-				pogoFile.name[n] = 0;
-			}
+			while (s < limit && *s) s++;		// Skip plugin name
+			if (s >= limit) return NULL;		// missing NUL: malformed ABI
+			s++;					// Skip '\0' and '/' separator is part of next string
+			if (s < limit && *s == '/') s++;
+			size_t n = sizeof(pogoFile.name) - 1;
+			if ((size_t)(limit - s) < n) n = (size_t)(limit - s);
+			memcpy(pogoFile.name, s, strnlen(s, n));
 			return &pogoFile;
 		}
 	}

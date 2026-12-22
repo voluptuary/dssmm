@@ -1,7 +1,3 @@
-/* Original project: S8GBA GBA_Shared save-state handler by FluBBa; MIT,
- * see source/Shared/LICENSE.txt. DSSMM modification: bound SRAM state
- * chains, prevent overlay corruption, and move compression scratch off
- * the IWRAM stack. Date: 2026-12-18. */
 #include <string.h>
 #include "gba.h"
 

@@ -417,8 +417,8 @@ sync_mirror:	@CIRAM page per nametable from $B000-$B003 bit 0
 
  .section .sbss, "aw", %nobits
  .align 2
-	.global jy_chrlo, jy_chrhi, jy_ntlo	@ savestate2.c saves these with mapperstate
 jy_regs:
+	.global jy_chrlo, jy_chrhi, jy_ntlo	@ savestate2.c saves these with mapperstate
 jy_chrlo:	.space 8
 jy_chrhi:	.space 8
 jy_ntlo:	.space 4

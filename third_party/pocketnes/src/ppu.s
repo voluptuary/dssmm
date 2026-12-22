@@ -707,13 +707,13 @@ _ZZZ4 = (render_recent_tiles-_render_recent_tiles-8)/4
 	ldrb_ r0,mapper_number
 	cmp r0,#9
 	cmpne r0,#10
-
+	
 	mov r0,#0xEA000000  @B
 	orr r0,r0,#(writeBG_mapper_9_checks-writeBG_mapper_9_mod)/4-2
 	ldrne r0,nop_instruction
 	str r0,[r1]
 	.endif
-
+	
 	bx lr
 
 
@@ -4595,7 +4595,7 @@ VRAM_chr_entry:
 	ldrb r1,[r2,#8]		@read 2nd plane
 
 	ldr r2,=CHR_DECODE
-@	adr_ r2,chr_decode
+@	adr_ r2,chr_decode	
 	
 	ldr r0,[r2,r0,lsl#2]
 	ldr r1,[r2,r1,lsl#2]

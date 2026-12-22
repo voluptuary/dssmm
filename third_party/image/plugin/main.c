@@ -1,5 +1,4 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
-/* Original project: Image viewer in voluptuary/pogo.gba; GPL-2.0-or-later. DSSMM modification: PogoShell launch/SD integration, honest error reporting, and depth-first card scan to avoid missed folders. Date: 2026-12-18. */
 /* image: PogoShell (DSSMM) image viewer plugin. Loads JPG/BMP/GIF/PNG
  * files (appended at kernel launch like the other plugins, or from
  * the built-in SD browser / kernel-selected path for oversize files)
@@ -12,7 +11,7 @@
  * adapted from the upstream argie EZ-FLASH player); the decoders in
  * img_*.c are original code for this repository except TJpgDec
  * (see tjpgd.c / THIRD_PARTY_NOTICES.md). Modified in this
- * repository; see Git history for details. Date: 2026-12-18. */
+ * repository; see Git history for details. */
 #include <stdint.h>
 #include <stddef.h>
 #include <string.h>
@@ -501,6 +500,7 @@ static void show_message_screen(const char *line1, const char *line2)
     menu_bottom();
 }
 
+/* Classify an error for the message screen. */
 static void show_error_screen(int rc)
 {
     if (rc == IMG_ERR_TOO_LARGE)
@@ -1028,14 +1028,14 @@ static void draw_browser(int sel, int top)
  * it returns only from an error screen back to this browser. A file
  * that does not probe as an image at all returns 0 here so callers
  * fall back to scanning/the browser (gbavid does the same when its
- * player init fails); too-large/unsupported files still get their
+ * player init fails), after an error screen when the user picked it
+ * from the browser; too-large/unsupported files still get their
  * error screens inside the viewer. */
 static int view_sd_entry(const char *path, int from_browser)
 {
     FIL fil;
     ImgReader r;
     ImgInfo info;
-    g_from_browser = from_browser;
     clmt[0] = 1024;
     if (f_open(&fil, path, FA_READ) != FR_OK) {
         if (from_browser) show_error_and_wait(IMG_ERR_IO);

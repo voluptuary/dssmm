@@ -1,5 +1,4 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
-/* Original project: Image viewer in voluptuary/pogo.gba; GPL-2.0-or-later. DSSMM modification: initialize local palette entries before malformed GIF indices can reference them. Date: 2026-12-18. */
 /* image plugin: GIF decoder (first frame only; transparent pixels
  * composite over black). Modified in this repository; see Git
  * history for details. */

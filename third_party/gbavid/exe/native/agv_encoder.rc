@@ -1,0 +1,9 @@
+#include <windows.h>
+
+#define IDI_APPICON 200
+#define IDR_FFMPEG  201
+#define IDR_STUB    202
+
+IDI_APPICON ICON "app.ico"
+IDR_FFMPEG RCDATA "build/ffmpeg.dat"
+IDR_STUB   RCDATA "build/player_stub.bin"

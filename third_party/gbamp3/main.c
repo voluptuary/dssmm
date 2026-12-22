@@ -1,7 +1,4 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
-/* Original project: GBAmp3 (voluptuary/pogo.gba; GPL-2.0-or-later;
- * decoder notices are in helix/LICENSE). DSSMM modification: PogoShell
- * integration and card-specific playback adaptations. Date: 2026-12-18. */
 /* gbamp3: MP3 player plugin for DSSMM (PogoShell) kernels.
  * Skeleton adapted from gbavid/plugin/main.c in this repository (PocketNES
  * 8x8 font/menu helpers, DirectSound DMA ring pacing, FatFs/gbaSD SD

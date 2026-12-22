@@ -144,3 +144,9 @@ Repository layout: this tree is Dwedit/PocketNES (github.com/Dwedit/PocketNES
 @9c07f3d) with the GamingFanboy365/pocketnes changes ported on top
 (see THIRD_PARTY_NOTICES.md in the parent repository). The archive.org
 mirror note above describes the origin of the GamingFanboy365 work.
+
+## DSSMM vendoring
+
+DSSMM copies this directory over `third_party/pocketnes`; keep it drop-in: self-contained build inputs, LF line endings, and no DSSMM-only edits inside the tree. The contract and the full switch list are in the pogo.gba repository's [`docs/provenance/dssmm-vendoring.md`](https://github.com/voluptuary/pogo.gba/blob/main/docs/provenance/dssmm-vendoring.md).
+
+Build entry: `make -C pocketnes`.

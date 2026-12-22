@@ -64,3 +64,9 @@ Pause/Play, Next/Prev, corrupt-file skip (manual and automatic),
 auto-next wrap, Auto Next off (stays at track end), seek ±10 s, volume,
 B back to browser, B/L+R-menu Exit to the kernel menu on both harnesses,
 and non-silent audio capture (`POGO_CAPTURE_AUDIO`).
+
+## DSSMM vendoring
+
+DSSMM copies this directory over `third_party/gbamp3`; keep it drop-in: self-contained build inputs, LF line endings, and no DSSMM-only edits inside the tree. The contract and the full switch list are in the pogo.gba repository's [`docs/provenance/dssmm-vendoring.md`](https://github.com/voluptuary/pogo.gba/blob/main/docs/provenance/dssmm-vendoring.md).
+
+Build entry: `make -C gbamp3`.

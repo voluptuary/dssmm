@@ -1,7 +1,3 @@
-/* Original project: NGPGBA GBA_Shared save-state handler by FluBBa; MIT,
- * see LICENSE.txt. DSSMM modification: bound save-state chains and support
- * plugin-mode state names/load, preserving card-overlay data.
- * Date: 2026-12-18. */
 #include <string.h>
 #include "gba.h"
 

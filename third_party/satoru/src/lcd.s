@@ -1,4 +1,3 @@
-/* Original project: Satoru by Excalica, GPL-2.0, see LICENSE. DSSMM modification: refresh to Merkin’s Mix v1.13 and retain the dated DSSMM runtime adjustments below. Date: 2026-12-18. */
 @ Modified in this repository; see Git history for details.
 @TODO:
 @Workaround for screen garbage on UI

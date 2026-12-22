@@ -547,3 +547,4 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
   copy for unsupported games; Manual (1) forces the CPU copy.
 - The load profiler also splits the FPGA handshake and the patch pass.
 - verify-ezfomegade PASS (146s).
+- Follow-up: the boot engine defaults to Fast (FPGA loader) when no valid value is stored.

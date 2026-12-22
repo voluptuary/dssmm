@@ -1,9 +1,8 @@
-# Original project: GBAmp3 in voluptuary/pogo.gba; GPL-2.0-or-later (Helix decoder notices are separate in LICENSES/). DSSMM modification: keep the local build target/version synchronized with v1.0.9. Date: 2026-12-18.
 # gbamp3: DSSMM PogoShell MP3 player plugin build (host devkitARM, no Docker).
 # SD/FatFs layer is shared with gbavid (../gbavid/gbaSD, GPL-3.0-or-later);
 # sc_disk.c (runtime SuperCard data-path select), startup.S and ffconf.h are
-# local copies adapted from gbavid/plugin. Decoder: vendored fixed-point
-# Helix (GPL-3.0-or-later, see helix/LICENSE).
+# local copies adapted from gbavid/plugin. Decoder: vendored public-domain
+# minimp3 (minimp3.h), see THIRD_PARTY_NOTICES.md.
 ifeq ($(strip $(DEVKITARM)),)
 $(error "Please set DEVKITARM in your environment. source work/offline/devkitpro/devkitarm.sh")
 endif

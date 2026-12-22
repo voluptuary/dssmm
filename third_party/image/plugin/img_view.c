@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
-/* Original project: Image viewer in voluptuary/pogo.gba; GPL-2.0-or-later. DSSMM modification: retain clipped fixed-point view mapping and bounded image dimensions. Date: 2026-12-18. */
 /* image plugin: fit/stretch/zoom/scroll view mapping. Modified in this
- * repository; see Git history for details. Date: 2026-12-18. */
+ * repository; see Git history for details. */
 #include <string.h>
 #include "img_view.h"
 

@@ -1,4 +1,3 @@
-/* Original project: S8GBA by FluBBa; component-specific terms, see UPSTREAM.md (only GBA_Shared is MIT-licensed). DSSMM modification: synchronize the displayed upstream version to v1.1.13. Date: 2026-12-18. */
 #include <gba.h>
 #include <string.h>
 
@@ -18,7 +17,7 @@
 #include "SegaVDP/Version.h"
 #include "SN76496/Version.h"
 
-#define EMUVERSION "V1.1.13 2026-12-18"
+#define EMUVERSION "V1.1.9 2026-12-21"
 
 static void gammaChange(void);
 static void selectMachine(void);

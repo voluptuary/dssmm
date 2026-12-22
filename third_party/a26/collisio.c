@@ -1,4 +1,3 @@
-/* Original project: 2600 GBA / x2600 Virtual VCS; GPL-3.0, see COPYING. DSSMM modification: align collision storage for raster word accesses. Date: 2026-12-18. */
 /*****************************************************************************
 
    This file is part of x2600, the Atari 2600 Emulator

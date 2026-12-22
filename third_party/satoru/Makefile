@@ -98,7 +98,7 @@ VARIANTDEFS	:=	-DSLOW_ROM_CART=1
 else ifeq ($(VARIANT),ezo)
 VARIANTDEFS	:=	-DEZFLASH_OMEGA_BUILD
 else ifeq ($(VARIANT),ezode)
-VARIANTDEFS	:=	-DEZFLASH_OMEGA_BUILD -DEZFLASH_DE_BUILD=1
+VARIANTDEFS	:=	-DEZFLASH_OMEGA_BUILD -DEZFLASH_DE_BUILD=1 -DRUMBLE_GPIO_BUILD=1
 else ifeq ($(VARIANT),everdrive)
 VARIANTDEFS	:=	-DRTC_ALWAYS_ON=1
 else ifeq ($(VARIANT),everdrive_tilt)
@@ -111,6 +111,12 @@ else ifeq ($(VARIANT),batteryless_carts)
 VARIANTDEFS	:=	-DFLASHCART=1
 else ifneq ($(VARIANT),)
 $(error Unknown VARIANT "$(VARIANT)": use ezflash, supercard, ezo, ezode, everdrive, everdrive_tilt, superchis, rumble or batteryless_carts)
+endif
+
+# Optional feature overrides for the DSSMM lanes (and any cart without a
+# clock): make ... RTCSUPPORT=0 builds without the clock menu/handling.
+ifdef RTCSUPPORT
+VARIANTDEFS	+=	-DRTCSUPPORT=$(RTCSUPPORT)
 endif
 
 CFLAGS	+=	$(VARIANTDEFS)

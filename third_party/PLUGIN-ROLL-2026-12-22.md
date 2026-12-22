@@ -32,3 +32,14 @@ gbamp3, gbavid, pceadvance (pogo policy keeps PCEAdvance at v7.7).
 Satoru v1.20 no longer fits SuperCard Lite's 496 KiB image (image was 2,560
 bytes over even at 512 KiB). The Atari 2600 core is no longer bundled on
 Lite; every other emulator and the Help UI remain. Lite build PASS.
+
+## Final: drop-in adoption (2026-12-22)
+
+pogo.gba closed all 11 vendoring issues and published the drop-in contract
+(docs/provenance/dssmm-vendoring.md): a roll is a copy, never a merge.
+Every plugin directory was re-vendored from pogo `fcb4d15c` (LF, no
+DSSMM-only edits inside the trees). Two generated release payloads that
+pogo no longer tracks (`nes.gba`, `pce.gba`) moved to third_party/payloads
+with their pinned hashes, and the ten lane build scripts stage them from
+there. The DE/OMEGA/BLUE boot-engine default is now Fast (FPGA).
+Five-lane sweep: DE, OMEGA, BLUE, AIR PASS; SuperFW chis/sd/lite PASS.

@@ -1,4 +1,4 @@
-/* Original project: Satoru by Excalica, GPL-2.0, see LICENSE. DSSMM modification: bound the PogoShell ROM-name walk and select the terminated basename safely. Date: 2026-12-18. */
+/* Modified in this repository; see Git history for details. */
 #include "includes.h"
 
 //#define UI_TILEMAP_NUMBER 30
@@ -38,9 +38,9 @@ EWRAM_BSS int selectedrom=0;
 EWRAM_BSS char pogoshell_romname[32];	//keep track of rom name (for state saving, etc)
 EWRAM_BSS char pogoshell=0;
 #endif
-#if RTCSUPPORT
+//Always defined, also with RTCSUPPORT 0: the UI and the config keep the
+//clock/egg flags even when the clock code is not built.
 EWRAM_BSS char rtc=0;	//bit 0: the cart has a clock, bit 1: not used for the games' clocks (ui.c), bit 2: egg_seen (ui.h)
-#endif
 EWRAM_BSS char gameboyplayer=0;
 EWRAM_BSS char gbaversion;
 

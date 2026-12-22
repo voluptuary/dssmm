@@ -1,5 +1,4 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
-/* Original project: Image viewer in voluptuary/pogo.gba; GPL-2.0-or-later. DSSMM modification: expose checked view clipping and dimension helpers to plugin and host tests. Date: 2026-12-18. */
 /* image plugin: fit/stretch/zoom/scroll view mapping from streamed
  * source pixels into the 240x160 framebuffer. Pure fixed-point logic
  * (no hardware access), so the host tests in ../tests exercise the

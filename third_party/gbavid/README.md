@@ -181,3 +181,9 @@ Verified in the mGBA harness (2026-12-08):
 
 Physical card behavior remains `UNVERIFIED`; verification is the mGBA
 DSSMM harness (see `harnesses/README.md`).
+
+## DSSMM vendoring
+
+DSSMM copies this directory over `third_party/gbavid`; keep it drop-in: self-contained build inputs, LF line endings, and no DSSMM-only edits inside the tree. The contract and the full switch list are in the pogo.gba repository's [`docs/provenance/dssmm-vendoring.md`](https://github.com/voluptuary/pogo.gba/blob/main/docs/provenance/dssmm-vendoring.md).
+
+Build entry: `make -C gbavid/plugin`.

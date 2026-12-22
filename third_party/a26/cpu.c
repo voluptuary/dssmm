@@ -1,4 +1,4 @@
-/* Original project: 2600 GBA / x2600 Virtual VCS; GPL-3.0, see COPYING. DSSMM modification: correct NMOS 6502 PHP status-byte semantics. Date: 2026-12-18. */
+/* Modified in this repository; see Git history for details. */
 #include "ui.h"
 /*
  * Originally from x64

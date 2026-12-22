@@ -1,8 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
-/* Original project: Image viewer in voluptuary/pogo.gba; GPL-2.0-or-later. DSSMM modification: host regressions for malformed BMP dimensions and left-clipped view segments. Date: 2026-12-18. */
 /* Host tests for the image plugin decoders + view mapper.
  * Build/run via image/tests/run-host-tests.sh. Test images come from
- * image/make-test-images.py (default dir work/image-test). Date: 2026-12-18. */
+ * image/make-test-images.py (default dir work/image-test). */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -201,7 +200,6 @@ static void test_view_left_clip(void)
           px565_at(6, 0));
 }
 
-
 int main(void)
 {
     ImgInfo info;
@@ -278,7 +276,7 @@ int main(void)
         }
     }
 
-    /* extra PNG color types */
+    /* extra PNG colour types */
     test_quadrants("quad_pal.png", 0);
     rc = decode_view(tp("quad_rgba.png"), 0, 0, 0, 0, &info, &view);
     CHECK(rc == IMG_OK, "quad_rgba.png rc=%d", rc);

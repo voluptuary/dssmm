@@ -1,5 +1,4 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
-/* Original project: GBAtxt in voluptuary/pogo.gba; GPL-2.0-or-later, see LICENSES/. DSSMM modification: preserve edits on save failure and block overwriting files truncated at the editor cap. Date: 2026-12-18. */
 /* GBAtxt: extremely lightweight text/.md viewer+editor plugin for DSSMM
  * (PogoShell) kernels. Skeleton adapted from gbamp3/gbavid in this
  * repository (GBAvid/GBAmp3 menu helpers, baked DSSMM font, FatFs/gbaSD SD access,

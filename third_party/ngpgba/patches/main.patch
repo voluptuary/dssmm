@@ -1,0 +1,119 @@
+diff --git a/source/FileHandling.c b/source/FileHandling.c
+--- a/source/FileHandling.c
++++ b/source/FileHandling.c
+@@ -1,3 +1,4 @@
++// Modified in this repository; see Git history for details.
+ #include <gba.h>
+ #include <string.h>
+ 
+@@ -27,9 +28,9 @@
+ //---------------------------------------------------------------------------------
+ void applyConfigData(void) {
+ 	emuSettings  = cfg.emuSettings & ~EMUSPEED_MASK; // Clear speed setting.
+-	gGammaValue  = cfg.gammaValue;
+-	gLang        = cfg.language;
+-	gPaletteBank = cfg.palette;
++	gGammaValue  = (unsigned)cfg.gammaValue > 4 ? 4 : cfg.gammaValue;
++	gLang        = (unsigned)cfg.language > 1 ? 1 : cfg.language;
++	gPaletteBank = (unsigned)cfg.palette > 4 ? 0 : cfg.palette;
+ 	gConfig      = cfg.config;
+ 	int mach     = gConfig & 3;
+ 	if (mach == 3) mach = 0;
+@@ -100,7 +101,7 @@
+ 		val = t9LoadBX(0x6F94) & 7;
+ 		if (cfg.palette != val) {
+ 			cfg.palette = val;
+-			gPaletteBank = val;
++			gPaletteBank = val > 4 ? 0 : val;	// palTxt[] has 5 entries (LOW-14)
+ 			changed = true;
+ 		}
+ 	}
+diff --git a/source/Gfx.s b/source/Gfx.s
+--- a/source/Gfx.s
++++ b/source/Gfx.s
+@@ -1,3 +1,7 @@
++;@ Modified in this repository: double OAM shadow buffer restored to the
++;@ upstream layout below (see .sbss layout). The single-buffer alias used
++;@ for the MB fit let VBlank OAM DMA read the buffer being written when
++;@ emulation slipped past VBlank on hardware, tearing sprites.
+ #ifdef __arm__
+ 
+ #include "Shared/gba_asm.h"
+@@ -368,15 +372,11 @@
+ 	mov r0,r0,lsr#16
+ 	strh r0,[r5,#REG_WIN0V]
+ 
+-	ldrb r0,frameDone
+-	cmp r0,#0
+-	beq nothingNew
+-	bl k2GEConvertTiles
+-	mov r0,#BG_GFX
+-	bl k2GEConvertTileMaps
+-	mov r0,#0
+-	strb r0,frameDone
+-nothingNew:
++	;@ Modified in this repository: tile/tilemap conversion moved to
++	;@ endFrameGfx (guest frame-sync point). Converting here in the IRQ
++	;@ handler could preempt the guest mid-tile-write on slow hardware
++	;@ and convert a half-written tile with its dirty bits cleared,
++	;@ leaving sprites persistently garbled.
+ 
+ 	bl scanKeys
+ 	bl soundRender
+@@ -420,8 +420,13 @@
+ 	str r0,tmpScroll
+ 	str r1,dmaScroll
+ 
+-	mov r0,#1
+-	strb r0,frameDone
++	;@ Modified in this repository: convert tiles/tilemaps at the guest
++	;@ frame-sync point instead of in the VBlank IRQ handler (see
++	;@ vblIrqHandler). Guest VRAM writes for this frame are complete
++	;@ here, so conversion can never tear a half-written tile.
++	bl k2GEConvertTiles
++	mov r0,#BG_GFX
++	bl k2GEConvertTileMaps
+ 
+ 	ldmfd sp!,{lr}
+ 	bx lr
+diff --git a/source/Gui.c b/source/Gui.c
+--- a/source/Gui.c
++++ b/source/Gui.c
+@@ -1,3 +1,5 @@
++// Modified in this repository: resetConsole() closes the menu after
++// loadCart() (see below), matching loadROM()'s ending.
+ #include <gba.h>
+ #include <string.h>
+ 
+@@ -203,6 +205,7 @@
+ void resetConsole() {
+ 	checkMachine();
+ 	loadCart();
++	closeMenu();	// Resume emulation (was: paused in menu, scrolling freeze).
+ }
+ 
+ void updateGameInfo() {
+diff --git a/source/bios.c b/source/bios.c
+--- a/source/bios.c
++++ b/source/bios.c
+@@ -1,3 +1,4 @@
++// Modified in this repository; see Git history for details.
+ //
+ //  bios.c
+ //  NGPGBA
+@@ -272,6 +273,7 @@
+ 	// Default Interrupt handler
+ 	ngpBios[0x23DF] = 0x07;		// RETI
+ 	// System calls patch
++	ngpBios[0x3015] = 0x0E;		// RET (flash-writable check, as patchColorBios does for real BIOS)
+ 	ngpBios[0x1032] = 0x0E;		// RET
+ 	ngpBios[0x1033] = 0x0E;		// RET
+ 	ngpBios[0x27A4] = 0x68;		// - JR 0xFE (Infinite loop!) VECT_SHUTDOWN
+@@ -344,6 +346,7 @@
+ 	i = (4<<i)+2;					// 0x0A, 0x12 & 0x22
+ 	t9StoreBX(i, 0x6E86);			// Last Flash Block index
+ 	t9StoreBX(1, 0x6E87);			// Flash Manufacturer
++	t9StoreBX(0x01, 0x6E88);			// 0x01 Written at reset (per Docs/ngpctech.txt)
+ 
+ 	t9StoreWX(0x03FF, 0x6F80);		// Lots of battery power!
+ 

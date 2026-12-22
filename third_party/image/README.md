@@ -83,14 +83,18 @@ re-decode at the new view behind the popup.
 - `make-test-images.py` — generates the synthetic test images
   (quadrant/gradient PNG/BMP/GIF/JPG incl. Adam7 interlaced PNG,
   oversize variants) into `work/image-test/`.
-- `tests/` — host tests for the decoders + view mapper (168 checks,
-  no GBA needed).
+- `tests/` — host tests for the decoders + view mapper (128 checks,
+  no GBA needed), plus a deterministic mutation fuzzer under
+  ASan/UBSan (`tests/run-fuzz.sh [iterations]`; third-party decoders are
+  ASan-only and the alignment check is excluded because GBA structs need
+  only 4-byte alignment).
 
 ## Build and test
 
 ```sh
 source work/offline/devkitpro/devkitarm.sh
 bash image/tests/run-host-tests.sh     # host decoder/view tests
+bash image/tests/run-fuzz.sh 8000       # sanitizer mutation fuzzing
 make -C image/plugin                   # -> image/plugin/image.gba
 python3 image/make-test-images.py
 
@@ -109,7 +113,7 @@ SIX_PROFILE_FRAMES=5200 bash scripts/verify-six-profile-image.sh
 
 Verified in the mGBA harnesses (2026-12-08):
 
-- Host tests: 168 checks pass (all formats, fit/stretch/zoom/scroll
+- Host tests: 160 checks pass (all formats, fit/stretch/zoom/scroll
   views, palette/RGBA/16-bit/interlaced PNG, oversize rejection,
   progressive/grayscale JPEG rejection).
 - Chis (SuperCard model): appended fit rendering for jpg/jpeg/png/
@@ -128,3 +132,9 @@ Verified in the mGBA harnesses (2026-12-08):
   SD-browser streaming and menu Exit back to the EZ kernel menu.
 
 Physical card behavior remains `UNVERIFIED`.
+
+## DSSMM vendoring
+
+DSSMM copies this directory over `third_party/image`; keep it drop-in: self-contained build inputs, LF line endings, and no DSSMM-only edits inside the tree. The contract and the full switch list are in the pogo.gba repository's [`docs/provenance/dssmm-vendoring.md`](https://github.com/voluptuary/pogo.gba/blob/main/docs/provenance/dssmm-vendoring.md).
+
+Build entry: `make -C image/plugin`.

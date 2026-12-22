@@ -1,7 +1,3 @@
-/* Original project: Helix MP3 Decoder (RealNetworks), via the
- * Lefucjusz fixed-point wrapper; GPL-3.0 wrapper and RPSL/RCSL core
- * notices are retained in LICENSE and source headers.
- * DSSMM modification: remove unused stdio backend glue. Date: 2026-12-18. */
 #include "helix_mp3.h"
 #include <errno.h>
 #include <stdlib.h>
@@ -127,7 +123,8 @@ static size_t helix_mp3_decode_next_frame(helix_mp3_t *mp3)
 }
 
 /* Modified in this repository: the stdio default-I/O callbacks are
- * removed; GBAmp3 always supplies FatFs callbacks. Date: 2026-12-18. */
+ * removed (never used: helix_mp3_init rejects a NULL io, and GBAmp3
+ * always supplies FatFs callbacks). */
 
 int helix_mp3_init(helix_mp3_t *mp3, const helix_mp3_io_t *io)
 {

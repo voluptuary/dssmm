@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Original project: gbaSD/FatFs disk layer; GPL-3.0-or-later, see ../gbavid/gbaSD/LICENSE. DSSMM modification: runtime-select the SuperCard data path while preserving EZ-FLASH behavior. Date: 2026-12-18. */
-/* gbamp3: FatFs disk glue with a runtime-selected SuperCard data path.
+/* gbavid: FatFs disk glue with a runtime-selected SuperCard data path.
  * Adapted in this repository from the GPL-3.0-or-later gbaSD sources in
  * ../gbaSD (fatfs/diskio.c, src/supercard_driver.c command protocol and
  * src/supercard_io.s sector readers; see ../gbaSD/LICENSE).
@@ -12,7 +11,7 @@
  * all boards) and the sector reader is selected at runtime: sector 0 is
  * probed through the standard port first and validated as a FAT/exFAT
  * boot sector, then through the Lite/Chis port. EZ-Flash/EverDrive
- * carts keep using gbaSD cart_read(). Date: 2026-12-18. */
+ * carts keep using gbaSD cart_read(). */
 #include <stdint.h>
 #include <string.h>
 #include "ff.h"

@@ -1,0 +1,196 @@
+--- a/memory.c
++++ b/memory.c
+@@ -128,18 +128,12 @@
+ 	/* TIA writes decode 6 bits ($00-$2F, mirrored at $40-$7F) and only
+ 	   with A12 clear; $1000+ is cartridge space (bankswitch hotspots). */
+ 	if (!(a & 0x1080)) {
+-	/* Direct-writing mask registers (not via the raster-change queues):
+-	 * NUSIZ, REFP, RESP/RESM/RESBL family, ENAM/ENABL, HMP/HMM/HMBL,
+-	 * VDEL family, RESMP family, HMOVE, HMCLR. Color/audio/queued
+-	 * GRP+PF writes do not change masks beyond the queues. Count them
+-	 * so tv_raster can skip recomposing unrendered lines whose masks
+-	 * are provably identical to the last composed line. */
+-	{
+-		BYTE reg = (BYTE)(a & 0x3f);
+-		if ((reg >= 0x04 && reg <= 0x05) || (reg >= 0x0B && reg <= 0x0C) ||
+-		    (reg >= 0x10 && reg <= 0x14) || (reg >= 0x1D && reg <= 0x2B))
+-			a26_mask_dirty++;
+-	}
++	/* Mask-relevant direct writes bump a26_mask_dirty only when the
++	 * stored value actually changes (per-case below), so tv_raster can
++	 * skip recomposing lines whose masks are provably identical to the
++	 * last composed line. Value-gating also covers RESMP1/HMOVE/HMCLR,
++	 * which the old range check missed. Color/audio/queued GRP+PF
++	 * writes do not change masks beyond the queues. */
+ 	switch(a & 0x3f){
+ 	/* TIA */
+ 	case VSYNC:
+@@ -225,10 +219,12 @@
+ 		sbeamx=0;
+ 		break;
+ 	case NUSIZ0:
++		if (pl[0].nusize != (b & 0x07) || ml[0].width != ((b & 0x30) >> 4)) a26_mask_dirty++;
+ 		pl[0].nusize= b & 0x07;
+ 		ml[0].width= (b & 0x30) >> 4;
+ 		break;
+ 	case NUSIZ1:
++		if (pl[1].nusize != (b & 0x07) || ml[1].width != ((b & 0x30) >> 4)) a26_mask_dirty++;
+ 		pl[1].nusize= b & 0x07;
+ 		ml[1].width= (b & 0x30) >> 4;
+ 		break;
+@@ -249,9 +245,11 @@
+ 		if (tiaRasterLast[7] != (b & 0x01)) { tiaRasterLast[7] = b & 0x01; do_pfraster_change(0,3,b & 0x01); } /* Reflection */
+ 		break;
+ 	case REFP0:
++		if (pl[0].reflect != ((b &  0x08) >>3)) a26_mask_dirty++;
+ 		pl[0].reflect=(b &  0x08) >>3;
+ 		break;
+ 	case REFP1:
++		if (pl[1].reflect != ((b &  0x08) >>3)) a26_mask_dirty++;
+ 		pl[1].reflect=(b &  0x08) >>3;
+ 		break;
+ 	case PF0:
+@@ -280,24 +278,29 @@
+ 		break;
+ 	case RESP0:
+ 		/* Ghost in pacman! */
+-		pl[0].x=ebeamx + beamadj;
+-		if (pl[0].x > 160) pl[0].x=160;
++		{ int nx=ebeamx + beamadj; if (nx > 160) nx=160;
++		  if (pl[0].x != nx) a26_mask_dirty++;
++		  pl[0].x=nx; }
+ 		break;
+ 	case RESP1:
+-		pl[1].x=ebeamx + beamadj;
+-		if (pl[1].x > 160) pl[1].x=160;
++		{ int nx=ebeamx + beamadj; if (nx > 160) nx=160;
++		  if (pl[1].x != nx) a26_mask_dirty++;
++		  pl[1].x=nx; }
+ 		break;
+ 	case RESM0:
+-		ml[0].x=ebeamx + beamadj;
+-		if (ml[0].x > 160) ml[0].x=160;
++		{ int nx=ebeamx + beamadj; if (nx > 160) nx=160;
++		  if (ml[0].x != nx) a26_mask_dirty++;
++		  ml[0].x=nx; }
+ 		break;
+ 	case RESM1:
+-		ml[1].x=ebeamx + beamadj;
+-		if (ml[1].x > 160) ml[1].x=160;
++		{ int nx=ebeamx + beamadj; if (nx > 160) nx=160;
++		  if (ml[1].x != nx) a26_mask_dirty++;
++		  ml[1].x=nx; }
+ 		break;
+ 	case RESBL:
+-		ml[2].x=ebeamx + beamadj;
+-		if (ml[2].x > 160) ml[2].x=160;
++		{ int nx=ebeamx + beamadj; if (nx > 160) nx=160;
++		  if (ml[2].x != nx) a26_mask_dirty++;
++		  ml[2].x=nx; }
+ 		break;
+ 	case GRP0:
+ 		if (tiaRasterLast[8] != b || tiaRasterLast[9] != tiaRasterLast[10]) {
+@@ -316,62 +319,80 @@
+ 		break;
+ 	case ENAM0:
+ 		tiaWrite[ENAM0]=b;	/* latch: enable = ENAM AND NOT RESMP */
+-		ml[0].enabled= b & 0x02;
+-		if (tiaWrite[RESMP0]) ml[0].enabled=0;
++		{ BYTE en= b & 0x02; if (tiaWrite[RESMP0]) en=0;
++		  if (ml[0].enabled != en) a26_mask_dirty++;
++		  ml[0].enabled=en; }
+ 		break;
+ 	case ENAM1:
+ 		tiaWrite[ENAM1]=b;
+-		ml[1].enabled= b & 0x02;
+-		if (tiaWrite[RESMP1]) ml[1].enabled=0;
++		{ BYTE en= b & 0x02; if (tiaWrite[RESMP1]) en=0;
++		  if (ml[1].enabled != en) a26_mask_dirty++;
++		  ml[1].enabled=en; }
+ 		break;
+ 	case ENABL:
++		if (ml[2].enabled != (b & 0x02)) a26_mask_dirty++;
+ 		ml[2].enabled= b & 0x02;
+ 		break;
+ 	case HMP0:
++		if (pl[0].hmm != (b >> 4)) a26_mask_dirty++;
+ 		pl[0].hmm=(b >> 4);
+ 		break;
+ 	case HMP1:
++		if (pl[1].hmm != (b >> 4)) a26_mask_dirty++;
+ 		pl[1].hmm=(b >> 4);
+ 		break;
+ 	case HMM0:
++		if (ml[0].hmm != (b >> 4)) a26_mask_dirty++;
+ 		ml[0].hmm=(b >> 4);
+ 		break;
+ 	case HMM1:
++		if (ml[1].hmm != (b >> 4)) a26_mask_dirty++;
+ 		ml[1].hmm=(b >> 4);
+ 		break;
+ 	case HMBL:
++		if (ml[2].hmm != (b >> 4)) a26_mask_dirty++;
+ 		ml[2].hmm=(b >> 4);
+ 		break;
+ 	case VDELP0:
++		if (pl[0].vdel_flag != (b & 0x01)) a26_mask_dirty++;
+ 		pl[0].vdel_flag=b & 0x01;
+ 		break;
+ 	case VDELP1:
++		if (pl[1].vdel_flag != (b & 0x01)) a26_mask_dirty++;
+ 		pl[1].vdel_flag=b & 0x01;
+ 		break;
+ 	case VDELBL:
++		if (ml[2].vdel_flag != (b & 0x01)) a26_mask_dirty++;
+ 		ml[2].vdel_flag=b & 0x01;
+ 		break;
+ 	case RESMP0:
+ 		tiaWrite[RESMP0]=b & 0x02;
+ 		if (b & 0x02) {
+-			ml[0].x=pl[0].x+4;
++			int nx=pl[0].x+4; if (nx > 160) nx=160;
++			if (ml[0].x != nx || ml[0].enabled) a26_mask_dirty++;
++			ml[0].x=nx;
+ 			ml[0].enabled=0;
+-			if (ml[0].x > 160) ml[0].x=160;
+ 		} else {
+-			ml[0].enabled=tiaWrite[ENAM0] & 0x02;
++			BYTE en=tiaWrite[ENAM0] & 0x02;
++			if (ml[0].enabled != en) a26_mask_dirty++;
++			ml[0].enabled=en;
+ 		}
+ 		break;
+ 	case RESMP1:
+ 		tiaWrite[RESMP1]=b & 0x02;
+ 		if (b & 0x02) {
+-			ml[1].x=pl[1].x+4;
++			int nx=pl[1].x+4; if (nx > 160) nx=160;
++			if (ml[1].x != nx || ml[1].enabled) a26_mask_dirty++;
++			ml[1].x=nx;
+ 			ml[1].enabled=0;
+-			if (ml[1].x > 160) ml[1].x=160;
+ 		} else {
+-			ml[1].enabled=tiaWrite[ENAM1] & 0x02;
++			BYTE en=tiaWrite[ENAM1] & 0x02;
++			if (ml[1].enabled != en) a26_mask_dirty++;
++			ml[1].enabled=en;
+ 		}
+ 		break;
+ 	case HMOVE:
++		{ int ox0=pl[0].x, ox1=pl[1].x, om0=ml[0].x, om1=ml[1].x, om2=ml[2].x;
+ 		if(pl[0].hmm & 0x08)
+ 			pl[0].x+= ((pl[0].hmm ^ 0x0f) +1);
+ 		else
+@@ -395,9 +416,11 @@
+ 			if (ml[i].x > 160) ml[i].x-=228;
+ 			if (ml[i].x < -68) ml[i].x+=228;
+ 		}
+-
++		if (pl[0].x!=ox0 || pl[1].x!=ox1 || ml[0].x!=om0 || ml[1].x!=om1 || ml[2].x!=om2) a26_mask_dirty++;
++		}
+ 		break;
+ 	case HMCLR:
++		if (pl[0].hmm || pl[1].hmm || ml[0].hmm || ml[1].hmm || ml[2].hmm) a26_mask_dirty++;
+ 		pl[0].hmm=0;
+ 		pl[1].hmm=0;
+ 		for(i=0;i<3;i++)

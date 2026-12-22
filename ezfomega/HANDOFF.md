@@ -338,3 +338,4 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
 - verify-ezfomega PASS (146s).
 - Follow-up: alias flag only on real truncation, scroll by display units, value-buffer terminator reserved, .mde result kept, 16px trim rounding fixed, cheat-file open failure returns, text surface clips, comments corrected. verify-ezfomega PASS (149s).
 - Follow-up: the Fast/Manual boot-engine condition matches its labels (Fast uses the FPGA loader when supported).
+- Follow-up: the boot engine defaults to Fast (FPGA loader) when no valid value is stored.

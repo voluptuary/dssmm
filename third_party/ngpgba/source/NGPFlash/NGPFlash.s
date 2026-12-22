@@ -1,4 +1,3 @@
-/* Original project: NGPGBA/NGPFlash by FluBBa; all-rights-reserved source (only GBA_Shared is MIT; ECL is separate); see LICENSE-FLUBBA-NOTICE.txt. DSSMM modification: retain the upstream component source and notices; no local functional change in this file. Date: 2026-12-18. */
 ;@ Modified in this repository; see Git history for details.
 ;@
 ;@  NGPFlash.s

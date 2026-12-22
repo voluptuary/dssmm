@@ -1,4 +1,3 @@
-/* Original project: 2600 GBA / x2600 Virtual VCS; GPL-3.0, see COPYING. DSSMM modification: correct the prior provenance header; no functional local change in this file. Date: 2026-12-18. */
 /*****************************************************************************
 
    This file is part of Virtual VCS, the Atari 2600 Emulator

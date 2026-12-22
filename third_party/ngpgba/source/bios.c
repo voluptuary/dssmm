@@ -1,4 +1,3 @@
-/* Original project: NGPGBA BIOS integration by FluBBa; all-rights-reserved source (only GBA_Shared is MIT; ECL is separate); see LICENSE-FLUBBA-NOTICE.txt. DSSMM modification: import the pinned NGPGBA v0.6.6 source with notices intact; no local functional change in this file. Date: 2026-12-18. */
 // Modified in this repository; see Git history for details.
 //
 //  bios.c

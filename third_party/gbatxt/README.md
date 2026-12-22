@@ -67,3 +67,9 @@ Input parsing follows Satoru's solo-tap/chord method: a key pressed
 alone commits on release only if nothing overlapped its hold, while
 combos (L+R menu, A+Up/Down cycle) fire immediately. The editor
 repaints only changed rows (incremental redraw).
+
+## DSSMM vendoring
+
+DSSMM copies this directory over `third_party/gbatxt`; keep it drop-in: self-contained build inputs, LF line endings, and no DSSMM-only edits inside the tree. The contract and the full switch list are in the pogo.gba repository's [`docs/provenance/dssmm-vendoring.md`](https://github.com/voluptuary/pogo.gba/blob/main/docs/provenance/dssmm-vendoring.md).
+
+Build entry: `make -C gbatxt`.

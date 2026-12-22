@@ -1,4 +1,3 @@
-/* Original project: NGPGBA by FluBBa; all-rights-reserved source (only GBA_Shared is MIT; ECL is separate); see LICENSE-FLUBBA-NOTICE.txt. DSSMM modification: refresh the vendored assembly source; no additional local change in this file. Date: 2026-12-18. */
 #ifdef __arm__
 
 #include "TLCS900H/TLCS900H_mac.h"

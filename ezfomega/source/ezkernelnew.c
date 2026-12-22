@@ -5116,7 +5116,7 @@ void CheckSwitch(void)
 	gl_engine_sel = Read_SET_info(address_engine_sel);
 	if( (gl_engine_sel != 0x0) && (gl_engine_sel != 0x1))
 	{
-		gl_engine_sel = 0x1;
+		gl_engine_sel = 0x0; /* default to the Fast (FPGA) engine */
 	}
 
 	gl_show_Thumbnail = Read_SET_info(address_show_Thumbnail);
