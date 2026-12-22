@@ -209,8 +209,9 @@ bool load_ingame_menu(
 
   // Decode the fixed built-in payload into the same native install allocation.
   t_igmenu *igm = (t_igmenu*)base_addr;
-  if (upkr_unpack16(ptr,ingame_menu_packed) != menu_size)
-    return false;
+  /* upkr_unpack16 returns the output end address (r0 advances with every
+     written byte), not a size, so there is nothing to compare here. */
+  upkr_unpack16(ptr,ingame_menu_packed);
 
   // Decode the start instruction, calculate branch target.
   uint16_t hotk = hotkey_list[hotkey_combo].mask;

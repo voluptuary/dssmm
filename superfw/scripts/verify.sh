@@ -251,6 +251,7 @@ queue_check test-cartridge-icons bash "$project_root/scripts/test-cartridge-icon
 queue_check test-start-corners bash "$project_root/scripts/test-start-corners.sh"
 queue_check test-dssmm-help bash "$project_root/scripts/test-dssmm-help.sh"
 queue_check test-memmove32 bash "$project_root/scripts/test-memmove32.sh"
+queue_check test-upkr-contract bash "$project_root/scripts/test-upkr-contract.sh"
 queue_check test-topbar bash "$project_root/scripts/test-topbar.sh"
 queue_check test-settings-highlight bash "$project_root/scripts/test-settings-highlight.sh"
 queue_check test-sfx-de bash "$project_root/scripts/test-sfx-de.sh"

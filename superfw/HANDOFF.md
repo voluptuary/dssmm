@@ -1040,3 +1040,14 @@ docs/AUDIT-2026-12-21.md for continuation. verify-superfw PASS (876s).
 - A26 is no longer bundled on SD either. Owner policy: SD mirrors Lite, so
   if a plugin does not fit Lite it is dropped from SD too. SD gains ~30KB.
 - All three boards PASS.
+
+## 2026-12-22 (second) - IGM unpack contract regression
+
+- A 2026-12 audit change compared upkr_unpack16's return value with a byte
+  count. It actually returns the output end address, so every in-game menu
+  install failed and GBA loading broke on hardware while all suites passed
+  (Build 2277 predates it and loads fine). The check is reverted.
+- common.h documents the contract and scripts/test-upkr-contract.sh fails the
+  suite if any caller compares the return value with a size. Queued in
+  verify.sh.
+- Chis board build and the loader-layout host test PASS.

@@ -185,6 +185,7 @@ void set_abort_lr(uint32_t value);
 
 // Decompress (WRAM version), returns written bytes
 // Decompress (VRAM version), returns written bytes
+/* Returns the output end address (dst + unpacked bytes), NOT a byte count. */
 unsigned upkr_unpack16(uint8_t *dst, const uint8_t *src);
 
 // Some info/misc stuff
