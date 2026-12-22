@@ -516,3 +516,9 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
   existing file). The IME, NDS/VRAM, RTC and SD-write suspicions are dismissed
   with GBATEK/FatFs evidence in the audit document.
   verify-ezfomegade PASS (121s).
+- Follow-up: the save paths that reuse pReadCache (Process_savefile and the
+  file-manager save op) now invalidate the materialized background cache, so a
+  returning launcher redraw cannot reuse stale bytes. The CP936 length-helper
+  suspicion was checked: the helper matches the renderer's two-unit invalid-pair
+  placeholder, differing only by one unit for a lone trailing lead byte.
+  verify-ezfomegade PASS.

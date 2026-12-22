@@ -9392,6 +9392,7 @@ u32 Get_savefilesize(BYTE saveMODE)
 //---------------------------------------------------------------------------------
 u8 Process_savefile(u32 is_EMU,TCHAR *pfilename,u32 gamefilesize,BYTE saveMODE)
 {
+	Launcher_InvalidateMaterializedBG(); /* the save paths reuse pReadCache */
 	u32 res;
 	u32 savefilesize=0;
 	TCHAR savfilename[256];
@@ -16409,6 +16410,7 @@ void Boot_NOR_game(u32 show_offset,	u32 file_select,u32 key_L)
 //---------------------------------------------------------------
 u8 FRAM_save_op(u8 OP)
 {
+	Launcher_InvalidateMaterializedBG(); /* the save paths reuse pReadCache */
 	u32 res;
 	u32 savefilesize=0;
 	TCHAR savfilename[100];
