@@ -992,3 +992,11 @@ docs/AUDIT-2026-12-21.md for continuation. verify-superfw PASS (876s).
 - patches.S: the device erase loop clears 64 KiB, not 256 KiB.
 - The three patch-generation sites report an error instead of always OK.
 - All three board builds PASS; patch-engine and loader-layout host tests PASS.
+
+## 2026-12-21 (ninth) - Load profiler
+
+- `LOAD_PROFILE=1` compiles a Timer 2/3 millisecond clock into load_gba_rom
+  and writes /LOADPROF.TXT with the SD read, scratch DMA, erase wait, flash
+  program and verify times. Normal builds are unchanged (Chis build PASS).
+- A profiling image is in hardware-test/superfw/build-2351-profile/ so the
+  dominant half can be measured before optimizing.

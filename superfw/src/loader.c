@@ -68,6 +68,52 @@ static void rom_fill16(void *dst, unsigned bytes) {
   }
 }
 
+#ifdef DSSMM_LOAD_PROFILE
+/* Millisecond clock from Timer 2 cascading into Timer 3. */
+#define PROF_TM2D   (*(volatile uint16_t *)0x04000108)
+#define PROF_TM2CNT (*(volatile uint16_t *)0x0400010A)
+#define PROF_TM3D   (*(volatile uint16_t *)0x0400010C)
+#define PROF_TM3CNT (*(volatile uint16_t *)0x0400010E)
+static uint32_t prof_sd, prof_scratch, prof_erase, prof_program, prof_verify;
+static uint32_t prof_last;
+static uint32_t Prof_Now(void)
+{
+  uint16_t hi, lo, hi2;
+  do { hi = PROF_TM3D; lo = PROF_TM2D; hi2 = PROF_TM3D; } while (hi != hi2);
+  return ((uint32_t)hi2 << 16) | lo;
+}
+static void Prof_Begin(void)
+{
+  PROF_TM2CNT = 0; PROF_TM3CNT = 0;
+  PROF_TM2CNT = 0x0080;   /* enable, prescaler 1 */
+  PROF_TM3CNT = 0x0084;   /* enable, cascade from Timer 2 */
+  prof_last = Prof_Now();
+}
+static void Prof_Write(uint32_t romsize)
+{
+  FIL file;
+  char out[192];
+  int len = npf_snprintf(out, sizeof(out),
+    "size=%lu sd=%lu scratch=%lu erase=%lu program=%lu verify=%lu (ms)\n",
+    (unsigned long)romsize, (unsigned long)(prof_sd / 16779),
+    (unsigned long)(prof_scratch / 16779), (unsigned long)(prof_erase / 16779),
+    (unsigned long)(prof_program / 16779), (unsigned long)(prof_verify / 16779));
+  if (len > 0 && f_open(&file, "/LOADPROF.TXT", FA_WRITE | FA_CREATE_ALWAYS) == FR_OK) {
+    UINT written;
+    f_write(&file, out, (UINT)len, &written);
+    f_close(&file);
+  }
+  PROF_TM2CNT = 0; PROF_TM3CNT = 0;
+}
+#define PROF_RESET() (prof_last = Prof_Now())
+#define PROF_ADD(v) do { uint32_t prof_now = Prof_Now(); (v) += prof_now - prof_last; prof_last = prof_now; } while (0)
+#else
+#define Prof_Begin() do {} while (0)
+#define Prof_Write(n) do {} while (0)
+#define PROF_RESET() do {} while (0)
+#define PROF_ADD(v) do {} while (0)
+#endif
+
 static void rom_write16_exact(void *dst,const void *src,unsigned size) {
   unsigned bulk=size&~31u;
   if(bulk)rom_copy_write16(dst,src,bulk);
@@ -404,6 +450,7 @@ unsigned flash_gba_nor(
 
   // Map the game to the base 32MiB address space.
   set_superchis_normap(blkmap);
+  Prof_Begin();
 
   t_flash_erase_state erst;
   for (uint32_t bigoff = 0; bigoff < fs; bigoff += ssize) {
@@ -424,15 +471,19 @@ unsigned flash_gba_nor(
       unsigned toread = MIN(LOAD_BS, fs - absoff);
       UINT rdbytes;
       uint32_t tmp[LOAD_BS/4];
+      PROF_RESET();
       if (FR_OK != f_read(&fd, tmp, toread, &rdbytes) || rdbytes != toread) {
         f_close(&fd);
         reset_superchis_normap();
         return ERR_LOAD_BADROM;
       }
+      PROF_ADD(prof_sd);
 
       unsigned padded = (toread + 3) & ~3u;
       for (unsigned i = toread; i < padded; ++i) ((uint8_t*)tmp)[i] = 0xff;
+      PROF_RESET();
       dma_memcpy32(&scratch[offset], tmp, padded/4);
+      PROF_ADD(prof_scratch);
     }
 
     // Patch ROM, don't need WAITCNT patches
@@ -446,6 +497,7 @@ unsigned flash_gba_nor(
       payload_apply_rom(scratch, ssize, bigoff, ingame_trampoline_payload, ingame_trampoline_payload_size, igm_flashoffset);
 
     // Wait until erasing is complete (if it didn't complete in the meantime)
+    PROF_RESET();
     while (1) {
       int r = flash_erase_fsm_step(&erst);
       if (r > 0)
@@ -456,6 +508,7 @@ unsigned flash_gba_nor(
         return ERR_FLASH_OP;
       }
     }
+    PROF_ADD(prof_erase);
 
     // Write flash blocks.
     for (uint32_t offset = 0; offset < ssize && offset + bigoff < fs; offset += flashinfo.blksize) {
@@ -465,11 +518,16 @@ unsigned flash_gba_nor(
         progress((bigoff + ssize / 4 + offset * 3/4) >> 8, fs >> 8);
 
       unsigned toflash = (MIN(flashinfo.blksize, fs - absoff) + 3) & ~3u;
+      PROF_RESET();
       bool wr_ok = flash_program_buffered(flashaddr, &scratch[offset], toflash, flashinfo.blkwrite);
+      PROF_ADD(prof_program);
 
       // Check the written block if so configured
-      if (wr_ok && use_verify_nor)
+      if (wr_ok && use_verify_nor) {
+        PROF_RESET();
         wr_ok = flash_verify(flashaddr, &scratch[offset], toflash);
+        PROF_ADD(prof_verify);
+      }
 
       if (!wr_ok) {
         f_close(&fd);
@@ -481,6 +539,7 @@ unsigned flash_gba_nor(
 
   bool closed = f_close(&fd) == FR_OK;
   reset_superchis_normap();
+  Prof_Write(fs);
   return closed ? 0 : ERR_LOAD_BADROM;
 }
 
