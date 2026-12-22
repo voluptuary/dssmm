@@ -978,3 +978,8 @@ docs/AUDIT-2026-12-21.md for continuation. verify-superfw PASS (876s).
   (DSSMM font y=134, native y=132) instead of following the text, so short
   pages like About no longer place it high; text rows are capped at seven.
 - About's first line reads "SuperFW DSSMM Kernel".
+
+## 2026-12-21 (seventh) - Build 2325 owner confirmation
+
+- Owner reports Build 2325 works on SuperChis Prime. Recorded as a Chis
+  physical observation; SD/Lite remain unqualified.
