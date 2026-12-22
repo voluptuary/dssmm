@@ -83,3 +83,5 @@ version number is therefore lower than the previously vendored one.
 DSSMM's bounded ABI parsing, save-state chain bounds, plugin-mode state
 names/loading and flash-overlay adaptations are retained, as are
 FluBBa's component notices (only GBA_Shared is MIT).
+
+Refresh (2026-12-22): version strings set to NGPGBA V0.6.0 (pogo.gba `cf106afb`, pinned to upstream). The version went backwards by design; merged by commit. pogo's bounded ABI walk (`1302b7bb`) is already present here in DSSMM-adapted form.
