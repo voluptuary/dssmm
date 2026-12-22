@@ -49,7 +49,11 @@ void Write(u32 romaddress, const u8* buffer, u32 size)
 	{
 		if((romaddress >= windows_offset) && (romaddress < windows_offset+0x20000))
 		{
-			for(x=0;x<size/2;x++){
+			/* Clamp to the 128 KiB window, not just its start. */
+			u32 room=(windows_offset+0x20000)-romaddress;
+			u32 words=size/2;
+			if(words>room/2)words=room/2;
+			for(x=0;x<words;x++){
 				((vu16*)(pReadCache+romaddress-windows_offset))[x] = ((vu16*)buffer)[x];
 			}					
 		}
@@ -166,6 +170,9 @@ bool IWRAM_CODE PatchDragonBallZ(u32 *Data)
 //------------------------------------------------------------------
 void IWRAM_CODE CheckNes(u32 *Data)
 {
+  /* These are file-scope state; a previous NES write must not leak here. */
+  is_Nes = 0;
+  Nes_index = 0;
   u32 jump=Data[0];
   if((jump&0xff000000)==0xea000000)
   {
@@ -186,7 +193,9 @@ void IWRAM_CODE CheckNes(u32 *Data)
 			if(Data[Nes_index]==0xe28f503c)
 				is_Nes = 1;
 			else if (Data[Nes_index]==0xe28f5040)
-				is_Nes = 2;    		
+				is_Nes = 2;
+			else
+				is_Nes = 0;
 		}
 		else
 			is_Nes = 0;
@@ -286,9 +295,10 @@ void SetTrimSize(u8* buffer,u32 romsize,u32 iSize,u32 mode,BYTE saveMODE)
   else
   {
   	
-	  byte=buffer[(romsize-1)%iSize-1];
-	  bottom=(romsize-1)%iSize-1;
-	  if(bottom-16 > PATCH_LENGTH){
+	  u32 last=romsize?(romsize-1)%iSize:0;
+	  byte=buffer[last];
+	  bottom=last?last-1:0;
+	  if(bottom > PATCH_LENGTH+16){
 			top=bottom-PATCH_LENGTH-16;
 		}
 		else{
@@ -461,6 +471,8 @@ u32 Get_spend_address(u32* Data)
 	}
 	else
 		address = 0;
+  if(address == 0)
+  	return 0;
   
   if(	(Data[address/4] > 0x03007E80) /*|| (Data[address/4] == 0x03007E00)*/ || (Data[address/4] == 0x0203FFFC) )
   {
