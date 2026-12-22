@@ -1748,9 +1748,8 @@ static int Air_StreamFileToNorBlock(FIL *fil, u32 remaining, u8 *block, u32 *pos
 	{
 		u32 chunk = remaining < 0x20000 - *pos_io ? remaining : 0x20000 - *pos_io;
 		UINT br = 0;
-		f_read(fil, block + *pos_io, chunk, &br);
-		if(!br)
-			break;
+		if(f_read(fil, block + *pos_io, chunk, &br) != FR_OK || br != chunk)
+			return 0;
 		*pos_io += br; remaining -= br;
 		if(*pos_io == 0x20000) { Air_FlushNorBlock(*nor_addr_io, block); *nor_addr_io += 0x20000; *pos_io = 0; if(air_nor_flush_failed) return 0; }
 	}
@@ -1998,7 +1997,9 @@ u32 IWRAM_CODE LoadEMU2NOR(TCHAR *filename, u32 NORaddress,u32 is_EMU)
 			
 		f_lseek(&gfile, 0x0000);		
 		readsize = 0x20000 - rom_start_address;
-		f_read(&gfile, pReadCache+rom_start_address, readsize, &ret);//pReadCache max 0x20000 Byte
+		u32 want = filesize < readsize ? filesize : readsize;
+		if(f_read(&gfile, pReadCache+rom_start_address, want, &ret) != FR_OK || ret != want) { f_close(&gfile); return 3; }
+		if(want < readsize) memset(pReadCache+rom_start_address+want, 0xFF, readsize-want);
 
 		if(!Block_Erase(Write2Addr)) { f_close(&gfile); return 3; }//²âÊÔ0
 		if(!WriteFlash_with64word(Write2Addr,pReadCache,0x20000)) { f_close(&gfile); return 3; }
@@ -2010,8 +2011,10 @@ u32 IWRAM_CODE LoadEMU2NOR(TCHAR *filename, u32 NORaddress,u32 is_EMU)
 			Clear(78+54,160-15,110,15,gl_color_cheat_black,1);
 			DrawHZText12(msg,0,78+54,160-15,gl_color_text,1);
 
-			f_read(&gfile, pReadCache, 0x20000, &ret);//pReadCache max 0x20000 Byte
-						
+			u32 want = filesize - readaddress < 0x20000 ? filesize - readaddress : 0x20000;
+			if(f_read(&gfile, pReadCache, want, &ret) != FR_OK || ret != want) { f_close(&gfile); return 3; }
+			if(want < 0x20000) memset(pReadCache+want, 0xFF, 0x20000-want);
+
 			if(!Block_Erase(Write2Addr+blocknum)) { f_close(&gfile); return 3; }
 			if(!WriteFlash_with64word(Write2Addr+blocknum,pReadCache,0x20000)) { f_close(&gfile); return 3; }
 			blocknum += 0x20000;
@@ -4694,12 +4697,12 @@ static int Show_Help_System(void)
 			return 2;
 		if(keys & KEY_DOWN)
 		{
-			AIR_SFX_MOVE(); selected = Wrap_setting(selected, 4, 1);
+			AIR_SFX_MOVE(); selected = Wrap_setting(selected, 5, 1);
 			dirty = 1;
 		}
 		else if(keys & KEY_UP)
 		{
-			AIR_SFX_MOVE(); selected = Wrap_setting(selected, 4, -1);
+			AIR_SFX_MOVE(); selected = Wrap_setting(selected, 5, -1);
 			dirty = 1;
 		}
 		else if(keys & (KEY_A | KEY_RIGHT))
@@ -5210,7 +5213,7 @@ static void Air_TimeNormalise(void)
 		air_time_edit[2] = 1;
 	if(air_time_edit[2] > max_day)
 		air_time_edit[2] = max_day;
-	air_time_edit[3] &= 7;
+	if(air_time_edit[3] > 6) air_time_edit[3] = 0;
 	if(air_time_edit[4] > 23)
 		air_time_edit[4] = 0;
 	if(air_time_edit[5] > 59)
@@ -5319,7 +5322,7 @@ static int Show_Settings_menu(void)
 			snprintf(air_time_text[5], sizeof(air_time_text[5]), "%02u", air_time_edit[5]);
 			snprintf(air_time_text[6], sizeof(air_time_text[6]), "%02u", air_time_edit[6]);
 			for(int i = 0; i < 7; i++)
-				time_values[i] = i == 3 ? weekday_names[air_time_edit[3] & 7] : air_time_text[i];
+				time_values[i] = i == 3 ? weekday_names[air_time_edit[3]] : air_time_text[i];
 		}
 		{
 			int box = (gl_show_Thumbnail ? Thumbnail_width() : shared_thumbnail_width) == BOX_WIDTH;
@@ -5352,7 +5355,7 @@ static int Show_Settings_menu(void)
 		{
 			labels = view_labels;
 			values = view_values;
-			count = 9;
+			count = 10;
 			sel_ptr = &settings_option_sel[5];
 		}
 		else if(settings_category_sel == 0)
