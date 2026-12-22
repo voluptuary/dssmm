@@ -905,6 +905,7 @@ void Open_cht_file(TCHAR *gamefilename,u32 havecht)
 		            showoffset++;
           			if( ((FM_CHT_LINE*)pCHTbuffer)[showoffset+Select].is_section==1){
           				showoffset++;
+          				if(showoffset+Select>=all_count) showoffset--;
           			}		            
 		            re_show=2;
 		          }

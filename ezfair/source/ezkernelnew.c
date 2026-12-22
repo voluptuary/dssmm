@@ -427,7 +427,7 @@ static int Air_Should_hide_system_entry(const TCHAR *name, u8 attrib)
 		"ezkernelnew.tmp", ".DS_Store", "desktop.ini", "Thumbs.db",
 		"IndexerVolumeGuid", "WPSettings.dat"
 	};
-	u32 is_dir = (attrib == AM_DIR) || (attrib == 0x30);
+	u32 is_dir = (attrib & AM_DIR) != 0;
 	unsigned i;
 	if(!name)
 		return 0;
@@ -1972,15 +1972,13 @@ u32 IWRAM_CODE LoadEMU2NOR(TCHAR *filename, u32 NORaddress,u32 is_EMU)
 	else 
 		return 1;
 		
-	if(filesize > 0x07C00000) return 2;
+	if(filesize > 0x07C00000) { f_close(&gfile); return 2; }
 	fileneedsize = ((((fileneedsize+filesize+0x3FFFF)/0x40000)*0x40000));
 
-
+	if(game_total_NOR >= MAX_NOR) { f_close(&gfile); return 2; }
 	Check_NOR_flash();		
 	u32 Write2Addr = Find_NOR_space(fileneedsize);
-	if(Write2Addr==0)return 2;
-	if(game_total_NOR >= MAX_NOR)
-		return 2;
+	if(Write2Addr==0) { f_close(&gfile); return 2; }
 			
 	
 
@@ -3980,7 +3978,7 @@ void Show_error_num(u8 error_num)
 			sprintf(msg,"%s",gl_error_5);
 			break;
 		case 0x6:
-			sprintf(msg,"%s",gl_error_6);
+			sprintf(msg,"%s",gl_error_6?gl_error_6:"RTS error");
 			break;
 		default:
 			sprintf(msg,"%s","error?");
@@ -5786,7 +5784,7 @@ refind_file:
 				   Air_Should_hide_system_entry(fileinfo.fname, fileinfo.fattrib))
 					continue;
 
-				if(	(fileinfo.fattrib == AM_DIR) || (fileinfo.fattrib == 0x30))//DIR and exFAT dir
+				if(fileinfo.fattrib & AM_DIR)//DIR and exFAT dir
 				{
 					if(folder_total == MAX_folder)
 						continue;

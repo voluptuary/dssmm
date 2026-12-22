@@ -608,9 +608,10 @@ u8 Make_mde_file(TCHAR* gamefilename,u8 Save_num)
 			f_lseek(&gfile, 0x0000);
 			
 			w_buffer[0] = Save_num;
-			res=f_write(&gfile, (void*)w_buffer, sizeof(w_buffer), (UINT*)&written);
+			FRESULT wres=f_write(&gfile, (void*)w_buffer, sizeof(w_buffer), (UINT*)&written);
 
 			f_close(&gfile);
+			if(res == FR_OK) res = wres;
 		}
 	}
 	res=f_chdir(currentpath);
