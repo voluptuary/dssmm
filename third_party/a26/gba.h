@@ -66,8 +66,8 @@ extern u16* OBJPaletteMem;
 #define REG_WININ      *(u16*)0x4000048
 #define REG_WINOUT     *(u16*)0x400004A
 #define REG_MOSAIC     *(u32*)0x400004C
-#define REG_MOSAIC_L   *(u32*)0x400004C
-#define REG_MOSAIC_H   *(u32*)0x400004E
+#define REG_MOSAIC_L   *(u16*)0x400004C
+#define REG_MOSAIC_H   *(u16*)0x400004E
 #define REG_BLDMOD     *(u16*)0x4000050
 #define REG_COLEV      *(u16*)0x4000052
 #define REG_COLEY      *(u16*)0x4000054

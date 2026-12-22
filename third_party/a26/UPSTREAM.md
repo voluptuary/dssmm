@@ -62,3 +62,5 @@ mid-line CTRLPF handling and NMOS PHP B-flag semantics on top of the
 earlier audit fixes. The upstream build output is now `prototype.gba`
 (the lane build scripts were updated); the DSSMM PogoShell harness layout
 is retained and generated outputs are never committed.
+
+Refresh (2026-12-22): 2600 GBA v0.3.20 from pogo.gba `f35af3c7` (also `97eda2d9` mosaic width/comment fix and `2ae4a730` ANC carry). Merged by commit, not version.

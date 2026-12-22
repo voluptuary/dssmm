@@ -232,7 +232,9 @@ void uiSelectMachine() {
 
 void ui11() {
 	enterMenu(11);
-	selected = gMachineSet;
+	/* A config from another build could hold a machine index this menu
+	 * does not list (machTxt has no entries for the unimplemented ones). */
+	selected = gMachineSet < ARRSIZE(machTxt) ? gMachineSet : 0;
 }
 
 void ui12() {
@@ -441,7 +443,7 @@ void glassesSet() {
 	g3DEnable ^= 1;
 }
 const char *getGlassesText() {
-	return biosTxt[g3DEnable & 1];
+	return autoTxt[g3DEnable & 1];	/* boolean: Off/On, not the BIOS tri-state */
 }
 
 void countrySet() {
@@ -470,7 +472,7 @@ void selectMachine() {
 	backOutOfMenu();
 }
 const char *getMachineText() {
-	return machTxt[gMachineSet];
+	return gMachineSet < ARRSIZE(machTxt) ? machTxt[gMachineSet] : "?";
 }
 
 void speedHackSet() {

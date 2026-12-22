@@ -45,3 +45,5 @@ Licensing is component-specific: only GBA_Shared is MIT-licensed; other
 FluBBa components retain all-rights-reserved headers and the author
 clarification recorded in `../ngpgba/LICENSE-FLUBBA-NOTICE.txt` applies
 (not a blanket MIT grant). ECL keeps its own `COPYING`.
+
+Refresh (2026-12-22): S8GBA from pogo.gba `9f308c8c` (bounds-safe machine text and 3D label). Merged by commit, not version.

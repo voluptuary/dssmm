@@ -18,7 +18,7 @@
 #define LR 0x300u
 /* Keep in sync with the bare-version release tag (0.3.19); shown in
  * the footer and on the About page. Bump with each a26.gba release. */
-#define A26_VERSION_STRING "0.3.19"
+#define A26_VERSION_STRING "0.3.20"
 static uint16_t saved_frame[240 * 160] __attribute__((section(".sbss")));
 static uint8_t goomba_font_tiles[2752] __attribute__((section(".sbss")));
 static uint16_t goomba_font_colors[32] __attribute__((section(".sbss")));

@@ -3001,6 +3001,7 @@ static void __attribute__((noinline)) undoc_11(void) {
     src &= AC;
 	SET_SIGN(src);
     SET_ZERO(src);
+    SET_CARRY(src & 0x80);	/* ANC: carry = bit 7 of the result */
 
 	AC = (src);;    clkcount = 2;
 
@@ -3192,6 +3193,7 @@ static void __attribute__((noinline)) undoc_43(void) {
     src &= AC;
     SET_SIGN(src);
     SET_ZERO(src);
+    SET_CARRY(src & 0x80);	/* ANC: carry = bit 7 of the result */
 
     AC = (src);;    clkcount = 2;
 

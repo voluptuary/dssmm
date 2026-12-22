@@ -34,7 +34,7 @@ extern BYTE keypad[8];
 #define VBLANKSTATE 2
 #define HSYNCSTATE 4
 #define DRAWSTATE 8
-/* #define OVERSTATE 16 removed as is only a special case of HSYNC/DRAW*/
+/* OVERSTATE (16) for a stopped beam is defined in vmachine.c. */
 
 extern int vbeam_state, hbeam_state;
 void update_beam_edge(void);
