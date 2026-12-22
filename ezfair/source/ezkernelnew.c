@@ -1404,7 +1404,8 @@ u32 IWRAM_CODE Save_savefile(TCHAR *filename,u32 savesize)
 	}
 
 	SetRampage(0x0);
-	if(!ok || f_close(&file) != FR_OK)
+	FRESULT closed = f_close(&file);
+	if(!ok || closed != FR_OK)
 	{
 		f_unlink(tempname);
 		return 0;

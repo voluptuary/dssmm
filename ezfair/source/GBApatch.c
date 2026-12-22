@@ -35,7 +35,7 @@ u32 w_cheat_on;
 
 SPatchInfo2 iPatchInfo2[EMax];
 u32 iCount2;
-extern ST_entry pCHEAT[256];
+extern ST_entry pCHEAT[];
 
 #define sizeofa(array) (sizeof(array)/sizeof(array[0]))
 extern u32 FAT_table_buffer[FAT_table_size/4]EWRAM_BSS;
@@ -549,11 +549,10 @@ u8 Check_mde_file(TCHAR* gamefilename)
 	res=f_chdir("/SAVER");
 	if(res == FR_OK)
 	{
-		res = f_open(&gfile,mdenamebuf, FA_OPEN_EXISTING);
+		res = f_open(&gfile,mdenamebuf, FA_READ);
 		
 		if(res == FR_OK)//have a old file
 		{
-			f_open(&gfile,mdenamebuf, FA_READ);
 			mdefilesize = f_size(&gfile);
 			if(mdefilesize <= MAX_pReadCache_size &&
 			   f_read(&gfile, pReadCache, mdefilesize, &ret) == FR_OK && ret == mdefilesize)

@@ -29,6 +29,7 @@ void IWRAM_CODE Clear(u16 x, u16 y, u16 w, u16 h, u16 c, u8 isDrawDirect)
 {
 	u16 *p;
 	u16 yi,ww,hh;
+	if(x>=240 || y>=160) return;
     
 	if(isDrawDirect)
 		p = VideoBuffer;

@@ -414,6 +414,7 @@ int IWRAM_CODE my_memcmp(void *ptr, const void *ptr2, u32 size)
 //-----------------------------------------------------------
 u32 IWRAM_CODE GetFileListFromNor(void)
 {
+	u16 old_ime = REG_IME;
 	REG_IME = 0 ;
 	u32 page=0x000 ,count=0;
 	u32 StartAddress = FlashBase_S98;
@@ -491,7 +492,7 @@ u32 IWRAM_CODE GetFileListFromNor(void)
 	SetRompage_MODE(gl_currentpage,SYSTEM_MODE_OS);
 	Save_NORgame_info((u16*)pNorFS,sizeof(FM_NOR_FS)*MAX_NOR);	//here work
 
-	REG_IME   = 1 ;
+	REG_IME   = old_ime ;
 	return count ;
 }
 //-----------------------------------------------------------
