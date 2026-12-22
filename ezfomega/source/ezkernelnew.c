@@ -523,7 +523,7 @@ static void Launcher_CopyIndexedName(char *dst, u32 dst_size, const TCHAR *filen
 
 	source_length = strlen(filename);
 	copy_length = (source_length < dst_size - 1) ? source_length : dst_size - 1;
-	if(source_length >= dst_size - 1 && flags)
+	if(source_length > dst_size - 1 && flags)
 		*flags |= FM_ENTRY_ALIAS_DISPLAY;
 	/* FatFs exposes CP936 OEM bytes. Never leave half of a double-byte glyph
 	   at the end of the clipped display prefix. */
@@ -3598,7 +3598,7 @@ void Filename_loop(u32 shift,u32 show_offset,u32 file_select,u32 haveThumbnail)
 				Launcher_GetSDListDisplayNameWithFavourite(absolute_index - folder_total, temp_filename, sizeof(temp_filename));
 		}
 
-		namelen = strlen(temp_filename);
+		namelen = DrawText12VisibleLength(temp_filename);
 		if(namelen >(char_num-1) )
 		{
 			u32 cycle_len;

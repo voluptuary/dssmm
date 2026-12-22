@@ -36,8 +36,8 @@ void IWRAM_CODE Chip_Reset()
 /* Audit fix 2026-12-10 (same class as the ezfair lane): this poll was
    emitted out-of-line in ROM and called after SetRompage switched the
    ROM aperture to the NOR data page, so on hardware it executed from
-   the wrong page; it is now always-inline in its IWRAM_CODE callers
-   (Block_Erase/WriteFlash also moved to IWRAM for the same reason).
+   the wrong page; it now lives in IWRAM (as do Block_Erase/WriteFlash),
+   so the out-of-line call stays resident.
    Bound raised to 16M double-reads (seconds-scale, above worst-case
    sector erase); timeouts reset the chip and propagate as errors. */
 __attribute__((noinline)) int IWRAM_CODE NorPollStable(volatile u16 *addr)

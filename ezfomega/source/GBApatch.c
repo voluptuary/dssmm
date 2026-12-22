@@ -374,7 +374,7 @@ void SetTrimSize(u8* buffer,u32 romsize,u32 iSize,u32 mode,BYTE saveMODE)
 		else{
 			top = 0;
 		}
-	  alignedSize=romsize+(16-(romsize&15));
+	  alignedSize=romsize+((16-(romsize&15))&15);
 
 	  for(u32 ii=bottom;ii>=top;ii--)
 	  {
@@ -961,13 +961,13 @@ u8 Make_mde_file(TCHAR* gamefilename,u8 Save_num)
 			f_lseek(&gfile, 0x0000);
 
 			w_buffer[0] = Save_num;
-			res=f_write(&gfile, (void*)w_buffer, sizeof(w_buffer), (UINT*)&written);
-
-			f_close(&gfile);
+			FRESULT wres=f_write(&gfile, (void*)w_buffer, sizeof(w_buffer), (UINT*)&written);
+			FRESULT cres=f_close(&gfile);
+			res = wres != FR_OK ? wres : cres;
 		}
 	}
-	res=f_chdir(currentpath);
-	return res;
+	FRESULT dres=f_chdir(currentpath);
+	return res != FR_OK ? res : dres;
 }
 //------------------------------------------------------------------
 u32 Check_RTS(TCHAR* gamefilename)

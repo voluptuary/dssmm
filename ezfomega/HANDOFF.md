@@ -336,3 +336,4 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
   Get_spend_address rejects the zero fallback; Check_pat requires a
   complete .pat header; Check_mde_file opens the file for reading.
 - verify-ezfomega PASS (146s).
+- Follow-up: alias flag only on real truncation, scroll by display units, value-buffer terminator reserved, .mde result kept, 16px trim rounding fixed, cheat-file open failure returns, text surface clips, comments corrected. verify-ezfomega PASS (149s).

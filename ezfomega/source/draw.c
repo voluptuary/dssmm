@@ -498,11 +498,11 @@ static void DrawHZText12Surface(char *str, u16 len, u16 x, u16 y, u16 c, u16 *v)
 
 	l=strlen(str);
 
-	if(x>=240 || y>=160)
+	if(x>=240 || y>=160 || x>232)
 		return;
 	if(len==0 || len>(240-x)/6)
 		len=(240-x)/6;
-    while((hi<l) && ((len == 0) || (shown < len)))
+    while((hi<l) && (shown < len))
     {
 		c1 = str[hi];
     	hi++;

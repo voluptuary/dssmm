@@ -520,7 +520,7 @@ u32 Get_CHT_val(FIL* file,char*KEY_section,char*KEY_secval/*,char getbuff[]*/)
                     if (buf[i] == '=')
                   goto endcht;
               }
-                if(buf_len > (int)(MAX_BUF_LEN - _vlen))
+                if(buf_len >= (int)(MAX_BUF_LEN - _vlen))
                     return 0;
                 for (i=0; i<buf_len; ++i)
                 {
@@ -1134,7 +1134,8 @@ u32 Check_cheat_file(TCHAR *gamefilename)
         return 0;
 
     res = f_open(&gfile, gamefilename, FA_READ);
-    if(res == FR_OK)
+    if(res != FR_OK)
+        return 0;
     {
         f_lseek(&gfile, 0xAC);
         f_read(&gfile, &GAMEID, 4, (UINT *)&ret);
