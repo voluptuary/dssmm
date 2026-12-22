@@ -17430,7 +17430,9 @@ load_file:
 						}
 						PROFILE_PHASE("trim");
 
-						if((gl_engine_sel==0) || (gl_select_lang == 0xE2E2))
+						/* Fast engine (0) uses the FPGA SD->PSRAM loader when the
+						   game is supported; Manual (1) forces the CPU copy. */
+						if((gl_engine_sel==1) || (gl_select_lang == 0xE2E2))
 						{
 							get_find:
 					FAT_table_buffer[0x1F4/4] = SET_PARAMETER_MODE;
@@ -17450,7 +17452,9 @@ load_file:
 							res=use_internal_engine(GAMECODE);
 							if(res == 1)
 							{
+								PROFILE_PHASE("fatbuf");
 								Send_FATbuffer(FAT_table_buffer,0);//Loading rom
+								PROFILE_PHASE("fatwait");
 							}
 							else
 							{
@@ -17459,6 +17463,7 @@ load_file:
 						}
 					}
 			Patch_SpecialROM_sleepmode();//
+			PROFILE_PHASE("sleepmode");
 			GBApatch_PSRAM((u32*)PSRAMBase_S98,gamefilesize);
 			PROFILE_PHASE("gbapatch");
 				}

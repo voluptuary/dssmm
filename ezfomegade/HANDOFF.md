@@ -535,3 +535,15 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
   verify-ezfomegade PASS (131s).
 - A profiling image is in hardware-test/ezfomegade/build-profile/; the
   next step is reading its output from a real launch.
+
+## 2026-12-22 (second) - Fast/Manual engine selection
+
+- Owner measured a 32MiB GBA game (Mother 3): ~25s with Boot engine "Fast"
+  and ~8s with "Manual". The condition in the launch path was inverted
+  relative to the labels (sel 0 = Fast took the CPU copy; sel 1 = Manual
+  used the FPGA loader). The inversion is already present at v8.4.0.
+- The launch condition now matches the labels: Fast (0) tries the FPGA
+  SD->PSRAM loader through use_internal_engine and falls back to the CPU
+  copy for unsupported games; Manual (1) forces the CPU copy.
+- The load profiler also splits the FPGA handshake and the patch pass.
+- verify-ezfomegade PASS (146s).
