@@ -88,14 +88,6 @@ static void Prof_Begin(void)
   PROF_TM2CNT = 0x0080;   /* enable, prescaler 1 */
   PROF_TM3CNT = 0x0084;   /* enable, cascade from Timer 2 */
   prof_last = Prof_Now();
-  /* Marker so an absent file means the SD load path was not used, and a
-     "begin"-only file means the final write failed. */
-  FIL file;
-  if (f_open(&file, "/LOADPROF.TXT", FA_WRITE | FA_CREATE_ALWAYS) == FR_OK) {
-    UINT written;
-    f_write(&file, "begin\n", 6, &written);
-    f_close(&file);
-  }
 }
 static void Prof_Write(uint32_t romsize)
 {
@@ -462,7 +454,7 @@ unsigned flash_gba_nor(
 
   t_flash_erase_state erst;
   for (uint32_t bigoff = 0; bigoff < fs; bigoff += ssize) {
-    rom_fill16(scratch, ssize);
+    uint32_t loaded = 0;
     // Start clearing the flash block we will be writing to!
     flash_erase_fsm_start(&erst, GBA_ROM_BASE_WS1 + bigoff, flashinfo.blksize, ssize / flashinfo.blksize);
 
@@ -492,7 +484,11 @@ unsigned flash_gba_nor(
       PROF_RESET();
       dma_memcpy32(&scratch[offset], tmp, padded/4);
       PROF_ADD(prof_scratch);
+      loaded = offset + padded;
     }
+    /* Only the tail not covered by file data needs the erased padding. */
+    if (loaded < ssize)
+      rom_fill16((uint8_t*)scratch + loaded, ssize - loaded);
 
     // Patch ROM, don't need WAITCNT patches
     patch_apply_rom(scratch, ssize, bigoff, false, ptch, rtc_patches, ingame_menu ? igmaddr : 0, dirsaving ? dsaddr : 0);

@@ -1013,3 +1013,14 @@ docs/AUDIT-2026-12-21.md for continuation. verify-superfw PASS (876s).
   tests PASS.
 - Follow-up: the splash fix now sets the palette first without blanking the display; the decode stays under the correct palette, so there is no inverted or black flash.
 - Follow-up: the Up/Down ten-entry jump only applies when the carousel is actually rendered, so folder listings (List folders) keep one row per press.
+
+## 2026-12-21 (eleventh) - Load-path optimization
+
+- load_gba_rom no longer pre-fills the whole scratch block with 0xFF: only
+  the tail not covered by file data is filled, producing identical contents
+  while removing one full-block pass per block. Chis build and the
+  loader-layout host test PASS.
+- Remaining ceiling: the SuperCard has no FPGA SD->PSRAM loader, so the copy
+  runs at the cartridge-bus rate. The next structural option is overlapping
+  the SD read with flash programming (double buffering), which needs
+  hardware verification before it can be trusted.
