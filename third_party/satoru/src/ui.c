@@ -62,7 +62,7 @@ int text1_str(int row)
 }
 int text2_str(int row)
 {
-	drawtext(35+row+2,str,selected==row);
+	chipline(35+row+2,str,selected==row);
 	return row+1;
 }
 
@@ -73,11 +73,24 @@ int text2_str(int row)
 #define L LANG
 
 //submenu title: its menu tile and name, in the accent colour
-static void title2(const char *tile, const char *name)
+//A list menu's title (a menu tile and the name) and, top right, the small S logo of the ROM menu:
+//3x5 menu tiles in the design's two logo colours. title3: without the logo (Display, where the
+//game shows through behind the menu, and its design list, which has the icon tiles there)
+static void title3(const char *tile, const char *name)
 {
 	strcpy(str, tile);
 	strcat(str, name);
 	drawtext(33, str, -2);
+}
+static void title2(const char *tile, const char *name)
+{
+	static const char *const logo[5] = { "###", "#  ", "###", "  $", "$$$" };
+	int r;
+	title3(tile, name);
+	for (r = 0; r < 5; r++)
+	{
+		drawtextat(32 + r, 26, logo[r], 0);
+	}
 }
 
 void langset()
@@ -113,12 +126,12 @@ go_multiboot,
 #endif
 restart,exit_,credits};
 
-const fptr fnlist2[]={vblset,fpsset,sleepset,swapAB,autostateset,
+const fptr fnlist2[]={vblset,fpsset,sleepset,autostateset,
 #if SPEEDHACKS_OLD
 autodetect_speedhack,
 #endif
-gbtype,changeautoborder,satoruborderset,gbatype};
-const fptr fnlist3[]={chpalette,brightset,colorset,screenset,fsrateset,fslinepalset,sgbpalnum,designset};
+changeautoborder};
+const fptr fnlist3[]={chpalette,brightset,colorset,screenset,fsrateset,fslinepalset,sgbpalnum,satoruborderset,designset};
 
 const fptr fnlist4[]={
 #if SPEEDHACKS_OLD
@@ -126,9 +139,10 @@ autodetect_speedhack,
 #endif
 timermode,changelcdhack,ewramset,romspeedset}; //,changedmamode};
 
-const fptr fnlist5[]={autoBset,autoAset,swapAB};	//buttons (a tile of the icon menu)
+const fptr fnlist5[]={autoBset,autoAset,swapAB,menukeyset};	//buttons (a tile of the icon menu)
+const fptr fnlist6[]={gbmodeset,gbatype};	//GB mode (a tile of the icon menu)
 
-const fptr *const fnlistX[]={fnlist1,multifnlist,fnlist2,fnlist3,fnlist4,fnlist5};
+const fptr *const fnlistX[]={fnlist1,multifnlist,fnlist2,fnlist3,fnlist4,fnlist5,fnlist6};
 
 //How many values each entry above steps through (0: not a value, e.g. a submenu): Right or A takes
 //the next value, Left the previous one (the function called count-1 times).
@@ -149,19 +163,20 @@ static const u8 vals1[]={3,3,LANG_COUNT,0,0,0,
 0,
 #endif
 0,0,0};
-static const u8 vals2[]={3,2,4,2,2,
+static const u8 vals2[]={3,2,4,2,
 #if SPEEDHACKS_OLD
 0,
 #endif
-4,2,2,2};
-static const u8 vals3[]={0,5,2,4,5,2,4,0};
+2};
+static const u8 vals3[]={0,5,2,4,5,2,4,2,0};
 static const u8 vals4[]={
 #if SPEEDHACKS_OLD
 0,
 #endif
 2,4,2,2};
-static const u8 vals5[]={3,3,2};
-static const u8 *const valsX[]={vals1,vals_multi,vals2,vals3,vals4,vals5};
+static const u8 vals5[]={3,3,2,2};
+static const u8 vals6[]={3,2};
+static const u8 *const valsX[]={vals1,vals_multi,vals2,vals3,vals4,vals5,vals6};
 
 //Left/Right on a value entry: the previous/next value. Returns 1 when something changed.
 static int menu_step(int menunr, int sel, int key)
@@ -177,14 +192,14 @@ static int menu_step(int menunr, int sel, int key)
 	}
 	return 1;
 }
-const fptr drawuiX[]={drawui1,drawui1,drawui2,drawui3,drawui4,drawui5};
+const fptr drawuiX[]={drawui1,drawui1,drawui2,drawui3,drawui4,drawui5,drawui6};
 const char MENUXITEMS[]=
 {
-	ARRSIZE(fnlist1),ARRSIZE(multifnlist),ARRSIZE(fnlist2),ARRSIZE(fnlist3),ARRSIZE(fnlist4),ARRSIZE(fnlist5)
+	ARRSIZE(fnlist1),ARRSIZE(multifnlist),ARRSIZE(fnlist2),ARRSIZE(fnlist3),ARRSIZE(fnlist4),ARRSIZE(fnlist5),ARRSIZE(fnlist6)
 };
 typedef char vals_match_fnlists[(ARRSIZE(vals1)==ARRSIZE(fnlist1) && ARRSIZE(vals_multi)==ARRSIZE(multifnlist)
 	&& ARRSIZE(vals2)==ARRSIZE(fnlist2) && ARRSIZE(vals3)==ARRSIZE(fnlist3) && ARRSIZE(vals4)==ARRSIZE(fnlist4)
-	&& ARRSIZE(vals5)==ARRSIZE(fnlist5)) ? 1 : -1];
+	&& ARRSIZE(vals5)==ARRSIZE(fnlist5) && ARRSIZE(vals6)==ARRSIZE(fnlist6)) ? 1 : -1];
 
 /*
 u32 getmenuinput(int menuitems)
@@ -218,7 +233,7 @@ u32 getmenuinput(int menuitems)
 
 // Main menu actions, shared by the text renderer and input loop.
 enum { T_SAVE, T_LOAD, T_DISPLAY, T_PALETTE, T_BUTTONS, T_OPTIONS, T_SPEED, T_LANG,
-	T_SRAM, T_SLEEP, T_RESTART, T_EXIT, T_CREDITS, T_LINK, T_MBOOT, T_CLOCK };
+	T_SRAM, T_SLEEP, T_RESTART, T_EXIT, T_CREDITS, T_LINK, T_MBOOT, T_CLOCK, T_GBMODE };	//(make_icons.py's order)
 typedef struct { u8 id; fptr fn; } tile_t;
 static void rtc_menu(void);
 static const tile_t tiles_cart[] = {
@@ -226,7 +241,7 @@ static const tile_t tiles_cart[] = {
 	{T_SAVE,savestatemenu}, {T_LOAD,loadstatemenu},
 #endif
 	{T_DISPLAY,ui3}, {T_BUTTONS,ui5}, {T_OPTIONS,ui2}, {T_SPEED,ui4},
-	{T_LANG,langset},
+	{T_LANG,langset}, {T_GBMODE,ui6},
 #if CARTSRAM
 	{T_SRAM,managesram},
 #endif
@@ -241,7 +256,7 @@ static const tile_t tiles_cart[] = {
 	{T_RESTART,restart}, {T_CREDITS,credits}, {T_EXIT,exit_}};
 static const tile_t tiles_multi[] = {
 	{T_DISPLAY,ui3}, {T_BUTTONS,ui5}, {T_OPTIONS,ui2}, {T_SPEED,ui4},
-	{T_LANG,langset}, {T_CLOCK,rtc_menu},
+	{T_LANG,langset}, {T_GBMODE,ui6}, {T_CLOCK,rtc_menu},
 #if MULTIBOOT
 	{T_LINK,multiboot},
 #endif
@@ -321,6 +336,10 @@ void ui5()
 {
 	subui(5);
 }
+void ui6()
+{
+	subui(6);
+}
 
 //Display > Design: the list of designs, with four menu tiles beside it (the second one selected)
 //in the colours of the one under the cursor, as are the texts and the title's tile: Up/Down show
@@ -336,15 +355,16 @@ static void draw_design_list(void)
 	strcpy(head, L->design);
 	for (k = 0; head[k] && head[k] != ':'; k++);
 	head[k] = 0;
-	title2(" # ", head);
-	for (k = 0; k < DESIGN_COUNT; k++)
+	title3(" # ", head);
+	for (k = 0; k < DESIGN_COUNT - !egg_seen; k++)
 	{
-		drawtext(35 + k, design_names[k], selected == k);
+		chipline(35 + k, design_names[k], selected == k);
 	}
 }
 void designset(void)	//text version (Merkin's Mix): the Design submenu as a list, no icon tiles
 {
-	int key, from = DESIGN_NOW < DESIGN_COUNT ? DESIGN_NOW : 0;
+	setdarkness(16);		//black behind the list, also while a preview of the game was fading
+	int key, from = DESIGN_NOW < DESIGN_COUNT ? DESIGN_NOW : 0, count = DESIGN_COUNT - !egg_seen;
 	selected = from;
 	draw_design_list();
 	oldkey = ~REG_P1;		//reset key input
@@ -352,7 +372,7 @@ void designset(void)	//text version (Merkin's Mix): the Design submenu as a list
 		key = getmenuinput(0);
 		if (key & (UP + DOWN))
 		{
-			selected = (selected + (key & UP ? DESIGN_COUNT - 1 : 1)) % DESIGN_COUNT;
+			selected = (selected + (key & UP ? count - 1 : 1)) % count;
 			draw_design_list();
 		}
 	} while (!(key & (A_BTN + B_BTN + R_BTN + L_BTN)));
@@ -361,6 +381,8 @@ void designset(void)	//text version (Merkin's Mix): the Design submenu as a list
 		selected = from;
 		draw_design_list();
 	}
+	if ((g_satoru_border & 3) == 3)
+		satoru_border_colours();	//the Satoru border, if it shows, in the design's colours
 	while (key & (B_BTN + L_BTN + R_BTN))
 	{
 		waitframe();		//(polling REG_P1 too fast seems to cause problems)
@@ -582,7 +604,7 @@ int text(int row,char *str) {
 	return row+1;
 }
 int text2(int row,char *str) {
-	drawtext(35+row+2,str,selected==row);
+	chipline(35+row+2,str,selected==row);
 	return row+1;
 }
 
@@ -705,7 +727,7 @@ EWRAM_BSS u8 fs_linepal_off;	//full screen: 1 = no per-line palettes (fullscreen
 //The menu's design (Display > Design): the colours of the icon tiles, texts, menu tiles and the 3D
 //logo, 160 bytes each in designs.bin (tools/menuicons/make_designs.py, same order as the names)
 extern const u8 designs_bin[];
-const char *const design_names[DESIGN_COUNT] = {"Satoru", "Berry", "Indigo", "Glacier", "Arctic", "Lime", "Sunset", "Onyx", "Gold", "Classic"};
+const char *const design_names[DESIGN_COUNT] = {"Satoru", "Berry", "Indigo", "Glacier", "Arctic", "Lime", "Sunset", "Onyx", "Gold", "Classic", "Easteregg"};
 const u8 *design_colours(void)	//icon palettes (64 bytes), font palettes (64), 3D logo palette (32)
 {
 	int d = DESIGN_NOW;
@@ -746,13 +768,13 @@ void drawui1()
 	const char *names[] = {
 		L->save, L->load, L->display, L->palette, L->buttons, L->other,
 		L->speed, L->langname, L->sram, L->sleep, L->restart, L->exit,
-		L->credits, "", "", L->tile[T_CLOCK]
+		L->credits, "", "", L->tile[T_CLOCK], L->tile[T_GBMODE]
 	};
 	//First-level entries that open another menu end with an arrow.
-	static const unsigned char submenu[T_CLOCK + 1] = {
+	static const unsigned char submenu[T_GBMODE + 1] = {
 		[T_SAVE] = 1, [T_LOAD] = 1, [T_DISPLAY] = 1,
 		[T_BUTTONS] = 1, [T_OPTIONS] = 1, [T_SPEED] = 1, [T_SRAM] = 1, [T_CLOCK] = 1,
-		[T_CREDITS] = 1
+		[T_GBMODE] = 1, [T_CREDITS] = 1
 	};
 	for (int i = 0; i < grid_visible(); ++i)
 	{
@@ -776,6 +798,33 @@ void drawui5()
 	print_2(L->bauto,L->onoff[autoB]);
 	print_2(L->aauto,L->onoff[autoA]);
 	print_2(L->swapab,L->onoff[(joycfg>>10)&1]);
+	print_2(L->menukey,(joycfg&0x800)?"L+Select":"L+R");
+}
+
+//GB mode: which Game Boy a game runs on (request_gb_type; from the game's next start), and whether a
+//GBC game is told it runs on a GBA
+static const u8 gbmode_order[3] = { 0, 2, 1 };	//Classic (GB), Color (GBC before SGB), Super Game Boy (SGB before GBC)
+static int gbmode_now(void)
+{
+	return request_gb_type == 0 ? 0 : request_gb_type == 1 ? 2 : 1;	//(3, GBC+SGB of older configs: Color)
+}
+void gbmodeset()
+{
+	request_gb_type = gbmode_order[(gbmode_now() + 1) % 3];
+}
+void drawui6()
+{
+	static const char *const names[3] = { "Gameboy Classic", "Gameboy Color", "Super Game Boy" };
+	int row=0;
+	cls(2);
+	title2(" % ",L->gbmode);
+	static const char *const order[3] = { "GB", "GBC > SGB > GB", "SGB > GBC > GB" };	//(cart.s: what a game
+	print_2(L->gbmodeline,names[gbmode_now()]);			//does not support falls back to the next)
+	print_2(L->identgba,L->yesno[request_gba_mode]);
+	strcpy(str, " ");				//a line of plain text, no entry: the order a game's mode is taken in
+	strcat(str, L->gborder);
+	strcat(str, order[gbmode_now()]);
+	drawtext(35+2+3, str, 0);
 }
 
 void drawui2()
@@ -786,19 +835,15 @@ void drawui2()
 	print_2(L->vsync,L->vsyncv[novblankwait]);
 	print_2(L->fps,L->onoff[fpsenabled]);
 	print_2(L->autosleep,L->sleepv[stime]);
-	print_2(L->swapab,L->onoff[(joycfg>>10)&1]);
 	print_2(L->autoload,L->onoff[autostate&1]);
-	print_2(L->gameboy,L->gbv[request_gb_type]);
 	print_2(L->sgbborder,L->onoff[auto_border]);
-	print_2(L->satoruborder,L->onoff[g_satoru_border&1]);
-	print_2(L->identgba,L->onoff[request_gba_mode]);
 }
 
 void drawui3()
 {
 	int row=0;
 	cls(2);
-	title2(" # ",L->display);
+	title3(" # ",L->display);
 	{
 		char name[24], line[40];
 		strcpy(line, L->palette);
@@ -813,6 +858,7 @@ void drawui3()
 	print_2(L->fsrate,fsratetxt[fs_rate]);
 	print_2(L->fslinepal,L->onoff[!fs_linepal_off]);
 	print_2(L->sgbpalnum,palnumtxt[sgb_palette_number]);
+	print_2(L->satoruborder,L->onoff[g_satoru_border&1]);
 	print_2(L->design,design_names[DESIGN_NOW < DESIGN_COUNT ? DESIGN_NOW : 0]);
 }
 
@@ -951,7 +997,7 @@ void multiboot()
 #endif
 
 //Credits (main menu): the people and projects Satoru builds on, as in the README's list
-//(Satoru's own author is in the menu header).
+//(Satoru's own author is in the menu header), then the special thanks and who gave test carts.
 //Pages of up to 16 lines, separated by 0; names and project names are not translated. No #, $, %,
 //[, ], _ or &: menu tiles in this font (pocketnes_text.c)
 static const char *const credits_text[] = {
@@ -982,6 +1028,14 @@ static const char *const credits_text[] = {
 	"c-sp - game-boy-test-roms",
 	"aaaaaa123456789 - rtc3test",
 	"pret - pokecrystal",
+	0,
+	"Special thanks:",
+	"Eric, Xaver, Cori, Angos,",
+	"Leon, Isabella, Chantal",
+	"",
+	"chiscart - test carts:",
+	"   Chisflash 1.0G, 1.0V, 1.1,",
+	"   Super Chis",
 	0,
 };
 
@@ -1115,6 +1169,11 @@ void swapAB()
 	joycfg^=0x400;
 }
 
+void menukeyset()	//the keys that open the menu in a game: L+R or L+Select (timeout.s line0; kept in the config)
+{
+	joycfg^=0x800;
+}
+
 void autostateset()
 {
 	autostate = (autostate^1)&1;
@@ -1176,7 +1235,7 @@ void draw_palette_list()
 	{
 		item=first+row;
 		if (item>=num_pals) break;
-		drawtext(34+row,palette_name(item,head),selected==item);
+		chipline(34+row,palette_name(item,head),selected==item);
 	}
 }
 
@@ -1422,9 +1481,14 @@ void shoulder_hotkey(unsigned held, unsigned previous)
 	solo = 0;
 }
 
-void display_hotkey()	//L+Left in a game (timeout.s): the next screen mode, at once. Between full
-{				//screen modes only the scaling changes (full_vblank sets it every frame)
-	stretchmode = (stretchmode + 1) % 4;
+void display_hotkey()	//R+Right or R+Left in a game (timeout.s; io.s refreshNESjoypads hides the direction
+{				//from the game): the next screen mode or the one before, at once. Between full
+				//screen modes only the scaling changes (full_vblank sets it every frame).
+	extern u8 g_cartflags;	//Not where R is the game's: a tilt cart (MBC_TIL: R gives the game the D-pad;
+	extern u8 mapperstate[];	//not with a real tilt sensor, mbc7.c flags bit 1), autofire with R
+	if (((g_cartflags & 0x10) && !(mapperstate[10] & 2)) || (~joycfg & ((A_BTN | B_BTN) << 16)))
+		return;
+	stretchmode = (stretchmode + ((AGBinput & RIGHT) ? 1 : 3)) % 4;
 	if (stretchmode == 0)
 		full_leave();		//back to the tile display
 }
@@ -1472,6 +1536,8 @@ void satoruborderset()
 u8 fast_ewram=0;
 void ewramset()
 {
+	if(gbaversion==4)		//a DS (the BIOS says so; a Micro has the GBA's and cannot be told): Normal stays
+		return;
 	fast_ewram=!fast_ewram;
 	REG_WRWAITCTL=fast_ewram?0x0E000020:0x0D000020;
 }
@@ -1881,7 +1947,7 @@ static void ck_card(const gclock_t *c)		//the card: the clock in large digits
 static void ck_load(void)		//the chips, the bar's strip, the palette
 {
 	u16 *v = (u16*)ICON_VRAM + CK_ICONS * 16;
-	int k, x, y;
+	int k, x, y, egg = DESIGN_NOW == DESIGN_EGG;	//the white design: its font runs from white to dark
 	for (k = 0; k < 7; k++, v += 64)	//16x16: cells (0,0) (1,0) (0,1) (1,1)
 	{
 		int b = 3 + 2 * ck_hue[k];
@@ -1907,16 +1973,16 @@ static void ck_load(void)		//the chips, the bar's strip, the palette
 	v = (u16*)0x05000200 + CK_PAL * 16;	//palette 13: the card, the bar, the font's colours
 	for (k = 2; k < 10; k++)
 	{
-		v[k] = CK_FONTPAL[k];
+		v[k] = egg ? (6 + (k - 2) * 25 / 7) * 0x0421 : CK_FONTPAL[k];	//(the white design: greys up to white, for the dark card)
 	}
 	v[CK_FILL] = 0x1462;			//(22,26,40)
 	v[CK_LINE] = 0x2D07;			//(60,68,92)
-	v[CK_BAR] = 0x20A3;			//(28,44,70)
+	v[CK_BAR] = egg ? 0x5B9E : 0x20A3;	//(28,44,70); the white design: pale gold (240,224,176)
 	v[CK_GREEN] = 0x3324;			//(34,200,100)
 	v[CK_RED] = 0x2D3C;			//(225,75,95)
-	v[CK_BLUE] = CK_FONTPAL[16 + 8];		//the highlighted font's colour
+	v[CK_BLUE] = egg ? ((const u16*)design_colours())[16 + 3] : CK_FONTPAL[16 + 8];	//the highlighted font's colour (white design: the chosen tile's)
 	memcpy32((u16*)0x05000200 + 14 * 16, design_colours(), 64);	//the chips: as the icon tiles
-	CK_FONTPAL[16 + 1] = 0x20A3;		//the selected line's background
+	CK_FONTPAL[16 + 1] = v[CK_BAR];		//the selected line's background
 }
 static void ck_sprites(int n, int sel, int page)	//card, chips, bar
 {
@@ -2013,7 +2079,14 @@ static void draw_clock_menu(const gclock_t *c, const u8 *it, int n, int sel, int
 			}
 		}
 	}
-	drawtext(51, L->clock[msg], -1);
+	strcpy(str, L->clock[msg & 0xFF]);
+	if ((msg & 0xFF) == CT_GAMETIME)	//the time the game shows once the clock is saved (hours << 8, minutes << 16)
+	{
+		char *e = ck_num(str + strlen(str), msg >> 8 & 0xFF, 2);
+		*e++ = ':';
+		ck_num(e, msg >> 16 & 0xFF, 2);
+	}
+	drawtext(51, str, -1);
 }
 //Left/Right on a field: d = -1 or +1, step: 1, or 10 (held for a while) for the long ranges
 static void clock_step(gclock_t *c, int f, int d, int step)
@@ -2167,8 +2240,18 @@ static void rtc_menu(void)
 				redo = 1;
 				break;
 			case CM_GBA:
-				if (clock_from_gba(&c)) dirty = redo = 1;
-				else msg = CT_NOGBA;
+				{
+					int r = clock_from_gba(&c);
+					if (r == 0) msg = CT_NOGBA;
+					else if (r == -2) msg = CT_NOTIME;	//a game whose clock only counts the time gone by (rtc.c)
+					else if (r == -3) msg = CT_NOTFOR;	//a game a jump in time harms (Tamagotchi 3)
+					else if (r < 0) msg = CT_LOADSAVE;	//Pokemon Gold/Silver/Crystal and hacks (rtc.c)
+					else
+					{
+						if (r > 1) msg = CT_GAMETIME | (r & ~0xFF);	//with the time the game then shows
+						dirty = redo = 1;
+					}
+				}
 				break;
 			case CM_SAVE:
 				clock_set(&c);

@@ -1024,3 +1024,10 @@ docs/AUDIT-2026-12-21.md for continuation. verify-superfw PASS (876s).
   runs at the cartridge-bus rate. The next structural option is overlapping
   the SD read with flash programming (double buffering), which needs
   hardware verification before it can be trusted.
+
+## 2026-12-21 (twelfth) - Satoru v1.20 and the Lite bundle
+
+- Satoru merged from pogo.gba (upstream v1.20).- Follow-up: Satoru v1.20
+  pushed the Lite image 2,560 bytes over its 496 KiB budget, so A26 is no
+  longer bundled on Lite (all other emulators and Help remain). Lite build
+  PASS; Chis and SD PASS; the four EZ lanes PASS.

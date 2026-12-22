@@ -16,6 +16,7 @@ int savestate2(void);
 #if !CARTSRAM
 #if !MOVIEPLAYER
 int repack_this_sram(void) { return 1; }
+void cartram_menu_store(int off, int n) {}
 int get_saved_sram(void)
 {
 	return 0;
@@ -191,6 +192,12 @@ void probe_sram_size()
 	u32 val2;
 	u32 newval2;
 	
+	extern int ed_tilt_present(void);
+	if (ed_tilt_present())
+	{
+		save_start = SAVE_START_32K;	//EverDrive GBA Pro tilt sensor from $8000 up (mbc7.c): 32KB
+		return;
+	}
 	val1 = sram[0]+(sram[1]<<8)+(sram[2]<<16)+(sram[3]<<24);
 	val2 = sram2[0]+(sram2[1]<<8)+(sram2[2]<<16)+(sram2[3]<<24);
 	
@@ -315,6 +322,11 @@ static int sram_is_64k(void)	//writable, and not mirrored at $8000. Byte 0 is pu
 	vu8 *sram = MEM_SRAM;
 	u8 b0 = sram[0], b8 = sram[0x8000];
 	int ok;
+	extern int ed_tilt_present(void);
+	if (ed_tilt_present())
+	{
+		return 0;	//$8000 up is the EverDrive GBA Pro's tilt sensor (mbc7.c)
+	}
 	sram[0] = b0 ^ 0xFF;
 	ok = sram[0] == (u8)(b0 ^ 0xFF) && sram[0x8000] == b8;
 	sram[0] = b0;
@@ -352,6 +364,7 @@ static int sram_has_other_games(u32 chk, u32 old)	//a Satoru save in GBA SRAM wi
 	return 1;
 }
 
+static void mbc30_rtc_load(void);
 int mbc30_raw_select(u32 cartflags)	//mbc3init (mappers.s): 1 = MBC30 cart RAM in GBA SRAM
 {
 	mbc30_raw = 0;
@@ -380,6 +393,7 @@ int mbc30_raw_select(u32 cartflags)	//mbc3init (mappers.s): 1 = MBC30 cart RAM i
 		return 0;
 	}
 	mbc30_raw = 1;
+	mbc30_rtc_load();
 	return 1;
 }
 
@@ -650,9 +664,43 @@ static void note_game_palette(configdata *cfg)	//writeconfig: the running game's
 	t[4] = palettebank;
 }
 
+//MBC30 on its own (mbc30_raw): there is no config, so the game's clock setting (rtc_slots[0]: key,
+//GBA seconds, S M H DL DH) goes into the last 16 bytes of cart RAM bank 6, with "RT" before it and
+//their sum after it. Japanese Pokemon Crystal never writes bank 6 (or the last 16 bytes of any
+//bank); erasing the save in the game clears them, and the setting with it. Without it the clock
+//started from the GBA's at every start, and from 0 without a GBA clock.
+#define MBC30_RTC (MEM_SRAM + 6 * 0x2000 + 0x1FF0)
+static void mbc30_rtc_store(void)
+{
+	u8 r[16];
+	int i, sum = 0;
+	r[0] = 'R'; r[1] = 'T';
+	memcpy(r + 2, rtc_slots, 13);
+	for (i = 0; i < 15; i++) sum += r[i];
+	r[15] = sum;
+	bytecopy(MBC30_RTC, r, 16);
+}
+static void mbc30_rtc_load(void)
+{
+	u8 r[16];
+	int i, sum = 0;
+	for (i = 0; i < 16; i++) r[i] = MBC30_RTC[i];
+	for (i = 0; i < 15; i++) sum += r[i];
+	memset(rtc_slots, 0, RTC_SLOTS_SIZE);
+	if (r[0] == 'R' && r[1] == 'T' && r[15] == (u8)sum)
+	{
+		memcpy(rtc_slots, r + 2, 13);
+	}
+}
+
 void rtc_store_config(void)	//rtc.c: the clock settings straight into GBA SRAM's config
 {
 	u8 *p;
+	if (mbc30_raw)
+	{
+		mbc30_rtc_store();
+		return;
+	}
 	if (!using_flashcart())
 	{
 		return;
@@ -1300,7 +1348,7 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 		if(sh->type==type || (menutype==DELETEMENU && sh->type!=CONFIGSAVE)  ) {
 			if(startline+statecount>=FIRSTLINE && startline+statecount<=LASTLINE) {
 				entry_line(sh, menutype, keys, cur, old);
-				drawtext(32+startline+statecount,str,sel==statecount);
+				chipline(32+startline+statecount,str,sel==statecount);
 			}
 			if(sel==statecount) {		//keep info for selected state
 				time=sh->framecount;
@@ -1317,11 +1365,11 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 	freespace=save_start-total;
 	if (freespace < 0) freespace = 0;
 
-	if(sel!=statecount) {//not <NEW>
+	if(sel<statecount) {//not <NEW> (nor the quick key line)
 		getstatetimeandsize(s,time,selectedstatesize,freespace);
 		drawtext(32+18,s,0);
 	}
-	else
+	else if(sel==statecount && menutype==SAVEMENU)
 	{
 		//show data for the state to be created
 		sh=current_save_file;
@@ -1335,16 +1383,25 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 		}
 	}
 	
-	if(statecount)
-		drawtext(32+19,LANG->selectdel,0);
+	if(statecount && !((menutype==SAVEMENU || menutype==LOADMENU) && sel==statecount+(menutype==SAVEMENU)))
+		drawtext(32+19,LANG->selectdel,0);	//(not on the quick key line, the last one)
 	if(menutype==SAVEMENU) {
 		if(startline+statecount<=LASTLINE)
-			drawtext(32+startline+statecount,LANG->new,sel==statecount);
+			chipline(32+startline+statecount,LANG->new,sel==statecount);
 		drawtext(32,LANG->statesave,0);
 		statecount++;	//include <NEW> as a menuitem
 	} else if(menutype==LOADMENU) {
 		drawtext(32,LANG->stateload,0);
-	} else if(menutype==SRAMMENU) {
+	}
+	if(menutype==SAVEMENU || menutype==LOADMENU) {	//the last line: quick save (R+Select) or quick load (R+Start) on or off
+		if(startline+statecount<=LASTLINE) {
+			strcpy(str,LANG->quickkey[menutype==LOADMENU]);
+			strcat(str,LANG->onoff[QUICKKEY_ON(menutype==LOADMENU)]);
+			chipline(32+startline+statecount,str,sel==statecount);
+		}
+		statecount++;
+	}
+	if(menutype==SRAMMENU) {
 		drawtext(32,LANG->erase,0);
 	} else if(menutype==DELETEMENU) {
 		//needed_size: how much the entries grow. updatestates also wants the 4 bytes in front of
@@ -1509,12 +1566,23 @@ void savestatemenu() {
 	scrolll(0);
 	do {
 		i=getmenuinput(menuitems);
-		if(i&(A_BTN)) {
-			if(!updatestates(selected,0,STATESAVE))
-				writeerror();
+		if(selected==menuitems-1) {		//the quick save line: A switches it, and the menu stays
+			if(i&A_BTN) {
+				g_satoru_border^=QUICKKEY_BIT(0);
+				writeconfig();
+				getsram();
+				i=(i&~A_BTN)|SELECT;	//(drawn again below)
+			} else {
+				i&=~SELECT;
+			}
+		} else {
+			if(i&(A_BTN)) {
+				if(!updatestates(selected,0,STATESAVE))
+					writeerror();
+			}
+			if(i&SELECT)
+				updatestates(selected,1,STATESAVE);
 		}
-		if(i&SELECT)
-			updatestates(selected,1,STATESAVE);
 		if(i&(SELECT+UP+DOWN+LEFT+RIGHT))
 			drawstates(SAVEMENU,&menuitems,&offset,0);
 	} while(!(i&(L_BTN+R_BTN+A_BTN+B_BTN)));
@@ -1676,6 +1744,23 @@ int using_flashcart() {
 #endif
 
 	return (u32)textstart&0x8000000;
+}
+
+//R+Select and R+Start in a game (timeout.s line0): only if switched on in the Save / Load menu
+//(QUICKKEY_ON, ui.h; off in a new config)
+void quicksave_key(void)
+{
+	if (QUICKKEY_ON(0))
+	{
+		quicksave();
+	}
+}
+void quickload_key(void)
+{
+	if (QUICKKEY_ON(1))
+	{
+		quickload();
+	}
 }
 
 void quickload() {
@@ -1979,6 +2064,21 @@ int save_new_sram(u8 *SRAM_SOURCE)
 	compressed_save = NULL;
 	current_save_file = NULL;
 	return result;
+}
+
+//Clock menu (rtc.c known_start_set): n bytes of cart RAM at off were changed in the menu. Written
+//through to the live copy in GBA SRAM where this game owns it, as the game's own writes are, else
+//into its packed save (repack_this_sram).
+void cartram_menu_store(int off, int n)
+{
+	if (sram_owner != 0 && sram_owner == checksum_this())
+	{
+		bytecopy(MEM_SRAM + (sram_live32 ? LIVE32_START : save_start) + off, (u8*)XGB_SRAM + off, n);
+	}
+	else
+	{
+		repack_this_sram();
+	}
 }
 
 //Clock menu (tama5.c, whose clock lives in cart RAM): the menu packed the cart RAM when it opened
@@ -2297,14 +2397,21 @@ void loadstatemenu() {
 	getsram();
 
 	selected=0;
-	sh=drawstates(LOADMENU,&menuitems,&offset,0);
-	if(!menuitems)
-		return;		//nothing to load!
+	sh=drawstates(LOADMENU,&menuitems,&offset,0);	//(always one item: the quick load line)
 
 	scrolll(0);
 	do {
 		key=getmenuinput(menuitems);
-		if(key&(A_BTN)) {
+		if(selected==menuitems-1) {		//the quick load line: A switches it, and the menu stays
+			if(key&A_BTN) {
+				g_satoru_border^=QUICKKEY_BIT(1);
+				writeconfig();
+				getsram();
+				key=(key&~A_BTN)|SELECT;	//(drawn again below)
+			} else {
+				key&=~SELECT;
+			}
+		} else if(key&(A_BTN)) {
 			i=find_rom_of_entry(sh);
 			if(i>=0) {
 				loadstate2(i,sh);
@@ -2366,12 +2473,12 @@ void writeconfig()
 	j |= (autostate & 0x1)<<4;					//store current autostate setting
 	j |= (gammavalue & 0x7)<<5;					//store current gamma setting
 	cfg->misc = j;
-	cfg->display = (colorcorrect != 0) | (language << 2) | ((stretchmode != 0) << 5) | ((stretchmode == 2) << 6) | ((stretchmode == 3) << 7);	//store GBC colour, screen (bit 5 full, bit 6 4:3, bit 7 10:9; bit 1 was stretched) and menu language settings
+	cfg->display = (colorcorrect != 0) | QUICKKEY_ON(0) << 1 | (language << 2) | ((stretchmode != 0) << 5) | ((stretchmode == 2) << 6) | ((stretchmode == 3) << 7);	//store GBC colour, screen (bit 5 full, bit 6 4:3, bit 7 10:9; bit 1 was stretched) and menu language settings
 	cfg->sram_checksum=sram_owner;
 	cfg->live_sram=sram_live32;
 	memcpy(cfg->reserved4 + 4, rtc_slots, RTC_SLOTS_SIZE);	//MBC3 clock settings (rtc.c)
-	cfg->reserved4[4 + RTC_SLOTS_SIZE] = fs_rate;	//full screen frame rate (0 in older saves: auto)
-	cfg->reserved4[5 + RTC_SLOTS_SIZE] = fs_linepal_off | (rtc & 2) | (g_satoru_border & 1) << 2 | (g_satoru_border & 0x78);	//bit 0: full screen per-line palettes (0: on), bit 1: GBA clock not used (main.c rtc), bit 2: Satoru border, bits 3-6: menu design (ui.c)
+	cfg->reserved4[4 + RTC_SLOTS_SIZE] = fs_rate | egg_seen << 6 | (joycfg & 0x800) >> 4;	//full screen frame rate (0 in older saves: auto); bit 6: the hidden picture was seen (ui.c egg_seen); bit 7: the menu opens with L+Select, not L+R (ui.c menukeyset)
+	cfg->reserved4[5 + RTC_SLOTS_SIZE] = fs_linepal_off | (rtc & 2) | (g_satoru_border & 1) << 2 | (g_satoru_border & 0xF8);	//bit 0: full screen per-line palettes (0: on), bit 1: GBA clock not used (main.c rtc), bit 2: Satoru border, bits 3-6: menu design (ui.c)
 	if(i<0) {	//create new config (or replace an older, smaller one)
 		updatestates(0,0,CONFIGSAVE);
 	} else {		//config already exists, update sram directly (faster)
@@ -2405,11 +2512,13 @@ void readconfig() {
 		language = (cfg->display >> 2) & 7;	//restore menu language (lang.c)
 		if (language >= LANG_COUNT) language = 0;
 		memcpy(rtc_slots, cfg->reserved4 + 4, RTC_SLOTS_SIZE);	//MBC3 clock settings (rtc.c)
-		fs_rate = cfg->reserved4[4 + RTC_SLOTS_SIZE];	//full screen frame rate
+		fs_rate = cfg->reserved4[4 + RTC_SLOTS_SIZE] & 0x3F;	//full screen frame rate
+		rtc = (rtc & ~4) | (cfg->reserved4[4 + RTC_SLOTS_SIZE] >> 4 & 4);	//egg_seen (ui.h)
 		if (fs_rate > 4) fs_rate = 0;
+		joycfg = (joycfg & ~0x800) | (cfg->reserved4[4 + RTC_SLOTS_SIZE] & 0x80) << 4;	//the menu opens with L+Select (0, as in older saves: L+R)
 		fs_linepal_off = cfg->reserved4[5 + RTC_SLOTS_SIZE] & 1;
-		rtc = (rtc & 1) | (cfg->reserved4[5 + RTC_SLOTS_SIZE] & 2);	//GBA clock switched off (rtc.c rtc_present)
-		g_satoru_border = (g_satoru_border & 2) | ((cfg->reserved4[5 + RTC_SLOTS_SIZE] >> 2) & 1) | (cfg->reserved4[5 + RTC_SLOTS_SIZE] & 0x78);	//and the menu design (ui.c design_colours: one it does not have is 0)
+		rtc = (rtc & 5) | (cfg->reserved4[5 + RTC_SLOTS_SIZE] & 2);	//GBA clock switched off (rtc.c rtc_present)
+		g_satoru_border = (g_satoru_border & 2) | ((cfg->reserved4[5 + RTC_SLOTS_SIZE] >> 2) & 1) | (cfg->reserved4[5 + RTC_SLOTS_SIZE] & 0xF8) | (cfg->display & 2) << 1;	//(bit 7, and display bit 1: the quick load and quick save keys, ui.h QUICKKEY_ON)	//and the menu design (ui.c design_colours: one it does not have is 0)
 		sram_owner=cfg->sram_checksum;
 	}
 }
@@ -2446,6 +2555,8 @@ void clean_gb_sram() {
 int savestate2()
 {
 	//if successful, updates compressed_save and current_save_file
+	bgp_reset();	//per-line palettes off before the EWRAM their state is in gets the data below
+			//(the interrupts leave it alone once it is run over: lcd.s bgp_line7)
 	sram_copy = NULL;
 	lzo_workspace = ewram_start;
 	uncompressed_save = ewram_start + 0x10000;
@@ -2692,8 +2803,12 @@ int loadstate2(int romNumber, stateheader *sh)
 	
 	uncompressed_save = sram_copy + 0xE000;
 	
+	/* The stored compressed sizes are rounded up to a 4-byte boundary
+	 * (savestate2: partN_size = ((size - 1) | 3) + 1), so a valid stream may
+	 * leave padding unconsumed. Accept that only with a complete output. */
 	lzo_uint bytesDecompressed = uncompressedStateSize;
-	if (lzo1x_decompress_safe(src, compressedStateSize, uncompressed_save, &bytesDecompressed, NULL) != LZO_E_OK ||
+	int stateResult = lzo1x_decompress_safe(src, compressedStateSize, uncompressed_save, &bytesDecompressed, NULL);
+	if ((stateResult != LZO_E_OK && stateResult != LZO_E_INPUT_NOT_CONSUMED) ||
 		bytesDecompressed != uncompressedStateSize)
 	{
 		return 0;
@@ -2702,7 +2817,8 @@ int loadstate2(int romNumber, stateheader *sh)
 	if (uncompressedSramSize > 0)
 	{
 		lzo_uint bytesDecompressed2 = uncompressedSramSize;
-		if (lzo1x_decompress_safe(src2, compressedSramSize, XGB_SRAM, &bytesDecompressed2, NULL) != LZO_E_OK ||
+		int sramResult = lzo1x_decompress_safe(src2, compressedSramSize, XGB_SRAM, &bytesDecompressed2, NULL);
+		if ((sramResult != LZO_E_OK && sramResult != LZO_E_INPUT_NOT_CONSUMED) ||
 			bytesDecompressed2 != uncompressedSramSize)
 		{
 			return 0;

@@ -234,7 +234,7 @@ void rtc_access(u32 frame, u32 line_cpl, s32 cycles, s32 reg_value)
 int rtc_present(void)	//mbc3init: does the GBA cart have a clock to start from?
 {
 #if RTCSUPPORT
-	return rtc == 1;	//bit 1: switched off in the clock menu (a cart whose clock is wrong)
+	return (rtc & 3) == 1;	//bit 1: switched off in the clock menu (a cart whose clock is wrong)
 #else
 	return 0;
 #endif
@@ -247,16 +247,19 @@ static int bcd(int v)
 
 //the GBA cart clock as gettime leaves it in mapperdata+24 (year, month, day, weekday, hours,
 //minutes, seconds; BCD): days since 2000-01-01, and the time of day in seconds
-static u32 gba_days(const u8 *t)
+static u32 days_ymd(int y, int m, int d)	//year 0-99 (2000-2099), month 1-12, day 1-31
 {
 	static const u16 month_days[12] = { 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334 };
-	int y = bcd(t[0]), m = bcd(t[1] & 0x1F), d = bcd(t[2] & 0x3F);
 	u32 days;
 	if (m < 1 || m > 12) m = 1;
 	if (d < 1) d = 1;
 	days = y * 365 + (y + 3) / 4 + month_days[m - 1] + d - 1;
 	if (m > 2 && (y & 3) == 0) days++;
 	return days;
+}
+static u32 gba_days(const u8 *t)
+{
+	return days_ymd(bcd(t[0]), bcd(t[1] & 0x1F), bcd(t[2] & 0x3F));
 }
 
 static u32 gba_seconds(const u8 *t)	//since 2000-01-01, +1 so that 0 means no clock
@@ -472,17 +475,150 @@ void clock_get(gclock_t *c)
 	}
 }
 
+static int known_start_set(u32 y, u32 m, u32 day, s32 secs);
 void clock_set(const gclock_t *c)
 {
 	u8 t[8];
 	switch (c->kind)
 	{
-	case CLK_MBC3: rtc_menu_set(c, gba_now(t)); break;
+	case CLK_MBC3:
+		if (c->wday & 0x80)		//clock_from_gba: the game's own start time becomes this time,
+		{				//the clock counts from 0 (plus the days added in the menu)
+			gclock_t z = *c;
+			if (known_start_set(c->year, c->month, c->day, c->h * 3600 + c->m * 60 + c->s))
+			{
+				z.h = z.m = 0;
+				z.s = c->s & 1;
+				rtc_menu_set(&z, gba_now(t));
+				break;
+			}
+		}
+		rtc_menu_set(c, gba_now(t));
+		break;
 	case CLK_HUC3: huc3_menu_set(c, gba_now(t)); break;
 	case CLK_TAMA5: tama5_menu_set(c); break;
 	}
 }
 
+//Pokemon Gold, Silver, Crystal and the hacks built on them (Crystal Clear, Polished Crystal, Prism)
+//don't show the cart's clock: they add a start time kept in the save (wStartDay, wStartHour,
+//wStartMinute, wStartSecond) to it, so the GBA's time in the clock came out as another time in the
+//game. FixTime in ROM bank 0 does the sum; its hour step
+//	ld c,a / ld a,(wStartHour) / adc c / sub 24 / jr nc,+2 / add 24 / ldh (hHours),a
+//is the same in all of them and gives wStartHour's address, with the minute and second steps before
+//it (wStartHour+1, +2). Returns the start time (day, hours, minutes, seconds) as the game has it in
+//WRAM bank 1 now, or 0 for another game; *week: 1: the day step adds wStartDay to the day counter
+//for the weekday; 2: Prism, which counts a date from the day the game was started on (wStartDay: its
+//day of the month 0-30, then the year less 2000 and the month 0-11 at wStartDay+4 and +5).
+static const u8 *poke_start(int *week)
+{
+	static const u8 sig[8] = { 0x89, 0xD6, 0x18, 0x30, 0x02, 0xC6, 0x18, 0xE0 };
+	const u8 *rom = INSTANT_PAGES[0];
+	int i, k, a, found;
+	for (i = 0x150 + 32; i < 0x4000 - 24; i++)
+	{
+		if (rom[i] != 0x4F || rom[i + 1] != 0xFA || memcmp(rom + i + 4, sig, 8))
+		{
+			continue;
+		}
+		a = rom[i + 2] | rom[i + 3] << 8;
+		if (a < 0xC001 || a > 0xDFFD)
+		{
+			continue;
+		}
+		found = 0;
+		for (k = i - 32; k < i; k++)		//ld a,(wStartMinute) / adc c, ld a,(wStartSecond) / add c
+		{
+			if (rom[k] == 0xFA && (rom[k + 1] | rom[k + 2] << 8) == a + 1 && rom[k + 3] == 0x89) found |= 1;
+			if (rom[k] == 0xFA && (rom[k + 1] | rom[k + 2] << 8) == a + 2 && rom[k + 3] == 0x81) found |= 2;
+		}
+		if (found != 3)
+		{
+			continue;
+		}
+		*week = 0;
+		for (k = i + 12; k < i + 20; k++)	//ld a,(wStartDay) / adc c / ld (wCurDay),a
+		{
+			if (rom[k] == 0xFA && (rom[k + 1] | rom[k + 2] << 8) == a - 1 && rom[k + 3] == 0x89 && rom[k + 4] == 0xEA) *week = 1;
+		}
+		for (k = i + 12; k < i + 36; k++)	//ld a,(wStartDay+4) / ld d,a / ld a,(wStartDay+5) / ld e,a
+		{
+			if (rom[k] == 0xFA && (rom[k + 1] | rom[k + 2] << 8) == a + 3 && rom[k + 3] == 0x57
+				&& rom[k + 4] == 0xFA && (rom[k + 5] | rom[k + 6] << 8) == a + 4 && rom[k + 7] == 0x5F) *week = 2;
+		}
+		return XGB_RAM + (a - 1 - 0xC000);
+	}
+	return 0;
+}
+
+//Games that keep a date and time of their own in the save and use the cart's clock only as a counter
+//of the time gone by since (they clear it when the time is set in the game): the game's time is that
+//start time plus the clock. "Take the GBA clock" sets the clock to the GBA's time less the start
+//time; where the clock cannot hold that (the game's date is after the GBA's, or more than 511 days
+//before it), a game whose start time can be written gets the GBA's time there and the clock at 0.
+//known_start: 1 and the start time (days since 2000-01-01, seconds of the day) of the game loaded,
+//-1 if it has none yet (time not set in the game, no save), 0 for a game that is not in the list.
+//known_start_set writes it (returns 0 where that is not done).
+//- Mary-Kate & Ashley Pocket Planner (title MKAPP): cart RAM $C8 = the date ((year - 1900) << 9 |
+//  month 0-11 << 5 | day), $CA = the seconds of the day / 2, both little endian. Every 2 seconds
+//  the game adds the clock to them and clears the clock; no checksum.
+//- Harvest Moon GB (U, E, G) and Bokujou Monogatari GB (J, Rev 1) show no time of day: when a save
+//  is loaded they take the minutes the clock has counted since the save (cart RAM $B886-$B889,
+//  at most 15 or 30 days) as time gone by in the game and clear the clock. With the GBA's time in
+//  the clock the game jumped that far. Nothing is taken for them (known_game 2: clock_from_gba -2).
+//- E.T. - Digital Companion (title ETDIGICOMP) has its own date and time, set in the game: it
+//  clears the clock at its first start, reads it when the time is set, and from then on shows
+//  the time set plus what the clock has counted since. Where it keeps the time set was not found
+//  (not in cart RAM before the profile is entered). With the GBA's time in the clock the time
+//  in the game jumps by the difference. Nothing is taken (known_game 3: clock_from_gba -3).
+static int known_game(void)
+{
+	const u8 *h = INSTANT_PAGES[0] + 0x134;
+	if (h[0x13] != 0x10) return 0;
+	if (memcmp(h, "MKAPP", 6) == 0) return 1;
+	if (memcmp(h, "HARVEST-MOON GB", 15) == 0 || memcmp(h, "BOKUJOU GB", 11) == 0) return 2;
+	if (memcmp(h, "ETDIGICOMP", 10) == 0) return 3;
+	return 0;
+}
+static int known_start(u32 *days, s32 *secs)
+{
+	const u8 *ram = (const u8*)XGB_SRAM;
+	switch (known_game())
+	{
+	case 1:
+		{
+			u32 d = ram[0xC8] | ram[0xC9] << 8, t = ram[0xCA] | ram[0xCB] << 8;
+			u32 y = d >> 9, m = (d >> 5) & 15, day = d & 31;
+			if (y < 100 || m > 11 || day < 1 || t >= 43200) return -1;
+			*days = days_ymd(y - 100, m + 1, day);
+			*secs = t * 2;
+			return 1;
+		}
+	}
+	return 0;
+}
+static int known_start_set(u32 y, u32 m, u32 day, s32 secs)	//year 0-99, month 1-12, day 1-31
+{
+	u8 *ram = (u8*)XGB_SRAM;
+	switch (known_game())
+	{
+	case 1:
+		if (y > 27) return 0;		//(7 bits of years from 1900)
+		{
+			u32 d = (y + 100) << 9 | (m - 1) << 5 | day, t = secs / 2;
+			ram[0xC8] = d; ram[0xC9] = d >> 8;
+			ram[0xCA] = t; ram[0xCB] = t >> 8;
+			cartram_menu_store(0xC8, 4);	//(the menu's exit loads the saved cart RAM)
+			return 1;
+		}
+	}
+	return 0;
+}
+
+//c from the GBA cart's clock. 0: there is none, 1: done, 2 + hours << 8 + minutes << 16: done so
+//that the game shows the GBA's time, which is that (poke_start), -1: such a game with no start time
+//yet (no save loaded, or the time not set in the game): nothing done. -2, -3: not for this game
+//(known_game 2; TAMA5): nothing done.
 int clock_from_gba(gclock_t *c)
 {
 	u8 t[8];
@@ -492,6 +628,107 @@ int clock_from_gba(gclock_t *c)
 		return 0;
 	}
 	days = gba_days(t);
+	if (c->kind == CLK_TAMA5)	//Tamagotchi 3, the only TAMA5 game: it starts at 1997-01-01 or the date set
+	{				//in it, and takes a jump in its clock as time gone by. With the GBA's
+		return -3;		//date the pet had died of some 30 years (and any time of day would age
+	}				//it by up to a day): nothing is taken
+	if (c->kind == CLK_MBC3)
+	{
+		int week;
+		const u8 *st = poke_start(&week);
+		if (st)
+		{
+			s32 start, real, old, now, day;
+			if ((st[0] | st[1] | st[2] | st[3] | (week == 2 ? st[4] | st[5] : 0)) == 0
+				|| st[1] > 23 || st[2] > 59 || st[3] > 59 || (week == 1 && st[0] > 6))
+			{
+				return -1;
+			}
+			start = st[1] * 3600 + st[2] * 60 + st[3];
+			real = (bcd(t[4] & 0x3F) % 24) * 3600 + (bcd(t[5] & 0x7F) % 60) * 60 + bcd(t[6] & 0x7F) % 60;
+			old = c->h * 3600 + c->m * 60 + c->s;
+			now = real - start;		//the clock: the GBA's time less the start time
+			if (now < 0)
+			{
+				now += 86400;		//(the game's sum then carries into its day)
+			}
+			day = c->days;
+			if (week == 1)			//the game's day (day counter + wStartDay + carry) mod 7:
+			{				//0 is Sunday; 2000-01-01 was a Saturday. Up to 6 days on.
+				s32 want = (days + 6) % 7 - st[0] - (now + start >= 86400);
+				day += ((want - day) % 7 + 7) % 7;
+				if (day > 511)
+				{
+					day -= 7;
+				}
+			}
+			else				//a date: the days from the game's start date to the GBA's, if
+			{				//the counter can hold them (0-511); else the day it shows stays
+				s32 n = -1;
+				if (week == 2 && st[4] < 100 && st[5] < 12 && st[0] <= 30)
+				{
+					n = (s32)days - (s32)days_ymd(st[4], st[5] + 1, st[0] + 1) - (now + start >= 86400);
+				}
+				if (n >= 0 && n <= 511)
+				{
+					day = n;
+				}
+				else
+				{
+					day += (old + start >= 86400) - (now + start >= 86400);
+					if (day < 0) day = 0;
+					if (day > 511) day = 511;
+				}
+			}
+			c->h = now / 3600;
+			c->m = now / 60 % 60;
+			c->s = now % 60;
+			c->days = day;
+			c->stopped = 0;
+			c->carry = 0;
+			return 2 | real / 3600 << 8 | real / 60 % 60 << 16;
+		}
+		else if (known_game() >= 2)
+		{
+			return -known_game();
+		}
+		else
+		{
+			u32 sd;
+			s32 ss, real, dd, r = known_start(&sd, &ss);
+			if (r < 0)
+			{
+				return -1;
+			}
+			if (r > 0)
+			{
+				real = (bcd(t[4] & 0x3F) % 24) * 3600 + (bcd(t[5] & 0x7F) % 60) * 60 + bcd(t[6] & 0x7F) % 60;
+				dd = (s32)days - (s32)sd;
+				ss = real - ss;
+				if (ss < 0)
+				{
+					ss += 86400;
+					dd--;
+				}
+				if (dd < 0 || dd > 511)		//the clock cannot hold it: Save writes the start time
+				{				//(clock_set; year, month, day and bit 7 of wday are
+					c->year = bcd(t[0]) % 100;	//free in an MBC3 clock) and the clock shows the
+					c->month = bcd(t[1] & 0x1F);	//time of day meanwhile
+					c->day = bcd(t[2] & 0x3F);
+					c->wday = 0x80;
+					dd = 0;
+					ss = real;
+				}
+				c->h = ss / 3600;
+				c->m = ss / 60 % 60;
+				c->s = ss % 60;
+				c->days = dd;
+				c->stopped = 0;
+				c->carry = 0;
+				return 2 | real / 3600 << 8 | real / 60 % 60 << 16;
+			}
+		}
+	}
 	c->h = bcd(t[4] & 0x3F) % 24;
 	c->m = bcd(t[5] & 0x7F) % 60;
 	c->s = bcd(t[6] & 0x7F) % 60;
@@ -499,22 +736,13 @@ int clock_from_gba(gclock_t *c)
 	c->carry = 0;
 	if (c->kind == CLK_MBC3)
 	{
-		c->days = days & 511;
+		//the day counter stays: no game found takes it for a date, and games that show it as their
+		//day (Cardcaptor Sakura - Itsumo Sakura-chan to Issho: "day N" = the counter + 1) or count
+		//days with it jumped by the days since 2000
 	}
-	else if (c->kind == CLK_HUC3)
-	{
-		c->days = days & 4095;
+	else	//HuC-3: its day counter stays too. Pocket Family GB2 shows it as a date from 1999-08-06
+	{	//on: with the days since 2000 that jumped to 2004 (the clock counts minutes: no seconds)
 		c->s = 0;
-	}
-	else
-	{
-		c->year = bcd(t[0]) % 100;
-		c->month = bcd(t[1] & 0x1F);
-		c->day = bcd(t[2] & 0x3F);
-		c->wday = t[3] & 7;
-		if (c->month < 1 || c->month > 12) c->month = 1;
-		if (c->day < 1 || c->day > 31) c->day = 1;
-		if (c->wday > 6) c->wday = 0;
 	}
 	return 1;
 }

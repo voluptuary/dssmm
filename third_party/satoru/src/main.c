@@ -39,7 +39,7 @@ EWRAM_BSS char pogoshell_romname[32];	//keep track of rom name (for state saving
 EWRAM_BSS char pogoshell=0;
 #endif
 #if RTCSUPPORT
-EWRAM_BSS char rtc=0;
+EWRAM_BSS char rtc=0;	//bit 0: the cart has a clock, bit 1: not used for the games' clocks (ui.c), bit 2: egg_seen (ui.h)
 #endif
 EWRAM_BSS char gameboyplayer=0;
 EWRAM_BSS char gbaversion;
@@ -161,9 +161,24 @@ int odd_cart(const u8 *p)
 //starts its own menu; Satoru's game list is for images with several ROMs. Wisdom Tree and
 //unknown cart types don't say either (Satoru-Multi-Patcher keeps them whole, in 32KB steps): up to the
 //next ROM's header, else 4MB.
+//Stone Age (Unl): 4MB, two 2MB halves with a header each ("N STONE AGE SC", MBC5, and
+//"N STONE AGE R1" at $200000), both saying 2MB; the game switches to banks $81-$FF, the second
+//half. With the header's size those wrapped into the first half and the game started again, and
+//the second half was a game of its own in the list. (Satoru-Multi-Patcher gives such a ROM the size
+//it has; this is for the ROM as it is. Not by a rule: a next game's header looks the same)
+//(always inline: as a function of its own, called from loadcart through big_cart_rommask, the
+//EverDrive GBA build stayed black at the start on hardware, v1.20 test builds of 20.12.2026; the
+//cause is not known, no emulator shows it)
+static inline __attribute__((always_inline)) int stone_age(const u8 *p)
+{
+	return p[0x148]==6 && !memcmp(p+0x134,"N STONE AGE SC",14) && !memcmp(p+0x200134,"N STONE AGE R1",14);
+}
+
 u32 gb_rom_size(const u8 *p)
 {
 	u32 s;
+	if (stone_age(p))
+		return 0x400000;
 	if (rocket_header(p))	//its size is in the header (the 2-in-1 cart's second game is inside it)
 		return 0x8000<<(p[0x148] > 8 ? 8 : p[0x148]);
 	if (odd_cart(p))
@@ -195,6 +210,12 @@ u32 gb_rom_size(const u8 *p)
 }
 
 //cart.s: the ROM bank mask of a Wisdom Tree or unknown-type cart: its size up to a power of two, less 1
+//cart.s: the ROM bank mask of a cart whose ROM is larger than its header says, 0 for any other
+u32 big_cart_rommask(const u8 *p)
+{
+	return stone_age(p) ? 0x3FFFFF : 0;
+}
+
 u32 odd_cart_rommask(const u8 *p)
 {
 	u32 s=gb_rom_size(p), m=0x8000;
@@ -413,6 +434,7 @@ void C_entry()
     #endif
 	rom_speed(1);
 	gbaversion=CheckGBAVersion();
+	request_gba_mode=gbaversion==1 || gbaversion==2;	//a GBA: GBC games are told so (GB mode menu), until switched off there
 	vblankfptr=&vbldummy;
 	
 	GFX_init_irq();
@@ -590,6 +612,7 @@ void C_entry()
 				//(IPS screen/LED mods) the keys can't wake the GBA from sleep
 #if CARTSRAM
 	readconfig();
+	loadfontpal();		//the saved menu design's colours (the ROM menu, its logo and chips, the loading screen)
 #endif
 	sleepapply();
 
@@ -617,6 +640,7 @@ void splash(const u16 *splashImage)
 		{
 			gameboyplayer=1;
 			gbaversion=3;
+			request_gba_mode=1;
 		}
 	}
 }

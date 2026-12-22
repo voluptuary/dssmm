@@ -114,6 +114,17 @@ static const u16 satoru_border_pal[16] = {
 	0x0000, 0x0841, 0x7283, 0x7540, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000
 };
 
+//The logo's two colours are the menu design's (ui.c design_colours: its font palette's entries 10
+//and 11, the two colours of the small S logo in the menus; the default design has the border's own)
+void satoru_border_colours(void)
+{
+	const u8 *fp = design_colours() + 64 + 2 * 10;
+	volatile u16 *p = (u16 *)BORDER_PALETTE;
+	p[2] = fp[0] | fp[1] << 8;
+	p[3] = fp[2] | fp[3] << 8;
+	g_update_border_palette = 1;
+}
+
 //into the SGB border's own tiles, map and palette (VRAM: 16/32-bit writes only)
 void satoru_border_load(void)
 {
@@ -124,7 +135,7 @@ void satoru_border_load(void)
 	for (i = 0; i < (int)(sizeof(satoru_border_tiles) / 4); i++) t[i] = satoru_border_tiles[i];
 	for (i = 0; i < 32 * 28; i++) m[i] = satoru_border_map[i];
 	for (i = 0; i < 16; i++) p[i] = satoru_border_pal[i];
-	g_update_border_palette = 1;
+	satoru_border_colours();
 	ui_border_visible |= 2;
 	g_satoru_border |= 2;	//shown: the menu switch may take it away again
 }

@@ -368,6 +368,35 @@ void drawtile(int row, int col, int c, int pal)
 		here[col] = lookup_character(c) + 0x1000 * (FONT_PALETTE_NUMBER + pal);
 	}
 }
+//A piece of text at a column of a row, in font palette hi (0 normal, 1 highlighted); the rest of the
+//row stays. On the page on screen or, as drawtextl, in the text buffer of the one that is not.
+void drawtextat(int row, int col, const char *s, int hi)
+{
+	extern int main_ui_selection;
+	if ((row >= 32 && (ui_x & 256)) || (row <32 && !(ui_x&256)))
+	{
+		u16 *here=SCREENBASE+(row&0x1F)*32+col;
+		for (; *s >= ' '; s++)
+		{
+			*here++ = (*s == ' ' && main_ui_selection >= 0) ? lookup_character(BLACK_SPACE_CHAR) + 0x1000 * FONT_PALETTE_NUMBER
+				: lookup_character(*s) + 0x1000 * (FONT_PALETTE_NUMBER + hi);
+		}
+	}
+	else
+	{
+		u8 *dest=&TEXTMEM[row&0x1F][col];
+		for (; *s >= ' '; s++)
+		{
+			*dest++ = (*s == ' ' && main_ui_selection >= 0) ? BLACK_SPACE_CHAR : *s + (hi ? 0x80 : 0);
+		}
+	}
+}
+//A line of a list menu: the same '*' marker as the other plugin menus (drawtext), no chip.
+//(The clock menu's chips are sprites drawn by ck_load/ck_sprites, not this glyph.)
+void chipline(int row, const char *s, int sel)
+{
+	drawtext(row, s, sel);
+}
 void drawswatch(int row, int col, int n)
 {
 	drawtile(row, col, menu_tile_chars[n % 6], n / 6);
@@ -427,7 +456,7 @@ void drawtextl(int row,const char *str,int hilite, int len)
 		if (hilite >= 0)
 		{
 			hi = hilite ? 0x80 : 0;
-			*dest++ = hilite ? '>'+0x80 : ' ';
+			*dest++ = hilite ? '*'+0x80 : ' ';
 		}
 		else
 		{

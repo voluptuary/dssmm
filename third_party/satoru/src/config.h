@@ -8,7 +8,7 @@
 #define SRAM_SIZE 64
 #endif
 
-#define VERSION "v1.13"
+#define VERSION "v1.20"
 
 //#define LITTLESOUNDDJ 0
 //Little Sound DJ Hack requires M3/G6/Supercard
@@ -53,6 +53,11 @@
 #define RTC_ALWAYS_ON 0
 #endif
 //RUMBLE_GPIO_BUILD is set by make VARIANT=rumble: rumble also on GPIO pin 3 (from MiGoomba's build for Maelle)
+//EVERDRIVE_TILT is set by make VARIANT=everdrive_tilt (experimental, not tested on hardware): the EverDrive GBA Pro's tilt sensor, when switched on
+//for the ROM in its menu (Configure), tilts MBC7 games (mbc7.c), and GBA SRAM is then 32KB (sram.c)
+#ifndef EVERDRIVE_TILT
+#define EVERDRIVE_TILT 0
+#endif
 #ifndef RUMBLE_GPIO_BUILD
 #define RUMBLE_GPIO_BUILD 0
 #endif

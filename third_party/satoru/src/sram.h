@@ -22,7 +22,7 @@ typedef struct {
 typedef struct {		//(modified stateheader)
 	u16 size;
 	u16 type;	//=CONFIGSAVE
-	char display;		//bit 0: GBC colours as the GBC's LCD shows them, bit 1: stretched screen (no longer: read as normal), bits 2-4: menu language (0 in older saves), bit 5: full screen, bit 6: full screen 4:3, bit 7: full screen 10:9
+	char display;		//bit 0: GBC colours as the GBC's LCD shows them, bit 1: quick save key on (was: stretched screen), bits 2-4: menu language (0 in older saves), bit 5: full screen, bit 6: full screen 4:3, bit 7: full screen 10:9
 	char palettebank;
 	char misc;
 	char live_sram;		//1: the owner (sram_checksum) is a 32KB game, its cart RAM lives at 8000-ffff
@@ -66,6 +66,7 @@ int backup_gb_sram(int called_from);
 int save_new_sram(u8 *SRAM_SOURCE);	//1, or minus the new entry's size if it doesn't fit
 int get_saved_sram(void);
 int repack_this_sram(void);	//clock menu: the cart RAM into this game's packed save
+void cartram_menu_store(int off, int n);	//clock menu: n changed bytes of cart RAM at off into the save
 void register_sram_owner(void);
 void no_sram_owner(void);
 void setup_sram_after_loadstate(void);

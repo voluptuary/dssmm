@@ -51,26 +51,24 @@ gameplay_input:
 shoulder_done:
 	ldr lr,=line0x
 
-	tst r1,#0x300		@either shoulder was just pressed
-	beq no_menu_chord
-	and r2,r0,#0x300
-	cmp r2,#0x300		@both shoulders are held
-	ldreq r1,=ui
-	bxeq r1
-no_menu_chord:
-	tst r1,#0x204		@if L or SELECT was pressed
-	tstne r0,#0x200
-	tstne r0,#0x004		@and both L+SELECT are held..
-	ldrne r1,=ui
-	bxne r1			@do menu
+	adr lr,line0x		@return here after doing L/R + SEL/START
 
-	tst r1,#0x20		@LEFT pressed while L is held:
-	tstne r0,#0x200
-	ldrne r1,=display_hotkey	@next screen mode (ui.c)
+	ldr r2,=joycfg		@the keys that open the menu: L+R, or L+SELECT (Keys menu, joycfg bit 11)
+	ldr r2,[r2]
+	tst r2,#0x800
+	moveq r3,#0x300
+	movne r3,#0x204
+	and r2,r0,r3
+	cmp r2,r3		@both are held (C set, Z set)..
+	tsteq r1,r3		@and one of them was pressed now (Z clear)
+	ldrhi r1,=ui
+	bxhi r1			@do menu
+
+	tst r0,#0x100		@R is held and LEFT or RIGHT pressed now: the screen mode before or the
+	tstne r1,#0x30		@next one (ui.c; refreshNESjoypads hides the direction from the game;
+	ldrne r1,=display_hotkey	@neither where R is the game's: tilt carts, autofire with R)
 	bxne r1
 
-	tst r0,#0x200
-	bicne r0,r0,#0x20		@L: hide LEFT (L+LEFT: screen mode)
 	ands r3,r0,#0x300		@if either L or R is pressed (not both)
 	eornes r3,r3,#0x300
 	bicne r0,r0,#0x0c		@	hide sel,start from NES
@@ -83,22 +81,16 @@ no_menu_chord:
 @	addne r2,r2,#1
 @	strne r2,adjustblend
 
-	tst r0,#0x200		@L?
-	tstne r1,#8		@START?
-	ldrb_ r2,novblankwait_	@0=Normal, 1=No wait, 2=Slomo
-	addne r2,r2,#1
-	cmp r2,#3
-	moveq r2,#0
-	strb_ r2,novblankwait_
+	@(L+START no longer switches the speed: only the menu's VSync entry does)
 
 	tst r0,#0x100		@R?
 	tstne r1,#8		@START:
-	ldrne r1,=quickload
+	ldrne r1,=quickload_key	@(sram.c: if switched on in the Load menu)
 	bxne r1
 
 	tst r0,#0x100		@R?
 	tstne r1,#4		@SELECT:
-	ldrne r1,=quicksave
+	ldrne r1,=quicksave_key	@(sram.c: if switched on in the Save menu)
 	bxne r1
 line0x:
 	bl_long refreshNESjoypads	@Z=1 if communication ok
@@ -371,7 +363,32 @@ vbl_irq:	@line144, LCD on: STAT reads mode 1, raise VBlank. Line 143's HBlank ST
 	strb_ r0,gb_if
 	mov r0,#0
 	strb_ r0,hblank_inline	@no stale line number into the next frame
-	ldr pc,=vbl_irq_ret
+	@The VBlank interrupt is taken 24 cycles into line 144 (VBL_Hook; from Goomba): a loop polling LY
+	@for 144 with the interrupt on reads it first (LEGO Racers, lcd.s ff44_want_ge; Kandume Monsters
+	@(J), whose handler takes over 10 lines: after it LY is small again). But a RETI that ran past the
+	@end of line 143 has looked for interrupts just before this raised VBlank: on hardware the
+	@interrupt comes right behind that RETI. With 24 cycles to go Gex - Enter the Gecko as a GB ran
+	@nop / ld a,(flag) of its wait first, took the interrupt before the and a, went back to HALT with
+	@the flag set and, having just switched the LCD off, never woke. 4 cycles then (VBL_Hook4)
+	ldrb_ r1,reti_late		@(gbz80.s _D9)
+	strb_ r0,reti_late
+	and r2,gb_pc,#0xFF
+	cmp r1,r2
+	ldrne pc,=vbl_irq_ret
+	add cycles,cycles,#4*CYCLE
+	mov r1,#144
+	strb_ r1,scanline
+	adr addy,VBL_Hook4
+	str_ addy,nexttimeout
+	ldr pc,=_GO
+VBL_Hook4:
+	ldr_ r0,cyclesperscanline
+	sub r0,r0,#4*CYCLE
+	add cycles,cycles,r0
+	ldr addy,=line145_to_end
+	str_ addy,nexttimeout
+	ldr_ pc,scanlinehook
+	.ltorg
 
 lyc_changed:	@from checkScanlineIRQ: the LY=LYC bit changed (twice a frame at most)
 	ldr r1,=lcdstat
@@ -890,15 +907,32 @@ frame_work:	@from line0, once per frame while autoborderstate is 1 or autosave_w
 	@(RamEnable starts the count), not at every disable: games that switch cart RAM on and
 	@off for every few bytes (Polished Crystal's new game) would otherwise pack it thousands
 	@of times
+	@A count that runs starts again in a frame with a cart RAM write: the save comes 30 frames
+	@after the last one (Robopon, HuC-3, writes in nearly every frame). sram_W4 sets
+	@sram_dirty_flag to 1 at each write and this makes it 2: the count is not restarted by the
+	@write itself, which cost every game that works in 32KB of cart RAM 4 instructions in ROM a
+	@write (Zen-Nihon Shounen Soccer Taikai: 4.4k cycles a frame, 92.6 -> 90.3 % of full speed)
 	ldrb_ r0,autosave_wait
+	cmp r0,#0
+	ldmeqfd sp!,{pc}
+	ldr r1,=sram_dirty_flag
+	ldrb r2,[r1]
+	cmp r2,#1
+	moveq r2,#2
+	streqb r2,[r1]
+	moveq r0,#30
 	subs r0,r0,#1
-	ldmmifd sp!,{pc}		@was 0
 	strb_ r0,autosave_wait
 	ldmnefd sp!,{pc}
 	ldrb_ r0,mapperdata+2		@cart RAM still disabled?
 	and r0,r0,#0x0F
 	cmp r0,#0x0A
-	ldmeqfd sp!,{pc}		@enabled again: its next disable starts a new count
+	bne 1f
+	ldr_ r0,memmap_tbl+0		@enabled again: its next disable starts a new count. Not
+	ldrb r0,[r0,#0x147]		@on a HuC-3 cart ($FE; mappers.s huc3mode): Robopon has
+	cmp r0,#0xFE			@cart RAM on in nearly every frame, and the count ran from
+	ldmnefd sp!,{pc}		@its last write (sram_W4)
+1:
 	ldr r1,=sram_dirty_flag
 	ldrb r1,[r1]
 	movs r1,r1

@@ -47,6 +47,10 @@ void clearoldkey(void);
 
 int lookup_character(int character);
 void drawtile(int row, int col, int c, int pal);
+void drawtextat(int row, int col, const char *s, int hi);
+extern const char menu_tile_chars[7];
+
+void chipline(int row, const char *s, int sel);	//a list menu's line with its chip
 void drawswatch(int row, int col, int n);
 void set_swatch(int n, u16 colour);
 

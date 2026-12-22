@@ -17,7 +17,9 @@ int rtc_present(void);			//rtc.c: the GBA cart has a clock
 int clock_kind(void);			//rtc.c: the running game's clock (CLK_*)
 void clock_get(gclock_t *c);		//rtc.c: the clock as of now
 void clock_set(const gclock_t *c);	//rtc.c: set it, and keep it in the save
-int clock_from_gba(gclock_t *c);	//rtc.c: c from the GBA cart's clock (0: there is none)
+int clock_from_gba(gclock_t *c);	//rtc.c: c from the GBA cart's clock (0: there is none, 2 + hours << 8 +
+					//minutes << 16: the game then shows that time; -1: no start time in it yet;
+					//-2: the game shows no time of day, nothing done)
 void clock_add(gclock_t *c, s32 seconds);	//rtc.c: c moved on (or back) by seconds, as the clock counts
 
 //per clock (called through clock_get/clock_set)

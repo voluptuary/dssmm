@@ -91,3 +91,5 @@ the bounded PogoShell ROM-name walk, NUL advance, and terminated basename
 copy when future Satoru imports are made. The reference patch files are
 not firmware build inputs and are omitted from this curated vendor tree;
 the checked source contains the applied fix.
+
+Refresh (2026-12-22): Satoru from pogo.gba `f134835a` (upstream v1.20 subtree merge `d8512d12`, regenerated Merkin's Mix patches `960e2bd0`, savestate loader fixes, menu markers). Three-way merged with our adapted tree as base/ours/theirs; our RTCSUPPORT guards survived. Merged by commit, not version.

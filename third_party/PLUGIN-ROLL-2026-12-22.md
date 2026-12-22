@@ -21,9 +21,14 @@ Merge by COMMIT, not version: upstream-pinned plugins may show lower versions.
   savestate2.c MAPR block (mapper-211 CHR registers), sram.c scaling/gamma
   clamps. The five smaller files were merged and reverted unverified; the
   savestate2 block still needs a careful merge.
-- satoru (our pin `d361a2ed`): 6 commits through `f134835a`, including
-  `d8512d12` upstream Satoru v1.20 subtree merge and
-  `960e2bd0` regenerated Merkin's Mix patches.
+- satoru: DONE - three-way merged pogo `f134835a` (upstream v1.20 subtree
+  `d8512d12`, regenerated patches `960e2bd0`, savestate fixes, menu markers)
+  with our adapted tree; RTCSUPPORT guards survived.
 
 ## Unchanged at the pins
 gbamp3, gbavid, pceadvance (pogo policy keeps PCEAdvance at v7.7).
+
+## Lite bundle change
+Satoru v1.20 no longer fits SuperCard Lite's 496 KiB image (image was 2,560
+bytes over even at 512 KiB). The Atari 2600 core is no longer bundled on
+Lite; every other emulator and the Help UI remain. Lite build PASS.

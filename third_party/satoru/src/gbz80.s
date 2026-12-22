@@ -1839,10 +1839,11 @@ _D9:@	RETI, return and enable interrupt
 @----------------------------------------------------------------------------
 	pop16 gb_pc
 	encodePC_afterpush16
-	sub cycles,cycles,#12*CYCLE		@total of 16 cycles
 	orr cycles,cycles,#CYC_IE		@unlike EI, takes effect immediately
-	sub cycles,cycles,#4*CYCLE
-	b checkIRQ
+	subs cycles,cycles,#16*CYCLE
+	bpl checkIRQ
+	strb_ gb_pc,reti_late		@it ran past the line's end: an interrupt that line start raises is due
+	b checkIRQ			@right behind it (timeout.s line144)
 @----------------------------------------------------------------------------
 _FB:@	EI, enable interrupt
 @----------------------------------------------------------------------------
@@ -2712,7 +2713,7 @@ cpu_reset:
 	ldreq gb_bc,=0x00130000	@Breg->0=Normal,1=AGB
 	movne gb_a,#0x11000000	@0x01=Normal GB/SGB, 0xFF=PocketGB/SGB2, 0x11=CGB/AGB.
 	ldrne gb_bc,=0x00130000	@Breg->0=Normal,1=AGB
-	ldrneb_ r0,gbamode
+	blne_long gbamode_now		@(r0; r1 = ?)
 	movnes r0,r0
 	ldrne gb_bc,=0x01130000	@Breg->0=Normal,1=AGB
 	mov gb_de,#0x00d80000
@@ -2725,7 +2726,7 @@ cpu_reset:
 	ldrne gb_de,=0xff560000
 	ldrne gb_hl,=0x000d0000
 	movne gb_flg,#PSR_Z		@CGB F=$80; AGB F=$00 (its boot ROM's inc b clears Z)
-	ldrneb_ r0,gbamode
+	blne_long gbamode_now		@(r0; r1 = ?)
 	movnes r0,r0
 	movne gb_flg,#0
 	mov r0,#0

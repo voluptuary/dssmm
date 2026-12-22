@@ -281,8 +281,12 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	cmpne r0,#0x22 @MBC7: its 256 or 512-byte EEPROM is kept like MBC2's RAM (mbc7.c)
 	moveq r0,#5 @invalid value used just for mbc2 and mbc7
 	
-	ldrneb r0,[r3,#0x149]	@get ram size.
-	ldrb r1,[r3,#0x147]
+	beq 0f
+	ldrb r0,[r3,#0x149]	@get ram size.
+	cmp r0,#5		@64KB (MBC30, Japanese Pokemon Crystal): kept as 32KB, banks 0-3 (mappers.s
+	moveq r0,#3		@mbc30_map; value 5 is MBC2's and MBC7's 512 bytes here, which made a
+	movhi r0,#0		@512-byte save of it and lost the game's)
+0:	ldrb r1,[r3,#0x147]
 	cmp r1,#0xFD		@TAMA5: its 32 bytes of RAM and the clock are kept as 2KB of cart RAM (tama5.c)
 	moveq r0,#1
 	cmp r0,#5			@clamp BEFORE storing: g_sramsize must match the
@@ -393,6 +397,12 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	mov r0,#MBC_RAM|MBC_SAV
 	b 3f
 4:
+	stmfd sp!,{r3,r12}
+	mov r0,r3
+	blx_long big_cart_rommask	@a ROM larger than its header says (main.c: Stone Age (Unl))
+	ldmfd sp!,{r3,r12}
+	cmp r0,#0
+	strne_ r0,rommask
 	ldrb r0,[r3,#0x147]	@get mbc#
 	cmp r0,#0xFC		@Pocket Camera, TAMA5, HuC-3, HuC-1: RAM + battery
 	movhs r0,#3
@@ -400,6 +410,13 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	movhi r0,#0
 	adr r1,mbcflagstbl
 	ldrb r0,[r1,r0]		@get mbc flags.
+	tst r0,#MBC_RAM		@a type without cart RAM whose header gives a RAM size has it all the same,
+	bne 3f			@as mGBA (Xin Feng Shen Bang (Unl): MBC5 $19 with size $01, tests its RAM
+	ldrb r1,[r3,#0x147]	@and stops with "TEST SRAM ERROR"). No battery: not saved
+	cmp r1,#0
+	ldrneb_ r1,sramsize
+	cmpne r1,#0
+	orrne r0,r0,#MBC_RAM
 3:
 	
 	@autoborderstate == 1 overrides the flags, we want NO SRAM while we're getting the SGB border

@@ -42,22 +42,32 @@ void credits(void);
 void sleep_(void);
 void fadetowhite(void);
 void swapAB(void);
+void menukeyset(void);
 void autostateset(void);
 void chpalette(void);
 void gbtype(void);
+void gbmodeset(void);
+void ui6(void);
+void drawui6(void);
 void gbatype(void);
 void colorset(void);
 void screenset(void);
 void fsrateset(void);
 void fslinepalset(void);
 void designset(void);
-#define DESIGN_COUNT 10
+#define DESIGN_COUNT 11
+#define DESIGN_EGG 10	//"Easteregg", the white one (lcd.s _add_ui_border_2): in the list once the hidden picture was seen (egg_seen)
 #define DESIGN_NOW ((g_satoru_border >> 3) & 15)	//the menu's design: bits 3-6 of satoru_border (equates.h)
-#define DESIGN_SET(d) (g_satoru_border = (g_satoru_border & 7) | (d) << 3)
+#define DESIGN_SET(d) (g_satoru_border = (g_satoru_border & 0x87) | (d) << 3)
+//R+Select saves a state (n = 0), R+Start loads it (n = 1): only if switched on in the Save / Load menu
+//(sram.c). Bits 2 and 7 of satoru_border, off in a new config
+#define QUICKKEY_BIT(n) ((n) ? 0x80 : 0x04)
+#define QUICKKEY_ON(n) ((g_satoru_border & QUICKKEY_BIT(n)) != 0)
 const u8 *design_colours(void);
 extern const char *const design_names[DESIGN_COUNT];
 extern u8 stretchmode;
 extern u8 fs_rate;
+#define egg_seen ((rtc >> 2) & 1)	//the hidden picture was shown once: bit 2 of rtc (main.c), kept in the config
 extern u8 fs_linepal_off;
 void sgbpalnum(void);
 extern u8 colorcorrect;

@@ -287,7 +287,19 @@ refreshNESjoypads:	@call every frame
 	orr r0,r1,r0		@r0=joypad state
 	ldrb_ r1,cartflags
 	tst r1,#MBC_TIL
-	bne mbc7_joypad		@MBC7: the D-pad may tilt the cart instead (mappers.s)
+	ldrneb_ r1,mapperdata+10	@MBC7: the D-pad may tilt the cart instead (mappers.s mbc7_joypad),
+	eorne r1,r1,#2			@unless the cart has a real tilt sensor (bit 1, set by the build for
+	tstne r1,#2			@it only, whose mbc7_joypad and mbc7.c leave the D-pad to the game):
+	bne mbc7_joypad			@then R is free, as elsewhere
+	mvn r2,r2,lsr#16		@R with LEFT or RIGHT is the screen mode (line0): the game sees no
+	tst r2,#3			@LEFT and RIGHT while R is held, unless R is held for autofire
+	bne 1f				@(Keys menu: A or B "with R")
+	ldr_ r1,XGBjoypad
+	tst r1,#0x100
+	bicne r0,r0,#0x30
+1:	ldrb_ r1,cartflags
+	tst r1,#MBC_TIL
+	bne mbc7_joypad		@(with a sensor: it only keeps the state)
 	
 	ldrb_ r1,autoborderstate	@SGB border dry run: the loading screen hides the game, so
 	cmp r1,#1			@the player's buttons don't reach it. The games that send
@@ -320,7 +332,7 @@ refreshNESjoypads:	@call every frame
 	.ltorg
 	.popsection
 
-joycfg: .word 0x40ff01ff @byte0=auto mask, byte1=(saves R)bit2=SwapAB, byte2=R auto mask
+joycfg: .word 0x40ff01ff @byte0=auto mask, byte1=(saves R)bit2=SwapAB, bit3=the menu opens with L+Select (else L+R), byte2=R auto mask
 @bit 31=single/multi, 30,29=1P/2P, 27=(multi) link active, 24=reset signal received
 ssba2ssab: .byte 0x00,0x02,0x01,0x03, 0x04,0x06,0x05,0x07, 0x08,0x0a,0x09,0x0b, 0x0c,0xe0,0xd0,0x0f
 
@@ -989,8 +1001,6 @@ joy0_W_live:	@the buttons now, handled as line0 and refreshNESjoypads do (L or R
 	ldrh r0,[r1]
 	eor r0,r0,#0xff
 	eor r0,r0,#0x300
-	tst r0,#0x200
-	bicne r0,r0,#0x20
 	ands r1,r0,#0x300
 	eornes r1,r1,#0x300
 	bicne r0,r0,#0x0c

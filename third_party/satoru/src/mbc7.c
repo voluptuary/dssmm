@@ -18,6 +18,16 @@
 //sensor; it is sampled whenever the game latches it. While the D-pad tilts, B also flicks the cart
 //(a short jolt towards the player, FLICK_FRAMES latches): that makes Kirby jump. B still goes to the
 //game too (it does nothing in Kirby's stages; A would spoil the "hold flat, press A" calibration).
+//
+//EverDrive GBA Pro (make VARIANT=everdrive_tilt) with its tilt sensor switched on for the ROM: the cart
+//answers like the GBA tilt carts (Koro Koro Puzzle, Yoshi Topsy-Turvy): $55 to $0E008000 and $AA
+//to $0E008100 latch, bit 7 of $0E008300 is "ready", X and Y are 12 bits at $8200/$8300 and
+//$8400/$8500. Reads from $0E008000 up are the sensor's, writes go to the 32KB of SRAM below it:
+//the latch writes land on SRAM $0000 and $0100, which are put back. Measured on a GBA (edtilt,
+//Invert Tilt off): level about $3C0, right side down X falls, top away Y rises, both like the
+//MBC7's; 45 degrees about $80 (MBC7: $50 by TILT_MAX, about $70 for 1 g), so the sensor's
+//distance from level is halved. Then the sensor tilts, the D-pad goes to the game, and B still
+//flicks.
 
 #define CS 0x80
 #define CLK 0x40
@@ -38,6 +48,10 @@ enum
 #define FLICK_FRAMES 3
 
 #define FLAG_CMASTER 1			//93LC66 EEPROM, D-pad to the game (mbc7_joypad in mappers.s)
+#define FLAG_SENSOR 2			//a real tilt sensor (EverDrive GBA Pro): the D-pad is the game's
+
+#define SENSOR_LEVEL 0x3C0
+#define SENSOR_SHIFT 1			//sensor distance from level >> 1 = MBC7 distance
 
 typedef struct
 {
@@ -61,12 +75,64 @@ typedef struct
 
 #define st ((mbc7_state*)mapperstate)
 
+//EverDrive GBA Pro tilt sensor at $0E008000 (see above)? Reads there are the sensor's, writes go to
+//the SRAM below: a byte written at $8300 does not read back there but at $0300. Both are checked,
+//so a save chip that ignores the write (flash) is not taken for the sensor. SRAM is left as it was.
+int ed_tilt_present(void)
+{
+#if EVERDRIVE_TILT
+	vu8 *sram = MEM_SRAM;
+	u8 lo = sram[0x0300], hi = sram[0x8300], back, below;
+	if ((hi & 0xF0) != 0x80)
+	{
+		return 0;		//the sensor's high X byte: $80 | 4 bits
+	}
+	sram[0x8300] = hi ^ 0x7F;
+	back = sram[0x8300];
+	below = sram[0x0300];
+	sram[0x0300] = lo;		//where the write went with the sensor (or a 32KB mirror)
+	if (back == hi && below == (u8)(hi ^ 0x7F))
+	{
+		return 1;
+	}
+	sram[0x8300] = hi;		//64KB of SRAM
+	sram[0x0300] = lo;
+#endif
+	return 0;
+}
+
+#if EVERDRIVE_TILT
+static void sensor_read(int *x, int *y)
+{
+	vu8 *sram = MEM_SRAM;
+	u8 b0 = sram[0x0000], b1 = sram[0x0100];
+	int n = 256;
+	sram[0x8000] = 0x55;	//(also SRAM $0000)
+	sram[0x8100] = 0xAA;	//(also SRAM $0100)
+	while (!(sram[0x8300] & 0x80) && --n);
+	*x = sram[0x8200] | (sram[0x8300] & 0x0F) << 8;
+	*y = sram[0x8400] | (sram[0x8500] & 0x0F) << 8;
+	sram[0x0000] = b0;
+	sram[0x0100] = b1;
+}
+#endif
+
+//after a state is loaded (MBC7restore): the sensor is this cart's, not the state's
+void mbc7_restore(void)
+{
+	st->flags = (st->flags & ~FLAG_SENSOR) | (ed_tilt_present() ? FLAG_SENSOR : 0);
+}
+
 void mbc7_reset(const u8 *header)
 {
 	//(mapperstate is cleared by loadcart)
 	if (memcmp(header + 0x134, "CMASTER", 8) == 0)
 	{
 		st->flags = FLAG_CMASTER;
+	}
+	if (ed_tilt_present())
+	{
+		st->flags |= FLAG_SENSOR;
 	}
 	st->latched[0] = st->latched[2] = 0x00;
 	st->latched[1] = st->latched[3] = 0x80;
@@ -93,11 +159,14 @@ static void latch(u32 keys, u32 frame)
 	}
 	int step = TILT_STEP * frames;
 	int tx = 0, ty = 0, jolt = 0;
-	int other = (keys & R_BTN) != 0;	//R: the D-pad goes to the game (L+Left is the screen mode)
-	if (other == (st->flags & FLAG_CMASTER))
+	int other = (keys & R_BTN) != 0;	//R: the D-pad goes to the game (no screen mode keys with a tilt cart)
+	if ((st->flags & FLAG_SENSOR) || other == (st->flags & FLAG_CMASTER))
 	{
-		tx = (keys & RIGHT) ? TILT_MAX : (keys & LEFT) ? -TILT_MAX : 0;
-		ty = (keys & DOWN) ? TILT_MAX : (keys & UP) ? -TILT_MAX : 0;
+		if (!(st->flags & FLAG_SENSOR))
+		{
+			tx = (keys & RIGHT) ? TILT_MAX : (keys & LEFT) ? -TILT_MAX : 0;
+			ty = (keys & DOWN) ? TILT_MAX : (keys & UP) ? -TILT_MAX : 0;
+		}
 		if (keys & B_BTN)
 		{
 			if (st->flick < FLICK_FRAMES)
@@ -115,6 +184,15 @@ static void latch(u32 keys, u32 frame)
 	st->tilt_y = ramp(st->tilt_y, ty, step);
 	u32 x = LEVEL - st->tilt_x;			//right side down: X falls
 	u32 y = LEVEL - st->tilt_y - jolt;	//top away from the player (D-pad up): Y rises
+#if EVERDRIVE_TILT
+	if (st->flags & FLAG_SENSOR)
+	{
+		int sx, sy;
+		sensor_read(&sx, &sy);
+		x = LEVEL + ((sx - SENSOR_LEVEL) >> SENSOR_SHIFT);
+		y = LEVEL + ((sy - SENSOR_LEVEL) >> SENSOR_SHIFT) - jolt;
+	}
+#endif
 	st->latched[0] = x;
 	st->latched[1] = x >> 8;
 	st->latched[2] = y;

@@ -47,6 +47,7 @@ u32 gb_rom_size(const u8 *p);
 int wisdom_tree(const u8 *p);
 int odd_cart(const u8 *p);
 u32 odd_cart_rommask(const u8 *p);
+u32 big_cart_rommask(const u8 *p);
 u8 *findrom(int n);
 int drawmenu(int sel);
 int getinput(void);

@@ -51,7 +51,7 @@ ifeq ($(BOARD),lite)
   DROP_LANGS := zh
   BUNDLE_GBC_EMULATOR = 1
   BUNDLE_POCKETNES = 1
-  BUNDLE_A26 = 1
+  # A26 not bundled: Satoru v1.20 no longer fits the 496 KiB Lite image.
   BUNDLE_GBAVID = 1
   BUNDLE_GBAMP3 = 1
   BUNDLE_S8GBA = 1

@@ -300,11 +300,16 @@ AfterLoadState:
 	adr_ r2,cpuregs
 	stmia r2,{gb_flg-gb_pc,gb_sp}
 	
+	ldr r0,=OPL_STATE		@the state read may lie where the OBJ palettes' rows are (lcd.s
+	mov r1,#0			@opl_state: a large one, Test Drive Le Mans'): no entries, no
+	str r1,[r0,#4]			@rows, before the two below look at them (cleanup_ewram clears
+					@the rest afterwards)
 	bl_long copy_gbc_palette
 	bl_long transfer_palette
 	bl_long display_sprites
 	@these destroy r10
 	bl_long render_dirty_tiles
+	mov r4,#0			@(the rows in dirty_map_words)
 	bl_long render_dirty_bg
 	
 	ldmfd sp!,{r3-r11,lr}

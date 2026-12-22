@@ -1,0 +1,90 @@
+--- a/src/sram.c
++++ b/src/sram.c
+@@ -2718,29 +2755,39 @@
+ 	}
+ 	
+ 	u8 *src = (u8*)(sh + 1);
+-	u32 *src32 = (u32*)src;
+-	u32 uncompressedStateSize = *src32++;
+-	u32 compressedStateSize = *src32++;
+-	src = (u8*)src32;
+-	
+-	u8 *src2 = src + compressedStateSize;
++	u32 uncompressedStateSize, compressedStateSize;
+ 	u32 uncompressedSramSize = 0;
+ 	u32 compressedSramSize = 0;
+-	
+-	if (g_sramsize == 0 && sh->size != compressedStateSize + 8 + sizeof(stateheader))
++	u8 *src2 = NULL;
++
++	/* Validate every size before dereferencing past the part-1 header:
++	 * all fields below are untrusted SRAM contents. */
++	if (sh->size < sizeof(stateheader) + 8)
+ 	{
+ 		return 0;
+ 	}
+-	
+-	if (g_sramsize != 0)
++	uncompressedStateSize = ((u32*)src)[0];
++	compressedStateSize = ((u32*)src)[1];
++	src += 8;
++
++	if (g_sramsize == 0)
+ 	{
+-		//u8 *src2 = src + compressedStateSize;
+-		src32 = (u32*)src2;
+-		uncompressedSramSize = *src32++;
+-		compressedSramSize = *src32++;
+-		src2 = (u8*)src32;
+-		
+-		if (sh->size != compressedStateSize + compressedSramSize + 16 + sizeof(stateheader))
++		if ((uint64_t)compressedStateSize + 8 + sizeof(stateheader) != sh->size)
++		{
++			return 0;
++		}
++	}
++	else
++	{
++		if ((uint64_t)compressedStateSize + 16 > sh->size - sizeof(stateheader))
++		{
++			return 0;
++		}
++		src2 = src + compressedStateSize;
++		uncompressedSramSize = ((u32*)src2)[0];
++		compressedSramSize = ((u32*)src2)[1];
++		src2 += 8;
++		if ((uint64_t)compressedStateSize + compressedSramSize + 16 + sizeof(stateheader) != sh->size)
+ 		{
+ 			return 0;
+ 		}
+@@ -2756,13 +2803,26 @@
+ 	
+ 	uncompressed_save = sram_copy + 0xE000;
+ 	
+-	lzo_uint bytesDecompressed = compressedStateSize;
+-	lzo1x_decompress(src, compressedStateSize, uncompressed_save, &bytesDecompressed, NULL);
++	/* The stored compressed sizes are rounded up to a 4-byte boundary
++	 * (savestate2: partN_size = ((size - 1) | 3) + 1), so a valid stream may
++	 * leave padding unconsumed. Accept that only with a complete output. */
++	lzo_uint bytesDecompressed = uncompressedStateSize;
++	int stateResult = lzo1x_decompress_safe(src, compressedStateSize, uncompressed_save, &bytesDecompressed, NULL);
++	if ((stateResult != LZO_E_OK && stateResult != LZO_E_INPUT_NOT_CONSUMED) ||
++		bytesDecompressed != uncompressedStateSize)
++	{
++		return 0;
++	}
+ 	
+ 	if (uncompressedSramSize > 0)
+ 	{
+-		lzo_uint bytesDecompressed2 = compressedStateSize;
+-		lzo1x_decompress(src2, compressedSramSize, XGB_SRAM, &bytesDecompressed2, NULL);
++		lzo_uint bytesDecompressed2 = uncompressedSramSize;
++		int sramResult = lzo1x_decompress_safe(src2, compressedSramSize, XGB_SRAM, &bytesDecompressed2, NULL);
++		if ((sramResult != LZO_E_OK && sramResult != LZO_E_INPUT_NOT_CONSUMED) ||
++			bytesDecompressed2 != uncompressedSramSize)
++		{
++			return 0;
++		}
+ 	}
+ 	
+ 	int result = LoadState(uncompressed_save, uncompressedStateSize);

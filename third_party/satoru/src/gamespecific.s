@@ -926,6 +926,11 @@ hack_table:
 	.word hack_oaml0		@lucky luke (gb, gbc e/u)
 	.word hack_oaml0		@smurfs' nightmare (gb, gbc e/u)
 	.word hack_oaml0_cgb		@bugs bunny & lola bunny - operation carrot patch / carrot crazy (gbc)
+	.word hack_objsnap		@the smurfs 2 (gb)
+	.word hack_nogba		@pocket music (e)
+	.word hack_nogba		@chee-chai alien (j)
+	.word hack_qix			@qix adventure (j)
+	.word hack_mode3_bands		@tales of phantasia - narikiri dungeon (j)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -982,9 +987,45 @@ hack_game_names:
 	.asciz "LUCKY LUKE"		@hero's tiles at lines 127-140, its OAM at line 0 of the next frame (hack_oaml0)
 	.asciz "THE SMURFS 3"		@the same engine: hero's tiles at lines 120-143 (GBC: HBlank DMA from line 126), OAM at line 0
 	.asciz "BUGS BUNNY"		@the same engine (GBC only: Crazy Castle (U) for the GB has this title too)
+	.asciz "SMURFS2"		@hero's tiles from line 128 (sprites off) to line 144 or 150: taken at the switch (hack_objsnap)
+	.asciz "POCKET MUSIBP9P"	@"only for Game Boy Color" on a GBA: not told it runs on one (hack_nogba)
+	.asciz "C-ALIEN"		@Chee-Chai Alien (J): the same
+	.asciz "QIXADVENTURAQSJ"	@Qix Adventure (J): the same wait at 1780 as (E) (hack_qix)
+	.asciz "TOPNARIKIRIAN6J"	@0E26: copies 6 bytes to VRAM in mode 0, checks STAT after them and repeats: needs the lines without sprites (hack_mode3_bands)
 	.byte 0
 	.align 2
 	
+hack_noopl:	@no rows per OBJ palette and line (lcd.s opl_ocps): the game selects OBJ palettes in
+	@the lines every frame and its picture is the same without them
+	ldr r1,=oaml0_on
+	ldrb r0,[r1]
+	orr r0,r0,#4
+	strb r0,[r1]
+	b hack_done
+
+hack_nogba:	@a GBC game that shows "only for Game Boy Color" on a GBA (as on the hardware; the GB mode
+	@menu's "Sign in as GBA" is Yes on a GBA): it is not told so (gbamode_now)
+	ldr r1,=oaml0_on
+	ldrb r0,[r1]
+	orr r0,r0,#8
+	strb r0,[r1]
+	b hack_done
+
+gbamode_now:	@cpu_reset: r0 = 1 if the game is told it runs on a GBA (B = 1 at the start). r1 = ?. No flags
+	ldrb_ r0,gbamode
+	ldr r1,=oaml0_on
+	ldrb r1,[r1]
+	and r1,r1,#8
+	bic r0,r0,r1,lsr#3
+	bx lr
+
+hack_objsnap:	@The Smurfs 2: the tiles go to the screen as they are when the game switches the
+	@sprites off (lcd.s FF40_W_rare)
+	ldr r1,=oaml0_on
+	mov r0,#2
+	strb r0,[r1]
+	b hack_done
+
 hack_get_game_number:
 	ldr_ r1,memmap_tbl+0
 	add r1,r1,#0x134

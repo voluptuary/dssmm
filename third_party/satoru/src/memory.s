@@ -157,7 +157,7 @@ sram_W4:	@32KB cart RAM write while it is not written through (32K GBA SRAM, or 
 	stmfd sp!,{r0}
 	ldr r1,=sram_dirty_flag
 	mov r0,#1
-	strb r0,[r1]
+	strb r0,[r1]			@(1: written since frame_work last looked; it starts a running count again)
 	ldmfd sp!,{r0}
 	mov pc,lr
 @----------------------------------------------------------------------------

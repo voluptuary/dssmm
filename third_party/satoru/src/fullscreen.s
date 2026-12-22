@@ -1084,16 +1084,14 @@ fs_burst:	@the palettes of the frame noted, then its lines into the bitmap, top 
 	ldrh r0,[r2,#REG_VCOUNT]	@behind and this is not the vblank: at the next one
 	sub r0,r0,#160			@(full_vblank, FS_READY 2), so per-line palettes are not
 	cmp r0,#66			@started again in the middle of the picture
-	ldrhs r12,=FS_STATE
-	movhs r0,#2
-	strhs r0,[r12,#FS_READY]
-	bhs 0f
+	bhs_long fs_behind		@(FS_READY 2, and back at fs_burst_go)
 	mov r0,#0			@(the vblank and HBlank interrupts use the per-line
 	strb r0,[r2,#REG_IME]		@palettes fs_present swaps)
 	bl_long fs_present
 	mov r2,#REG_BASE
 	mov r0,#1
 	strb r0,[r2,#REG_IME]
+fs_burst_go:
 0:	ldr r12,=FS_STATE
 	ldr r0,[r12,#FS_ANY]		@no line noted and no sprites to draw again: it was for
 	ldr r1,[r12,#FS_OAMCHG]		@the palettes only (Godzilla: per-line ones on a still
@@ -2287,8 +2285,7 @@ fs_sprite:	@one sprite on the line. in: r0 = its OAM entry. Uses r0-r2,r12
 	sub r12,r1,#12			@SGB: palette 2n/2n+1 of the cell under the centre
 	tst r9,#4			@(as sgb_attr_sprites)
 	addne r12,r12,#4
-	cmp r12,#0
-	movlt r12,#0
+	bic r12,r12,r12,asr#31		@(below 0: 0)
 	cmp r12,#143
 	movgt r12,#143
 	mov r12,r12,lsr#3
@@ -2303,18 +2300,19 @@ fs_sprite:	@one sprite on the line. in: r0 = its OAM entry. Uses r0-r2,r12
 	ldrb r12,[lr,r12]
 	add r5,r5,r12,lsl#1
 5:	mov r5,r5,lsl#4
-	add r5,r5,#0x84
+fs_opl_ins:
+	add r5,r5,#0x84			@(fs_opl_patch: b fs_opl_tramp while OBJ palettes have other sets)
+fs_opl_back:
 	@the row
 	sub r1,r11,r1
 	add r1,r1,#16
 	tst r9,#4
-	moveq r6,#8
-	movne r6,#16
+	moveq r6,#7			@height - 1
+	movne r6,#15
+	bicne r2,r2,#1
 	tst r3,#0x40
 	rsbne r1,r1,r6
-	subne r1,r1,#1
 	tst r9,#4
-	bicne r2,r2,#1
 	addne r2,r2,r1,lsr#3
 	and r1,r1,#7
 	ldr r6,=XGB_VRAM
@@ -2368,6 +2366,9 @@ fs_sprite:	@one sprite on the line. in: r0 = its OAM entry. Uses r0-r2,r12
 	mov lr,pc
 	ldr pc,=fs_spr_put
 0:	ldmfd sp!,{r3-r9,r11,pc}
+fs_opl_tramp:
+	ldr pc,fs_opl_adr
+fs_opl_adr:	.word fs_opl
 
 @----------------------------------------------------------------------------
 fs_palline:	@per-line palettes at the start of line r1 (1-143): the palettes of the line above,
@@ -2589,13 +2590,35 @@ fs_snap:	@r2 = line of the write, r12 = FS_STATE: the palettes before it. Return
 	str r12,[r12,#FS_REGW]
 	ldr pc,=\entry
 	.endm
-fs_w40:	fs_regw lcdctrl FF40W_entry
+fs_w40:	fs_regw lcdctrl fs_w40t
 fs_w42:	fs_regw scrollY fs_w42t
 fs_w43:	fs_regw scrollX fs_w43t
 fs_w4a:	fs_regw windowY FF4A_W_
 fs_w4b:	fs_regw windowX FF4B_W_
 
 	.pushsection .text		@(.vramfs is full; the HBlank's writes leave after 3 instructions)
+fs_w40t:	@LCDC changed (fs_w40): the tile data or the BG map alone (bits 4, 3), before the
+	@line's HBlank: this line is drawn with it, as SCY and SCX below. Frommer's Travel Guide
+	@switches the tile data at LY 96 by LYC interrupt, every frame: the line was drawn with
+	@the tiles of the lines above (a dashed line, or a row of pixels wrong under its text)
+	ldrb_ r1,lcdctrl		@(FF40W_entry takes the old value in r1)
+	eor r2,r1,r0
+	bics r2,r2,#0x18
+	ldrne pc,=FF40W_entry
+	ldr r2,[r12,#FS_SYNC]		@lines drawn as they start are drawn again for it (fs_scroll_now):
+	cmp r2,#0			@only for the tile data. Logical (U) switches the BG map on every
+	beq 1f				@second line, 60 times a frame, and writes HDMA all the while:
+	eor r2,r1,r0			@60 lines drawn twice were 34k cycles a frame (71 -> 66 % of
+	tst r2,#0x10			@full speed), with nothing to see for it
+	ldreq pc,=FF40W_entry
+1:	ldr_ r2,scanline_oam_position
+	cmp cycles,r2
+	ldrmi pc,=FF40W_entry
+	adr r1,0f
+	mov r2,#0
+	b fs_scroll_now
+0:	ldrb_ r1,lcdctrl
+	ldr pc,=FF40W_entry
 fs_w42t:	@SCY changed (fs_w42). r0 = value, kept; r1,r2 free, r12 = FS_STATE
 	ldr_ r1,scanline_oam_position
 	cmp cycles,r1
@@ -2609,12 +2632,12 @@ fs_w43t:	@SCX changed (fs_w43)
 	ldrmi pc,=FF43W_entry
 	ldr r1,=FF43W_entry
 	mov r2,#8
-fs_scroll_now:	@SCY/SCX written in lines 1-143 of a frame to draw, before the line's HBlank (as
+fs_scroll_now:	@SCY/SCX (or LCDC, fs_w40t) written in lines 1-143 of a frame to draw, before the line's HBlank (as
 	@tobuffer counts it): the line is drawn with the new value, as in the normal picture.
 	@full_line_hook noted the line's registers as it started (or kept the line as drawn).
 	@Super Mario Land writes SCX=0 for its status bar at LY 1 in the frames that write a map
 	@column in the VBlank: the bar's second pixel row was drawn with the playfield's SCX.
-	@Not for lines drawn as they start (FS_SYNC). r0 = value, kept; r1 = the write's handler,
+	@Lines drawn as they start (FS_SYNC): not for SCY/SCX. r0 = value, kept; r1 = the write's handler,
 	@r2 = the register's bit in FS_LNEW's first word, r12 = FS_STATE
 	stmfd sp!,{r1,r3-r5}
 	ldr_ r3,scanlinehook
@@ -2623,8 +2646,9 @@ fs_scroll_now:	@SCY/SCX written in lines 1-143 of a frame to draw, before the li
 	bne 9f
 	tst cycles,#CYC_LCD_ENABLED
 	beq 9f
-	ldr r3,[r12,#FS_SYNC]
-	cmp r3,#0
+	ldr r3,[r12,#FS_SYNC]		@lines drawn as they start: LCDC only (r2 = 0), and the
+	cmp r3,#0			@line is drawn again below
+	cmpne r2,#0
 	bne 9f
 	ldrb_ r3,scanline
 	sub r4,r3,#1
@@ -2649,6 +2673,24 @@ fs_scroll_now:	@SCY/SCX written in lines 1-143 of a frame to draw, before the li
 	bic r3,r3,r4,lsl r2
 	orr r3,r3,r0,lsl r2
 	str r3,[r1]
+	ldr r3,[r12,#FS_SYNC]
+	cmp r3,#0
+	beq 9f
+	stmfd sp!,{r0-r2,r6-r9,r11,r12,lr}	@drawn as it started, with the old value: again
+	ldrb_ r1,scanline			@now, as fs_sync_line does it (Frommer's Travel
+	ldr r2,=FS_LNEW				@Guide writes a map row during the lines of
+	add r2,r2,r1,lsl#3			@every frame, so its lines are drawn that way)
+	ldmia r2,{r3,r4}
+	str r3,[r12,#FS_RA]
+	str r4,[r12,#FS_RB]
+	ldr r0,[r12,#FS_WINREC]
+	mov r0,r0,lsr#16
+	and r0,r0,#0xFF
+	tst r4,#0x100
+	subne r0,r0,#1
+	str r0,[r12,#FS_WINLINE]
+	bl_long fs_render
+	ldmfd sp!,{r0-r2,r6-r9,r11,r12,lr}
 9:	ldmfd sp!,{r1,r3-r5}
 	bx r1
 	.ltorg
@@ -2938,6 +2980,11 @@ full_enter:	@renderer to VRAM, bitmap cleared, hook on (vblank)
 	str r1,[r0,#0x69*4]
 	ldreq r1,=fs_ff47
 	streq r1,[r0,#0x47*4]
+	ldr r1,=_gbcmode		@(a GB has no BCPD: the register stays locked, io.s IO_reset)
+	ldrb r1,[r1]
+	cmp r1,#0
+	ldreq r1,=void
+	streq r1,[r0,#0x69*4]
 	ldr r1,=fs_w46			@sprite DMAs noted (FS_DMAW)
 	str r1,[r0,#0x46*4]
 	ldr r1,[r0,#0x4F*4]		@VRAM bank switches (CGB: the DMG has none)
@@ -3104,6 +3151,20 @@ fs_present:	@fs_burst, interrupts off: the palettes of the frame it draws. Uses 
 	add r0,r0,#32
 	subs r3,r3,#1
 	bne 1b
+	ldr r12,=opl_state		@OBJ palettes with other sets on some lines (fs_opl): those at
+	ldrb r3,[r12,#OPL_MASK]		@entries 12-15 of the banks from 8 on
+	cmp r3,#0
+	beq 2f
+	ldrb r3,[r12,#OPL_NEXT]
+	and r3,r3,#0x0F
+	add r12,r12,#OPL_GBA
+	ldr r0,=AGB_PALETTE+0x100+24
+1:	subs r3,r3,#1
+	ldmplia r12!,{r1,r2}
+	stmplia r0,{r1,r2}
+	addpl r0,r0,#32
+	bpl 1b
+2:
 	ldr r12,=FS_STATE		@per-line palettes (fs_palrec): the frame's entries for the
 	mov r0,#0			@HBlank interrupts, with the GBA line of their GB line
 	str r0,[r12,#FS_NSHOW]		@(ceil(g*256/231), BG2PD), as the game wrote them (no gamma)
@@ -3259,6 +3320,11 @@ fs_unrecord:	@fs_line0: per-line palettes recorded as in the normal picture afte
 	cmp r2,#0
 	ldreq r1,=fs_ff69
 	str r1,[r0,#0x69*4]
+	ldr r1,=_gbcmode		@(a GB has no BCPD: the register stays locked, io.s IO_reset)
+	ldrb r1,[r1]
+	cmp r1,#0
+	ldreq r1,=void
+	streq r1,[r0,#0x69*4]
 	ldmfd sp!,{r1,pc}
 
 fs_iotbl_off:	@the I/O write handlers as normal. r0-r2=?
@@ -3267,6 +3333,11 @@ fs_iotbl_off:	@the I/O write handlers as normal. r0-r2=?
 	str r1,[r0,#0x47*4]
 	ldr r1,=FF69_W
 	str r1,[r0,#0x69*4]
+	ldr r1,=_gbcmode		@(a GB has no BCPD: the register stays locked, io.s IO_reset)
+	ldrb r1,[r1]
+	cmp r1,#0
+	ldreq r1,=void
+	streq r1,[r0,#0x69*4]
 	ldr r1,=FF40_W
 	str r1,[r0,#0x40*4]
 	ldr r1,=FF42_W
@@ -3291,6 +3362,78 @@ fs_iotbl_off:	@the I/O write handlers as normal. r0-r2=?
 	streq r1,[r0,#0x55*4]
 	bx lr
 
+fs_opl:	@fs_sprite (fs_opl_ins patched): r5 = the sprite's palette << 4, r3 = its attributes, r11 = the
+	@line, r7 = FS_FLAGS. out: r5 = its colour base: entries 4-7 of bank 8 + palette, or, where
+	@lcd.s' rows (opl_frame_end) give the palette other colours on this line, entries 12-15 of
+	@the bank 8 + n that holds them (n: the GBA OBJ palette 8 + n of the normal picture). Test
+	@Drive Le Mans' instruments and car, Wacky Races' driver and numbers had one set a frame
+	@here. r6,r12,lr = ?
+	add r5,r5,#0x84
+	tst r7,#1
+	beq 9f
+	ldr r12,=opl_state
+	ldrb r6,[r12,#OPL_MASK]
+	and lr,r3,#7
+	mov r6,r6,lsr lr
+	tst r6,#1
+	beq 9f
+	ldrb r6,[r12,#OPL_NEXT]
+	tst r6,#0xC0
+	beq 1f
+	stmfd sp!,{r0,r1,r5,lr}
+	tst r6,#0x40			@all free again: the bitmap may hold their entries, every
+	ldrne r0,=FS_VCHG_ADDR		@line is drawn again
+	strne r0,[r0]
+	bl_long opl_newslots
+	ldmfd sp!,{r0,r1,r5,lr}
+1:	add r6,lr,lr,lsl#3
+	add r6,r12,r6,lsl#4
+	add r6,r6,#OPL_ROWS
+	ldrb r6,[r6,r11]
+	cmp r6,#0
+	beq 9f
+	add lr,r12,#OPL_SLOT
+	ldrb lr,[lr,r6]
+	cmp lr,#0
+	bne 2f
+	stmfd sp!,{r0,r1}
+	mov r1,r6
+	bl_long opl_assign
+	movs lr,r0
+	subne r0,r0,#8			@its colours to the palette now: the lines are drawn after
+	addne r1,r12,#OPL_GBA		@fs_present
+	addne r1,r1,r0,lsl#3
+	ldrne r6,=AGB_PALETTE+0x100+24
+	addne r6,r6,r0,lsl#5
+	ldmneia r1,{r0,r1}
+	stmneia r6,{r0,r1}
+	ldmfd sp!,{r0,r1}
+	cmp lr,#0
+	beq 9f
+2:	sub lr,lr,#8
+	mov r5,lr,lsl#4
+	add r5,r5,#0x8C
+9:	ldr pc,=fs_opl_back
+fs_opl_patch:	@opl_frame_end: fs_sprite goes through fs_opl while a palette has a row (OPL_MASK),
+	@else not. out: ne if the full screen is not on. r0-r2 = ?
+	str lr,[sp,#-4]!
+	bl fs_hooked
+	ldrne pc,[sp],#4
+	ldr r0,=opl_state
+	ldrb r0,[r0,#OPL_MASK]
+	ldr r1,=fs_opl_ins
+	cmp r0,#0
+	ldreq r0,fs_opl_orig
+	ldrne r0,=fs_opl_tramp
+	subne r0,r0,r1
+	subne r0,r0,#8
+	movne r0,r0,lsl#6
+	movne r0,r0,lsr#8
+	orrne r0,r0,#0xEA000000
+	str r0,[r1]
+	cmp r0,r0			@(eq)
+	ldr pc,[sp],#4
+fs_opl_orig:	add r5,r5,#0x84
 fs_hooked:	@the mode is set up (one of its scanline hooks is on)? eq: yes. r0,r1=?
 	ldr_ r0,scanlinehook
 	ldr r1,=full_line_hook
@@ -3421,12 +3564,13 @@ not_hooked:
 	strb_ r0,update_border_palette	@border's and the menu font's back
 	bl_long transfer_palette
 	bl_long render_dirty_tiles	@these destroy r10
+	mov r4,#0			@(the rows in dirty_map_words)
 	bl_long render_dirty_bg
 	ldr r0,=loadfont		@0x06004000-0x06004FFF, under the bitmap too: the menu font and
 	mov lr,pc			@the menu's text map (pocketnes_text.h). A game drawn with
 	bx r0				@tiles from 0x06000000 (LCDC bit 4) shows cells 512 on from
 	ldr r0,=0x06004AC0		@there: Alice in Wonderland's book had dots for a picture
-	ldr r1,=0x50005000		@after L+Left back to the normal screen (the menu loads the
+	ldr r1,=0x50005000		@after R+Left back to the normal screen (the menu loads the
 	mov r2,#0x540			@font itself). The map: empty, as cls() leaves it
 	bl_long memset32
 	ldr r0,=loadfontpal
@@ -3434,5 +3578,46 @@ not_hooked:
 	bx r0
 9:	ldmfd sp!,{r3-r11,lr}
 	bx lr
+	.ltorg
+	.popsection
+
+	.pushsection .text
+fs_behind:	@fs_burst, the game is behind real time and the GBA is in the middle of its picture:
+	@the palettes at the next vblank (FS_READY 2). The lines are drawn into the bitmap on
+	@screen, and the display passing through them shows the upper ones new and the rest old
+	@for a frame. Seen where the first line to draw is far down: Pokemon Prism closes its
+	@text box (lines 96-143) a frame behind, and a strip of the box stayed under the map:
+	@its lines take about 3,300 cycles each, the display 1,369, so it catches up even from
+	@the top of the screen. When the first line noted is in the lower two thirds (48 on),
+	@the lines wait for the vblank and are drawn from there, as in a frame in step. A frame
+	@noted from further up (scrolling) is drawn at once as before. r0-r3,r12=?
+	ldr r12,=FS_STATE
+	mov r0,#2
+	str r0,[r12,#FS_READY]
+	ldr r0,[r12,#FS_STAMP]
+	ldr r2,=FS_LNEW+4
+	mov r1,#0
+0:	ldr r3,[r2],#8
+	eor r3,r3,r0
+	movs r3,r3,lsr#12
+	beq 1f				@noted in this frame
+	add r1,r1,#1
+	cmp r1,#144
+	blo 0b
+	b 9f
+1:	cmp r1,#48
+	blo 9f
+	mov r2,#REG_BASE
+	ldrh r0,[r2,#REG_VCOUNT]
+	cmp r0,#160
+	bhs 9f
+	mov r0,#1			@(not a vblank before this)
+	mov r1,#1
+	swi 0x040000
+	mov r1,#REG_BASE		@the BIOS's vblank flag, as waitframe2
+	ldrb r0,[r1,#-8]
+	bic r0,r0,#1
+	strb r0,[r1,#-8]
+9:	ldr pc,=fs_burst_go
 	.ltorg
 	.popsection

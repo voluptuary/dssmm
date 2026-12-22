@@ -37,16 +37,20 @@ include $(DEVKITARM)/gba_rules
 
 
 #---------------------------------------------------------------------------------
-# TARGET is the name of the output, if this ends with _mb generates a multiboot image
+# TARGET is the name of the output
 # BUILD is the directory where object files & intermediate files will be placed
 # SOURCES is a list of directories containing source code
 # INCLUDES is a list of directories containing extra header files
-# VARIANT selects a flash cart build: ezflash (EZ-Flash Blue/DE/Omega, universal),
-# supercard (SuperCard Chis/SD/Lite with SuperFW, universal), or other development variants.
-#---------------------------------------------------------------------------------
 # Universal DSSMM plugin builds:
 #   make VARIANT=ezflash   -> build_ezflash/satoru_ezflash.gba
 #   make VARIANT=supercard -> build_supercard/satoru_supercard.gba
+# VARIANT selects a flash cart build: ezo (EZ-Flash Omega), ezode (Omega Definitive Edition), everdrive
+# (EverDrive GBA: clock always on), everdrive_tilt (experimental: the same, and the EverDrive GBA
+# Pro's tilt sensor for the MBC7 games; not tested on hardware), superchis (SuperChis / SuperCard with SuperFW:
+# the standard build, clock detected, but the ROM wait states stay as they are:
+# SLOW_ROM_CART), rumble (rumble also on GPIO pin 3) or
+# batteryless_carts (repro carts without a save battery: SRAM kept in the flash ROM, batteryless.c;
+# only this build has that code)
 #---------------------------------------------------------------------------------
 # GAMECODE sets the 4-character game code in the ROM header: SATR in every build (up to v0.9-rc1
 # GMBC, Goomba Color's code, and RTCX in the EverDrive build).
@@ -78,7 +82,6 @@ CFLAGS	:=	-g -Wall -Os\
 
 CFLAGS	+=	$(INCLUDE)
 
-
 CXXFLAGS := $(CFLAGS) \
  			-fno-rtti -fno-exceptions
 
@@ -95,9 +98,11 @@ VARIANTDEFS	:=	-DSLOW_ROM_CART=1
 else ifeq ($(VARIANT),ezo)
 VARIANTDEFS	:=	-DEZFLASH_OMEGA_BUILD
 else ifeq ($(VARIANT),ezode)
-VARIANTDEFS	:=	-DEZFLASH_OMEGA_BUILD -DEZFLASH_DE_BUILD=1 -DRUMBLE_GPIO_BUILD=1
+VARIANTDEFS	:=	-DEZFLASH_OMEGA_BUILD -DEZFLASH_DE_BUILD=1
 else ifeq ($(VARIANT),everdrive)
 VARIANTDEFS	:=	-DRTC_ALWAYS_ON=1
+else ifeq ($(VARIANT),everdrive_tilt)
+VARIANTDEFS	:=	-DRTC_ALWAYS_ON=1 -DEVERDRIVE_TILT=1
 else ifeq ($(VARIANT),superchis)
 VARIANTDEFS	:=	-DSLOW_ROM_CART=1
 else ifeq ($(VARIANT),rumble)
@@ -105,7 +110,7 @@ VARIANTDEFS	:=	-DRUMBLE_GPIO_BUILD=1
 else ifeq ($(VARIANT),batteryless_carts)
 VARIANTDEFS	:=	-DFLASHCART=1
 else ifneq ($(VARIANT),)
-$(error Unknown VARIANT "$(VARIANT)": use ezflash, supercard, ezo, ezode, everdrive, superchis, rumble or batteryless_carts)
+$(error Unknown VARIANT "$(VARIANT)": use ezflash, supercard, ezo, ezode, everdrive, everdrive_tilt, superchis, rumble or batteryless_carts)
 endif
 
 CFLAGS	+=	$(VARIANTDEFS)

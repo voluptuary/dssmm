@@ -43,13 +43,20 @@ RamSelect:
 @----------------------------------------------------------------------------
 RamEnable:
 @----------------------------------------------------------------------------
+	ldrb_ r1,mapperdata+2
 	strb_ r0,mapperdata+2
 	and r0,r0,#0x0F
 	cmp r0,#0x0A
 	beq 1f
 	@Auto save: RAM disabled after a 32KB game wrote to its cart RAM while it is not
 	@written through to GBA SRAM (sram_W4 sets sram_dirty_flag): pack it into the save
-	@once it stays disabled for 30 frames (frame_work in timeout.s)
+	@once it stays disabled for 30 frames (frame_work in timeout.s). Only when it was
+	@enabled: a game that keeps writing the disable, or selects a RAM bank while it is
+	@disabled (RamSelect: Pocket Family GB2, every 20 frames), would start the count
+	@anew each time and never be saved
+	and r1,r1,#0x0F
+	cmp r1,#0x0A
+	bne 1f
 	ldr r1,=sram_dirty_flag
 	ldrb r1,[r1]
 	movs r1,r1
@@ -285,7 +292,7 @@ mbc30_map:	@MBC30 on its own (sram.c mbc30_raw): cart RAM bank 0-7 is GBA SRAM $
 	ldr r0,=mbc30_raw
 	ldrb r0,[r0]
 	cmp r0,#0
-	moveq pc,lr
+	beq 3f
 	ldrb_ r0,mapperdata+4
 	and r0,r0,#7
 	mov r1,#0x0E000000
@@ -294,6 +301,95 @@ mbc30_map:	@MBC30 on its own (sram.c mbc30_raw): cart RAM bank 0-7 is GBA SRAM $
 	str_ r1,memmap_tbl+40
 	str_ r1,memmap_tbl+44
 	ldr pc,=flush
+3:	@not on its own (a compilation, 32KB of GBA SRAM, another game's saves there): Satoru keeps
+	@32KB of cart RAM, banks 0-3, where the game has its save and its boxes. Of banks 4 and 5
+	@it keeps what Pokemon Crystal (J) has there (bank 4 $A000-$A03F and $A600-$A60F: the
+	@player's gender among it; bank 5 $A000-$A10F), in a part of bank 3 the game leaves alone
+	@($AFE0-$B13F, between the last box and the save's copy). The rest of banks 4-7 (the
+	@Mobile Adapter's data) reads $FF and takes no writes, instead of mirroring banks 0-3
+	ldrb_ r0,mapperdata+4
+	tst r0,#4
+	moveq pc,lr
+	ldr r1,=INSTANT_PAGES
+	ldr r1,[r1]
+	ldrb r1,[r1,#0x149]
+	cmp r1,#5
+	movne pc,lr
+	ldrb_ r1,mapperdata+2
+	and r1,r1,#0x0F
+	cmp r1,#0x0A
+	movne pc,lr			@cart RAM is off: RamEnable has set that
+	tst r0,#2
+	bne 4f
+	ldr_ r1,memmap_tbl+40		@bank 4 or 5: map bank 3 (mapAB_ mapped bank 0 or 1)
+	and r0,r0,#1
+	sub r1,r1,r0,lsl#13
+	add r1,r1,#0x6000
+	str_ r1,memmap_tbl+40
+	str_ r1,memmap_tbl+44
+	ldr r1,=mbc30_hi_W
+	str_ r1,writemem_tbl+40
+	str_ r1,writemem_tbl+44
+	ldr r1,=mbc30_hi_R
+	str_ r1,readmem_tbl_-40
+	str_ r1,readmem_tbl_-44
+	ldr pc,=flush
+4:	ldr r1,=empty_W
+	str_ r1,writemem_tbl+40
+	str_ r1,writemem_tbl+44
+	ldr r1,=empty_R
+	str_ r1,readmem_tbl_-40
+	str_ r1,readmem_tbl_-44
+	mov pc,lr
+@----------------------------------------------------------------------------
+mbc30_hi_R:	@$A000-$BFFF read, MBC30 bank 4 or 5 while Satoru keeps 32KB (mbc30_map)
+@----------------------------------------------------------------------------
+	ldrb_ r1,mapperdata+4
+	sub r0,addy,#0xA000
+	tst r1,#1
+	bne 5f
+	cmp r0,#0x40			@bank 4 $A000-$A03F -> $AFE0
+	bcc 8f
+	sub r0,r0,#0x600		@bank 4 $A600-$A60F -> $B020
+	cmp r0,#0x10
+	addcc r0,r0,#0x40
+	bcc 8f
+	b 9f
+5:	cmp r0,#0x110			@bank 5 $A000-$A10F -> $B030
+	addcc r0,r0,#0x50
+	bcs 9f
+8:	ldr_ r1,memmap_tbl+40
+	add r1,r1,#0xAF00
+	add r1,r1,#0xE0
+	ldrb r0,[r1,r0]
+	mov pc,lr
+9:	mov r0,#0xFF
+	mov pc,lr
+@----------------------------------------------------------------------------
+mbc30_hi_W:	@$A000-$BFFF write, the same: through the cart RAM writer, so that it is saved
+@----------------------------------------------------------------------------
+	stmfd sp!,{r2,addy,lr}
+	ldrb_ r1,mapperdata+4
+	sub r2,addy,#0xA000
+	tst r1,#1
+	bne 5f
+	cmp r2,#0x40
+	bcc 8f
+	sub r2,r2,#0x600
+	cmp r2,#0x10
+	addcc r2,r2,#0x40
+	bcc 8f
+	b 9f
+5:	cmp r2,#0x110
+	addcc r2,r2,#0x50
+	bcs 9f
+8:	add addy,r2,#0xAF00
+	add addy,addy,#0xE0
+	mov lr,pc
+	ldr_ pc,sramwptr
+9:	ldmfd sp!,{r2,addy,lr}
+	mov pc,lr
+	.ltorg
 @----------------------------------------------------------------------------
 mbc3ramenable:	@$0000-$1FFF: cart RAM and clock on/off
 @----------------------------------------------------------------------------
@@ -567,6 +663,9 @@ MBC7select:
 @----------------------------------------------------------------------------
 MBC7restore:	@after a state is loaded (AfterLoadState)
 @----------------------------------------------------------------------------
+	stmfd sp!,{r3,r12,lr}
+	blx_long mbc7_restore		@the tilt sensor flag is this cart's (mbc7.c)
+	ldmfd sp!,{r3,r12,lr}
 	ldrb_ r1,mapperdata+1
 	b MBC7select
 @----------------------------------------------------------------------------
@@ -629,15 +728,17 @@ MBC7_W:	@$A000-$BFFF write, registers enabled: r0 = value
 mbc7_joypad:	@from refreshNESjoypads with MBC_TIL: r0 = GB joypad state
 @----------------------------------------------------------------------------
 	@The D-pad tilts the cart (mbc7.c) and is hidden from the game, except while R is held
-	@(L+Left is the screen mode); in Command Master (mapperdata+10 bit 0) the other way round
+	@(no screen mode keys here: ui.c display_hotkey); in Command Master (mapperdata+10 bit 0) the other way round
 	ldr_ r1,XGBjoypad
 	ands r1,r1,#0x100
 	movne r1,#1
 	ldrb_ r2,mapperdata+10
+	tst r2,#2			@a real tilt sensor (EverDrive GBA Pro): the D-pad is the game's
+	bne 1f
 	and r2,r2,#1
 	cmp r1,r2
 	biceq r0,r0,#0xF0
-	str_ r0,joy0state
+1:	str_ r0,joy0state
 	bx lr
 	.ltorg
 	.popsection
@@ -682,7 +783,7 @@ HUC1map0:
 @----------------------------------------------------------------------------
 huc3init:
 @----------------------------------------------------------------------------
-	.word huc3mode,map4567_,MBC5RAMB,void
+	.word huc3mode,map4567_,huc3rambank,void
 
 	ldr r0,=empty_W					@ Disable RAM = $00
 	str_ r0,writemem_tbl+40
@@ -701,6 +802,14 @@ huc3mode:	@$0000-$1FFF: $0A cart RAM, $00 cart RAM read-only, $0B-$0D the clock 
 	strb_ r0,mapperdata+5
 	cmp r0,#0x0A
 	beq RamEnable
+	stmfd sp!,{r3,lr}		@the other modes: cart RAM off for writing, as RamEnable notes
+	ldrb_ r3,autosave_wait		@it (mapperdata+2), which starts the auto save of a 32KB game
+	bl RamEnable			@that is not written through. Robopon and Pocket Family leave
+	cmp r3,#0			@cart RAM by these modes only: on 32KB of GBA SRAM what they
+	strneb_ r3,autosave_wait	@saved was lost at power-off. A count that runs goes on:
+	ldmfd sp!,{r3,lr}		@Robopon goes to the clock's modes and back in every frame,
+	ldrb_ r0,mapperdata+5		@and frame_work saves with cart RAM on for a HuC-3 cart
+huc3mode_set:	@r0 = the mode
 	ldr r1,=empty_W
 	ldr r2,=empty_R
 	cmp r0,#0x00
@@ -714,6 +823,17 @@ huc3mode:	@$0000-$1FFF: $0A cart RAM, $00 cart RAM read-only, $0B-$0D the clock 
 	str_ r2,readmem_tbl_-40
 	str_ r2,readmem_tbl_-44
 	mov pc,lr
+
+huc3rambank:	@$4000-$5FFF: the cart RAM bank. RamSelect sets the handlers of cart RAM on or off;
+	@in mode $00 the bank read $FF from then on and in $0B-$0D the clock port was gone
+	strb_ r0,mapperdata+4
+	stmfd sp!,{lr}
+	bl RamSelect
+	ldmfd sp!,{lr}
+	ldrb_ r0,mapperdata+5
+	cmp r0,#0x0A
+	moveq pc,lr
+	b huc3mode_set
 
 huc3_W:	@$A000-$BFFF write in modes $0B-$0D
 	stmfd sp!,{r3,addy,lr}
@@ -937,6 +1057,17 @@ sachen_kind:	@in: r3 = ROM header page. out: r0 = 1 scrambled Sachen, 2 Sachen l
 	ldr r0,[r3,#0x104]		@(main.c sachen_header: the same)
 	ldr r12,=0x6666EDCE		@the plain Nintendo logo: no
 	cmp r0,r12
+	moveq r0,#0
+	bxeq lr
+	ldr r0,[r3,#0x134]		@"THUNDER BLAS(TER)", Thunder Blast Man (Unl): Sachen's logo, but it
+	ldr r12,=0x4E554854		@tests whether bank 0 can be switched (reads $0143/$0142 with base
+	cmp r0,r12			@banks $40 and $20) and starts Rocman X when it can, also as a GB.
+	ldreq r0,[r3,#0x138]		@As in mGBA, which takes it for the MBC1 its header says: no
+	ldreq r12,=0x20524544		@(nobody has seen the cart itself)
+	cmpeq r0,r12
+	ldreq r0,[r3,#0x13C]
+	ldreq r12,=0x53414C42
+	cmpeq r0,r12
 	moveq r0,#0
 	bxeq lr
 	ldrb r0,[r3,#0x104]		@Nintendo logo, scrambled (the boot ROM reads it from +$80)
