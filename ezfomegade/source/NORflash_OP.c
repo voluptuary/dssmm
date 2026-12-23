@@ -510,6 +510,7 @@ u32 Loadfile2NOR(TCHAR *filename, const TCHAR *rom_dir, u32 NORaddress,
 			31, gl_color_text, 1);
 	}
 	Launcher_DrawNorWriteArt();
+	Launcher_InvalidateMenuImage(); /* the write loop reuses pReadCache */
 	for(blocknum=0;blocknum<filesize;blocknum+=NOR_BLOCK_SIZE)
 	{
 		NOR_DrawWriteProgress(blocknum / NOR_BLOCK_SIZE, progress_blocks,

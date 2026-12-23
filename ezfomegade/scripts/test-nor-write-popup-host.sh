@@ -56,7 +56,7 @@ static char *gl_writing = "Writing...";
 static u32 gl_reset_on, gl_rts_on, gl_sleep_on, gl_cheat_on;
 static u32 gl_color_selectBG_sd = 1, gl_color_text = 2;
 
-enum { EV_CACHE = 1, EV_OPEN, EV_PANEL, EV_ART, EV_PROGRESS, EV_END };
+enum { EV_CACHE = 1, EV_OPEN, EV_PANEL, EV_ART, EV_INVALIDATE, EV_PROGRESS, EV_END };
 static int event_pos[EV_END];
 static unsigned event_seq;
 static void event(unsigned id) { if (event_pos[id] < 0) event_pos[id] = (int)++event_seq; }
@@ -89,6 +89,7 @@ static void Launcher_CacheNorWriteArt(const char *filename, const char *rom_dir)
   event(EV_CACHE);
 }
 static void Launcher_DrawNorWriteArt(void) { event(EV_ART); }
+static void Launcher_InvalidateMenuImage(void) { event(EV_INVALIDATE); }
 static u32 DrawText12VisibleLength(char *text) { return (u32)strlen(text); }
 static void DrawHZText12(char *text, u32 len, u32 x, u32 y, u16 color, u32 direct) {
   (void)len; (void)x; (void)y; (void)color; (void)direct;
@@ -147,7 +148,8 @@ static void run_case(u32 size) {
   assert(event_pos[EV_CACHE] > 0 && event_pos[EV_CACHE] < event_pos[EV_OPEN]);
   assert(event_pos[EV_OPEN] < event_pos[EV_PANEL]);
   assert(event_pos[EV_PANEL] < event_pos[EV_ART]);
-  assert(event_pos[EV_ART] < event_pos[EV_PROGRESS]);
+  assert(event_pos[EV_ART] < event_pos[EV_INVALIDATE]);
+  assert(event_pos[EV_INVALIDATE] < event_pos[EV_PROGRESS]);
   assert(progress_clears > 0);
   assert(max_fill == NOR_PROGRESS_W);
   assert(erases == writes);

@@ -589,3 +589,12 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
   multi-block files. It asserts a bounded bar, no percentage text, no panel-row
   restores, art cached before open and drawn before progress.
 - `verify-ezfomegade` PASS (176s). Software only; no hardware claim.
+
+## 2026-12-23 (fourth) - Materialized menu image invalidation
+
+- `Loadfile2NOR` now invalidates the materialized popup image before reusing
+  `pReadCache` for the write loop. The cache generation mechanism then
+  re-decodes the panel instead of drawing ROM data as the frame.
+- `test-nor-write-popup-host.sh` asserts the invalidation happens after the
+  panel/art draw and before the first progress update.
+- `verify-ezfomegade` PASS (186s). Software only; no hardware claim.

@@ -1824,6 +1824,10 @@ void Launcher_DrawPopupPanelAt(unsigned int x, unsigned int y)
 {
 	Launcher_DrawPopupPanel(x, y);
 }
+void Launcher_InvalidateMenuImage(void)
+{
+	Launcher_InvalidateMaterializedBG();
+}
 #include "menu_fade.h"
 #include "launch_screen.h"
 
