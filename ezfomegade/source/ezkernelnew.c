@@ -9250,7 +9250,6 @@ static u32 Launcher_ToggleFavourite(u32 show_offset, u32 file_select)
 //---------------------------------------------------------------------------------
 u32 Check_file_type(TCHAR *pfilename)
 {
-	u32 res;
 	TCHAR *ext = strrchr(pfilename, '.');
 
 
