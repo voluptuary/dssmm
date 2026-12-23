@@ -36,11 +36,11 @@ in the integration worktree and hosted CI.
 
 | Project | Validated checkpoint | Evidence |
 | --- | --- | --- |
-| DE Rev.A/B | 8.5.0 assets refreshed from `4c457320` (tag remains `b675fb7`) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0); full local/hosted lane checks and downloaded asset match; fixed carousel press-vs-hold timing; 2026-12-18 plugin roll (Satoru v1.13, GBAmp3 v1.0.9, GBAtxt v1.0.2, Image v1.0.4, NGPGBA v0.6.6, PCEAdvance v7.7.4, S8GBA v1.1.13; Atari 2600 v0.3.18) |
-| Original OMEGA | 8.5.0 assets refreshed from `4c457320` (tag remains `b675fb7`) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-omega); full local/hosted lane checks and downloaded asset match; fixed carousel press-vs-hold timing; hardware untested |
-| BLUE | 8.5.0 assets refreshed from `4c457320` (tag remains `b675fb7`) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-blue); sealed stock-size image; full local/hosted lane checks and downloaded asset match; fixed carousel press-vs-hold timing; hardware untested |
-| AIR | 8.5.0 package refreshed from `e6eb969a` (tag remains `b675fb7`) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-air); prerelease; 2026-12-18 plugin roll (GBAtxt v1.0.2; NGPGBA unbundled); full AIR verifier and downloaded package match (`a820d779`); hardware untested |
-| SuperFW SD/Lite/Chis | 8.5.0 Build 2277, source `cec602c0` (tag remains `b675fb7`) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-superfw); local all-board release verification and hosted checks passed; downloaded firmware hashes match; software-qualified, no board-specific physical qualification; SD/Lite unqualified |
+| DE Rev.A/B | 8.5.0 assets refreshed from `ba1b1cad` (tag remains `b675fb7`) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0); local lane verifier PASS and downloaded asset match; Fast boot engine default; 2026-12-22 plugin roll (Satoru v1.20, GBAmp3 v1.0.10, GBAtxt v1.0.3, GBAvid v1.0.5, Image v1.0.4, NGPGBA v0.6.0, PCEAdvance v7.7.4, S8GBA v1.1.9, 2600 GBA v0.3.20) |
+| Original OMEGA | 8.5.0 assets refreshed from `ba1b1cad` (tag remains `b675fb7`) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-omega); local lane verifier PASS and downloaded asset match; Fast boot engine default; hardware untested |
+| BLUE | 8.5.0 assets refreshed from `ba1b1cad` (tag remains `b675fb7`) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-blue); sealed stock-size image; local lane verifier PASS and downloaded asset match; Fast boot engine default; hardware untested |
+| AIR | 8.5.0 package refreshed from `ba1b1cad` (tag remains `b675fb7`) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-air); prerelease; local AIR verifier PASS and downloaded package match (`8905ed33`); hardware untested |
+| SuperFW SD/Lite/Chis | 8.5.0 Build 2368, source `ba1b1cad` (tag remains `b675fb7`) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-superfw); local three-board verification PASS; downloaded firmware hashes match; software-qualified, no board-specific physical qualification; SD/Lite unqualified |
 
 To reproduce a checkpoint's exact build stamp, make a detached worktree at the
 full source commit recorded in its JSON report and run the matching project

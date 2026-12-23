@@ -37,7 +37,7 @@ Published state (re-verify on GitHub; see `docs/current-builds.md`):
 - BLUE `v8.5.0-blue` — normal release, hardware-untested; sealed stock-size
   image, official FPGA update required.
 - AIR `v8.5.0-air` — prerelease, hardware-untested.
-- SuperFW `v8.5.0-superfw` — Build 2189 normal release, assets from `4ed4d8e5`; tag `b675fb7`;
+- SuperFW `v8.5.0-superfw` — Build 2368 normal release, assets from `ba1b1cad`; tag `b675fb7`;
   software-qualified for all three boards, no board-specific physical
   qualification recorded for 8.5.0.
 
@@ -254,6 +254,19 @@ portable and not required; do not rely on their absolute paths.
 
 Newest first. Detailed entries are in `PROGRESS.md`; this is the short takeover
 log.
+
+### 2026-12-23 - 8.5.0 in-place refresh recorded; shared harness fix
+
+- Recorded the 2026-12-22 in-place asset refresh of all five 8.5.0 releases from
+  source `ba1b1cad` in the lane publication records and canonical notes. The
+  published DE/OMEGA/BLUE/AIR/SuperFW assets were downloaded again on
+  2026-12-23 and match the recorded SHA-256 values; SuperFW is Build 2368.
+- Current-state pointers now name `ba1b1cad` / Build 2368 (root and lane
+  `AGENTS.md`, `README.md`, `docs/AGENT-QUICKSTART.md`,
+  `docs/current-builds.md`, `docs/pointers.json`).
+- Fixed the shared PogoShell harness failure by removing an unused `u32 res`
+  from the DE `Check_file_type`. `make check-agent` passes, and
+  `make verify-ezfomegade` passes. Software evidence only; no hardware claim.
 
 ### 2026-12-17 — v8.5.0 assets corrected in place
 
@@ -659,7 +672,7 @@ Earlier history is condensed in `PROGRESS.md` and fully archived in
    OMEGA/BLUE qualification and the affected Recent-artwork report remain open.
 3. Use `hardware-test/<lane>/<build>/README.md` for physical test instructions;
    preserve the original Build 911 source `0667532b`. The current SuperFW
-   release is `v8.5.0-superfw` / Build 2277 (source `cec602c0`; tag `b675fb7`;
+   release is `v8.5.0-superfw` / Build 2368 (source `ba1b1cad`; tag `b675fb7`;
    assets refreshed in place, see the publication record). Only earlier Build 822 has
    board-identified Chis observations. SD/Lite remain without physical
    qualification. (8.4.3 Build 1096, source `5335137`, is historical.)

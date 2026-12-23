@@ -168,5 +168,18 @@
       "conclusion": "success",
       "url": "https://github.com/voluptuary/dssmm/actions/runs/50408972057"
     }
+  },
+  "asset_refresh_2026_12_22": {
+    "source_commit": "ba1b1cad9dbc954eb290549399b7dfec5e8c0df4",
+    "release": "v8.5.0-blue",
+    "date": "2026-12-22",
+    "notes": "In-place asset refresh after the 2026-12-22 plugin roll and kernel fixes; each asset was downloaded again and matched byte-for-byte.",
+    "assets": [
+      {
+        "name": "ezbluekernel.bin",
+        "size": 2124252,
+        "sha256": "c2323df3e8d0434224523b9e047542b9bfb64c523f2780c6eb90ba7889fdb17b"
+      }
+    ]
   }
 }

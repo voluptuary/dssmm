@@ -334,5 +334,29 @@
       "conclusion": "success",
       "url": "https://github.com/voluptuary/dssmm/actions/runs/50508540693"
     }
+  },
+  "asset_refresh_2026_12_22": {
+    "source_commit": "ba1b1cad9dbc954eb290549399b7dfec5e8c0df4",
+    "release": "v8.5.0-superfw",
+    "date": "2026-12-22",
+    "notes": "In-place asset refresh after the 2026-12-22 plugin roll and kernel fixes; each asset was downloaded again and matched byte-for-byte.",
+    "assets": [
+      {
+        "name": "superfw-sd.fw",
+        "size": 479744,
+        "sha256": "435d143f72b227fe0b6da054e899a69194a5a4eb3687e9186a041fd02189417b"
+      },
+      {
+        "name": "superfw-lite.fw",
+        "size": 479744,
+        "sha256": "115be02cc54aa53da4eec1ce5cf9ae9079ec9c50d36d798b417d02cc13bde437"
+      },
+      {
+        "name": "superfw-chis.fw",
+        "size": 2079232,
+        "sha256": "394d50b69825493db5fa696415ae580d31126f928997b8ffc6cc3973a0854f71"
+      }
+    ],
+    "dssmm_build": 2368
   }
 }

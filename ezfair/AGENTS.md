@@ -9,10 +9,10 @@ The kernel embeds the pogo.gba JPG/BMP/GIF/PNG viewer as built-in
 plugin type 8 for `.jpg/.jpeg/.png/.gif/.bmp` files (a user
 `/SYSTEM/PLUG` plugin still overrides it); see
 `docs/plugins/IMAGE.md`.
-The current development kernel also embeds GBAtxt v1.0.2 as built-in plugin
+The current development kernel also embeds GBAtxt v1.0.3 as built-in plugin
 type 15 for `.txt` and `.md`; `/SYSTEM/PLUG/txt.*` still overrides it. The
-published v8.5.0 AIR package was refreshed in place on 2026-12-18 from
-`4c457320` (`a820d779`) and includes the 2026-12-18 plugin roll (GBAtxt v1.0.2;
+published v8.5.0 AIR package was refreshed in place on 2026-12-22 from
+`ba1b1cad` (`8905ed33`) and includes the 2026-12-22 plugin roll (GBAtxt v1.0.3;
 NGPGBA remains unbundled). See `docs/plugins/GBATXT.md`.
 
 Keep AIR hardware code, drivers and protocol changes inside `ezfair/`. Do not

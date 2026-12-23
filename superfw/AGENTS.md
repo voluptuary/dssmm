@@ -12,11 +12,11 @@ Preserve upstream copyright headers, `COPYING`, component notices and attributio
 
 ## Current published checkpoint
 
-`v8.5.0-superfw` is Build 2277 (assets refreshed in place from source
-`cec602c0` on 2026-12-18; release title updated to Build 2277). Its tag
-still points to `b675fb7`. The current plugin roll includes Satoru v1.13,
-GBAmp3 v1.0.9, GBAtxt v1.0.2, Image Viewer v1.0.4, NGPGBA v0.6.6,
-PCEAdvance v7.7.4, S8GBA v1.1.13 and Atari 2600 v0.3.18. See the publication record for verified asset hashes. See `docs/releases/v8.5.0-superfw.md` and the
+`v8.5.0-superfw` is Build 2368 (assets refreshed in place from source
+`ba1b1cad` on 2026-12-22; release title updated to Build 2368). Its tag
+still points to `b675fb7`. The current plugin roll includes Satoru v1.20,
+GBAmp3 v1.0.10, GBAtxt v1.0.3, Image Viewer v1.0.4, NGPGBA v0.6.0,
+PCEAdvance v7.7.4, S8GBA v1.1.9 and Atari 2600 v0.3.20. See the publication record for verified asset hashes. See `docs/releases/v8.5.0-superfw.md` and the
 publication record `docs/releases/v8.5.0-superfw-publication.json` (original
 Build 1672 record plus dated correction sections). The owner
 reports Build 1096 fixes the Recents 128 KiB flash-save issue, but the test

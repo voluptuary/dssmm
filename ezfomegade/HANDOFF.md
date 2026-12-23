@@ -548,3 +548,13 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
 - The load profiler also splits the FPGA handshake and the patch pass.
 - verify-ezfomegade PASS (146s).
 - Follow-up: the boot engine defaults to Fast (FPGA loader) when no valid value is stored.
+
+## 2026-12-23 - Shared PogoShell harness -Werror fix
+
+- Removed the unused `u32 res` from `Check_file_type`; the shared harness
+  compiles that extracted function with `-Wall -Wextra -Werror`, so the
+  isolated-kernel policy job failed at `ba1b1cad`.
+- `make check-agent` PASS (including `harnesses/test-shared-pogoshell.py`) and
+  `make verify-ezfomegade` PASS (156s, container dev toolchain). The built DE
+  kernel is 1,965,856 bytes and its bootloader extraction hash matches the
+  published package. Software only; no hardware claim.

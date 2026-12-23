@@ -168,5 +168,18 @@
       "conclusion": "success",
       "url": "https://github.com/voluptuary/dssmm/actions/runs/50408972057"
     }
+  },
+  "asset_refresh_2026_12_22": {
+    "source_commit": "ba1b1cad9dbc954eb290549399b7dfec5e8c0df4",
+    "release": "v8.5.0",
+    "date": "2026-12-22",
+    "notes": "In-place asset refresh after the 2026-12-22 plugin roll and kernel fixes; each asset was downloaded again and matched byte-for-byte.",
+    "assets": [
+      {
+        "name": "ezkernelnew.bin",
+        "size": 1965856,
+        "sha256": "e736765c54c5478ab75f4d5dee1d957f911c2cdcc05e7880f6f9beebfedf021c"
+      }
+    ]
   }
 }

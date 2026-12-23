@@ -99,11 +99,11 @@ Verify on GitHub before relying on release state.
 
 | Lane | Checkpoint | Evidence |
 | --- | --- | --- |
-| DE Rev. A/B | `v8.5.0`, tag `b675fb7`, assets from `4c457320` (2026-12-18) | Stable/latest; fixed carousel press-vs-hold timing (10-frame window, full 5-frame animation); 2026-12-18 plugin roll (Satoru v1.13, GBAmp3 v1.0.9, GBAtxt v1.0.2, Image v1.0.4, NGPGBA v0.6.6, PCEAdvance v7.7.4, S8GBA v1.1.13; Atari 2600 v0.3.18); publication record in `ezfomegade/docs/releases/` |
-| Original OMEGA | `v8.5.0-omega`, tag `b675fb7`, assets from `4c457320` (2026-12-18) | `ezfomega/docs/`; fixed carousel press-vs-hold timing (10-frame window, full 5-frame animation); hardware untested |
-| BLUE | `v8.5.0-blue`, tag `b675fb7`, assets from `4c457320` (2026-12-18) | `ezfblue/docs/`; fixed carousel press-vs-hold timing (10-frame window, full 5-frame animation); hardware untested |
-| AIR | `v8.5.0-air`, tag `b675fb7`, package from `e6eb969a` (2026-12-18) | `ezfair/`; 2026-12-18 plugin roll (GBAtxt v1.0.2); NGPGBA unbundled; prerelease, hardware untested |
-| SuperFW | `v8.5.0-superfw`, Build 2277, assets from `cec602c0`; tag `b675fb7` | `superfw/docs/releases/v8.5.0-superfw.md` and publication record; software-qualified, no board-specific physical qualification |
+| DE Rev. A/B | `v8.5.0`, tag `b675fb7`, assets from `ba1b1cad` (2026-12-22) | Stable/latest; fixed carousel press-vs-hold timing (10-frame window, full 5-frame animation); 2026-12-22 plugin roll (Satoru v1.20, GBAmp3 v1.0.10, GBAtxt v1.0.3, Image v1.0.4, NGPGBA v0.6.0, PCEAdvance v7.7.4, S8GBA v1.1.9; Atari 2600 v0.3.20); publication record in `ezfomegade/docs/releases/` |
+| Original OMEGA | `v8.5.0-omega`, tag `b675fb7`, assets from `ba1b1cad` (2026-12-22) | `ezfomega/docs/`; fixed carousel press-vs-hold timing (10-frame window, full 5-frame animation); hardware untested |
+| BLUE | `v8.5.0-blue`, tag `b675fb7`, assets from `ba1b1cad` (2026-12-22) | `ezfblue/docs/`; fixed carousel press-vs-hold timing (10-frame window, full 5-frame animation); hardware untested |
+| AIR | `v8.5.0-air`, tag `b675fb7`, package from `ba1b1cad` (2026-12-22) | `ezfair/`; 2026-12-22 plugin roll (GBAtxt v1.0.3); NGPGBA unbundled; prerelease, hardware untested |
+| SuperFW | `v8.5.0-superfw`, Build 2368, assets from `ba1b1cad`; tag `b675fb7` | `superfw/docs/releases/v8.5.0-superfw.md` and publication record; software-qualified, no board-specific physical qualification |
 
 Historical checkpoints: 8.4.2 `v8.4.2` / `0667532b`, `v8.4.2-omega`, and `v8.4.2-blue`; SuperFW 8.4.3 Build 1096 / `5335137` and 8.4.2 Build 928 / `4093e38`. Hosted CI skips unchanged kernels.
 
