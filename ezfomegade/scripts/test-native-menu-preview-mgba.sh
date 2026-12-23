@@ -8,7 +8,7 @@ for scene in "$@"; do
  python3 - "$root/build" "$scene" <<'PY'
 from pathlib import Path
 import sys
-scene=int(sys.argv[2]);assert 0<=scene<9
+scene=int(sys.argv[2]);assert 0<=scene<15
 (Path(sys.argv[1])/"native-preview.sav").write_bytes(bytes([0xd6,scene,0xaa])+bytes(32765))
 PY
  SDL_AUDIODRIVER=dummy xvfb-run -a bash -c '

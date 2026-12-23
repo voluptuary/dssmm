@@ -558,3 +558,17 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
   `make verify-ezfomegade` PASS (156s, container dev toolchain). The built DE
   kernel is 1,965,856 bytes and its bootloader extraction hash matches the
   published package. Software only; no hardware claim.
+
+## 2026-12-23 - NOR popup cleanup and write progress
+
+- The write-progress band above the bar was a divide-by-zero: a ROM under one
+  128 KiB block gave a zero total, and the 32-bit fill width overflowed across
+  the panel. `progress_blocks` now rounds up and the bar guards a zero total.
+- The `Writing...` panel drops the numeric percentage and panel-row restores.
+  It shows the title at the top, the game thumbnail in the middle and the bar
+  at the bottom with padding; the bar repaints only its own 96x8 area.
+- Please-wait panels extend the frame by one pixel and no longer leave the
+  A/B hints visible after the choice.
+- `test-nor-write-progress.sh` covers the zero total, bounded fill and
+  percentage dedup. `verify-ezfomegade` PASS (158s). Software only; no
+  hardware claim.

@@ -235,6 +235,12 @@ static void preview_draw(unsigned scene,unsigned selected) {
         else if(scene!=8){Launcher_PreScaleHorzCache();Draw_ModernLauncher_SD(0,selected%total,1);}
         else {Launcher_PreScaleVertCache();Draw_ModernLauncher_SD_Vertical_State(0,selected%total);}
         Launcher_DrawTopbarName(SD_list);Launcher_DrawTopbarTitle(SD_list,scene==13?"Videos":scene==10?"RETRO GAMES":"SD Card");Launcher_DrawStartClock(1);
+        if(scene==14){
+            gl_show_Thumbnail=LAUNCHER_VIEW_LIST;launcher_effective_show_thumbnail=gl_show_Thumbnail;
+            Launcher_DrawListBodyFromCache(0,1,1);
+            Launcher_DrawPopupPanel(36,25);Launcher_DrawPopupButtonHints();
+            DrawHZText12("Deleting, please wait...",0,60,68,gl_color_text,1);
+        }
     }
     volatile u8 *status=(volatile u8*)0x0e000000;
     status[0]=0xd5;status[1]=scene;status[2]=0xaa;
@@ -264,15 +270,15 @@ int main(void) {
     preview_seed_start_game();
     unsigned scene=PREVIEW_SCENE,selected=PREVIEW_SCENE==9?0:(PREVIEW_SCENE==10?3:(PREVIEW_SCENE>=7?1:0));
     const volatile u8 *request=(const volatile u8*)0x0e000000;
-    if(request[0]==0xd6 && request[1]<14 && request[2]==0xaa)scene=request[1];
+    if(request[0]==0xd6 && request[1]<15 && request[2]==0xaa)scene=request[1];
     if(scene>=7)selected=scene==9?0:(scene==10?3:1);
     preview_draw(scene,selected);
     while(1) {
         VBlankIntrWait();scanKeys();u16 keys=keysDown();
         /* Scene 6 is a fixture-only Info page, not a hardware screen:
            scene cycling skips it so recordings only show real screens. */
-        if(keys&KEY_R){scene=(scene+1)%14; if(scene==6)scene=7; selected=scene==9?0:(scene==10?3:(scene>=7?1:0));}
-        if(keys&KEY_L){scene=(scene+13)%14; if(scene==6)scene=5; selected=scene==9?0:(scene==10?3:(scene>=7?1:0));}
+        if(keys&KEY_R){scene=(scene+1)%15; if(scene==6)scene=7; selected=scene==9?0:(scene==10?3:(scene>=7?1:0));}
+        if(keys&KEY_L){scene=(scene+14)%15; if(scene==6)scene=5; selected=scene==9?0:(scene==10?3:(scene>=7?1:0));}
         if(scene==9 && (keys&KEY_A)){scene=(PREVIEW_FOLDER_ART&&selected==4)?13:10;selected=scene==13?1:3;}
         else if((scene==10||scene==13) && (keys&KEY_B)){int was_videos=(scene==13);scene=9;selected=was_videos?4:0;}
         if(scene>=7 && scene!=11 && (keys&(KEY_DOWN|KEY_UP|KEY_LEFT|KEY_RIGHT))) {

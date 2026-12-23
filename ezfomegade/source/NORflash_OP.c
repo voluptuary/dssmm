@@ -97,7 +97,7 @@ static u8 NOR_EraseAllPPB(void)
 #define NOR_MENU_WIDTH     168
 #define NOR_MENU_CROP_Y    78
 #define NOR_PROGRESS_X     72
-#define NOR_PROGRESS_Y     104
+#define NOR_PROGRESS_Y     118
 #define NOR_PROGRESS_W     96
 #define NOR_PROGRESS_H     8
 #define NOR_PROGRESS_STEPS 16
@@ -107,16 +107,6 @@ static u32 NOR_ProgressStepCount(u32 count)
 {
 	return count > 64 ? NOR_PROGRESS_STEPS :
 		(count * NOR_PROGRESS_STEPS) / 64;
-}
-
-static void NOR_RestoreStatusWindowBackground(void)
-{
-	const u16 *menu = (const u16*)gImage_MENU;
-	u32 row;
-
-	for(row = 30; row < 90; row++)
-		DrawPic((u16*)(menu + row * NOR_MENU_WIDTH), 36, 25 + row,
-			NOR_MENU_WIDTH, 1, 0, 0, 1);
 }
 
 static void NOR_DrawProgress(u32 count)
@@ -133,23 +123,20 @@ static void NOR_DrawProgress(u32 count)
 				NOR_PROGRESS_H, gl_color_text, 1);
 }
 
-/* Counts are 128 KiB blocks, keeping percentage arithmetic bounded. */
+/* Counts are 128 KiB blocks; only the bar is repainted, so the artwork
+   above it is never overwritten. */
 static void NOR_DrawWriteProgress(u32 completed, u32 total, u32 *last_percent)
 {
-	u32 percent = completed * 100 / total;
-	u32 filled = completed * NOR_PROGRESS_W / total;
-	u32 row;
-	char text[12];
-	const u16 *menu = (const u16*)gImage_MENU;
+	u32 percent, filled;
+
+	if(!total)
+		return;
+	percent = completed * 100 / total;
+	filled = completed * NOR_PROGRESS_W / total;
 	if(percent == *last_percent)
 		return;
 	*last_percent = percent;
 	Launcher_UpdateNORWriteClock(0);
-	for(row = 57; row < 69; row++)
-		DrawPic((u16*)(menu + row * NOR_MENU_WIDTH), 36, 25 + row,
-			NOR_MENU_WIDTH, 1, 0, 0, 1);
-	snprintf(text, sizeof(text), "%lu%%", percent);
-	DrawHZText12(text, 0, (240 - strlen(text) * 6) / 2, 82, gl_color_text, 1);
 	Clear(NOR_PROGRESS_X, NOR_PROGRESS_Y, NOR_PROGRESS_W, NOR_PROGRESS_H,
 		gl_color_selectBG_sd, 1);
 	if(filled)
@@ -318,7 +305,7 @@ u8 FormatNor()
 		if (keys & KEY_A) {
 			u16 message_length = DrawText12VisibleLength(gl_formatnor_info2);
 			u16 message_x = (240 - message_length * 6) / 2;
-			NOR_RestoreStatusWindowBackground();
+			Launcher_DrawPopupPanelFramedAt(36, 25);
 			// The status panel is only 168 pixels wide. Split the English message
 			// into three centered lines so the full text stays inside its window.
 			if(strcmp(gl_formatnor_info2,
@@ -512,15 +499,16 @@ u32 Loadfile2NOR(TCHAR *filename, const TCHAR *rom_dir, u32 NORaddress,
 		goto close_file;
 	}
 
+	progress_blocks = (fileneedsize + NOR_BLOCK_SIZE - 1) / NOR_BLOCK_SIZE;
 	Launcher_DrawNORWriteBackground();
-	progress_blocks = fileneedsize / NOR_BLOCK_SIZE;
-	DrawPic((u16*)gImage_MENU, 36, 25, NOR_MENU_WIDTH, 110, 0, 0, 1);
+	Launcher_DrawPopupPanelFramedAt(36, 25);
 	{
 		u16 title_length = DrawText12VisibleLength(gl_writing);
 		if(title_length > 26) title_length = 26;
 		DrawHZText12(gl_writing, title_length, (240 - title_length * 6) / 2,
-			60, gl_color_text, 1);
+			31, gl_color_text, 1);
 	}
+	Launcher_DrawNorWriteArt(filename, rom_dir);
 	for(blocknum=0;blocknum<filesize;blocknum+=NOR_BLOCK_SIZE)
 	{
 		NOR_DrawWriteProgress(blocknum / NOR_BLOCK_SIZE, progress_blocks,

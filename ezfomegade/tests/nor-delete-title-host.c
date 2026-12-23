@@ -13,7 +13,7 @@ static u32 DrawText12VisibleLength(char *text)
 	return length;
 }
 
-static void Launcher_DrawPopupPanel(u32 x, u32 y)
+static void Launcher_DrawPopupPanelFramed(u32 x, u32 y)
 {
 	(void)x;
 	(void)y;
