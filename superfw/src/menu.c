@@ -1661,6 +1661,12 @@ static void draw_rightj_text(const char *t, volatile uint8_t *frame, unsigned x,
   draw_rightj_text_color(t, frame, x, y, (y<19 && menu_theme>=THEME_DSSMM_LIGHT?TOP_TEXT:FT_COLOR));
 }
 
+static void draw_central_text_color(const char *t, volatile uint8_t *frame, unsigned x, unsigned y, uint8_t color) {
+  unsigned twidth = font_width(t);
+  uint8_t *basept = (uint8_t*)&frame[y * SCREEN_WIDTH + x - twidth / 2];
+  draw_text_idx8_bus16(t, basept, SCREEN_WIDTH, color);
+}
+
 static void draw_central_text(const char *t, volatile uint8_t *frame, unsigned x, unsigned y) {
   unsigned twidth = font_width(t);
   uint8_t *basept = (uint8_t*)&frame[y * SCREEN_WIDTH + x - twidth / 2];
@@ -2726,11 +2732,14 @@ void render_filemgr(volatile uint8_t *frame) {
   for (unsigned i = 0; i < FiMgrCNT; i++)
     draw_button_box(frame, 20, 220, 60 + i*30, 80 + i*30, i == spop.selector);
 
-  draw_text_ovf(msgs[lang_id][MSG_FMGR_DEL], frame, 24, 62 + 30*FiMgrDelete, 192);
-  draw_text_ovf(msgs[lang_id][(e->attr & AM_HID) ? MSG_FMGR_UNHIDE : MSG_FMGR_HIDE], frame, 24, 62 + 30*FiMgrHide, 192);
+  draw_text_ovf_color(msgs[lang_id][MSG_FMGR_DEL], frame, 24, 62 + 30*FiMgrDelete, 192,
+    FiMgrDelete == spop.selector ? selection_text_color() : FT_COLOR);
+  draw_text_ovf_color(msgs[lang_id][(e->attr & AM_HID) ? MSG_FMGR_UNHIDE : MSG_FMGR_HIDE], frame, 24, 62 + 30*FiMgrHide, 192,
+    FiMgrHide == spop.selector ? selection_text_color() : FT_COLOR);
 
   #ifdef SUPPORT_NORGAMES
-  draw_text_ovf(msgs[lang_id][MSG_NOR_WRITE], frame, 24, 62 + 30*FiMgrWriteNOR, 192);
+  draw_text_ovf_color(msgs[lang_id][MSG_NOR_WRITE], frame, 24, 62 + 30*FiMgrWriteNOR, 192,
+    FiMgrWriteNOR == spop.selector ? selection_text_color() : FT_COLOR);
   #endif
 }
 
@@ -2798,8 +2807,13 @@ void render_popupq(volatile uint8_t *frame, unsigned fcnt) {
     draw_box_outline(frame, 20, 220, 90, 90 + 20, FG_COLOR);
   }
 
-  draw_central_text(spop.qpop.default_button, frame, 120, 92);
-  draw_central_text(spop.qpop.confirm_button, frame, 120, 122);
+  if (spop.qpop.option == 0) {
+    draw_central_text_color(spop.qpop.default_button, frame, 120, 92, selection_text_color());
+    draw_central_text(spop.qpop.confirm_button, frame, 120, 122);
+  } else {
+    draw_central_text(spop.qpop.default_button, frame, 120, 92);
+    draw_central_text_color(spop.qpop.confirm_button, frame, 120, 122, selection_text_color());
+  }
 }
 
 void render_rtcpop(volatile uint8_t *frame) {
@@ -3773,7 +3787,7 @@ static void render_menu_notice(volatile uint8_t *frame) {
   if(!notice && save_notice.visible)notice="Saving settings...";
   if (notice) {
     draw_box_full(frame, 15, 227, SCREEN_HEIGHT / 2 - 20, SCREEN_HEIGHT / 2 + 20, FG_COLOR, HI_COLOR);
-    draw_central_text(notice, frame, SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2 - 8);
+    draw_central_text_color(notice, frame, SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2 - 8, selection_text_color());
     REG_WIN0H = 226 | (14 << 8);
     REG_WIN0V = (SCREEN_HEIGHT / 2 + 20) | ((SCREEN_HEIGHT / 2 - 20) << 8);
   } else {

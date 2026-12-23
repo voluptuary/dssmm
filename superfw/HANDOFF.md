@@ -1061,3 +1061,11 @@ docs/AUDIT-2026-12-21.md for continuation. verify-superfw PASS (876s).
   refreshed payload fails the build regardless of version strings.
 - The boot splash is restored for Chis only behind DSSMM_BOOT_SPLASH; SD
   and Lite stay splash-free. Chis and Lite board builds PASS.
+
+## 2026-12-22 (fourth) - Dark-accent text contrast pass
+
+- Text drawn on the selection fill now uses contrast-aware colour on every
+  site found: list rows (SD/NOR/Recents), the System page, the alert/error
+  box, popup default/confirm buttons and file-manager popup labels. A
+  colour-capable central-text helper was added for the remaining sites.
+- Chis board build PASS.
