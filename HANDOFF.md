@@ -267,6 +267,10 @@ log.
 - Fixed the shared PogoShell harness failure by removing an unused `u32 res`
   from the DE `Check_file_type`. `make check-agent` passes, and
   `make verify-ezfomegade` passes. Software evidence only; no hardware claim.
+- Tracked the pinned PocketNES/PCEAdvance payloads under
+  `third_party/payloads/`; the blanket `*.gba` ignore rule had hidden them, so
+  clean checkouts and hosted CI could not build. Both match `manifest.json`
+  and their vendored source fingerprints.
 
 ### 2026-12-17 — v8.5.0 assets corrected in place
 
