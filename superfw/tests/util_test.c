@@ -213,10 +213,10 @@ int main() {
   memmove32(mv4_dst, mv4_src, 16);
   assert(!memcmp(mv4_dst, mv4_src, 16));
 
-  // memmove32 with non-word-multiple count: truncated down to nearest 4
-  uint32_t mv5[4] = {1, 2, 3, 4};
-  memmove32(&mv5[1], &mv5[0], 15);  // count -> 12, i.e. 3 words
-  uint32_t mv5_exp[4] = {1, 1, 2, 3};
+  // memmove32 with non-word-multiple count: whole words plus the exact tail
+  uint32_t mv5[5] = {1, 2, 3, 4, 0};
+  memmove32(&mv5[1], &mv5[0], 15);  // 12 bytes of words + 3 tail bytes
+  uint32_t mv5_exp[5] = {1, 1, 2, 3, 4};
   assert(!memcmp(mv5, mv5_exp, sizeof(mv5)));
 }
 

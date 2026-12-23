@@ -267,6 +267,8 @@ queue_check test-preview-pixels python3 "$project_root/tests/test-preview-pixels
 queue_check test-launcher-navigation bash "$project_root/scripts/test-launcher-navigation.sh"
 queue_check test-launcher-profile bash "$project_root/scripts/test-launcher-profile.sh"
 queue_check test-load-feedback bash "$project_root/scripts/test-load-feedback.sh"
+queue_check test-progress-panel bash "$project_root/scripts/test-progress-panel.sh"
+queue_check test-gbarom-colors bash "$project_root/scripts/test-gbarom-colors.sh"
 queue_check test-artwork bash "$project_root/scripts/test-artwork.sh"
 queue_check test-list-artwork bash "$project_root/scripts/test-list-artwork.sh"
 queue_check test-ingame-selection bash "$project_root/scripts/test-ingame-selection.sh"

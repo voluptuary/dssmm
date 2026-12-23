@@ -151,9 +151,9 @@ void timestamp2date(uint32_t ts, t_dec_date *out) {
     ts -= dcnt;
   }
 
-  out->month = 0;
-  while(out->month < 11) {
-    unsigned mcnt = daycnt[isleap((uint8_t)out->year) ? 1 : 0][out->month];
+  out->month = 1;
+  while(out->month < 12) {
+    unsigned mcnt = daycnt[isleap((uint8_t)out->year) ? 1 : 0][out->month - 1];
     if (ts < mcnt)
       break;
     ts -= mcnt;
@@ -161,7 +161,7 @@ void timestamp2date(uint32_t ts, t_dec_date *out) {
   }
 
   out->day = ts + 1;
-  { unsigned maxday = daycnt[isleap((uint8_t)out->year) ? 1 : 0][out->month];
+  { unsigned maxday = daycnt[isleap((uint8_t)out->year) ? 1 : 0][out->month - 1];
     if (out->day > (int)maxday) out->day = maxday; }
 }
 

@@ -15,11 +15,11 @@ python3 - "$project_root/src/menu.c" "$out/browser_preview_text.h" <<'PY'
 from pathlib import Path
 import sys
 source=Path(sys.argv[1]).read_text()
-start=source.index("static void draw_text_ovf_rotate(")
+start=source.index("static void draw_text_ovf_rotate_color(")
 end=source.index("\n}",start)+2
 text='#define THEME_DSSMM_LIGHT 6\n#define DSSMM_HELP_CATEGORY\n#define LAUNCHER_CATEGORY_COUNT 6\nstatic void launcher_help_move(unsigned keys){(void)keys;}\nstatic uint8_t menu_theme=6,artwork_mode=1,browser_view=1,recent_menu=1,anim_speed=1,hide_hidden=1,menu_accent,menu_topbar,carousel_wrap=1,menu_font,clean_list,menu_clock_24=1,art_position=2,list_folders=0,side_size=0,art_border_mode=0,art_rounded_corners=0,menu_boot_to=0,wrap_list_mode=1,menu_animations=1,start_screen_enabled=1,vertical_side_align=2,horizontal_side_align=2,menu_sounds=1,menu_boot_mode=0,quick_start_hotkey=0,last_launch_mode=0;\n#include "dssmm_background.h"\n#include "res/dssmm-panel.h"\n'+"#define MAX(a,b) ((a)>(b)?(a):(b))\n#define KEY_BUTTUP 64\n#define KEY_BUTTDOWN 128\n#define MIN(a,b) ((a)<(b)?(a):(b))\n#define SCREEN_WIDTH 240\n#define FT_COLOR 18\n#define FG_COLOR 16\n#define BG_COLOR 17\n#define HI_COLOR 19\n#define SELECTED_TEXT 236\n#define TOP_BG 246\n#define TOP_TEXT 247\n#define MEM_PALETTE ((volatile uint16_t *)0x05000000)\n#define ANIM_INITIAL_WAIT 128\n#define THREEDOTS_WIDTH 9\n"+source[start:end]+"\n"
 text+='#define TOP_SELECT 255\n#define TOPBAR_COUNT 7\n'
-for signature in ("static void draw_text_ovf_color(", "static void draw_text_ovf(", "static void draw_central_text(", "static void draw_central_text_ovf(", "static void draw_rightj_text("):
+for signature in ("static uint8_t selection_text_color(", "static uint8_t popup_row_text(", "static void draw_text_ovf_color(", "static void draw_text_ovf(", "static void draw_text_ovf_rotate(", "static void draw_central_text(", "static void draw_central_text_color(", "static void draw_central_text_ovf_color(", "static void draw_central_text_ovf(", "static void draw_rightj_text_color(", "static void draw_rightj_text("):
  start=source.index(signature);end=source.index("\n}",start)+2
  text+=source[start:end]+"\n"
 text+='#include "messages.h"\nstatic unsigned lang_id;\nstatic struct { unsigned anim_state; struct {unsigned selector;} info; struct {unsigned selector;} tools; struct {unsigned selector;} set; unsigned menu_tab; struct {int selector,seloff,maxentries;} recent; struct {int selector,seloff;} uiset; struct {char cpath[256];} browser; } smenu;\n#define ToolsMAX 5\nstatic void render_icon_trans(unsigned x,unsigned y,unsigned icon) {(void)x;(void)y;(void)icon;}\n'

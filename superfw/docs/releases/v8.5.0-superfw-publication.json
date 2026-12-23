@@ -358,5 +358,52 @@
       }
     ],
     "dssmm_build": 2368
+  },
+  "plug_bundle_2026_12_23": {
+    "release": "v8.5.0-superfw",
+    "date": "2026-12-23",
+    "boards": "sd and lite (identical missing-player sets)",
+    "note": "Attached the missing-player bundle for SD/Lite. Contents are derived from each board image's bundled asset directory; every extracted file was round-tripped through a FAT32 image and matched its source SHA-256. The uploaded ZIP was downloaded again and matched.",
+    "release_body_updated": true,
+    "plugins": [
+      {
+        "name": "PCEAdvance",
+        "version": "v7.7.4",
+        "extensions": ["pce"],
+        "sha256": "8ba9407e58b193ae39e7893d14a18ffc58e623ba352d3dea49be8b34364a372d"
+      },
+      {
+        "name": "2600 GBA",
+        "version": "v0.3.20",
+        "extensions": ["a26"],
+        "sha256": "9864cebf35ea3f8ee9ea4315e51c1fff01cd42a65ab59fb2cee984ab1600d4ab"
+      },
+      {
+        "name": "NGPGBA",
+        "version": "v0.6.0",
+        "extensions": ["ngp", "ngc"],
+        "sha256": "2349f0e808da0c90c88f7c8dc60cb76697af6e3542e2e14967936e282e86eb2e"
+      },
+      {
+        "name": "GBAtxt",
+        "version": "v1.0.3",
+        "extensions": ["txt", "md"],
+        "sha256": "a1a8917af18b465d483c092ddbec5332841aeb5891c91a9a79281af6427463e8"
+      },
+      {
+        "name": "Image Viewer",
+        "version": "v1.0.4",
+        "extensions": ["jpg", "jpeg", "png", "gif", "bmp"],
+        "sha256": "4dfc7f0e11fafa80839bca6fd49b35571d94aa9c73b55a1e798be750ac1be215"
+      }
+    ],
+    "assets": [
+      {
+        "name": "superfw-plug-bundle-sd-lite.zip",
+        "size": 525770,
+        "sha256": "3ba835d0048bf3c5f28e5987aee0352d2d66df453b32bd12c13d590f9d46da61",
+        "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-superfw/superfw-plug-bundle-sd-lite.zip"
+      }
+    ]
   }
 }

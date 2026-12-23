@@ -1069,3 +1069,20 @@ docs/AUDIT-2026-12-21.md for continuation. verify-superfw PASS (876s).
   box, popup default/confirm buttons and file-manager popup labels. A
   colour-capable central-text helper was added for the remaining sites.
 - Chis board build PASS.
+
+## 2026-12-23 - Verifier catch-up, popup contrast, progress and plugin bundle
+
+- Host tests caught up with source changes that had landed without a full
+  verifier run: NOR loader profiler stubs, colour-aware list artwork helpers,
+  a folders-only navigation stub, the SFX bounce address read from menu.c, and
+  SD/Lite boot media without A260.
+- Fixed `timestamp2date` to return a 1-based month (the audit refactor had made
+  it 0-based) and updated the upstream `memmove32` test to its byte-exact tail.
+- GBA load popup rows now use `selection_text_color()` on every page, and the
+  pre-popup feedback panel no longer paints a stuck 0% bar. New host tests
+  `test-gbarom-colors.sh` and `test-progress-panel.sh` cover both.
+- `verify-superfw` PASS (876s, all three boards; software only).
+- Attached the SD/Lite missing-player bundle (PCEAdvance, 2600 GBA, NGPGBA,
+  GBAtxt, Image Viewer) to `v8.5.0-superfw`. SD and Lite share one ZIP;
+  contents are derived from the board image and hash-verified in a FAT32
+  round-trip. See `docs/releases/v8.5.0-superfw-publication.json`.

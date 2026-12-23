@@ -53,6 +53,11 @@ static bool flash_program_buffered(unsigned addr,const void *data,unsigned count
  for(unsigned i=0;i<count;i++)assert(((const uint8_t*)data)[i]==(off+i<fs?(uint8_t)((off+i)*37u+3u):0xff));
  programmed+=count;return true;
 }
+/* The load profiler is compiled into flash_gba_nor; this replay does not measure it. */
+#define Prof_Begin() ((void)0)
+#define Prof_Write(n) ((void)(n))
+#define PROF_RESET() ((void)0)
+#define PROF_ADD(v) ((void)0)
 #include "nor-loader.h"
 static void reset(unsigned size) {fs=size;closed=erased=programmed=mapped=0;short_at=UINT32_MAX;read_error=close_error=false;}
 int main(void) {

@@ -29,7 +29,7 @@ while offset+8<=limit:
  assert tag not in assets and offset+size<=limit,'Invalid bundled asset directory'
  assets[tag.decode('ascii')]=size;offset+=(size+3)&~3
 # SD now bundles the same media set as Lite (the 512 KiB boot ROM is tight).
-expected={'sd':{'GCEM','PNES','A260','GBAV','SFXD','S8GB','MP3G'},'lite':{'GCEM','PNES','A260','GBAV','SFXD','S8GB','MP3G'},'chis':{'GCEM','PNES','A260','GBAV','IMGV','SFXD','NGPG','PCEA','S8GB','MP3G','GBTX'}}
+expected={'sd':{'GCEM','PNES','GBAV','SFXD','S8GB','MP3G'},'lite':{'GCEM','PNES','GBAV','SFXD','S8GB','MP3G'},'chis':{'GCEM','PNES','A260','GBAV','IMGV','SFXD','NGPG','PCEA','S8GB','MP3G','GBTX'}}
 if 'gbamp3_emu_start' in symbols:
  # MP3G lives in the pre-assets slack chunk; the boot copier
  # places it first in the SDRAM asset directory on every board that bundles it.

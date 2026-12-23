@@ -104,7 +104,8 @@ for sfx_id, ((offset, length, rate), label) in enumerate(zip(rows, names)):
         continue
     # Whole clip is bounced to the SDRAM gap and DMA-streamed from
     # there (no chunk refill); Timer1 expiry stops it in the IRQ.
-    buf = 0x08E00000
+    buf = int(re.search(r'#define MENU_SFX_BOUNCE_ADDR\s+(0x[0-9A-Fa-f]+)',
+                        (root / 'src/menu.c').read_text()).group(1), 16)
     assert u32(cpu, 0x040000BC) == buf, (label, hex(u32(cpu, 0x040000BC)))
     sample = raw_bank[offset:offset + length]
     padded = sample + bytes((length + 15) // 16 * 16 - length)

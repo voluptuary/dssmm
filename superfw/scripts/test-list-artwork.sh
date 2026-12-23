@@ -113,12 +113,16 @@ static void draw_rightj_text(const char *t, volatile uint8_t *f, unsigned x, uns
   (void)t;
   for (unsigned i = 16; i-- && x > 16;) f[(y + 6) * 240 + --x] = 31;
 }
+static void draw_rightj_text_color(const char *t, volatile uint8_t *f, unsigned x, unsigned y, uint8_t color) {
+  (void)color; draw_rightj_text(t, f, x, y);
+}
+static uint8_t selection_text_color(void) { return SELECTED_TEXT; }
 static void draw_text_ovf(const char *t, volatile uint8_t *f, unsigned x, unsigned y, unsigned maxw) {
   (void)t;
   for (unsigned i = 0; i < maxw && x + i < 240; ++i) f[(y + 8) * 240 + x + i] = 30;
 }
-static void draw_text_ovf_rotate(const char *t, volatile uint8_t *f, unsigned x, unsigned y, unsigned maxw, unsigned *a) {
-  (void)a; draw_text_ovf(t, f, x, y, maxw);
+static void draw_text_ovf_rotate_color(const char *t, volatile uint8_t *f, unsigned x, unsigned y, unsigned maxw, unsigned *a, uint8_t color) {
+  (void)a; (void)color; draw_text_ovf(t, f, x, y, maxw);
 }
 static void draw_text_leftovf(const char *t, volatile uint8_t *f, unsigned x, unsigned y, unsigned maxw) {
   for (unsigned i = 0; i < maxw && t[i] && x + i < 240; ++i) f[y * 240 + x + i] = 33;

@@ -1568,6 +1568,12 @@ static uint8_t selection_text_color(void) {
   return brightness > 31 * 5 ? FT_COLOR : SELECTED_TEXT;
 }
 
+/* Selection rows in the GBA load popup share the light-theme fill. */
+static uint8_t popup_row_text(unsigned row, unsigned selector) {
+  return menu_theme >= THEME_DSSMM_LIGHT && row == selector ?
+    selection_text_color() : FT_COLOR;
+}
+
 
 static void draw_text_leftovf(const char *t, volatile uint8_t *frame, unsigned x, unsigned y, unsigned maxw) {
   uint8_t *basept = (uint8_t*)&frame[y * SCREEN_WIDTH + x];
@@ -1673,11 +1679,11 @@ static void draw_central_text(const char *t, volatile uint8_t *frame, unsigned x
   draw_text_idx8_bus16(t, basept, SCREEN_WIDTH, (y<19 && menu_theme>=THEME_DSSMM_LIGHT?TOP_TEXT:FT_COLOR));
 }
 
-static void draw_central_text_ovf(const char *t, volatile uint8_t *frame, unsigned x, unsigned y, unsigned maxw) {
+static void draw_central_text_ovf_color(const char *t, volatile uint8_t *frame, unsigned x, unsigned y, unsigned maxw, uint8_t color) {
   unsigned twidth = font_width(t);
   if (twidth <= maxw) {
     uint8_t *basept = (uint8_t*)&frame[y * SCREEN_WIDTH + x - twidth / 2];
-    draw_text_idx8_bus16(t, basept, SCREEN_WIDTH, (y<19 && menu_theme>=THEME_DSSMM_LIGHT?TOP_TEXT:FT_COLOR));
+    draw_text_idx8_bus16(t, basept, SCREEN_WIDTH, color);
   } else {
     char tmpbuf[256];
     /* A narrow field must not underflow into an unbounded copy. */
@@ -1688,8 +1694,13 @@ static void draw_central_text_ovf(const char *t, volatile uint8_t *frame, unsign
     memcpy(tmpbuf, t, numchars);
     memcpy(&tmpbuf[numchars], "...", 4);
     uint8_t *basept = (uint8_t*)&frame[y * SCREEN_WIDTH + x - maxw / 2];
-    draw_text_idx8_bus16(tmpbuf, basept, SCREEN_WIDTH, (y<19 && menu_theme>=THEME_DSSMM_LIGHT?TOP_TEXT:FT_COLOR));
+    draw_text_idx8_bus16(tmpbuf, basept, SCREEN_WIDTH, color);
   }
+}
+
+static void draw_central_text_ovf(const char *t, volatile uint8_t *frame, unsigned x, unsigned y, unsigned maxw) {
+  draw_central_text_ovf_color(t, frame, x, y, maxw,
+    (y<19 && menu_theme>=THEME_DSSMM_LIGHT?TOP_TEXT:FT_COLOR));
 }
 
 static void draw_central_text_wrapped(const char *t, volatile uint8_t *frame, unsigned x, unsigned y, unsigned maxw) {
@@ -2554,18 +2565,21 @@ static const char *render_gbarom_patching(volatile uint8_t *frame, const t_load_
     draw_central_text_ovf(msgs[lang_id][MSG_GBALOAD_MPATCH],frame,120,23,192);
   else
     draw_text_ovf(msgs[lang_id][MSG_GBALOAD_MPATCH],frame,24,23,192);
-  draw_text_ovf(msgs[lang_id][MSG_DEFS_PATCH], frame, 12, 44, 116);
-  draw_text_ovf(ds_maybe_strip(menu_theme>=THEME_DSSMM_LIGHT,msgs[lang_id][MSG_PATCH_TYPE0 + info->patch_type],tmp,sizeof(tmp)), frame, 132, 44, 96);
-  draw_text_ovf(msgs[lang_id][MSG_LOADER_SAVET], frame, 12, 62, 116);
-  draw_text_ovf(ds_maybe_strip(menu_theme>=THEME_DSSMM_LIGHT,msgs[lang_id][MSG_LOADER_ST0 + (info->use_dsaving ? 0 : 1)],tmp,sizeof(tmp)), frame, 132, 62, 96);
-  draw_text_ovf(msgs[lang_id][MSG_LOADER_MENU], frame, 12, 80, 116);
-  draw_text_ovf(ds_maybe_strip(menu_theme>=THEME_DSSMM_LIGHT,msgs[lang_id][info->ingame_menu_enabled ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED],tmp,sizeof(tmp)), frame, 132, 80, 96);
-  draw_text_ovf(msgs[lang_id][MSG_LOADER_RTCE], frame, 12, 98, 116);
-  draw_text_ovf(ds_maybe_strip(menu_theme>=THEME_DSSMM_LIGHT,msgs[lang_id][info->rtc_patch_enabled ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED],tmp,sizeof(tmp)), frame, 132, 98, 96);
+  uint8_t c0=popup_row_text(0,selector), c1=popup_row_text(1,selector);
+  uint8_t c2=popup_row_text(2,selector), c3=popup_row_text(3,selector);
+  uint8_t c4=popup_row_text(4,selector);
+  draw_text_ovf_color(msgs[lang_id][MSG_DEFS_PATCH], frame, 12, 44, 116, c0);
+  draw_text_ovf_color(ds_maybe_strip(menu_theme>=THEME_DSSMM_LIGHT,msgs[lang_id][MSG_PATCH_TYPE0 + info->patch_type],tmp,sizeof(tmp)), frame, 132, 44, 96, c0);
+  draw_text_ovf_color(msgs[lang_id][MSG_LOADER_SAVET], frame, 12, 62, 116, c1);
+  draw_text_ovf_color(ds_maybe_strip(menu_theme>=THEME_DSSMM_LIGHT,msgs[lang_id][MSG_LOADER_ST0 + (info->use_dsaving ? 0 : 1)],tmp,sizeof(tmp)), frame, 132, 62, 96, c1);
+  draw_text_ovf_color(msgs[lang_id][MSG_LOADER_MENU], frame, 12, 80, 116, c2);
+  draw_text_ovf_color(ds_maybe_strip(menu_theme>=THEME_DSSMM_LIGHT,msgs[lang_id][info->ingame_menu_enabled ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED],tmp,sizeof(tmp)), frame, 132, 80, 96, c2);
+  draw_text_ovf_color(msgs[lang_id][MSG_LOADER_RTCE], frame, 12, 98, 116, c3);
+  draw_text_ovf_color(ds_maybe_strip(menu_theme>=THEME_DSSMM_LIGHT,msgs[lang_id][info->rtc_patch_enabled ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED],tmp,sizeof(tmp)), frame, 132, 98, 96, c3);
 
-  draw_text_ovf(msgs[lang_id][MSG_LOADER_PTCH], frame, 12, 116, 116);
+  draw_text_ovf_color(msgs[lang_id][MSG_LOADER_PTCH], frame, 12, 116, 116, c4);
   if(menu_theme<THEME_DSSMM_LIGHT)draw_box_outline(frame, 170 - 20, 170 + 20, 115, 133, FG_COLOR);
-  draw_central_text("▸", frame, 170, 116);
+  draw_central_text_color("▸", frame, 170, 116, c4);
 
   return (selector == GBALoadPatch) ? msgs[lang_id][MSG_PATCH_TYPE_I0 + info->patch_type] :
          (selector == GBASavePatch) ? msgs[lang_id][MSG_LOADER_ST_I0 + (info->use_dsaving ? 0 : 1)] :
@@ -2582,25 +2596,28 @@ static const char *render_gbarom_loading(volatile uint8_t *frame, const t_load_g
     draw_central_text_ovf(msgs[lang_id][MSG_GBALOAD_OPTS],frame,120,23,192);
   else
     draw_text_ovf(msgs[lang_id][MSG_GBALOAD_OPTS],frame,24,23,192);
-  draw_text_ovf(msgs[lang_id][MSG_LOADER_LOADP], frame, 12, 44, 116);
-  draw_text_ovf(ds_maybe_strip(menu_theme>=THEME_DSSMM_LIGHT,msgs[lang_id][MSG_LOADER_LOADP0 + data->sram_load_type],tmp,sizeof(tmp)), frame, 132, 44, 96);
-  draw_text_ovf(msgs[lang_id][MSG_LOADER_SAVEP], frame, 12, 62, 116);
-  draw_text_ovf(ds_maybe_strip(menu_theme>=THEME_DSSMM_LIGHT,msgs[lang_id][MSG_LOADER_SAVEP0 + data->sram_save_type],tmp,sizeof(tmp)), frame, 132, 62, 96);
-  draw_text_ovf(msgs[lang_id][MSG_DEF_RTCVAL], frame, 12, 80, 116);
+  uint8_t c0=popup_row_text(0,selector), c1=popup_row_text(1,selector);
+  uint8_t c2=popup_row_text(2,selector), c3=popup_row_text(3,selector);
+  uint8_t c4=popup_row_text(4,selector);
+  draw_text_ovf_color(msgs[lang_id][MSG_LOADER_LOADP], frame, 12, 44, 116, c0);
+  draw_text_ovf_color(ds_maybe_strip(menu_theme>=THEME_DSSMM_LIGHT,msgs[lang_id][MSG_LOADER_LOADP0 + data->sram_load_type],tmp,sizeof(tmp)), frame, 132, 44, 96, c0);
+  draw_text_ovf_color(msgs[lang_id][MSG_LOADER_SAVEP], frame, 12, 62, 116, c1);
+  draw_text_ovf_color(ds_maybe_strip(menu_theme>=THEME_DSSMM_LIGHT,msgs[lang_id][MSG_LOADER_SAVEP0 + data->sram_save_type],tmp,sizeof(tmp)), frame, 132, 62, 96, c1);
+  draw_text_ovf_color(msgs[lang_id][MSG_DEF_RTCVAL], frame, 12, 80, 116, c2);
   if (rtc_patching) {
     t_dec_date d;
     timestamp2date(data->rtcval, &d);
     npf_snprintf(tmp, sizeof(tmp), "%02d/%02d/%02d %02d:%02d",
       d.year, d.month, d.day, d.hour, d.min);
-    draw_text_ovf(tmp, frame, 112, 80, 120);
+    draw_text_ovf_color(tmp, frame, 112, 80, 120, c2);
   }
   else
-    draw_text_ovf("-", frame, 132, 80, 96);
-  draw_text_ovf(msgs[lang_id][MSG_SETT_LDCHT], frame, 12, 98, 116);
-  draw_text_ovf(ds_maybe_strip(menu_theme>=THEME_DSSMM_LIGHT,msgs[lang_id][data->use_cheats ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED],tmp,sizeof(tmp)), frame, 132, 98, 96);
+    draw_text_ovf_color("-", frame, 132, 80, 96, c2);
+  draw_text_ovf_color(msgs[lang_id][MSG_SETT_LDCHT], frame, 12, 98, 116, c3);
+  draw_text_ovf_color(ds_maybe_strip(menu_theme>=THEME_DSSMM_LIGHT,msgs[lang_id][data->use_cheats ? MSG_KNOB_ENABLED : MSG_KNOB_DISABLED],tmp,sizeof(tmp)), frame, 132, 98, 96, c3);
 
   if(menu_theme<THEME_DSSMM_LIGHT)draw_box_outline(frame, 170 - 20, 170 + 20, 115, 133, FG_COLOR);
-  draw_text_ovf(msgs[lang_id][MSG_SETT_REMEMB], frame, 12, 116, 116);
+  draw_text_ovf_color(msgs[lang_id][MSG_SETT_REMEMB], frame, 12, 116, 116, c4);
   render_icon(170-8, 116, ICON_DISK);
 
   return (selector == GBALdSetLoadP) ? msgs[lang_id][MSG_LOADER_LOADP_I0 + data->sram_load_type] :
@@ -2612,8 +2629,12 @@ static const char *render_gbarom_loading(volatile uint8_t *frame, const t_load_g
 
 static void render_gba_action(volatile uint8_t *frame, const char *label, bool selectable) {
   unsigned y=134;
-  if(menu_theme>=THEME_DSSMM_LIGHT)draw_menu_selection(frame,y,8,232);
-  draw_central_text_ovf(label, frame, 120, y, 192);
+  if(menu_theme>=THEME_DSSMM_LIGHT) {
+    draw_menu_selection(frame,y,8,232);
+    draw_central_text_ovf_color(label, frame, 120, y, 192, selection_text_color());
+  } else {
+    draw_central_text_ovf(label, frame, 120, y, 192);
+  }
   if (selectable && menu_theme<THEME_DSSMM_LIGHT) {
     draw_text_ovf("<", frame, 12, y, 16);
     draw_rightj_text(">", frame, 228, y);
@@ -3530,10 +3551,12 @@ static void render_progress_panel(volatile uint8_t *frame,unsigned done,unsigned
   uint8_t text=menu_theme>=THEME_DSSMM_LIGHT?FT_COLOR:0;
   progress_text(labels[MIN((unsigned)action,(unsigned)ProgressNor)],frame,42,text);
   draw_box_outline(frame,18,222,76,96,text);
-  unsigned width=total?(uint64_t)MIN(done,total)*200/total:0;
-  for(unsigned y=78;y<94;++y)dma_memset16(frame+y*240+20,dup8(HI_COLOR),(width&~1u)/2);
-  char percent[12];npf_snprintf(percent,sizeof(percent),"%u%%",total?(unsigned)((uint64_t)MIN(done,total)*100/total):0);
-  progress_text(percent,frame,106,text);
+  if (total) {
+    unsigned width=(uint64_t)MIN(done,total)*200/total;
+    for(unsigned y=78;y<94;++y)dma_memset16(frame+y*240+20,dup8(HI_COLOR),(width&~1u)/2);
+    char percent[12];npf_snprintf(percent,sizeof(percent),"%u%%",(unsigned)((uint64_t)MIN(done,total)*100/total));
+    progress_text(percent,frame,106,text);
+  }
   progress_text(action==ProgressNor?"Do not power off":
       action==ProgressRamTest || action==ProgressSdTest?"Start: Cancel":"Please wait",frame,132,text);
 }
@@ -4871,7 +4894,8 @@ static void keypress_popup_filemgr(unsigned newkeys) {
 
 static void show_game_selection_feedback(void) {
   progress_action=ProgressGame;
-  loadrom_progress(0,1);
+  /* Header/patch reads have no step count; an empty bar beats a stuck 0%. */
+  loadrom_progress(0,0);
 }
 
 static void keypress_menu_recent(unsigned newkeys) {

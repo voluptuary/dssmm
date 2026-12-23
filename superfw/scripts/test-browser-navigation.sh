@@ -20,6 +20,7 @@ static int browser_view;
 static int carousel_wrap;
 static struct {struct {int selector,seloff,dispentries;char cpath[64];} browser;} smenu;
 static bool wrap_enabled_for(const char *path) {(void)path;return carousel_wrap!=0;}
+#define browser_folders_only() false
 static void navigate(unsigned newkeys) {
 if(smenu.browser.dispentries) {
 '''+s[start:end]+'''}}
