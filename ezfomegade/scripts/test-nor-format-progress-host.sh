@@ -40,7 +40,7 @@ awk '
 grep -q 'DrawHZText12(gl_formatnor_info2, message_length, message_x, 82' \
 	"$repo_root/source/NORflash_OP.c"
 grep -q 'while(keysHeld() & KEY_B)' "$repo_root/source/NORflash_OP.c"
-grep -q 'Deleting, please wait...' "$repo_root/source/ezkernelnew.c"
+grep -q 'Deleting...' "$repo_root/source/ezkernelnew.c"
 grep -q 'NOR_ShouldReportEraseProgress(byte_offset)' "$repo_root/source/NORflash_OP.c"
 grep -q 'Loadfile2NOR(pfilename, currentpath,' "$repo_root/source/ezkernelnew.c"
 grep -q 'Save_NOR_info_with_art_path' "$repo_root/source/NORflash_OP.c"

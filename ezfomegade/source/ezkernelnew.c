@@ -16662,16 +16662,22 @@ static u32 Launcher_EraseNorTitle(u32 erase_start, u32 file_size)
 		return 0;
 
 	{
-		char status[] = "Deleting, please wait...";
-		u32 text_width = DrawText12VisibleLength(status) * 6;
+		char status[] = "Deleting...";
+		u32 blocks = file_size / nor_block_size;
+		u32 title_length = DrawText12VisibleLength(status);
+		if(title_length > 26) title_length = 26;
 		Launcher_PrepareNorWaitPanel();
-		DrawHZText12(status, 0, 36 + (168 - text_width) / 2, 68,
+		DrawHZText12(status, title_length, (240 - title_length * 6) / 2, 31,
 			gl_color_text, 1);
+		Launcher_DrawNorWriteArt();
+		NOR_DrawWaitProgress(0, blocks);
 	}
 	for(offset = 0; offset < file_size; offset += nor_block_size)
 	{
 		if(!Block_Erase(erase_start + offset))
 			return 0;
+		NOR_DrawWaitProgress(offset / nor_block_size + 1,
+			file_size / nor_block_size);
 	}
 	return 1;
 }
@@ -16843,6 +16849,9 @@ u8 NOR_list_MENU(u32 show_offset,	u32 file_select)
 				UIAudio_PlayAccept();
 				if(delete_allowed && Launcher_CanDeleteNorTitle(selected_index))
 				{
+					const char *art_dir = Read_NOR_art_path(selected_index);
+					Launcher_CacheNorWriteArt(pNorFS[selected_index].filename,
+						(art_dir && art_dir[0]) ? art_dir : "/");
 					if(!Launcher_EraseNorTitle(
 						gl_norOffset - pNorFS[selected_index].filesize,
 						pNorFS[selected_index].filesize))

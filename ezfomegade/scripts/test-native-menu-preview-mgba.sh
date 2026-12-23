@@ -88,7 +88,7 @@ if int(scene) in (14,15):
             ref=set(px(x,y) for x in range(30,35))
             for x in range(36,204):
                 assert px(x,y) in ref,('row remnant above panel',x,y,px(x,y),ref)
-    else:
+    if int(scene) in (14, 15):
         assert sum(1 for x in range(36,204) if sum(px(x,25))<180)>150,'panel missing from capture'
         chromatic=sum(1 for y in range(47,111) for x in range(72,168)
             if max(px(x,y))-min(px(x,y))>40)

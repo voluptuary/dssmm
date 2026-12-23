@@ -645,3 +645,14 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
   against the seeded source thumbnail, and the wait-panel capture has no row
   fragments above its frame.
 - `verify-ezfomegade` PASS (229s). Software only; no hardware claim.
+
+## 2026-12-23 (ninth) - Delete wait panel mirrors writing
+
+- Delete now shows the title's game art and a block progress bar, with the
+  title shortened to `Deleting...`.
+- `NOR_DrawWaitProgress` reuses the bounded write bar.
+- The art is cached from the NOR entry's filename and stored art path before
+  the erase.
+- `nor-delete-title-host` asserts monotonic progress and a stop at a failed
+  block; native preview scene 14 mirrors the panel and its capture is checked.
+- `verify-ezfomegade` PASS (197s). Software only; no hardware claim.

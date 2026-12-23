@@ -258,6 +258,16 @@ static void preview_seed_list_art_slot(unsigned center)
     Launcher_TouchListArtScaledSlot((u32)slot);
 }
 #endif
+static u16 preview_nor_art[120*80] EWRAM_BSS;
+static void preview_seed_nor_art(void)
+{
+    for(unsigned y=0;y<80;++y)for(unsigned x=0;x<120;++x)
+        preview_nor_art[y*120+x]=RGB((x*31)/119,(y*31)/79,((x+y)*31)/198);
+    launcher_thumbnail_style=LAUNCHER_THUMB_STYLE_TITLE;
+    launcher_cache_selected.valid=1;
+    launcher_cache_selected.has_thumbnail=1;
+    launcher_cache_selected.thumb_data=(u8*)preview_nor_art;
+}
 static void preview_draw(unsigned scene,unsigned selected) {
     preview_current_scene=scene;
     Launcher_ApplyThemeColours();
@@ -280,13 +290,7 @@ static void preview_draw(unsigned scene,unsigned selected) {
         Launcher_DrawListBodyFromCache(0,1,1);
         /* The list draw may reset the thumbnail cache; seed a known slot
            immediately before the write replay so the expected art is exact. */
-        static u16 nor_art[120*80] EWRAM_BSS;
-        for(unsigned y=0;y<80;++y)for(unsigned x=0;x<120;++x)
-            nor_art[y*120+x]=RGB((x*31)/119,(y*31)/79,((x+y)*31)/198);
-        launcher_thumbnail_style=LAUNCHER_THUMB_STYLE_TITLE;
-        launcher_cache_selected.valid=1;
-        launcher_cache_selected.has_thumbnail=1;
-        launcher_cache_selected.thumb_data=(u8*)nor_art;
+        preview_seed_nor_art();
         preview_nor_rom_size=1326620;
         preview_nor_hold=1;
         gl_norOffset=0;
@@ -312,7 +316,11 @@ static void preview_draw(unsigned scene,unsigned selected) {
             gl_show_Thumbnail=LAUNCHER_VIEW_LIST;launcher_effective_show_thumbnail=gl_show_Thumbnail;
             Launcher_DrawListBodyFromCache(0,1,1);
             Launcher_PrepareNorWaitPanel();
-            DrawHZText12("Deleting, please wait...",0,60,68,gl_color_text,1);
+            preview_seed_nor_art();
+            Launcher_CacheNorWriteArt(preview_dir_names[1], "/");
+            DrawHZText12("Deleting...",0,(240-11*6)/2,31,gl_color_text,1);
+            Launcher_DrawNorWriteArt();
+            NOR_DrawWaitProgress(2,4);
         }
     }
     volatile u8 *status=(volatile u8*)0x0e000000;

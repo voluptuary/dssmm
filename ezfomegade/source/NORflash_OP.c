@@ -178,6 +178,12 @@ static void NOR_DrawWriteProgress(u32 completed, u32 total, u32 *last_percent)
 			gl_color_text, 1);
 }
 
+static u32 NOR_WaitLastPercent = 101;
+void NOR_DrawWaitProgress(u32 completed, u32 total)
+{
+	NOR_DrawWriteProgress(completed, total, &NOR_WaitLastPercent);
+}
+
 static u32 NOR_ShouldReportEraseProgress(u32 byte_offset)
 {
 	return (byte_offset & (NOR_VERIFY_PROGRESS_INTERVAL - 1)) ==
