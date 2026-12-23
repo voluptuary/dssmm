@@ -272,6 +272,9 @@ log.
   blanket `*.gba`/`*.bin` ignore rules had hidden them, so clean checkouts and
   hosted CI could not build or match the payload manifest. Both payloads match
   `manifest.json` and their vendored source fingerprints.
+- Added the per-release missing-player plugin bundle policy. SuperFW SD and
+  Lite share one `superfw-plug-bundle-sd-lite.zip`, now attached to
+  `v8.5.0-superfw` and recorded in its publication record.
 
 ### 2026-12-17 — v8.5.0 assets corrected in place
 

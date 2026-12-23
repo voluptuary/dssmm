@@ -365,6 +365,20 @@ Release rules:
   pack. Only `#`/`A–Z` Title images use centered, unscaled Box sprites on
   120x80 canvases; Box 80x80 images stay unchanged. Historical releases need no
   retroactive artwork change.
+- Every kernel release must also attach a plugin bundle ZIP for each board or
+  identical board group whose built-in player set leaves supported file types
+  without a player. Boards with the same player set share one bundle and one
+  attachment: SuperFW SD and Lite are always identical, so derive it once from
+  either image and attach `superfw-plug-bundle-sd-lite.zip` only once. Derive
+  the missing set from that board image's bundled asset directory, and lay the
+  bundle out as `/SYSTEM/PLUG/<extension>.gba` with one alias per extension the
+  loader probes (for example `ngp` and `ngc` for NGPGBA, `txt` and `md` for
+  GBAtxt, and `jpg` through `bmp` for the image viewer). Build it from the same pinned plugin payloads as the
+  release, so it changes whenever a board's bundle changes. Verify every
+  extracted file's SHA-256 against its source, record the ZIP SHA-256 in the
+  publication record, and attach it to the release. A board that already
+  bundles every player gets no bundle. SuperFW's generator is
+  `superfw/scripts/make-plug-bundle.py`.
 - Before removing a superseded prerelease page, archive its body and asset
   metadata under `docs/history/releases/`. Keep git tags and stable DE release
   history. The owner requested normal releases for all four 8.4.2 lanes.
