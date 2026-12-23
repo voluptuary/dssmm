@@ -312,8 +312,6 @@ static void preview_draw(unsigned scene,unsigned selected) {
             gl_show_Thumbnail=LAUNCHER_VIEW_LIST;launcher_effective_show_thumbnail=gl_show_Thumbnail;
             Launcher_DrawListBodyFromCache(0,1,1);
             Launcher_PrepareNorWaitPanel();
-            Launcher_CacheNorWriteArt(preview_dir_names[1], "/");
-            Launcher_DrawNorWriteArt();
             DrawHZText12("Deleting, please wait...",0,60,68,gl_color_text,1);
         }
     }

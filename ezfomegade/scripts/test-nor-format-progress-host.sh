@@ -48,3 +48,11 @@ grep -q 'Read_NOR_art_path(absolute_index)' "$repo_root/source/ezkernelnew.c"
 grep -q 'sizeof(pNorFS) + slot \* MAX_path_len' "$repo_root/source/Ezcard_OP.c"
 grep -q 'NOR_StoreArtPathRecord' "$repo_root/source/Ezcard_OP.c"
 printf 'NOR format prompt, progress cadence and cancel-to-menu wiring passed.\n'
+
+awk '
+	/^u8 FormatNor\(/ { in_format = 1 }
+	in_format && /keys & KEY_A/ { in_accept = 1 }
+	in_accept && /Launcher_PrepareNorWaitPanel\(\);/ { found = 1; exit }
+	END { if(!found) exit 1 }
+' "$repo_root/source/NORflash_OP.c"
+printf 'NOR format wait repaints the browser body before its panel.\n'
