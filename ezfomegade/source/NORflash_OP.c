@@ -492,6 +492,9 @@ u32 Loadfile2NOR(TCHAR *filename, const TCHAR *rom_dir, u32 NORaddress,
 	if(norid != 0x223D)//S98
 		return NOR_WRITE_RESULT_DEVICE_ERROR;
 
+	/* Stage the art in idle VRAM before the popup image is materialized;
+	   the thumbnail path shares gfile, which is not open yet. */
+	Launcher_CacheNorWriteArt(filename, rom_dir);
 	res = f_open(&gfile, source_path, FA_READ);
 	if(res != FR_OK)
 		return NOR_WRITE_RESULT_FILE_ERROR;
@@ -556,22 +559,7 @@ u32 Loadfile2NOR(TCHAR *filename, const TCHAR *rom_dir, u32 NORaddress,
 		DrawHZText12(gl_writing, title_length, (240 - title_length * 6) / 2,
 			31, gl_color_text, 1);
 	}
-	/* The thumbnail path shares gfile: load it with the ROM handle closed,
-	   after the popup image has been materialized. */
-	if(f_close(&gfile) != FR_OK)
-	{
-		file_open = 0;
-		return NOR_WRITE_RESULT_FILE_ERROR;
-	}
-	file_open = 0;
-	Launcher_CacheNorWriteArt(filename, rom_dir);
 	Launcher_DrawNorWriteArt();
-	if(f_open(&gfile, source_path, FA_READ) != FR_OK)
-	{
-		result = NOR_WRITE_RESULT_FILE_ERROR;
-		goto close_file;
-	}
-	file_open = 1;
 	Launcher_InvalidateMenuImage(); /* the write loop reuses pReadCache */
 	for(blocknum=0;blocknum<filesize;blocknum+=NOR_BLOCK_SIZE)
 	{

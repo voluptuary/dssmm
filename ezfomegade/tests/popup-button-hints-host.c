@@ -4,10 +4,13 @@
 
 typedef unsigned short u16;
 typedef unsigned int u32;
+typedef volatile u16 vu16;
 
 #define LAUNCHER_SELECTED_TEXT 0x7FFF
 
-static const u16 gImage_MENU[1] = {0};
+static u16 gImage_MENU[168 * 110];
+static u16 fake_vram[240 * 160];
+#define VideoBuffer fake_vram
 static unsigned short launcher_custom_theme_mode = 0;
 static char *gl_menu_btn;
 static u16 gl_color_selectBG_sd = 0x1234;
@@ -82,9 +85,28 @@ static void check(int condition, const char *message)
 int main(void)
 {
 	char hints[] = " (B) No     (A) OK";
+	u32 i;
+	for(i = 0; i < 168 * 110; i++) gImage_MENU[i] = (u16)(0x1000 + i);
+	for(i = 0; i < 240 * 160; i++) fake_vram[i] = 0xDEAD;
 	gl_menu_btn = hints;
 	Launcher_DrawPopupPanel(36, 25);
 	Launcher_DrawPopupButtonHints();
+
+	/* The frame ring is repainted opaquely even if DrawPic colour-keys it. */
+	for(i = 0; i < 168; i++) {
+		check(fake_vram[25 * 240 + 36 + i] == gImage_MENU[i],
+			"repaint the popup top frame");
+		check(fake_vram[(25 + 109) * 240 + 36 + i] == gImage_MENU[109 * 168 + i],
+			"repaint the popup bottom frame");
+	}
+	for(i = 0; i < 110; i++) {
+		check(fake_vram[(25 + i) * 240 + 36] == gImage_MENU[i * 168],
+			"repaint the popup left frame");
+		check(fake_vram[(25 + i) * 240 + 36 + 167] == gImage_MENU[i * 168 + 167],
+			"repaint the popup right frame");
+	}
+	check(fake_vram[25 * 240 + 36 + 8] == gImage_MENU[8],
+		"top-left frame pixel is the panel pixel, not list content");
 
 	check(draw_pic_count == 1, "draw the popup panel before its controls");
 	check(clear_count == 2, "restore both button-hint backgrounds");

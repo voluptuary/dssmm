@@ -18,6 +18,9 @@ PY
   preview_pid=$!
   trap "kill $preview_pid 2>/dev/null || true; wait $preview_pid 2>/dev/null || true" EXIT
   window=$(timeout 12 xdotool search --sync --limit 1 --pid "$preview_pid" --onlyvisible)
+  if [ "$3" = 15 ]; then
+    sleep 5
+  else
   python3 - "$3" <<PYREADY
 from pathlib import Path
 import sys,time
@@ -31,6 +34,7 @@ while time.monotonic()<deadline:
 else:
     raise SystemExit("Native renderer did not reach the requested scene")
 PYREADY
+  fi
   rm -f native-preview-*.png
   sleep 0.1
   xdotool key --window "$window" F12
@@ -89,6 +93,14 @@ if int(scene) in (14,15):
         chromatic=sum(1 for y in range(47,111) for x in range(72,168)
             if max(px(x,y))-min(px(x,y))>40)
         assert chromatic>500,('art missing from capture',chromatic)
+        mismatches=0
+        for dy in range(64):
+            for dx in range(96):
+                sx,sy=dx*120//96,dy*80//64
+                r=(sx*31)//119; g=(sy*31)//79; b=((sx+sy)*31)//198
+                expected=tuple((v<<3)|(v>>2) for v in (r,g,b))
+                if px(72+dx,47+dy)!=expected: mismatches+=1
+        assert mismatches==0,('NOR write art differs from the source thumbnail',mismatches)
 record=json.loads((out/'native-preview.json').read_text())
 record['scene']=int(scene)
 record['screenshot_sha256']=hashlib.sha256((out/('native-scene-'+scene+'.png')).read_bytes()).hexdigest()

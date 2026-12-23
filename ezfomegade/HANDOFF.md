@@ -632,3 +632,16 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
 - The ROM handle is closed while the thumbnail loads and reopened for the
   write loop, so the art path cannot clobber the open file.
 - `verify-ezfomegade` PASS (223s). Software only; no hardware claim.
+
+## 2026-12-23 (eighth) - Uniform popup frame and VRAM-staged write art
+
+- The popup frame ring is repainted opaquely after `DrawPic`, so colour-key
+  transparency can no longer let the list show through as a thicker top-left
+  edge. `test-popup-button-hints-host` asserts the full ring.
+- The NOR write art is scaled once into idle upper VRAM (`0x06014000`) before
+  the popup image is materialized, then copied to the panel. This survives
+  `Launcher_ResetThumbCache` and `pReadCache` reuse.
+- The native mGBA NOR write scene now verifies the captured PNG pixel-for-pixel
+  against the seeded source thumbnail, and the wait-panel capture has no row
+  fragments above its frame.
+- `verify-ezfomegade` PASS (229s). Software only; no hardware claim.

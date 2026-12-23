@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Mock a complete NOR write for several ROM sizes and check the popup
 # contract: bounded bar, no percentage text, no panel-row restores, and the
-# game art is loaded with the ROM handle closed and drawn before progress.
+# game art is staged before the ROM opens and drawn before progress.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"
@@ -145,10 +145,9 @@ static void run_case(u32 size) {
   reset_case(size);
   u32 result = Loadfile2NOR("/GAMES/GAME.GBA", "/GAMES", 0, 0, 1);
   assert(result == NOR_WRITE_RESULT_OK);
-  assert(event_pos[EV_OPEN] > 0 && event_pos[EV_PANEL] > event_pos[EV_OPEN]);
-  assert(event_pos[EV_CLOSE] > event_pos[EV_PANEL]);
-  assert(event_pos[EV_CACHE] > event_pos[EV_CLOSE]);
-  assert(event_pos[EV_ART] > event_pos[EV_CACHE]);
+  assert(event_pos[EV_CACHE] > 0 && event_pos[EV_CACHE] < event_pos[EV_OPEN]);
+  assert(event_pos[EV_OPEN] < event_pos[EV_PANEL]);
+  assert(event_pos[EV_PANEL] < event_pos[EV_ART]);
   assert(event_pos[EV_INVALIDATE] > event_pos[EV_ART]);
   assert(event_pos[EV_PROGRESS] > event_pos[EV_INVALIDATE]);
   assert(progress_clears > 0);
@@ -171,4 +170,4 @@ PY
 gcc -std=c99 -O2 -Wall -Wextra -Werror -Wno-unused-parameter \
   -I "$root/source" "$tmp/test.c" -o "$tmp/test"
 "$tmp/test"
-printf 'Mock NOR writes: bar bounded for 32MiB/1.3MiB/small/partial sizes; no percentage text or panel-row restores; art loaded with the ROM handle closed and drawn before progress.\n'
+printf 'Mock NOR writes: bar bounded for 32MiB/1.3MiB/small/partial sizes; no percentage text or panel-row restores; art staged before open and drawn before progress.\n'

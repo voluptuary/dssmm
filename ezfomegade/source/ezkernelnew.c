@@ -6972,12 +6972,12 @@ static void Launcher_ThumbBoxSize(int box_w, int box_h, int *draw_w, int *draw_h
 	*draw_h = box_h;
 }
 
-static void Launcher_DrawScaledThumbClip(const u16 *src, int src_w, int src_h, int x, int y, int w, int h)
+static void Launcher_DrawScaledThumbTo(const u16 *src, int src_w, int src_h,
+	u16 *dst, int dst_stride, int x, int y, int w, int h)
 {
 	int dst_y;
-	vu16 *dst_base = (vu16*)VRAM;
 
-	if(!src || src_w <= 0 || src_h <= 0 || w <= 0 || h <= 0)
+	if(!src || !dst || src_w <= 0 || src_h <= 0 || w <= 0 || h <= 0)
 		return;
 
 	for(dst_y = 0; dst_y < h; dst_y++)
@@ -6992,55 +6992,72 @@ static void Launcher_DrawScaledThumbClip(const u16 *src, int src_w, int src_h, i
 			int screen_x = x + dst_x;
 			int src_x = (dst_x * src_w) / w;
 			u16 pixel;
-			if(screen_x < 0 || screen_x >= 240)
+			if(screen_x < 0 || screen_x >= dst_stride)
 				continue;
 			pixel = src[src_y * src_w + src_x];
 			if(pixel != LAUNCHER_THUMB_TRANSPARENT_SENTINEL)
-				dst_base[screen_y * 240 + screen_x] = pixel;
+				dst[screen_y * dst_stride + screen_x] = pixel;
 		}
 	}
 }
+static void Launcher_DrawScaledThumbClip(const u16 *src, int src_w, int src_h, int x, int y, int w, int h)
+{
+	Launcher_DrawScaledThumbTo(src, src_w, src_h, (u16*)VRAM, 240, x, y, w, h);
+}
 
-/* Thumbnail for the NOR write panel. It must be read before the ROM file
-   handle is opened: the thumbnail path shares gfile. */
-static const u16 *nor_write_art;
-static int nor_write_art_w, nor_write_art_h;
+/* Thumbnail for the NOR write panel. Stage the scaled image in the idle
+   upper-VRAM scratch (the motion code rebuilds its map/code on demand), so
+   materializing the popup image in pReadCache cannot wipe it. */
+#define LAUNCHER_NOR_WRITE_ART ((u16*)0x06014000)
+#define LAUNCHER_NOR_WRITE_ART_STRIDE 96
+static u8 nor_write_art_ready;
+static unsigned nor_write_art_w, nor_write_art_h;
+static void nor_write_art_stage(const u16 *pixels, unsigned width, unsigned height)
+{
+	unsigned draw_w = 96, draw_h = 64;
+	if(!pixels) return;
+	if(width == height) draw_w = 64;
+	Launcher_DrawScaledThumbTo(pixels, (int)width, (int)height,
+		LAUNCHER_NOR_WRITE_ART, LAUNCHER_NOR_WRITE_ART_STRIDE,
+		(96 - draw_w) / 2, 0, draw_w, draw_h);
+	nor_write_art_w = draw_w;
+	nor_write_art_h = draw_h;
+	nor_write_art_ready = 1;
+}
 void Launcher_CacheNorWriteArt(const char *filename, const char *rom_dir)
 {
 	u8 *buffer = (u8*)&launcher_thumbnail_workspace;
 
-	nor_write_art = NULL;
+	nor_write_art_ready = 0;
 	/* The browser already resolved this entry's art, including LFN aliases
 	   and CUSTOM paths. Reuse it instead of repeating the lookup from a
 	   possibly different directory context. */
 	if(launcher_cache_selected.valid && launcher_cache_selected.has_thumbnail)
 	{
-		unsigned width=Launcher_ThumbnailSourceWidth();
-		unsigned height=Launcher_ThumbnailSourceHeight();
-		memcpy(buffer, launcher_cache_selected.thumb_data, width * height * 2);
-		nor_write_art = (const u16*)buffer;
-		nor_write_art_w = width;
-		nor_write_art_h = height;
+		nor_write_art_stage((const u16*)launcher_cache_selected.thumb_data,
+			Launcher_ThumbnailSourceWidth(), Launcher_ThumbnailSourceHeight());
 		return;
 	}
 	if(!filename || !rom_dir)
 		return;
 	if(!Launcher_LoadThumbnailForPath(filename, rom_dir, buffer, 0, 0, 0))
 		return;
-	nor_write_art = (const u16*)(buffer + LAUNCHER_THUMB_BMP_HEADER);
-	nor_write_art_w = Launcher_ThumbnailSourceWidth();
-	nor_write_art_h = Launcher_ThumbnailSourceHeight();
+	nor_write_art_stage((const u16*)(buffer + LAUNCHER_THUMB_BMP_HEADER),
+		Launcher_ThumbnailSourceWidth(), Launcher_ThumbnailSourceHeight());
 }
 void Launcher_DrawNorWriteArt(void)
 {
-	int draw_w = 96, draw_h = 64;
+	unsigned row, col;
+	u16 *dst;
 
-	if(!nor_write_art)
+	if(!nor_write_art_ready)
 		return;
-	if(nor_write_art_w == nor_write_art_h)
-		draw_w = 64;
-	Launcher_DrawScaledThumbClip(nor_write_art, nor_write_art_w, nor_write_art_h,
-		36 + (168 - draw_w) / 2, 47, draw_w, draw_h);
+	dst = (u16*)VideoBuffer + 47 * 240 + 36 + (168 - nor_write_art_w) / 2;
+	for(row = 0; row < 64; row++)
+		for(col = 0; col < nor_write_art_w; col++)
+			dst[row * 240 + col] =
+				LAUNCHER_NOR_WRITE_ART[row * LAUNCHER_NOR_WRITE_ART_STRIDE +
+					(96 - nor_write_art_w) / 2 + col];
 }
 
 static u32 Launcher_RoundedThumbPixelVisible(int dst_x, int dst_y, int w, int h)

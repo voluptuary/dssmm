@@ -103,6 +103,7 @@ FRESULT preview_f_closedir(DIR *dir){(void)dir;return FR_OK;}
    screenshot it and check the rendered artwork. */
 static u32 preview_nor_rom_size, preview_nor_rom_pos;
 static u8 preview_nor_hold;
+static unsigned preview_current_scene;
 int NOR_MockFOpen(FIL *file,const TCHAR *path,BYTE mode) {
     (void)mode;
     const char *dot=path?strrchr(path,'.'):NULL;
@@ -138,9 +139,10 @@ int NOR_MockWrite32(u32 address,u8 *buffer,u32 size) {
                 unsigned hi=r>g?(r>b?r:b):(g>b?g:b), lo=r<g?(r<b?r:b):(g<b?g:b);
                 if(hi-lo>4)++chromatic;
             }
-        status[0]=0xd5;status[1]=PREVIEW_SCENE;status[2]=0xaa;
+        status[0]=0xd5;status[1]=(u8)preview_current_scene;status[2]=0xaa;
         status[3]=chromatic>500;
         status[4]=(u8)(chromatic>>8);
+        while(1)VBlankIntrWait();
     }
     return 1;
 }
@@ -257,6 +259,7 @@ static void preview_seed_list_art_slot(unsigned center)
 }
 #endif
 static void preview_draw(unsigned scene,unsigned selected) {
+    preview_current_scene=scene;
     Launcher_ApplyThemeColours();
     if(scene==0){Launcher_DrawStartWindow(selected%4);Launcher_DrawStartClock(1); }
     else if(scene==1)Launcher_SettingsDrawList("Settings",SETTINGS_CATEGORY_TOTAL,selected%SETTINGS_CATEGORY_TOTAL,0,Launcher_SettingsCategoryGetLine);
@@ -275,6 +278,15 @@ static void preview_draw(unsigned scene,unsigned selected) {
         launcher_effective_show_thumbnail=gl_show_Thumbnail;
         Launcher_DrawThemeBGFull(Launcher_GetBGImage());
         Launcher_DrawListBodyFromCache(0,1,1);
+        /* The list draw may reset the thumbnail cache; seed a known slot
+           immediately before the write replay so the expected art is exact. */
+        static u16 nor_art[120*80] EWRAM_BSS;
+        for(unsigned y=0;y<80;++y)for(unsigned x=0;x<120;++x)
+            nor_art[y*120+x]=RGB((x*31)/119,(y*31)/79,((x+y)*31)/198);
+        launcher_thumbnail_style=LAUNCHER_THUMB_STYLE_TITLE;
+        launcher_cache_selected.valid=1;
+        launcher_cache_selected.has_thumbnail=1;
+        launcher_cache_selected.thumb_data=(u8*)nor_art;
         preview_nor_rom_size=1326620;
         preview_nor_hold=1;
         gl_norOffset=0;
