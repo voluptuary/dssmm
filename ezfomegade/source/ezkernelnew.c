@@ -7017,7 +7017,6 @@ void Launcher_CacheNorWriteArt(const char *filename, const char *rom_dir)
 	{
 		unsigned width=Launcher_ThumbnailSourceWidth();
 		unsigned height=Launcher_ThumbnailSourceHeight();
-		/* Copy out of pReadCache: materializing the popup image may reuse it. */
 		memcpy(buffer, launcher_cache_selected.thumb_data, width * height * 2);
 		nor_write_art = (const u16*)buffer;
 		nor_write_art_w = width;

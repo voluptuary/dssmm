@@ -96,6 +96,54 @@ FRESULT preview_f_close(FIL *fp) { (void)fp; preview_serving = 0; return FR_OK; 
 FRESULT preview_f_opendir(DIR *dir,const TCHAR *path){(void)dir;(void)path;preview_dir_cursor=0;return FR_OK;}
 FRESULT preview_f_readdir(DIR *dir,FILINFO *info){(void)dir;memset(info,0,sizeof(*info));if(preview_dir_cursor<PREVIEW_GAME_COUNT){strcpy(info->fname,preview_dir_names[preview_dir_cursor++]);info->fsize=32768;}return FR_OK;}
 FRESULT preview_f_closedir(DIR *dir){(void)dir;return FR_OK;}
+
+/* NOR write replay: the real NORflash_OP.c runs, but card/flash access is
+   mocked (DSSMM_NOR_MOCK) and the ROM comes from a generated virtual file.
+   The first programmed block parks in the Writing panel so the wrapper can
+   screenshot it and check the rendered artwork. */
+static u32 preview_nor_rom_size, preview_nor_rom_pos;
+static u8 preview_nor_hold;
+int NOR_MockFOpen(FIL *file,const TCHAR *path,BYTE mode) {
+    (void)mode;
+    const char *dot=path?strrchr(path,'.'):NULL;
+    if(!file || !dot || strcasecmp(dot,".gba")) return FR_NO_FILE;
+    file->fptr=0; file->obj.objsize=preview_nor_rom_size;
+    preview_nor_rom_pos=0;
+    return FR_OK;
+}
+u32 NOR_MockFSize(FIL *file){(void)file;return preview_nor_rom_size;}
+int NOR_MockFLseek(FIL *file,u32 offset){(void)file;if(offset>preview_nor_rom_size)return FR_DISK_ERR;preview_nor_rom_pos=offset;return FR_OK;}
+int NOR_MockFRead(FIL *file,void *buffer,UINT count,UINT *read) {
+    (void)file;
+    u32 available=preview_nor_rom_size-preview_nor_rom_pos;
+    UINT n=count<available?count:available;
+    for(UINT i=0;i<n;++i)((u8*)buffer)[i]=(u8)(((preview_nor_rom_pos+i)*29u)>>4);
+    preview_nor_rom_pos+=n;
+    if(read)*read=n;
+    return FR_OK;
+}
+int NOR_MockFClose(FIL *file){(void)file;return FR_OK;}
+u8 NOR_MockBlockErase(u32 block_add){(void)block_add;return 1;}
+u16 NOR_MockReadId(void){return 0x223D;}
+int NOR_MockWrite32(u32 address,u8 *buffer,u32 size) {
+    (void)address;(void)buffer;(void)size;
+    if(preview_nor_hold) {
+        volatile u16 *vram=(volatile u16*)0x06000000;
+        volatile u8 *status=(volatile u8*)0x0e000000;
+        unsigned chromatic=0;
+        for(unsigned y=47;y<111;++y)
+            for(unsigned x=72;x<168;++x) {
+                u16 c=vram[y*240+x];
+                unsigned r=c&31,g=(c>>5)&31,b=(c>>10)&31;
+                unsigned hi=r>g?(r>b?r:b):(g>b?g:b), lo=r<g?(r<b?r:b):(g<b?g:b);
+                if(hi-lo>4)++chromatic;
+            }
+        status[0]=0xd5;status[1]=PREVIEW_SCENE;status[2]=0xaa;
+        status[3]=chromatic>500;
+        status[4]=(u8)(chromatic>>8);
+    }
+    return 1;
+}
 /* Seed the Start screen's last-played entry (favourite 0) and its preview
  * cache slot with the first demo game's artwork, scaled like the real
  * thumbnail path. The favourites cache-valid flag stops the loader from
@@ -219,6 +267,19 @@ static void preview_draw(unsigned scene,unsigned selected) {
     } else if(scene==6) {
         const char *lines[]={"DS Style visual reference","Actual kernel renderer","Deterministic test data","No flashcard IO"};
         Launcher_DrawHelpTextPage("Info",lines,4,0);
+    } else if(scene==15) {
+        /* Full write replay: real Loadfile2NOR, mocked card/flash and a
+           generated virtual-SD ROM, with the browser's matched artwork. */
+        preview_artwork(1,7);
+        gl_show_Thumbnail=LAUNCHER_VIEW_LIST;
+        launcher_effective_show_thumbnail=gl_show_Thumbnail;
+        Launcher_DrawThemeBGFull(Launcher_GetBGImage());
+        Launcher_DrawListBodyFromCache(0,1,1);
+        preview_nor_rom_size=1326620;
+        preview_nor_hold=1;
+        gl_norOffset=0;
+        game_total_NOR=0;
+        Loadfile2NOR((TCHAR*)preview_dir_names[1], "/", 0, 0, 1);
     } else {
         gl_show_Thumbnail=scene==8?LAUNCHER_VIEW_VERTICAL:scene==11?LAUNCHER_VIEW_LIST_ART:scene==12?LAUNCHER_VIEW_LIST:LAUNCHER_VIEW_HORIZONTAL;
         launcher_effective_show_thumbnail=gl_show_Thumbnail;
@@ -272,15 +333,15 @@ int main(void) {
     preview_seed_start_game();
     unsigned scene=PREVIEW_SCENE,selected=PREVIEW_SCENE==9?0:(PREVIEW_SCENE==10?3:(PREVIEW_SCENE>=7?1:0));
     const volatile u8 *request=(const volatile u8*)0x0e000000;
-    if(request[0]==0xd6 && request[1]<15 && request[2]==0xaa)scene=request[1];
+    if(request[0]==0xd6 && request[1]<16 && request[2]==0xaa)scene=request[1];
     if(scene>=7)selected=scene==9?0:(scene==10?3:1);
     preview_draw(scene,selected);
     while(1) {
         VBlankIntrWait();scanKeys();u16 keys=keysDown();
         /* Scene 6 is a fixture-only Info page, not a hardware screen:
            scene cycling skips it so recordings only show real screens. */
-        if(keys&KEY_R){scene=(scene+1)%15; if(scene==6)scene=7; selected=scene==9?0:(scene==10?3:(scene>=7?1:0));}
-        if(keys&KEY_L){scene=(scene+14)%15; if(scene==6)scene=5; selected=scene==9?0:(scene==10?3:(scene>=7?1:0));}
+        if(keys&KEY_R){scene=(scene+1)%16; if(scene==6)scene=7; selected=scene==9?0:(scene==10?3:(scene>=7?1:0));}
+        if(keys&KEY_L){scene=(scene+15)%16; if(scene==6)scene=5; selected=scene==9?0:(scene==10?3:(scene>=7?1:0));}
         if(scene==9 && (keys&KEY_A)){scene=(PREVIEW_FOLDER_ART&&selected==4)?13:10;selected=scene==13?1:3;}
         else if((scene==10||scene==13) && (keys&KEY_B)){int was_videos=(scene==13);scene=9;selected=was_videos?4:0;}
         if(scene>=7 && scene!=11 && (keys&(KEY_DOWN|KEY_UP|KEY_LEFT|KEY_RIGHT))) {

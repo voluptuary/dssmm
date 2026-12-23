@@ -52,6 +52,9 @@ endif
 ifneq ($(strip $(PREVIEW_DARK)),)
 CFLAGS += -DPREVIEW_DARK=$(PREVIEW_DARK)
 endif
+ifeq ($(strip $(PREVIEW_NOR_MOCK)),1)
+CFLAGS += -DDSSMM_NOR_MOCK
+endif
 
 CXXFLAGS	:=	$(CFLAGS) -fno-rtti -fno-exceptions
 

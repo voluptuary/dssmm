@@ -18,6 +18,25 @@
 #include "nor_catalog_transaction.h"
 //#define DEBUG
 
+/* Native-preview seam: mock only the card/flash primitives, never the
+   loader, FatFs or rendering. See tests/native-menu-preview.c. */
+#ifdef DSSMM_NOR_MOCK
+u8 NOR_MockBlockErase(u32 block_add);
+int NOR_MockWrite32(u32 address, u8 *buffer, u32 size);
+u16 NOR_MockReadId(void);
+int NOR_MockFOpen(FIL *file, const TCHAR *path, BYTE mode);
+u32 NOR_MockFSize(FIL *file);
+int NOR_MockFLseek(FIL *file, u32 offset);
+int NOR_MockFRead(FIL *file, void *buffer, UINT count, UINT *read);
+int NOR_MockFClose(FIL *file);
+#define Read_S98NOR_ID NOR_MockReadId
+#define f_open NOR_MockFOpen
+#define f_size NOR_MockFSize
+#define f_lseek NOR_MockFLseek
+#define f_read NOR_MockFRead
+#define f_close NOR_MockFClose
+#endif
+
 extern FM_NOR_FS pNorFS[MAX_NOR]EWRAM_BSS;
 extern u8 pReadCache [MAX_pReadCache_size]EWRAM_BSS;
 extern u32 gl_currentpage;
@@ -33,6 +52,13 @@ typedef struct
 	u8 clear_art_paths;
 } NOR_CatalogPersistContext;
 
+#ifdef DSSMM_NOR_MOCK
+static int NOR_PersistCatalog(void *context)
+{
+	(void)context;
+	return 1;
+}
+#else
 static int NOR_PersistCatalog(void *context)
 {
 	NOR_CatalogPersistContext *persist = (NOR_CatalogPersistContext*)context;
@@ -43,7 +69,14 @@ static int NOR_PersistCatalog(void *context)
 		sizeof(FM_NOR_FS) * MAX_NOR, persist->art_path_slot,
 		persist->art_path, persist->clear_art_paths);
 }
+#endif
 
+#ifdef DSSMM_NOR_MOCK
+static u8 NOR_EraseAllPPB(void)
+{
+	return 1;
+}
+#else
 static u8 NOR_EraseAllPPB(void)
 {
 	vu16 *flash = (vu16*)FlashBase_S98;
@@ -90,6 +123,7 @@ static u8 NOR_EraseAllPPB(void)
 	flash[0] = 0x00;
 	return succeeded;
 }
+#endif
 
 #define NOR_CAPACITY_BYTES 0x04000000UL
 #define NOR_WINDOW_BYTES   0x00800000UL
@@ -169,6 +203,12 @@ void Chip_Reset()
 	*((vu16 *)(FlashBase_S98)) = 0xF0 ;
 }
 //---------------------------------------------------------------
+#ifdef DSSMM_NOR_MOCK
+u8 Block_Erase(u32 blockAdd)
+{
+	return NOR_MockBlockErase(blockAdd);
+}
+#else
 u8 Block_Erase(u32 blockAdd) //0x20000 BYTE pre block
 {
 	vu16 page;
@@ -236,6 +276,7 @@ u8 Block_Erase(u32 blockAdd) //0x20000 BYTE pre block
 	SetRompage(gl_currentpage);
 	return 1;
 }
+#endif
 //-----------------------------------------------------------
 static void NOR_ChipEraseProgress(void *context)
 {
@@ -344,6 +385,12 @@ u8 FormatNor()
 }
 //---------------------------------------------------------------
 //---------------------------------------------------------------
+#ifdef DSSMM_NOR_MOCK
+u8 WriteFlash_with32word(u32 address,u8 *buffer,u32 size)
+{
+	return (u8)NOR_MockWrite32(address, buffer, size);
+}
+#else
 u8 WriteFlash_with32word(u32 address,u8 *buffer,u32 size)
 {
 	vu16 page;
@@ -392,6 +439,7 @@ u8 WriteFlash_with32word(u32 address,u8 *buffer,u32 size)
 	SetRompage(gl_currentpage);
 	return 1;
 }
+#endif
 //-----------------------------------------------------------
 u32 Loadfile2NOR(TCHAR *filename, const TCHAR *rom_dir, u32 NORaddress,
 	u16 have_patch,u8 SAVEMODE)
@@ -444,7 +492,6 @@ u32 Loadfile2NOR(TCHAR *filename, const TCHAR *rom_dir, u32 NORaddress,
 	if(norid != 0x223D)//S98
 		return NOR_WRITE_RESULT_DEVICE_ERROR;
 
-	Launcher_CacheNorWriteArt(filename, rom_dir);
 	res = f_open(&gfile, source_path, FA_READ);
 	if(res != FR_OK)
 		return NOR_WRITE_RESULT_FILE_ERROR;
@@ -509,7 +556,22 @@ u32 Loadfile2NOR(TCHAR *filename, const TCHAR *rom_dir, u32 NORaddress,
 		DrawHZText12(gl_writing, title_length, (240 - title_length * 6) / 2,
 			31, gl_color_text, 1);
 	}
+	/* The thumbnail path shares gfile: load it with the ROM handle closed,
+	   after the popup image has been materialized. */
+	if(f_close(&gfile) != FR_OK)
+	{
+		file_open = 0;
+		return NOR_WRITE_RESULT_FILE_ERROR;
+	}
+	file_open = 0;
+	Launcher_CacheNorWriteArt(filename, rom_dir);
 	Launcher_DrawNorWriteArt();
+	if(f_open(&gfile, source_path, FA_READ) != FR_OK)
+	{
+		result = NOR_WRITE_RESULT_FILE_ERROR;
+		goto close_file;
+	}
+	file_open = 1;
 	Launcher_InvalidateMenuImage(); /* the write loop reuses pReadCache */
 	for(blocknum=0;blocknum<filesize;blocknum+=NOR_BLOCK_SIZE)
 	{

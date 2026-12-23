@@ -619,3 +619,16 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
   it out of `pReadCache`, avoiding the dark NOTFOUND placeholder.
 - EZ native preview scene 14 mirrors the wait panel for visual coverage.
 - `verify-ezfomegade` PASS (193s). Software only; no hardware claim.
+
+## 2026-12-23 (seventh) - Full-stack NOR write preview
+
+- Added a native mGBA scene that runs the real `Loadfile2NOR` against a
+  generated virtual-SD ROM and matched browser artwork. `DSSMM_NOR_MOCK`
+  replaces only the card/flash primitives (block erase, 32-bit program,
+  NOR ID, PPB erase, catalog persist and FatFs) for the preview.
+- The preview asserts the Writing panel rendered chromatic game art into
+  VRAM and the saved capture, and that the wait panel leaves no row fragments
+  above its frame.
+- The ROM handle is closed while the thumbnail loads and reopened for the
+  write loop, so the art path cannot clobber the open file.
+- `verify-ezfomegade` PASS (223s). Software only; no hardware claim.

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Mock a complete NOR write for several ROM sizes and check the popup
 # contract: bounded bar, no percentage text, no panel-row restores, and the
-# game art is cached before the ROM file is opened and drawn once.
+# game art is loaded with the ROM handle closed and drawn before progress.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"
@@ -56,7 +56,7 @@ static char *gl_writing = "Writing...";
 static u32 gl_reset_on, gl_rts_on, gl_sleep_on, gl_cheat_on;
 static u32 gl_color_selectBG_sd = 1, gl_color_text = 2;
 
-enum { EV_CACHE = 1, EV_OPEN, EV_PANEL, EV_ART, EV_INVALIDATE, EV_PROGRESS, EV_END };
+enum { EV_CACHE = 1, EV_OPEN, EV_PANEL, EV_ART, EV_INVALIDATE, EV_PROGRESS, EV_CLOSE, EV_END };
 static int event_pos[EV_END];
 static unsigned event_seq;
 static void event(unsigned id) { if (event_pos[id] < 0) event_pos[id] = (int)++event_seq; }
@@ -118,7 +118,7 @@ static int f_read(FIL *file, void *buffer, UINT count, UINT *read) {
   *read = n;
   return 0;
 }
-static int f_close(FIL *file) { (void)file; return 0; }
+static int f_close(FIL *file) { (void)file; event(EV_CLOSE); return 0; }
 
 static u16 Read_S98NOR_ID(void) { return 0x223D; }
 static int NOR_EraseAllPPB(void) { return 1; }
@@ -145,11 +145,12 @@ static void run_case(u32 size) {
   reset_case(size);
   u32 result = Loadfile2NOR("/GAMES/GAME.GBA", "/GAMES", 0, 0, 1);
   assert(result == NOR_WRITE_RESULT_OK);
-  assert(event_pos[EV_CACHE] > 0 && event_pos[EV_CACHE] < event_pos[EV_OPEN]);
-  assert(event_pos[EV_OPEN] < event_pos[EV_PANEL]);
-  assert(event_pos[EV_PANEL] < event_pos[EV_ART]);
-  assert(event_pos[EV_ART] < event_pos[EV_INVALIDATE]);
-  assert(event_pos[EV_INVALIDATE] < event_pos[EV_PROGRESS]);
+  assert(event_pos[EV_OPEN] > 0 && event_pos[EV_PANEL] > event_pos[EV_OPEN]);
+  assert(event_pos[EV_CLOSE] > event_pos[EV_PANEL]);
+  assert(event_pos[EV_CACHE] > event_pos[EV_CLOSE]);
+  assert(event_pos[EV_ART] > event_pos[EV_CACHE]);
+  assert(event_pos[EV_INVALIDATE] > event_pos[EV_ART]);
+  assert(event_pos[EV_PROGRESS] > event_pos[EV_INVALIDATE]);
   assert(progress_clears > 0);
   assert(max_fill == NOR_PROGRESS_W);
   assert(erases == writes);
@@ -170,4 +171,4 @@ PY
 gcc -std=c99 -O2 -Wall -Wextra -Werror -Wno-unused-parameter \
   -I "$root/source" "$tmp/test.c" -o "$tmp/test"
 "$tmp/test"
-printf 'Mock NOR writes: bar bounded for 32MiB/1.3MiB/small/partial sizes; no percentage text or panel-row restores; art cached before open and drawn before progress.\n'
+printf 'Mock NOR writes: bar bounded for 32MiB/1.3MiB/small/partial sizes; no percentage text or panel-row restores; art loaded with the ROM handle closed and drawn before progress.\n'

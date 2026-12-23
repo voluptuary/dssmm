@@ -4,7 +4,7 @@ from pathlib import Path
 import argparse,os,subprocess,struct,json,hashlib
 root=Path(__file__).resolve().parents[1]
 FOLDERS=('Game Boy','NES','PC Engine','Game Gear','Videos','Music')
-p=argparse.ArgumentParser();p.add_argument('--scene',type=int,default=0,choices=range(15));p.add_argument('--art-dir',type=Path);p.add_argument('--art-style',choices=('title','box'),default='title');p.add_argument('--folder-art-archive',type=Path);p.add_argument('--games-file',type=Path,help='JSON list of five {"name","slug"} entries staged with --art-dir (showcase sets)');p.add_argument('--theme',type=int,default=0);p.add_argument('--dark',action='store_true');p.add_argument('--language',choices=('uk','us'),default='uk');p.add_argument('--art-position',choices=('bottom','center','top'),default='bottom');a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--scene',type=int,default=0,choices=range(16));p.add_argument('--art-dir',type=Path);p.add_argument('--art-style',choices=('title','box'),default='title');p.add_argument('--folder-art-archive',type=Path);p.add_argument('--games-file',type=Path,help='JSON list of five {"name","slug"} entries staged with --art-dir (showcase sets)');p.add_argument('--theme',type=int,default=0);p.add_argument('--dark',action='store_true');p.add_argument('--language',choices=('uk','us'),default='uk');p.add_argument('--art-position',choices=('bottom','center','top'),default='bottom');a=p.parse_args()
 DEFAULT_GAMES=[{"name":"Tiny Digger (USA).gba","slug":"tiny-digger"},{"name":"Dino Splash (USA).gba","slug":"dino-splash"},{"name":"Solar Knight (USA).gba","slug":"solar-knight"},{"name":"Cyber Fox (USA).nes","slug":"cyber-fox"},{"name":"Space Marauder (USA).gbc","slug":"space-marauder"}]
 games=json.loads(a.games_file.read_text()) if a.games_file else DEFAULT_GAMES
 assert len(games)==5 and all(set(g)=={"name","slug"} for g in games),games
@@ -38,7 +38,7 @@ files.append('native-menu-preview.c')
 (root/'build').mkdir(exist_ok=True)
 obj=root/'build-preview/native-menu-preview.o'
 if obj.exists():obj.unlink()
-subprocess.run(['make','-j2','BUILD=build-preview','TARGET=native-preview','SOURCES=source source/ff15 tests','CFILES='+' '.join(files),'PREVIEW_SCENE='+str(a.scene),'PREVIEW_THEME_INDEX='+str(a.theme),'PREVIEW_DARK='+str(int(a.dark))],cwd=root,check=True)
+subprocess.run(['make','-j2','BUILD=build-preview','TARGET=native-preview','SOURCES=source source/ff15 tests','CFILES='+' '.join(files),'PREVIEW_SCENE='+str(a.scene),'PREVIEW_THEME_INDEX='+str(a.theme),'PREVIEW_DARK='+str(int(a.dark)),'PREVIEW_NOR_MOCK=1'],cwd=root,check=True)
 import shutil
 for suffix in ('elf','gba'):
  shutil.copy2(root/('native-preview.'+suffix),root/'build'/('native-preview.'+suffix))
