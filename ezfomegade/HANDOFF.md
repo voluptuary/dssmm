@@ -572,3 +572,20 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
 - `test-nor-write-progress.sh` covers the zero total, bounded fill and
   percentage dedup. `verify-ezfomegade` PASS (158s). Software only; no
   hardware claim.
+
+## 2026-12-23 (third) - NOR popup follow-up
+
+- Reverted the one-pixel framed panel: it made the popup border thick and did
+  not remove the upper-left artifact. The panel keeps its original thin frame.
+- The Writing panel's art load now runs before `gfile` is opened. The
+  thumbnail path shares `gfile`, so loading it after `f_open` broke the NOR
+  write with a File error.
+- The garbled band above the bar was the panel-row restore reading
+  `gImage_MENU`, which is materialized in `pReadCache` - the same buffer the
+  write loop overwrites with ROM data. The restore and percentage text stay
+  removed.
+- Added `test-nor-write-popup-host.sh`: real `Loadfile2NOR` with mock FatFs and
+  flash for 32 MiB, 1,326,620 bytes, sub-block, exact-block, partial-block and
+  multi-block files. It asserts a bounded bar, no percentage text, no panel-row
+  restores, art cached before open and drawn before progress.
+- `verify-ezfomegade` PASS (176s). Software only; no hardware claim.

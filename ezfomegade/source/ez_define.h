@@ -3,8 +3,9 @@
 
 void Launcher_DrawNORWriteBackground(void);
 void Launcher_UpdateNORWriteClock(unsigned int force);
-void Launcher_DrawNorWriteArt(const char *filename, const char *rom_dir);
-void Launcher_DrawPopupPanelFramedAt(unsigned int x, unsigned int y);
+void Launcher_DrawPopupPanelAt(unsigned int x, unsigned int y);
+void Launcher_CacheNorWriteArt(const char *filename, const char *rom_dir);
+void Launcher_DrawNorWriteArt(void);
 
 #include "fat_table_builder.h"
 

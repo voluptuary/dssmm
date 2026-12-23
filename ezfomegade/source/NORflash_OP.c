@@ -305,7 +305,7 @@ u8 FormatNor()
 		if (keys & KEY_A) {
 			u16 message_length = DrawText12VisibleLength(gl_formatnor_info2);
 			u16 message_x = (240 - message_length * 6) / 2;
-			Launcher_DrawPopupPanelFramedAt(36, 25);
+			Launcher_DrawPopupPanelAt(36, 25);
 			// The status panel is only 168 pixels wide. Split the English message
 			// into three centered lines so the full text stays inside its window.
 			if(strcmp(gl_formatnor_info2,
@@ -444,6 +444,7 @@ u32 Loadfile2NOR(TCHAR *filename, const TCHAR *rom_dir, u32 NORaddress,
 	if(norid != 0x223D)//S98
 		return NOR_WRITE_RESULT_DEVICE_ERROR;
 
+	Launcher_CacheNorWriteArt(filename, rom_dir);
 	res = f_open(&gfile, source_path, FA_READ);
 	if(res != FR_OK)
 		return NOR_WRITE_RESULT_FILE_ERROR;
@@ -501,14 +502,14 @@ u32 Loadfile2NOR(TCHAR *filename, const TCHAR *rom_dir, u32 NORaddress,
 
 	progress_blocks = (fileneedsize + NOR_BLOCK_SIZE - 1) / NOR_BLOCK_SIZE;
 	Launcher_DrawNORWriteBackground();
-	Launcher_DrawPopupPanelFramedAt(36, 25);
+	Launcher_DrawPopupPanelAt(36, 25);
 	{
 		u16 title_length = DrawText12VisibleLength(gl_writing);
 		if(title_length > 26) title_length = 26;
 		DrawHZText12(gl_writing, title_length, (240 - title_length * 6) / 2,
 			31, gl_color_text, 1);
 	}
-	Launcher_DrawNorWriteArt(filename, rom_dir);
+	Launcher_DrawNorWriteArt();
 	for(blocknum=0;blocknum<filesize;blocknum+=NOR_BLOCK_SIZE)
 	{
 		NOR_DrawWriteProgress(blocknum / NOR_BLOCK_SIZE, progress_blocks,

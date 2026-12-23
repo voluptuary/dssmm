@@ -1819,11 +1819,10 @@ static void UIAudio_PlaySfx(UI_SFX_ID id)
 
 #include "popup_chrome.h"
 
-/* NOR flash operations live in another translation unit; expose the
-   framed panel without leaking the popup header's static dependencies. */
-void Launcher_DrawPopupPanelFramedAt(unsigned int x, unsigned int y)
+/* NOR flash operations live in another translation unit. */
+void Launcher_DrawPopupPanelAt(unsigned int x, unsigned int y)
 {
-	Launcher_DrawPopupPanelFramed(x, y);
+	Launcher_DrawPopupPanel(x, y);
 }
 #include "menu_fade.h"
 #include "launch_screen.h"
@@ -6991,24 +6990,32 @@ static void Launcher_DrawScaledThumbClip(const u16 *src, int src_w, int src_h, i
 	}
 }
 
-/* Draw the ROM thumbnail inside the NOR write panel. The thumbnail
-   workspace is idle while the write popup owns the screen. */
-void Launcher_DrawNorWriteArt(const char *filename, const char *rom_dir)
+/* Thumbnail for the NOR write panel. It must be read before the ROM file
+   handle is opened: the thumbnail path shares gfile. */
+static const u16 *nor_write_art;
+static int nor_write_art_w, nor_write_art_h;
+void Launcher_CacheNorWriteArt(const char *filename, const char *rom_dir)
 {
 	u8 *buffer = (u8*)&launcher_thumbnail_workspace;
-	const u16 *pixels;
-	int src_w, src_h, draw_w = 96, draw_h = 64;
 
+	nor_write_art = NULL;
 	if(!filename || !rom_dir)
 		return;
 	if(!Launcher_LoadThumbnailForPath(filename, rom_dir, buffer, 0, 0, 0))
 		return;
-	pixels = (const u16*)(buffer + LAUNCHER_THUMB_BMP_HEADER);
-	src_w = Launcher_ThumbnailSourceWidth();
-	src_h = Launcher_ThumbnailSourceHeight();
-	if(src_w == src_h)
+	nor_write_art = (const u16*)(buffer + LAUNCHER_THUMB_BMP_HEADER);
+	nor_write_art_w = Launcher_ThumbnailSourceWidth();
+	nor_write_art_h = Launcher_ThumbnailSourceHeight();
+}
+void Launcher_DrawNorWriteArt(void)
+{
+	int draw_w = 96, draw_h = 64;
+
+	if(!nor_write_art)
+		return;
+	if(nor_write_art_w == nor_write_art_h)
 		draw_w = 64;
-	Launcher_DrawScaledThumbClip(pixels, src_w, src_h,
+	Launcher_DrawScaledThumbClip(nor_write_art, nor_write_art_w, nor_write_art_h,
 		36 + (168 - draw_w) / 2, 47, draw_w, draw_h);
 }
 
@@ -16616,7 +16623,7 @@ static u32 Launcher_EraseNorTitle(u32 erase_start, u32 file_size)
 	{
 		char status[] = "Deleting, please wait...";
 		u32 text_width = DrawText12VisibleLength(status) * 6;
-		Launcher_DrawPopupPanelFramed(36, 25);
+		Launcher_DrawPopupPanel(36, 25);
 		DrawHZText12(status, 0, 36 + (168 - text_width) / 2, 68,
 			gl_color_text, 1);
 	}
@@ -16809,7 +16816,6 @@ u8 NOR_list_MENU(u32 show_offset,	u32 file_select)
 				}
 				else
 				{
-					Launcher_DrawPopupPanelFramed(36, 25);
 					Launcher_DrawNorDeleteNotice();
 					Launcher_WaitForNorDeleteNotice();
 				}
