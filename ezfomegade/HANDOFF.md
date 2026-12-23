@@ -609,3 +609,13 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
 - EZ native preview scene 14 now stages the real cache/art draw so the popup
   art path stays covered.
 - `verify-ezfomegade` PASS (198s). Software only; no hardware claim.
+
+## 2026-12-23 (sixth) - NOR wait panel repaint
+
+- Please-wait panels for delete/format now repaint the browser body from the
+  active background before drawing the panel, so list rows no longer peek
+  above or below the frame (the upper-left artifact in the owner photo).
+- The Writing panel reuses the browser's resolved thumbnail cache and copies
+  it out of `pReadCache`, avoiding the dark NOTFOUND placeholder.
+- EZ native preview scene 14 mirrors the wait panel for visual coverage.
+- `verify-ezfomegade` PASS (193s). Software only; no hardware claim.

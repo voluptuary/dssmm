@@ -305,7 +305,7 @@ u8 FormatNor()
 		if (keys & KEY_A) {
 			u16 message_length = DrawText12VisibleLength(gl_formatnor_info2);
 			u16 message_x = (240 - message_length * 6) / 2;
-			Launcher_DrawPopupPanelAt(36, 25);
+			Launcher_PrepareNorWaitPanel();
 			// The status panel is only 168 pixels wide. Split the English message
 			// into three centered lines so the full text stays inside its window.
 			if(strcmp(gl_formatnor_info2,

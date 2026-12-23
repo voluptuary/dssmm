@@ -1824,6 +1824,13 @@ void Launcher_DrawPopupPanelAt(unsigned int x, unsigned int y)
 {
 	Launcher_DrawPopupPanel(x, y);
 }
+/* A wait panel is modal: repaint the browser body first so list rows do
+   not peek above or below the 168x110 frame. */
+void Launcher_PrepareNorWaitPanel(void)
+{
+	Launcher_ClearWithThemeBG((const u16*)Launcher_GetBGImage(), 0, 16, 240, 144);
+	Launcher_DrawPopupPanel(36, 25);
+}
 void Launcher_InvalidateMenuImage(void)
 {
 	Launcher_InvalidateMaterializedBG();
@@ -16641,7 +16648,7 @@ static u32 Launcher_EraseNorTitle(u32 erase_start, u32 file_size)
 	{
 		char status[] = "Deleting, please wait...";
 		u32 text_width = DrawText12VisibleLength(status) * 6;
-		Launcher_DrawPopupPanel(36, 25);
+		Launcher_PrepareNorWaitPanel();
 		DrawHZText12(status, 0, 36 + (168 - text_width) / 2, 68,
 			gl_color_text, 1);
 	}

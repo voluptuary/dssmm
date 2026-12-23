@@ -13,10 +13,8 @@ static u32 DrawText12VisibleLength(char *text)
 	return length;
 }
 
-static void Launcher_DrawPopupPanel(u32 x, u32 y)
+static void Launcher_PrepareNorWaitPanel(void)
 {
-	(void)x;
-	(void)y;
 }
 
 static void DrawHZText12(char *text, u32 length, u32 x, u32 y, u32 color,
