@@ -11,6 +11,15 @@ static uint16_t le16(const uint8_t *p) { return p[0] | ((uint16_t)p[1] << 8); }
 static uint32_t le32(const uint8_t *p) {
   return le16(p) | ((uint32_t)le16(p + 2) << 16);
 }
+/* Transparent artwork keeps the framebuffer behind zero pixels. */
+static inline uint16_t artwork_blend_pair(uint16_t pair, volatile uint16_t *dst) {
+  if (!(pair & 255) || !(pair & 0xff00)) {
+    uint16_t bg = *dst;
+    if (!(pair & 255)) pair = (pair & 0xff00) | (bg & 255);
+    if (!(pair & 0xff00)) pair = (pair & 0x00ff) | (bg & 0xff00);
+  }
+  return pair;
+}
 uint16_t artwork_palette_color(unsigned index) {
   if (index >= ARTWORK_PALETTE_SIZE) return 0;
   unsigned r = index % 6, g = (index / 6) % 6, b = index / 36;
@@ -196,6 +205,15 @@ bool artwork_blit_scaled_cropped(volatile uint16_t *frame, const uint16_t *pixel
       }
       int pairs=(right-col)>>1;
       const uint8_t *map=sample+col;
+      while(pairs>=4) {
+        unsigned a0=src[map[0]],a1=src[map[1]],a2=src[map[2]],a3=src[map[3]];
+        unsigned a4=src[map[4]],a5=src[map[5]],a6=src[map[6]],a7=src[map[7]];
+        dst[0]=(uint16_t)(a0|(a1<<8));
+        dst[1]=(uint16_t)(a2|(a3<<8));
+        dst[2]=(uint16_t)(a4|(a5<<8));
+        dst[3]=(uint16_t)(a6|(a7<<8));
+        dst+=4; map+=8; pairs-=4;
+      }
       while(pairs--) {
         unsigned a0=src[*map++],a1=src[*map++];
         *dst++=(uint16_t)(a0|(a1<<8));
@@ -217,15 +235,19 @@ bool artwork_blit_scaled_cropped(volatile uint16_t *frame, const uint16_t *pixel
       }
       int pairs=(right-col)>>1;
       const uint8_t *map=sample+col;
+      while(pairs>=4) {
+        unsigned a0=src[map[0]],a1=src[map[1]],a2=src[map[2]],a3=src[map[3]];
+        unsigned a4=src[map[4]],a5=src[map[5]],a6=src[map[6]],a7=src[map[7]];
+        dst[0]=artwork_blend_pair((uint16_t)(a0|(a1<<8)), dst+0);
+        dst[1]=artwork_blend_pair((uint16_t)(a2|(a3<<8)), dst+1);
+        dst[2]=artwork_blend_pair((uint16_t)(a4|(a5<<8)), dst+2);
+        dst[3]=artwork_blend_pair((uint16_t)(a6|(a7<<8)), dst+3);
+        dst+=4; map+=8; pairs-=4;
+      }
       while(pairs--) {
         unsigned a0=src[*map++],a1=src[*map++];
-        uint16_t pair=(uint16_t)(a0|(a1<<8));
-        if(!a0 || !a1) {
-          uint16_t bg=*dst;
-          if(!a0)pair=(pair&0xff00)|(bg&255);
-          if(!a1)pair=(pair&0x00ff)|(bg&0xff00);
-        }
-        *dst++=pair;
+        *dst=artwork_blend_pair((uint16_t)(a0|(a1<<8)), dst);
+        ++dst;
       }
       if((right-col)&1) {
         unsigned v=src[sample[right-1]];

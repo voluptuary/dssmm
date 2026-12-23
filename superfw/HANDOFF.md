@@ -1086,3 +1086,18 @@ docs/AUDIT-2026-12-21.md for continuation. verify-superfw PASS (876s).
   GBAtxt, Image Viewer) to `v8.5.0-superfw`. SD and Lite share one ZIP;
   contents are derived from the board image and hash-verified in a FAT32
   round-trip. See `docs/releases/v8.5.0-superfw-publication.json`.
+
+## 2026-12-23 (second) - Carousel motion cadence and blitter
+
+- Carousel motion advances one trajectory step per rendered frame
+  (`fcnt ? 1 : 0`) instead of by elapsed VBlanks, so an overrunning frame no
+  longer skips intermediate positions; this matches the EZ-FLASH animation
+  loop.
+- Unrolled the scaled-art pair loops four pairs at a time and shared the
+  transparent-pair blend. Horizontal Title mid-motion fixture: artwork
+  177,548 -> 161,074 cycles (-9.3%), total 454,031 -> 437,557. Synthetic
+  mGBA cycles, not physical FPS.
+- Mode 3 remains a separate architectural question; EZ's smoothness comes
+  from its clip-composited motion buffer and VBlank present, not just
+  direct color.
+- `verify-superfw` PASS (971s, all three boards; software only).

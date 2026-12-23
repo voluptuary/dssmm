@@ -3841,7 +3841,10 @@ void menu_render(unsigned fcnt) {
     return;
   }
   if (carousel_source_active() && browser_view && menu_animations)
-    browser_motion_offset = browser_motion_advance(&browser_motion, browser_motion_offset, fcnt);
+    /* One trajectory step per rendered frame, like the EZ-FLASH animation
+       loop. Advancing by elapsed VBlanks skipped intermediate positions
+       whenever a frame overran, which is the visible carousel choppiness. */
+    browser_motion_offset = browser_motion_advance(&browser_motion, browser_motion_offset, fcnt ? 1 : 0);
   else
     browser_motion_offset = 0;
   if(!menu_animations){

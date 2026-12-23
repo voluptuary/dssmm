@@ -104,3 +104,13 @@ active lease, reloads the persisted changed clock-format setting, and checks the
 normal Title/Box focus/neighbor pixels. Bothfonts were checked locally; the
 DSSMM-font pair is part of verify.sh. Standard mGBA0.10.1/Xvfb is unchanged; no
 BIOS, emulator patch, new dependency or physical SuperCard timing claim.
+
+## 2026-12-23 motion-step and blitter pass
+
+The carousel now advances exactly one trajectory step per rendered frame;
+it previously advanced by elapsed VBlanks, which skipped intermediate
+positions whenever a frame overran. The scaled-art pair loops are also
+unrolled four pairs at a time. On the horizontal Title motion fixture at
+`PREVIEW_OFFSET=128`, artwork cost dropped from 177,548 to 161,074 cycles
+(-9.3%) and the total fixture from 454,031 to 437,557. These are synthetic
+mGBA ROM fixture cycles, not physical firmware FPS or input latency.
