@@ -7003,6 +7003,20 @@ void Launcher_CacheNorWriteArt(const char *filename, const char *rom_dir)
 	u8 *buffer = (u8*)&launcher_thumbnail_workspace;
 
 	nor_write_art = NULL;
+	/* The browser already resolved this entry's art, including LFN aliases
+	   and CUSTOM paths. Reuse it instead of repeating the lookup from a
+	   possibly different directory context. */
+	if(launcher_cache_selected.valid && launcher_cache_selected.has_thumbnail)
+	{
+		unsigned width=Launcher_ThumbnailSourceWidth();
+		unsigned height=Launcher_ThumbnailSourceHeight();
+		/* Copy out of pReadCache: materializing the popup image may reuse it. */
+		memcpy(buffer, launcher_cache_selected.thumb_data, width * height * 2);
+		nor_write_art = (const u16*)buffer;
+		nor_write_art_w = width;
+		nor_write_art_h = height;
+		return;
+	}
 	if(!filename || !rom_dir)
 		return;
 	if(!Launcher_LoadThumbnailForPath(filename, rom_dir, buffer, 0, 0, 0))

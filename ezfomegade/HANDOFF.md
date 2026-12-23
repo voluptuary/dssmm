@@ -598,3 +598,14 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
 - `test-nor-write-popup-host.sh` asserts the invalidation happens after the
   panel/art draw and before the first progress update.
 - `verify-ezfomegade` PASS (186s). Software only; no hardware claim.
+
+## 2026-12-23 (fifth) - NOR write art source
+
+- The Writing panel now reuses the thumbnail the browser already resolved
+  (`launcher_cache_selected`) and copies it out of `pReadCache` into the shared
+  thumbnail workspace before the popup image can be materialized. A path
+  lookup remains only as a fallback when the cache is invalid. This avoids the
+  dark NOTFOUND placeholder seen on hardware.
+- EZ native preview scene 14 now stages the real cache/art draw so the popup
+  art path stays covered.
+- `verify-ezfomegade` PASS (198s). Software only; no hardware claim.
