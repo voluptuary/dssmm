@@ -6,6 +6,15 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-24 — Harden mGBA window discovery
+
+- Native launch/menu-preview fixtures now poll for the mGBA window with a
+  bounded retry instead of aborting on transient `xdotool search --sync` X
+  errors (`64ea3127`). On clean integrated tree `e0541158`, `make verify-all`
+  passes all lanes; BLUE verifier PASS (114s; log sha256
+  `317daceb76f14c43ef6e27de9fcd0c2eabde536c4b0be0f6f323dcf83e95a5e3`).
+  Software only; hardware untested.
+
 ## 2026-12-17 — Prepare refreshed v8.5.0-blue plugin build
 
 - Updated lane build pins/plugin notes for upstream plugin refreshes. Full
