@@ -39,7 +39,13 @@ poll_fixture() {
     "${MGBA_BIN:-/usr/games/mgba}" -1 air-sd-fixture.gba >mgba.log 2>&1 &
     pid=$!
     trap "kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT
-    timeout 10 xdotool search --sync --limit 1 --pid "$pid" --onlyvisible >/dev/null
+    window=
+    for _ in {1..100}; do
+      window=$(xdotool search --onlyvisible --pid "$pid" 2>/dev/null | head -n 1 || true)
+      if [ -n "$window" ]; then break; fi
+      sleep 0.1
+    done
+    if [ -z "$window" ]; then echo "mGBA window not found" >&2; exit 1; fi
     python3 - "$2" "$3" "$4" <<PYREADY
 from pathlib import Path
 import sys, time
