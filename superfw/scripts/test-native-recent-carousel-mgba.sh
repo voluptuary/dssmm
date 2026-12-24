@@ -18,7 +18,13 @@ for theme in ${DSSMM_RECENT_THEMES:-6 7}; do
    emulator_pid=$!
    finish() { kill "$emulator_pid" 2>/dev/null || true; wait "$emulator_pid" 2>/dev/null || true; }
    trap finish EXIT
-   window=$(timeout 12 xdotool search --sync --limit 1 --pid "$emulator_pid" --onlyvisible)
+   window=
+   for _ in {1..120}; do
+    window=$(xdotool search --onlyvisible --pid "$emulator_pid" 2>/dev/null | head -n 1 || true)
+    if [ -n "$window" ]; then break; fi
+    sleep 0.1
+   done
+   if [ -z "$window" ]; then echo "mGBA window not found" >&2; exit 1; fi
    xdotool windowfocus --sync "$window"
    capture() {
     slot="$1"
