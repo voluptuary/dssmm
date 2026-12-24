@@ -1,5 +1,14 @@
 # ezfair progress log
 
+## 2026-12-24 — Harden mGBA window discovery
+
+- AIR mGBA fixture now polls for the mGBA window with a bounded retry instead
+  of aborting on transient `xdotool search --sync` X errors (`41692e2f`). On
+  clean integrated tree `e0541158`, `make verify-all` passes all lanes; AIR
+  verifier PASS (280s; log sha256
+  `d1c8684d766fee7978adb0e146a13e5c8adbf53624837797f4a7af8c80a683b1`).
+  Software only; hardware untested.
+
 ## 2026-12-17 — Prepare refreshed v8.5.0 AIR plugin build
 
 - Refreshed lane build pins/plugin notes. Full `make verify-ezfair` passes
