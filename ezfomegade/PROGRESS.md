@@ -6,6 +6,41 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-24 — System browser file-row lookup scope
+
+- `/SYSTEM` file rows now avoid unrelated favorite path scans and game-art
+  lookup. Focused host test and linked-kernel mGBA scene 12 pass. The full
+  verifier attempt was interrupted with a stranded Xvfb wrapper; no full
+  verifier pass is claimed. Evidence:
+  `docs/system-browser-lookup-2026-12-24.json`. Software only; no physical
+  qualification.
+
+## 2026-12-24 — Game boot menu panel
+
+- Game boot menu now shares the NOR popup frame and striped row restore.
+  Linked-kernel mGBA menu-walk and popup host test pass. Local test build and
+  capture are at `hardware-test/ezfomegade/game-boot-menu-2026-12-24/`;
+  evidence: `docs/game-boot-menu-2026-12-24.json`. Full lane verifier rerun
+  remains outstanding after an Xvfb window-discovery failure. No hardware
+  qualification.
+
+## 2026-12-23 — NOR row restore and format frame continuity
+
+- At HEAD `0dffd7d6` (dirty worktree), vacated NOR menu rows restore one-pixel
+  theme stripes without repainting the frame. Five linked-kernel mGBA
+  scenarios and `make verify-ezfomegade` pass (264s). Updated production
+  image/eight captures are in the local package; evidence:
+  `docs/nor-e2e-2026-12-23.json`. Software only; no physical qualification.
+
+## 2026-12-23 — NOR panel frame and end-to-end captures
+
+- At HEAD `0dffd7d6` (dirty worktree), the NOR panel uses two thin concentric
+  rectangles, a one-pixel gap and one-pixel theme stripes. Real-kernel mGBA
+  write/delete/format-confirm/format-go pipeline and
+  `make verify-ezfomegade` pass (247s). Seven captures, four summaries and the
+  1,966,920-byte `ezkernelnew.bin` are in the local test package. Evidence:
+  `docs/nor-e2e-2026-12-23.json`. Software only; no hardware qualification.
+
 ## 2026-12-17 — Prepare refreshed v8.5.0 plugin build
 
 - Commit `1560f2a1` updates the lane build pins/notes for upstream plugin

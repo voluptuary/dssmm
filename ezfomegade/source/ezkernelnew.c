@@ -169,8 +169,10 @@ static u32 launcher_start_title_scroll_frame = 0;
 #define LAUNCHER_LIST_ROW_HEIGHT 14
 #define LAUNCHER_LIST_ROW_PIXELS (240 * LAUNCHER_LIST_ROW_HEIGHT)
 #define LAUNCHER_LIST_ROW_BYTES (LAUNCHER_LIST_ROW_PIXELS * 2)
-/* Clear() uses the first 480 bytes of pReadCache as a fill line. Nine cached
-   rows live after it; the tenth fits in the tail after the maximum thumbnails.
+/* Nine cached rows live after the first 480 bytes (the former Clear()
+   fill line; Clear now fills directly so it cannot corrupt the materialized
+   background at pReadCache+0). The tenth fits in the tail after the maximum
+   thumbnails; keeping the base offset preserves the layout asserts below.
    The selected-row scratch intentionally overlays the carousel previous-image
    slot. List-like views invalidate thumbnail metadata before reusing the pool;
    carousel entry reloads its image slots before drawing. */
@@ -507,7 +509,16 @@ u32 list_game_total;
    the GBA's 256 KiB EWRAM, while this page-zero PSRAM tail is free whenever
    the launcher is browsing.  A selected filename is copied back to EWRAM
    before any game or plug-in is loaded over PSRAM. */
+#ifdef DSSMM_BOOT_HARNESS_PSRAM_RELOC
+/* Boot-harness seam (tests/boot-bridge.c builds only): mGBA cannot model
+   the cartridge PSRAM window, so the directory index lives in a small
+   EWRAM array instead. Production builds keep the PSRAM address below;
+   all sorting, naming and resolution logic is unchanged. */
+static FM_FILE_FS launcher_boot_file_list[MAX_files + 16] EWRAM_BSS;
+#define LAUNCHER_FILE_LIST_PSRAM_ADDRESS ((u32)launcher_boot_file_list)
+#else
 #define LAUNCHER_FILE_LIST_PSRAM_ADDRESS 0x08FF0000
+#endif
 #define LAUNCHER_FILE_LIST_PSRAM_SIZE 0x10000
 #define LAUNCHER_FILE_DIRENT_INDEX_ADDRESS \
 	(LAUNCHER_FILE_LIST_PSRAM_ADDRESS + (sizeof(FM_FILE_FS) * MAX_files))
@@ -1820,16 +1831,24 @@ static void UIAudio_PlaySfx(UI_SFX_ID id)
 #include "popup_chrome.h"
 
 /* NOR flash operations live in another translation unit. */
+/* Sole caller is the NOR write panel in Loadfile2NOR; use the same fine
+   double-frame and striped body as the horizontal filename box. */
 void Launcher_DrawPopupPanelAt(unsigned int x, unsigned int y)
 {
-	Launcher_DrawPopupPanel(x, y);
+	Launcher_DrawNorPopupPanel(x, y);
+}
+/* Restore a band of the NOR panel after an element inside it is cleared.
+   The delete notice and format progress bar both sit clear of the frame. */
+void Launcher_RestoreNorPanelRows(u32 rel_y, u32 h)
+{
+	Launcher_RestoreNorPopupPanelRows(rel_y, h);
 }
 /* A wait panel is modal: repaint the browser body first so list rows do
    not peek above or below the 168x110 frame. */
 void Launcher_PrepareNorWaitPanel(void)
 {
 	Launcher_ClearWithThemeBG((const u16*)Launcher_GetBGImage(), 0, 16, 240, 144);
-	Launcher_DrawPopupPanel(36, 25);
+	Launcher_DrawNorPopupPanel(36, 25);
 }
 void Launcher_InvalidateMenuImage(void)
 {
@@ -3325,7 +3344,6 @@ static void Launcher_RedrawRomMenuSaveTypeValue(u32 save_num)
 {
 	const u32 popup_x = 36;
 	const u32 popup_y = 25;
-	const u32 popup_w = 168;
 	const u32 value_x = 112;
 	const u32 value_y = launcher_menu_row_y + 4 * 14;
 	const u32 value_w = 86;
@@ -3333,8 +3351,8 @@ static void Launcher_RedrawRomMenuSaveTypeValue(u32 save_num)
 	const u32 src_x = value_x - popup_x;
 	const u32 src_y = value_y - popup_y;
 
-	Launcher_DrawPicClipStride(((u16*)gImage_MENU) + src_y * popup_w + src_x,
-		popup_w, value_x, value_y, value_w, value_h);
+	Launcher_DrawNorPopupContentBand(popup_x, popup_y, src_y, src_x,
+		value_w, value_h);
 	Clear(value_x, value_y, value_w, value_h, gl_color_selectBG_sd, 1);
 	DrawHZText12((char*)Launcher_RomMenuSaveTypeValue(save_num), 32,
 		60+54, value_y, LAUNCHER_SELECTED_TEXT, 1);
@@ -3349,7 +3367,10 @@ static void Show_MENU_Row(u32 line, u32 menu_select, PAGE_NUM page, u32 havecht,
 	u32 text_line = line;
 
 	u32 row_y = y_offset + line*14;
-	Launcher_RestoreLegacyMenuRow(row_y, 13);
+	if(page == NOR_list || page == SD_list)
+		Launcher_RestorePopupMenuRow(row_y, 13);
+	else
+		Launcher_RestoreLegacyMenuRow(row_y, 13);
 	if(page == NOR_list && !nor_delete_allowed && text_line > 0)
 		text_line++;
 	if(line== menu_select){
@@ -3429,6 +3450,8 @@ void Show_MENU(u32 menu_select,PAGE_NUM page,u32 havecht,u32 Save_num,u32 is_men
 	}
 
 	launcher_menu_row_y = 25 + (110 - (linemax * 14 - 1)) / 2;
+	if(page == NOR_list)
+		launcher_menu_row_y -= 5;
 	for(line=0;line<linemax;line++)
 	{
 		Show_MENU_Row(line, menu_select, page, havecht, Save_num, nor_delete_allowed);
@@ -3633,6 +3656,12 @@ static u32 Launcher_BuildFullPath(const TCHAR *path, const TCHAR *name, char *ou
 	else
 		length = snprintf(out, out_size, "%s/%s", path, name);
 	return length >= 0 && (u32)length < out_size;
+}
+
+static u32 Launcher_IsSystemPath(const char *path)
+{
+	return path && !strncasecmp(path, "/SYSTEM", 7) &&
+		(!path[7] || path[7] == '/');
 }
 
 static const TCHAR *Launcher_PathIdentity(const TCHAR *name, const TCHAR *alias)
@@ -3977,6 +4006,13 @@ static s32 Launcher_FindFavouriteFullPath(const char *fullpath)
 	{
 		if(strcmp(fullpath, Launcher_FavouritesBuffer()[index]) == 0)
 			return (s32)index;
+		/* The System browser renders a plain file list. Resolving every
+		   unrelated favorite through FatFs for each row made file selection
+		   much slower than folder selection. Keep alias recovery for entries
+		   within the same namespace, but do not scan another top-level tree. */
+		if(Launcher_IsSystemPath(fullpath) !=
+			Launcher_IsSystemPath(Launcher_FavouritesBuffer()[index]))
+			continue;
 		if(LauncherPathMayBeLegacyTruncated(Launcher_FavouritesBuffer()[index], LAUNCHER_FAVOURITE_PATH_LEN))
 			continue;
 		if(Launcher_ResolveFullPath(Launcher_FavouritesBuffer()[index], LAUNCHER_FAVOURITE_PATH_LEN,
@@ -6543,6 +6579,10 @@ static u32 Launcher_LoadThumbnailForPath(const char *filename, const char *rom_d
 		*custom_thumbnail = 0;
 	if(!filename || !filename[0] || !dst)
 		return 0;
+	/* System files are maintenance/settings content, not ROMs. Do not probe
+	   mirrored, named or extension-default game artwork for these paths. */
+	if(Launcher_IsSystemPath(rom_dir))
+		return 0;
 	if(Launcher_LoadMirroredThumbnail(rom_dir, filename, dst))
 		return 1;
 
@@ -7011,6 +7051,7 @@ static void Launcher_DrawScaledThumbClip(const u16 *src, int src_w, int src_h, i
 #define LAUNCHER_NOR_WRITE_ART ((u16*)0x06014000)
 #define LAUNCHER_NOR_WRITE_ART_STRIDE 96
 static u8 nor_write_art_ready;
+static u8 nor_write_art_prestaged;
 static unsigned nor_write_art_w, nor_write_art_h;
 static void nor_write_art_stage(const u16 *pixels, unsigned width, unsigned height)
 {
@@ -7028,6 +7069,13 @@ void Launcher_CacheNorWriteArt(const char *filename, const char *rom_dir)
 {
 	u8 *buffer = (u8*)&launcher_thumbnail_workspace;
 
+	/* Art already staged for this write by the indexed browser loader
+	   (Launcher_CacheNorWriteArtForIndex); keep it. */
+	if(nor_write_art_prestaged)
+	{
+		nor_write_art_prestaged = 0;
+		return;
+	}
 	nor_write_art_ready = 0;
 	/* The browser already resolved this entry's art, including LFN aliases
 	   and CUSTOM paths. Reuse it instead of repeating the lookup from a
@@ -7594,8 +7642,7 @@ static PAGE_NUM launcher_active_page = SD_list;
 static u32 Launcher_IsSystemBrowser(void)
 {
 	return launcher_active_page == SD_list && !recents_view_active &&
-		!strncasecmp(currentpath, "/SYSTEM", 7) &&
-		(!currentpath[7] || currentpath[7] == '/');
+		Launcher_IsSystemPath(currentpath);
 }
 
 static u32 Launcher_BrowserWrapAroundEnabled(void)
@@ -7636,8 +7683,7 @@ static void Launcher_UpdateEffectiveViewMode(void)
 	(launcher_sd_launchable_file_count == 0))
 		launcher_effective_show_thumbnail = LAUNCHER_VIEW_LIST;
 	if(launcher_active_page == SD_list && !recents_view_active &&
-       !strncasecmp(currentpath, "/SYSTEM", 7) &&
-       (!currentpath[7] || currentpath[7] == '/'))
+		Launcher_IsSystemPath(currentpath))
         launcher_effective_show_thumbnail = LAUNCHER_VIEW_LIST;
 	if(old_view != launcher_effective_show_thumbnail)
 		launcher_force_full_redraw = 1;
@@ -8165,6 +8211,28 @@ static u32 Launcher_LoadThumbDataForIndex(u32 absolute_index, u8 *thumb_data, u3
 			thumb_data - LAUNCHER_THUMB_BMP_HEADER, known_gamecode, custom_thumbnail,
 			dirent_hint_ptr);
 		return loaded;
+	}
+}
+
+/* Stage the write-panel art through the same indexed loader the browser
+   uses (record identity, dirent hint, known gamecode). Called by the SD
+   file menu just before Loadfile2NOR: by then the popup has materialized
+   MENU and reset the thumbnail caches, so the loose filename re-lookup in
+   Launcher_CacheNorWriteArt can miss artwork packs (LFN titles, indexed
+   by gamecode) that the browser resolved by index - the write panel then
+   showed a black placeholder on hardware. */
+void Launcher_CacheNorWriteArtForIndex(u32 absolute_index)
+{
+	u8 *buffer = (u8*)&launcher_thumbnail_workspace;
+
+	nor_write_art_ready = 0;
+	nor_write_art_prestaged = 0;
+	if(Launcher_LoadThumbDataForIndex(absolute_index,
+		buffer + LAUNCHER_THUMB_BMP_HEADER, 0))
+	{
+		nor_write_art_stage((const u16*)(buffer + LAUNCHER_THUMB_BMP_HEADER),
+			Launcher_ThumbnailSourceWidth(), Launcher_ThumbnailSourceHeight());
+		nor_write_art_prestaged = 1;
 	}
 }
 
@@ -16718,12 +16786,12 @@ static void Launcher_DrawNorDeleteNotice(void)
 
 static void Launcher_ClearNorDeleteNotice(void)
 {
-	const u32 popup_width = 168;
 	const u32 popup_y = 25;
 	const u32 notice_y = LAUNCHER_NOR_DELETE_NOTICE_Y;
 
-	Launcher_DrawPicClipStride(((u16*)gImage_MENU) + (notice_y - popup_y) * popup_width,
-		popup_width, 36, notice_y, popup_width, 13);
+	/* Restore only the strip underneath the notice so the surrounding
+	   MENU artwork and any other popup contents remain untouched. */
+	Launcher_RestoreNorPanelRows(notice_y - popup_y, 13);
 }
 
 //---------------------------------------------------------------
@@ -16761,8 +16829,8 @@ u8 NOR_list_MENU(u32 show_offset,	u32 file_select)
 		MENU_max = first_game ? 4 : 2;
 	else
 		MENU_max = first_game ? 3 : 1;
-	Launcher_DrawPopupPanel(36, 25);//show menu pic
-	Launcher_DrawPopupButtonHints();
+	Launcher_PrepareNorWaitPanel();
+	Launcher_DrawNorPopupButtonHints();
 
 	while(1)//3
 	{
@@ -16850,6 +16918,10 @@ u8 NOR_list_MENU(u32 show_offset,	u32 file_select)
 				if(delete_allowed && Launcher_CanDeleteNorTitle(selected_index))
 				{
 					const char *art_dir = Read_NOR_art_path(selected_index);
+					/* Prefer the indexed NOR loader (art path + catalog
+					   gamecode); the filename fallback below only runs
+					   when it cannot resolve the title's artwork. */
+					Launcher_CacheNorWriteArtForIndex(selected_index);
 					Launcher_CacheNorWriteArt(pNorFS[selected_index].filename,
 						(art_dir && art_dir[0]) ? art_dir : "/");
 					if(!Launcher_EraseNorTitle(
@@ -16876,14 +16948,14 @@ u8 NOR_list_MENU(u32 show_offset,	u32 file_select)
 				if(!delete_allowed)
 					Launcher_ClearNorDeleteNotice();
 				UIAudio_PlayAccept();
-				Launcher_DrawPopupPanel(36, 25);
-				Launcher_DrawPopupButtonHints();
+				Launcher_PrepareNorWaitPanel();
+				Launcher_DrawNorPopupButtonHints();
 				u8 format_result = FormatNor();
 				if(format_result == 0)
 				{
 					UIAudio_PlayBack();
-					Launcher_DrawPopupPanel(36, 25);
-					Launcher_DrawPopupButtonHints();
+					Launcher_PrepareNorWaitPanel();
+					Launcher_DrawNorPopupButtonHints();
 					re_menu = 1;
 					continue;
 				}
@@ -17196,7 +17268,7 @@ if (is_EMU == 0xff)
             dmaCopy(VideoBuffer + (25 + row) * 240 + 36,
                 pReadCache + 0x10000 + row * 168 * 2, 168 * 2);
     }
-    Launcher_DrawPopupPanel(36, 25);//show menu pic
+    Launcher_DrawNorPopupPanel(36, 25);//show game boot menu panel
 	/* Ignore a few initial B-release frames so opening this menu from the
 	start screen cannot be cancelled by stale input from the previous
 	screen. */
@@ -17569,6 +17641,7 @@ load_file:
 		UIAudio_StopForSharedBufferUse();
 		f_chdir(currentpath);//return to game folder
 		PROFILE_PHASE("nor");
+				Launcher_CacheNorWriteArtForIndex(Launcher_ResolveListEntryIndex(show_offset + file_select));
 				res = Loadfile2NOR(pfilename, currentpath, gl_norOffset,0x0,SAVEMODE);
 		PROFILE_PHASE("norload");
 #ifdef DSSMM_LOAD_PROFILE
@@ -17625,6 +17698,7 @@ load_file:
 					}
 					needpatch = 1;
 				}
+				Launcher_CacheNorWriteArtForIndex(Launcher_ResolveListEntryIndex(show_offset + file_select));
 				res = Loadfile2NOR(pfilename, currentpath, gl_norOffset,needpatch,SAVEMODE);
 				//wait_btn();
 				if(res==0)

@@ -1,0 +1,38 @@
+{
+  "date": "2026-12-24",
+  "project": "ezfomegade",
+  "source": {
+    "git_head": "0dffd7d62c825707d02c81026c53f3310ba0421b",
+    "working_tree_dirty": true
+  },
+  "change": [
+    "System file thumbnail requests bypass mirrored, named and extension-default artwork lookup.",
+    "Favorite lookup skips path resolution across the /SYSTEM versus non-/SYSTEM boundary; same-namespace alias recovery remains enabled."
+  ],
+  "focused_host_test": {
+    "command": "bash ezfomegade/scripts/test-system-path-lookup-host.sh",
+    "result": "PASS",
+    "assertions": [
+      "System and nested System paths skip art loading.",
+      "Unrelated favorites do not trigger path resolution for System file rows.",
+      "Same-System and non-System alias recovery remains enabled."
+    ]
+  },
+  "linked_kernel_mgba_test": {
+    "command": "bash ezfomegade/scripts/test-native-menu-preview-mgba.sh 12",
+    "result": "PASS",
+    "emulator": "stock SDL mGBA 0.10.1 under Xvfb",
+    "fixture": "linked production kernel renderer with synthetic f_open/f_opendir seams",
+    "assertions": [
+      "A /SYSTEM/SETTINGS.TXT art request causes no file or directory open.",
+      "Rendering a non-favorite System file causes no favorite-path directory scan."
+    ],
+    "limits": "The visual fixture uses filesystem seams and does not qualify physical-card behavior or timing."
+  },
+  "full_verifier": {
+    "command": "xvfb-run -a make verify-ezfomegade",
+    "result": "INTERRUPTED",
+    "details": "The wrapper was left with Xvfb but no make process. Stale verifier and diagnostic containers were stopped; no full-verifier pass is claimed."
+  },
+  "hardware_qualification": false
+}

@@ -1,0 +1,36 @@
+{
+  "date": "2026-12-24",
+  "project": "ezfomegade",
+  "purpose": "local owner test build; not a release artifact",
+  "source": {
+    "git_head": "0dffd7d62c825707d02c81026c53f3310ba0421b",
+    "working_tree_dirty": true
+  },
+  "artifact": {
+    "path": "../../hardware-test/ezfomegade/game-boot-menu-2026-12-24/ezkernelnew.bin",
+    "copied_byte_for_byte_from": "ezfomegade.gba",
+    "bytes": 1966960,
+    "sha256": "85f8680d5ab30d11696ca2d93001e43ca55922faf5dc9b640a307bff6ec82833"
+  },
+  "build": {
+    "command": "make verify-ezfomegade (production kernel build stage)",
+    "result": "production kernel built; complete lane verification has not passed"
+  },
+  "focused_test": {
+    "command": "bash scripts/test-boot-nor-pipeline.sh boot-menu-walk",
+    "result": "PASS; linked-kernel menu capture and one-pixel stripe checks passed",
+    "emulator": "stock SDL mGBA 0.10.1 under Xvfb; generated FAT32 image; no BIOS",
+    "capture": "../../hardware-test/ezfomegade/game-boot-menu-2026-12-24/game-boot-menu.png"
+  },
+  "host_test": {
+    "command": "bash scripts/test-popup-button-hints-host.sh",
+    "result": "PASS"
+  },
+  "full_verifier": {
+    "command": "make verify-ezfomegade",
+    "last_result": "FAIL before later checks: mGBA 240x160 window discovery under Xvfb",
+    "rerun": "launched under outer Xvfb; result not yet recorded"
+  },
+  "hardware_qualification": false,
+  "limits": "mGBA and host software evidence only; no physical card qualification."
+}

@@ -5,6 +5,8 @@ void Launcher_DrawNORWriteBackground(void);
 void Launcher_UpdateNORWriteClock(unsigned int force);
 void Launcher_DrawPopupPanelAt(unsigned int x, unsigned int y);
 void Launcher_PrepareNorWaitPanel(void);
+void Launcher_RestoreNorPanelRows(unsigned long rel_y, unsigned long h);
+void Launcher_CacheNorWriteArtForIndex(unsigned long absolute_index);
 void Launcher_InvalidateMenuImage(void);
 void Launcher_CacheNorWriteArt(const char *filename, const char *rom_dir);
 void Launcher_DrawNorWriteArt(void);
@@ -17,7 +19,11 @@ void Launcher_DrawNorWriteArt(void);
 #define PSRAM_WINDOW_PAGE_STEP 0x1000U
 #define PSRAM_PLUGIN_WINDOW_BYTES 0x00400000UL
 #define PSRAM_PLUGIN_PAGE_STEP 0x0800U
+#ifdef DSSMM_BOOT_MAX_FILES
+#define MAX_files DSSMM_BOOT_MAX_FILES
+#else
 #define MAX_files     0x200
+#endif
 #define MAX_folder    0x60
 #define MAX_NOR				0x40
 

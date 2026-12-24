@@ -656,3 +656,58 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
 - `nor-delete-title-host` asserts monotonic progress and a stop at a failed
   block; native preview scene 14 mirrors the panel and its capture is checked.
 - `verify-ezfomegade` PASS (197s). Software only; no hardware claim.
+
+## 2026-12-23 (tenth) - NOR panel frame and end-to-end captures
+
+- The NOR panel now draws two one-pixel concentric rectangles with a one-pixel
+  theme-fill gap, matching the horizontal carousel filename panel without
+  corner blocks. Its background uses one-pixel theme stripes.
+- The real-kernel mGBA pipeline passed write, delete, format-confirm and
+  format-go. Write/delete artwork matched exactly; the confirmation text
+  measured x=120.0/y=80.5; format-go recorded one chip erase.
+- `make verify-ezfomegade` PASS (247s). The 1,966,920-byte kernel was copied
+  byte-for-byte to the local test package with seven captures and four
+  summaries: `hardware-test/ezfomegade/nor-e2e-2026-12-23/`.
+  Evidence and hashes: `docs/nor-e2e-2026-12-23.json`.
+- Software/emulator evidence only; no physical-card qualification. Work
+  remains uncommitted on HEAD `0dffd7d6`; no commit or push was made.
+
+## 2026-12-24 - Game boot menu panel test build
+
+- The GBA game boot menu now uses the NOR popup's double frame and fine
+  striped fill. Its moving selection rows use the shared interior-only
+  restore; the save-type value redraw also uses the same panel fill.
+- The linked-kernel mGBA `boot-menu-walk` and popup host test pass. A local
+  1,966,960-byte `ezkernelnew.bin` is ready at
+  `hardware-test/ezfomegade/game-boot-menu-2026-12-24/`; its SHA-256 and
+  capture are recorded in `docs/game-boot-menu-2026-12-24.json`.
+- The complete verifier's first attempt stopped at mGBA/Xvfb window
+  discovery; a rerun under outer Xvfb is outstanding. Do not treat it as a
+  full-verifier pass. No commit or push; no hardware qualification.
+
+## 2026-12-24 - System browser file-row lookup scope
+
+- `/SYSTEM` already forces plain-list rendering, but each file row's
+  favorite check could resolve every unrelated saved favorite through
+  FatFs. It now skips resolution across the `/SYSTEM` namespace boundary
+  while retaining same-namespace and ordinary alias recovery. File thumbnail
+  loading also explicitly bypasses game-art lookups for `/SYSTEM` files.
+- The focused host policy test and linked-kernel mGBA scene 12 pass. Evidence:
+  `docs/system-browser-lookup-2026-12-24.json`. A full-verifier attempt was
+  interrupted after its container was left with Xvfb but no `make` process;
+  no full-verifier pass is claimed. No physical-card qualification. Work
+  remains uncommitted on HEAD `0dffd7d6`; no commit or push.
+
+## 2026-12-23 (eleventh) - NOR row restore and format frame continuity
+
+- Vacated NOR menu selections now restore the theme's one-pixel horizontal
+  stripe pattern inside the panel only; row repaint cannot overwrite either
+  concentric frame stroke or its light gap.
+- The linked-kernel mGBA menu-walk confirms both vacated rows retain the
+  one-pixel stripe pattern. The format-go capture checks both frame strokes
+  and gaps at every progress-bar row; all five NOR pipeline scenarios pass.
+- `make verify-ezfomegade` PASS (264s). Updated local kernel and eight captures
+  are packaged at `hardware-test/ezfomegade/nor-e2e-2026-12-23/`; evidence:
+  `docs/nor-e2e-2026-12-23.json`.
+- Software/emulator evidence only; no physical-card qualification. Work
+  remains uncommitted on HEAD `0dffd7d6`; no commit or push was made.
