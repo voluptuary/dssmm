@@ -1080,6 +1080,8 @@ void Show_MENU(u32 menu_select,PAGE_NUM page,u32 havecht,u32 Save_num,u32 is_men
 		linemax = 1;
 	}
 	y_offset = 25 + (110 - (linemax * 14 - 1)) / 2;
+	if(page == NOR_list)
+		y_offset -= 5;
 		
 	for(line=0;line<linemax;line++)
 	{		
@@ -2688,6 +2690,12 @@ static const char *Thumbnail_root(void)
 	return Thumbnail_width() == BOX_WIDTH ? "/SYSTEM/IMGS2" : "/SYSTEM/IMGS";
 }
 
+static u32 Launcher_IsSystemPath(const char *path)
+{
+	return path && !strncasecmp(path, "/SYSTEM", 7) &&
+		(!path[7] || path[7] == '/');
+}
+
 static u16 Read_mirrored_thumbnail(const TCHAR *filename, int *transparent)
 {
 	TCHAR directory[MAX_path_len];
@@ -2710,6 +2718,9 @@ static u16 Read_mirrored_thumbnail(const TCHAR *filename, int *transparent)
 static u16 Load_Thumbnail(TCHAR *filename, u32 file_type, int *transparent)
 {
 	if(file_type == 0xff)
+		return 0;
+	/* System files are maintenance/settings content, not ROMs. */
+	if(Launcher_IsSystemPath(currentpath))
 		return 0;
 	u16 width = Read_mirrored_thumbnail(filename, transparent);
 	if(width)
@@ -5920,8 +5931,7 @@ re_showfile:
 			u16 preview_width = 0;
 			int preview_transparent = 0;
 			int preview_visible = 0;
-			int in_system = page_num == SD_list && !strncasecmp(currentpath, "/SYSTEM", 7) &&
-				(currentpath[7] == '/' || currentpath[7] == '\0');
+			int in_system = page_num == SD_list && Launcher_IsSystemPath(currentpath);
 			int sd_list_only = page_num == SD_list && gl_show_Thumbnail &&
 				(in_system || (air_list_folders && !air_sd_launchable_file_count &&
 					Thumbnail_is_carousel()));
@@ -6266,8 +6276,7 @@ re_showfile:
 			{
 				int direction = (keysrepeat & KEY_DOWN) ? 1 : -1;
 				unsigned int current = show_offset + file_select;
-				int in_system = page_num == SD_list && !strncasecmp(currentpath, "/SYSTEM", 7) &&
-					(currentpath[7] == '/' || currentpath[7] == '\0');
+				int in_system = page_num == SD_list && Launcher_IsSystemPath(currentpath);
 				unsigned int next = LauncherNavigationStepIndex(current, list_game_total,
 					direction, air_wrap == 1 || (air_wrap == 2 && !in_system));
 				if(next != current)
