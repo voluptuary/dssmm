@@ -20,7 +20,13 @@ PY
   "${MGBA_BIN:-/usr/games/mgba}" -1 native-launch.gba >/dev/null 2>&1 &
   launch_pid=$!
   trap "kill $launch_pid 2>/dev/null || true; wait $launch_pid 2>/dev/null || true" EXIT
-  timeout 12 xdotool search --sync --limit 1 --pid "$launch_pid" --onlyvisible >/dev/null
+  window=
+  for _ in {1..120}; do
+    window=$(xdotool search --onlyvisible --pid "$launch_pid" 2>/dev/null | head -n 1 || true)
+    if [ -n "$window" ]; then break; fi
+    sleep 0.1
+  done
+  if [ -z "$window" ]; then echo "mGBA window not found" >&2; exit 1; fi
   python3 - <<PYREADY
 from pathlib import Path
 import time
