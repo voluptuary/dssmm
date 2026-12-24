@@ -9,6 +9,7 @@
 #include "Ezcard_OP.h"
 #include "NORflash_OP.h"
 #include "draw.h"
+#include "lang.h"
 #include "blue_nor_policy.h"
 #include "blue_image_policy.h"
 #include "kernel_boot_policy.h"
@@ -210,6 +211,25 @@ u8 FormatNor(void)
         if(keysDown() & KEY_A) break;
     }
     UIAudio_StopForSharedBufferUse();
+    {
+        u16 message_length = DrawText12VisibleLength(gl_formatnor_info2);
+        u16 message_x = (240 - message_length * 6) / 2;
+        Launcher_PrepareNorWaitPanel();
+        /* The status panel is only 168 pixels wide. Split the English message
+           into three centered lines so the full text stays inside its window. */
+        if(strcmp(gl_formatnor_info2,
+            "Formatting, this may take some time. Please wait...") == 0)
+        {
+            DrawHZText12("Formatting, this may",0,57,46,gl_color_text,1);
+            DrawHZText12("take some time.",0,75,60,gl_color_text,1);
+            DrawHZText12("Please wait...",0,78,74,gl_color_text,1);
+        }
+        else
+            DrawHZText12(gl_formatnor_info2, message_length, message_x, 82,
+                gl_color_text, 1);
+        Blue_DrawNorProgress(0, NOR_FAT_SIZE);
+        VBlankIntrWait();
+    }
     for(u32 address = First_game_address; address < NOR_end_address; address += 0x20000) {
         if(!Block_Erase(address)) return 2;
         Blue_DrawNorProgress((address - First_game_address) / 0x20000 + 1, NOR_FAT_SIZE);

@@ -32,6 +32,10 @@ int main(void)
 	launcher_active_page = SD_list;
 	launcher_wrap_around = LAUNCHER_WRAP_EXCEPT_SYSTEM;
 	recents_view_active = 0;
+	expect(Launcher_IsSystemPath("/SYSTEM"), "SYSTEM root is a system path");
+	expect(Launcher_IsSystemPath("/SYSTEM/KERNELS"), "SYSTEM subdirectory is a system path");
+	expect(Launcher_IsSystemPath("/system/KERNELS"), "case-insensitive system prefix is a system path");
+	expect(!Launcher_IsSystemPath("/SYSTEMX"), "SYSTEM-like sibling is not a system path");
 	strcpy(currentpath, "/");
 	expect(Launcher_BrowserWrapAroundEnabled(), "special mode wraps outside SYSTEM");
 

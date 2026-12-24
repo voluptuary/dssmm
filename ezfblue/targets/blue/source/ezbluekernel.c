@@ -1842,6 +1842,25 @@ static void UIAudio_PlaySfx(UI_SFX_ID id)
 }
 
 #include "popup_chrome.h"
+
+/* NOR flash operations live in another translation unit. */
+void Launcher_DrawPopupPanelAt(unsigned int x, unsigned int y)
+{
+	Launcher_DrawNorPopupPanel(x, y);
+}
+void Launcher_RestoreNorPanelRows(u32 rel_y, u32 h)
+{
+	Launcher_RestoreNorPopupPanelRows(rel_y, h);
+}
+void Launcher_PrepareNorWaitPanel(void)
+{
+	Launcher_ClearWithThemeBG((const u16*)Launcher_GetBGImage(), 0, 16, 240, 144);
+	Launcher_DrawNorPopupPanel(36, 25);
+}
+void Launcher_InvalidateMenuImage(void)
+{
+	Launcher_InvalidateMaterializedBG();
+}
 #include "menu_fade.h"
 #include "launch_screen.h"
 
@@ -3354,7 +3373,10 @@ static void Show_MENU_Row(u32 line, u32 menu_select, PAGE_NUM page, u32 havecht,
 	u32 text_line = line;
 
 	u32 row_y = y_offset + line*14;
-	Launcher_RestoreLegacyMenuRow(row_y, 13);
+	if(page == NOR_list || page == SD_list)
+		Launcher_RestorePopupMenuRow(row_y, 13);
+	else
+		Launcher_RestoreLegacyMenuRow(row_y, 13);
 	if(page == NOR_list && !nor_delete_allowed && text_line > 0)
 		text_line++;
 	if(line== menu_select){
@@ -3434,6 +3456,8 @@ void Show_MENU(u32 menu_select,PAGE_NUM page,u32 havecht,u32 Save_num,u32 is_men
 	}
 
 	launcher_menu_row_y = 25 + (110 - (linemax * 14 - 1)) / 2;
+	if(page == NOR_list)
+		launcher_menu_row_y -= 5;
 	for(line=0;line<linemax;line++)
 	{
 		Show_MENU_Row(line, menu_select, page, havecht, Save_num, nor_delete_allowed);
@@ -3968,6 +3992,7 @@ static u32 Launcher_AppendFavouriteFullPath(const char *fullpath)
 	return 1;
 }
 
+static u32 Launcher_IsSystemPath(const char *path);
 static s32 Launcher_FindFavouriteFullPath(const char *fullpath)
 {
 	u32 index;
@@ -3983,6 +4008,10 @@ static s32 Launcher_FindFavouriteFullPath(const char *fullpath)
 	{
 		if(strcmp(fullpath, Launcher_FavouritesBuffer()[index]) == 0)
 			return (s32)index;
+		/* Never resolve a favourite from another top-level tree. */
+		if(Launcher_IsSystemPath(fullpath) !=
+			Launcher_IsSystemPath(Launcher_FavouritesBuffer()[index]))
+			continue;
 		if(LauncherPathMayBeLegacyTruncated(Launcher_FavouritesBuffer()[index], LAUNCHER_FAVOURITE_PATH_LEN))
 			continue;
 		if(Launcher_ResolveFullPath(Launcher_FavouritesBuffer()[index], LAUNCHER_FAVOURITE_PATH_LEN,
@@ -6465,6 +6494,9 @@ static u32 Launcher_LoadThumbnailForPath(const char *filename, const char *rom_d
 		*custom_thumbnail = 0;
 	if(!filename || !filename[0] || !dst)
 		return 0;
+	/* System files are maintenance/settings content, not ROMs. */
+	if(Launcher_IsSystemPath(rom_dir))
+		return 0;
 	if(Launcher_LoadMirroredThumbnail(rom_dir, filename, dst))
 		return 1;
 
@@ -7454,11 +7486,16 @@ static int launcher_vertical_folder_label_last_h = 0;
 static int launcher_force_full_redraw = 0;
 static PAGE_NUM launcher_active_page = SD_list;
 
+static u32 Launcher_IsSystemPath(const char *path)
+{
+	return path && !strncasecmp(path, "/SYSTEM", 7) &&
+		(!path[7] || path[7] == '/');
+}
+
 static u32 Launcher_IsSystemBrowser(void)
 {
 	return launcher_active_page == SD_list && !recents_view_active &&
-		!strncasecmp(currentpath, "/SYSTEM", 7) &&
-		(!currentpath[7] || currentpath[7] == '/');
+		Launcher_IsSystemPath(currentpath);
 }
 
 static u32 Launcher_BrowserWrapAroundEnabled(void)
@@ -7499,8 +7536,7 @@ static void Launcher_UpdateEffectiveViewMode(void)
 	(launcher_sd_launchable_file_count == 0))
 		launcher_effective_show_thumbnail = LAUNCHER_VIEW_LIST;
 	if(launcher_active_page == SD_list && !recents_view_active &&
-       !strncasecmp(currentpath, "/SYSTEM", 7) &&
-       (!currentpath[7] || currentpath[7] == '/'))
+       Launcher_IsSystemPath(currentpath))
         launcher_effective_show_thumbnail = LAUNCHER_VIEW_LIST;
 	if(old_view != launcher_effective_show_thumbnail)
 		launcher_force_full_redraw = 1;
@@ -16629,28 +16665,34 @@ static u32 Launcher_CanDeleteNorTitle(u32 selected_index)
            BlueNorValidSpan(pNorFS[selected_index].rompage, pNorFS[selected_index].filesize);
 }
 
+void Blue_DrawNorProgress(u32 completed, u32 total);
 static u32 Launcher_EraseNorTitle(u32 erase_start, u32 file_size)
 {
 	const u32 nor_capacity = NOR_end_address;
 	const u32 nor_block_size = 0x00020000UL;
 	u32 offset;
+	u32 blocks;
 
 	if(!file_size || erase_start < First_game_address || erase_start % nor_block_size ||
 		file_size % nor_block_size || erase_start > nor_capacity ||
 		file_size > nor_capacity - erase_start)
 		return 0;
 
+	blocks = file_size / nor_block_size;
 	{
-		char status[] = "Deleting, please wait...";
-		u32 text_width = DrawText12VisibleLength(status) * 6;
-		Launcher_DrawPopupPanel(36, 25);
-		DrawHZText12(status, 0, 36 + (168 - text_width) / 2, 68,
+		char status[] = "Deleting...";
+		u32 title_length = DrawText12VisibleLength(status);
+		if(title_length > 26) title_length = 26;
+		Launcher_PrepareNorWaitPanel();
+		DrawHZText12(status, title_length, (240 - title_length * 6) / 2, 31,
 			gl_color_text, 1);
+		Blue_DrawNorProgress(0, blocks);
 	}
 	for(offset = 0; offset < file_size; offset += nor_block_size)
 	{
 		if(!Block_Erase(erase_start + offset))
 			return 0;
+		Blue_DrawNorProgress(offset / nor_block_size + 1, blocks);
 	}
 	return 1;
 }
@@ -16691,12 +16733,12 @@ static void Launcher_DrawNorDeleteNotice(void)
 
 static void Launcher_ClearNorDeleteNotice(void)
 {
-	const u32 popup_width = 168;
 	const u32 popup_y = 25;
 	const u32 notice_y = LAUNCHER_NOR_DELETE_NOTICE_Y;
 
-	Launcher_DrawPicClipStride(((u16*)gImage_MENU) + (notice_y - popup_y) * popup_width,
-		popup_width, 36, notice_y, popup_width, 13);
+	/* Restore only the strip underneath the notice so the surrounding
+	   MENU artwork and any other popup contents remain untouched. */
+	Launcher_RestoreNorPanelRows(notice_y - popup_y, 13);
 }
 
 //---------------------------------------------------------------
@@ -16734,8 +16776,8 @@ u8 NOR_list_MENU(u32 show_offset,	u32 file_select)
 		MENU_max = first_game ? 4 : 2;
 	else
 		MENU_max = first_game ? 3 : 1;
-	Launcher_DrawPopupPanel(36, 25);//show menu pic
-	Launcher_DrawPopupButtonHints();
+	Launcher_PrepareNorWaitPanel();
+	Launcher_DrawNorPopupButtonHints();
 
 	while(1)//3
 	{
@@ -16847,14 +16889,14 @@ u8 NOR_list_MENU(u32 show_offset,	u32 file_select)
 				if(!delete_allowed)
 					Launcher_ClearNorDeleteNotice();
 				UIAudio_PlayAccept();
-				Launcher_DrawPopupPanel(36, 25);
-				Launcher_DrawPopupButtonHints();
+				Launcher_PrepareNorWaitPanel();
+				Launcher_DrawNorPopupButtonHints();
 				u8 format_result = FormatNor();
 				if(format_result == 0)
 				{
 					UIAudio_PlayBack();
-					Launcher_DrawPopupPanel(36, 25);
-					Launcher_DrawPopupButtonHints();
+					Launcher_PrepareNorWaitPanel();
+					Launcher_DrawNorPopupButtonHints();
 					re_menu = 1;
 					continue;
 				}
@@ -17141,7 +17183,7 @@ if (is_EMU == 0xff)
             dmaCopy(VideoBuffer + (25 + row) * 240 + 36,
                 pReadCache + 0x10000 + row * 168 * 2, 168 * 2);
     }
-    Launcher_DrawPopupPanel(36, 25);//show menu pic
+    Launcher_DrawNorPopupPanel(36, 25);//show menu pic
 	/* Ignore a few initial B-release frames so opening this menu from the
 	start screen cannot be cancelled by stale input from the previous
 	screen. */
@@ -17561,21 +17603,31 @@ load_file:
 /* Cross-module drawing hooks keep target hardware code independent of static UI helpers. */
 void Blue_DrawFormatPanel(void)
 {
-    Launcher_DrawPopupPanel(36, 25);
-    DrawHZText12(gl_formatnor_info2, 0, 42, 60, gl_color_text, 1);
-    Launcher_DrawPopupButtonHints();
+    char msg[128];
+    snprintf(msg, sizeof(msg), "%s", gl_formatnor_info1);
+    Launcher_PrepareNorWaitPanel();
+    Launcher_DrawNorPopupButtonHints();
+    /* Center confirmation vertically in the popup's 110-pixel panel. */
+    DrawHZText12(msg, 0, (240 - DrawText12VisibleLength(msg) * 6) / 2,
+        25 + (110 - 12) / 2, gl_color_text, 1);
 }
 
 void Blue_DrawNorProgress(u32 completed, u32 total)
 {
-    char text[32];
-    u32 percent = total ? completed * 100 / total : 0;
+    u32 percent, filled;
+    const u32 x = 72;
+    const u32 y = 118;
+    const u32 w = 96;
+    const u32 h = 8;
+
+    if(!total)
+        return;
+    percent = completed * 100 / total;
     if(percent > 100) percent = 100;
-    Clear(44, 82, 152, 24, gl_color_cheat_black, 1);
-    snprintf(text, sizeof(text), "%lu%%", (unsigned long)percent);
-    DrawHZText12(text, 0, 108, 82, gl_color_text, 1);
-    Clear(48, 100, 144, 4, gl_color_selectBG_sd, 1);
-    Clear(48, 100, percent * 144 / 100, 4, gl_color_selected, 1);
+    filled = percent * w / 100;
+    Clear(x, y, w, h, gl_color_selectBG_sd, 1);
+    if(filled)
+        Clear(x, y, filled, h, gl_color_text, 1);
     Launcher_UpdateNORWriteClock(0);
 }
 
