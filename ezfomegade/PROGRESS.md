@@ -6,6 +6,17 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-24 — Clean lane verification and integration
+
+- At clean `ezfomegade` commit `a2387299`, `make verify-ezfomegade` passes
+  (166s), all six linked-kernel NOR scenarios pass, and linked-kernel mGBA
+  scene 12 plus focused lookup/popup/wrap host tests pass. Production
+  `ezkernelnew.bin` is 1,966,992 bytes (SHA-256 `3dd6eeef`), packaged at
+  `hardware-test/ezfomegade/game-boot-menu-2026-12-24/`. Evidence:
+  `docs/system-browser-lookup-2026-12-24.json` and
+  `docs/game-boot-menu-2026-12-24.json`. Software only; no physical
+  qualification.
+
 ## 2026-12-24 — System browser file-row lookup scope
 
 - `/SYSTEM` file rows now avoid unrelated favorite path scans and game-art

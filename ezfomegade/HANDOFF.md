@@ -711,3 +711,21 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
   `docs/nor-e2e-2026-12-23.json`.
 - Software/emulator evidence only; no physical-card qualification. Work
   remains uncommitted on HEAD `0dffd7d6`; no commit or push was made.
+
+## 2026-12-24 (second) - Clean verification and integration
+
+- Lane work committed on `ezfomegade` at `a2387299` (previous code commit
+  `f5a5e0c9`; wrap host-test extraction fix in `a2387299`). On the clean lane
+  tree, `make verify-ezfomegade` PASS (166s; log sha256
+  `83bdb3c72db75ae6c4246c20e63cfed1eb06d8947aa9a241764ddfda2784ef6e`).
+  The focused system lookup, popup hints and wrap-system host tests pass;
+  linked-kernel mGBA scene 12 passes.
+- All six linked-kernel NOR scenarios pass: `write`, `delete`, `menu-walk`,
+  `boot-menu-walk`, `format`, `format-go`. The production kernel is
+  1,966,992 bytes (130,160 bytes below 2 MiB, SHA-256
+  `3dd6eeefbe5e9345f30f44aa8534abb950651286c0d2b20e176c8f30ac29c6b5`) and
+  was copied byte-for-byte to the refreshed local package at
+  `hardware-test/ezfomegade/game-boot-menu-2026-12-24/`.
+- Evidence files updated: `docs/system-browser-lookup-2026-12-24.json` and
+  `docs/game-boot-menu-2026-12-24.json`. Software/emulator evidence only; no
+  physical-card qualification.

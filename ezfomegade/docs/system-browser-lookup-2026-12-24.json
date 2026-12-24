@@ -2,8 +2,8 @@
   "date": "2026-12-24",
   "project": "ezfomegade",
   "source": {
-    "git_head": "0dffd7d62c825707d02c81026c53f3310ba0421b",
-    "working_tree_dirty": true
+    "git_head": "a238729915c7e5de9ba66867dba3d42b92e81fdb",
+    "working_tree_dirty": false
   },
   "change": [
     "System file thumbnail requests bypass mirrored, named and extension-default artwork lookup.",
@@ -30,9 +30,11 @@
     "limits": "The visual fixture uses filesystem seams and does not qualify physical-card behavior or timing."
   },
   "full_verifier": {
-    "command": "xvfb-run -a make verify-ezfomegade",
-    "result": "INTERRUPTED",
-    "details": "The wrapper was left with Xvfb but no make process. Stale verifier and diagnostic containers were stopped; no full-verifier pass is claimed."
+    "command": "make verify-ezfomegade",
+    "result": "PASS",
+    "seconds": 166,
+    "log": "../../build/verify-ezfomegade.log",
+    "log_sha256": "83bdb3c72db75ae6c4246c20e63cfed1eb06d8947aa9a241764ddfda2784ef6e"
   },
   "hardware_qualification": false
 }

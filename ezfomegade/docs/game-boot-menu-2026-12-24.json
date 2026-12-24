@@ -3,22 +3,22 @@
   "project": "ezfomegade",
   "purpose": "local owner test build; not a release artifact",
   "source": {
-    "git_head": "0dffd7d62c825707d02c81026c53f3310ba0421b",
-    "working_tree_dirty": true
+    "git_head": "a238729915c7e5de9ba66867dba3d42b92e81fdb",
+    "working_tree_dirty": false
   },
   "artifact": {
     "path": "../../hardware-test/ezfomegade/game-boot-menu-2026-12-24/ezkernelnew.bin",
     "copied_byte_for_byte_from": "ezfomegade.gba",
-    "bytes": 1966960,
-    "sha256": "85f8680d5ab30d11696ca2d93001e43ca55922faf5dc9b640a307bff6ec82833"
+    "bytes": 1966992,
+    "sha256": "3dd6eeefbe5e9345f30f44aa8534abb950651286c0d2b20e176c8f30ac29c6b5"
   },
   "build": {
-    "command": "make verify-ezfomegade (production kernel build stage)",
-    "result": "production kernel built; complete lane verification has not passed"
+    "command": "make verify-ezfomegade",
+    "result": "PASS; production kernel built at 1,966,992 bytes (130,160 bytes below the 2 MiB limit)"
   },
   "focused_test": {
-    "command": "bash scripts/test-boot-nor-pipeline.sh boot-menu-walk",
-    "result": "PASS; linked-kernel menu capture and one-pixel stripe checks passed",
+    "command": "bash scripts/test-boot-nor-pipeline.sh write delete menu-walk boot-menu-walk format format-go",
+    "result": "PASS; all six linked-kernel NOR scenarios and visual assertions passed",
     "emulator": "stock SDL mGBA 0.10.1 under Xvfb; generated FAT32 image; no BIOS",
     "capture": "../../hardware-test/ezfomegade/game-boot-menu-2026-12-24/game-boot-menu.png"
   },
@@ -28,8 +28,10 @@
   },
   "full_verifier": {
     "command": "make verify-ezfomegade",
-    "last_result": "FAIL before later checks: mGBA 240x160 window discovery under Xvfb",
-    "rerun": "launched under outer Xvfb; result not yet recorded"
+    "result": "PASS",
+    "seconds": 166,
+    "log": "../../build/verify-ezfomegade.log",
+    "log_sha256": "83bdb3c72db75ae6c4246c20e63cfed1eb06d8947aa9a241764ddfda2784ef6e"
   },
   "hardware_qualification": false,
   "limits": "mGBA and host software evidence only; no physical card qualification."
