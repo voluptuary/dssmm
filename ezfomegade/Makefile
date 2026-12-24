@@ -55,6 +55,12 @@ endif
 ifeq ($(strip $(PREVIEW_NOR_MOCK)),1)
 CFLAGS += -DDSSMM_NOR_MOCK
 endif
+ifeq ($(strip $(BOOT_HARNESS_RELOC)),1)
+# Boot-pipeline harness only (scripts/build-boot-harness.py): relocate the
+# PSRAM directory index into a small EWRAM array mGBA can model. Never set
+# for production builds; the 8-file cap also bounds the relocated buffer.
+CFLAGS += -DDSSMM_BOOT_HARNESS_PSRAM_RELOC -DDSSMM_BOOT_MAX_FILES=8
+endif
 
 CXXFLAGS	:=	$(CFLAGS) -fno-rtti -fno-exceptions
 

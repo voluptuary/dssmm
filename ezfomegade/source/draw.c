@@ -20,7 +20,7 @@ void IWRAM_CODE Clear(u16 x, u16 y, u16 w, u16 h, u16 c, u8 isDrawDirect)
 {
 	u16 *p;
 	u16 yi,ww,hh;
-    
+
 	if(isDrawDirect)
 		p = VideoBuffer;
 	else
@@ -30,12 +30,34 @@ void IWRAM_CODE Clear(u16 x, u16 y, u16 w, u16 h, u16 c, u8 isDrawDirect)
     hh = (y+h>160)?160:(y+h);
     ww  = (x+w>240)?(240-x):w;
 
-	//u16 tmp[240];
-	for(u32 i=0;i<240;i++)
-		((u16*)pReadCache)[i] = c;
-
-	for(yi=y; yi < hh; yi++)
-		dmaCopy(pReadCache,p+yi*240+x,ww*2);         
+	/* Fill directly instead of DMAing from a line staged in
+	   pReadCache[0..240). The materialized popup/background images
+	   (MENU/HELP/SET/START) live at that offset, so the old scratch
+	   fill corrupted their first row plus 72 pixels of the second
+	   whenever any Clear ran between materialization and redraw -
+	   the thick top-left frame segment on NOR wait panels. */
+	{
+		u32 fill32 = ((u32)c << 16) | c;
+		for(yi=y; yi < hh; yi++)
+		{
+			u16 *dst = p + yi*240 + x;
+			u16 left = ww;
+			/* VRAM word stores must stay 4-byte aligned. */
+			if(left && ((u32)dst & 2))
+			{
+				*dst++ = c;
+				left--;
+			}
+			while(left >= 2)
+			{
+				*(u32*)dst = fill32;
+				dst += 2;
+				left -= 2;
+			}
+			if(left)
+				*dst = c;
+		}
+	}
 }
 //******************************************************************************
 void IWRAM_CODE ClearWithBG(u16* pbg,u16 x, u16 y, u16 w, u16 h, u8 isDrawDirect)

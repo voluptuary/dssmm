@@ -25,6 +25,8 @@ WRAPS = (
     "disk_initialize disk_status disk_read disk_write SD_Disable "
     "Set_RTC_status SD_Response Read_FPGA_ver Check_FW_update "
     "Read_SET_info Save_SET_info Read_sav_info Save_sav_info "
+    "Read_NOR_info GetFileListFromNor Save_NOR_info_with_art_path Read_NOR_art_path "
+    "Chip_Erase f_open f_lseek f_read f_close "
     "rtc_enable rtc_disenable "
     "rtc_gettime scanKeys keysDown keysUp keysDownRepeat keysHeld"
 ).split()
@@ -41,8 +43,12 @@ def build_payload():
         "SOURCES=source source/ff15 tests",
         "CFILES=" + " ".join(sources + ["boot-bridge.c"]),
         # PREVIEW_SCENE is inert in kernel TUs; it gates PREVIEW_LAUNCH_FLAGS
-        # into LDFLAGS in the lane Makefile.
+        # into LDFLAGS in the lane Makefile. PREVIEW_NOR_MOCK compiles
+        # NORflash_OP.c against the bridge's NOR_Mock* flash primitives
+        # (tests/boot-bridge.c); loader, FatFs and rendering stay stock.
         "PREVIEW_SCENE=0",
+        "PREVIEW_NOR_MOCK=1",
+        "BOOT_HARNESS_RELOC=1",
         "PREVIEW_LAUNCH_FLAGS=" + " ".join("-Wl,--wrap=" + s for s in WRAPS),
     ], cwd=ROOT, check=True)
     return (ROOT / "ezfomegade-boot.gba").read_bytes()
@@ -65,9 +71,10 @@ def main():
                         help="emulated FPGA revision nibble (0xA LX16, other LX9)")
     parser.add_argument("--rtc-mode", type=int, choices=(0, 1, 2, 3, 4, 5), default=1,
                         help="0 zero time, 1 BCD 10:47:23, 2 garbage, 3 BCD 23:59:58")
-    parser.add_argument("--key-script", type=int, choices=(0, 1, 2, 3, 4, 5), default=2,
+    parser.add_argument("--key-script", type=int, choices=(0, 1, 2, 3, 4, 5, 10, 11, 12, 13), default=2,
                         help="0 none, 1 A@180, 2 B@180 (default: dismisses the "
-                             "emulated-cart save-error wait at boot), 3 A@600")
+                             "emulated-cart save-error wait at boot), 3 A@600; "
+                             "10-13 are the NOR menu walks in tests/boot-bridge.c")
     parser.add_argument("--sd-fault-mode", type=int, choices=(0, 1, 2, 3), default=0)
     parser.add_argument("--sd-fault-param", type=int, default=0)
     parser.add_argument("--fault-flags", type=int, default=0)

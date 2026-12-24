@@ -35,7 +35,10 @@ static unsigned preview_dir_cursor;
 static uint8_t preview_bmp_buffer[54 + 120 * 80 * 2] EWRAM_BSS;
 static uint32_t preview_bmp_total;
 static int preview_serving;
+static u32 preview_f_open_calls;
+static u32 preview_f_opendir_calls;
 FRESULT preview_f_open(FIL *file,const TCHAR *path,BYTE mode) {
+    preview_f_open_calls++;
     (void)mode;
     if(!file || !path) return FR_NO_FILE;
 #if PREVIEW_EXTERNAL_ART
@@ -93,9 +96,38 @@ FRESULT preview_f_read(FIL *fp, void *dest, UINT size, UINT *got) {
     }
 }
 FRESULT preview_f_close(FIL *fp) { (void)fp; preview_serving = 0; return FR_OK; }
-FRESULT preview_f_opendir(DIR *dir,const TCHAR *path){(void)dir;(void)path;preview_dir_cursor=0;return FR_OK;}
+FRESULT preview_f_opendir(DIR *dir,const TCHAR *path){preview_f_opendir_calls++;(void)dir;(void)path;preview_dir_cursor=0;return FR_OK;}
 FRESULT preview_f_readdir(DIR *dir,FILINFO *info){(void)dir;memset(info,0,sizeof(*info));if(preview_dir_cursor<PREVIEW_GAME_COUNT){strcpy(info->fname,preview_dir_names[preview_dir_cursor++]);info->fsize=32768;}return FR_OK;}
 FRESULT preview_f_closedir(DIR *dir){(void)dir;return FR_OK;}
+
+static u32 preview_check_system_lookup_policy(void)
+{
+    char display_name[64];
+    u32 opens_before, dirs_before;
+
+    strcpy(currentpath,"/SYSTEM");
+    folder_total=0;
+    game_total_SD=1;
+    recents_view_active=0;
+    Launcher_StoreFileRecord(0,"SETTINGS.TXT","SETTINGS.TXT",0);
+    memset(Launcher_FavouritesBuffer(),0,
+        LAUNCHER_MAX_FAVOURITES*LAUNCHER_FAVOURITE_PATH_LEN);
+    strcpy(Launcher_FavouritesBuffer()[0],"/GAMES/ONE.GBA");
+    launcher_favourite_count=1;
+    launcher_favourites_cache_valid=1;
+
+    opens_before=preview_f_open_calls;
+    dirs_before=preview_f_opendir_calls;
+    if(Launcher_LoadThumbnailForPath("SETTINGS.TXT","/SYSTEM",
+        pReadCache+0x10000,0,0,0) || preview_f_open_calls!=opens_before ||
+        preview_f_opendir_calls!=dirs_before)
+        return 0;
+
+    dirs_before=preview_f_opendir_calls;
+    Launcher_GetSDListDisplayNameWithFavourite(0,20,display_name,sizeof(display_name));
+    strcpy(currentpath,"/");
+    return preview_f_opendir_calls==dirs_before;
+}
 
 /* NOR write replay: the real NORflash_OP.c runs, but card/flash access is
    mocked (DSSMM_NOR_MOCK) and the ROM comes from a generated virtual file.
@@ -258,16 +290,6 @@ static void preview_seed_list_art_slot(unsigned center)
     Launcher_TouchListArtScaledSlot((u32)slot);
 }
 #endif
-static u16 preview_nor_art[120*80] EWRAM_BSS;
-static void preview_seed_nor_art(void)
-{
-    for(unsigned y=0;y<80;++y)for(unsigned x=0;x<120;++x)
-        preview_nor_art[y*120+x]=RGB((x*31)/119,(y*31)/79,((x+y)*31)/198);
-    launcher_thumbnail_style=LAUNCHER_THUMB_STYLE_TITLE;
-    launcher_cache_selected.valid=1;
-    launcher_cache_selected.has_thumbnail=1;
-    launcher_cache_selected.thumb_data=(u8*)preview_nor_art;
-}
 static void preview_draw(unsigned scene,unsigned selected) {
     preview_current_scene=scene;
     Launcher_ApplyThemeColours();
@@ -280,22 +302,6 @@ static void preview_draw(unsigned scene,unsigned selected) {
     } else if(scene==6) {
         const char *lines[]={"DS Style visual reference","Actual kernel renderer","Deterministic test data","No flashcard IO"};
         Launcher_DrawHelpTextPage("Info",lines,4,0);
-    } else if(scene==15) {
-        /* Full write replay: real Loadfile2NOR, mocked card/flash and a
-           generated virtual-SD ROM, with the browser's matched artwork. */
-        preview_artwork(1,7);
-        gl_show_Thumbnail=LAUNCHER_VIEW_LIST;
-        launcher_effective_show_thumbnail=gl_show_Thumbnail;
-        Launcher_DrawThemeBGFull(Launcher_GetBGImage());
-        Launcher_DrawListBodyFromCache(0,1,1);
-        /* The list draw may reset the thumbnail cache; seed a known slot
-           immediately before the write replay so the expected art is exact. */
-        preview_seed_nor_art();
-        preview_nor_rom_size=1326620;
-        preview_nor_hold=1;
-        gl_norOffset=0;
-        game_total_NOR=0;
-        Loadfile2NOR((TCHAR*)preview_dir_names[1], "/", 0, 0, 1);
     } else {
         gl_show_Thumbnail=scene==8?LAUNCHER_VIEW_VERTICAL:scene==11?LAUNCHER_VIEW_LIST_ART:scene==12?LAUNCHER_VIEW_LIST:LAUNCHER_VIEW_HORIZONTAL;
         launcher_effective_show_thumbnail=gl_show_Thumbnail;
@@ -312,16 +318,6 @@ static void preview_draw(unsigned scene,unsigned selected) {
         else if(scene!=8){Launcher_PreScaleHorzCache();Draw_ModernLauncher_SD(0,selected%total,1);}
         else {Launcher_PreScaleVertCache();Draw_ModernLauncher_SD_Vertical_State(0,selected%total);}
         Launcher_DrawTopbarName(SD_list);Launcher_DrawTopbarTitle(SD_list,scene==13?"Videos":scene==10?"RETRO GAMES":"SD Card");Launcher_DrawStartClock(1);
-        if(scene==14){
-            gl_show_Thumbnail=LAUNCHER_VIEW_LIST;launcher_effective_show_thumbnail=gl_show_Thumbnail;
-            Launcher_DrawListBodyFromCache(0,1,1);
-            Launcher_PrepareNorWaitPanel();
-            preview_seed_nor_art();
-            Launcher_CacheNorWriteArt(preview_dir_names[1], "/");
-            DrawHZText12("Deleting...",0,(240-11*6)/2,31,gl_color_text,1);
-            Launcher_DrawNorWriteArt();
-            NOR_DrawWaitProgress(2,4);
-        }
     }
     volatile u8 *status=(volatile u8*)0x0e000000;
     status[0]=0xd5;status[1]=scene;status[2]=0xaa;
@@ -334,6 +330,7 @@ int main(void) {
     SetMode(MODE_3|BG2_ON);
     REG_BG2PA=REG_BG2PD=256;REG_BG2PB=REG_BG2PC=0;REG_BG2X=REG_BG2Y=0;
     LoadEnglish();
+    u32 system_lookup_ok=preview_check_system_lookup_policy();
 #ifdef PREVIEW_LANGUAGE_INDEX
     Launcher_ApplyLanguageIndex(PREVIEW_LANGUAGE_INDEX);
 #endif
@@ -351,15 +348,16 @@ int main(void) {
     preview_seed_start_game();
     unsigned scene=PREVIEW_SCENE,selected=PREVIEW_SCENE==9?0:(PREVIEW_SCENE==10?3:(PREVIEW_SCENE>=7?1:0));
     const volatile u8 *request=(const volatile u8*)0x0e000000;
-    if(request[0]==0xd6 && request[1]<16 && request[2]==0xaa)scene=request[1];
+    if(request[0]==0xd6 && request[1]<14 && request[2]==0xaa)scene=request[1];
     if(scene>=7)selected=scene==9?0:(scene==10?3:1);
     preview_draw(scene,selected);
+    ((volatile u8*)0x0e000000)[7]=system_lookup_ok?0x5a:0;
     while(1) {
         VBlankIntrWait();scanKeys();u16 keys=keysDown();
         /* Scene 6 is a fixture-only Info page, not a hardware screen:
            scene cycling skips it so recordings only show real screens. */
-        if(keys&KEY_R){scene=(scene+1)%16; if(scene==6)scene=7; selected=scene==9?0:(scene==10?3:(scene>=7?1:0));}
-        if(keys&KEY_L){scene=(scene+15)%16; if(scene==6)scene=5; selected=scene==9?0:(scene==10?3:(scene>=7?1:0));}
+        if(keys&KEY_R){scene=(scene+1)%14; if(scene==6)scene=7; selected=scene==9?0:(scene==10?3:(scene>=7?1:0));}
+        if(keys&KEY_L){scene=(scene+13)%14; if(scene==6)scene=5; selected=scene==9?0:(scene==10?3:(scene>=7?1:0));}
         if(scene==9 && (keys&KEY_A)){scene=(PREVIEW_FOLDER_ART&&selected==4)?13:10;selected=scene==13?1:3;}
         else if((scene==10||scene==13) && (keys&KEY_B)){int was_videos=(scene==13);scene=9;selected=was_videos?4:0;}
         if(scene>=7 && scene!=11 && (keys&(KEY_DOWN|KEY_UP|KEY_LEFT|KEY_RIGHT))) {

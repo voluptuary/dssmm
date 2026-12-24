@@ -1,0 +1,61 @@
+{
+  "date": "2026-12-23",
+  "project": "ezfomegade",
+  "source": {
+    "git_head": "0dffd7d62c825707d02c81026c53f3310ba0421b",
+    "working_tree_dirty": true
+  },
+  "artifact": {
+    "path": "../../hardware-test/ezfomegade/nor-e2e-2026-12-23/ezkernelnew.bin",
+    "copied_byte_for_byte_from": "ezfomegade.gba",
+    "bytes": 1966976,
+    "sha256": "24a409bdec008daf85d724edefbee577057a5b16510201883d35560f61fc09d6"
+  },
+  "pipeline": {
+    "command": "bash scripts/test-boot-nor-pipeline.sh write delete menu-walk format format-go",
+    "emulator": "stock SDL mGBA 0.10.1 under Xvfb; no BIOS",
+    "sd": "generated 64 MiB FAT32 image with real FatFs paths",
+    "nor": "mocked card/flash primitives at the documented DSSMM_NOR_MOCK seam",
+    "result": "PASS; all five scenarios and visual assertions passed",
+    "captures": 8,
+    "package": "../../hardware-test/ezfomegade/nor-e2e-2026-12-23/",
+    "manifest": "../../hardware-test/ezfomegade/nor-e2e-2026-12-23/SHA256SUMS"
+  },
+  "scenarios": {
+    "write": {
+      "erase_calls": 11,
+      "program_calls": 11,
+      "program_bytes": 1441792,
+      "catalog_saves": 1,
+      "art_mismatches": 0
+    },
+    "delete": {
+      "erase_calls": 16,
+      "catalog_saves": 1,
+      "art_mismatches": 0
+    },
+    "menu_walk": {
+      "vacated_rows_with_one_pixel_stripes": 2,
+      "selected_row_uniform": true
+    },
+    "format_confirm": {
+      "text_centre_x": 120.0,
+      "text_centre_y": 80.5
+    },
+    "format_go": {
+      "chip_erase_calls": 1,
+      "hold_state": 2,
+      "progress_band_frame_continuous": true,
+      "progress_band_gaps_clear": true
+    }
+  },
+  "full_verifier": {
+    "command": "make verify-ezfomegade",
+    "result": "PASS",
+    "seconds": 264,
+    "log": "../../build/verify-ezfomegade.log",
+    "log_sha256": "fb88eb692cd696031c7f9cfda33d1a5c701c279137a4807dcfdb7480f0ac36f8"
+  },
+  "hardware_qualification": false,
+  "limits": "mGBA and host software evidence only; no physical card qualification."
+}

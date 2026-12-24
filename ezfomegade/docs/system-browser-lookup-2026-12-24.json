@@ -1,0 +1,40 @@
+{
+  "date": "2026-12-24",
+  "project": "ezfomegade",
+  "source": {
+    "git_head": "a238729915c7e5de9ba66867dba3d42b92e81fdb",
+    "working_tree_dirty": false
+  },
+  "change": [
+    "System file thumbnail requests bypass mirrored, named and extension-default artwork lookup.",
+    "Favorite lookup skips path resolution across the /SYSTEM versus non-/SYSTEM boundary; same-namespace alias recovery remains enabled."
+  ],
+  "focused_host_test": {
+    "command": "bash ezfomegade/scripts/test-system-path-lookup-host.sh",
+    "result": "PASS",
+    "assertions": [
+      "System and nested System paths skip art loading.",
+      "Unrelated favorites do not trigger path resolution for System file rows.",
+      "Same-System and non-System alias recovery remains enabled."
+    ]
+  },
+  "linked_kernel_mgba_test": {
+    "command": "bash ezfomegade/scripts/test-native-menu-preview-mgba.sh 12",
+    "result": "PASS",
+    "emulator": "stock SDL mGBA 0.10.1 under Xvfb",
+    "fixture": "linked production kernel renderer with synthetic f_open/f_opendir seams",
+    "assertions": [
+      "A /SYSTEM/SETTINGS.TXT art request causes no file or directory open.",
+      "Rendering a non-favorite System file causes no favorite-path directory scan."
+    ],
+    "limits": "The visual fixture uses filesystem seams and does not qualify physical-card behavior or timing."
+  },
+  "full_verifier": {
+    "command": "make verify-ezfomegade",
+    "result": "PASS",
+    "seconds": 166,
+    "log": "../../build/verify-ezfomegade.log",
+    "log_sha256": "83bdb3c72db75ae6c4246c20e63cfed1eb06d8947aa9a241764ddfda2784ef6e"
+  },
+  "hardware_qualification": false
+}

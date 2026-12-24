@@ -29,6 +29,7 @@ u32 NOR_MockFSize(FIL *file);
 int NOR_MockFLseek(FIL *file, u32 offset);
 int NOR_MockFRead(FIL *file, void *buffer, UINT count, UINT *read);
 int NOR_MockFClose(FIL *file);
+u8 NOR_MockChipErase(void);
 #define Read_S98NOR_ID NOR_MockReadId
 #define f_open NOR_MockFOpen
 #define f_size NOR_MockFSize
@@ -128,8 +129,6 @@ static u8 NOR_EraseAllPPB(void)
 #define NOR_CAPACITY_BYTES 0x04000000UL
 #define NOR_WINDOW_BYTES   0x00800000UL
 #define NOR_BLOCK_SIZE     0x00020000UL
-#define NOR_MENU_WIDTH     168
-#define NOR_MENU_CROP_Y    78
 #define NOR_PROGRESS_X     72
 #define NOR_PROGRESS_Y     118
 #define NOR_PROGRESS_W     96
@@ -189,18 +188,10 @@ static u32 NOR_ShouldReportEraseProgress(u32 byte_offset)
 	return (byte_offset & (NOR_VERIFY_PROGRESS_INTERVAL - 1)) ==
 		(NOR_VERIFY_PROGRESS_INTERVAL - 2);
 }
-
 static void NOR_RestoreFormatProgressBackground(void)
 {
-	const u16 *menu = (const u16*)gImage_MENU;
-	u32 row;
-
-	// The menu art is 168 pixels wide; DrawPic uses its width as the source stride.
-	for(row = 0; row < NOR_PROGRESS_H; row++)
-	{
-		DrawPic((u16*)(menu + (NOR_MENU_CROP_Y + row) * NOR_MENU_WIDTH),
-			NOR_PROGRESS_X, NOR_PROGRESS_Y + row, NOR_PROGRESS_W, 1, 0, 0, 1);
-	}
+	/* Restore the fine panel fill inside the frame only. */
+	Launcher_RestoreNorPanelRows(NOR_PROGRESS_Y - 25, NOR_PROGRESS_H);
 }
 
 //---------------------------------------------------------------
@@ -284,6 +275,7 @@ u8 Block_Erase(u32 blockAdd) //0x20000 BYTE pre block
 }
 #endif
 //-----------------------------------------------------------
+#ifndef DSSMM_NOR_MOCK
 static void NOR_ChipEraseProgress(void *context)
 {
 	u32 *count = (u32*)context;
@@ -295,7 +287,19 @@ static void NOR_ChipEraseProgress(void *context)
 	(*count)++;
     VBlankIntrWait();
 }
+#endif
 
+#ifdef DSSMM_NOR_MOCK
+/* FormatNor calls Chip_Erase within this translation unit, so the linker
+   --wrap seam cannot intercept that call. The emulator draws one real
+   progress update before routing only the flash primitive to its mock. */
+u8 Chip_Erase(void)
+{
+	NOR_RestoreFormatProgressBackground();
+	NOR_DrawProgress(4);
+	return NOR_MockChipErase();
+}
+#else
 u8 Chip_Erase()
 {
 	u32 count=0;
@@ -334,6 +338,7 @@ u8 Chip_Erase()
 	REG_IME = old_ime;
 	return 1;
 }
+#endif
 
 //-----------------------------------------------------------
 u8 FormatNor()
@@ -342,7 +347,9 @@ u8 FormatNor()
 	NOR_CatalogPersistContext persist_context = {0, 0, 1};
 	sprintf(msg,"%s",gl_formatnor_info1);
 
-	DrawHZText12(msg,0,60,90+13,gl_color_text,1);
+	/* Center the confirmation vertically in the popup's 110-pixel panel. */
+	DrawHZText12(msg,0,(240-DrawText12VisibleLength(msg)*6)/2,
+		25 + (110 - 12) / 2,gl_color_text,1);
 
 	while(1)
 	{
@@ -366,6 +373,9 @@ u8 FormatNor()
 				DrawHZText12(gl_formatnor_info2, message_length, message_x, 82,
 					gl_color_text, 1);
 			NOR_DrawProgress(0);
+			/* Present the Formatting panel before the long chip-erase path
+			   can block the menu loop from reaching another VBlank. */
+			VBlankIntrWait();
 			if(!Chip_Erase())
 				return 2;
 			if(!NOR_ClearCatalogAndPersist(pNorFS,
