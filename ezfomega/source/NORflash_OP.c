@@ -88,9 +88,39 @@ int IWRAM_CODE Block_Erase(u32 blockAdd) //0x20000 BYTE pre block
     return 1;
 }
 //-----------------------------------------------------------
+#define NOR_PROGRESS_X     72
+#define NOR_PROGRESS_Y     118
+#define NOR_PROGRESS_W     96
+#define NOR_PROGRESS_H     8
+#define NOR_PROGRESS_STEPS 16
+
+static u32 NOR_ProgressStepCount(u32 count)
+{
+	return count > 64 ? NOR_PROGRESS_STEPS :
+		(count * NOR_PROGRESS_STEPS) / 64;
+}
+
+static void NOR_DrawProgress(u32 count)
+{
+	u32 step;
+	u32 filled = NOR_ProgressStepCount(count);
+	u32 active_step = count % NOR_PROGRESS_STEPS;
+
+	Clear(NOR_PROGRESS_X, NOR_PROGRESS_Y, NOR_PROGRESS_W, NOR_PROGRESS_H,
+		gl_color_selectBG_sd, 1);
+	for(step = 0; step < NOR_PROGRESS_STEPS; step++)
+		if(step < filled && !(filled == NOR_PROGRESS_STEPS && step == active_step))
+			Clear(NOR_PROGRESS_X + step * 6, NOR_PROGRESS_Y, 5,
+				NOR_PROGRESS_H, gl_color_text, 1);
+}
+
+static void NOR_RestoreFormatProgressBackground(void)
+{
+	Launcher_RestoreNorPanelRows(NOR_PROGRESS_Y - 25, NOR_PROGRESS_H);
+}
+
 void Chip_Erase()
 {
-    char msg[128];
     u32 count=0;
     vu16 v1,v2=0 ;
     REG_IME = 0 ;
@@ -98,13 +128,11 @@ void Chip_Erase()
     *((vu16 *)(FlashBase_S98+0x555*2)) = 0x80 ;
     FlashUnlock((uintptr_t)FlashBase_S98);
     *((vu16 *)(FlashBase_S98+0x555*2)) = 0x10 ;
-	DrawPic((u16*)gImage_MENU, 36, 25, 168, 110, 1, 0, 1);//show menu pic
     do {
         VBlankIntrWait();
         ShowTime(NOR_list,0);
-        itoa(count,msg,2);
-		DrawHZText12("Erasing NOR, please wait.",0,45,65,gl_color_text,1);
-        DrawHZText12(msg,0,75,80,gl_color_text,1);
+        NOR_RestoreFormatProgressBackground();
+        NOR_DrawProgress(count);
         count++;
         VBlankIntrWait();
         v1 = *((vu16 *)(FlashBase_S98)) ;
@@ -117,15 +145,25 @@ void Chip_Erase()
 //-----------------------------------------------------------
 void FormatNor()
 {
-    DrawHZText12(gl_formatnor_info1,0,80,80,gl_color_text,1);
-    DrawHZText12(gl_formatnor_info2,0,52,95,gl_color_text,1);
+    char msg[128];
+    sprintf(msg,"%s",gl_formatnor_info1);
+
+    DrawHZText12(msg,0,(240-DrawText12VisibleLength(msg)*6)/2,
+        25 + (110 - 12) / 2,gl_color_text,1);
     while(1) {
         delay(500);
         scanKeys();
         u16 keys = keysDown();
         if (keys & KEY_A) {
+            u16 message_length = DrawText12VisibleLength(gl_formatnor_info2);
+            u16 message_x = (240 - message_length * 6) / 2;
+            Launcher_PrepareNorWaitPanel();
+            DrawHZText12(gl_formatnor_info2, message_length, message_x, 82,
+                gl_color_text, 1);
+            NOR_DrawProgress(0);
+            VBlankIntrWait();
             Chip_Erase();
-			VBlankIntrWait();
+            VBlankIntrWait();
             memset(pNorFS,00,sizeof(FM_NOR_FS)*MAX_NOR);
             return;
         }
@@ -192,28 +230,18 @@ int IWRAM_CODE WriteFlash_with32word(u32 address,u8 *buffer,u32 size)
     return 1;
 }
 //-----------------------------------------------------------
-#define NOR_MENU_WIDTH     168
-#define NOR_PROGRESS_X     72
-#define NOR_PROGRESS_Y     104
-#define NOR_PROGRESS_W     96
-#define NOR_PROGRESS_H     8
-
 static void NOR_DrawWriteProgress(u32 completed, u32 total, u32 *last_percent)
 {
-	u32 percent = completed * 100 / total;
-	u32 filled = completed * NOR_PROGRESS_W / total;
-	u32 row;
-	char text[12];
-	const u16 *menu = (const u16*)gImage_MENU;
+	u32 percent, filled;
+
+	if(!total)
+		return;
+	percent = completed * 100 / total;
+	filled = completed * NOR_PROGRESS_W / total;
 	if(percent == *last_percent)
 		return;
 	*last_percent = percent;
 	Launcher_UpdateNORWriteClock(0);
-	for(row = 57; row < 69; row++)
-		DrawPic((u16*)(menu + row * NOR_MENU_WIDTH), 36, 25 + row,
-			NOR_MENU_WIDTH, 1, 0, 0, 1);
-	snprintf(text, sizeof(text), "%lu%%", (unsigned long)percent);
-	DrawHZText12(text, 0, (240 - strlen(text) * 6) / 2, 82, gl_color_text, 1);
 	Clear(NOR_PROGRESS_X, NOR_PROGRESS_Y, NOR_PROGRESS_W, NOR_PROGRESS_H,
 		gl_color_selectBG_sd, 1);
 	if(filled)
@@ -276,12 +304,13 @@ u32 Loadfile2NOR(TCHAR *filename, u32 NORaddress,u32 have_patch)
 
     progress_blocks = fileneedsize / 0x20000;
     Launcher_DrawNORWriteBackground();
-    DrawPic((u16*)gImage_MENU,36,25,NOR_MENU_WIDTH,110,0,0,1);
+    Launcher_DrawPopupPanelAt(36, 25);
     {
         u16 length = DrawText12VisibleLength(gl_writing);
         if(length > 26) length = 26;
         DrawHZText12(gl_writing,length,(240-length*6)/2,60,gl_color_text,1);
     }
+    Launcher_InvalidateMenuImage(); /* the write loop reuses pReadCache */
     for(blocknum=0; blocknum<filesize; blocknum+=0x20000)
     {
         NOR_DrawWriteProgress(blocknum / 0x20000, progress_blocks, &last_percent);

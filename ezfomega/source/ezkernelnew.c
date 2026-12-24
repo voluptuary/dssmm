@@ -1835,6 +1835,25 @@ static void UIAudio_PlaySfx(UI_SFX_ID id)
 }
 
 #include "popup_chrome.h"
+
+/* NOR flash operations live in another translation unit. */
+void Launcher_DrawPopupPanelAt(unsigned int x, unsigned int y)
+{
+	Launcher_DrawNorPopupPanel(x, y);
+}
+void Launcher_RestoreNorPanelRows(u32 rel_y, u32 h)
+{
+	Launcher_RestoreNorPopupPanelRows(rel_y, h);
+}
+void Launcher_PrepareNorWaitPanel(void)
+{
+	Launcher_ClearWithThemeBG((const u16*)Launcher_GetBGImage(), 0, 16, 240, 144);
+	Launcher_DrawNorPopupPanel(36, 25);
+}
+void Launcher_InvalidateMenuImage(void)
+{
+	Launcher_InvalidateMaterializedBG();
+}
 #include "menu_fade.h"
 #include "launch_screen.h"
 
@@ -3720,7 +3739,10 @@ static void Show_MENU_Row(u32 line, u32 menu_select, PAGE_NUM page, u32 havecht,
 	char msg[64];
 
 	u32 row_y = y_offset + line*14;
-	Launcher_RestoreLegacyMenuRow(row_y, 13);
+	if(page == NOR_list || page == SD_list)
+		Launcher_RestorePopupMenuRow(row_y, 13);
+	else
+		Launcher_RestoreLegacyMenuRow(row_y, 13);
 	if(line== menu_select){
 		Clear(42, row_y, 156, 13, gl_color_selectBG_sd, 1);
 		name_color = LAUNCHER_SELECTED_TEXT;
@@ -3794,6 +3816,8 @@ void Show_MENU(u32 menu_select,PAGE_NUM page,u32 havecht,u32 Save_num,u32 is_men
 	}
 
 	launcher_menu_row_y = 25 + (110 - (linemax * 14 - 1)) / 2;
+	if(page == NOR_list)
+		launcher_menu_row_y -= 5;
 	for(line=0;line<linemax;line++)
 	{
 		Show_MENU_Row(line, menu_select, page, havecht, Save_num);
@@ -3940,6 +3964,12 @@ static u32 Recent_GetPathAt(u32 index, TCHAR *out_path, u32 out_path_size, TCHAR
 #define FAVOURITES_FILE "/SYSTEM/FAVOURITES.TXT"
 #define FAVOURITE_INDEX_FILE "/SYSTEM/FAVINDEX.TXT"
 #define START_SOURCE_FILE "/SYSTEM/STARTSOURCE.TXT"
+
+static u32 Launcher_IsSystemPath(const char *path)
+{
+	return path && !strncasecmp(path, "/SYSTEM", 7) &&
+		(!path[7] || path[7] == '/');
+}
 
 static void Launcher_BuildFullPath(const TCHAR *path, const TCHAR *name, char *out, u32 out_size)
 {
@@ -4090,6 +4120,10 @@ static s32 Launcher_FindFavouriteFullPath(const char *fullpath)
 	{
 		if(strcmp(fullpath, Launcher_FavouritesBuffer()[index]) == 0)
 			return (s32)index;
+		/* Never resolve a favourite from another top-level tree. */
+		if(Launcher_IsSystemPath(fullpath) !=
+			Launcher_IsSystemPath(Launcher_FavouritesBuffer()[index]))
+			continue;
 	}
 	return -1;
 }
@@ -6516,6 +6550,10 @@ static u32 Launcher_LoadOmegaThumbnailForDirectory(TCHAR *pfilename_pic, const c
 {
 	TCHAR custom_name[104];
 
+	if(!pfilename_pic || !dst)
+		return 0;
+	if(Launcher_IsSystemPath(rom_dir))
+		return 0;
 	Launcher_CustomThumbFileName(pfilename_pic, custom_name, sizeof(custom_name));
 
 	if(Launcher_LoadCustomThumbnailByName(custom_name, dst))
@@ -7594,8 +7632,7 @@ static void Launcher_SetCleanListEnabled(u16 enabled)
 static u32 Launcher_IsSystemBrowser(void)
 {
 	return launcher_active_page == SD_list && !recents_view_active &&
-		!strncasecmp(currentpath, "/SYSTEM", 7) &&
-		(!currentpath[7] || currentpath[7] == '/');
+		Launcher_IsSystemPath(currentpath);
 }
 
 static u32 Launcher_BrowserWrapAroundEnabled(void)
@@ -7617,8 +7654,7 @@ static void Launcher_UpdateEffectiveViewMode(void)
 	}
 
     if(launcher_active_page == SD_list && !recents_view_active &&
-       !strncasecmp(currentpath, "/SYSTEM", 7) &&
-       (!currentpath[7] || currentpath[7] == '/')) {
+       Launcher_IsSystemPath(currentpath)) {
         launcher_effective_show_thumbnail = LAUNCHER_VIEW_LIST;
     }
 	if(old_view != launcher_effective_show_thumbnail)
@@ -8164,6 +8200,10 @@ static u32 Launcher_LoadThumbDataForIndex(u32 absolute_index, u8 *thumb_data, u3
             if(custom_thumbnail && has_thumbnail) *custom_thumbnail = 1;
 		return has_thumbnail;
 	}
+
+	/* System files are maintenance/settings content, not ROMs. */
+	if(!recents_view_active && Launcher_IsSystemPath(currentpath))
+		return 0;
 
 	if(recents_view_active)
 	{
@@ -16691,8 +16731,8 @@ u8 NOR_list_MENU(u32 show_offset,	u32 file_select)
 	//pfilename = pNorFS[show_offset+file_select].filename;
 	UIAudio_PlayAccept();
 	MENU_max = 2;
-	Launcher_DrawPopupPanel(36, 25);
-    Launcher_DrawPopupButtonHints();//show menu pic
+	Launcher_PrepareNorWaitPanel();
+	Launcher_DrawNorPopupButtonHints();
 	while(1)//3
 	{
 		if(re_menu)
@@ -16772,8 +16812,8 @@ u8 NOR_list_MENU(u32 show_offset,	u32 file_select)
 					Block_Erase(gl_norOffset-pNorFS[show_offset+file_select].filesize);
 				}
 				else{
-					Launcher_DrawPopupPanel(36, 25);
-    Launcher_DrawPopupButtonHints();
+					Launcher_PrepareNorWaitPanel();
+					Launcher_DrawNorPopupButtonHints();
                     DrawHZText12(gl_lastest_game,0,66,74,gl_color_text,1);
 					wait_btn();
 				}
@@ -16782,7 +16822,9 @@ u8 NOR_list_MENU(u32 show_offset,	u32 file_select)
 			else if(MENU_line==2){ //
 				//format all
 				UIAudio_PlayAccept();
-							FormatNor();
+				Launcher_PrepareNorWaitPanel();
+				Launcher_DrawNorPopupButtonHints();
+				FormatNor();
 				return 1;
 			}
 		}
@@ -17049,7 +17091,7 @@ if (is_EMU == 0xff)
             dmaCopy(VideoBuffer + (25 + row) * 240 + 36,
                 pReadCache + 0x10000 + row * 168 * 2, 168 * 2);
     }
-    Launcher_DrawPopupPanel(36, 25);//show menu pic
+    Launcher_DrawNorPopupPanel(36, 25);//show menu pic
 	/* Ignore a few initial B-release frames so opening this menu from the
 	start screen cannot be cancelled by stale input from the previous
 	screen. */

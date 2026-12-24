@@ -7,6 +7,9 @@ python3 - "$repo_root/source/ezkernelnew.c" "$tmp/omega-artwork.impl.h" <<'PY'
 import sys
 from pathlib import Path
 s=Path(sys.argv[1]).read_text(); out=[]
+start=s.index('static u32 Launcher_IsSystemPath(')
+end=s.index('\n}',start)+2
+out.append(s[start:end])
 start=s.index('typedef struct {\n\tFILINFO info;')
 end=s.index('\nu32 Load_ThumbnailEx',start)
 out.append(s[start:end])

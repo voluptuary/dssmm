@@ -123,5 +123,14 @@ int main(void){
  assert(!Launcher_LoadThumbDataForIndex(0,image+54,NULL));
  memset(image,0xCC,sizeof image);strcpy(pFilename_buffer[0].filename,"Photo.JPG");
  assert(!Launcher_LoadThumbDataForIndex(0,image+54,NULL));
+ /* /SYSTEM files never receive game artwork, even when a folder entry
+    looks like a launchable ROM in that namespace. */
+ strcpy(currentpath,"/SYSTEM");
+ memset(image,0xCC,sizeof image);strcpy(pFilename_buffer[0].filename,"Sonic.gba");
+ unsigned system_stats=stats;
+ assert(!Launcher_LoadThumbDataForIndex(0,image+54,NULL));
+ assert(stats==system_stats);
+ assert(!Launcher_LoadOmegaThumbnailForDirectory("Sonic.gba","/SYSTEM",dst));
+ strcpy(currentpath,"/");
  puts("Omega filename artwork: precedence, all-system paths, length bounds and I/O failures passed.");
 }

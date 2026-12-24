@@ -18,11 +18,11 @@ static FIL gfile;
 static u32 game_total_NOR,iTrimSize;
 static u16 gl_rts_on,gl_reset_on,gl_sleep_on,gl_cheat_on;
 static char *gl_writing="Writing";
-static u16 gImage_MENU[168*110];
 static u32 gl_color_text;
 #define NOR_MENU_WIDTH 168
 static void Launcher_DrawNORWriteBackground(void){}
-static void DrawPic(u16 *p,int x,int y,int w,int h,int a,int b,int c){}
+static void Launcher_DrawPopupPanelAt(unsigned int x,unsigned int y){(void)x;(void)y;}
+static void Launcher_InvalidateMenuImage(void){}
 static u16 DrawText12VisibleLength(char *s){return strlen(s);}
 static void expect(int ok,const char *msg);
 static void NOR_DrawWriteProgress(u32 done,u32 total,u32 *last){expect(total>0 && done<=total,"progress bounded");*last=done*100/total;}

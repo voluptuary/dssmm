@@ -3,6 +3,10 @@
 
 void Launcher_DrawNORWriteBackground(void);
 void Launcher_UpdateNORWriteClock(unsigned int force);
+void Launcher_DrawPopupPanelAt(unsigned int x, unsigned int y);
+void Launcher_RestoreNorPanelRows(unsigned long rel_y, unsigned long h);
+void Launcher_PrepareNorWaitPanel(void);
+void Launcher_InvalidateMenuImage(void);
 
 #define MAX_pReadCache_size 0x20000
 #define PSRAM_CAPACITY_BYTES 0x02000000UL
