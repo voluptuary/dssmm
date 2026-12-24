@@ -1,60 +1,31 @@
 # DSSMM cold-start handoff
 
-Purpose: let an agent who knows nothing about this workspace rebuild it, verify
-it, and resume the last task after an abrupt stop. Read `AGENTS.md` first for
-mission/rules, then this file, then `PROGRESS.md` and the owning project's
-`AGENTS.md`/`HANDOFF.md`/`PROGRESS.md`.
-
-If you only need the current continuation, jump to
-[§7](#7-current-state-and-recent-task-log) and [§8](#8-immediate-next-steps).
-
-For a compact read order, commands, evidence pointers and search hygiene, see
-[`docs/AGENT-QUICKSTART.md`](docs/AGENT-QUICKSTART.md). Per-project `HANDOFF.md`
-and `PROGRESS.md` are large append-only journals; grep their headings instead of
-reading them whole.
+Purpose: cold-start setup and current continuation. Read root `AGENTS.md` and
+`docs/AGENT-QUICKSTART.md`; for active work, read only §§7–8 here and the owning
+project's `AGENTS.md` plus newest journal headings.
 
 ## 1. What this repository is
 
-DSSMM is a DS-style menu firmware family in one shared tree:
+DSSMM is one shared tree with five independent firmware lanes:
 
 | Directory | Hardware | Installable output |
 | --- | --- | --- |
 | `ezfomegade/` | EZ-FLASH OMEGA Definitive Edition Rev. A/B | `ezkernelnew.bin` |
 | `ezfomega/` | Original EZ-FLASH OMEGA | `ezkernel.bin` |
 | `ezfblue/` | Newer EZ-FLASH OMEGA DE B / BLUE | `ezbluekernel.bin` |
-| `ezfair/` | EZ-FLASH AIR experimental upstream port | `ezairkernel.gba`; `build-package/ezairkernel.bin` is the installable package |
+| `ezfair/` | EZ-FLASH AIR experimental upstream port | `build-package/ezairkernel.bin` |
 | `superfw/` | SuperCard SD / Lite / SuperChis | `build/<board>/superfw.fw` |
 
-The first three are the OMEGA-family kernels and are **not interchangeable**.
-SuperFW is an independent GPL fork for SuperCard-family carts. Root contains only
-universal environment, build dispatch, CI, policy, docs, licensing and shared
-journals.
-
-Published state (re-verify on GitHub; see `docs/current-builds.md`):
-
-- DE `v8.5.0` — stable/latest.
-- Original OMEGA `v8.5.0-omega` — normal release, hardware-untested.
-- BLUE `v8.5.0-blue` — normal release, hardware-untested; sealed stock-size
-  image, official FPGA update required.
-- AIR `v8.5.0-air` — prerelease, hardware-untested.
-- SuperFW `v8.5.0-superfw` — Build 2368 normal release, assets from `ba1b1cad`; tag `b675fb7`;
-  software-qualified for all three boards, no board-specific physical
-  qualification recorded for 8.5.0.
-
-Build 822 remains the latest board-identified Chis image. Corrected Build 928
-has not had physical owner testing; SD and Lite remain physically untested.
+The three OMEGA-family kernels are not interchangeable. SuperFW is a separate
+GPL project; all branches track the same tree. Verify current releases and
+qualification in [`docs/current-builds.md`](docs/current-builds.md).
 
 ## 2. Rebuild from zero
 
 ### 2.1 Prerequisites
-
-- Git.
-- Docker (Docker Desktop with WSL2 integration on Windows, or Docker Engine on
-  Ubuntu). Keep the clone in the Linux filesystem (`~/src`, not `/mnt/c`).
-- VS Code with the Dev Containers extension. On Windows also install the WSL
-  extension.
-- No host devkitPro, Python packages or emulator installation is required for the
-  container path.
+Use Git, Docker and VS Code with Dev Containers (plus WSL on Windows). Keep the
+clone in the Linux filesystem. The container path needs no host toolchain; see
+[`docs/local-development.md`](docs/local-development.md) for platform setup.
 
 ### 2.2 Clone
 
@@ -65,190 +36,97 @@ cd dssmm
 code .
 ```
 
-Use a **full clone**, not a shallow checkout: SuperFW's build number is derived
-from `git rev-list --count HEAD`.
-
-Then run **Dev Containers: Reopen in Container** from the VS Code command
-palette. The first build downloads `devkitpro/devkitarm:20260610` and the feature
-layers; allow it to finish, then open a new terminal inside the container.
-
-The image supplies devkitARM/libgba/Maxmod/GBA rules, GCC/G++/Make, CMake,
-Cppcheck, lcov, Git/GitHub CLI, Python 3 with Pillow/Unicorn/PyYAML/setuptools,
-Node 24, zlib/OpenSSL headers, and `mgba-sdl`, `xvfb`, `xauth`, `xdotool`.
-`DEVKITPRO=/opt/devkitpro`, `DEVKITARM=/opt/devkitpro/devkitARM`.
+Use a **full clone**: SuperFW build numbers depend on complete Git history.
+Run **Dev Containers: Reopen in Container** and wait for the pinned image/features
+to build. Tool versions and environment are documented in
+[`docs/local-development.md`](docs/local-development.md).
 
 ### 2.3 If the devcontainer is corrupt or will not start
 
-Work through these in order; none require deleting the repository:
+Try these in order; never delete the repository or its volumes:
 
-1. Check the config is not locally damaged:
-   ```sh
-   git status --short .devcontainer
-   git restore .devcontainer   # only if you see unintended local edits
-   ```
-2. In VS Code run **Dev Containers: Rebuild Container**. If it still fails, run
-   **Dev Containers: Rebuild Container Without Cache**.
-3. If the container record itself is broken, remove just that container and let
-   VS Code recreate it:
-   ```sh
-   docker ps -a
-   docker rm -f <dssmm-container-name>
-   ```
-   Do not delete the workspace folder, the bind-mounted clone, or unrelated
-   containers/volumes.
-4. Check Docker itself:
-   ```sh
-   docker version
-   docker run --rm hello-world
-   ```
-   On Windows/WSL restart Docker Desktop and run `wsl --shutdown`, then reopen
-   Ubuntu. On Ubuntu ensure the daemon is running (`systemctl status docker`).
-5. If the base image will not pull or disk is full, free space carefully
-   (`docker system df`, then remove clearly unused images/build cache) and pull:
-   ```sh
-   docker pull devkitpro/devkitarm:20260610
-   ```
-6. If feature downloads fail, rebuild while online;
-   `.devcontainer/devcontainer-lock.json` is tracked and pins the feature
-   versions. Do not hand-edit it.
-7. Last resort: native Ubuntu toolchain (no container). Install the devkitPro
-   GBA toolchain and host dependencies, then set the environment:
+1. Check `git status --short .devcontainer`; rebuild the container in VS Code,
+   then try **Rebuild Container Without Cache**.
+2. If its record is broken, inspect `docker ps -a` and the exact container's
+   labels/mounts before removing only that container. Do not remove volumes or
+   unrelated containers.
+3. Check Docker with `docker version` and `docker run --rm hello-world`.
+   Restart Docker Desktop/WSL on Windows or the daemon on Ubuntu. If disk or
+   pulls fail, inspect `docker system df` and recover space carefully.
+4. Keep `.devcontainer/devcontainer-lock.json` pinned; rebuild online if feature
+   downloads fail. For the native Ubuntu fallback, install:
    ```sh
    sudo apt-get update
    sudo apt-get install -y build-essential git gh make cmake cppcheck lcov \
      python3 python3-pil python3-unicorn python3-yaml python3-setuptools nodejs \
      zlib1g-dev libssl-dev mgba-sdl xvfb xauth xdotool
-   # devkitPro pacman (see https://devkitpro.org/wiki/Getting_Started):
-   # install devkitpro-pacman, then:
    sudo dkp-pacman -S gba-dev
    export DEVKITPRO=/opt/devkitpro
    export DEVKITARM=$DEVKITPRO/devkitARM
    export PATH=$DEVKITARM/bin:$DEVKITPRO/tools/bin:$PATH
    ```
-   Verify `arm-none-eabi-gcc --version`, then run the build commands below.
-
-The standard container is documented in `docs/local-development.md`; keep that
-file, `.devcontainer/Dockerfile` and this handoff consistent when changing the
-environment. Never add a GBA BIOS to the image, repository or releases.
+   (Install `devkitpro-pacman` first; see its official setup guide.) Verify
+   `arm-none-eabi-gcc --version`. Keep this handoff and
+   `docs/local-development.md` aligned with container changes. Never add BIOS
+   files to the image, repository or releases.
 
 ### 2.4 Recover ignored/local assets after a workspace loss
 
-Re-cloning restores all tracked sources, tools and native fixtures, including
-`release-assets/folder-art.zip` (tracked together with
-`release-assets/gba-title-art.zip`). Verify the archive before a release:
-  ```sh
-  python3 scripts/prepare-folder-art.py release-assets/folder-art.zip --check
-  ```
-Never substitute a generated letter-only pack. These local items are
-intentionally ignored and must be recovered separately:
-- `hardware-test/` images — local owner-test artifacts; rebuild from the source
-  commit in the matching `validation.json` if needed. Do not assume they are
-  tracked.
-- `/tmp/dssmm-*` preview worktrees, `/tmp` logs and generated `.elf`/`.gba`/
-  `.bin`/`build*` files are disposable. Do not treat an old log as evidence.
-- A private BIOS for local experiments stays outside the checkout and is removed
-  afterwards.
+Tracked sources, fixtures and release artwork return with a clone. Before
+release, check folder art with
+`python3 scripts/prepare-folder-art.py release-assets/folder-art.zip --check`;
+never substitute generated art. Rebuild ignored `hardware-test/` images from
+their recorded source. `/tmp` worktrees/logs and generated binaries are
+disposable, not evidence. Keep private BIOS files outside the checkout and
+remove them after local tests.
 
 ## 3. Verify the checkout
 
-Run inside the container from the repository root:
+From the repository root inside the container, run shared checks and the
+affected lane's verifier:
 
 ```sh
 git status --short --branch
-make                          # help
 make check-isolation
 python3 tests/test-project-isolation.py
 python3 tests/test-project-merges.py
-
-make ezfomegade && make verify-ezfomegade
-make ezfomega   && make verify-ezfomega
-make ezfblue    && make verify-ezfblue
-make ezfair     && make verify-ezfair
-make superfw BOARD=sd
-make superfw BOARD=lite
-make superfw BOARD=chis
-make verify-superfw
+python3 scripts/agent-flow.py verify <lane>
 ```
 
-`make build-all` / `make verify-all` select the projects materialized in the
-current working view (all five on a full `dssmm` checkout). In a sparse lane view
-they select only that lane. Build SuperFW board variants **sequentially**: they
-share intermediates and overlapping direct builds corrupt the result. The
-clean `make verify-superfw` path isolates SD/Lite in local worktrees and builds
-Chis in the primary checkout; dirty or mismatched trees use sequential builds.
-
-Expected: verifiers exit 0, build inside each project, and SuperFW writes
-`superfw/build/<board>/superfw.fw` plus `build-info.json`. Existing SDK/vendor
-warnings are not new failures; compare against the recorded evidence.
-
-Optional preview/capture smoke checks (stock mGBA 0.10.1):
-
-```sh
-export MGBA_BIN=/usr/games/mgba   # if not on PATH
-bash superfw/scripts/test-browser-preview-mgba.sh
-bash superfw/scripts/test-background-mgba.sh
-```
-
-mGBA does not emulate SuperCard SDRAM/SD protocols; a passing preview is not
-cartridge or performance qualification. See `superfw/docs/BACKGROUND-PERFORMANCE.md`.
+Use `make verify-all` only for an explicit full sweep; on a full checkout it
+selects all five projects. `make verify-superfw` covers the board variants.
+Direct SuperFW board builds share intermediates and must be sequential; the
+clean verifier isolates SD/Lite and builds Chis in the checkout. See the
+quickstart and `docs/AGENT-WORKFLOW.md` for lane checks and previews.
 
 ## 4. Branch and worktree workflow
 
-Branches: `dssmm` (integration/default), `ezfomegade`, `ezfomega`, `ezfblue`,
-`ezfair`, `superfw`. All track the same combined tree. Develop only in the matching
-project directory on its lane. Never force-push, reset, or delete other
-projects to focus a lane.
-
-One clone with branch switching is enough:
-
-```sh
-git switch ezfomegade
-git sparse-checkout set --cone .devcontainer .github docs scripts tests third_party ezfomegade
-make verify-ezfomegade
-
-git sparse-checkout disable
-git switch dssmm
-```
-
-To integrate: merge/PR the lane into `dssmm` with an ordinary merge commit, then
-merge `dssmm` back into the lane to sync. Use merge commits, not squash/rebase,
-for long-lived hardware PRs. Direct hardware-to-other-hardware PRs are rejected.
-See `docs/isolation.md` for the full policy. AIR's current output is not an
-installable upgrade image; do not treat its software build as hardware evidence.
-
-Newer worktrees may exist under `/tmp` (preview/test fixtures). They are not
-portable and not required; do not rely on their absolute paths.
+Branches are `dssmm`, `ezfomegade`, `ezfomega`, `ezfblue`, `ezfair` and
+`superfw`; all track the same tree. Work only in the matching lane. Integration
+and sparse-checkout details are in `docs/isolation.md` and
+`docs/AGENT-WORKFLOW.md`. AIR's package is software evidence, not hardware
+qualification. Do not rely on temporary worktrees or absolute `/tmp` paths.
 
 ## 5. Where the evidence lives
 
-- `docs/current-builds.md` — current validated checkpoints and outputs.
-- `docs/local-development.md` — environment, mGBA/Xvfb, capture tools.
-- `docs/isolation.md` — layout, sparse views, merge policy, CI scope.
-- `docs/releases/` — canonical release notes index and publication evidence.
-- `docs/history/releases/` — archived bodies/asset metadata before prunes.
-- `superfw/docs/` — Build 822/928 validation (historical 911 retained),
-  settings/ARM regression, background/performance, artwork and porting plans.
-- `ezfomegade/docs/`, `ezfomega/docs/`, `ezfblue/docs/` — per-card release,
-  native-launch and validation records.
-- `projects.json` — live registry and release-input baselines.
-- `docs/history/root-journals-2026-11-26/` — full pre-restructure root logs.
+- `docs/current-builds.md`, `docs/releases/` — current checkpoints, notes and
+  publication records.
+- `docs/local-development.md`, `docs/isolation.md` — environment, test tools,
+  project boundaries and CI scope.
+- `<lane>/docs/` — lane evidence and plans; `projects.json` — live registry and
+  baselines.
+- `docs/history/` and lane history directories — preserved journals and release
+  archives.
 
 ## 6. Known environment gotchas
 
-- Debian installs mGBA at `/usr/games/mgba`, which may be absent from `PATH`.
-  Check `/usr/games/mgba --version`; the tested package is 0.10.1.
-- Headless preview needs `SDL_AUDIODRIVER=dummy` and `xvfb-run -a`.
-- Do not add a BIOS. Blank mGBA frames are usually an emulator/BIOS/startup
-  configuration issue, not a render pass.
-- Local `lcov` coverage may be unavailable; hosted CI runs the complete upstream
-  suite. Do not count a skipped local coverage run as a pass.
-- ASan host harnesses may need `-fno-pie -no-pie` on this Linux setup; the
-  project harness already handles this where required.
-- `git diff branch directory` can be ambiguous when a branch and directory share
-  a name; use `git diff branch -- directory`.
-- Snapshot baseline differences during feature work are expected and are not a
-  merge gate.
-- Interrupted or lost `/tmp` logs are unverified. Rerun the check.
+- mGBA may be `/usr/games/mgba`; headless runs need dummy audio and Xvfb. A
+  blank frame is not a pass. Never add a BIOS.
+- A skipped local coverage run is not a pass; see hosted CI. Project harnesses
+  handle Linux ASan flags where needed.
+- Use `git diff branch -- path` to disambiguate branch/path names. Snapshot
+  differences during feature work are not a merge gate.
+- Lost/interrupted logs are not evidence; rerun the check.
 
 ## 7. Current state and recent task log
 

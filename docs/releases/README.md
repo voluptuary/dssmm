@@ -2,8 +2,8 @@
 
 Each published release uses four ordered changelog sections: New features, New
 fixes, Summary of past features, Summary of past fixes. GitHub displays the build
-in its release title, so bodies begin with model/status information. Cumulative
-summaries describe only changes already present in that historical version.
+in its release title, so do not repeat it in the body. Fold the prior release's
+new items into the summaries; describe only changes present in that version.
 
 Original bodies are preserved in [the pre-unification archive](../history/releases/before-unified-notes-2026-11-12.json). The immediately prior public notes and metadata are preserved in [the end-user cleanup archive](../history/releases/before-end-user-cleanup-2026-11-12.json).
 Public notes focus on user-relevant changes and model guidance; GitHub already
@@ -33,6 +33,41 @@ in Git history). Update the root
 `README.md` and all affected pointers and references in the same change, and
 retitle the SuperFW release with its new build number.
 Older draft/report documents remain historical; the files below are canonical.
+
+## Publication and artifact checks
+
+- Publish only on owner request, from a clean committed tree, after the affected
+  lane's full local verifier and hosted checks pass. Refresh built-in plugins
+  from pinned sources, rerun affected verifiers, then hash-check downloaded
+  assets against local bytes.
+- Refresh releases in place: preserve the release ID, tag and unrelated assets.
+  The live GitHub body is authoritative; never restore owner-deleted text. Keep
+  canonical notes synchronized with the edited body.
+- Use GitHub's automatic source archives; do not upload another source ZIP or
+  recreate candidate folders. Mark undocumented history as undocumented and
+  never attribute a later feature to an older binary. SuperFW Build 769 is the
+  approved exception that uses a cumulative fork catalog.
+- Every kernel release includes the tracked `release-assets/folder-art.zip`.
+  Check it with `python3 scripts/prepare-folder-art.py release-assets/folder-art.zip --check`.
+  If missing, recover the exact owner/release asset; never substitute generated
+  art. Preserve owner-added system icons. Only `#`/`A–Z` Title images use
+  centered, unscaled Box sprites on 120×80 canvases; 80×80 Box images stay
+  unchanged. Do not retroactively alter historical releases.
+- Attach a plugin bundle for each distinct board player set that lacks supported
+  file-type coverage, deriving the missing extensions from that board image's
+  bundled asset directory. Build from the release's pinned payloads at
+  `/SYSTEM/PLUG/<extension>.gba`, including every loader-probed alias; verify
+  extracted hashes and record the ZIP hash in the publication record. SuperFW
+  SD/Lite share one `superfw-plug-bundle-sd-lite.zip`; use
+  `superfw/scripts/make-plug-bundle.py`.
+- Before removing a superseded prerelease, archive its body and asset metadata
+  under `docs/history/releases/`; preserve tags and stable DE history. BLUE
+  releases use a stock-size, firmware-free image with a full-image seal; FPGA
+  updates require the official BLUE kernel.
+- After publishing, verify `/repos/voluptuary/dssmm/releases/latest`. If DE
+  must remain latest, set `make_latest: true` through the REST API and verify
+  the endpoint again; creation flags alone are not proof. Never recreate the
+  withdrawn SuperFW Build 640/Test 6 release or retag published history.
 
 | Release | Model | Canonical notes | GitHub |
 | --- | --- | --- | --- |

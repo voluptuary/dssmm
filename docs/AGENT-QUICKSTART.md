@@ -97,13 +97,12 @@ generated/vendor data, not logic, and a single match can flood context.
 
 Verify on GitHub before relying on release state.
 
-| Lane | Checkpoint | Evidence |
-| --- | --- | --- |
-| DE Rev. A/B | `v8.5.0`, tag `b675fb7`, assets from `ba1b1cad` (2026-12-22) | Stable/latest; fixed carousel press-vs-hold timing (10-frame window, full 5-frame animation); 2026-12-22 plugin roll (Satoru v1.20, GBAmp3 v1.0.10, GBAtxt v1.0.3, Image v1.0.4, NGPGBA v0.6.0, PCEAdvance v7.7.4, S8GBA v1.1.9; Atari 2600 v0.3.20); publication record in `ezfomegade/docs/releases/` |
-| Original OMEGA | `v8.5.0-omega`, tag `b675fb7`, assets from `ba1b1cad` (2026-12-22) | `ezfomega/docs/`; fixed carousel press-vs-hold timing (10-frame window, full 5-frame animation); hardware untested |
-| BLUE | `v8.5.0-blue`, tag `b675fb7`, assets from `ba1b1cad` (2026-12-22) | `ezfblue/docs/`; fixed carousel press-vs-hold timing (10-frame window, full 5-frame animation); hardware untested |
-| AIR | `v8.5.0-air`, tag `b675fb7`, package from `ba1b1cad` (2026-12-22) | `ezfair/`; 2026-12-22 plugin roll (GBAtxt v1.0.3); NGPGBA unbundled; prerelease, hardware untested |
-| SuperFW | `v8.5.0-superfw`, Build 2368, assets from `ba1b1cad`; tag `b675fb7` | `superfw/docs/releases/v8.5.0-superfw.md` and publication record; software-qualified, no board-specific physical qualification |
+Current releases: DE `v8.5.0` (stable/latest), OMEGA `v8.5.0-omega`,
+BLUE `v8.5.0-blue`, AIR `v8.5.0-air` (prerelease), and SuperFW
+`v8.5.0-superfw` (Build 2368). OMEGA/BLUE/AIR are hardware-untested; SuperFW
+is software-qualified with no board-specific physical qualification. See
+[`docs/current-builds.md`](current-builds.md) and lane publication records for
+asset hashes, plugin rolls and validation evidence.
 
 Historical checkpoints: 8.4.2 `v8.4.2` / `0667532b`, `v8.4.2-omega`, and `v8.4.2-blue`; SuperFW 8.4.3 Build 1096 / `5335137` and 8.4.2 Build 928 / `4093e38`. Hosted CI skips unchanged kernels.
 
@@ -149,4 +148,10 @@ mandatory reading set.
 - Kernel builds are offline: third-party build inputs, including the Satoru
   core, are vendored under `third_party/`.
 - Lost/interrupted logs are not evidence — rerun the check.
+- Keep long checks foreground and bounded where possible. For background jobs,
+  run one at a time, record the job/container IDs, and confirm the actual test
+  process is alive; a stranded wrapper or Xvfb is not progress. Clean up only
+  resources started by your task. Inspect older/stopped Docker containers and
+  their mounts first—a devcontainer with state volumes is not automatically
+  disposable. Never use broad Docker prune commands.
 - ASan harnesses may need `-fno-pie -no-pie` (already handled where required).
