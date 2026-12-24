@@ -2,6 +2,7 @@
 # Separate deterministic boots avoid screenshots racing input/repaint.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
+mkdir -p "$root/build"
 if (( $# == 0 )); then set -- {0..8}; fi
 python3 "$root/scripts/build-native-menu-preview.py"
 for scene in "$@"; do
@@ -11,7 +12,7 @@ import sys
 scene=int(sys.argv[2]);assert 0<=scene<14
 (Path(sys.argv[1])/"native-preview.sav").write_bytes(bytes([0xd6,scene,0xaa])+bytes(32765))
 PY
- SDL_AUDIODRIVER=dummy xvfb-run -a bash -c '
+ SDL_AUDIODRIVER=dummy flock "$root/build/xvfb.lock" xvfb-run -a bash -c '
   set -euo pipefail
   cd "$1"
   "$2" -1 native-preview.gba >/dev/null 2>&1 &

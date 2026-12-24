@@ -14,7 +14,7 @@ import sys
 p=Path(sys.argv[1])/'native-launch.sav'
 if p.exists():p.unlink()
 PY
- SDL_AUDIODRIVER=dummy xvfb-run -a bash -c '
+ SDL_AUDIODRIVER=dummy flock "$root/build/xvfb.lock" xvfb-run -a bash -c '
   set -euo pipefail
   cd "$1"
   "${MGBA_BIN:-/usr/games/mgba}" -1 native-launch.gba >/dev/null 2>&1 &
