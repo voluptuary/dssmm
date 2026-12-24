@@ -18,7 +18,13 @@ PY
   "$2" -1 native-preview.gba >/dev/null 2>&1 &
   preview_pid=$!
   trap "kill $preview_pid 2>/dev/null || true; wait $preview_pid 2>/dev/null || true" EXIT
-  window=$(timeout 12 xdotool search --sync --limit 1 --pid "$preview_pid" --onlyvisible)
+  window=
+  for _ in {1..120}; do
+    window=$(xdotool search --onlyvisible --pid "$preview_pid" 2>/dev/null | head -n 1 || true)
+    if [ -n "$window" ]; then break; fi
+    sleep 0.1
+  done
+  if [ -z "$window" ]; then echo "mGBA window not found" >&2; exit 1; fi
   python3 - "$3" <<PYREADY
 from pathlib import Path
 import sys,time
