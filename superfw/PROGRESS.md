@@ -6,6 +6,15 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-24 — Harden mGBA window discovery
+
+- Recent-carousel and browser-preview fixtures now poll for the mGBA window
+  with a bounded retry instead of aborting on transient `xdotool search --sync`
+  X errors (`824301e0`). On clean integrated tree `e0541158`, `make verify-all`
+  passes all lanes; SuperFW verifier PASS (548s; log sha256
+  `3a94febdf0a737e5b113443e8ab98eb5f72690b2bf1479f5774b8f91893c8b9f`).
+  Software-qualified only; no new physical observation.
+
 ## 2026-12-17 — Prepare refreshed v8.5.0 plugin build
 
 - Commit `316c9661` refreshes plugin pins and release/plugin notes. Full
