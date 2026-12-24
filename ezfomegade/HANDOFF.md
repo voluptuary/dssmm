@@ -729,3 +729,16 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
 - Evidence files updated: `docs/system-browser-lookup-2026-12-24.json` and
   `docs/game-boot-menu-2026-12-24.json`. Software/emulator evidence only; no
   physical-card qualification.
+
+## 2026-12-24 (third) - Harness hardening and final integrated verification
+
+- Serialized DE Xvfb fixtures with a build-local `flock` and replaced
+  `xdotool search --sync` waits with bounded polling so transient X errors
+  cannot abort a valid capture. Commits `da1cafed` and `eee4ff11` were merged
+  into `dssmm` and synced to all five lanes at `e0541158`.
+- On clean integrated tree `e0541158`, `make verify-all` passes all five
+  lanes; DE verifier PASS (199s; log sha256
+  `b72e6cf2c48b8ae650db1f6eef526b59fd7ba23dec58d5d6f5e2b1c51aa71b71`).
+  Linked-kernel mGBA scene 12 and all six NOR pipeline scenarios pass.
+  Local package refreshed at `hardware-test/ezfomegade/game-boot-menu-2026-12-24/`.
+  Software/emulator evidence only; no physical-card qualification.

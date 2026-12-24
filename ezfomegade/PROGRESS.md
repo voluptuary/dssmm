@@ -6,6 +6,16 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-24 — Integrated verification and Xvfb harness hardening
+
+- Hardened DE mGBA fixtures with serialized Xvfb startup and bounded window
+  polling (`da1cafed`, `eee4ff11`). On clean integrated tree `e0541158`,
+  all-lane `make verify-all` passes; DE verifier PASS (199s). Linked-kernel
+  scene 12 and all six NOR scenarios pass; local package refreshed. Evidence:
+  `docs/system-browser-lookup-2026-12-24.json` and
+  `docs/game-boot-menu-2026-12-24.json`. Software only; no physical
+  qualification.
+
 ## 2026-12-24 — Clean lane verification and integration
 
 - At clean `ezfomegade` commit `a2387299`, `make verify-ezfomegade` passes
