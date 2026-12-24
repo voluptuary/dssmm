@@ -5,4 +5,5 @@
 # preview fixture; never wrap this in bash -c.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
-SDL_AUDIODRIVER=dummy xvfb-run -a python3 "$root/scripts/test-boot-nor-pipeline.py" "$@"
+mkdir -p "$root/build"
+SDL_AUDIODRIVER=dummy flock "$root/build/xvfb.lock" xvfb-run -a python3 "$root/scripts/test-boot-nor-pipeline.py" "$@"
