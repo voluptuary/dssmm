@@ -1,15 +1,8 @@
 # DSSMM progress log
 
-## 2026-12-24 — DE menu lookup/panels, shared docs and harness hardening
+## 2026-12-24 — Integrated verification
 
-- Integrated DE NOR/game-boot-menu row/frame restoration and `/SYSTEM` lookup
-  scope changes, plus shared agent-doc compaction. Hardened mGBA/Xvfb fixtures
-  against display/window startup races across all five lanes.
-- At integrated source `e0541158`, `make verify-all` passed DE (199s), OMEGA
-  (68s), BLUE (114s), AIR (280s) and SuperFW (548s). Focused linked-kernel
-  mGBA scene 12 and all six NOR pipeline scenarios also passed. Final
-  docs-only checks pass; all six branches retain the active layout and no
-  branch was pruned. Software evidence only; no physical qualification.
+- `make verify-all` passed all five lanes at `e0541158`; six branches synchronized; none pruned. Software only.
 
 ## 2026-12-16 — Repair stale shared policy assertions
 
