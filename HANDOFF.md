@@ -133,6 +133,25 @@ qualification. Do not rely on temporary worktrees or absolute `/tmp` paths.
 Newest first. Detailed entries are in `PROGRESS.md`; this is the short takeover
 log.
 
+### 2026-12-24 — DE `/SYSTEM`/NOR menu work, harness hardening and all-lane verification
+
+- Integrated the DE NOR/game-boot-menu panel work and `/SYSTEM` lookup policy:
+  `/SYSTEM` files skip game-art lookup and cross-boundary favorite scans while
+  same-namespace alias recovery remains enabled; vacated NOR/boot-menu rows
+  restore the panel fill/frame. Focused host tests, linked-kernel mGBA scene 12
+  and all six NOR pipeline scenarios pass. Evidence:
+  `ezfomegade/docs/system-browser-lookup-2026-12-24.json`,
+  `ezfomegade/docs/game-boot-menu-2026-12-24.json`.
+- Compacted shared agent guidance (`AGENTS.md`, `HANDOFF.md`,
+  `docs/AGENT-QUICKSTART.md`, `docs/releases/README.md`) and refreshed DE lane
+  journals/evidence. Hardened concurrent mGBA/Xvfb fixtures in all five lanes
+  with serialized DE startup and bounded window polling.
+- On clean integrated tree `e0541158`, `make verify-all` passes all five lanes:
+  DE 199s, OMEGA 68s, BLUE 114s, AIR 280s, SuperFW 548s (20m10s total).
+  `make check-agent` passes on the final docs-only tree. No branch was pruned:
+  `dssmm` and all five active lane branches are required and synchronized.
+  Software/emulator evidence only; no physical hardware qualification.
+
 ### 2026-12-23 - 8.5.0 in-place refresh recorded; shared harness fix
 
 - Recorded the 2026-12-22 in-place asset refresh of all five 8.5.0 releases from
