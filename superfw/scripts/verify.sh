@@ -272,6 +272,7 @@ queue_check test-gbarom-colors bash "$project_root/scripts/test-gbarom-colors.sh
 queue_check test-artwork bash "$project_root/scripts/test-artwork.sh"
 queue_check test-list-artwork bash "$project_root/scripts/test-list-artwork.sh"
 queue_check test-ingame-selection bash "$project_root/scripts/test-ingame-selection.sh"
+queue_check test-ingame-contrast bash "$project_root/scripts/test-ingame-contrast.sh"
 queue_check test-browser-motion bash "$project_root/scripts/test-browser-motion.sh"
 queue_check test-carousel-cache bash "$project_root/scripts/test-carousel-cache.sh"
 queue_check test-fast-carousel-pages bash "$project_root/scripts/test-fast-carousel-pages.sh"

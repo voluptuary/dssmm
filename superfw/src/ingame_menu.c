@@ -71,6 +71,7 @@ uint32_t *get_cheat_table();
 #define HI_COLOR    18
 #define SH_COLOR    19
 #define BL_COLOR    20
+#define SEL_TEXT_COLOR 21
 #define ICON_PAL   128
 
 #define THREEDOTS_WIDTH      9
@@ -606,15 +607,27 @@ static void draw_menu_selection(uint8_t *fb, unsigned y) {
       out[row*SCREEN_WIDTH/2+col/2]=dup8(BL_COLOR);
 }
 
+/* Black or white over the selection fill (accent hi_blend). */
+static uint16_t selection_text_palette(uint16_t fill) {
+  unsigned brightness = (fill & 31) * 3 + ((fill >> 5) & 31) * 6 + ((fill >> 10) & 31);
+  return brightness > 31 * 5 ? 0x0000 : 0x7fff;
+}
+
+static unsigned menu_row_color(unsigned row, bool enabled) {
+  if (row == copt && !popup.msg)
+    return SEL_TEXT_COLOR;
+  return enabled ? HI_COLOR : SH_COLOR;
+}
+
 void draw_main_menu(uint8_t *fb, unsigned framen) {
   draw_menu_selection(fb,36+19*copt);
   bool havess = num_mem_savestates || num_dsk_savestates;
-  draw_text(msgs[ingame_menu_lang][IMENU_MAIN0_BACK_GAME],  fb, 24, 36 + 19*0, HI_COLOR);
-  draw_text(msgs[ingame_menu_lang][IMENU_MAIN1_RESET],      fb, 24, 36 + 19*1, HI_COLOR);
-  draw_text(msgs[ingame_menu_lang][IMENU_MAIN2_FLUSH_SAVE], fb, 24, 36 + 19*2, !savefile_pattern[0] ? SH_COLOR : HI_COLOR);
-  draw_text(msgs[ingame_menu_lang][IMENU_MAIN3_SSTATE],     fb, 24, 36 + 19*3, !havess ? SH_COLOR : HI_COLOR);
-  draw_text(msgs[ingame_menu_lang][IMENU_MAIN4_RTC],        fb, 24, 36 + 19*4, !has_rtc_support ? SH_COLOR : HI_COLOR);
-  draw_text(msgs[ingame_menu_lang][IMENU_MAIN5_CHEATS],     fb, 24, 36 + 19*5, !cheat_base_addr ? SH_COLOR : HI_COLOR);
+  draw_text(msgs[ingame_menu_lang][IMENU_MAIN0_BACK_GAME],  fb, 24, 36 + 19*0, menu_row_color(0, true));
+  draw_text(msgs[ingame_menu_lang][IMENU_MAIN1_RESET],      fb, 24, 36 + 19*1, menu_row_color(1, true));
+  draw_text(msgs[ingame_menu_lang][IMENU_MAIN2_FLUSH_SAVE], fb, 24, 36 + 19*2, menu_row_color(2, savefile_pattern[0] != 0));
+  draw_text(msgs[ingame_menu_lang][IMENU_MAIN3_SSTATE],     fb, 24, 36 + 19*3, menu_row_color(3, havess));
+  draw_text(msgs[ingame_menu_lang][IMENU_MAIN4_RTC],        fb, 24, 36 + 19*4, menu_row_color(4, has_rtc_support != 0));
+  draw_text(msgs[ingame_menu_lang][IMENU_MAIN5_CHEATS],     fb, 24, 36 + 19*5, menu_row_color(5, cheat_base_addr != 0));
 
   selbarpos = NOSELBAR;
 }
@@ -622,8 +635,8 @@ void draw_main_menu(uint8_t *fb, unsigned framen) {
 void draw_reset_menu(uint8_t *fb, unsigned framen) {
   draw_menu_selection(fb,36+19*copt);
   for (unsigned i = 0; i <= IMENU_RST2_DEVSKIP - IMENU_RST0_GAME; i++)
-    draw_text(msgs[ingame_menu_lang][IMENU_RST0_GAME + i],  fb, 24, 36 + 19*i, HI_COLOR);
-  draw_text(msgs[ingame_menu_lang][IMENU_GOBACK], fb, 24, 93, HI_COLOR);
+    draw_text(msgs[ingame_menu_lang][IMENU_RST0_GAME + i],  fb, 24, 36 + 19*i, menu_row_color(i, true));
+  draw_text(msgs[ingame_menu_lang][IMENU_GOBACK], fb, 24, 93, menu_row_color(3, true));
 
   selbarpos = NOSELBAR;
 }
@@ -631,8 +644,8 @@ void draw_reset_menu(uint8_t *fb, unsigned framen) {
 void draw_save_menu(uint8_t *fb, unsigned framen) {
   draw_menu_selection(fb,36+19*copt);
   for (unsigned i = 0; i <= IMENU_SAVE2_RST - IMENU_SAVE0_OW; i++)
-    draw_text(msgs[ingame_menu_lang][i + IMENU_SAVE0_OW],  fb, 24, 36 + 19*i, HI_COLOR);
-  draw_text(msgs[ingame_menu_lang][IMENU_GOBACK], fb, 24, 93, HI_COLOR);
+    draw_text(msgs[ingame_menu_lang][i + IMENU_SAVE0_OW],  fb, 24, 36 + 19*i, menu_row_color(i, true));
+  draw_text(msgs[ingame_menu_lang][IMENU_GOBACK], fb, 24, 93, menu_row_color(3, true));
 
   selbarpos = NOSELBAR;
 }
@@ -672,7 +685,7 @@ void draw_rtc_menu(uint8_t *fb, unsigned framen) {
     msgs[ingame_menu_lang][rtc_speed ? (IMENU_SPD0 + rtc_speed - 1) : IMENU_FRZRTC]);
   draw_text_center(tmp, fb, SCREEN_WIDTH/2, 92, HI_COLOR);
 
-  draw_text_center(msgs[ingame_menu_lang][IMENU_UPDAT_RTC], fb, SCREEN_WIDTH/2, 130, HI_COLOR);
+  draw_text_center(msgs[ingame_menu_lang][IMENU_UPDAT_RTC], fb, SCREEN_WIDTH/2, 130, menu_row_color(6, true));
 }
 
 void draw_cheats_menu(uint8_t *fb, unsigned framen) {
@@ -688,11 +701,12 @@ void draw_cheats_menu(uint8_t *fb, unsigned framen) {
     off += sizeof(t_cheathdr) + e->slen * 4 + e->codelen * 8;
 
     if (i >= soff) {
-      draw_text(e->enabled ? "☑" : "☐", fb, 9, 40 + 20 * numdisp, HI_COLOR);
+      unsigned color = menu_row_color(i, true);
+      draw_text(e->enabled ? "☑" : "☐", fb, 9, 40 + 20 * numdisp, color);
       if (copt == i)
-        draw_text_ovf_rotate((char*)e->data, fb, 24, 40 + 20 *numdisp, 210, HI_COLOR);
+        draw_text_ovf_rotate((char*)e->data, fb, 24, 40 + 20 *numdisp, 210, color);
       else
-        draw_text_ovf((char*)e->data, fb, 24, 40 + 20 *numdisp, 210, HI_COLOR);
+        draw_text_ovf((char*)e->data, fb, 24, 40 + 20 *numdisp, 210, color);
       numdisp++;
     }
   }
@@ -756,26 +770,24 @@ void draw_states_menu(uint8_t *fb, unsigned framen) {
     if (makepers >= 0) {
       copt = copt & 1;
       draw_menu_selection(fb,95+18*copt);
-      draw_text(msgs[ingame_menu_lang][IMENU_MAKEPER], fb, 24, 95 + 18*0, HI_COLOR);
-      draw_text(msgs[ingame_menu_lang][IMENU_CANCEL],  fb, 24, 95 + 18*1, HI_COLOR);
+      draw_text(msgs[ingame_menu_lang][IMENU_MAKEPER], fb, 24, 95 + 18*0, menu_row_color(0, true));
+      draw_text(msgs[ingame_menu_lang][IMENU_CANCEL],  fb, 24, 95 + 18*1, menu_row_color(1, true));
     } else {
+      bool valid = diskslot_valid[-state_slot - 1] != 0;
       draw_menu_selection(fb,95+18*copt);
-      draw_text(msgs[ingame_menu_lang][IMENU_SSTATEP0_SAVE],  fb, 24, 95 + 18*0, HI_COLOR);
-      draw_text(msgs[ingame_menu_lang][IMENU_SSTATEP1_LOAD],  fb, 24, 95 + 18*1,
-                       (diskslot_valid[-state_slot - 1] ? HI_COLOR : SH_COLOR));
-      draw_text(msgs[ingame_menu_lang][IMENU_SSTATEP2_DEL],   fb, 24, 95 + 18*2,
-                       (diskslot_valid[-state_slot - 1] ? HI_COLOR : SH_COLOR));
+      draw_text(msgs[ingame_menu_lang][IMENU_SSTATEP0_SAVE],  fb, 24, 95 + 18*0, menu_row_color(0, true));
+      draw_text(msgs[ingame_menu_lang][IMENU_SSTATEP1_LOAD],  fb, 24, 95 + 18*1, menu_row_color(1, valid));
+      draw_text(msgs[ingame_menu_lang][IMENU_SSTATEP2_DEL],   fb, 24, 95 + 18*2, menu_row_color(2, valid));
     }
   } else {
     npf_snprintf(tmp, sizeof(tmp), msgs[ingame_menu_lang][IMENU_SSTATE_QN], state_slot + 1);
     draw_text_center(tmp,  fb, SCREEN_WIDTH / 2, 34, HI_COLOR);
 
+    bool valid = memslot_valid[state_slot] != 0;
     draw_menu_selection(fb,95+18*copt);
-    draw_text(msgs[ingame_menu_lang][IMENU_SSTATEQ0_SAVE],  fb, 24, 95 + 18*0, HI_COLOR);
-    draw_text(msgs[ingame_menu_lang][IMENU_SSTATEQ1_LOAD],  fb, 24, 95 + 18*1,
-                     (memslot_valid[state_slot] ? HI_COLOR : SH_COLOR));
-    draw_text(msgs[ingame_menu_lang][IMENU_SSTATEQ2_WRITE], fb, 24, 95 + 18*2,
-                     (memslot_valid[state_slot] ? HI_COLOR : SH_COLOR));
+    draw_text(msgs[ingame_menu_lang][IMENU_SSTATEQ0_SAVE],  fb, 24, 95 + 18*0, menu_row_color(0, true));
+    draw_text(msgs[ingame_menu_lang][IMENU_SSTATEQ1_LOAD],  fb, 24, 95 + 18*1, menu_row_color(1, valid));
+    draw_text(msgs[ingame_menu_lang][IMENU_SSTATEQ2_WRITE], fb, 24, 95 + 18*2, menu_row_color(2, valid));
   }
 
   selbarpos = NOSELBAR;
@@ -1184,6 +1196,7 @@ void setup_video_frame() {
   MEM_PALETTE[SH_COLOR] = ingame_menu_palette[3];
   MEM_PALETTE[256 + BL_COLOR] = ingame_menu_palette[4];
   MEM_PALETTE[BL_COLOR] = ingame_menu_palette[4];
+  MEM_PALETTE[SEL_TEXT_COLOR] = selection_text_palette(ingame_menu_palette[4]);
 
   memory_copy16((uint16_t*)&MEM_PALETTE[ICON_PAL], menu_icons_pal, sizeof(menu_icons_pal) >> 1);
   MEM_PALETTE[ICON_PAL] = MEM_PALETTE[BG_COLOR]; // Transparent color to BG color
