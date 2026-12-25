@@ -127,6 +127,7 @@ static void reload_theme(unsigned theme) {
   PALETTE[0]=colors.bg_color;PALETTE[1]=colors.ft_color;
   PALETTE[2]=colors.hi_color;PALETTE[3]=colors.fg_color;
   PALETTE[16]=colors.fg_color;PALETTE[17]=colors.bg_color;PALETTE[18]=colors.ft_color;PALETTE[19]=colors.hi_color;
+  PALETTE[SEL_TEXT_COLOR]=igm_selection_text_palette(PALETTE[19]);
 }
 
 static void render(volatile uint8_t *frame, int vertical, int selected, int offset, int box_mode) {
@@ -223,6 +224,7 @@ int main(void) {
   PALETTE[3] = 0x56B5;  /* side card */
   PALETTE[236]=0x7fff;
   PALETTE[16]=PALETTE[3];PALETTE[17]=PALETTE[0];PALETTE[18]=PALETTE[1];PALETTE[19]=PALETTE[2];
+  PALETTE[SEL_TEXT_COLOR]=igm_selection_text_palette(PALETTE[19]);
   for (unsigned i = 0; i < ARTWORK_PALETTE_SIZE; ++i)
     PALETTE[ARTWORK_PALETTE_BASE + i] = artwork_palette_color(i);
   if (PREVIEW_THEME >= 0 && PREVIEW_THEME < THEME_COUNT) {
@@ -230,6 +232,7 @@ int main(void) {
     PALETTE[0]=colors->bg_color; PALETTE[1]=colors->ft_color;
     PALETTE[2]=colors->hi_color; PALETTE[3]=colors->fg_color;
     PALETTE[16]=colors->fg_color;PALETTE[17]=colors->bg_color;PALETTE[18]=colors->ft_color;PALETTE[19]=colors->hi_color;
+    PALETTE[SEL_TEXT_COLOR]=igm_selection_text_palette(PALETTE[19]);
     menu_theme=PREVIEW_THEME;
   }
   if (PREVIEW_SCREEN==12) {

@@ -1101,3 +1101,18 @@ docs/AUDIT-2026-12-21.md for continuation. verify-superfw PASS (876s).
   from its clip-composited motion buffer and VBlank present, not just
   direct color.
 - `verify-superfw` PASS (971s, all three boards; software only).
+
+## 2026-12-25 - In-game menu selected text contrast
+
+- The in-game menu now computes a black/white selected-text palette entry
+  from the accent `hi_blend` selection fill in `setup_video_frame()` and uses
+  it for every selected row draw site (main, reset, save, RTC update, cheat
+  checkboxes/text and savestate actions). Popup-hidden rows fall back to the
+  normal/disabled row colors so text stays legible on the background.
+- Preview generation carries the helper and selected-text slot; the browser
+  preview initializes that slot from its selection fill.
+- New `test-ingame-contrast.sh` checks AA contrast over every theme/accent
+  fill and checks every menu's selected, disabled-selected and popup fallback
+  text colors. Queued in `verify.sh`.
+- `verify.sh` PASS: host tests, SD/Lite/Chis builds and mGBA preview checks
+  (software only).
