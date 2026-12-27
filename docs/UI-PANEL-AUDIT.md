@@ -102,10 +102,13 @@ alignment, so neither is likely to improve SD/Lite headroom meaningfully.
   would be larger there.
 - **Info/Help in SuperFW:** there is no dedicated body bitmap to remove.
   The shared profile is 1,048 linked bytes (two themes × 131 rows × four
-  bytes), but has only six distinct rows per theme. Storing six row
-  templates per theme plus one byte per row would take 310 bytes before
-  code, and the alternating interior rows allow a smaller description.
-  The small SuperFW logo also serves the in-game menu; leave it as artwork.
+  bytes), but has only six distinct rows per theme. Both themes use the
+  same 131-row sequence of template indices. Reconstructing both profiles
+  from one index map plus two sets of six templates matched all rows in
+  179 data bytes, 869 fewer before code. The regular alternating interior
+  rows and exceptions at y=42, 90, and 138 allow an even smaller description.
+  This targets loaded EWRAM; SD/Lite flash savings depend on compression.
+  The small SuperFW logo also serves the in-game menu.
 - **Help and Start in the OMEGA-family:** Original OMEGA and BLUE still link
   18,524 bytes of Online Help artwork; DE now reuses the NOR grid. Ordinary
   help topics already use rendered text.
