@@ -6,6 +6,26 @@ this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
+- Redundant GUI-only host tests were removed across the OMEGA family lanes:
+  the launcher art-border/art-style-policy, popup-button-hints,
+  NOR format-progress, NOR write-progress and NOR write-popup host tests, plus their
+  orphaned `tests/*.c` fixtures. Functional launch/menu/settings/save/plugin,
+  carousel, marked-artwork and NOR write/delete-result tests remain.
+  Added a small behavioral `test-system-path-lookup-host.sh` for OMEGA's
+  actual `/SYSTEM` path and favourite-lookup guards. OMEGA has no
+  `launcher_navigation.h`; the stale generic C fixture remains deleted, and
+  `test-launcher-navigation-host.sh` now runs the production-backed wrap-scope
+  and fixed-repeat checks instead. Cross-lane parity audit confirms Original
+  OMEGA's save/launch path has no DE/BLUE save-popup artwork helper or call; it
+  uses the generic launch-progress overlay. This is a software parity gap, not
+  a hardware limitation, and is documented in the shared functional matrix.
+  The canonical ordered EZ core is dispatched before lane-owned checks; on
+  dirty integrated worktree based on `90afc3f22e66`, the 42-script host suite
+  passed in 77s and the full verifier passed in 105s. Added production-backed
+  `test-omega-nor-format-host.sh` for cancel/confirm, wait, erase, catalog-clear
+  and failure returns. Modified `source/draw.c` carries a file-start DSSMM
+  attribution header. Software evidence only.
+
 - Unpublished plugin-refresh candidate (2026-12-17, commit `c9f82121`):
   updated vendored source pins/builds for Satoru v1.13, GBAmp3 v1.0.8,
   GBAvid, NGPGBA, GBAtxt and Atari 2600. `agent-flow verify ezfomega`
