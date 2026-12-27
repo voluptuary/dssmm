@@ -19,6 +19,7 @@ typedef struct
 	u32 entry_offset;
 	const TCHAR *expected_sfn;
 	u32 expected_size;
+	u8 index_mirrored_art;
 } LauncherRomDirentHint;
 
 static char favourites[LAUNCHER_MAX_FAVOURITES][LAUNCHER_FAVOURITE_PATH_LEN];
@@ -89,12 +90,13 @@ static const TCHAR *Launcher_PathIdentity(const TCHAR *name, const TCHAR *alias)
 	return name[0] ? name : alias;
 }
 
-static u32 Launcher_LoadMirroredThumbnail(const char *rom_dir,
-	const char *filename, u8 *dst)
+static u32 Launcher_LoadMirroredThumbnailWithIndex(const char *rom_dir,
+	const char *filename, u8 *dst, u32 indexed)
 {
 	(void)rom_dir;
 	(void)filename;
 	(void)dst;
+	(void)indexed;
 	mirrored_calls++;
 	return mirrored_result;
 }
