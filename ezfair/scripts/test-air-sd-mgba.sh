@@ -3,7 +3,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 ROOT_DIR="$PWD"
-export SDL_AUDIODRIVER=dummy
+export SDL_AUDIODRIVER=dummy SDL_VIDEODRIVER=x11
 
 # Standardized 2026-12-14: the kernel payload is identical for every
 # fixture mode (modes differ only in SD card contents, settings text
@@ -29,7 +29,7 @@ poll_fixture() {
     # one display focus-pauses and stalls its scripted sequence.
     local deadline=$1 offset=$2 byte=$3 disp=$4
     local rc=0
-    Xvfb ":$disp" -screen 0 1024x768x24 >"xvfb-$disp.log" 2>&1 &
+    Xvfb ":$disp" -screen 0 1024x768x24 -noreset >"xvfb-$disp.log" 2>&1 &
     local xvfb_pid=$!
     DISPLAY=":$disp" bash -euc '
     for _ in {1..50}; do
@@ -135,9 +135,9 @@ PY
 from pathlib import Path
 
 trace = Path("air-sd-fixture.sav").read_bytes()
-if len(trace) <= 34 or trace[34] != 0x64:
-    raise SystemExit(f"AIR mGBA carousel motion failed: SRAM trace {trace[:40].hex()}")
-print("AIR mGBA carousel motion: distinct selected art slides through the center viewport")
+if len(trace) <= 60 or trace[34] != 0x64 or trace[60] != 0x66:
+    raise SystemExit(f"AIR mGBA carousel motion failed: SRAM trace {trace[:40].hex()} marker {trace[60:61].hex()}")
+print("AIR mGBA carousel motion: incoming transparent art retains its mask through the slide")
 PY
             ;;
         favorites)
@@ -251,6 +251,9 @@ PY
 run_case() {
     # $1=name $2=deadline $3=poll offset $4=poll byte(hex) $5..=builder flags
     local name=$1 deadline=$2 offset=$3 byte=$4
+    if [[ -n "${AIR_MGBA_CASE:-}" && "$name" != "$AIR_MGBA_CASE" ]]; then
+        return
+    fi
     shift 4
     local disp=$((171 + (CASE_SLOT % CASE_JOBS)))
     CASE_SLOT=$((CASE_SLOT + 1))
@@ -299,7 +302,7 @@ run_case nor-carousel 90 33 59 --nor-carousel "$@"
 run_case nor-carousel-box 90 33 5A --nor-carousel-box "$@"
 run_case nor-list-title 90 38 73 --nor-list-title "$@"
 run_case nor-list-box 90 38 73 --nor-list-box "$@"
-run_case carousel-motion 90 34 64 --carousel-motion "$@"
+run_case carousel-motion 90 60 66 --carousel-motion "$@"
 run_case favorites 90 22 F4 --favorites "$@"
 run_case favorites-write 90 24 F6 --favorites-write "$@"
 run_case favorites-add 90 28 FA --favorites-add "$@"
@@ -319,6 +322,11 @@ run_case start-screen 240 49 85 --start-screen "$@"
 run_case start-screen-saved 240 51 87 --start-screen-saved "$@"
 run_case interface-settings 240 55 94 --interface-settings "$@"
 
+if [[ -n "${AIR_MGBA_CASE:-}" && ${CASE_SLOT} -eq 0 ]]; then
+    printf 'Unknown AIR mGBA case: %s\n' "$AIR_MGBA_CASE" >&2
+    exit 2
+fi
+
 for entry in "${case_queue[@]}"; do
     if ! wait "${entry%%:*}"; then
         failures+=("${entry#*:}")
@@ -331,4 +339,8 @@ done
 if (( ${#failures[@]} )); then
     exit 1
 fi
-echo "AIR mGBA: all 27 fixture cases passed"
+if [[ -n "${AIR_MGBA_CASE:-}" ]]; then
+    echo "AIR mGBA: selected case $AIR_MGBA_CASE passed"
+else
+    echo "AIR mGBA: all 27 fixture cases passed"
+fi

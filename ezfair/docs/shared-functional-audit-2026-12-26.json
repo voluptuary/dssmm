@@ -1,0 +1,64 @@
+{
+  "date": "2026-12-26",
+  "source_revision": "90afc3f22e66f31e61c22edb15e229b1854d1764",
+  "working_tree": "dirty; audit changes are uncommitted",
+  "baseline": "harnesses/ez-shared-functional-tests.txt",
+  "air_manifest": "harnesses/air-shared-functional-tests.txt",
+  "matrix": "harnesses/shared-functional-matrix.md",
+  "classification": {
+    "baseline_tests": 33,
+    "equivalent_air_behaviors": 25,
+    "unsupported_by_design": 8,
+    "missing_supported_behavior": 0,
+    "unsupported_tests": [
+      {
+        "test": "test-cheat-state-host.sh",
+        "reason": "AIR has no persistent cheat-state or group-selection cache."
+      },
+      {
+        "test": "test-custom-manifest-host.sh",
+        "reason": "AIR has no DE custom-thumbnail manifest format or policy."
+      },
+      {
+        "test": "test-help-background-host.sh",
+        "reason": "AIR has no matching generated DE Help-background asset pipeline."
+      },
+      {
+        "test": "test-interaction-background-host.sh",
+        "reason": "AIR has no DE materialized-background cache to invalidate."
+      },
+      {
+        "test": "test-native-menu-preview-mgba.sh",
+        "reason": "AIR uses its distinct upstream renderer and has no DE native-preview mode."
+      },
+      {
+        "test": "test-nor-background-host.sh",
+        "reason": "AIR has no matching generated DE NOR-background compositor."
+      },
+      {
+        "test": "test-psram-load-policy.sh",
+        "reason": "AIR has no PSRAM-backed load policy; its card protocol is different."
+      },
+      {
+        "test": "test-upstream-ui-host.sh",
+        "reason": "The tested preserved helpers and settings hooks are DE-fork-specific."
+      }
+    ]
+  },
+  "verification": {
+    "command": "make verify-ezfair",
+    "result": "pass",
+    "duration_seconds": 199,
+    "host_scripts_passed": 25,
+    "host_suite_duration_seconds": 80,
+    "mgba_cases_passed": 27,
+    "log": "build/verify-ezfair.log",
+    "log_sha256": "549d8efcffc981e429679074b8c6e8f11319ed6463d3e99542e8b9ad47f03f49",
+    "cppcheck_note": "The verifier completed with existing advisory diagnostics in ezkernelnew.c; this audit did not alter those paths."
+  },
+  "shared_checks": {
+    "command": "make check-agent",
+    "result": "pass"
+  },
+  "qualification": "Software-only. AIR hardware remains untested."
+}

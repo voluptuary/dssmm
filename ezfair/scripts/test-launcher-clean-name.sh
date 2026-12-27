@@ -9,14 +9,20 @@ from pathlib import Path
 import sys
 
 source = Path(sys.argv[1]).read_text(encoding="latin1")
-start = source.index("static void AirCleanDisplayName(")
-end = source.index("\n}\n", start) + 3
-Path(sys.argv[2]).write_text(source[start:end], encoding="ascii")
+parts = []
+for signature in ("static void AirCleanDisplayName(", "static const char *Air_DisplayName("):
+    start = source.index(signature)
+    end = source.index("\n}\n", start) + 3
+    parts.append(source[start:end])
+Path(sys.argv[2]).write_text("\n".join(parts), encoding="ascii")
 PY
 cat > "$work/test.c" <<'EOF'
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
+
+static int air_clean_list;
+
 #include "clean.h"
 
 static void expect(const char *src, const char *want)
@@ -43,6 +49,17 @@ int main(void)
     assert(strcmp(small, "LongGam") == 0);
     AirCleanDisplayName(NULL, small, sizeof(small));
     assert(small[0] == '\0');
+    {
+        char display[128];
+        const char *name = "Game (USA).gba";
+        const char *folder = "Folder (USA)";
+        air_clean_list = 0;
+        assert(Air_DisplayName(name, display, sizeof(display), 0) == name);
+        air_clean_list = 1;
+        assert(Air_DisplayName(name, display, sizeof(display), 0) == display);
+        assert(strcmp(display, "Game") == 0);
+        assert(Air_DisplayName(folder, display, sizeof(display), 1) == folder);
+    }
     return 0;
 }
 EOF

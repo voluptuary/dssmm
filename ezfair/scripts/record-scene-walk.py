@@ -13,12 +13,22 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
 from PIL import Image, ImageGrab
+
+
+def get_mgba_version(binary):
+    output = subprocess.check_output(
+        [binary, "--version"], text=True, stderr=subprocess.STDOUT)
+    match = re.search(r"\b\d+\.\d+\.\d+\b", output)
+    if not match:
+        raise RuntimeError(f"could not parse mGBA version from: {output.strip()}")
+    return match.group(0)
 
 
 def find_window(pid):
@@ -92,22 +102,24 @@ def main():
     args = parser.parse_args()
     if os.environ.get("EZFAIR_SCENE_WALK_DISPLAY") != "1":
         env = dict(os.environ, EZFAIR_SCENE_WALK_DISPLAY="1")
-        subprocess.run(["xvfb-run", "-a", "-s", "-screen 0 1024x768x24",
+        subprocess.run(["xvfb-run", "-a", "-s", "-screen 0 1024x768x24 -noreset",
                         sys.executable, __file__, *sys.argv[1:]], env=env, check=True)
         return
     assert args.frames > 0 and 5 <= args.fps <= 20
     rom = args.rom.resolve()
     args.out.parent.mkdir(parents=True, exist_ok=True)
+    emulator_binary = os.environ.get("MGBA_BIN", "/usr/games/mgba")
+    emulator_version = get_mgba_version(emulator_binary)
     tick_ms = round(1000 / args.fps)
     with tempfile.TemporaryDirectory(prefix="ezfair-scene-walk-") as work:
         folder = Path(work)
         shutil.copy2(rom, folder / "preview.gba")
-        env = dict(os.environ, SDL_AUDIODRIVER="dummy",
+        env = dict(os.environ, SDL_AUDIODRIVER="dummy", SDL_VIDEODRIVER="x11",
                    XDG_CONFIG_HOME=str(folder / "config"))
         with (folder / "mgba.log").open("w") as log:
             emulator = subprocess.Popen(
-                [os.environ.get("MGBA_BIN", "/usr/games/mgba"), "-1", "preview.gba"],
-                cwd=folder, env=env, stdout=log, stderr=subprocess.STDOUT)
+                [emulator_binary, "-1", "preview.gba"], cwd=folder, env=env,
+                stdout=log, stderr=subprocess.STDOUT)
             frames, timings = [], []
             try:
                 bounds = find_window(emulator.pid)
@@ -184,7 +196,7 @@ def main():
                   "ezfair/tests/air-sd-mgba.c); no host key injection",
         "scenes": "in-fixture deterministic walk (scenario 20 menus tour "
                   "or scenario 26 carousel tour, per ROM fingerprint)",
-        "renderer": "stock SDL mGBA0.10.1, ezfair mGBA fixture ROM with the "
+        "renderer": f"stock SDL mGBA {emulator_version}, ezfair mGBA fixture ROM with the "
                     "reconstructed DSSMM image.bin; no BIOS supplied",
         "capture": "X11 native1x window framebuffer, stability-sampled settled "
                    "frames; identical consecutive ticks coalesced; head/tail "

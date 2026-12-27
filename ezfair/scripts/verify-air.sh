@@ -61,11 +61,11 @@ fi
 # always run under xvfb-run (never the caller's display).
 harness_pids=()
 if [ -n "${AIR_ASSETS:-}${AIR_UPSTREAM:-}" ] || [ -f .upstream/image.bin ]; then
-    export SDL_AUDIODRIVER=dummy
+    export SDL_AUDIODRIVER=dummy SDL_VIDEODRIVER=x11
     # Boot/package harness captures overlap the host suite below
     # (separate build-verify outputs; same pattern as DE fixtures).
     (
-        xvfb-run -a python3 scripts/build-air-boot-harness.py \
+        xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" python3 scripts/build-air-boot-harness.py \
             --package build-verify/ezairkernel.bin \
             --capture build-verify/boot-harness-capture.png &&
         python3 scripts/build-air-boot-harness.py \
@@ -74,7 +74,7 @@ if [ -n "${AIR_ASSETS:-}${AIR_UPSTREAM:-}" ] || [ -f .upstream/image.bin ]; then
     ) >build-verify/boot-harness.log 2>&1 &
     harness_pids+=($!)
     (
-        xvfb-run -a python3 scripts/build-air-package-harness.py \
+        xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" python3 scripts/build-air-package-harness.py \
             --package build-verify/ezairkernel.bin \
             --payload-gba build-verify/ezairverify.gba \
             --populated --fragment \
