@@ -1,3 +1,5 @@
+/* DSSMM modification to SuperFW (GPL-3.0-or-later), 2026-12-27:
+ * start the Chis boot sound during the splash with VBlank and audio IRQs enabled. */
 /*
  * DSSMM modification to SuperFW (GPL-3.0-or-later), 2026-12-02:
  * Initializes the themed pending-save display before flushing GBA saves.
@@ -169,14 +171,18 @@ uint32_t systime() {
 #ifdef DSSMM_BOOT_SPLASH
 /* Boot splash: the 8bpp index bitmap decompresses in place into the Mode 4
    framebuffer (no extra RAM) and the tiny palette goes to MEM_PALETTE. */
-static void render_boot_splash(void) {
+static __attribute__((noinline)) void render_boot_splash(void) {
   /* Palette first: decoding into the framebuffer under the previous boot
      palette is what showed as an inverted flash. */
   volatile uint16_t *palette = (volatile uint16_t *)0x05000000;
   for (unsigned i = 0; i < SPLASH_PALETTE_COUNT; i++)
     palette[i] = splash_palette[i];
   upkr_unpack16((uint8_t *)0x06000000, (const uint8_t *)splash_upkr);
-  for (unsigned i = 0; i < 60; i++)
+  menu_startup_sound();
+  /* wait_for_vblank can return more than once in the same blank. Count
+     actual VBlank interrupts so the splash gets its intended hold. */
+  unsigned shown = frame_count;
+  while (frame_count - shown < 60)
     wait_for_vblank();
 }
 #endif
@@ -207,15 +213,15 @@ static int main_gba() {
 
   // Configure video and V-Blank timing for the pending-save screen and menu.
   setup_video();
-#ifdef DSSMM_BOOT_SPLASH
-  render_boot_splash();
-#endif
   REG_DISPSTAT |= DISPSTAT_VBLANK_IRQ;
   REG_IRQ_HANDLER_ADDR = (uintptr_t)&gba_irq_handler;
   REG_IF = 0xFFFF;
   REG_IE = 0x0001;
   REG_IME = 1;
   set_irq_enable(true);
+#ifdef DSSMM_BOOT_SPLASH
+  render_boot_splash();
+#endif
 
   // Check if we need to save SRAM before doing anything else.
   if (!check_pending_saves())
@@ -233,7 +239,9 @@ static int main_gba() {
   // Initialize menu, start displaying some UI to the user.
   menu_init(sram_tres);
 
+#ifndef DSSMM_BOOT_SPLASH
   menu_startup_sound();
+#endif
 
   menu_render(1);
   menu_flip();

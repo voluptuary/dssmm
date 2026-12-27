@@ -1,3 +1,5 @@
+/* DSSMM modification to SuperFW (GPL-3.0-or-later), 2026-12-27: restore
+ * carousel dirty regions per video page and preserve Mode 4 artwork effects. */
 /* DSSMM modification to SuperFW (GPL-3.0-or-later), 2026-12-04: validate and close
  * the reopened update image before erase, and bound the staged tail. */
 /*
@@ -41,6 +43,7 @@
 #include "artwork_file.h"
 #include "browser_carousel.h"
 #include "browser_motion.h"
+#include "thumb_effects.h"
 #include "dssmm_background.h"
 #include "update_unlock.h"
 #include "util.h"
@@ -523,6 +526,7 @@ static bool enable_flashing = false;
 static update_unlock_state update_unlock;
 static uint16_t fresh_keys;
 static unsigned framen = 0;
+static int carousel_prev_kind[2] = {-1, -1};
 static unsigned objnum = 0;
 /* Written before use each frame; keep pixel code and the full stack in IWRAM. */
 static t_oamobj fobjs[64] __attribute__((section(".sbss"),aligned(4)));
@@ -596,6 +600,7 @@ static void render_progress_panel(volatile uint8_t *frame,unsigned done,unsigned
 /* Callbacks retain a stable ABI for real loaders and native visual/ARM probes. */
 __attribute__((noipa))
 static void loadrom_progress(unsigned done,unsigned total) {
+  carousel_prev_kind[framen] = -1;
   render_progress_panel(&MEM_VRAM_U8[0xa000*framen],done,total,progress_action);
   dma_memset16(MEM_OAM,0,256);
   REG_DISPCNT=(REG_DISPCNT&~0x10)|(framen<<4);framen^=1;
@@ -1374,20 +1379,17 @@ static bool carousel_hot_valid;
 static int carousel_hot_index;
 static int browser_motion_offset;
 static browser_motion_state browser_motion;
-/* The RLE background decode costs ~90k instructions; during carousel
-   motion it ran every frame on top of three scaled blits. Cache the
-   decoded frame per (dark,kind): settled frames DMA it whole, motion
-   frames restore only previous/current item rects from it. The address
-   is in the SDRAM layout block near t_sdram_state. */
+/* Keep one decoded background in SDRAM. Once a page has a clean background,
+   only the old artwork and caption can need erasing before the next draw. */
 static int carousel_bg_cache_kind = -1;
 static bool carousel_bg_cache_dark;
 /* Previous item rects per Mode 4 page: pages alternate per flip, so
    the page being rendered last showed items from two frames ago.
    Restoring only the last rendered frame's rects left ghost slivers
    of the frame before at intermediate positions. */
-static browser_carousel_item carousel_prev_items[2][3];
+typedef struct { int16_t x, y, w, h; } carousel_dirty_rect;
+static carousel_dirty_rect carousel_prev_items[2][BROWSER_CAROUSEL_MAX_ITEMS];
 static unsigned carousel_prev_count[2];
-static int carousel_prev_kind[2] = {-1, -1};
 static bool browser_fast_reuse, browser_fast_valid[2];
 static int browser_fast_selection[2];
 static unsigned browser_fast_view[2], browser_fast_mode[2];
@@ -1857,40 +1859,6 @@ static bool thumb_rounded_for(const artwork_info *info)
 	return art_rounded_corners != 0;
 }
 
-__attribute__((optimize("Os")))
-static bool thumb_pixel_visible(int dx, int dy, int w, int h, bool rounded)
-{
-	if((unsigned)dx >= (unsigned)w || (unsigned)dy >= (unsigned)h) return false;
-	if(!rounded) return true;
-	static const uint8_t insets[] = {5, 3, 2, 1, 1};
-	int by = dy < h / 2 ? dy : h - 1 - dy;
-	int inset = by < 5 ? insets[by] : 0;
-	return dx >= inset && dx < w - inset;
-}
-
-__attribute__((optimize("Os")))
-static void thumb_corner_transfer(volatile uint8_t *frame, int x, int y, int w, int h, uint8_t *saved, bool restore)
-{
-  unsigned n = 0;
-  int dx0 = x < 0 ? -x : 0, dy0 = y < 0 ? -y : 0;
-  int dx1 = w < 240 - x ? w : 240 - x, dy1 = h < 160 - y ? h : 160 - y;
-  for(int dy = dy0; dy < dy1; dy++)
-  {
-    if(dy >= 5 && dy < h - 5) continue; /* middle rows are fully visible */
-    for(int dx = dx0; dx < dx1; dx++)
-      if(!thumb_pixel_visible(dx, dy, w, h, true))
-      {
-        int sx = x + dx, sy = y + dy;
-        if(restore) {
-          uint8_t px = saved[n++];
-          frame[sy * 240 + sx] = px;
-        } else {
-          saved[n++] = frame[sy * 240 + sx];
-        }
-      }
-  }
-}
-
 __attribute__((optimize("Os"), unused))
 static uint8_t art_border_color(bool selected)
 {
@@ -1903,32 +1871,6 @@ static uint8_t art_border_color(bool selected)
     default: return 0;
   }
 }
-
-__attribute__((optimize("Os"), unused))
-static void thumb_draw_border(volatile uint8_t *frame, int x, int y, int w, int h, uint8_t color, bool rounded)
-{
-	/* Border pixels are the ring just outside the visible thumb area:
-	   the full rectangle outline when square, or the rounded contour
-	   (including corner steps) when rounded corners are active. */
-	for(int dy = -1; dy <= h; dy++)
-	{
-		int sy = y + dy;
-		if((unsigned)sy >= 160) continue;
-		volatile uint8_t *row = frame + sy * 240;
-		for(int dx = -1; dx <= w; dx++)
-		{
-			int sx = x + dx;
-			if((unsigned)sx >= 240) continue;
-			if(thumb_pixel_visible(dx, dy, w, h, rounded)) continue;
-			if(thumb_pixel_visible(dx - 1, dy, w, h, rounded) ||
-			   thumb_pixel_visible(dx + 1, dy, w, h, rounded) ||
-			   thumb_pixel_visible(dx, dy - 1, w, h, rounded) ||
-			   thumb_pixel_visible(dx, dy + 1, w, h, rounded))
-				row[sx] = color;
-		}
-	}
-}
-
 
 /* Compose the list artwork over the already-rendered list, including the
    selection bar: no opaque backing is painted, so the blit's transparency
@@ -2093,6 +2035,7 @@ static bool carousel_source_active(void) {
   return carousel_source_recent() || smenu.menu_tab==MENUTAB_ROMBROWSE ||
       carousel_source_nor();
 }
+
 static unsigned carousel_source_key(void) {
   return browser_view|(carousel_source_nor()?4:0)|(carousel_source_recent()?8:0);
 }
@@ -2141,6 +2084,7 @@ static bool carousel_entry_path(unsigned index,char *path,size_t capacity) {
   int n=npf_snprintf(path,capacity,"%s%s",smenu.browser.cpath,sdr_state->filefilter[index]->fname);
   return n>0 && (unsigned)n<capacity;
 }
+
 static unsigned carousel_entry_icon(unsigned index) {
   if(carousel_source_recent())
     return guessicon(carousel_entry_name(index));
@@ -2210,16 +2154,16 @@ static void browser_cache_prepare(const int candidates[ARTWORK_CACHE_SLOTS]) {
 }
 
 static void carousel_background_restore_rects(volatile uint8_t *frame,
-    const browser_carousel_item *items, unsigned count) {
+    const carousel_dirty_rect *items, unsigned count) {
   const uint8_t *cache = (const uint8_t *)CAROUSEL_BG_CACHE_ADDR;
   for (unsigned i = 0; i < count; ++i) {
     /* Expand by a pixel each side: the blit path even-aligns x/width
        (and recenters 80px box art), so layout rect edges can differ
        from drawn rect edges by a column. */
-    int x0 = (items[i].x - 1 < 0 ? 0 : items[i].x - 1) & ~1;
+    int x0 = MAX(0, items[i].x - 2) & ~1;
     int x1 = items[i].x + (int)items[i].w + 1 > 240 ? 240 : (items[i].x + (int)items[i].w + 2) & ~1;
-    int y0 = items[i].y < 16 ? 16 : items[i].y;
-    int y1 = items[i].y + (int)items[i].h > 160 ? 160 : items[i].y + (int)items[i].h;
+    int y0 = MAX(16, items[i].y - 1);
+    int y1 = MIN(160, items[i].y + items[i].h + 1);
     if (x1 <= x0 || y1 <= y0) continue;
     for (int y = y0; y < y1; ++y)
       dma_memcpy16(frame + y * 240 + x0, cache + y * 240 + x0, (x1 - x0) / 2);
@@ -2241,23 +2185,18 @@ static void carousel_background_restore_rect(volatile uint8_t *frame,
     dma_memcpy16(frame + y * 240 + x0, cache + y * 240 + x0, (x1 - x0) / 2);
 }
 
-/* Ensure the decoded carousel background for (dark,kind) is cached
-   and present in frame. Returns false when kind is not a carousel
-   background (caller draws it directly). During motion with a
-   valid cache this does nothing: render_browser_carousel restores
-   only the item and name-text rects. */
-static bool carousel_background_frame(volatile uint8_t *frame, bool dark, unsigned kind) {
+/* Restore a whole page only when we can't account for its previous contents. */
+static bool carousel_background_frame(volatile uint8_t *frame, bool dark, unsigned kind,
+                                      bool drawing_carousel) {
   if (kind != DSSMM_BG_HORIZONTAL && kind != DSSMM_BG_VERTICAL) return false;
-  if (carousel_bg_cache_kind == (int)kind && carousel_bg_cache_dark == dark) {
-    if (browser_motion_offset == 0)
-      dma_memcpy32(frame, (const void *)CAROUSEL_BG_CACHE_ADDR, 240 * 160 / 4);
-    return true;
+  if (carousel_bg_cache_kind != (int)kind || carousel_bg_cache_dark != dark) {
+    dssmm_background_draw((volatile uint8_t *)CAROUSEL_BG_CACHE_ADDR, dark, kind);
+    carousel_bg_cache_kind = kind;
+    carousel_bg_cache_dark = dark;
+    carousel_prev_kind[0] = carousel_prev_kind[1] = -1;
   }
-  dssmm_background_draw((volatile uint8_t *)CAROUSEL_BG_CACHE_ADDR, dark, kind);
-  carousel_bg_cache_kind = (int)kind;
-  carousel_bg_cache_dark = dark;
-  carousel_prev_kind[0] = carousel_prev_kind[1] = -1;
-  dma_memcpy32(frame, (const void *)CAROUSEL_BG_CACHE_ADDR, 240 * 160 / 4);
+  if (!drawing_carousel || carousel_prev_kind[framen] != (int)kind)
+    dma_memcpy32(frame, (const void *)CAROUSEL_BG_CACHE_ADDR, 240 * 160 / 4);
   return true;
 }
 
@@ -2267,62 +2206,41 @@ static void render_browser_carousel(volatile uint8_t *frame, bool vertical) {
   if(menu_theme<THEME_DSSMM_LIGHT) carousel_bg_cache_kind = -1;
   unsigned count=carousel_source_count();
   int selected=carousel_source_selected();
-  if (!browser_fast_reuse) {
-    /* DS backgrounds were drawn once by menu_render before the header. */
-    if(menu_theme<THEME_DSSMM_LIGHT)
-      dma_memset16(&frame[240 * 16],dup8(BG_COLOR),240*(144-16)/2);
-  } else {
-    unsigned tx = vertical ? 98 : 42, ty = vertical ? 85 : 122;
-    unsigned tw = vertical ? 136 : 156;
-    unsigned bg_kind = vertical ? DSSMM_BG_VERTICAL : DSSMM_BG_HORIZONTAL;
-    /* dssmm_background_clear reproduces only the SD_LIST scanlines; the
-       carousel streams differ, so restore the band from the decoded cache
-       when it matches (same rects as the motion path). */
-    if(menu_theme>=THEME_DSSMM_LIGHT &&
-       carousel_bg_cache_kind == (int)bg_kind &&
-       carousel_bg_cache_dark == (menu_theme==THEME_DSSMM_DARK))
+  bool wrap = wrap_enabled_for(carousel_source_recent() || carousel_source_nor() ? NULL : smenu.browser.cpath);
+  /* Fill a missing visible slot before deciding whether this page can reuse
+     its artwork. A newly loaded transparent card needs a clean background. */
+  if (count && artwork_mode && browser_motion_offset == 0) {
+    int candidates[ARTWORK_CACHE_SLOTS] = {selected, selected-1, selected+1, selected-2, selected+2};
+    for (unsigned c = 0; c < ARTWORK_CACHE_SLOTS; ++c)
+      candidates[c] = browser_carousel_index(candidates[c], count, wrap);
+    browser_cache_prepare(candidates);
+  }
+  unsigned page = ((uintptr_t)frame >= 0x0600A000u) ? 1 : 0;
+  unsigned bg_kind = vertical ? DSSMM_BG_VERTICAL : DSSMM_BG_HORIZONTAL;
+  unsigned tx = vertical ? 98 : 42, ty = vertical ? 85 : 122;
+  unsigned tw = vertical ? 136 : 156;
+  if (menu_theme >= THEME_DSSMM_LIGHT) {
+    if (carousel_bg_cache_kind == (int)bg_kind &&
+        carousel_bg_cache_dark == (menu_theme == THEME_DSSMM_DARK) &&
+        carousel_prev_kind[page] == (int)bg_kind) {
+      if (!browser_fast_reuse)
+        carousel_background_restore_rects(frame, carousel_prev_items[page], carousel_prev_count[page]);
       carousel_background_restore_rect(frame, tx, ty, tx + tw, ty + 16);
-    else if(menu_theme>=THEME_DSSMM_LIGHT)dssmm_background_clear(frame,menu_theme==THEME_DSSMM_DARK,tx,ty,tw,16);
-    else for (unsigned row = 0; row < 16; ++row)
+    }
+  } else if (browser_fast_reuse) {
+    for (unsigned row = 0; row < 16; ++row)
       dma_memset16(frame + (ty+row)*240 + tx, dup8(BG_COLOR), tw/2);
-    if(menu_theme<THEME_DSSMM_LIGHT)dma_memset16(frame+144*240,dup8(BG_COLOR),240*16/2);
+    dma_memset16(frame+144*240,dup8(BG_COLOR),240*16/2);
+  } else {
+    dma_memset16(&frame[240 * 16],dup8(BG_COLOR),240*(144-16)/2);
   }
 
   if (!count) {
     draw_central_text(msgs[lang_id][MSG_BROW_EMPTY], frame, 120, 72);
   } else {
-    bool wrap = wrap_enabled_for(carousel_source_recent() || carousel_source_nor() ? NULL : smenu.browser.cpath);
-    browser_carousel_item items[3];
+    browser_carousel_item items[BROWSER_CAROUSEL_MAX_ITEMS];
     unsigned item_count = browser_carousel_layout(vertical, selected,
         count, browser_motion_offset, wrap, side_size, vertical_side_align, horizontal_side_align, items);
-    /* During motion the caller skipped the full background decode;
-       restore only the vacated/current item rects from the cached
-       decoded background instead of recompositing the whole frame. */
-    if(browser_motion_offset != 0) {
-      unsigned bg_kind = vertical ? DSSMM_BG_VERTICAL : DSSMM_BG_HORIZONTAL;
-      if(carousel_bg_cache_kind == (int)bg_kind &&
-         carousel_bg_cache_dark == (menu_theme==THEME_DSSMM_DARK)) {
-        unsigned page = ((uintptr_t)frame >= 0x0600A000u) ? 1 : 0;
-        if(carousel_prev_kind[page] == (int)bg_kind)
-          carousel_background_restore_rects(frame, carousel_prev_items[page], carousel_prev_count[page]);
-        carousel_background_restore_rects(frame, items, item_count);
-        /* The name text is drawn after the items and overlaps no
-           item rect: restore its band from the cached background
-           too, or the previous selection's name ghosts under the
-           incoming one for the length of the shorter name. */
-        if(menu_theme>=THEME_DSSMM_LIGHT) {
-          if(vertical)
-            carousel_background_restore_rect(frame, 98, 85, 234, 101);
-          else
-            carousel_background_restore_rect(frame, 42, 122, 198, 138);
-        }
-      }
-    }
-    /* Populate one missing slot per settled frame, selected entry first. */
-    int candidates[ARTWORK_CACHE_SLOTS] = {selected, selected-1, selected+1, selected-2, selected+2};
-    for(unsigned c=0;c<ARTWORK_CACHE_SLOTS;++c)
-      candidates[c]=browser_carousel_index(candidates[c],count,wrap);
-    if(artwork_mode && browser_motion_offset==0)browser_cache_prepare(candidates);
     int focus_index = selected;
     for (unsigned i = 0; i < item_count; ++i) {
       const browser_carousel_item *item = &items[i];
@@ -2334,11 +2252,11 @@ static void render_browser_carousel(volatile uint8_t *frame, bool vertical) {
         continue;
       unsigned slot=carousel_find_slot(item->index);
       char rom[MAX_FN_LEN];
-      bool have_path=carousel_entry_path(item->index,rom,sizeof(rom));
       bool drawn = false;
-      if (artwork_mode && have_path &&
+      if (artwork_mode &&
           slot<ARTWORK_CACHE_SLOTS && carousel_meta[slot].cached && carousel_meta[slot].valid &&
           carousel_meta[slot].mode == artwork_mode &&
+          carousel_entry_path(item->index,rom,sizeof(rom)) &&
           !strcmp(carousel_meta[slot].rom, rom)) {
         const artwork_info *info = &carousel_meta[slot].info;
         const uint16_t *pixels = sdr_state->carousel_art[slot].pixels;
@@ -2390,10 +2308,10 @@ static void render_browser_carousel(volatile uint8_t *frame, bool vertical) {
       }
     }
 
-    { unsigned page = ((uintptr_t)frame >= 0x0600A000u) ? 1 : 0;
-      memcpy(carousel_prev_items[page], items, item_count * sizeof(browser_carousel_item));
-      carousel_prev_count[page] = item_count;
-      carousel_prev_kind[page] = vertical ? DSSMM_BG_VERTICAL : DSSMM_BG_HORIZONTAL; }
+    for (unsigned i = 0; i < item_count; ++i)
+      carousel_prev_items[page][i] = (carousel_dirty_rect){items[i].x, items[i].y, items[i].w, items[i].h};
+    carousel_prev_count[page] = item_count;
+    carousel_prev_kind[page] = bg_kind;
     char display[MAX_FN_LEN];const char *shown=carousel_entry_name(focus_index);
     if(clean_list && !carousel_entry_directory(focus_index)){clean_display_name(display,sizeof(display),shown);shown=display;}
     if (vertical)
@@ -3608,6 +3526,7 @@ void menu_render_pending_save(const char *rom_path, bool is_nor, const char *err
     reload_theme(menu_theme);
     launcher_clock_set(menu_clock_seed);
   }
+  carousel_prev_kind[framen] = -1;
   volatile uint8_t *frame = &MEM_VRAM_U8[0xa000 * framen];
   dssmm_background_palette(MEM_PALETTE, menu_theme == THEME_DSSMM_DARK);
   draw_lined_panel(frame);
@@ -3831,10 +3750,12 @@ void menu_render(unsigned fcnt) {
   if(notice_was_visible!=save_notice.visible) {
     launcher_invalidate();
     browser_fast_valid[0]=browser_fast_valid[1]=false;
+    carousel_prev_kind[0]=carousel_prev_kind[1]=-1;
   }
   objnum = 0;
   volatile uint8_t *frame = &MEM_VRAM_U8[0xA000*framen];
   if (restart_required) {
+    carousel_prev_kind[framen] = -1;
     REG_DISPCNT=(REG_DISPCNT&0x10)|0x0404;
     REG_WIN0H=REG_WIN0V=0;
     render_restart_required(frame);
@@ -3862,14 +3783,15 @@ void menu_render(unsigned fcnt) {
     launcher_invalidate();
   if(ds_style)
     dssmm_background_palette(MEM_PALETTE,menu_theme==THEME_DSSMM_DARK);
-  if(!(launcher && launcher_page==1 && launcher_valid[framen]))
-    render_topbar_background(frame);
 
-  bool fast_carousel = !launcher && carousel_source_active() && browser_view && !browser_folders_only() &&
-      browser_motion_offset == 0 && !spop.qpop.message && !spop.rtcpop.callback &&
+  bool drawing_carousel = !launcher && carousel_source_active() && browser_view && !browser_folders_only() &&
+      carousel_source_count() && !spop.qpop.message && !spop.rtcpop.callback &&
       !spop.pop_num && !spop.alert_msg;
+  bool fast_carousel = drawing_carousel && browser_motion_offset == 0;
+  if (!drawing_carousel) carousel_prev_kind[framen] = -1;
   if (!fast_carousel) browser_fast_valid[0] = browser_fast_valid[1] = false;
   browser_fast_reuse = fast_carousel && browser_fast_valid[framen] &&
+      (menu_theme < THEME_DSSMM_LIGHT || carousel_prev_kind[framen] != -1) &&
       browser_fast_selection[framen] == carousel_source_selected() &&
       browser_fast_view[framen] == carousel_source_key() &&
       browser_fast_mode[framen] == artwork_mode;
@@ -3887,17 +3809,17 @@ void menu_render(unsigned fcnt) {
         )
       {
         dssmm_background_draw(frame,menu_theme==THEME_DSSMM_DARK,DSSMM_BG_LIST);
-        render_topbar_background(frame);
       }
       else {
         unsigned kind=(carousel_source_active() && !browser_folders_only())?(browser_view==2?DSSMM_BG_VERTICAL:DSSMM_BG_HORIZONTAL):
                       DSSMM_BG_GRID;
-        if(!carousel_background_frame(frame,menu_theme==THEME_DSSMM_DARK,kind))
+        if(!carousel_background_frame(frame,menu_theme==THEME_DSSMM_DARK,kind,drawing_carousel))
           dssmm_background_draw(frame,menu_theme==THEME_DSSMM_DARK,kind);
-        render_topbar_background(frame);
       }
     } else dma_memset16(&frame[16*SCREEN_WIDTH],dup8(BG_COLOR),SCREEN_WIDTH*(SCREEN_HEIGHT-16)/2);
   }
+  if(!(launcher && launcher_page==1 && launcher_valid[framen]))
+    render_topbar_background(frame);
   if(!ds_style) {
     int mintab=(recent_menu && smenu.recent.maxentries)?MENUTAB_RECENT:MENUTAB_ROMBROWSE;
     for(unsigned i=mintab;i<MENUTAB_MAX;++i)
@@ -4512,6 +4434,7 @@ __attribute__((noipa,optimize("Os")))
 static void nor_write_progress(unsigned done,unsigned total) {
   /* Flash helpers return with SDRAM/SD mapped; keep fonts available to the UI. */
   set_supercard_mode(MAPPED_SDRAM,true,true);
+  carousel_prev_kind[framen] = -1;
   render_progress_panel(&MEM_VRAM_U8[0xa000*framen],done,total,ProgressNor);
   dma_memset16(MEM_OAM,0,256);
   REG_DISPCNT=(REG_DISPCNT&~0x10)|(framen<<4);framen^=1;
@@ -4901,6 +4824,16 @@ static void show_game_selection_feedback(void) {
   loadrom_progress(0,0);
 }
 
+static void carousel_selection_moved(unsigned keys) {
+  if (keys & (KEY_BUTTUP | KEY_BUTTDOWN)) {
+    /* A page jump has no adjacent source card to slide from. */
+    browser_motion_offset = 0;
+  } else {
+    int direction = (keys & KEY_BUTTRIGHT) ? 1 : -1;
+    browser_motion_offset = browser_motion_retarget(&browser_motion, 0, direction);
+  }
+}
+
 static void keypress_menu_recent(unsigned newkeys) {
   if (smenu.recent.maxentries) {
     if(browser_view) {
@@ -4921,8 +4854,7 @@ static void keypress_menu_recent(unsigned newkeys) {
             smenu.recent.maxentries,1,carousel_wrap);
       if(previous!=smenu.recent.selector &&
           (newkeys&(KEY_BUTTUP|KEY_BUTTDOWN|KEY_BUTTLEFT|KEY_BUTTRIGHT))) {
-        int direction=(newkeys&(KEY_BUTTDOWN|KEY_BUTTRIGHT))?1:-1;
-        browser_motion_offset=browser_motion_retarget(&browser_motion,browser_motion_offset,direction);
+        carousel_selection_moved(newkeys);
       }
     } else {
       if (newkeys & KEY_BUTTUP)
@@ -5076,10 +5008,8 @@ static void keypress_menu_browse(unsigned newkeys) {
 
   if (browser_view && smenu.browser.selector != old_selector &&
       (newkeys & (KEY_BUTTUP | KEY_BUTTDOWN | KEY_BUTTLEFT | KEY_BUTTRIGHT))) {
-    int direction=(newkeys&(KEY_BUTTDOWN|KEY_BUTTRIGHT))?1:-1;
-    browser_motion_offset=browser_motion_retarget(&browser_motion,browser_motion_offset,direction);
+    carousel_selection_moved(newkeys);
     artwork_cached = false;
-  carousel_hot_valid = false;
   }
 }
 
@@ -5136,9 +5066,8 @@ static void keypress_menu_norbrowse(unsigned newkeys) {
   }
   if(browser_view && old_selector!=smenu.fbrowser.selector &&
       (newkeys&(KEY_BUTTUP|KEY_BUTTDOWN|KEY_BUTTLEFT|KEY_BUTTRIGHT))) {
-    int direction=(newkeys&(KEY_BUTTDOWN|KEY_BUTTRIGHT))?1:-1;
-    browser_motion_offset=browser_motion_retarget(&browser_motion,browser_motion_offset,direction);
-    artwork_cached=false;carousel_hot_valid=false;
+    carousel_selection_moved(newkeys);
+    artwork_cached=false;
   }
 
 }
@@ -5722,7 +5651,7 @@ static void menu_sfx_play(unsigned id)
 	menu_sfx_playing = 1;
 }
 
-/* DE startup-sound parity: the startup clip when the menu opens. */
+/* Play the existing startup clip from the board's boot presentation. */
 void menu_startup_sound(void)
 {
 	menu_sfx_play(MENU_SFX_STARTUP);
@@ -5939,6 +5868,7 @@ static bool menu_list_context(void) {
 static uint32_t keyreptmr[10] = {0};
 static uint8_t  keyrepcnt[10] = {0};
 static uint32_t prev_keys = 0;
+static browser_step_input carousel_steps;
 
 // Handle button input. Supports key re-press whenever a button is held for a while.
 // This key repeat pattern can be tuned for speed and what not.
@@ -5965,6 +5895,18 @@ uint16_t get_keypress() {
     }
     else
       keyreptmr[i] = 0;
+  }
+
+  const unsigned steps = KEY_BUTTLEFT | KEY_BUTTRIGHT;
+  if ((ckeys & steps || carousel_steps.pending) && !(mkeys & ~steps) &&
+      browser_view && menu_animations && !launcher_page && carousel_source_active() &&
+      !spop.pop_num && !spop.qpop.message && !spop.alert_msg && !spop.rtcpop.callback &&
+      !browser_folders_only()) {
+    mkeys &= ~steps;
+    mkeys |= browser_step_keys(&carousel_steps, ckeys & steps, fresh_keys & steps,
+                              frame_count, browser_motion_offset);
+  } else {
+    carousel_steps.held = carousel_steps.pending = 0;
   }
 
 #ifdef DSSMM_DE_GESTURES

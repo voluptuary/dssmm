@@ -17,6 +17,7 @@ p.add_argument('--clock-format',type=str,choices=('24','12'),default='24',help="
 p.add_argument("--art-dir",type=Path,help="Optional original showcase PNGs")
 p.add_argument("--folder-art-archive",type=Path,help="Folder-art ZIP for the SD folder scene")
 p.add_argument("--save-during-carousel",action="store_true",help="Exercise real settings IO while rendering cached NOR art")
+p.add_argument("--carousel-effects",action="store_true",help="Compare dirty and full redraws during NOR carousel motion")
 p.add_argument("--showcase",action="store_true",help="D-pad navigation in Start and synthetic artwork carousels; no launch actions")
 p.add_argument("--progress-action",type=int,choices=range(10),default=0)
 p.add_argument("--recent-title",help="Read-only synthetic recent filename")
@@ -71,6 +72,7 @@ def folder_pixels(name,mode=2):
   return 20+FOLDER_QUANT[p&31]+6*FOLDER_QUANT[(p>>5)&31]+36*FOLDER_QUANT[(p>>10)&31]
  return bytes(0 if transparent and not (pixel&0x7fff) else pixel_index(pixel) for pixel in pixels)
 if a.save_during_carousel and (not 16<=a.scene<20 or a.reference):p.error('save-during-carousel needs a non-reference NOR scene')
+if a.carousel_effects and (not 16<=a.scene<20 or a.reference or a.showcase):p.error('carousel-effects needs a non-reference NOR scene')
 def png_transparent(slug,mode):
  from PIL import Image
  style='box' if mode==2 else 'title'
@@ -119,6 +121,11 @@ if a.reference:
 text+='#define NATIVE_nor_write_progress '+(f'0x{syms["nor_write_progress"]:08x}u' if 'nor_write_progress' in syms else '0')+'\n'
 # Struct offsets are queried from the actual ELF, never from a host ABI.
 fields=[('smenu',f) for f in ['menu_tab','uiset.selector','uiset.seloff','tools.selector','info.selector']]
+text+='#define TEST_CAROUSEL_EFFECTS '+str(int(a.carousel_effects))+'\n'
+if a.carousel_effects:
+ fields.append(('smenu','anim_state'))
+ for name in ['browser_fast_valid','carousel_prev_kind','browser_motion_offset']:
+  text+='#define NATIVE_'+name+' '+hex(syms[name])+'u\n'
 if a.recent_title or a.scene in recent_carousel_scenes:
  fields.append(('smenu','recent.maxentries'))
 if a.scene in recent_carousel_scenes:
@@ -217,7 +224,7 @@ if 16<=a.scene<20 or a.scene in (23,24) or a.scene in recent_carousel_scenes:
   else:
    name=f'/Games/{RECENT_GAMES[i]}';art=''
   transparent=int(a.scene==23 or (a.scene==24 and a.sd_folders and folder_transparent(art,mode)) or (a.scene==24 and not a.sd_folders and a.art_dir and png_transparent(('tiny-digger','dino-splash','solar-knight','cyber-fox','space-marauder')[i],mode)))
-  for field,value,fmt in [('cached',1,'B'),('valid',1,'B'),('index',i,'H'),('mode',mode,'I'),('info.width',width,'H'),('info.height',80,'H'),('info.transparent',transparent,'B')]:
+  for field,value,fmt in [('cached',1,'B'),('valid',1,'B'),('index',i,'H'),('mode',mode,'I'),('info.width',width,'H'),('info.height',80,'H'),('info.transparent',int(a.carousel_effects or transparent),'B')]:
    struct.pack_into('<'+fmt,cache,base+field_offset('carousel_meta[0]',field),value)
   encoded=name.encode()+b'\0';off=base+field_offset('carousel_meta[0]','rom');cache[off:off+len(encoded)]=encoded
  text+='static const uint16_t native_cache_seed[]={'+','.join(hex(x[0]) for x in struct.iter_unpack('<H',cache))+'};\n'
@@ -301,6 +308,10 @@ if 16<=a.scene<20:
      if 71<=y<76 and 12<=x<width-12:c=rgb(2+i%3,3,4-i%3)
      if x==0 or x==width-1 or y==0 or y==79:c=rgb(0,1,2)
      pixels[y*width+x]=c
+  if a.carousel_effects:
+   for y in range(80):
+    for x in range(width):
+     if (x+2*y+i)%17<4:pixels[y*width+x]=0
   insert_record(position+i*image_size,pixels+bytes(image_size-width*80))
 if a.scene in (23,24):
  position=field_offset('sdr_state[0]','carousel_art');image_size=debug_size('sdr_state[0].carousel_art[0]')

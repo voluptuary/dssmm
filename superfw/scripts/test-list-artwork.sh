@@ -25,6 +25,7 @@ preamble = r'''
 #include <stdio.h>
 #include <string.h>
 #include "artwork.h"
+#include "thumb_effects.h"
 #define SCREEN_WIDTH 240
 #define SCREEN_HEIGHT 160
 #define HI_COLOR 19
@@ -242,11 +243,8 @@ int main(void) {
 
 Path(sys.argv[2]).write_text(
     preamble + function('static void draw_menu_selection(') + '\n' +
-    function('static bool thumb_pixel_visible(') + '\n' +
-    function('static void thumb_corner_transfer(') + '\n' +
     function('static bool thumb_rounded_for(') + '\n' +
     function('static uint8_t art_border_color(') + '\n' +
-    function('static void thumb_draw_border(') + '\n' +
     function('static void render_list_artwork(') + '\n' +
     function('static void render_browser_list(') + '\n' + tests)
 PY

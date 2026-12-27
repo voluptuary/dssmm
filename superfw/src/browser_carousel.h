@@ -5,7 +5,6 @@
 typedef struct {
   int index;
   int x, y, w, h;
-  int distance;
   bool focused;
 } browser_carousel_item;
 
@@ -25,10 +24,11 @@ static inline int browser_carousel_step(int selected,int count,int direction,boo
 #define BROWSER_SIDE_ALIGN_CUSTOM 3
 #define BROWSER_SIDE_ALIGN_TOP 0
 #define BROWSER_SIDE_ALIGN_BOTTOM 1
+#define BROWSER_CAROUSEL_MAX_ITEMS 4
 
 /* Produces the visible neighbors in back-to-front order. */
 unsigned browser_carousel_layout(bool vertical, int selected, int count, int offset, bool wrap,
                                  bool equal_sides, int vertical_align, int horizontal_align,
-                                 browser_carousel_item items[3]);
+                                 browser_carousel_item items[BROWSER_CAROUSEL_MAX_ITEMS]);
 
 #endif

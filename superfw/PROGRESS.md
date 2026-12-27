@@ -6,6 +6,21 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-27 — Carousel rendering and Chis splash sound
+
+- From `82ef75fe`: adjacent carousel moves now interpolate four cards between
+  the DE resting positions. Quick taps queue behind the current five poses;
+  holds start after ten VBlanks and repeat after each full step. Page jumps
+  settle directly. Keep a separate dirty footprint for each Mode 4 page.
+- Transparent artwork, rounded corners, and outline pixels compose without
+  byte writes to VRAM. The host pixel oracle covers all poses and styles;
+  the linked `DSSMM_CAROUSEL_EFFECTS=1` NOR fixture compares each horizontal
+  Title and vertical Box pose with a full redraw and records emulator cycles.
+- Chis starts the existing clip after painting the boot splash and before its
+  actual 60-VBlank hold. Linked SFX testing covers the start, timer expiry and
+  Sounds Off. SD/Lite still omit the splash and startup clip. Software only;
+  cartridge frame pacing and audio onset await the next hardware test.
+
 ## 2026-12-27 — Reject duplicate plugin bundle tags
 
 - On base `51cb4866`, a duplicate `PCEA` directory entry passed the release

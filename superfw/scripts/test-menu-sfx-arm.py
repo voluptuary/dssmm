@@ -10,7 +10,7 @@ and DMA programming, not analog output or FIFO sample consumption.
 """
 from pathlib import Path
 import re, struct, subprocess, tempfile
-from unicorn import Uc, UC_ARCH_ARM, UC_MODE_THUMB, UC_HOOK_MEM_WRITE
+from unicorn import Uc, UC_ARCH_ARM, UC_MODE_THUMB, UC_HOOK_MEM_READ, UC_HOOK_MEM_WRITE
 from unicorn.arm_const import UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_SP, UC_ARM_REG_LR
 
 root = Path(__file__).resolve().parents[1]
@@ -171,4 +171,23 @@ call(cpu, syms['menu_sfx_play'], 2)
 assert not any(a in (0x040000BC, 0x040000C0, 0x040000C4, 0x04000100, 0x04000102)
                for a, _s, _v in writes), writes
 print('Sounds off: startup and direct play write no DMA/timer registers.')
+
+if 'render_boot_splash' in syms:
+    cpu = fresh_cpu([])
+    cpu.mem_write(syms['menu_sounds'], b'\x01')
+    elapsed = []
+
+    def vblank(uc, access, address, size, value, user):
+        if not elapsed:
+            assert any(cpu.mem_read(0x06000000, 240 * 160)), 'splash bitmap missing'
+            assert u32(cpu, 0x040000C4) & (1 << 31), 'startup sound must start before the splash hold'
+        elapsed.append(address)
+        cpu.mem_write(0x04000004, struct.pack('<H', 1))
+        cpu.mem_write(syms['frame_count'], struct.pack('<I', len(elapsed)))
+
+    cpu.hook_add(UC_HOOK_MEM_READ, vblank, begin=0x04000004, end=0x04000005)
+    call(cpu, syms['render_boot_splash'])
+    assert len(elapsed) == 60, 'splash must hold for 60 distinct VBlanks'
+    print('Linked Chis splash starts sound before the 60-VBlank hold.')
+
 print('Linked menu SFX (DE-converted DMA FIFO) programming and gating passed.')

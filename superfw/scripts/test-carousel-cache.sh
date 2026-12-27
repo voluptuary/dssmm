@@ -82,10 +82,11 @@ static unsigned carousel_hot_generation,workspace_generation;
 #define CAROUSEL_BG_CACHE_ADDR 0x08E10000u
 static int carousel_bg_cache_kind=-1;
 static bool carousel_bg_cache_dark;
-static browser_carousel_item carousel_prev_items[2][3];
+typedef struct { int16_t x, y, w, h; } carousel_dirty_rect;
+static carousel_dirty_rect carousel_prev_items[2][BROWSER_CAROUSEL_MAX_ITEMS];
 static unsigned carousel_prev_count[2];
 static int carousel_prev_kind[2];
-static void carousel_background_restore_rects(volatile uint8_t *f,const browser_carousel_item *i,unsigned c){(void)f;(void)i;(void)c;}
+static void carousel_background_restore_rects(volatile uint8_t *f,const carousel_dirty_rect *i,unsigned c){(void)f;(void)i;(void)c;}
 static void carousel_background_restore_rect(volatile uint8_t *f,int x0,int y0,int x1,int y1){(void)f;(void)x0;(void)y0;(void)x1;(void)y1;}
 static bool workspace_busy;
 static uint16_t *menu_workspace_artwork(unsigned *generation) {
@@ -109,7 +110,7 @@ static void render_icon(int x,int y,unsigned icon) { (void)x;(void)y;(void)icon;
 static bool artwork_load(const char *rom,unsigned mode,uint8_t *pixels,size_t capacity,
  uint8_t *bmp,size_t size,artwork_info *info) {
  (void)mode;(void)pixels;(void)capacity;(void)bmp;(void)size;
- ++loads; *info=(artwork_info){mode ? 80 : 120,80,false}; return !strstr(rom,"missing");
+ ++loads; *info=(artwork_info){.width=mode ? 80 : 120,.height=80}; return !strstr(rom,"missing");
 }
 static bool artwork_load_directory(const char *rom,unsigned mode,uint8_t *pixels,size_t capacity,
  uint8_t *bmp,size_t size,artwork_info *info) {
@@ -149,7 +150,7 @@ int main(void) {
  render_browser_carousel(frame,false);
  assert(hot_copies==stable_copies); /* Stable selected pixels stay in GBA RAM. */
  unsigned prior_blits=blits;
- browser_motion_offset=128;smenu.browser.selector=2;
+ browser_motion_offset=171;smenu.browser.selector=2;
  render_browser_carousel(frame,true);assert(loads==3 && blits>prior_blits);
  assert(carousel_hot_valid && carousel_hot_index==1); /* Visual focus during motion, not the new logical selection. */
  artwork_mode=2;render_browser_carousel(frame,false);assert(loads==3);
@@ -242,6 +243,9 @@ if 'static bool carousel_source_nor(' in source:
  a=source.index('static bool carousel_source_nor(');b=source.index('#pragma GCC pop_options',a)
  preamble+=source[a:b]+'\n'
  tests=tests.replace('int main(void) {','int main(void) {\n assert(carousel_source_active() && carousel_source_key()==browser_view);')
+if 'typedef struct { int16_t x, y, w, h; } carousel_dirty_rect;' not in source:
+ preamble=preamble.replace('typedef struct { int16_t x, y, w, h; } carousel_dirty_rect;',
+                           'typedef browser_carousel_item carousel_dirty_rect;')
 Path(sys.argv[2]).write_text(preamble+function('browser_cache_prepare')+'\n'+function('browser_invalidate_artwork')+'\n'+function('render_browser_carousel')+'\n'+tests)
 PY
 if [[ -n "${CAROUSEL_TEST_SOURCE:-}" ]]; then exit 0; fi

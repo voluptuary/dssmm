@@ -105,7 +105,8 @@ text+='#define KEY_BUTTB 2\n#define KEY_BUTTSTA 8\n#define KEY_BUTTL 512\n#defin
 text+='static struct {t_rentry rentries[1];uint16_t artwork_pixels[ARTWORK_MAX_PIXELS/2];uint8_t artwork_bmp_buffer[ARTWORK_BMP_MAX_SIZE];} preview_sdram __attribute__((section(".ewram"),aligned(4)));\n#define sdr_state (&preview_sdram)\nstatic bool artwork_cached,artwork_valid;\nstatic unsigned artwork_cached_mode;\nstatic char artwork_rom[256];\nstatic artwork_info preview_info;\n'
 text+='static bool preview_load_art(const char *,unsigned,uint8_t *,size_t,uint8_t *,size_t,artwork_info *);\n#define artwork_load preview_load_art\n'
 text+='static bool recent_artwork_load(const t_rentry *entry) {return preview_load_art(entry->fpath,artwork_mode-1,(uint8_t *)sdr_state->artwork_pixels,ARTWORK_MAX_PIXELS,sdr_state->artwork_bmp_buffer,sizeof(sdr_state->artwork_bmp_buffer),&preview_info);}\n'
-for signature in ("static bool wrap_enabled_for(","static bool thumb_pixel_visible(","static void thumb_corner_transfer(","static uint8_t art_border_color(","static void thumb_draw_border(",):
+text+='#include "thumb_effects.h"\n'
+for signature in ("static bool wrap_enabled_for(","static uint8_t art_border_color("):
  a=source.index(signature);b=source.index("\n}",a)+2
  text+=source[a:b]+'\n'
 for signature in ("static unsigned topbar_index(","static void render_topbar_styled(","static void render_topbar_background(","static void format_menu_clock(","static void launcher_corner_span(","static void launcher_corners(","static t_start_rect launcher_selection_rect(","static t_start_rect launcher_motion_rect(","static void launcher_draw_selection(","static void render_start(","static void render_start_bar(","static void render_dssmm_settings_header(","static void render_dssmm_settings_background(","static void render_settings_home(","static void draw_frame_pixel(","static void draw_arrow_row(","static void draw_tab_letter(","static void render_gba_tab_hints(","void render_rtcpop("):
