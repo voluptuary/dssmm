@@ -6,6 +6,14 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-27 — Procedural popup chrome
+
+- Replace both built-in MENU textures (8,760 linked bytes) with the same
+  two one-pixel black frames and alternating one-pixel stripes used for
+  NOR, SD and Settings dialogs. Row repairs share the procedural fill.
+  `test-popup-chrome-host.sh` checks the exact Light/Dark frame and stripes;
+  the normal verifier still checks the stock-size update seal.
+
 ## 2026-12-26 — Ordered EZ core
 
 - BLUE now runs the canonical 33-test EZ core before lane-owned checks.
