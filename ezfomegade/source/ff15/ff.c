@@ -1,3 +1,5 @@
+/* FatFs R0.15 w/patch1 (ChaN, FatFs license below). DSSMM, 2026-12-27:
+   expose validated directory-record hints for read-only artwork lookup. */
 /*----------------------------------------------------------------------------/
 /  FatFs - Generic FAT Filesystem Module  R0.15 w/patch1                      /
 /-----------------------------------------------------------------------------/
@@ -2381,8 +2383,10 @@ static FRESULT dir_read (
 /* Directory handling - Find an object in the directory                  */
 /*-----------------------------------------------------------------------*/
 
-static FRESULT dir_find (	/* FR_OK(0):succeeded, !=0:error */
-	DIR* dp					/* Pointer to the directory object with the file name */
+static FRESULT dir_find_from (
+	DIR* dp,				/* Directory object with the file name */
+	DWORD offset,
+	int single				/* Match only the hinted file record */
 )
 {
 	FRESULT res;
@@ -2392,7 +2396,7 @@ static FRESULT dir_find (	/* FR_OK(0):succeeded, !=0:error */
 	BYTE a, ord, sum;
 #endif
 
-	res = dir_sdi(dp, 0);			/* Rewind directory object */
+	res = dir_sdi(dp, offset);
 	if (res != FR_OK) return res;
 #if FF_FS_EXFAT
 	if (fs->fs_type == FS_EXFAT) {	/* On the exFAT volume */
@@ -2401,6 +2405,7 @@ static FRESULT dir_find (	/* FR_OK(0):succeeded, !=0:error */
 		WORD hash = xname_sum(fs->lfnbuf);		/* Hash value of the name to find */
 
 		while ((res = DIR_READ_FILE(dp)) == FR_OK) {	/* Read an item */
+			if (single && dp->blk_ofs != offset) return FR_NO_FILE;
 #if FF_MAX_LFN < 255
 			if (fs->dirbuf[XDIR_NumName] > FF_MAX_LFN) continue;		/* Skip comparison if inaccessible object name */
 #endif
@@ -2419,6 +2424,8 @@ static FRESULT dir_find (	/* FR_OK(0):succeeded, !=0:error */
 	ord = sum = 0xFF; dp->blk_ofs = 0xFFFFFFFF;	/* Reset LFN sequence */
 #endif
 	do {
+		/* The final short entry follows at most ceil(FF_MAX_LFN / 13) slots. */
+		if (single && dp->dptr - offset > ((FF_MAX_LFN + 12) / 13) * SZDIRE) return FR_NO_FILE;
 		res = move_window(fs, dp->sect);
 		if (res != FR_OK) break;
 		c = dp->dir[DIR_Name];
@@ -2441,12 +2448,14 @@ static FRESULT dir_find (	/* FR_OK(0):succeeded, !=0:error */
 			} else {					/* An SFN entry is found */
 				if (ord == 0 && sum == sum_sfn(dp->dir)) break;	/* LFN matched? */
 				if (!(dp->fn[NSFLAG] & NS_LOSS) && !memcmp(dp->dir, dp->fn, 11)) break;	/* SFN matched? */
+				if (single) return FR_NO_FILE;
 				ord = 0xFF; dp->blk_ofs = 0xFFFFFFFF;	/* Reset LFN sequence */
 			}
 		}
 #else		/* Non LFN configuration */
 		dp->obj.attr = dp->dir[DIR_Attr] & AM_MASK;
 		if (!(dp->dir[DIR_Attr] & AM_VOL) && !memcmp(dp->dir, dp->fn, 11)) break;	/* Is it a valid entry? */
+		if (single) return FR_NO_FILE;
 #endif
 		res = dir_next(dp, 0);	/* Next entry */
 	} while (res == FR_OK);
@@ -2454,6 +2463,10 @@ static FRESULT dir_find (	/* FR_OK(0):succeeded, !=0:error */
 	return res;
 }
 
+static FRESULT dir_find (DIR* dp)
+{
+	return dir_find_from(dp, 0, 0);
+}
 
 
 
@@ -3983,6 +3996,65 @@ FRESULT f_open_by_dirent (
 
 
 
+/* Open a read-only file from an already opened directory. A hint never
+   substitutes for FatFs name validation. */
+FRESULT f_open_from_record (FIL* fp, const DIR* directory, DWORD offset, const TCHAR* name)
+{
+#if FF_FS_LOCK || FF_FS_REENTRANT
+	(void)fp; (void)directory; (void)offset; (void)name;
+	return FR_INVALID_PARAMETER;
+#else
+	DIR dj;
+	FATFS *fs;
+	FRESULT res;
+	DEF_NAMBUF
+
+	if (!fp) return FR_INVALID_OBJECT;
+	fp->obj.fs = 0;
+	if (!directory || !name || offset % SZDIRE) return FR_INVALID_PARAMETER;
+	dj = *directory;
+	res = validate(&dj.obj, &fs);
+	if (res != FR_OK) return res;
+
+	INIT_NAMBUF(fs);
+	res = create_name(&dj, &name);
+	if (res == FR_OK && (!(dj.fn[NSFLAG] & NS_LAST) || (dj.fn[NSFLAG] & (NS_NONAME | NS_DOT))))
+		res = FR_INVALID_NAME;
+	if (res == FR_OK) res = dir_find_from(&dj, offset, 1);
+	if (res == FR_OK && (dj.obj.attr & AM_DIR)) res = FR_NO_FILE;
+	if (res == FR_OK) {
+#if !FF_FS_READONLY
+		fp->dir_sect = fs->winsect;
+		fp->dir_ptr = dj.dir;
+#endif
+#if FF_FS_EXFAT
+		if (fs->fs_type == FS_EXFAT) {
+			fp->obj.c_scl = dj.obj.sclust;
+			fp->obj.c_size = ((DWORD)dj.obj.objsize & 0xFFFFFF00) | dj.obj.stat;
+			fp->obj.c_ofs = dj.blk_ofs;
+			init_alloc_info(fs, &fp->obj);
+		} else
+#endif
+		{
+			fp->obj.sclust = ld_clust(fs, dj.dir);
+			fp->obj.objsize = ld_dword(dj.dir + DIR_FileSize);
+		}
+#if FF_USE_FASTSEEK
+		fp->cltbl = 0;
+#endif
+		fp->obj.fs = fs;
+		fp->obj.id = fs->id;
+		fp->flag = FA_READ;
+		fp->err = 0;
+		fp->sect = 0;
+		fp->fptr = 0;
+	}
+	FREE_NAMBUF();
+	return res;
+#endif
+}
+
+
 /*-----------------------------------------------------------------------*/
 /* Read File                                                             */
 /*-----------------------------------------------------------------------*/
@@ -4766,10 +4838,11 @@ FRESULT f_closedir (
 /* Read Directory Entries in Sequence                                    */
 /*-----------------------------------------------------------------------*/
 
-FRESULT f_readdir_with_offset (
+static FRESULT readdir_offsets (
 	DIR* dp,			/* Pointer to the open directory object */
 	FILINFO* fno,		/* Pointer to file information to return */
-	DWORD* entry_offset	/* Optional FAT short-entry offset */
+	DWORD* entry_offset,	/* Optional FAT short-entry offset */
+	DWORD* record_offset	/* Optional full file-record offset */
 )
 {
 	FRESULT res;
@@ -4777,6 +4850,7 @@ FRESULT f_readdir_with_offset (
 	DEF_NAMBUF
 
 	if (entry_offset) *entry_offset = 0xFFFFFFFF;
+	if (record_offset) *record_offset = 0xFFFFFFFF;
 	res = validate(&dp->obj, &fs);	/* Check validity of the directory object */
 	if (res == FR_OK) {
 		if (!fno) {
@@ -4794,6 +4868,12 @@ FRESULT f_readdir_with_offset (
 				if (entry_offset)
 #endif
 					*entry_offset = dp->dptr;
+				if (record_offset) {
+					*record_offset = dp->dptr;
+#if FF_USE_LFN
+					if (dp->blk_ofs != 0xFFFFFFFF) *record_offset = dp->blk_ofs;
+#endif
+				}
 				get_fileinfo(dp, fno);		/* Get the object information */
 				res = dir_next(dp, 0);		/* Increment index for next */
 				if (res == FR_NO_FILE) res = FR_OK;	/* Ignore end of directory now */
@@ -4804,6 +4884,15 @@ FRESULT f_readdir_with_offset (
 	LEAVE_FF(fs, res);
 }
 
+FRESULT f_readdir_with_offset (DIR* dp, FILINFO* fno, DWORD* entry_offset)
+{
+	return readdir_offsets(dp, fno, entry_offset, 0);
+}
+
+FRESULT f_readdir_with_record (DIR* dp, FILINFO* fno, DWORD* record_offset)
+{
+	return readdir_offsets(dp, fno, 0, record_offset);
+}
 
 FRESULT f_readdir (
 	DIR* dp,

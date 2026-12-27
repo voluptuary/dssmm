@@ -15,7 +15,21 @@ for name in ['dir_find','dir_next','f_open','f_open_by_dirent','f_read']:
     assert n==1, name
 p.write_text(text)
 PY
+python3 - "$repo_root/source/ezkernelnew.c" "$test_tmp/mirror-index.impl.h" <<'PY'
+from pathlib import Path
+import re
+import sys
+
+source = Path(sys.argv[1]).read_text()
+names = ("Launcher_ResetMirrorIndex", "Launcher_CustomThumbHash",
+         "Launcher_ReadOpenThumbnail", "Launcher_LoadThumbnailFile",
+         "Launcher_LoadIndexedMirror")
+functions = [re.search(rf"^static \w+ {name}\([^;{{]*\)\n\{{.*?^\}}",
+                       source, re.M | re.S).group() for name in names]
+Path(sys.argv[2]).write_text("\n\n".join(functions) + "\n")
+PY
 gcc -std=c99 -O2 -Wall -Wextra -I"$test_tmp/ff15" -I"$repo_root/source" \
+    -I"$test_tmp" \
     "$test_tmp/ff15/ff.c" "$test_tmp/ff15/ffunicode.c" \
     "$repo_root/tests/carousel-lookup-scaling-host.c" -o "$test_tmp/scaling"
 "$test_tmp/scaling"

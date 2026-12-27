@@ -6,6 +6,25 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-27 — Reuse nested carousel artwork lookups
+
+- On base `f239b847`, each uncached neighbor loaded before the first
+  carousel frame, restarting FatFs path traversal and the mirrored artwork
+  directory scan. Keep the open directory cursor and a bounded, progressively
+  populated lookup index in the unused 2 KiB of the browser PSRAM tail.
+  FatFs validates the full filename at the indexed record; the ordinary
+  artwork search remains the fallback. The five-frame transition is unchanged.
+- `test-carousel-lookup-scaling-host.sh` measured the next lookup near the end
+  of a two-level, 240-image collection at 96 → 9 sector reads on FAT32 and
+  124 → 6 on exFAT. It also checks reverse lookup, stale hints, and rebuilds.
+  Linked mGBA 0.11.0 smoke replays entered two levels of FAT32 folders and
+  moved through distinct artwork in both views
+  (`build/audit-de-carousel-{linked,vertical}.log` at repository root).
+- Full `make verify-ezfomegade` passed (198s, 47 host scripts;
+  `build/verify-ezfomegade.log` at repository root). Kernel: 1,967,992 bytes;
+  EWRAM heap: 7,024 bytes; IWRAM stack gap: 2,152 bytes. `make check-agent`
+  passed. Software evidence; no cartridge timing measured.
+
 ## 2026-12-27 — Last Played NOR artwork and replay checks
 
 - Reproduced on base `51cb4866`: Start → Last Played wrote `ATEST.GBA` with

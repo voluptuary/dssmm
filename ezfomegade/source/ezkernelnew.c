@@ -1,3 +1,9 @@
+/*
+ * Origin: EZ-FLASH OMEGA Definitive Edition kernel by the EZ-FLASH team;
+ * Apache-2.0 (see the repository LICENSE and CREDITS.md).
+ * DSSMM modification (2026-12-27): reuse a validated directory index
+ * for mirrored game artwork during carousel navigation.
+ */
 #include <gba_video.h>
 #include <gba_interrupt.h>
 #include <gba_systemcalls.h>
@@ -214,6 +220,10 @@ static TCHAR launcher_artwork_mirror_dir[MAX_path_len]EWRAM_BSS;
 static TCHAR launcher_artwork_mirror_source_dir[MAX_path_len]EWRAM_BSS;
 static TCHAR launcher_artwork_mirror_component[256]EWRAM_BSS;
 static u8 launcher_artwork_mirror_dir_cache_valid EWRAM_BSS;
+static DIR launcher_mirror_index_dir EWRAM_BSS;
+static const char *launcher_mirror_index_root;
+static u32 launcher_mirror_index_count;
+static u8 launcher_mirror_index_done;
 static TCHAR launcher_current_folder_label_cache[256]EWRAM_BSS;
 static TCHAR launcher_current_folder_path_cache[MAX_path_len]EWRAM_BSS;
 static u8 launcher_current_folder_label_cache_valid EWRAM_BSS;
@@ -522,15 +532,18 @@ static FM_FILE_FS launcher_boot_file_list[MAX_files + 16] EWRAM_BSS;
 #define LAUNCHER_FILE_LIST_PSRAM_SIZE 0x10000
 #define LAUNCHER_FILE_DIRENT_INDEX_ADDRESS \
 	(LAUNCHER_FILE_LIST_PSRAM_ADDRESS + (sizeof(FM_FILE_FS) * MAX_files))
+#define LAUNCHER_MIRROR_INDEX_ADDRESS \
+	(LAUNCHER_FILE_DIRENT_INDEX_ADDRESS + sizeof(u32) * MAX_files)
 #define LAUNCHER_FILE_DIRENT_INVALID 0xFFFFFFFFU
 typedef char LauncherFileListFitsPSRAM[
 	(sizeof(FM_FILE_FS) * MAX_files <= LAUNCHER_FILE_LIST_PSRAM_SIZE) ? 1 : -1];
 typedef char LauncherFileRecordUsesExpectedPSRAMBudget[
 	(sizeof(FM_FILE_FS) == 120) ? 1 : -1];
-typedef char LauncherFileAndDirentIndexesFitPSRAM[
-	((sizeof(FM_FILE_FS) + sizeof(u32)) * MAX_files <= LAUNCHER_FILE_LIST_PSRAM_SIZE) ? 1 : -1];
+typedef char LauncherFileAndArtworkIndexesFitPSRAM[
+	((sizeof(FM_FILE_FS) + 2 * sizeof(u32)) * MAX_files <= LAUNCHER_FILE_LIST_PSRAM_SIZE) ? 1 : -1];
 #define pFilename_buffer ((FM_FILE_FS*)LAUNCHER_FILE_LIST_PSRAM_ADDRESS)
 #define pFilename_dirent_offset ((u32*)LAUNCHER_FILE_DIRENT_INDEX_ADDRESS)
+#define pMirror_index ((volatile u32*)LAUNCHER_MIRROR_INDEX_ADDRESS)
 
 FM_NOR_FS pNorFS[MAX_NOR]EWRAM_BSS;
 FM_Folder_FS pFolder[MAX_folder]EWRAM_BSS;
@@ -3748,6 +3761,15 @@ static int Launcher_ResolveArtworkDirectoryComponent(void *context,
 	return (attributes & AM_DIR) != 0;
 }
 
+static void Launcher_ResetMirrorIndex(void)
+{
+	if(launcher_mirror_index_dir.obj.fs)
+		f_closedir(&launcher_mirror_index_dir);
+	launcher_mirror_index_count = 0;
+	launcher_mirror_index_root = 0;
+	launcher_mirror_index_done = 0;
+}
+
 static u32 Launcher_ResolveArtworkDirectoryPath(const char *path)
 {
 	size_t path_length;
@@ -3756,6 +3778,7 @@ static u32 Launcher_ResolveArtworkDirectoryPath(const char *path)
 	if(launcher_artwork_mirror_dir_cache_valid &&
 		strcmp(path, launcher_artwork_mirror_source_dir) == 0)
 		return 1;
+	Launcher_ResetMirrorIndex();
 	launcher_artwork_mirror_dir_cache_valid = 0;
 	path_length = strlen(path);
 	if(path_length >= sizeof(launcher_artwork_mirror_source_dir) ||
@@ -6365,23 +6388,82 @@ static u32 Launcher_BuildRomFullPath(const char *rom_dir, const char *filename,
 	return (written > 0) && ((u32)written < out_size);
 }
 
-static u32 Launcher_LoadThumbnailFile(const char *picpath, u8 *dst)
+static u32 Launcher_ReadOpenThumbnail(u8 *dst)
 {
 	u32 rett = 0;
+	u32 read_size = Launcher_ThumbnailReadSize();
 	u32 res;
-
-	if(!picpath || !dst)
-		return 0;
-	res = f_open(&gfile, picpath, FA_READ);
-	if(res != FR_OK)
-		return 0;
 	UIAudio_StopForSharedBufferUse();
-	res = Launcher_ReadThumbnailBytes(&gfile, dst, Launcher_ThumbnailReadSize(), (UINT*)&rett);
+	res = Launcher_ReadThumbnailBytes(&gfile, dst, read_size, (UINT*)&rett);
 	f_close(&gfile);
-	return (res == FR_OK) && (rett == Launcher_ThumbnailReadSize());
+	return (res == FR_OK) && (rett == read_size);
 }
 
-static u32 Launcher_LoadMirroredThumbnail(const char *rom_dir, const char *filename, u8 *dst)
+static u32 Launcher_LoadThumbnailFile(const char *picpath, u8 *dst)
+{
+	if(!picpath || !dst || f_open(&gfile, picpath, FA_READ) != FR_OK)
+		return 0;
+	return Launcher_ReadOpenThumbnail(dst);
+}
+
+/* Walk the canonical mirrored directory only as far as needed, retaining the
+   cursor for the next thumbnail. Each PSRAM word holds a name hash and a
+   32-byte directory slot. FatFs verifies the name before opening the file. */
+static u32 Launcher_LoadIndexedMirror(char *path, u8 *dst)
+{
+	const char *root = Launcher_ThumbnailFolder();
+	char *separator = (char*)FatFsPathLastSeparator(path);
+	const char *name;
+	u32 hash;
+	u32 i;
+
+	if(!separator)
+		return 0;
+	name = separator + 1;
+	hash = Launcher_CustomThumbHash(name) & 0xFFFF;
+	if(launcher_mirror_index_root != root)
+	{
+		Launcher_ResetMirrorIndex();
+		launcher_mirror_index_root = root;
+		*separator = '\0';
+		FRESULT result = f_opendir(&launcher_mirror_index_dir, path);
+		*separator = '/';
+		launcher_mirror_index_done = result != FR_OK;
+	}
+
+	for(i = 0; i < launcher_mirror_index_count; i++)
+	{
+		u32 hint = pMirror_index[i];
+		if((hint >> 16) == hash && f_open_from_record(&gfile,
+			&launcher_mirror_index_dir, (hint & 0xFFFF) * 32, name) == FR_OK)
+			return Launcher_ReadOpenThumbnail(dst);
+	}
+
+	while(!launcher_mirror_index_done && launcher_mirror_index_count < MAX_files)
+	{
+		DWORD offset;
+		const char *filename = launcher_path_resolve_info.fname;
+		if(f_readdir_with_record(&launcher_mirror_index_dir, &launcher_path_resolve_info,
+			&offset) != FR_OK || !filename[0])
+		{
+			launcher_mirror_index_done = 1;
+			break;
+		}
+		const char *ext = strrchr(filename, '.');
+		if((launcher_path_resolve_info.fattrib & AM_DIR) ||
+			!ext || strcasecmp(ext, ".bmp") || offset / 32 > 0xFFFF)
+			continue;
+		u32 entry_hash = Launcher_CustomThumbHash(filename) & 0xFFFF;
+		pMirror_index[launcher_mirror_index_count++] = (entry_hash << 16) | (offset / 32);
+		if(entry_hash == hash &&
+			f_open_from_record(&gfile, &launcher_mirror_index_dir, offset, name) == FR_OK)
+			return Launcher_ReadOpenThumbnail(dst);
+	}
+	return 0;
+}
+
+static u32 Launcher_LoadMirroredThumbnailWithIndex(const char *rom_dir, const char *filename,
+	u8 *dst, u32 indexed)
 {
 	/* Include the artwork root plus a maximum-size directory component and
 	   filename stem.  A 256-byte buffer truncates valid deep LFN paths. */
@@ -6402,7 +6484,8 @@ static u32 Launcher_LoadMirroredThumbnail(const char *rom_dir, const char *filen
 	/* Browser paths intentionally retain SFN aliases for reliable ROM access.
 	   Artwork mirrors the visible SD tree, whose directory names are LFNs. Try
 	   the resolved path first, then the legacy alias path for existing packs. */
-	if(Launcher_ResolveArtworkDirectoryPath(rom_dir))
+	u32 resolved = Launcher_ResolveArtworkDirectoryPath(rom_dir);
+	if(resolved)
 	{
 		candidate_dirs[candidate_count++] = launcher_artwork_mirror_dir;
 		if(strcmp(launcher_artwork_mirror_dir, rom_dir) != 0)
@@ -6422,10 +6505,21 @@ static u32 Launcher_LoadMirroredThumbnail(const char *rom_dir, const char *filen
 			written = snprintf(picpath, sizeof(picpath), "%s/%s.bmp", Launcher_ThumbnailFolder(), title);
 		else
 			written = snprintf(picpath, sizeof(picpath), "%s/%s/%s.bmp", Launcher_ThumbnailFolder(), relative_dir, title);
-		if(written > 0 && (u32)written < sizeof(picpath) && Launcher_LoadThumbnailFile(picpath, dst))
-			return 1;
+		if(written > 0 && (u32)written < sizeof(picpath))
+		{
+			if(indexed && resolved && i == 0 && relative_dir[0] &&
+				Launcher_LoadIndexedMirror(picpath, dst))
+				return 1;
+			if(Launcher_LoadThumbnailFile(picpath, dst))
+				return 1;
+		}
 	}
 	return 0;
+}
+
+static u32 Launcher_LoadMirroredThumbnail(const char *rom_dir, const char *filename, u8 *dst)
+{
+	return Launcher_LoadMirroredThumbnailWithIndex(rom_dir, filename, dst, 0);
 }
 
 static u32 Launcher_LoadRootNamedThumbnail(const char *filename, u8 *dst)
@@ -6513,6 +6607,7 @@ typedef struct
 	DWORD entry_offset;
 	const TCHAR *expected_sfn;
 	DWORD expected_size;
+	u8 index_mirrored_art;
 } LauncherRomDirentHint;
 
 static u32 Launcher_LoadThumbnailFromRomHeaderIndexedPath(const char *rom_dir,
@@ -6583,7 +6678,8 @@ static u32 Launcher_LoadThumbnailForPath(const char *filename, const char *rom_d
 	   mirrored, named or extension-default game artwork for these paths. */
 	if(Launcher_IsSystemPath(rom_dir))
 		return 0;
-	if(Launcher_LoadMirroredThumbnail(rom_dir, filename, dst))
+	if(Launcher_LoadMirroredThumbnailWithIndex(rom_dir, filename, dst,
+		dirent_hint && dirent_hint->index_mirrored_art))
 		return 1;
 
 	Launcher_CustomThumbFileName(filename, launcher_custom_thumb_name, sizeof(launcher_custom_thumb_name));
@@ -8218,8 +8314,15 @@ static u32 Launcher_LoadThumbDataForIndex(u32 absolute_index, u8 *thumb_data, u3
 		dirent_hint.entry_offset = pFilename_dirent_offset[absolute_index - folder_total];
 		dirent_hint.expected_sfn = identity;
 		dirent_hint.expected_size = record->filesize;
-		if(dirent_hint.entry_offset != LAUNCHER_FILE_DIRENT_INVALID)
-			dirent_hint_ptr = &dirent_hint;
+		/* Visual previews use a ROM-backed directory stand-in, not PSRAM. */
+#if defined(PREVIEW_SCENE) && !defined(DSSMM_BOOT_HARNESS_PSRAM_RELOC)
+		dirent_hint.index_mirrored_art = 0;
+#else
+		u32 view = Launcher_ActiveViewMode();
+		dirent_hint.index_mirrored_art =
+			view == LAUNCHER_VIEW_HORIZONTAL || view == LAUNCHER_VIEW_VERTICAL;
+#endif
+		dirent_hint_ptr = &dirent_hint;
 	}
 
 	if(!name)
@@ -14955,6 +15058,7 @@ int main(void) {
 refind_file:
 	/* Directory records live in the reserved tail of PSRAM page zero. */
 	SetPSRampage(0);
+	Launcher_ResetMirrorIndex();
 	Launcher_ResetThumbCache();
 	if((page_num == SD_list) || (page_num == NOR_list))
 		launcher_force_full_redraw = 1;

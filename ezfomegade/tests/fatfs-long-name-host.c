@@ -8,7 +8,9 @@
 #include "launcher_artwork_path.h"
 #include "launcher_indexed_name.h"
 
+#ifndef TEST_SECTORS
 #define TEST_SECTORS 4096U
+#endif
 #define SECTOR_SIZE 512U
 static unsigned char disk[TEST_SECTORS * SECTOR_SIZE];
 static FATFS fs;
