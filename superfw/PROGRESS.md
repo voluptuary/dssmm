@@ -13,6 +13,10 @@ commit/build, and the evidence file. Do not paste full logs or release bodies.
   “On, Not SYSTEM” exception, including case-insensitive descendants and
   SYSTEM-like sibling names. Focused test, `make check-agent`, and full
   `make verify-superfw` pass (546s; `build/verify-superfw.log`). Software only.
+- `test-ingame-contrast.sh` now generates `menu_messages.h` into its temporary
+  directory from tracked `res/messages.py` instead of depending on an ignored
+  build artifact, fixing clean-checkout CI where host tests run before builds.
+  Focused test passes in a fresh worktree. Software only.
 
 ## 2026-12-26 — mGBA 0.11.0 visual fixtures and clean virtual-SD reset
 

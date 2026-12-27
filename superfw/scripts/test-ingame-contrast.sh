@@ -4,7 +4,8 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-python3 - "$root/src/ingame_menu.c" "$root/src/settings.c" "$root/src/menu_messages.h" "$tmp/test.c" <<'PY'
+python3 "$root/res/messages.py" h menu > "$tmp/menu_messages.h"
+python3 - "$root/src/ingame_menu.c" "$root/src/settings.c" "$tmp/menu_messages.h" "$tmp/test.c" <<'PY'
 from pathlib import Path
 import re
 import sys
