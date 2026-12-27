@@ -20,6 +20,13 @@ commit/build, and the evidence file. Do not paste full logs or release bodies.
   actual 60-VBlank hold. Linked SFX testing covers the start, timer expiry and
   Sounds Off. SD/Lite still omit the splash and startup clip. Software only;
   cartridge frame pacing and audio onset await the next hardware test.
+- Clean `f5de6c48` (Build 2443) passed `make verify-superfw` on SD, Lite, and
+  Chis in 456s (`build/verify-superfw.log` at the repository root). Linked
+  mGBA dirty/full mean cycles per pose: horizontal Title 750,131/768,918;
+  vertical Box 470,721/508,859. All compared poses matched. Chis linked
+  with 176 bytes of EWRAM headroom. Hosted runs `52157307934` and
+  `52158263590` passed. The local owner test image and build info are in
+  `hardware-test/superfw/build-2443/`.
 
 ## 2026-12-27 — Reject duplicate plugin bundle tags
 
