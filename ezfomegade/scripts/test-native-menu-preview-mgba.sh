@@ -4,7 +4,11 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 mkdir -p "$root/build"
 if (( $# == 0 )); then set -- {0..8}; fi
-python3 "$root/scripts/build-native-menu-preview.py"
+preview_args=()
+if [[ "${DSSMM_PREVIEW_DARK:-0}" == 1 ]]; then
+    preview_args+=(--dark)
+fi
+python3 "$root/scripts/build-native-menu-preview.py" "${preview_args[@]}"
 for scene in "$@"; do
  python3 - "$root/build" "$scene" <<'PY'
 from pathlib import Path
@@ -63,6 +67,9 @@ import sys,json,hashlib
 state=(Path(sys.argv[1])/'native-preview.sav').read_bytes()
 assert state[:3]==bytes([0xd5,int(sys.argv[2]),0xaa]),'Native renderer did not finish requested scene'
 assert state[7]==0x5a,'System art/favourite lookup policy check failed'
+if int(sys.argv[2])==11:
+    assert state[8]==0x5a, f'List selection/scroll background comparison failed: {state[8]}'
+    print('List selection and scroll matched full redraws with transparent artwork.')
 out=Path(sys.argv[1]);scene=sys.argv[2]
 record=json.loads((out/'native-preview.json').read_text())
 record['scene']=int(scene)
