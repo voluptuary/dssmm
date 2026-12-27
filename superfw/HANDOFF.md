@@ -10,8 +10,12 @@ first; this file replaces the pre-compaction chronological handoff.
   SYSTEM wrap-scope assertion matching the EZ “On, Not SYSTEM” behavior.
   `scripts/test-launcher-wrap-system-host.sh` extracts `wrap_enabled_for()` and
   covers Off/On/On-except-SYSTEM, case-insensitive SYSTEM descendants, sibling
-  prefixes and pathless NOR/Recents. Focused test and full three-board verifier
-  pass (546s; `build/verify-superfw.log`). Software evidence only.
+  prefixes and pathless NOR/Recents. `scripts/test-ingame-contrast.sh` generates
+  the in-game menu message header in its temporary directory from
+  `res/messages.py` so clean CI checkouts do not depend on ignored build output.
+  Focused tests and full
+  three-board verifier pass (546s; `build/verify-superfw.log`); clean-checkout
+  CI fix verified by focused test. Software evidence only.
 
 - Unpublished plugin-refresh candidate (2026-12-17, commit `316c9661`):
   refreshed source pins/docs for Satoru v1.13, GBAmp3 v1.0.8, GBAtxt,
