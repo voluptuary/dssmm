@@ -6,6 +6,16 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-26 — Ordered EZ core and NOR replay budget
+
+- DE now dispatches the same ordered 33-test core as OMEGA and BLUE. On dirty
+  integrated worktree based on `90afc3f22e66`, all 47 host scripts pass in 108s
+  and the full verifier passes in 136s (`build/verify-ezfomegade.log`). Default
+  NOR boot replay is 28s; optional write+delete replay passes in 51s.
+  Production erase/progress, format cancellation/confirmation/failure paths and
+  shared artwork checks remain. Modified `source/draw.c` carries a file-start
+  DSSMM attribution header. Software only.
+
 ## 2026-12-24 — Integrated verification and Xvfb harness hardening
 
 - Hardened DE mGBA fixtures with serialized Xvfb startup and bounded window

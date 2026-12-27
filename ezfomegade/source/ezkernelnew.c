@@ -7053,10 +7053,25 @@ static void Launcher_DrawScaledThumbClip(const u16 *src, int src_w, int src_h, i
 static u8 nor_write_art_ready;
 static u8 nor_write_art_prestaged;
 static unsigned nor_write_art_w, nor_write_art_h;
+
+/* The scratch is reused between writes, so reset it to the transparent
+   sentinel first. DrawScaledThumbTo skips sentinel pixels, and
+   Launcher_DrawNorWriteArt must then skip them too: copying the
+   sentinel to the screen would expose stale scratch pixels instead of
+   the panel background beneath the artwork. */
+static void nor_write_art_reset(void)
+{
+	unsigned row, col;
+	for(row = 0; row < 64; row++)
+		for(col = 0; col < LAUNCHER_NOR_WRITE_ART_STRIDE; col++)
+			LAUNCHER_NOR_WRITE_ART[row * LAUNCHER_NOR_WRITE_ART_STRIDE + col] =
+				LAUNCHER_THUMB_TRANSPARENT_SENTINEL;
+}
 static void nor_write_art_stage(const u16 *pixels, unsigned width, unsigned height)
 {
 	unsigned draw_w = 96, draw_h = 64;
 	if(!pixels) return;
+	nor_write_art_reset();
 	if(width == height) draw_w = 64;
 	Launcher_DrawScaledThumbTo(pixels, (int)width, (int)height,
 		LAUNCHER_NOR_WRITE_ART, LAUNCHER_NOR_WRITE_ART_STRIDE,
@@ -7103,9 +7118,12 @@ void Launcher_DrawNorWriteArt(void)
 	dst = (u16*)VideoBuffer + 47 * 240 + 36 + (168 - nor_write_art_w) / 2;
 	for(row = 0; row < 64; row++)
 		for(col = 0; col < nor_write_art_w; col++)
-			dst[row * 240 + col] =
-				LAUNCHER_NOR_WRITE_ART[row * LAUNCHER_NOR_WRITE_ART_STRIDE +
-					(96 - nor_write_art_w) / 2 + col];
+		{
+			u16 pixel = LAUNCHER_NOR_WRITE_ART[row * LAUNCHER_NOR_WRITE_ART_STRIDE +
+				(96 - nor_write_art_w) / 2 + col];
+			if(pixel != LAUNCHER_THUMB_TRANSPARENT_SENTINEL)
+				dst[row * 240 + col] = pixel;
+		}
 }
 
 static u32 Launcher_RoundedThumbPixelVisible(int dst_x, int dst_y, int w, int h)

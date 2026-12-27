@@ -22,6 +22,12 @@ Scenarios (key scripts in tests/boot-bridge.c):
               (stops on the "Are you sure?" confirmation)
   format-go   format, then confirm (Formatting panel, chip-erase hold)
 
+The verifier runs the write scenario end-to-end. Use
+`bash scripts/test-boot-nor-pipeline.sh delete` for the slower delete-panel
+replay; production erase/progress assertions remain in
+`test-nor-delete-title-host.sh`, and the shared panel renderer is covered by the
+write replay and `test-nor-write-art-host.sh`.
+
 Captures and a JSON summary land in build-boot-harness/nor-pipeline/
 <scenario>/. Software evidence only; no hardware claim.
 """
@@ -47,6 +53,7 @@ TARGET_NAME = "ezfomegade.gba"
 TEST_ROM_NAME = "ATEST.GBA"
 TEST_ROM_SIZE = 1326620  # owner's smaller NOR test file
 SEED_FILESIZE = 0x200000
+POLL_INTERVAL = 0.25
 
 FAULT_SD = 0
 FAULT_NOR_SEED = 1 << 16
@@ -301,8 +308,10 @@ class MgbaRun:
         self.work = work
         self.env = dict(os.environ)
         self.env["SDL_AUDIODRIVER"] = "dummy"
+        self.env["SDL_VIDEODRIVER"] = "x11"
         self.proc = subprocess.Popen(
-            ["/usr/games/mgba", "-1", str(rom)], cwd=str(work), env=self.env,
+            [os.environ.get("MGBA_BIN", "/usr/games/mgba"), "-1", str(rom)],
+            cwd=str(work), env=self.env,
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.window = None
         self.shot_seq = 0
@@ -423,6 +432,7 @@ def read_sav_counters(work):
 
 
 def run_scenario(name, payload, sd_image, timeout):
+    scenario_started = time.monotonic()
     cfg = SCENARIOS[name]
     work = OUT_ROOT / name
     work.mkdir(parents=True, exist_ok=True)
@@ -509,7 +519,8 @@ def run_scenario(name, payload, sd_image, timeout):
         run.stop()
     summary["sav_counters"] = read_sav_counters(work)
     (work / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
-    print(f"[{name}] {json.dumps(summary)}", flush=True)
+    elapsed = time.monotonic() - scenario_started
+    print(f"[{name}] elapsed={elapsed:.1f}s {json.dumps(summary)}", flush=True)
     return summary
 
 
@@ -525,7 +536,7 @@ def wait_for(run, predicate, timeout):
                 return img
         else:
             streak = 0
-        time.sleep(1.5)
+        time.sleep(POLL_INTERVAL)
     raise SystemExit(f"scenario timed out after {timeout}s "
                      f"(last capture run seq kept in {run.work})")
 
@@ -590,7 +601,7 @@ def parse_args(argv=None):
                         help="seconds per screen wait (default: 300)")
     args = parser.parse_args(argv)
     if not args.scenarios:
-        args.scenarios = ["write", "delete"]
+        args.scenarios = ["write"]
     invalid = [name for name in args.scenarios if name not in SCENARIOS]
     if invalid:
         parser.error("unknown scenario(s): " + ", ".join(invalid))
@@ -601,9 +612,14 @@ def main():
     args = parse_args()
     OUT_ROOT.mkdir(parents=True, exist_ok=True)
     module = import_boot_module()
+    started = time.monotonic()
     payload = module.build_payload()
-    print(f"payload {len(payload)} bytes", flush=True)
+    print(f"payload {len(payload)} bytes built in "
+          f"{time.monotonic() - started:.1f}s", flush=True)
+    started = time.monotonic()
     sd_image = build_sd_image(OUT_ROOT)
+    print(f"64 MiB FAT32 fixture ready in "
+          f"{time.monotonic() - started:.1f}s", flush=True)
 
     failures = []
     for name in args.scenarios:

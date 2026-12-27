@@ -37,6 +37,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -235,7 +236,7 @@ def record_session(rom, sequence, frames_dir, tag):
     with tempfile.TemporaryDirectory(prefix="dssmm-walk-") as work:
         folder = Path(work)
         shutil.copy2(rom, folder / "preview.gba")
-        env = dict(os.environ, SDL_AUDIODRIVER="dummy", XDG_CONFIG_HOME=str(folder / "config"))
+        env = dict(os.environ, SDL_AUDIODRIVER="dummy", SDL_VIDEODRIVER="x11", XDG_CONFIG_HOME=str(folder / "config"))
         with (folder / "mgba.log").open("w") as log:
             emulator = subprocess.Popen([os.environ.get("MGBA_BIN", "/usr/games/mgba"),
                                          "-1", "preview.gba"], cwd=folder, env=env,
@@ -364,24 +365,34 @@ def drop_redraw_heads(frames):
     return final
 
 
-CAROUSELS_PRESENTATION = (
-    "Carousel tour capture (stock SDL mGBA 0.10.1, nearest-neighbor 2x, "
-    "no generated in-between frames) of the production EZ-FLASH DE SD "
-    "browser in the native-menu-walkthrough fixture, one session per view "
-    "spliced in order: horizontal Box carousel over the demo games "
-    "(small side art, bottom aligned), horizontal Title carousel "
-    "(equal sides), vertical Box carousel, horizontal custom-folder "
-    "carousel (folder-art.zip console folders; Videos = custom V thumb; "
-    "Music = M letter thumb), Videos movie-art carousel (.agv entries, "
-    "all IMGS2 movie art), list-art view and list view. Pale Blue accent "
-    "throughout; carousel motion is the production "
-    "Launcher_AnimateCarouselMove path (horizontal/vertical); holds are "
-    "measured distinct-frame durations capped at 1000 ms with single "
-    "redraw-head frames dropped; per-frame adaptive palettes preserve "
-    "artwork colours. Sessions are fixture boot modes H/T/V/F/M/L/S "
-    "(build-native-menu-walkthrough.py --mode); the PSRAM record window "
-    "is read-only under mGBA, so each ROM pre-writes one record set."
-)
+def get_mgba_version(binary):
+    output = subprocess.check_output(
+        [binary, "--version"], text=True, stderr=subprocess.STDOUT)
+    match = re.search(r"\b\d+\.\d+\.\d+\b", output)
+    if not match:
+        raise RuntimeError(f"could not parse mGBA version from: {output.strip()}")
+    return match.group(0)
+
+
+def carousels_presentation(version):
+    return (
+        f"Carousel tour capture (stock SDL mGBA {version}, nearest-neighbor 2x, "
+        "no generated in-between frames) of the production EZ-FLASH DE SD "
+        "browser in the native-menu-walkthrough fixture, one session per view "
+        "spliced in order: horizontal Box carousel over the demo games "
+        "(small side art, bottom aligned), horizontal Title carousel "
+        "(equal sides), vertical Box carousel, horizontal custom-folder "
+        "carousel (folder-art.zip console folders; Videos = custom V thumb; "
+        "Music = M letter thumb), Videos movie-art carousel (.agv entries, "
+        "all IMGS2 movie art), list-art view and list view. Pale Blue accent "
+        "throughout; carousel motion is the production "
+        "Launcher_AnimateCarouselMove path (horizontal/vertical); holds are "
+        "measured distinct-frame durations capped at 1000 ms with single "
+        "redraw-head frames dropped; per-frame adaptive palettes preserve "
+        "artwork colours. Sessions are fixture boot modes H/T/V/F/M/L/S "
+        "(build-native-menu-walkthrough.py --mode); the PSRAM record window "
+        "is read-only under mGBA, so each ROM pre-writes one record set."
+    )
 
 
 def main():
@@ -396,9 +407,11 @@ def main():
                            else "docs/media/ezflash-menus.gif")
     if os.environ.get("DSSMM_WALK_DISPLAY") != "1":
         env = dict(os.environ, DSSMM_WALK_DISPLAY="1")
-        subprocess.run(["xvfb-run", "-a", "-s", "-screen 0 1024x768x24",
+        subprocess.run(["xvfb-run", "-a", "-s", "-screen 0 1024x768x24 -noreset",
                         sys.executable, __file__, *sys.argv[1:]], env=env, check=True)
         return
+    emulator_version = get_mgba_version(
+        os.environ.get("MGBA_BIN", "/usr/games/mgba"))
 
     if args.carousels:
         roms = build_roms(args.build, CAROUSEL_SPECS)
@@ -479,8 +492,8 @@ def main():
             "unique_frames": len({im.tobytes() for im in encoded}),
             "longest_identical_run_ms": max(durations_ms),
             "sha256": hashlib.sha256(args.out.read_bytes()).hexdigest(),
-            "presentation": (CAROUSELS_PRESENTATION if args.carousels else (
-                "Continuous walkthrough capture (stock SDL mGBA 0.10.1, nearest-neighbor 2x, "
+            "presentation": (carousels_presentation(emulator_version) if args.carousels else (
+                f"Continuous walkthrough capture (stock SDL mGBA {emulator_version}, nearest-neighbor 2x, "
                 "no generated in-between frames) of the production EZ-FLASH DE windows in the "
                 "native-menu-walkthrough fixture: Start screen (Tiny Digger last played, Title "
                 "art at native aspect) -> Settings categories -> Games submenu (Auto save "
@@ -498,7 +511,7 @@ def main():
                 "redraw-head frames are dropped."
             )),
             "inputs": inputs_out,
-            "renderer": "stock SDL mGBA 0.10.1, native-menu-walkthrough fixture (production Start/Settings windows and carousel motion; seeded records/artwork seams); no BIOS supplied",
+            "renderer": f"stock SDL mGBA {emulator_version}, native-menu-walkthrough fixture (production Start/Settings windows and carousel motion; seeded records/artwork seams); no BIOS supplied",
             "limits": "Synthetic artwork/storage. Showcase, not cartridge timing or hardware qualification.",
         }
         args.out.with_suffix(".json").write_text(json.dumps(record, indent=2) + "\n")

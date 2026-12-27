@@ -6,6 +6,26 @@ this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
+- DE now dispatches the canonical ordered 33-test EZ core before lane-owned
+  checks. On the dirty integrated worktree based on `90afc3f22e66`, all 47 host
+  scripts passed in 108s and `make verify-ezfomegade` passed in 136s. The
+  default production boot/NOR replay is 28s; the slower delete replay remains
+  optional, with erase/progress behavior covered by a focused host test.
+  Added `test-nor-format-host.sh` for production-backed format cancellation,
+  confirmation, progress, erase/persistence failure paths and catalog clearing.
+  Modified `source/draw.c` carries a file-start DSSMM attribution header.
+  Software evidence only.
+
+- NOR write/delete art staging now resets the idle VRAM scratch to the
+  transparent sentinel before staging and `Launcher_DrawNorWriteArt` skips
+  sentinel pixels, so marked (transparent) artwork no longer leaks stale
+  scratch pixels into the write/delete panel. Added the focused host test
+  `scripts/test-nor-write-art-host.sh`. Redundant GUI-only host tests
+  (launcher art-border/art-style-policy, popup-button-hints, NOR format-progress,
+  NOR write-progress and NOR write-popup) were removed; functional
+  launch/menu/settings/save/plugin, carousel and marked-artwork tests
+  remain.
+
 - Unpublished plugin-refresh candidate (2026-12-17, commit `1560f2a1`):
   updated vendored source pins/builds for Satoru v1.13, GBAmp3 v1.0.8,
   GBAvid, NGPGBA, GBAtxt and Atari 2600. `agent-flow verify ezfomegade`
@@ -569,7 +589,7 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
   at the bottom with padding; the bar repaints only its own 96x8 area.
 - Please-wait panels extend the frame by one pixel and no longer leave the
   A/B hints visible after the choice.
-- `test-nor-write-progress.sh` covers the zero total, bounded fill and
+- test-nor-write-progress.sh covers the zero total, bounded fill and
   percentage dedup. `verify-ezfomegade` PASS (158s). Software only; no
   hardware claim.
 
@@ -584,7 +604,7 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
   `gImage_MENU`, which is materialized in `pReadCache` - the same buffer the
   write loop overwrites with ROM data. The restore and percentage text stay
   removed.
-- Added `test-nor-write-popup-host.sh`: real `Loadfile2NOR` with mock FatFs and
+- Added test-nor-write-popup-host.sh: real `Loadfile2NOR` with mock FatFs and
   flash for 32 MiB, 1,326,620 bytes, sub-block, exact-block, partial-block and
   multi-block files. It asserts a bounded bar, no percentage text, no panel-row
   restores, art cached before open and drawn before progress.
@@ -595,7 +615,7 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
 - `Loadfile2NOR` now invalidates the materialized popup image before reusing
   `pReadCache` for the write loop. The cache generation mechanism then
   re-decodes the panel instead of drawing ROM data as the frame.
-- `test-nor-write-popup-host.sh` asserts the invalidation happens after the
+- test-nor-write-popup-host.sh asserts the invalidation happens after the
   panel/art draw and before the first progress update.
 - `verify-ezfomegade` PASS (186s). Software only; no hardware claim.
 

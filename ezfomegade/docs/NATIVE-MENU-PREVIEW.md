@@ -1,7 +1,7 @@
 # Native mGBA visual reference
 
 Run `bash scripts/test-native-menu-preview-mgba.sh` with the usual devkitARM
-build environment. Stock SDL mGBA0.10.1, Xvfb and xdotool from the devcontainer
+build environment. Stock SDL mGBA 0.11.0, Xvfb and xdotool from the devcontainer
 are sufficient; no BIOS or emulator modifications are required.
 
 The opt-in wrapper compiles this project's own kernel translation unit and
@@ -13,6 +13,12 @@ horizontal and vertical carousel screens. Screenshots are ignored files under
 identify the requested completed native renderer on every boot. PNG dimensions
 and nonblank size are checked; these are smoke gates, not pixel-perfect parity
 assertions. Inspect the captures or compare with the shared root HTML tool.
+
+The DE fixture also supports scenes 9–13. Run
+`bash scripts/test-native-menu-preview-mgba.sh {0..13}` to capture all fourteen
+scene IDs; this includes the extra launcher/list presentations beyond the nine
+common scenes. Their PNGs are `build/native-scene-9.png` through
+`build/native-scene-13.png`.
 
 `python3 scripts/build-native-menu-preview.py --scene N` builds one scene; L/R
 can cycle screens and Up/Down changes selection for manual inspection. Native

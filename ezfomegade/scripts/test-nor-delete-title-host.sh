@@ -16,7 +16,7 @@ gcc -std=c99 -O2 -Wall -Wextra -I"$test_tmp" \
 	-o "$test_tmp/nor-delete-title-host"
 "$test_tmp/nor-delete-title-host"
 
-grep -q 'Launcher_EraseNorTitle(' "$repo_root/source/ezkernelnew.c"
+grep -q 'if(!Launcher_EraseNorTitle(' "$repo_root/source/ezkernelnew.c"
 grep -q 'memset(&pNorFS\[selected_index\], 0, sizeof(FM_NOR_FS))' \
 	"$repo_root/source/ezkernelnew.c"
 grep -q 'Save_NOR_info_with_art_path((u16\*)pNorFS' \

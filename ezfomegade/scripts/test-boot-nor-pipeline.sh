@@ -6,4 +6,4 @@
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 mkdir -p "$root/build"
-SDL_AUDIODRIVER=dummy flock "$root/build/xvfb.lock" xvfb-run -a python3 "$root/scripts/test-boot-nor-pipeline.py" "$@"
+SDL_VIDEODRIVER=x11 SDL_AUDIODRIVER=dummy flock "$root/build/xvfb.lock" xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" python3 "$root/scripts/test-boot-nor-pipeline.py" "$@"
