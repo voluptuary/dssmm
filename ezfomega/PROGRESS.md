@@ -6,6 +6,13 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-27 — Procedural popup chrome
+
+- Replace the built-in Light/Dark MENU textures with two one-pixel black
+  frames and alternating one-pixel stripes. ROM-menu and Settings row
+  restores share the fill used by NOR dialogs. Removes 8,760 linked asset
+  bytes. `test-popup-chrome-host.sh` checks both themes and partial restores.
+
 ## 2026-12-26 — Shared functional audit: save-popup artwork gap
 
 - Confirmed the Original OMEGA save/launch path uses the generic launch-progress

@@ -249,7 +249,6 @@ u32 Check_file_type(TCHAR *pfilename);
 
 #define LAUNCHER_THEME_ASSET_DEFINITIONS
 #undef gImage_HELP
-#undef gImage_MENU
 #undef gImage_SD_LIST
 #undef gImage_SD_HORIZONTAL
 #undef gImage_SD_VERTICAL
@@ -267,7 +266,6 @@ u32 Check_file_type(TCHAR *pfilename);
 #endif
 
 #define gImage_HELP (Launcher_ImageHELP())
-#define gImage_MENU (Launcher_ImageMENU())
 #define gImage_SD_LIST (Launcher_ImageSDList())
 #define gImage_SD_HORIZONTAL (Launcher_ImageSDHorizontal())
 #define gImage_SD_VERTICAL (Launcher_ImageSDVertical())
@@ -691,7 +689,6 @@ typedef struct
 	const unsigned char *set_top;
 	const unsigned char *start_top;
 	const unsigned char *help_top;
-	const unsigned char *menu;
 	const unsigned short *icon_gba;
 	const unsigned short *icon_folder;
 	const unsigned short *icon_chip;
@@ -1169,7 +1166,7 @@ static const char *Launcher_ThemeName(void)
 	return Launcher_ActiveTheme()->name;
 }
 
-/* Interaction-only backgrounds (Help, launch-menu popup, Settings and
+/* Interaction-only backgrounds (Help, Settings and
    Start menu) are stored LZ77-compressed and materialized into the
    file-cache buffer on demand; boot-path SD browser backgrounds stay
    raw in ROM. The materialized copy is keyed by kind/variant plus a
@@ -1180,7 +1177,6 @@ static const char *Launcher_ThemeName(void)
 enum {
 	LAUNCHER_BG_NONE = 0,
 	LAUNCHER_BG_HELP,
-	LAUNCHER_BG_MENU,
 	LAUNCHER_BG_SET,
 	LAUNCHER_BG_START,
 };
@@ -1221,15 +1217,6 @@ const unsigned char *Launcher_ImageHELP(void) {
 #endif
 	return (const unsigned char*)Launcher_MaterializeBG(LAUNCHER_BG_HELP,
 		gImage_HELP_BLANK_LZ, gImage_HELP_DARK_LZ);
-}
-const unsigned char *Launcher_ImageMENU(void) {
-#if LAUNCHER_CUSTOM_THEME_ENABLED
-	if(launcher_custom_theme_mode)
-		return gImage_MENU_CUSTOM_THEME;
-#endif
-	/* All light themes share the blank popup; dark mode uses its own. */
-	return (const unsigned char*)Launcher_MaterializeBG(LAUNCHER_BG_MENU,
-		gImage_MENU_BLANK_LZ, gImage_MENU_DARK_LZ);
 }
 const unsigned char *Launcher_ImageSDList(void) {
 #if LAUNCHER_CUSTOM_THEME_ENABLED
@@ -1839,7 +1826,7 @@ static void UIAudio_PlaySfx(UI_SFX_ID id)
 /* NOR flash operations live in another translation unit. */
 void Launcher_DrawPopupPanelAt(unsigned int x, unsigned int y)
 {
-	Launcher_DrawNorPopupPanel(x, y);
+	Launcher_DrawPopupPanel(x, y);
 }
 void Launcher_RestoreNorPanelRows(u32 rel_y, u32 h)
 {
@@ -1848,7 +1835,7 @@ void Launcher_RestoreNorPanelRows(u32 rel_y, u32 h)
 void Launcher_PrepareNorWaitPanel(void)
 {
 	Launcher_ClearWithThemeBG((const u16*)Launcher_GetBGImage(), 0, 16, 240, 144);
-	Launcher_DrawNorPopupPanel(36, 25);
+	Launcher_DrawPopupPanel(36, 25);
 }
 void Launcher_InvalidateMenuImage(void)
 {
@@ -3658,19 +3645,6 @@ void Filename_loop(u32 shift,u32 show_offset,u32 file_select,u32 haveThumbnail)
 //---------------------------------------------------------------------------------
 static u32 launcher_menu_row_y = 30;
 //---------------------------------------------------------------------------------
-static void Launcher_RestoreLegacyMenuRow(u32 y, u32 h)
-{
-	const u32 popup_x = 36;
-	const u32 popup_y = 25;
-	const u32 popup_w = 168;
-	const u32 row_x = 42;
-	const u32 row_w = 156;
-	u32 src_x = row_x - popup_x;
-	u32 src_y = y - popup_y;
-
-	Launcher_DrawPicClipStride(((u16*)gImage_MENU) + src_y * popup_w + src_x, popup_w, row_x, y, row_w, h);
-}
-//---------------------------------------------------------------------------------
 static char *Launcher_RomMenuText(u32 line)
 {
 	switch(line)
@@ -3717,7 +3691,6 @@ static void Launcher_RedrawRomMenuSaveTypeValue(u32 save_num)
 {
 	const u32 popup_x = 36;
 	const u32 popup_y = 25;
-	const u32 popup_w = 168;
 	const u32 value_x = 112;
 	const u32 value_y = launcher_menu_row_y + 4 * 14;
 	const u32 value_w = 86;
@@ -3725,8 +3698,8 @@ static void Launcher_RedrawRomMenuSaveTypeValue(u32 save_num)
 	const u32 src_x = value_x - popup_x;
 	const u32 src_y = value_y - popup_y;
 
-	Launcher_DrawPicClipStride(((u16*)gImage_MENU) + src_y * popup_w + src_x,
-		popup_w, value_x, value_y, value_w, value_h);
+	Launcher_DrawPopupContentBand(popup_x, popup_y, src_y, src_x,
+		value_w, value_h);
 	Clear(value_x, value_y, value_w, value_h, gl_color_selectBG_sd, 1);
 	DrawHZText12((char*)Launcher_RomMenuSaveTypeValue(save_num), 32,
 		60+54, value_y, LAUNCHER_SELECTED_TEXT, 1);
@@ -3739,10 +3712,7 @@ static void Show_MENU_Row(u32 line, u32 menu_select, PAGE_NUM page, u32 havecht,
 	char msg[64];
 
 	u32 row_y = y_offset + line*14;
-	if(page == NOR_list || page == SD_list)
-		Launcher_RestorePopupMenuRow(row_y, 13);
-	else
-		Launcher_RestoreLegacyMenuRow(row_y, 13);
+	Launcher_RestorePopupMenuRow(row_y, 13);
 	if(line== menu_select){
 		Clear(42, row_y, 156, 13, gl_color_selectBG_sd, 1);
 		name_color = LAUNCHER_SELECTED_TEXT;
@@ -11056,7 +11026,7 @@ static void Launcher_SettingsRestorePopupArea(u32 x, u32 y, u32 w, u32 h)
 
     src_x = x - popup_x;
     src_y = y - popup_y;
-    Launcher_DrawPicClipStride(((u16*)gImage_MENU) + src_y * popup_w + src_x, popup_w, x, y, w, h);
+    Launcher_DrawPopupContentBand(popup_x, popup_y, src_y, src_x, w, h);
 }
 
 static void Launcher_SettingsDrawPopupRowEx(u32 item, u32 selected, u32 top, void (*get_line)(u32,char*,u32), u32 row_y0)
@@ -17091,7 +17061,7 @@ if (is_EMU == 0xff)
             dmaCopy(VideoBuffer + (25 + row) * 240 + 36,
                 pReadCache + 0x10000 + row * 168 * 2, 168 * 2);
     }
-    Launcher_DrawNorPopupPanel(36, 25);//show menu pic
+    Launcher_DrawPopupPanel(36, 25);//show menu pic
 	/* Ignore a few initial B-release frames so opening this menu from the
 	start screen cannot be cancelled by stale input from the previous
 	screen. */
