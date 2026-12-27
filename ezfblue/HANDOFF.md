@@ -6,6 +6,22 @@ this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
+- BLUE now dispatches the canonical ordered 33-test EZ core before lane-owned
+  checks. The full verifier passed in 115s on the dirty integrated worktree
+  based on `90afc3f22e66` (36 software/UI suites); software evidence only.
+
+- Redundant GUI-only host tests were removed across the OMEGA family lanes:
+  the launcher art-border/art-style-policy, popup-button-hints,
+  NOR format-progress, NOR write-progress and NOR write-popup host tests, plus their
+  orphaned `tests/*.c` fixtures. Functional launch/menu/settings/save/plugin,
+  carousel, marked-artwork and NOR write/delete-result tests remain; the
+  explicit BLUE suite list (`scripts/test-blue-ui.sh`) was updated accordingly.
+  `test-system-path-lookup-host.sh` was also replaced with a real behavioral
+  host test (mirroring DE) and wired into the BLUE suite. Added
+  `test-kernel-size-guard-host.sh` around the production code-size boundary;
+  modified `targets/blue/source/draw.c` carries a file-start DSSMM attribution
+  header.
+
 - Unpublished plugin-refresh candidate (2026-12-17): updated vendored
   source pins/builds for Satoru v1.13, GBAmp3 v1.0.8, GBAvid, NGPGBA,
   GBAtxt and Atari 2600. Full `make verify-ezfblue` passed (228s;

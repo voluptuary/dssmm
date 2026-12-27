@@ -6,6 +6,14 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-26 — Ordered EZ core
+
+- BLUE now runs the canonical 33-test EZ core before lane-owned checks.
+  `make verify-ezfblue` passes in 115s on dirty integrated worktree based on
+  `90afc3f22e66` (36 suites); software evidence only. Added production-backed
+  `test-kernel-size-guard-host.sh` and behavioral `test-system-path-lookup-host.sh`,
+  and a file-start attribution header to `targets/blue/source/draw.c`.
+
 ## 2026-12-24 — Harden mGBA window discovery
 
 - Native launch/menu-preview fixtures now poll for the mGBA window with a
