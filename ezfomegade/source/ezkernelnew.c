@@ -17659,7 +17659,9 @@ load_file:
 		UIAudio_StopForSharedBufferUse();
 		f_chdir(currentpath);//return to game folder
 		PROFILE_PHASE("nor");
-				Launcher_CacheNorWriteArtForIndex(Launcher_ResolveListEntryIndex(show_offset + file_select));
+				/* Start's Last Played has a resolved path but no SD index. */
+				if(launcher_active_page == SD_list)
+					Launcher_CacheNorWriteArtForIndex(Launcher_ResolveListEntryIndex(show_offset + file_select));
 				res = Loadfile2NOR(pfilename, currentpath, gl_norOffset,0x0,SAVEMODE);
 		PROFILE_PHASE("norload");
 #ifdef DSSMM_LOAD_PROFILE
@@ -17716,7 +17718,8 @@ load_file:
 					}
 					needpatch = 1;
 				}
-				Launcher_CacheNorWriteArtForIndex(Launcher_ResolveListEntryIndex(show_offset + file_select));
+				if(launcher_active_page == SD_list)
+					Launcher_CacheNorWriteArtForIndex(Launcher_ResolveListEntryIndex(show_offset + file_select));
 				res = Loadfile2NOR(pfilename, currentpath, gl_norOffset,needpatch,SAVEMODE);
 				//wait_btn();
 				if(res==0)

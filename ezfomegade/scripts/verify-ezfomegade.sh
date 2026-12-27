@@ -3,6 +3,7 @@ set -euo pipefail
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 python3 tests/test-de-launch-paths.py
+python3 tests/test-nor-pipeline-runner.py
 make
 
 # Full ARM-preprocessed cppcheck overlaps the rest of the verifier
