@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Generate/check lossless LZ77 interaction-only menu backgrounds.
 
-DSSMM modification (2026-12-08): the launch-menu popup (MENU), Settings
+DSSMM modification (2026-12-08): Settings
 (SET) and Start-menu (START) backgrounds are only shown after user
 interaction, so they are stored LZ77-compressed (like HELP_lz.h) and
-materialized into the file-cache buffer by Launcher_ImageMENU() /
+materialized into the file-cache buffer by
 Launcher_ImageSET() / Launcher_ImageSTART() instead of carrying their
 raw bytes in ROM. Boot-path browser backgrounds (SD_LIST /
 SD_HORIZONTAL / SD_VERTICAL) deliberately stay raw. The grit headers
-MENU.h / SET.h / START.h remain the canonical raw source; the *_lz.h
+SET.h / START.h remain the canonical raw source; the *_lz.h
 files are generated from them and must decode byte-exact.
 """
 
@@ -23,8 +23,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 # (asset, variant, symbol, expected raw size)
 ASSETS = (
-    ("MENU", "blank", "gImage_MENU_BLANK_LZ", 36960),
-    ("MENU", "dark", "gImage_MENU_DARK_LZ", 36960),
     ("SET", "blank", "gImage_SET_BLANK_LZ", 76800),
     ("SET", "dark", "gImage_SET_DARK_LZ", 76800),
     ("START", "blank", "gImage_START_BLANK_LZ", 76800),

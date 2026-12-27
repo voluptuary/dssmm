@@ -193,8 +193,8 @@ def frame_uniform(img):
     checks = {
         "outer_top_dark": dark(25, 100) > 150,
         "top_gap_clear": dark(26, 500) < 10,
-        "inner_top_dark": dark(27, 500) > 150,
-        "inner_bottom_dark": dark(132, 500) > 150,
+        "inner_top_dark": all(brightness(x, 27) == 0 for x in range(38, 202)),
+        "inner_bottom_dark": all(brightness(x, 132) == 0 for x in range(38, 202)),
         "outer_bottom_dark": dark(134, 100) > 150,
         "outer_left_dark": sum(px(img, 36, y)[0] < 50
                                for y in range(25, 135)) > 100,
