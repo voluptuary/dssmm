@@ -300,6 +300,86 @@ static void preview_seed_list_art_slot(unsigned center)
     Launcher_TouchListArtScaledSlot((u32)slot);
 }
 #endif
+static u32 preview_list_body_hash(void)
+{
+    const volatile u16 *screen = (const volatile u16 *)0x06000000;
+    u32 hash = 2166136261u;
+    for(unsigned i = 19 * 240; i < 160 * 240; ++i)
+        hash = (hash ^ screen[i]) * 16777619u;
+    return hash;
+}
+
+static int preview_list_art_pixels_match(unsigned slot)
+{
+    const volatile u16 *screen = (const volatile u16 *)0x06000000;
+    int x, y, w, h;
+    Launcher_GetListArtRect(&x, &y, &w, &h);
+    const u16 *art = Launcher_ListArtScaledBuffer(slot);
+    for(int row = h / 2; row < h / 2 + 4; ++row)
+    {
+        unsigned screen_y = y + row;
+        u16 stripe = launcher_dark_mode ?
+            (screen_y & 1 ? 0 : RGB(3, 3, 3)) :
+            (screen_y & 1 ? RGB(31, 31, 31) : RGB(28, 28, 28));
+        for(int col = w - 8; col < w - 2; ++col)
+        {
+            u16 pixel = art[row * w + col];
+            if(pixel == LAUNCHER_THUMB_TRANSPARENT_SENTINEL)
+                pixel = stripe;
+            if(screen[screen_y * 240 + x + col] != pixel)
+                return 0;
+        }
+    }
+    return 1;
+}
+
+static unsigned preview_check_list_background(void)
+{
+    gl_show_Thumbnail = launcher_effective_show_thumbnail = LAUNCHER_VIEW_LIST_ART;
+    preview_artwork(0, 11);
+    Launcher_ActivateThumbnailWorkspace(LAUNCHER_VIEW_LIST_ART);
+    Launcher_ApplyThemeColours();
+
+    int w, h;
+    Launcher_GetListArtRect(NULL, NULL, &w, &h);
+    for(unsigned slot = 0; slot < 3; ++slot)
+    {
+        u16 *pixels = Launcher_ListArtScaledBuffer(slot);
+        for(int y = 0; y < h; ++y)
+            for(int x = 0; x < w; ++x)
+                pixels[y * w + x] = slot && (x + y) % 5 < 3 ?
+                    LAUNCHER_THUMB_TRANSPARENT_SENTINEL : RGB(31 - slot * 8, slot * 8, 10);
+        launcher_list_art_scaled_index[slot] = slot;
+        launcher_list_art_scaled_valid[slot] = 1;
+        launcher_list_art_scaled_has_art[slot] = 1;
+        launcher_list_art_scaled_custom[slot] = 1;
+        launcher_list_art_scaled_sig_w[slot] = w;
+        launcher_list_art_scaled_sig_h[slot] = h;
+        launcher_list_art_scaled_sig_style[slot] = launcher_thumbnail_style;
+    }
+
+    Launcher_DrawThemeBGFull(Launcher_GetBGImage());
+    Launcher_DrawListBodyFromCache(0, 0, 1);
+    Launcher_DrawListArtSelectionChange(0, 1, 0);
+    u32 moved = preview_list_body_hash();
+    if(!launcher_list_art_screen_has_art || launcher_list_art_scaled_selected_slot != 1 ||
+       !preview_list_art_pixels_match(1))
+        return 1;
+    Launcher_DrawThemeBGFull(Launcher_GetBGImage());
+    Launcher_DrawListBodyFromCache(0, 1, 1);
+    if(moved != preview_list_body_hash())
+        return 2;
+
+    Launcher_DrawListArtScrolledBody(1, 1, 1);
+    u32 scrolled = preview_list_body_hash();
+    if(!launcher_list_art_screen_has_art || launcher_list_art_scaled_selected_slot != 2 ||
+       !preview_list_art_pixels_match(2))
+        return 3;
+    Launcher_DrawThemeBGFull(Launcher_GetBGImage());
+    Launcher_DrawListBodyFromCache(1, 1, 1);
+    return scrolled == preview_list_body_hash() ? 0x5a : 4;
+}
+
 static void preview_draw(unsigned scene,unsigned selected) {
     preview_current_scene=scene;
     Launcher_ApplyThemeColours();
@@ -310,8 +390,7 @@ static void preview_draw(unsigned scene,unsigned selected) {
         unsigned category=categories[scene-2];Launcher_SettingsSelectCategory(category);
         Launcher_SettingsDrawList(Launcher_SettingsCategoryTitle(category),launcher_settings_active_total,selected%launcher_settings_active_total,0,Launcher_SettingsActiveGetLine);
     } else if(scene==6) {
-        const char *lines[]={"DS Style visual reference","Actual kernel renderer","Deterministic test data","No flashcard IO"};
-        Launcher_DrawHelpTextPage("Info",lines,4,0);
+        Launcher_DrawHelpOnline();
     } else {
         gl_show_Thumbnail=scene==8?LAUNCHER_VIEW_VERTICAL:scene==11?LAUNCHER_VIEW_LIST_ART:scene==12?LAUNCHER_VIEW_LIST:LAUNCHER_VIEW_HORIZONTAL;
         launcher_effective_show_thumbnail=gl_show_Thumbnail;
@@ -360,12 +439,24 @@ int main(void) {
     const volatile u8 *request=(const volatile u8*)0x0e000000;
     if(request[0]==0xd6 && request[1]<14 && request[2]==0xaa)scene=request[1];
     if(scene>=7)selected=scene==9?0:(scene==10?3:1);
+    if(scene==11)
+    {
+        u16 position = launcher_list_art_position;
+        u16 corners = launcher_art_rounded_corners;
+        u16 border = launcher_art_border_mode;
+        launcher_list_art_position = LAUNCHER_SIDE_ALIGN_BOTTOM;
+        launcher_art_rounded_corners = 1;
+        launcher_art_border_mode = 2;
+        ((volatile u8*)0x0e000000)[8] = preview_check_list_background();
+        launcher_list_art_position = position;
+        launcher_art_rounded_corners = corners;
+        launcher_art_border_mode = border;
+    }
     preview_draw(scene,selected);
     ((volatile u8*)0x0e000000)[7]=system_lookup_ok?0x5a:0;
     while(1) {
         VBlankIntrWait();scanKeys();u16 keys=keysDown();
-        /* Scene 6 is a fixture-only Info page, not a hardware screen:
-           scene cycling skips it so recordings only show real screens. */
+        /* Keep scene 6 out of the Start/Settings/browser recording cycle. */
         if(keys&KEY_R){scene=(scene+1)%14; if(scene==6)scene=7; selected=scene==9?0:(scene==10?3:(scene>=7?1:0));}
         if(keys&KEY_L){scene=(scene+13)%14; if(scene==6)scene=5; selected=scene==9?0:(scene==10?3:(scene>=7?1:0));}
         if(scene==9 && (keys&KEY_A)){scene=(PREVIEW_FOLDER_ART&&selected==4)?13:10;selected=scene==13?1:3;}
