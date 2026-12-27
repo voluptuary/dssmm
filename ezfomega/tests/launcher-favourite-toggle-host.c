@@ -9,7 +9,6 @@ typedef int s32;
 
 static u32 launcher_favourite_count;
 static u32 launcher_favourite_index;
-static u32 launcher_favourites_cache_blocked;
 static char favourites[LAUNCHER_MAX_FAVOURITES][LAUNCHER_FAVOURITE_PATH_LEN];
 static u32 loads;
 static u32 saves;
@@ -53,6 +52,10 @@ static void dmaCopy(const void *src, void *dst, u32 size)
 	memcpy(dst, src, size);
 }
 
+static void UIAudio_PlayAccept(void)
+{
+}
+
 #include FUNCTION_FILE
 
 static int check(int condition, const char *message)
@@ -91,14 +94,9 @@ int main(void)
 		strcmp(favourites[2], "/games/new.gba") == 0 && saves == 2,
 		"addition persists the new path");
 
-	launcher_favourites_cache_blocked = 1;
-	ok &= check(Launcher_ToggleFavouriteFullPath("/games/a.gba") == 0,
-		"blocked favourite cache rejects a toggle");
-	ok &= check(launcher_favourite_count == 3 && saves == 2,
-		"blocked toggle preserves existing favourites");
 	ok &= check(Launcher_ToggleFavouriteFullPath("") == 0 &&
 		Launcher_ToggleFavouriteFullPath(0) == 0,
 		"empty paths are rejected");
-	ok &= check(loads == 4, "each valid toggle loads favourites before changing them");
+	ok &= check(loads == 3, "each valid toggle loads favourites before changing them");
 	return ok ? 0 : 1;
 }

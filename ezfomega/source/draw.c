@@ -1,3 +1,10 @@
+/*
+ * Origin: EZ-FLASH OMEGA kernel by the EZ-FLASH team; Apache-2.0
+ * (see LICENSE and CREDITS.md).
+ * DSSMM modifications (2026-12-08 to 2026-12-24): Latin-1 private GBK glyph
+ * pairs and decoding, bounded text drawing, and direct VRAM/EWRAM Clear()
+ * fill so staged popup artwork in pReadCache is not overwritten.
+ */
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdarg.h>

@@ -23,7 +23,7 @@ cppcheck_pid=$!
 # always run under xvfb-run, never the caller's display.
 # The harness extracts the production kernel file, so always rebuild it
 # first (a stale/manual build must never be attested by this gate).
-SDL_AUDIODRIVER=dummy xvfb-run -a python3 scripts/build-boot-harness.py \
+SDL_VIDEODRIVER=x11 SDL_AUDIODRIVER=dummy xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" python3 scripts/build-boot-harness.py \
     --capture build-boot-harness/boot-capture.png
 python3 scripts/build-boot-harness.py --fragment \
     --out build-boot-harness/ezfomega-boot-harness-fragmented.gba

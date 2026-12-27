@@ -6,6 +6,24 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-26 — Shared functional audit: save-popup artwork gap
+
+- Confirmed the Original OMEGA save/launch path uses the generic launch-progress
+  overlay and has no matching save-popup artwork helper/call. The shared matrix
+  records this as a software parity gap (not a hardware limitation); no OMEGA
+  test claims the missing behavior. The ordered 33-test EZ core plus lane-owned
+  checks passed: 42 host scripts/77s and full verifier/105s on dirty integrated
+  worktree based on `90afc3f22e66`. Software evidence only.
+
+## 2026-12-26 — OMEGA stale navigation-test reference and mGBA 0.11.0
+
+- OMEGA has no `launcher_navigation.h`; the removed generic fixture did not
+  exercise this lane's inline navigation. Its wrapper now runs the production
+  `/SYSTEM` wrap-scope and fixed-repeat checks. `make verify-ezfomega` passes
+  (66s; `build/verify-ezfomega.log`) and the full five-lane `make verify-all`
+  passes on dirty integrated HEAD `90afc3f22e66`. The deleted generic C fixture
+  remains deleted; no hardware qualification.
+
 ## 2026-12-24 — Harden mGBA window discovery
 
 - Native launch/menu-preview fixtures now poll for the mGBA window with a

@@ -1,7 +1,7 @@
 # Native mGBA visual reference
 
 Run `bash scripts/test-native-menu-preview-mgba.sh` with the usual devkitARM
-build environment. Stock SDL mGBA0.10.1, Xvfb and xdotool from the devcontainer
+build environment. Stock SDL mGBA 0.11.0, Xvfb and xdotool from the devcontainer
 are sufficient; no BIOS or emulator modifications are required.
 
 The opt-in wrapper compiles this project's own kernel translation unit and

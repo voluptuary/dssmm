@@ -20,7 +20,7 @@ Do not directly merge a different hardware lane; integrate through dssmm.
 Universal root changes belong on dssmm or a shared feature branch.
 
 From the Git root, run make ezfomega and make verify-ezfomega. A sparse view
-can be set with git sparse-checkout set --cone .devcontainer .github docs scripts
+can be set with git sparse-checkout set --cone .devcontainer .github docs harnesses scripts
 tests third_party ezfomega; disable sparse checkout for the full combined view. See root
 docs/isolation.md for complete commands, CI policy and validation limits.
 
