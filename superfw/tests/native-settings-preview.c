@@ -248,13 +248,75 @@ static void wait_frame(void) {
   while(REG16(0x04000006)>=160){}
   while(REG16(0x04000006)<160){}
 }
+#if TEST_CAROUSEL_EFFECTS
+static uint32_t timed_carousel_render(void (*render)(unsigned), unsigned advance) {
+  /* Timer 2 and 3 provide CPU-clock counts without touching the SFX timers. */
+  REG16(0x04000108)=0;
+  REG16(0x0400010c)=0;
+  REG16(0x0400010e)=0x0084;
+  REG16(0x0400010a)=0x0080;
+  render(advance);
+  REG16(0x0400010a)=0;
+  REG16(0x0400010e)=0;
+  return REG16(0x04000108) | ((uint32_t)REG16(0x0400010c)<<16);
+}
+
+static uint32_t carousel_page_hash(void) {
+  const volatile uint16_t *page = (const volatile uint16_t *)(0x06000000 +
+      (VAR8(NATIVE_framen) ? 0xa000 : 0));
+  uint32_t hash = 2166136261u;
+  for (unsigned i = 16 * 120; i < 160 * 120; ++i)
+    hash = (hash ^ page[i]) * 16777619u;
+  return hash;
+}
+
+static bool check_carousel_effects(uint32_t cycles[2], unsigned *failure) {
+  void (*render)(unsigned) = (void(*)(unsigned))(NATIVE_menu_render | 1u);
+  void (*flip)(void) = (void(*)(void))(NATIVE_menu_flip | 1u);
+  const unsigned anim = NATIVE_smenu + OFFSET_smenu_anim_state;
+  static const int offsets[] = {171, 98, 45, 13, 0};
+  VAR32(NATIVE_browser_motion_offset) = 0;
+  for (unsigned page = 0; page < 2; ++page) {
+    render(0);
+    wait_frame();
+    flip();
+  }
+  for (int dir = 1; dir >= -1; dir -= 2) {
+    key(dir == 1 ? 16 : 32);
+    for (unsigned step = 0; step < sizeof(offsets)/sizeof(*offsets); ++step) {
+      unsigned before = VAR32(anim);
+      cycles[0] += timed_carousel_render(render, 1);
+      if ((int)VAR32(NATIVE_browser_motion_offset) != offsets[step]*dir) {
+        *failure=16+step;
+        return false;
+      }
+      unsigned after = VAR32(anim);
+      uint32_t incremental = carousel_page_hash();
+      unsigned page = VAR8(NATIVE_framen);
+      VAR32(NATIVE_carousel_prev_kind + page * 4) = -1u;
+      VAR8(NATIVE_browser_fast_valid + page) = 0;
+      VAR32(anim) = before;
+      cycles[1] += timed_carousel_render(render, 0);
+      if (carousel_page_hash() != incremental) {
+        *failure=32+step+(dir<0?8:0);
+        return false;
+      }
+      VAR32(anim) = after;
+      wait_frame();
+      flip();
+    }
+  }
+  return true;
+}
+#endif
+
 int main(void) {
   (void)save_marker[0];REG16(0x04000000)=0x0404;
   REG16(0x05000000)=0x001f; /* Remains red if native code crashes before validation. */
   format_disk();bootstrap();
   bool second=((unsigned(*)(const char *,void *))(NATIVE_f_stat|1u))("/SYSTEM/SETTINGS.TXT",0)==0;
   bool ok;
-  if(TEST_SCENE==27) ok=true;
+  if(TEST_SCENE==27 || TEST_CAROUSEL_EFFECTS) ok=true;
   else if(!second) {
     ((unsigned(*)(const char *))(NATIVE_f_mkdir|1u))("/SYSTEM");
     VAR8(NATIVE_menu_theme)=6;VAR8(NATIVE_menu_font)=1;
@@ -345,7 +407,13 @@ int main(void) {
 #if TEST_LASTLAUNCH>=0
   VAR8(NATIVE_last_launch_mode)=TEST_LASTLAUNCH;
 #endif
-  unsigned previous=0,seeded_pages=0;
+#if TEST_CAROUSEL_EFFECTS
+  /* The linked firmware owns IWRAM .bss; keep fixture counters on the stack. */
+  uint32_t carousel_cycles[2]={0,0};
+  unsigned carousel_failure=0;
+  ok=ok&&check_carousel_effects(carousel_cycles,&carousel_failure);
+#endif
+  unsigned previous=0,seeded_pages=TEST_CAROUSEL_EFFECTS?3:0;
 #if !TEST_REFERENCE
   unsigned scene_start=VAR32(NATIVE_frame_count);
 #endif
@@ -421,7 +489,18 @@ int main(void) {
     REG16(0x050001f0)=passed?0x7c00:not_ready;
     volatile uint16_t *front=(volatile uint16_t *)(0x06000000+((REG16(0x04000000)&16)?0xa000:0));
     for(unsigned y=1;y<7;y++)for(unsigned x=second?112:116;x<120;x++)front[y*120+x]=0xf8ef;
+#if TEST_CAROUSEL_EFFECTS
+    if (carousel_failure) {
+      REG16(0x050001de)=0;
+      REG16(0x050001f0)=0x7fff;
+      for (unsigned bit=0;bit<8;bit++)
+        front[8*120+bit]=(carousel_failure>>bit)&1u?0xf8f8:0xefef;
+    } else
+    for (unsigned sample=0;sample<2;sample++)
+      for (unsigned bit=0;bit<32;bit++)
+        front[8*120+sample*32+bit]=(carousel_cycles[sample]>>bit)&1u?0xf8f8:0xefef;
 #endif
-    if(TEST_SCENE==12)for(;;)wait_frame();
+#endif
+    if(TEST_SCENE==12 || TEST_CAROUSEL_EFFECTS)for(;;)wait_frame();
   }
 }

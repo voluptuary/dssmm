@@ -15,6 +15,31 @@ typedef struct {
   unsigned frame; /* index into browser_motion_progress */
 } browser_motion_state;
 
+typedef struct {
+  unsigned due;
+  unsigned short held, pending;
+} browser_step_input;
+
+/* DE cadence: ten VBlanks before repeating, then five between steps.
+   Save a tap during motion so the current five poses are all presented. */
+static inline unsigned browser_step_keys(browser_step_input *input, unsigned keys,
+                                        unsigned fresh, unsigned now, int moving) {
+  if (keys != input->held) {
+    input->held = keys;
+    input->due = now + 10;
+  }
+  if (fresh) input->pending = fresh;
+  if (moving) return 0;
+  if (input->pending) {
+    unsigned pending = input->pending;
+    input->pending = 0;
+    return pending;
+  }
+  if (!keys || (int)(now - input->due) < 0) return 0;
+  input->due = now + 5;
+  return keys;
+}
+
 static inline int browser_motion_retarget(browser_motion_state *m, int offset, int selection_delta) {
   int next = offset + selection_delta * BROWSER_MOTION_UNIT;
   if (next > BROWSER_MOTION_LIMIT) next = BROWSER_MOTION_LIMIT;

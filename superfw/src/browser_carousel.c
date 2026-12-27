@@ -2,81 +2,69 @@
 #include "browser_carousel.h"
 #include "browser_motion.h"
 
-static int scale_nearest(int value, int scale) {
-  int scaled = value * scale;
-  if (scaled < 0)
-    return -((-scaled + BROWSER_MOTION_UNIT / 2) / BROWSER_MOTION_UNIT);
-  return (scaled + BROWSER_MOTION_UNIT / 2) / BROWSER_MOTION_UNIT;
+typedef struct { int x, y, w, h; } carousel_geometry;
+
+static carousel_geometry slot_rect(bool vertical, int slot, bool equal,
+                                   int vertical_align, int horizontal_align) {
+  const int w = vertical ? 84 : 120, h = vertical ? 56 : 80;
+  carousel_geometry rect = {vertical ? 7 : 60, vertical ? 62 : 27, w, h};
+  if (!slot) return rect;
+  if (!equal) {
+    rect.w = vertical ? 48 : 60;
+    rect.h = vertical ? 32 : 40;
+  }
+  if (vertical) {
+    if (vertical_align == BROWSER_SIDE_ALIGN_RIGHT) rect.x += w - rect.w;
+    else if (vertical_align != BROWSER_SIDE_ALIGN_LEFT) rect.x += (w - rect.w) / 2;
+    rect.y = slot < 0 ? (equal ? 0 : 24) : 124;
+    rect.y += (slot < 0 ? slot + 1 : slot - 1) * (rect.h + 6);
+  } else {
+    if (horizontal_align == BROWSER_SIDE_ALIGN_BOTTOM) rect.y += h - rect.h;
+    else if (horizontal_align != BROWSER_SIDE_ALIGN_TOP) rect.y += (h - rect.h) / 2;
+    rect.x = slot < 0 ? (equal ? -65 : -5) : 185;
+    rect.x += (slot < 0 ? slot + 1 : slot - 1) * (rect.w + 5);
+  }
+  return rect;
+}
+
+static int slide(int from, int to, int progress) {
+  return (from * (BROWSER_MOTION_UNIT - progress) + to * progress +
+          BROWSER_MOTION_UNIT / 2) >> 8;
 }
 
 unsigned browser_carousel_layout(bool vertical, int selected, int count, int offset, bool wrap,
                                  bool equal_sides, int vertical_align, int horizontal_align,
-                                 browser_carousel_item items[3]) {
+                                 browser_carousel_item items[BROWSER_CAROUSEL_MAX_ITEMS]) {
   if (!items || count <= 0 || selected < 0 || selected >= count) return 0;
-  unsigned total = 0;
-  int focused_slot = 0, focused_distance = 0x7fffffff;
-  for (int slot = -1; slot <= 1; ++slot) {
-    if(count==1 && slot)continue;
-    int index=browser_carousel_index(selected+slot,count,wrap);
-    if(index<0)continue;
-    int position = slot * BROWSER_MOTION_UNIT + offset;
+  unsigned total = 0, focus = 0;
+  int closest = 0x7fffffff;
+  int first = offset > 0 ? -2 : -1, last = offset < 0 ? 2 : 1;
+  for (int slot = first; slot <= last; ++slot) {
+    if (count == 1 && slot) continue;
+    int index = browser_carousel_index(selected + slot, count, wrap);
+    if (index < 0) continue;
+    int position = slot * BROWSER_MOTION_UNIT + (count == 1 ? 0 : offset);
     int distance = position < 0 ? -position : position;
-    if (distance < focused_distance) {
-      focused_slot = slot;
-      focused_distance = distance;
+    int from = position >> 8;
+    int progress = position - from * BROWSER_MOTION_UNIT;
+    carousel_geometry item = slot_rect(vertical, from, equal_sides, vertical_align, horizontal_align);
+    if (progress) {
+      carousel_geometry next = slot_rect(vertical, from + 1, equal_sides, vertical_align, horizontal_align);
+      item.x = slide(item.x, next.x, progress);
+      item.y = slide(item.y, next.y, progress);
+      item.w = slide(item.w, next.w, progress);
+      item.h = slide(item.h, next.h, progress);
     }
-  }
-  for (int slot = -1; slot <= 1; ++slot) {
-    if(count==1 && slot)continue;
-    int index=browser_carousel_index(selected+slot,count,wrap);
-    if(index<0)continue;
-    int position = slot * BROWSER_MOTION_UNIT + offset;
-    int distance = position < 0 ? -position : position;
-    int w = vertical ? 84 : 120;
-    int h = vertical ? 56 : 80;
-    int side_w = equal_sides ? w : vertical ? 48 : 60;
-    int side_h = equal_sides ? h : vertical ? 32 : 40;
-    int d = distance > BROWSER_MOTION_UNIT ? BROWSER_MOTION_UNIT : distance;
-    /* Round the interpolated shrink to nearest. Truncation leaves a
-       one-pixel oversize at distance UNIT-1, then visibly settles on the
-       following frame when motion reaches zero. */
-    w -= ((w - side_w) * d + BROWSER_MOTION_UNIT / 2) / BROWSER_MOTION_UNIT;
-    h -= ((h - side_h) * d + BROWSER_MOTION_UNIT / 2) / BROWSER_MOTION_UNIT;
-    int x, y;
-    if (vertical) {
-      x = 7 + scale_nearest(distance > BROWSER_MOTION_UNIT ? BROWSER_MOTION_UNIT : distance, 18);
-      y = 62 + scale_nearest(position, position < 0 ? 38 : 62);
-    } else {
-      x = 120 + scale_nearest(position, 95) - w/2;
-      y = 27 + scale_nearest(d, 20);
+    if (distance < closest || (distance == closest && slot == 0)) {
+      focus = total;
+      closest = distance;
     }
-    items[total++] = (browser_carousel_item){
-      index, x, y, w, h, distance, slot == focused_slot
-    };
-  }
-  {
-    browser_carousel_item *focus = NULL;
-    for (unsigned i = 0; i < total; ++i) if (items[i].focused) focus = &items[i];
-    if (focus) {
-      for (unsigned i = 0; i < total; ++i) {
-        if (items[i].focused) continue;
-        if (vertical) {
-          if (vertical_align == BROWSER_SIDE_ALIGN_LEFT) items[i].x = focus->x;
-          else if (vertical_align == BROWSER_SIDE_ALIGN_RIGHT) items[i].x = focus->x + focus->w - items[i].w;
-        } else {
-          if (horizontal_align == BROWSER_SIDE_ALIGN_TOP) items[i].y = focus->y;
-          else if (horizontal_align == BROWSER_SIDE_ALIGN_BOTTOM) items[i].y = focus->y + focus->h - items[i].h;
-        }
-      }
-    }
+    items[total++] = (browser_carousel_item){index, item.x, item.y, item.w, item.h, false};
   }
   /* Neighbor rectangles can overlap the focused card, especially vertically. */
-  for (unsigned i = 0; i + 1 < total; ++i) {
-    if (!items[i].focused) continue;
-    browser_carousel_item focus = items[i];
-    for (unsigned j = i; j + 1 < total; ++j) items[j] = items[j + 1];
-    items[total - 1] = focus;
-    break;
-  }
+  browser_carousel_item selected_item = items[focus];
+  selected_item.focused = true;
+  for (unsigned i = focus; i + 1 < total; ++i) items[i] = items[i + 1];
+  items[total - 1] = selected_item;
   return total;
 }

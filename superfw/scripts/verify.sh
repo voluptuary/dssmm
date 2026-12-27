@@ -319,6 +319,7 @@ queue_check satoru bash "$project_root/scripts/test-satoru-mgba.sh"
 if [[ "$selected_board" == all || "$selected_board" == chis ]]; then
   queue_check nor-carousel env DSSMM_PREVIEW_SAVE_CAROUSEL=0 DSSMM_PREVIEW_FONTS=1 DSSMM_NOR_SCENES="16 19" bash "$project_root/scripts/test-native-nor-carousel-mgba.sh"
   queue_check nor-carousel-save env DSSMM_PREVIEW_SAVE_CAROUSEL=1 DSSMM_PREVIEW_FONTS=1 DSSMM_NOR_SCENES="16 19" bash "$project_root/scripts/test-native-nor-carousel-mgba.sh"
+  queue_check nor-carousel-effects env DSSMM_PREVIEW_SAVE_CAROUSEL=0 DSSMM_CAROUSEL_EFFECTS=1 DSSMM_PREVIEW_FONTS=1 DSSMM_NOR_SCENES="16 19" bash "$project_root/scripts/test-native-nor-carousel-mgba.sh"
 fi
 finish_checks
 
