@@ -6,6 +6,14 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-27 — Shared browser graphics and Online Help
+
+- NOR, Horizontal, and Vertical use the same lossless scanline pool;
+  List repeats its original stripe rows. Animation and partial restores
+  use the same source as complete draws. Accent icons share indexed shapes.
+- The Online Help address is drawn inside the procedural popup over the
+  NOR grid. The standalone build measured 1,492,624 bytes.
+
 ## 2026-12-27 — Procedural popup chrome
 
 - Replace the built-in Light/Dark MENU textures with two one-pixel black
