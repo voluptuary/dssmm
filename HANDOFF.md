@@ -59,7 +59,8 @@ Try these in order; never delete the repository or its volumes:
    sudo apt-get update
    sudo apt-get install -y build-essential git gh make cmake cppcheck lcov \
      python3 python3-pil python3-unicorn python3-yaml python3-setuptools nodejs \
-     zlib1g-dev libssl-dev mgba-sdl xvfb xauth xdotool
+     zlib1g-dev libssl-dev libsdl2-dev libpng-dev curl xvfb xauth xdotool
+   sudo bash .devcontainer/install-mgba.sh
    sudo dkp-pacman -S gba-dev
    export DEVKITPRO=/opt/devkitpro
    export DEVKITARM=$DEVKITPRO/devkitARM
@@ -120,8 +121,11 @@ qualification. Do not rely on temporary worktrees or absolute `/tmp` paths.
 
 ## 6. Known environment gotchas
 
-- mGBA may be `/usr/games/mgba`; headless runs need dummy audio and Xvfb. A
-  blank frame is not a pass. Never add a BIOS.
+- The standard container and CI build mGBA 0.11.0 from a pinned source tarball
+  to `/opt/mgba-0.11.0` and link `/usr/games/mgba` to its SDL executable.
+  Headless runs need `SDL_VIDEODRIVER=x11`, dummy audio and Xvfb with
+  `-noreset` (plus `flock` where concurrent `xvfb-run -a` sequences share a
+  lane). A blank frame is not a pass. Never add a BIOS.
 - A skipped local coverage run is not a pass; see hosted CI. Project harnesses
   handle Linux ASan flags where needed.
 - Use `git diff branch -- path` to disambiguate branch/path names. Snapshot
@@ -132,6 +136,39 @@ qualification. Do not rely on temporary worktrees or absolute `/tmp` paths.
 
 Newest first. Detailed entries are in `PROGRESS.md`; this is the short takeover
 log.
+
+### 2026-12-26 — mGBA 0.11.0 setup and Xvfb reset-race audit
+
+- Pinned the SHA-verified upstream 0.11.0 source build in the devcontainer and
+  kernel CI; a separate no-cache image built from the updated Dockerfile reports
+  `/usr/games/mgba 0.11.0`. Headless fixtures force SDL X11 and Xvfb `-noreset`;
+  window discovery remains bounded and concurrent DE/OMEGA/BLUE sessions use a
+  lane-local lock.
+- `make verify-all` passes all five lanes (DE 195s, OMEGA 66s, BLUE 100s, AIR
+  200s, SuperFW 510s). Additional standalone SuperFW preview/visual/NOR/Start
+  fixtures and the optional pinned Atari diagnostic/runtime fixtures pass under
+  0.11.0. `make check-agent`, whitespace and workflow YAML checks pass.
+- Kept 0.10.1 historical capture/measurement provenance intact. The OMEGA
+  wrapper now checks actual OMEGA seams instead of its deleted stale helper
+  fixture; hardware-budget lint skips deleted working-tree paths. Software
+  evidence only; no hardware qualification.
+
+### 2026-12-26 — Ordered shared-functional suites and DE test budget
+
+- Added explicit ordered manifests for the 33-test DE/OMEGA/BLUE core and the
+  applicable AIR/SuperFW subsets; the cross-lane matrix records implementation
+  differences, Original OMEGA's save-popup artwork gap, and SuperFW's SYSTEM
+  wrap-scope assertion.
+- Full verifiers pass on the dirty integrated worktree based on `90afc3f22e66`:
+  DE 136s (47 host scripts/108s), OMEGA 105s (42 host scripts/77s), BLUE 115s
+  (36 suites), AIR 199s (25 host scripts/80s and 27 mGBA cases), and SuperFW
+  546s. The DE host suite now includes `test-nor-format-host.sh` for
+  production-backed format cancellation, confirmation, progress, erase/persist
+  failures and catalog clearing, plus `test-nor-write-art-host.sh`; its default
+  NOR pipeline replay is 28s instead of the previous 121s write+delete replay.
+  The slower delete replay remains optional and its erase/progress behavior has
+  focused host coverage. Modified DE/OMEGA/BLUE `draw.c` files carry file-start
+  DSSMM attribution headers. Software only.
 
 ### 2026-12-24 — DE panels/lookup and harness hardening
 

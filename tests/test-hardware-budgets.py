@@ -94,7 +94,10 @@ class HardwareBudgets(unittest.TestCase):
         for rel in files:
             if not rel.endswith(('.sh', '.py')) or rel == 'tests/test-hardware-budgets.py':
                 continue  # this file necessarily names the forbidden tokens
-            for line in read(rel).splitlines():
+            path = ROOT / rel
+            if not path.is_file():
+                continue  # deleted working-tree files are not active harnesses
+            for line in path.read_text(errors='ignore').splitlines():
                 if 'mgba' not in line.lower():
                     continue
                 checked += 1

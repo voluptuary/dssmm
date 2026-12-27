@@ -1,5 +1,46 @@
 # DSSMM progress log
 
+## 2026-12-26 — Ordered cross-lane functional suites and DE timing
+
+- Added ordered shared manifests and a behavior matrix for the EZ family, AIR,
+  and SuperFW, with renderer/card differences and open coverage gaps explicit.
+- Removed redundant GUI-only host tests; OMEGA has no `launcher_navigation.h`
+  and now runs production-backed wrap-scope and repeat checks, BLUE has a
+  behavioral `/SYSTEM` lookup test and code-size guard, and AIR has local
+  equivalents for 25 supported behaviors (eight unsupported by design).
+  SuperFW's new SYSTEM wrap-scope assertion passes in its ordered suite.
+- Added DE `test-nor-format-host.sh` (production format cancel, confirm,
+  progress, erase/persist failure and catalog clearing), `test-nor-write-art-host.sh`
+  (transparent-sentinel staging), and file-start attribution headers to modified
+  DE/OMEGA/BLUE `draw.c`.
+- On dirty integrated worktree based on `90afc3f22e66`, all five lane verifiers
+  pass: DE 136s (47 host scripts/108s), OMEGA 105s (42/77s), BLUE 115s
+  (36 suites), AIR 199s (25/80s + 27 mGBA cases), SuperFW 546s; `make check-agent`
+  passes. Reworked DE's NOR pipeline fixture from 121s of default write+delete
+  replays to a 28s default production write replay; delete's production
+  erase/progress and shared artwork remain covered by focused host tests.
+  Optional full write+delete replay passed in 51s. Software evidence only.
+
+## 2026-12-26 — mGBA 0.11.0 pin, Xvfb hardening and full verification
+
+- Pinned the SHA-verified upstream 0.11.0 source build in `.devcontainer` and
+  kernel CI. A separate no-cache image built from the updated Dockerfile reports
+  `/usr/games/mgba 0.11.0`. mGBA launch/capture paths force SDL X11 and Xvfb
+  `-noreset`; window discovery stays bounded and shared DE/OMEGA/BLUE displays
+  are serialized.
+- On the dirty integrated worktree at HEAD `90afc3f22e66`, `make verify-all`
+  passed DE (195s), OMEGA (66s), BLUE (100s), AIR (200s) and SuperFW (510s).
+  Standalone SuperFW background/browser/native-visual/NOR/Start fixtures and
+  optional pinned Atari diagnostic/runtime checks passed. Recorder metadata was
+  then made version-dynamic; 0.11.0/0.10.1-formatted version probes, a fresh
+  30-frame capture and the 10-check Atari menu fixture passed. `make check-agent`,
+  workflow YAML parsing and `git diff --check` passed afterward.
+- Fixed the OMEGA test wrapper to use extant production-backed checks while
+  preserving the deleted generic helper fixture. The hardware-budget lint now
+  ignores deleted working-tree paths but continues checking present tracked
+  harnesses. Old 0.10.1 capture provenance remains unchanged; no hardware
+  qualification is implied.
+
 ## 2026-12-24 — Integrated verification
 
 - `make verify-all` passed all five lanes at `e0541158`; six branches synchronized; none pruned. Software only.

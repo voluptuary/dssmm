@@ -1,0 +1,8 @@
+scripts/test-latin1-lfn.py
+tests/test-firmware-limits.py
+scripts/test-clean-list.sh
+scripts/test-favourites.sh
+scripts/test-launcher-navigation.sh
+scripts/test-launcher-wrap-system-host.sh
+scripts/test-superfw-directsave-cache.sh
+scripts/test-superfw-save-bank-switch.py

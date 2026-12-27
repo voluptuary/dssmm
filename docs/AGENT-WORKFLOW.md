@@ -92,8 +92,12 @@ fixture or evidence fields. Use this checklist before the first run.
   native settings/menu mGBA fixtures and `DSSMM_ARM_IGM=1` in-game-menu replay.
 - Isolated renderer/artwork preview: run the owning project's native preview
   script (for example `bash superfw/scripts/test-browser-preview-mgba.sh`).
-  Use stock SDL mGBA 0.10.1 under `xvfb-run -a` with dummy audio. Check the
-  emulator version and the expected marker pixels; a blank frame is not a pass.
+  Use the standard stock SDL mGBA 0.11.0 at `/usr/games/mgba` with
+  `SDL_VIDEODRIVER=x11`, dummy audio, and
+  `xvfb-run -a -s "-screen 0 1280x1024x24 -noreset"`; serialize concurrent
+  `xvfb-run -a` calls with a lane-local `flock` when they share display
+  allocation or build outputs. Check the emulator version and expected marker
+  pixels; a blank frame is not a pass.
 - Native settings/menu fixtures: use separate boots for each scene and verify
   the scene-completion signature before reading screenshots. Rapid key-driven
   scene cycling races repaint. Use `--reference` when comparing against EZ-FLASH

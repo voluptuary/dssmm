@@ -46,25 +46,43 @@ The Dockerfile pins `devkitpro/devkitarm:20260610`. It supplies devkitARM/libgba
 and GBA rules; the configuration sets DEVKITPRO/DEVKITARM and uses the `vscode`
 user. Host validation tools include GCC, Git/GitHub CLI, Python/Unicorn, Node,
 Cppcheck, CMake, zlib and OpenSSL headers, lcov for SuperFW host tests, plus
-mGBA SDL and Xvfb/xdotool for automated GBA preview sessions. Dev Container
+source-built mGBA 0.11.0 SDL and Xvfb/xdotool for automated GBA preview
+sessions. Dev Container
 features provide Node24 and normal user utilities. First use requires downloading
 container images/features. No package/image cache from Codespaces is required.
 
 ### mGBA GBA preview testing
 
-The standard image installs `mgba-sdl`, `xvfb` and `xdotool`. Debian installs the
-SDL executable as `/usr/games/mgba`, which may not be on a non-login shell's
-`PATH`; check the version with `/usr/games/mgba --version`. The tested distro
-package here is 0.10.1. Upstream 0.10.5 has a BIOS-skip fix and can be used
-locally if the distro package cannot boot a preview. Run the SuperFW preview
-builder with devkitARM on `PATH`, then use Xvfb and dummy audio for headless
-sessions:
+The standard devcontainer and hosted kernel CI build upstream mGBA 0.11.0 from
+its SHA-256-verified source tarball and install it at `/opt/mgba-0.11.0`, with
+`/usr/games/mgba` pointing to its SDL executable. Build dependencies are GCC,
+G++, make, CMake, curl, zlib, libpng and SDL2 development packages. The CMake
+configuration builds only the SDL frontend and shared library with GBA/GB
+cores, LTO, PNG, zlib and bundled minizip, and disables Qt, FFmpeg, libzip,
+SQLite, Lua, editline, ELF, JSON-C, FreeType and Discord RPC; see
+`.devcontainer/install-mgba.sh` for the exact tag, hash and flags. The
+executable remains at `/usr/games/mgba`, which may not be on a non-login shell's
+`PATH`; check the version with `/usr/games/mgba --version` (expect `0.11.0`).
+Debian 12's `mgba-sdl` package is 0.10.1, and upstream 0.11.0 `.deb` packages
+are not installable on Debian 12 (jammy requires `libavcodec.so.58`; noble
+requires `GLIBC_2.38`), so the pinned source build is the standard; run
+`.devcontainer/install-mgba.sh` as root when provisioning a local host. Run the
+SuperFW preview builder with devkitARM on `PATH`, then use Xvfb and dummy audio
+for headless sessions:
 
 ```sh
 bash superfw/scripts/build-browser-preview.sh
 cd superfw/build/mgba
-SDL_AUDIODRIVER=dummy xvfb-run -a /usr/games/mgba browser-preview.gba
+SDL_VIDEODRIVER=x11 SDL_AUDIODRIVER=dummy xvfb-run -a \
+  -s "-screen 0 1280x1024x24 -noreset" /usr/games/mgba -1 browser-preview.gba
 ```
+
+The `-noreset` Xvfb option prevents the server-reset race where mGBA is the
+last client to connect and receives a connection reset; forcing
+`SDL_VIDEODRIVER=x11` prevents SDL from silently falling back to its offscreen
+driver when X11 is unavailable. DE/OMEGA/BLUE fixtures that share a display
+sequence serialize `xvfb-run -a` calls with `flock` on a lane-local
+`build/xvfb.lock`.
 
 `F12` saves an emulator screenshot; xdotool can send navigation keys. The
 preview and generated ROM/artwork fixtures are disposable build outputs. The
@@ -98,6 +116,28 @@ public artifact; BIOS-dependent testing must use a user-provided local file and
 must document only its external/local status, not publish it. Keep generated
 ROMs, artwork and screenshots disposable and do not call a blank screen a pass.
 
+**2026-12-26 validation.** The pinned 0.11.0 source install passed in the
+existing devcontainer, and a separate no-cache image built from the updated
+Dockerfile passed `/usr/games/mgba --version` (`0.11.0`). The combined worktree
+passed `make verify-all`: DE 195s, OMEGA 66s, BLUE 100s, AIR 200s and SuperFW
+510s; after adding DE format coverage and `draw.c` attribution headers,
+DE/OMEGA/BLUE verifiers were rerun and passed (136s with 47 host scripts/108s,
+105s with 42 host scripts/77s, and 115s with 36 suites). Native
+launch/preview fixtures, DE's 14-scene preview, AIR's 27
+SD fixtures, and the standalone SuperFW background/browser/native-visual,
+NOR-carousel and Start-art/caption checks passed under 0.11.0. The optional
+pinned Atari diagnostic/runtime mGBA fixtures also passed; they do not add
+firmware support or hardware qualification. `make check-agent`,
+`git diff --check`, and workflow YAML parsing passed. The stale OMEGA navigation
+wrapper now exercises existing production-backed tests without restoring its
+deleted generic C fixture; the hardware-budget lint skips deleted working-tree
+files while continuing to scan present tracked harnesses. Historical 0.10.1
+capture records and measurements were left unchanged. `MGBA_BIN` overrides
+remain supported; new capture metadata records the selected executable's
+reported version. Version probes passed for 0.11.0 and 0.10.1-formatted output;
+a fresh 30-frame root capture and the 10-check Atari menu fixture passed after
+the metadata update. All results are software evidence only.
+
 2026-11-16 harness update: stock Debian `mgba-sdl`0.10.1, SDL `-1`,
 `xvfb-run -a`, dummy audio and xdotool remain unchanged; no emulator patches,
 Docker/package change or BIOS input is required. SuperFW now adds
@@ -113,7 +153,7 @@ cycles are not physical SuperCard/kernel FPS. Read
 [the project performance/validation guide](../superfw/docs/BACKGROUND-PERFORMANCE.md).
 Keep all fake ROMs/screenshots/BIOS inputs out of releases.
 
-Current investigation (2026-11-14): this Debian 12 container has `mgba-sdl`
+Historical investigation (2026-11-14): this Debian 12 container had `mgba-sdl`
 0.10.1 installed at `/usr/games/mgba`; the executable is not on the default
 shell `PATH`. The Dockerfile includes the same package, though this container
 has not been rebuilt from the Dockerfile change yet. An upstream 0.10.5 AppImage
@@ -181,7 +221,7 @@ For DE work, for example:
 
 ```sh
 git switch ezfomegade
-git sparse-checkout set --cone .devcontainer .github docs scripts tests third_party ezfomegade
+git sparse-checkout set --cone .devcontainer .github docs harnesses scripts tests third_party ezfomegade
 make verify-ezfomegade
 ```
 
@@ -256,11 +296,12 @@ The SuperFW preview harness now includes Help (`PREVIEW_SCREEN=16`), with the
 actual graphical logo and shared DS Style lined panel. Screens1/4 exercise System
 and ROM launch panels. Use `PREVIEW_THEME=6 PREVIEW_FONT=1` for the Light DSSMM
 font view (7 selects Dark). `test-dssmm-panel.sh` compares every panel bevel/stripe
-pixel to the original Settings assets and checks preserved headers. The existing
-mGBA0.10.1 SDL/Xvfb setup and launch flags are unchanged; no BIOS is required for
-these fixtures. Canonical-settings host tests additionally verify corrupt-write
-rollback and actual FatFs FAT16/FAT32 save/unmount/remount; these are not physical
-power-cycle or SuperCard protocol tests.
+pixel to the original Settings assets and checks preserved headers. The standard
+source-built mGBA 0.11.0 SDL/Xvfb setup (`SDL_VIDEODRIVER=x11`, Xvfb `-noreset`)
+requires no BIOS for these fixtures. Canonical-settings host tests additionally
+verify corrupt-write rollback and actual FatFs FAT16/FAT32
+save/unmount/remount; these are not physical power-cycle or SuperCard protocol
+tests.
 
 
 ## Native SuperFW settings regression fixture
@@ -272,11 +313,12 @@ menu changes, save-on-exit and a second emulator process to verify boot reload;
 source-frame comparisons cover the last selection row. Regenerate with the
 project's build script and `superfw/scripts/test-native-settings-mgba.sh`.
 
-The standard image and hosted kernel CI now explicitly install `mgba-sdl`,
-`xvfb`, `xauth` and `xdotool`; Python Unicorn and devkitARM/GDB are also required.
-The existing mGBA0.10.1 SDL executable/flags remain unchanged, and the fixture
-requires no BIOS. Generated ROMs, `.sav`, metadata and screenshots remain ignored
-under `superfw/build/native-settings`; the scripts/C harness/docs are tracked.
+The standard image and hosted kernel CI now build pinned mGBA 0.11.0 from
+source and explicitly install `xvfb`, `xauth` and `xdotool`; Python Unicorn and
+devkitARM/GDB are also required. The fixture uses the standard SDL mGBA
+executable and flags and requires no BIOS. Generated ROMs, `.sav`, metadata and
+screenshots remain ignored under `superfw/build/native-settings`; the
+scripts/C harness/docs are tracked.
 
 GCC16.1.0 ARM Thumb1 IPA register allocation reproduced the withdrawn Build640
 settings crash: a callee return clobbered a register that its caller treated as
@@ -298,7 +340,7 @@ Synthetic filenames and decoded RGB555 artwork are baked into the visual ROM;
 there is no flash-card boot/protocol emulation. Preview ROMs are not installable
 firmware. Production builds do not enable PREVIEW_SCENE.
 
-Use stock SDL mGBA0.10.1 (`/usr/games/mgba -1`), Xvfb and xdotool already in the
+Use stock SDL mGBA 0.11.0 (`/usr/games/mgba -1`), Xvfb and xdotool already in the
 standard container. No emulator patches, BIOS or additional packages are needed.
 Each capture uses a separate boot and checks its SRAM scene-completion signature;
 rapid key-driven screenshot cycling was found to race repaint and is not evidence.
@@ -317,12 +359,12 @@ root allowlist. Review decisions are in SuperFW's project documentation.
 
 `python3 scripts/record-menu-preview.py --rom /path/to/native-fixture.gba --out /tmp/menu.gif`
 records the real renderer with synthetic storage/artwork. It uses a private
-1024x768 Xvfb display, stock SDL mGBA0.10.1 at1x, xdotool input and Pillow9.4’s
-XCB window capture. A temporary XDG_CONFIG_HOME prevents reuse of personal BIOS
-or key settings. No BIOS is supplied, no emulator patch is used and capture
-frames are scaled2x with nearest-neighbor sampling; movement comes from native
-menu code rather than image interpolation. The standard container explicitly
-includes python3-pil for this optional documentation tool.
+1024x768 Xvfb display (`-noreset`), stock SDL mGBA 0.11.0 at 1x, xdotool input
+and Pillow 9.4’s XCB window capture. A temporary XDG_CONFIG_HOME prevents reuse
+of personal BIOS or key settings. No BIOS is supplied, no emulator patch is used
+and capture frames are scaled 2x with nearest-neighbor sampling; movement comes
+from native menu code rather than image interpolation. The standard container
+explicitly includes python3-pil for this optional documentation tool.
 
 Project-owned fixture builders remain inside their hardware directories.
 Showcase art is original fictional-game artwork in docs/media/game-art/:

@@ -632,8 +632,10 @@ def capture_rom(rom_path, out_path, settle):
     import time
     env = dict(os.environ)
     env["SDL_AUDIODRIVER"] = "dummy"
-    proc = subprocess.Popen(["/usr/games/mgba", "-1", str(rom_path)], env=env,
-                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    env["SDL_VIDEODRIVER"] = "x11"
+    proc = subprocess.Popen(
+        [os.environ.get("MGBA_BIN", "/usr/games/mgba"), "-1", str(rom_path)],
+        env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         def find_window():
             try:

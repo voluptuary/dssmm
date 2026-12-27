@@ -136,7 +136,10 @@ mandatory reading set.
 ## 8. Environment gotchas
 
 - No GBA BIOS, ever. Blank mGBA frames are usually configuration, not a render bug.
-- mGBA may be `/usr/games/mgba`; headless needs `SDL_AUDIODRIVER=dummy` and `xvfb-run`.
+- The standard container and CI build mGBA 0.11.0 at `/opt/mgba-0.11.0`, linked
+  as `/usr/games/mgba`; headless runs need `SDL_VIDEODRIVER=x11`,
+  `SDL_AUDIODRIVER=dummy`, and Xvfb with `-noreset` (some harnesses also
+  serialize concurrent `xvfb-run -a` calls with `flock`).
 - Direct SuperFW board builds share intermediates: build them sequentially.
   The clean `verify-superfw` path isolates SD/Lite in local worktrees; dirty or
   mismatched trees fall back to sequential builds.

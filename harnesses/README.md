@@ -41,6 +41,13 @@ VRAM. DSSMM plugin ABI execution on AIR remains open. Built-in
 GB/GBC cores are intentionally lane-adaptable and remain covered by their own
 verifiers.
 
+The ordered EZ family core and the AIR/SuperFW applicable subsets are listed
+in `ez-shared-functional-tests.txt`, `air-shared-functional-tests.txt`, and
+`superfw-shared-functional-tests.txt`. See
+[`shared-functional-matrix.md`](shared-functional-matrix.md) for the
+cross-lane behavior map and explicit coverage gaps. Each suite runs these
+applicable assertions before its lane-specific checks.
+
 - host tests exercise card/filesystem shims and virtual storage paths;
 - plugin and launch tests use local synthetic fixtures;
 - native ARM and mGBA/Xvfb tests perform headless rendering and screenshot

@@ -5,12 +5,22 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
 from PIL import Image, ImageGrab
+
+
+def get_mgba_version(binary):
+    output = subprocess.check_output(
+        [binary, "--version"], text=True, stderr=subprocess.STDOUT)
+    match = re.search(r"\b\d+\.\d+\.\d+\b", output)
+    if not match:
+        raise RuntimeError(f"could not parse mGBA version from: {output.strip()}")
+    return match.group(0)
 
 
 def main():
@@ -23,8 +33,10 @@ def main():
     args = parser.parse_args()
     if os.environ.get("DSSMM_PRIVATE_GIF_DISPLAY") != "1":
         env = dict(os.environ, DSSMM_PRIVATE_GIF_DISPLAY="1")
-        subprocess.run(["xvfb-run", "-a", "-s", "-screen 0 1024x768x24", sys.executable, __file__, *sys.argv[1:]], env=env, check=True)
+        subprocess.run(["xvfb-run", "-a", "-s", "-screen 0 1024x768x24 -noreset", sys.executable, __file__, *sys.argv[1:]], env=env, check=True)
         return
+    emulator_binary = os.environ.get("MGBA_BIN", "/usr/games/mgba")
+    emulator_version = get_mgba_version(emulator_binary)
     assert args.frames > 0 and 1 <= args.fps <= 30
     rom = args.rom.resolve()
     args.out.parent.mkdir(parents=True, exist_ok=True)
@@ -35,10 +47,10 @@ def main():
     with tempfile.TemporaryDirectory(prefix="dssmm-menu-gif-") as work:
         folder = Path(work)
         shutil.copy2(rom, folder / "preview.gba")
-        env = dict(os.environ, SDL_AUDIODRIVER="dummy", XDG_CONFIG_HOME=str(folder / "config"))
+        env = dict(os.environ, SDL_AUDIODRIVER="dummy", SDL_VIDEODRIVER="x11", XDG_CONFIG_HOME=str(folder / "config"))
         with (folder / "mgba.log").open("w") as log:
-            emulator = subprocess.Popen([os.environ.get("MGBA_BIN", "/usr/games/mgba"),
-                                         "-1", "preview.gba"], cwd=folder, env=env,
+            emulator = subprocess.Popen([emulator_binary, "-1", "preview.gba"],
+                                        cwd=folder, env=env,
                                         stdout=log, stderr=subprocess.STDOUT)
             try:
                 time.sleep(5)
@@ -87,7 +99,7 @@ def main():
               "gif_sha256": hashlib.sha256(args.out.read_bytes()).hexdigest(),
               "frames_captured": len(frames), "capture_times_seconds": timings,
               "inputs": events, "gif_frame_duration_ms": round(1000 / args.fps),
-              "renderer": "stock SDL mGBA0.10.1, native menu fixture; no BIOS supplied",
+              "renderer": f"stock SDL mGBA {emulator_version}, native menu fixture; no BIOS supplied",
               "capture": "X11 native1x window framebuffer; no screenshot hotkey stalls",
               "conversion": "Pillow; shared adaptive palette, nearest-neighbor2x, no interpolation",
               "limits": "Synthetic artwork/storage. Showcase, not cartridge timing or hardware qualification."}

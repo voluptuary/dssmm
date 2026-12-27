@@ -185,7 +185,7 @@ def run(a, segments, sources, workdir):
         "longest_identical_run_ms": longest,
         "sha256": hashlib.sha256(a.out.read_bytes()).hexdigest(),
         "presentation": (
-            "Native menu captures (stock SDL mGBA 0.10.1, nearest-neighbor 2x, "
+            "Native menu captures (nearest-neighbor 2x, "
             "no generated in-between frames); identical-frame holds capped "
             f"at {a.cap_ms} ms so no scene sits static"
         ),
