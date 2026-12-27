@@ -198,7 +198,7 @@ static void Launcher_DrawSavePopup(const char *name, u32 artwork, u32 writing)
 static void Launcher_SavePopupBeginWrite(void)
 {
     /* Only the heading changes; the name, art and safety text stay in place. */
-    Launcher_RestoreLegacyMenuRow(39, 15);
+    Launcher_RestorePopupMenuRow(39, 15);
     Launcher_SavePopupHeading(1);
 }
 

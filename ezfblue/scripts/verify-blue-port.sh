@@ -47,6 +47,7 @@ make check
 # ezbluekernel.c aliased to ezkernelnew.c). Its native launch/menu fixtures
 # are part of that same ordered suite.
 bash scripts/test-blue-ui.sh
+bash scripts/test-popup-chrome-host.sh
 python3 - <<'PY'
 from pathlib import Path
 import importlib.util
