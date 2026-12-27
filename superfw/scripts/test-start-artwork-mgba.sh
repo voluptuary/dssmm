@@ -6,7 +6,7 @@ emulator="${MGBA_BIN:-/usr/games/mgba}"
 for font in ${DSSMM_PREVIEW_FONTS:-1 0}; do
  for style in title box; do
   python3 "$root/scripts/build-native-settings-preview.py" --scene 10 --font "$font" --recent-title 'Native artwork.gba' --recent-art "$style" --out "$out"
-  SDL_AUDIODRIVER=dummy xvfb-run -a bash -c '
+  SDL_VIDEODRIVER=x11 SDL_AUDIODRIVER=dummy xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" bash -c '
    set -euo pipefail
    cd "$1"
    "$2" -1 native-settings.gba >/dev/null 2>&1 &

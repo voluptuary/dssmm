@@ -102,7 +102,7 @@ DSSMM_PREVIEW_SAVE_CAROUSEL=1 DSSMM_PREVIEW_FONTS=1 DSSMM_NOR_SCENES="16 19" bas
 This opt-in mode uses a separate virtual SD/save fixture, requires observing an
 active lease, reloads the persisted changed clock-format setting, and checks the
 normal Title/Box focus/neighbor pixels. Bothfonts were checked locally; the
-DSSMM-font pair is part of verify.sh. Standard mGBA0.10.1/Xvfb is unchanged; no
+DSSMM-font pair is part of verify.sh. The standard mGBA 0.11.0/Xvfb setup adds no
 BIOS, emulator patch, new dependency or physical SuperCard timing claim.
 
 ## 2026-12-23 motion-step and blitter pass

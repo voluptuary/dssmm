@@ -4,7 +4,7 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 out="$(realpath "${1:-$root/build/atari2600-prototype}")"
 started="$(date +%s)"
-SDL_AUDIODRIVER=dummy xvfb-run -a bash -c '
+SDL_VIDEODRIVER=x11 SDL_AUDIODRIVER=dummy xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" bash -c '
   set -euo pipefail
   cd "$1"
   "$2" -1 prototype.gba >mgba.log 2>&1 &
@@ -30,7 +30,7 @@ for y, row in enumerate(rows):
         assert tuple(row[3*x:3*x+3]) == expected, (x, y)
 record = json.loads((out / 'prototype.json').read_text())
 record.update(screenshot_sha256=hashlib.sha256(image.read_bytes()).hexdigest(),
-              test='stock SDL mGBA0.10.1/Xvfb, no BIOS; exact 160x96 diagnostic rectangle')
+              test='stock SDL mGBA 0.11.0/Xvfb, no BIOS; exact 160x96 diagnostic rectangle')
 (out / 'validation.json').write_text(json.dumps(record, indent=2) + '\n')
 print('Atari source prototype: generated 6502 diagnostic renders the exact expected frame.')
 PY

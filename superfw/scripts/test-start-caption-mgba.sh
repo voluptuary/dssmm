@@ -11,7 +11,7 @@ for case_id in 0 1 2 3; do
   3) args=(--recent-title 'First caption row Second caption row Third caption row.gba');;
  esac
  python3 "$root/scripts/build-native-settings-preview.py" --scene 10 --font 1 --out "$out" "${args[@]}"
- SDL_AUDIODRIVER=dummy xvfb-run -a bash -c '
+ SDL_VIDEODRIVER=x11 SDL_AUDIODRIVER=dummy xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" bash -c '
   set -euo pipefail
   cd "$1"
   "$2" -1 native-settings.gba >/dev/null 2>&1 &

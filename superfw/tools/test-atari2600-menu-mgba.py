@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import struct
 import subprocess
@@ -12,14 +13,25 @@ import time
 from PIL import ImageGrab
 
 
+def get_mgba_version(binary):
+    output = subprocess.check_output(
+        [binary, "--version"], text=True, stderr=subprocess.STDOUT)
+    match = re.search(r"\b\d+\.\d+\.\d+\b", output)
+    if not match:
+        raise RuntimeError(f"could not parse mGBA version from: {output.strip()}")
+    return match.group(0)
+
+
 def main():
     if os.environ.get('DSSMM_ATARI_MENU_DISPLAY') != '1':
-        subprocess.run(['xvfb-run', '-a', '-s', '-screen 0 1024x768x24',
+        subprocess.run(['xvfb-run', '-a', '-s', '-screen 0 1024x768x24 -noreset',
                         sys.executable, __file__, *sys.argv[1:]],
                        env=dict(os.environ, DSSMM_ATARI_MENU_DISPLAY='1'), check=True)
         return
     output = Path(sys.argv[1] if len(sys.argv) > 1 else
                   Path(__file__).resolve().parents[1] / 'build/atari2600-prototype').resolve()
+    emulator_binary = os.environ.get('MGBA_BIN', '/usr/games/mgba')
+    emulator_version = get_mgba_version(emulator_binary)
     with tempfile.TemporaryDirectory(prefix='dssmm-atari-menu-') as work:
         folder = Path(work)
         # A marker replaces only cartridge remapping: the plugin's actual Exit
@@ -50,10 +62,10 @@ entry:
         struct.pack_into('<I', image, 0x18000cc, 512)
         image.extend((folder / 'return.bin').read_bytes())
         (folder / 'test.gba').write_bytes(image)
-        env = dict(os.environ, SDL_AUDIODRIVER='dummy', XDG_CONFIG_HOME=str(folder / 'config'))
+        env = dict(os.environ, SDL_AUDIODRIVER='dummy', SDL_VIDEODRIVER='x11', XDG_CONFIG_HOME=str(folder / 'config'))
         with (output / 'menu-mgba.log').open('w') as log:
-            emulator = subprocess.Popen([os.environ.get('MGBA_BIN', '/usr/games/mgba'),
-                                         '-1', 'test.gba'], cwd=folder, env=env,
+            emulator = subprocess.Popen([emulator_binary, '-1', 'test.gba'],
+                                        cwd=folder, env=env,
                                         stdout=log, stderr=subprocess.STDOUT)
             try:
                 time.sleep(5)
@@ -111,7 +123,7 @@ entry:
                 exited = capture('exited')
                 assert set(exited.getdata()) == {(0, 255, 0)}
                 (output / 'menu-validation.json').write_text(json.dumps({
-                    'emulator': 'stock SDL mGBA 0.10.1; private Xvfb; no BIOS',
+                    'emulator': f'stock SDL mGBA {emulator_version}; private Xvfb; no BIOS',
                     'passed': ['L alone leaves game running', 'L+R opens menu',
                                'A opens Controller', 'A toggles controller option',
                                'B returns to parent', 'D-pad selects Display',

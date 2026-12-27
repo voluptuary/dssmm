@@ -27,7 +27,7 @@ rm -f "$out"/browser-preview*.png
 if [[ "${PREVIEW_WAIT_POPUP:-0}" == 1 ]]; then
   rm -f "$out/browser-preview.sav"
 fi
-SDL_AUDIODRIVER=dummy xvfb-run -a bash -c '
+SDL_VIDEODRIVER=x11 SDL_AUDIODRIVER=dummy xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" bash -c '
   set -euo pipefail
   cd "$1"
   "$2" -1 browser-preview.gba >/dev/null 2>&1 &
