@@ -52,8 +52,8 @@ static int sd_fault_injected(u32 sector, u32 count)
 
 #define CARD_MAGIC 0x52494153
 
-/* Preserve the cart's conventional save marker in the ROM. mGBA 0.10.1
-   does not inspect it; the host pre-seeds a .sav so its lazy SRAM mapping
+/* Preserve the cart's conventional save marker in the ROM. mGBA does
+   not inspect it; the host pre-seeds a .sav so its lazy SRAM mapping
    is backed by a VFile. Keep this referenced so link-time GC retains it. */
 __attribute__((used)) static const volatile char save_type[] = "SRAM_V113";
 
@@ -405,15 +405,16 @@ static u16 key_prev_held, key_down_edge, key_up_edge;
 
 typedef struct { u32 at; u16 keys; } KeyEvent;
 /* Menu walks driven by scan count. The wrapped keysDownRepeat returns
-   edges only, so a 30-scan press moves a menu exactly once. Events are
-   spaced 360 scans apart so boot/splash phases cannot swallow them. */
+   edges only, so a 30-scan press moves a menu exactly once. Write/delete
+   walks use one-second gaps after boot; longer format/menu walks retain
+   six-second gaps so transitions cannot swallow an event. */
 static const KeyEvent script_write[] = { /* start -> SD -> file menu -> Write NOR clean */
-	{420, KEY_DOWN}, {780, KEY_A}, {1140, KEY_A},
-	{1500, KEY_DOWN}, {1860, KEY_DOWN}, {2220, KEY_A},
+	{420, KEY_DOWN}, {480, KEY_A}, {540, KEY_A},
+	{600, KEY_DOWN}, {660, KEY_DOWN}, {720, KEY_A},
 };
 static const KeyEvent script_delete[] = { /* start -> NOR -> mgmt menu -> Delete */
-	{420, KEY_DOWN}, {780, KEY_RIGHT}, {1140, KEY_A},
-	{1500, KEY_A}, {1860, KEY_DOWN}, {2220, KEY_A},
+	{420, KEY_DOWN}, {480, KEY_RIGHT}, {540, KEY_A},
+	{600, KEY_A}, {660, KEY_DOWN}, {720, KEY_A},
 };
 static const KeyEvent script_format[] = { /* start -> NOR -> mgmt -> Format (confirm) */
 	{420, KEY_DOWN}, {780, KEY_RIGHT}, {1140, KEY_A},

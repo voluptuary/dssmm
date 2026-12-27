@@ -12,7 +12,7 @@ import sys
 scene=int(sys.argv[2]);assert 0<=scene<14
 (Path(sys.argv[1])/"native-preview.sav").write_bytes(bytes([0xd6,scene,0xaa])+bytes(32765))
 PY
- SDL_AUDIODRIVER=dummy flock "$root/build/xvfb.lock" xvfb-run -a bash -c '
+ SDL_VIDEODRIVER=x11 SDL_AUDIODRIVER=dummy flock "$root/build/xvfb.lock" xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" bash -c '
   set -euo pipefail
   cd "$1"
   "$2" -1 native-preview.gba >/dev/null 2>&1 &
