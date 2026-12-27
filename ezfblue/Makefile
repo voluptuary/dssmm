@@ -10,8 +10,6 @@ check:
 	python3 tests/test-blue-save-rts.py
 	python3 tests/test-blue-packaging.py
 	python3 tests/test-blue-psram-load.py
-	bash scripts/test-nes-patch-host.sh
-	bash scripts/test-patch-write-host.sh
 	python3 tests/test-blue-nor.py
 	python3 tests/test-blue-nor-scan.py
 	python3 tests/test-blue-nor-metadata.py
@@ -19,4 +17,3 @@ check:
 	python3 tests/test-blue-folder-pool.py
 	python3 tests/test-blue-launch-update.py
 	python3 tests/test-blue-boot.py
-	bash scripts/test-nor-background-host.sh

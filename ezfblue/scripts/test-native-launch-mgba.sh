@@ -14,7 +14,7 @@ import sys
 p=Path(sys.argv[1])/'native-launch.sav'
 if p.exists():p.unlink()
 PY
- SDL_AUDIODRIVER=dummy xvfb-run -a bash -c '
+ SDL_VIDEODRIVER=x11 SDL_AUDIODRIVER=dummy flock "$root/build/xvfb.lock" xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" bash -c '
   set -euo pipefail
   cd "$1"
   "${MGBA_BIN:-/usr/games/mgba}" -1 native-launch.gba >/dev/null 2>&1 &
@@ -50,7 +50,7 @@ frames=saved[6]|(saved[7]<<8)
 assert 0 < frames < 600, f'{case}: emulated launch took {frames} frames (budget 600)'
 if case in ('pocketnes-plugin','image-plugin','gbavid-plugin','a26-plugin','pce-plugin','s8gba-plugin','ngpgba-plugin','gbamp3-plugin','txt-plugin'):
  assert saved[3]==(5 if case=='pocketnes-plugin' else 3),f'{case}: bootmode {saved[3]} != 3 (plugin handoff)'
-record=json.loads((out/'fixture.json').read_text());record.update(status='all launch stages reached handoff',trace=saved[:8].hex(),emulator='stock SDL mGBA0.10.1, Xvfb, no BIOS')
+record=json.loads((out/'fixture.json').read_text());record.update(status='all launch stages reached handoff',trace=saved[:8].hex(),emulator='stock SDL mGBA 0.11.0, Xvfb, no BIOS')
 (out.parent/(case+'.json')).write_text(json.dumps(record,indent=2)+'\n')
 print(f'BLUE native mGBA {case}: A/quick launch resolves file and reaches all stages through page0x400 handoff (hardware seams mocked).')
 PY

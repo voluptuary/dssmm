@@ -17,7 +17,7 @@ cppcheck_pid=$!
 # cart-boundary bridge in mGBA with memory canaries). Previously
 # ungated; gated 2026-12-10 per the repo-wide harness audit. Captures
 # always run under xvfb-run, never the caller's display.
-SDL_AUDIODRIVER=dummy xvfb-run -a python3 scripts/build-boot-harness.py \
+SDL_VIDEODRIVER=x11 SDL_AUDIODRIVER=dummy xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" python3 scripts/build-boot-harness.py \
     --capture targets/blue/build-boot-harness/boot-capture.png
 python3 scripts/build-boot-harness.py --fragment \
     --out targets/blue/build-boot-harness/ezbluekernel-boot-harness-fragmented.gba
@@ -39,16 +39,14 @@ python3 tests/test-gbamp3-payload.py targets/blue/source/ezbluekernel.c \
     targets/blue/ezbluekernel-development.gba targets/blue/build
 python3 tests/test-gbatxt-payload.py targets/blue/source/ezbluekernel.c \
     targets/blue/ezbluekernel-development.gba targets/blue/build
-# `make check` gates the BLUE-specific python checks plus the
-# nes-patch/patch-write host scripts.
+# `make check` gates BLUE's board-specific NOR, packaging, load, and update
+# fixtures. Common patch and background tests run in the ordered shared suite.
 make check
-# Shared DE-layout host tests run inside test-blue-ui.sh's staged
-# DE-layout root (BLUE sources copied to source/, ezbluekernel.c
-# aliased to ezkernelnew.c) -- the lane's standardized suite entry.
+# Shared DE-layout functional tests run in the canonical 33-test order inside
+# test-blue-ui.sh's staged root (BLUE sources copied to source/,
+# ezbluekernel.c aliased to ezkernelnew.c). Its native launch/menu fixtures
+# are part of that same ordered suite.
 bash scripts/test-blue-ui.sh
-# Native mGBA fixtures (poll-based waits; see DE equivalents).
-bash scripts/test-native-launch-mgba.sh
-bash scripts/test-native-menu-preview-mgba.sh
 python3 - <<'PY'
 from pathlib import Path
 import importlib.util
