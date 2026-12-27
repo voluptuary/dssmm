@@ -1,6 +1,8 @@
 #ifndef DS_STYLE_LIST_BACKGROUND_H
 #define DS_STYLE_LIST_BACKGROUND_H
 
+#include "carousel_background.h"
+
 /* The built-in list repeats two solid rows. Keep aligned row sources so
    full draws, row-cache fills and clipped repairs can use the same DMA
    copies as ordinary backgrounds without allocating a framebuffer. */
@@ -24,6 +26,8 @@ static inline const u16 *Launcher_BackgroundRow(const u16 *bg, unsigned y)
         return launcher_list_light[y & 1];
     if(bg == launcher_list_dark[0])
         return launcher_list_dark[y & 1];
+    if(Launcher_IsIndexedCarouselBG(bg))
+        return launcher_carousel_rows[((const u8*)bg)[y]];
     return bg + y * 240;
 }
 

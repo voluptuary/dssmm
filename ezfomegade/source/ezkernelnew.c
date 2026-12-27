@@ -22,7 +22,6 @@
 #include "file_transaction.h"
 #include "psram_load_policy.h"
 #include "kernel_boot_policy.h"
-#include "blank/NOR_lz.h"
 #include "draw.h"
 #include "ezkernel.h"
 #include "Ezcard_OP.h"
@@ -731,14 +730,10 @@ typedef struct
 	const char *name;
 	const unsigned char *set;
 	const unsigned char *start;
-	const unsigned char *sd_horizontal;
-	const unsigned char *sd_vertical;
 	const unsigned char *sd_top;
 	const unsigned char *set_top;
 	const unsigned char *start_top;
 	const unsigned char *help_top;
-	const unsigned short *icon_gba;
-	const unsigned short *icon_folder;
 	const unsigned short *icon_chip;
 	u16 selected;
 	u16 text;
@@ -1164,7 +1159,6 @@ static void Launcher_CycleTheme(int dir)
 			index = 0;
 	}
 	Launcher_SetThemeIndex(index);
-	Launcher_SaveTheme();
 }
 
 static void Launcher_CycleThemeMode(int dir)
@@ -1232,14 +1226,14 @@ const unsigned char *Launcher_ImageSDHorizontal(void) {
 	if(launcher_custom_theme_mode)
 		return gImage_SD_HORIZONTAL_CUSTOM_THEME;
 #endif
-	return launcher_dark_mode ? gImage_SD_HORIZONTAL_DARK : Launcher_ActiveTheme()->sd_horizontal;
+	return Launcher_CarouselBackground(LAUNCHER_HORIZONTAL_LIGHT + launcher_dark_mode);
 }
 const unsigned char *Launcher_ImageSDVertical(void) {
 #if LAUNCHER_CUSTOM_THEME_ENABLED
 	if(launcher_custom_theme_mode)
 		return gImage_SD_VERTICAL_CUSTOM_THEME;
 #endif
-	return launcher_dark_mode ? gImage_SD_VERTICAL_DARK : Launcher_ActiveTheme()->sd_vertical;
+	return Launcher_CarouselBackground(LAUNCHER_VERTICAL_LIGHT + launcher_dark_mode);
 }
 const unsigned char *Launcher_ImageSET(void) {
 #if LAUNCHER_CUSTOM_THEME_ENABLED
@@ -1259,8 +1253,33 @@ const unsigned char *Launcher_ImageSTART(void) {
 	return (const unsigned char*)Launcher_MaterializeBG(LAUNCHER_BG_START,
 		gImage_START_BLANK_LZ, gImage_START_DARK_LZ);
 }
-const unsigned short *Launcher_ImageIconGBA(void) { return Launcher_ActiveTheme()->icon_gba; }
-const unsigned short *Launcher_ImageIconFolder(void) { return Launcher_ActiveTheme()->icon_folder; }
+static u16 launcher_accent_gba[224] EWRAM_BSS __attribute__((aligned(4)));
+static u16 launcher_accent_folder[224] EWRAM_BSS __attribute__((aligned(4)));
+
+static void Launcher_LoadAccentIcons(void)
+{
+	static int loaded = -1;
+	if(loaded == launcher_theme_index)
+		return;
+	unsigned accent = launcher_theme_index % 16;
+	for(unsigned i = 0; i < 224; ++i)
+	{
+		unsigned folder = launcher_icon_folder_ids[i / 2];
+		launcher_accent_gba[i] = launcher_icon_gba_palettes[accent][launcher_icon_gba_ids[i]];
+		launcher_accent_folder[i] = launcher_icon_folder_palettes[accent][(folder >> (4 * (i & 1))) & 15];
+	}
+	loaded = launcher_theme_index;
+}
+const unsigned short *Launcher_ImageIconGBA(void)
+{
+	Launcher_LoadAccentIcons();
+	return launcher_accent_gba;
+}
+const unsigned short *Launcher_ImageIconFolder(void)
+{
+	Launcher_LoadAccentIcons();
+	return launcher_accent_folder;
+}
 const unsigned short *Launcher_ImageIconChip(void) { return launcher_dark_mode ? (const unsigned short*)gImage_icon_chip_DARK : Launcher_ActiveTheme()->icon_chip; }
 
 /* Procedural top-bar strips: accent index instead of the former
@@ -1271,8 +1290,6 @@ static int Launcher_GetThemeTopIndexForBase(const u16 *base)
 	(void)base;
 	return -1;
 #else
-	const LauncherTheme *theme = Launcher_ActiveTheme();
-
 	if(!base)
 		return -1;
 #if LAUNCHER_CUSTOM_THEME_ENABLED
@@ -1300,25 +1317,10 @@ static int Launcher_GetThemeTopIndexForBase(const u16 *base)
 			return (int)launcher_theme_index;
 		return -1;
 	}
-	if(Launcher_IsStripedListBG(base))
-		return (int)launcher_theme_index;
-	if(launcher_dark_mode)
-	{
-		if(base == (const u16*)gImage_SD_HORIZONTAL_DARK)
-			return (int)launcher_theme_index;
-		if(base == (const u16*)gImage_SD_VERTICAL_DARK)
-			return (int)launcher_theme_index;
-		}
-	if((base == (const u16*)theme->sd_horizontal) ||
-	(base == (const u16*)theme->sd_vertical))
+	if(Launcher_IsStripedListBG(base) || Launcher_IsIndexedCarouselBG(base))
 		return (int)launcher_theme_index;
 	return -1;
 #endif
-}
-
-static u16 Launcher_TopbarPixel(int idx, unsigned y, unsigned x)
-{
-	return launcher_topbar_rows[idx][y][x & 1];
 }
 
 static void Launcher_DrawProceduralTop(int idx)
@@ -1376,7 +1378,7 @@ static void Launcher_RestoreBGClip(const u16 *bg, int x, int y, int w, int h);
 
 static void Launcher_ClearBackgroundRegion(const u16 *base, u16 x, u16 y, u16 w, u16 h)
 {
-	if(Launcher_IsStripedListBG(base))
+	if(Launcher_IsStripedListBG(base) || Launcher_IsIndexedCarouselBG(base))
 		Launcher_RestoreBGClip(base, x, y, w, h);
 	else
 		ClearWithBG((u16*)base, x, y, w, h, 1);
@@ -1481,9 +1483,10 @@ static void Launcher_DrawNorGridBackground(void)
 {
 	const u16 *base = (const u16*)gImage_SD_LIST;
 	int top = Launcher_GetThemeTopIndexForBase(base);
-	/* Decode directly to VRAM; preserve all file-transfer RAM and exact pixels. */
+	/* Copy the shared grid without using file-transfer RAM. */
 	Launcher_EndLaunchIndicator();
-	LZ77UnCompVram(nor_background_lz, (void*)0x06000000);
+	Launcher_ClearBackgroundRegion((const u16*)Launcher_CarouselBackground(LAUNCHER_NOR_GRID),
+		0, LAUNCHER_TOP_BAR_HEIGHT, 240, 160 - LAUNCHER_TOP_BAR_HEIGHT);
 	if(top >= 0)
 		Launcher_DrawProceduralTop(top);
 	else
@@ -10923,25 +10926,30 @@ static void Launcher_SettingsDrawList(const char *title, u32 total, u32 selected
 
 /* Preserve existing glyph pixels while changing only the top-bar artwork.
    Custom palettes with different body art/text still require a complete repaint. */
-static u32 Launcher_SettingsRefreshColour(const u16 *old_bg, int old_top,
-                                         u16 old_text, u16 old_top_text)
+static u32 Launcher_SettingsRefreshColour(int old_top, u16 old_text, u16 old_top_text)
 {
-    const u16 *bg = (const u16*)gImage_SET;
-    int top = Launcher_GetThemeTopIndexForBase(bg);
+    int top = launcher_theme_index;
     volatile u16 *screen = (volatile u16*)0x06000000;
-    u32 i, count = LAUNCHER_TOP_BAR_HEIGHT * 240;
-    if(old_text != gl_color_text || old_top_text != gl_color_topbar_text ||
-       (old_bg != bg && memcmp(old_bg + count, bg + count, (240 * 160 - count) * 2)))
+    /* Color changes the stock strip and selection, not the Settings body. */
+    if(old_top < 0 || launcher_custom_theme_mode ||
+       old_text != gl_color_text || old_top_text != gl_color_topbar_text)
         return 1;
-    VBlankIntrWait();
-    for(i = 0; i < count; i++)
+    for(unsigned y = 0; y < LAUNCHER_TOP_BAR_HEIGHT; ++y)
     {
-        u16 old_pixel = old_top >= 0 ? Launcher_TopbarPixel(old_top, i / 240, i % 240) : old_bg[i];
-        u16 new_pixel = top >= 0 ? Launcher_TopbarPixel(top, i / 240, i % 240) : bg[i];
-        if(old_pixel != new_pixel && screen[i] == old_pixel) screen[i] = new_pixel;
+        const u16 *old = launcher_topbar_rows[old_top][y];
+        const u16 *next = launcher_topbar_rows[top][y];
+        volatile u16 *row = screen + y * 240;
+        for(unsigned parity = 0; parity < 2; ++parity)
+        {
+            u16 from = old[parity], to = next[parity];
+            if(from == to)
+                continue;
+            for(unsigned x = parity; x < 240; x += 2)
+                if(row[x] == from)
+                    row[x] = to;
+        }
     }
-    launcher_current_theme_bg = bg;
-    launcher_current_topbar = Launcher_GetThemeTopIndexForBase(bg);
+    launcher_current_topbar = top;
     return 0;
 }
 
@@ -14529,6 +14537,7 @@ static void Launcher_SettingsCategoryWindow(u32 category)
     u32 top;
     u32 dirty = 1;
     u32 scroll_delay = 0;
+    u32 colour_save_delay = 0;
 
     Launcher_SettingsSelectCategory(category);
     if(!launcher_settings_active_total)
@@ -14566,6 +14575,17 @@ static void Launcher_SettingsCategoryWindow(u32 category)
         {
             u16 keysdown = keysDown();
             u16 keysrepeat = keysDownRepeat();
+            u16 edit = keysdown & (KEY_A | KEY_RIGHT | KEY_LEFT);
+            /* Draw on the keypress; coalesce the SD transaction while
+               cycling. Flush before a tab/modal exit or another edit. */
+            if(colour_save_delay &&
+               ((keysdown & (KEY_B | KEY_L | KEY_R)) ||
+                (edit ? launcher_settings_active_items[selected] != SETTINGS_THEME :
+                 --colour_save_delay == 0)))
+            {
+                Launcher_SaveTheme();
+                colour_save_delay = 0;
+            }
             if(keysdown & KEY_B)
             {
                 launcher_settings_category_selected[category] = selected;
@@ -14635,14 +14655,16 @@ static void Launcher_SettingsCategoryWindow(u32 category)
                         Launcher_SettingsDrawRowsOnly(launcher_settings_active_total, selected, top, Launcher_SettingsActiveGetLine);
                 }
             }
-            else if(keysdown & (KEY_A | KEY_RIGHT))
+            else if(edit)
             {
                 u32 changed_item = launcher_settings_active_items[selected];
-                const u16 *old_bg = (const u16*)gImage_SET;
-                int old_top = Launcher_GetThemeTopIndexForBase(old_bg);
+                int old_top = launcher_current_topbar;
                 u16 old_text = gl_color_text, old_top_text = gl_color_topbar_text;
+                int dir = (keysdown & (KEY_A | KEY_RIGHT)) ? 1 : -1;
                 UIAudio_PlaySfx(UI_SFX_ACCEPT);
-                Launcher_SettingsToggle(changed_item, 1);
+                Launcher_SettingsToggle(changed_item, dir);
+                if(changed_item == SETTINGS_THEME)
+                    colour_save_delay = 24;
                 if(launcher_settings_tab_return != -1)
                 {
                     launcher_settings_category_selected[category] = selected;
@@ -14660,38 +14682,7 @@ static void Launcher_SettingsCategoryWindow(u32 category)
                     dirty = 1;
                 }
                 if((changed_item == SETTINGS_THEME &&
-                    Launcher_SettingsRefreshColour(old_bg, old_top, old_text, old_top_text)) ||
-                   Launcher_SettingsItemNeedsFullRedraw(changed_item))
-                    dirty = 1;
-                else
-                    Launcher_SettingsDrawRowValueOnly(selected, selected, top, Launcher_SettingsActiveGetLine);
-            }
-            else if(keysdown & KEY_LEFT)
-            {
-                u32 changed_item = launcher_settings_active_items[selected];
-                const u16 *old_bg = (const u16*)gImage_SET;
-                int old_top = Launcher_GetThemeTopIndexForBase(old_bg);
-                u16 old_text = gl_color_text, old_top_text = gl_color_topbar_text;
-                UIAudio_PlaySfx(UI_SFX_ACCEPT);
-                Launcher_SettingsToggle(changed_item, -1);
-                if(launcher_settings_tab_return != -1)
-                {
-                    launcher_settings_category_selected[category] = selected;
-                    launcher_settings_category_top[category] = top;
-                    if(launcher_settings_resume_category < 0) launcher_settings_resume_category = category;
-                    return;
-                }
-                if(changed_item == SETTINGS_VIEW_OPTIONS || changed_item == SETTINGS_SIDE_SIZE)
-                {
-                    u32 i;
-                    Launcher_SettingsSelectCategory(category);
-                    for(i = 0; i < launcher_settings_active_total; i++)
-                        if(launcher_settings_active_items[i] == changed_item) { selected = i; break; }
-                    top = Launcher_MenuTop(selected, top, visible);
-                    dirty = 1;
-                }
-                if((changed_item == SETTINGS_THEME &&
-                    Launcher_SettingsRefreshColour(old_bg, old_top, old_text, old_top_text)) ||
+                    Launcher_SettingsRefreshColour(old_top, old_text, old_top_text)) ||
                    Launcher_SettingsItemNeedsFullRedraw(changed_item))
                     dirty = 1;
                 else
