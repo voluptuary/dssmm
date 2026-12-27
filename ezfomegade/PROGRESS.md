@@ -6,6 +6,18 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-27 — Procedural popup chrome
+
+- Built-in dialogs now use the same two one-pixel black frames, one-pixel
+  gap and alternating one-pixel stripes. Row and settings-area repairs use
+  the same stripe phase. Removed both linked MENU backgrounds (8,760 asset
+  bytes); retained source artwork and the optional custom theme path.
+- `test-popup-chrome-host.sh` checks full Light/Dark panels, surrounding
+  pixels, and the ROM-menu, NOR and Settings repair paths.
+- Full `make verify-ezfomegade` passed in 190s (`build/verify-ezfomegade.log`
+  at the repository root). The kernel shrank from 1,967,992 to 1,958,808
+  bytes; the linked ELF has no built-in MENU symbols.
+
 ## 2026-12-27 — Reuse nested carousel artwork lookups
 
 - On base `f239b847`, each uncached neighbor loaded before the first

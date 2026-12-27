@@ -116,12 +116,10 @@ extern const unsigned char gImage_English_manual[9800]__attribute__((aligned(4))
 extern const unsigned char gImage_Chinese_manual[9800]__attribute__((aligned(4)));
 extern const unsigned char gImage_HELP[76800]__attribute__((aligned(4)));
 extern const unsigned char gImage_icons[1344]__attribute__((aligned(4)));
-extern const unsigned char gImage_MENU[36960]__attribute__((aligned(4)));
 extern const unsigned char gImage_SET[76800]__attribute__((aligned(4)));
 extern const unsigned char gImage_START[76800]__attribute__((aligned(4)));
 
 const unsigned char *Launcher_ImageHELP(void);
-const unsigned char *Launcher_ImageMENU(void);
 const unsigned char *Launcher_ImageSDList(void);
 const unsigned char *Launcher_ImageSET(void);
 const unsigned char *Launcher_ImageSTART(void);
@@ -131,7 +129,6 @@ const unsigned short *Launcher_ImageIconChip(void);
 
 #ifndef LAUNCHER_THEME_ASSET_DEFINITIONS
 #define gImage_HELP (Launcher_ImageHELP())
-#define gImage_MENU (Launcher_ImageMENU())
 #define gImage_NOR (Launcher_ImageSDList())
 #define gImage_SD (Launcher_ImageSDList())
 #define gImage_SET (Launcher_ImageSET())
