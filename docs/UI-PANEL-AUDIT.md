@@ -1,9 +1,9 @@
 # UI panel storage audit
 
 Scope: OMEGA Definitive Edition Rev. A/B, Original OMEGA, BLUE, AIR, and
-SuperFW SD/Lite/Chis. Linked-symbol sizes below are from the builds preceding
-the popup change; resource and prototype sizes exclude new renderer code,
-alignment, and final packaging.
+SuperFW SD/Lite/Chis. Unless noted otherwise, linked-symbol sizes are from the
+builds preceding the popup change; resource and prototype sizes exclude new
+renderer code, alignment, and final packaging.
 
 | Lane / boards | Where the panels live | Best next space saving |
 | --- | --- | --- |
@@ -14,6 +14,36 @@ alignment, and final packaging.
 | SuperFW SD | Mode 4. Info and Help topics share the procedural lined panel; Help's index shares the Settings background. Background streams are appended to the compressed font pack. | Compact the lined panel's row data. Measure the compressed pack and the linked firmware separately before counting any savings from replacing a background stream. |
 | SuperFW Lite | Same UI/resource paths as SD, with a smaller flash limit. | Same change as SD; measure the Lite image independently. |
 | SuperFW Chis | Same procedural Info/Help panel. Background streams are appended to the uncompressed extended font pack. | Compact the lined-panel data first to reclaim loaded EWRAM; Build 2443 had 176 bytes free at the linker limit. Reusing the grid for Horizontal would remove 7,008 bytes of art from the raw pack before code and alignment. |
+
+## Implemented savings
+
+| Kernel | Change | Before | After | Bytes saved |
+| --- | --- | ---: | ---: | ---: |
+| DE Rev. A/B | Procedural MENU | 1,967,992 | 1,958,808 | 9,184 |
+| Original OMEGA | Procedural MENU | 1,961,904 | 1,952,688 | 9,216 |
+| BLUE | Procedural MENU, development payload | 1,987,448 | 1,978,176 | 9,272 |
+| DE Rev. A/B | Online Help link over the NOR grid | 1,958,808 | 1,940,288 | 18,520 |
+| DE Rev. A/B | Repeating List stripes | 1,940,288 | 1,788,600 | 151,688 |
+
+The DE Help popup reads “For help visit: github.com/voluptuary/dssmm”.
+The detailed offline topics remain available. The List renderer keeps two
+DMA-aligned rows per theme and no extra framebuffer. Native scene 11 compares
+selection and scroll updates against an immediate full redraw in Light and
+Dark, including independently checking exposed pixels through transparent,
+rounded and bordered artwork. These results are software verification.
+The final DE List verifier passed in 173 seconds and hosted run `52161582702`
+passed. The Original OMEGA and BLUE popup verifiers passed locally in 140 and
+137 seconds, respectively. The shared policy suite passed.
+
+## SD/Lite compressed size
+
+The SD/Lite pack was measured with the production font-plane transform and
+UPKR level 9. Baseline: 12,449 compressed bytes. Removing just the Horizontal
+streams produced 12,327 bytes; just List produced 12,436 bytes; both produced
+12,313 bytes. Removing only the Settings streams produced 12,262 bytes
+(187 bytes saved). These are resource-only measurements. The Horizontal/List
+reduction of 136 bytes and the Settings reduction exclude new code and flash
+alignment, so neither is likely to improve SD/Lite headroom meaningfully.
 
 ## Horizontal: one grid and a caption box
 
@@ -76,15 +106,19 @@ alignment, and final packaging.
   templates per theme plus one byte per row would take 310 bytes before
   code, and the alternating interior rows allow a smaller description.
   The small SuperFW logo also serves the in-game menu; leave it as artwork.
-- **Help and Start in the OMEGA-family:** Help's 18,524 linked bytes are
-  for Online Help artwork; ordinary help topics already use rendered text.
+- **Help and Start in the OMEGA-family:** Original OMEGA and BLUE still link
+  18,524 bytes of Online Help artwork; DE now reuses the NOR grid. Ordinary
+  help topics already use rendered text.
   Start's 18,564-byte pair mixes pane outlines and static graphics. Simple
   row templating nearly matches the compressed size for Start and loses for
   Help. Identify and preserve the distinct artwork before replacing
   either backdrop.
-- **Browser List and Vertical:** each mode accounts for 153,600 linked
-  bytes across Light/Dark on DE, Original OMEGA, and BLUE. List is just
-  alternating solid scanlines; Vertical needs additional geometry and
-  a separate redraw benchmark. Both are hot browser paths. Change one mode
-  at a time and check full frames, dirty redraws, transparency, and timing
-  in the linked kernel at stock speed.
+- **Browser List and Vertical:** each mode originally accounted for 153,600
+  linked bytes across Light/Dark on DE, Original OMEGA, and BLUE. Every List
+  pixel was reconstructed exactly from the absolute screen row: Light
+  alternates RGB555 `0x739c`/`0x7fff` and Dark `0x0c63`/`0x0000`. The
+  highlight, cached row, and clipped-art paths must all use that same row
+  phase. In regression tests, compare the frame after moving selection and
+  scrolling with a fresh redraw at the destination, including transparent
+  artwork. Vertical needs additional geometry and a separate performance
+  measurement at stock speed.
