@@ -34,18 +34,21 @@ The owner cannot test this lane on hardware; all current evidence is software-on
 
 The verifier builds an isolated `build-verify/ezairverify.gba` target without
 cleaning or overwriting the normal ignored build outputs, then runs the AIR
-host suite and an mGBA SD fixture. The host suite holds the generic checks that
-also exist in the DE lane, where they apply to AIR: kernel size guard, FatFs
-long names, save creation/load failure handling, launcher navigation and name
-policy, IWRAM/EWRAM static placement, and preprocessed Cppcheck input. It also
-checks the GBA header, the fixed-address ROM asset boundary, the linked EWRAM
-limit, and the AIR FatFs path over a generated FAT32 image containing a
-PogoShell plugin and an NES ROM. The mGBA fixture verifies Recents/artwork
-highlights in VRAM, Title/Box carousel navigation and scaled artwork,
-Help-to-Favorites navigation, opening a seeded Favorite,
-and, in bounded writable scenarios, adding and removing Favorites through
-production FatFs and checking the persisted path or empty-list reload from its
-SD-sector overlay.
+host suite and an mGBA SD fixture. `harnesses/air-shared-functional-tests.txt`
+orders AIR-local equivalents against the 33-test EZ core; the complete mapping
+and explicit by-design exclusions are in
+`../harnesses/shared-functional-matrix.md`. The host suite covers AIR's
+applicable artwork, settings, navigation, cheat, patch, OEM-path, Favorites,
+save, size and FatFs behaviors, followed by lane-owned checks. It also checks
+the GBA header, fixed-address ROM asset boundary, linked EWRAM limit, IWRAM
+placement and AIR FatFs path over a generated FAT32 image containing a
+PogoShell plugin and an NES ROM; the full verifier also checks the preprocessed
+Cppcheck input. The mGBA fixture verifies Recents/artwork
+highlights in VRAM, Title/Box carousel navigation and scaling, completed
+carousel motion with incoming transparent artwork, Help-to-Favorites
+navigation, opening a seeded Favorite, and, in bounded writable scenarios,
+adding and removing Favorites through production FatFs and checking the
+persisted path or empty-list reload from its SD-sector overlay.
 The deterministic scene-walk capture (scenario 20 in
 `tests/air-sd-mgba.c`, `scripts/prepare-scene-card.py` and
 `scripts/record-scene-walk.py`) records the full menu walk

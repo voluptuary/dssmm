@@ -1,5 +1,24 @@
 # ezfair progress log
 
+## 2026-12-26 — Complete ordered AIR functional-parity audit
+
+- Classified all 33 EZ-core tests: 25 equivalent AIR assertions, eight
+  unsupported by design, and no missing supported behavior. Added AIR-local
+  reader, theme, cache, cheat-row, NES/patch-write and CP936 artwork-path
+  checks; the linked mGBA fixture now waits for and asserts incoming transparent
+  artwork through carousel motion. Evidence:
+  `docs/shared-functional-audit-2026-12-26.json` and
+  `../harnesses/shared-functional-matrix.md`.
+- `make verify-ezfair` PASS (199s; 25 host scripts in 80s and 27 mGBA cases),
+  `make check-agent` PASS. Software only; AIR remains hardware-untested.
+
+## 2026-12-26 — Ordered AIR shared-functional subset
+
+- AIR now dispatches its ordered applicable shared tests before lane-owned
+  checks. On dirty integrated HEAD `90afc3f22e66`, all 17 host scripts passed
+  in 77s and the full verifier passed in 199s. Software only; no hardware
+  qualification.
+
 ## 2026-12-24 — Harden mGBA window discovery
 
 - AIR mGBA fixture now polls for the mGBA window with a bounded retry instead

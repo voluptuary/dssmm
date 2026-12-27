@@ -1,6 +1,6 @@
 /* Original project: EZ-FLASH AIR kernel (EZ-FLASH team), Apache-2.0 (see
  * LICENSE in the ezfair directory). DSSMM modification: see Git history
- * in this repository. Date: 2026-12-03. */
+ * in this repository. Date: 2026-12-26. */
 #include <gba_systemcalls.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -587,6 +587,8 @@ void Analyze_KEYVAL(FIL* file,u32 total)
 			is_address = 1;
 			address_add = 0;
 			memset(address_buf,0x00,8);
+			/* Cheat rows may omit a value; never reuse the prior row's bytes. */
+			memset(val_buf,0x00,sizeof(val_buf));
 			for(i=0;i<buflen;i++)
 			{
 	      if (_paramv[i] == ' '){

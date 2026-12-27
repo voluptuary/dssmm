@@ -2,6 +2,15 @@
 
 ## Current state
 
+- The 33-test EZ-core AIR audit is complete: 25 behaviors have AIR-local
+  equivalents, eight are unsupported by design, and no supported behavior is
+  missing coverage. On dirty integrated HEAD `90afc3f22e66`, all 25 AIR host
+  scripts passed (80s), all 27 mGBA cases passed, the full verifier passed
+  (199s), and `make check-agent` passed. See
+  `docs/shared-functional-audit-2026-12-26.json` and
+  `../harnesses/shared-functional-matrix.md`. Software evidence only; AIR
+  hardware remains untested.
+
 - Unpublished plugin-refresh candidate (2026-12-17): refreshed lane build
   pins/plugin notes for Satoru v1.13, GBAmp3 v1.0.8, GBAtxt v1.0.1 and
   GBAvid. Full `make verify-ezfair` passes (394s;
@@ -362,6 +371,10 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
 
 ## Next parity checkpoint
 
+- The ordered shared-functional audit is complete. Preserve the per-test
+  dispositions in `../harnesses/shared-functional-matrix.md`; its eight
+  unsupported-by-design cases are not hardware gaps. The verification evidence
+  is `docs/shared-functional-audit-2026-12-26.json`.
 - AIR reads the shared `Thumbnails` setting at boot and renders Title or
   centered Box art in the SD list. START+SELECT toggles the persisted static
   carousel: SD shows the selected artwork and scaled neighboring previews;
@@ -370,7 +383,8 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
   GB, GBC, NES and GBA SD entries use mirrored art.
   The native fixture checks both styles, transparent and opaque black
   pixels, mirrored NES art, both game-code fallback paths, and carousel
-  navigation/scaled artwork. Its NOR fixture checks both artwork sizes and
+  navigation, scaling and completed motion with incoming transparent art. Its
+  NOR fixture checks both artwork sizes and
   side previews against a stubbed catalog without accessing the cartridge NOR.
 - Continue with the DE Start artwork and last-played tile, full runtime
   theme asset parity, fuller Settings categories and boot preferences,

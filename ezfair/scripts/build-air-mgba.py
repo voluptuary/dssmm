@@ -36,10 +36,11 @@ def build_kernel(build_dir=None):
     return output.with_suffix(".gba").read_bytes()
 
 
-def write_thumbnail(path, pixel, width=120, transparent=False):
+def write_thumbnail(path, pixel, width=120, transparent=False, transparent_point=(1, 10)):
     pixels = bytearray(struct.pack("<H", pixel) * (width * 80))
     if transparent:
-        struct.pack_into("<HH", pixels, 2 * (10 * width + 1), 0, 0)
+        x, y = transparent_point
+        struct.pack_into("<HH", pixels, 2 * (y * width + x), 0, 0)
     marker = b"DST1" if transparent else bytes(4)
     header = struct.pack("<2sI4sI", b"BM", 54 + len(pixels), marker, 54)
     header += struct.pack("<IiiHHIIiiII", 40, width, -80, 1, 16, 0, len(pixels), 0, 0, 0, 0)
@@ -92,7 +93,8 @@ def make_fixture_card(payload, card, box, favorites, empty_favorites=False,
                       nor_carousel_box=False, start_screen=False, saved_appearance=False,
                       boot_last_game=False, gb_test=False, nes_test=False, image_test=False,
                       a26_test=False, pce_test=False, gbavid_test=False,
-                      s8gba_test=False, gbamp3_test=False, gbatxt_test=False, build_dir=None):
+                      s8gba_test=False, gbamp3_test=False, gbatxt_test=False,
+                      carousel_motion=False, build_dir=None):
     # Copy the standard GBA header and give our synthetic ROM a distinct game
     # code. Its only instruction is a branch to itself.
     game = bytearray(payload[:0xc0])
@@ -128,7 +130,8 @@ def make_fixture_card(payload, card, box, favorites, empty_favorites=False,
     legacy = BUILD / "legacy.bmp"
     malformed = BUILD / "malformed.bmp"
     write_thumbnail(mirrored, 0x031a)
-    write_thumbnail(fallback, 0x5615)
+    write_thumbnail(fallback, 0x5615, transparent=carousel_motion,
+                    transparent_point=(100, 53))
     write_thumbnail(legacy, 0x1703)
     malformed.write_bytes(b"BM" + bytes(54 + 120 * 80 - 2))
     for local, dest in (
@@ -307,7 +310,8 @@ def main():
                           args.start_screen_saved, args.boot_last_game,
                           args.gb_test, args.nes_test, args.image_test, args.a26_test,
                           args.pce_test, args.gbavid_test, args.s8gba_test,
-                          args.gbamp3_test, args.gbatxt_test, build_dir=out_dir)
+                          args.gbamp3_test, args.gbatxt_test, args.carousel_motion,
+                          build_dir=out_dir)
     output = out_dir / "air-sd-fixture.gba"
     scenario = args.scenario if args.scenario is not None else (0 if args.sd_image else (
         32 if args.gbatxt_test else 31 if args.gbamp3_test else 30 if args.s8gba_test else 29 if args.gbavid_test else 28 if args.pce_test else 27 if args.a26_test else 26 if args.image_test else 25 if args.nes_test else 24 if args.gb_test else

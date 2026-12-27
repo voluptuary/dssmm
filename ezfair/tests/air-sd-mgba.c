@@ -818,6 +818,16 @@ void AirCarouselMotionFixtureObserve(void)
 		else
 			TRACE[35] = 0x65;
 	}
+	if(CARD_META[3] == 11)
+	{
+		const u16 *carousel_background = (const u16 *)gImage_SD_HORZ;
+		const unsigned int row = 80 * 240;
+		if(pixels[row + 159] == 0x5615 &&
+		   pixels[row + 160] == carousel_background[row + 160] &&
+		   pixels[row + 161] == carousel_background[row + 161] &&
+		   pixels[row + 162] == 0x5615)
+			TRACE[60] = 0x66;
+	}
 }
 
 static int header_matches(const volatile u16 *pixels, const u16 *background)
