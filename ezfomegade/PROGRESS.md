@@ -6,6 +6,15 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-27 — Procedural Online Help
+
+- Online Help reuses the NOR grid and draws a centered repository address
+  in the procedural popup. Offline help topics stay available. Removed the
+  18,524 linked bytes of Light/Dark Help backdrops.
+- `test-help-background-host.sh` verifies the shared grid and popup calls and
+  exact centered text. Native menu preview scene 6 uses the production
+  Online Help renderer.
+
 ## 2026-12-27 — Procedural popup chrome
 
 - Built-in dialogs now use the same two one-pixel black frames, one-pixel
@@ -17,6 +26,9 @@ commit/build, and the evidence file. Do not paste full logs or release bodies.
 - Full `make verify-ezfomegade` passed in 190s (`build/verify-ezfomegade.log`
   at the repository root). The kernel shrank from 1,967,992 to 1,958,808
   bytes; the linked ELF has no built-in MENU symbols.
+- On `504621d0`, linked mGBA NOR management, boot-menu movement, and format
+  replay passed (`build-boot-harness/nor-pipeline/`). All checked inner and
+  outer rules were intact and vacated rows returned to one-pixel stripes.
 
 ## 2026-12-27 — Reuse nested carousel artwork lookups
 

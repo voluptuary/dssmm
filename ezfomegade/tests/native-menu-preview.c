@@ -310,8 +310,7 @@ static void preview_draw(unsigned scene,unsigned selected) {
         unsigned category=categories[scene-2];Launcher_SettingsSelectCategory(category);
         Launcher_SettingsDrawList(Launcher_SettingsCategoryTitle(category),launcher_settings_active_total,selected%launcher_settings_active_total,0,Launcher_SettingsActiveGetLine);
     } else if(scene==6) {
-        const char *lines[]={"DS Style visual reference","Actual kernel renderer","Deterministic test data","No flashcard IO"};
-        Launcher_DrawHelpTextPage("Info",lines,4,0);
+        Launcher_DrawHelpOnline();
     } else {
         gl_show_Thumbnail=scene==8?LAUNCHER_VIEW_VERTICAL:scene==11?LAUNCHER_VIEW_LIST_ART:scene==12?LAUNCHER_VIEW_LIST:LAUNCHER_VIEW_HORIZONTAL;
         launcher_effective_show_thumbnail=gl_show_Thumbnail;
@@ -364,8 +363,7 @@ int main(void) {
     ((volatile u8*)0x0e000000)[7]=system_lookup_ok?0x5a:0;
     while(1) {
         VBlankIntrWait();scanKeys();u16 keys=keysDown();
-        /* Scene 6 is a fixture-only Info page, not a hardware screen:
-           scene cycling skips it so recordings only show real screens. */
+        /* Keep scene 6 out of the Start/Settings/browser recording cycle. */
         if(keys&KEY_R){scene=(scene+1)%14; if(scene==6)scene=7; selected=scene==9?0:(scene==10?3:(scene>=7?1:0));}
         if(keys&KEY_L){scene=(scene+13)%14; if(scene==6)scene=5; selected=scene==9?0:(scene==10?3:(scene>=7?1:0));}
         if(scene==9 && (keys&KEY_A)){scene=(PREVIEW_FOLDER_ART&&selected==4)?13:10;selected=scene==13?1:3;}

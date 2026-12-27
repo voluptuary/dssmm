@@ -288,7 +288,6 @@ static u32 Launcher_LoadThumbnailAtPath(const TCHAR *filename, const TCHAR *rom_
 u32 Check_file_type(TCHAR *pfilename);
 
 #define LAUNCHER_THEME_ASSET_DEFINITIONS
-#undef gImage_HELP
 #undef gImage_SD_LIST
 #undef gImage_SD_HORIZONTAL
 #undef gImage_SD_VERTICAL
@@ -305,7 +304,6 @@ u32 Check_file_type(TCHAR *pfilename);
 #define LAUNCHER_CUSTOM_THEME_ENABLED 0
 #endif
 
-#define gImage_HELP (Launcher_ImageHELP())
 #define gImage_SD_LIST (Launcher_ImageSDList())
 #define gImage_SD_HORIZONTAL (Launcher_ImageSDHorizontal())
 #define gImage_SD_VERTICAL (Launcher_ImageSDVertical())
@@ -733,7 +731,6 @@ typedef struct
 	const char *name;
 	const unsigned char *set;
 	const unsigned char *start;
-	const unsigned char *help;
 	const unsigned char *sd_list;
 	const unsigned char *sd_horizontal;
 	const unsigned char *sd_vertical;
@@ -1189,9 +1186,8 @@ static const char *Launcher_ThemeName(void)
 	return Launcher_ActiveTheme()->name;
 }
 
-/* Interaction-only backgrounds (Help, Settings and
-   Start menu) are stored LZ77-compressed and materialized into the
-   file-cache buffer on demand; boot-path SD browser backgrounds stay
+/* Settings and Start backgrounds are stored LZ77-compressed and materialized
+   into the file-cache buffer on demand; boot-path SD browser backgrounds stay
    raw in ROM. The materialized copy is keyed by kind/variant plus a
    generation counter bumped by every other pReadCache consumer
    (chunk reads, thumbnail scratch loads, thumb-cache resets, list-row
@@ -1200,7 +1196,6 @@ static const char *Launcher_ThemeName(void)
    grit arrays. */
 enum {
 	LAUNCHER_BG_NONE = 0,
-	LAUNCHER_BG_HELP,
 	LAUNCHER_BG_SET,
 	LAUNCHER_BG_START,
 };
@@ -1227,14 +1222,6 @@ static const u16 *Launcher_MaterializeBG(int kind, const void *blank_lz, const v
 	return (const u16*)pReadCache;
 }
 
-const unsigned char *Launcher_ImageHELP(void) {
-#if LAUNCHER_CUSTOM_THEME_ENABLED
-	if(launcher_custom_theme_mode)
-		return gImage_HELP_CUSTOM_THEME;
-#endif
-	return (const unsigned char*)Launcher_MaterializeBG(LAUNCHER_BG_HELP,
-		gImage_HELP_BLANK_LZ, gImage_HELP_DARK_LZ);
-}
 const unsigned char *Launcher_ImageSDList(void) {
 #if LAUNCHER_CUSTOM_THEME_ENABLED
 	if(launcher_custom_theme_mode)
@@ -1303,8 +1290,6 @@ static int Launcher_GetThemeTopIndexForBase(const u16 *base)
 			return (int)launcher_theme_index;
 		if(base == (const u16*)gImage_START_CUSTOM_THEME)
 			return (int)launcher_theme_index;
-		if(base == (const u16*)gImage_HELP_CUSTOM_THEME)
-			return (int)launcher_theme_index;
 	}
 #endif
 	/* Interaction backgrounds share the file-cache buffer; the
@@ -1314,8 +1299,6 @@ static int Launcher_GetThemeTopIndexForBase(const u16 *base)
 		if(launcher_bg_kind == LAUNCHER_BG_SET)
 			return (int)launcher_theme_index;
 		if(launcher_bg_kind == LAUNCHER_BG_START)
-			return (int)launcher_theme_index;
-		if(launcher_bg_kind == LAUNCHER_BG_HELP)
 			return (int)launcher_theme_index;
 		return -1;
 	}
@@ -1487,7 +1470,7 @@ void Launcher_UpdateNORWriteClock(unsigned int force)
 	DrawHZText12(text, 0, 189, 3, gl_color_topbar_text, 1);
 }
 
-void Launcher_DrawNORWriteBackground(void)
+static void Launcher_DrawNorGridBackground(void)
 {
 	const u16 *base = (const u16*)gImage_SD_LIST;
 	int top = Launcher_GetThemeTopIndexForBase(base);
@@ -1502,6 +1485,11 @@ void Launcher_DrawNORWriteBackground(void)
 	launcher_current_topbar = -1;
 	launcher_current_theme_bg = 0;
 	launcher_counter_valid = 0;
+}
+
+void Launcher_DrawNORWriteBackground(void)
+{
+	Launcher_DrawNorGridBackground();
 	Launcher_DrawTopbarName(NOR_list);
 	Launcher_UpdateNORWriteClock(1);
 }
@@ -12416,7 +12404,7 @@ static void Launcher_DrawHelpClock(u32 force)
     if(force || HH != last_hh || MM != last_mm || SS != last_ss)
     {
         Launcher_FormatClock(msgtime, sizeof(msgtime), HH, MM, SS);
-        Launcher_ClearWithThemeBG(Launcher_GetTopbarBG(HELP), x, y, 8 * 6, 13);
+        Launcher_ClearWithThemeBG((const u16*)gImage_SD_LIST, x, y, 8 * 6, 13);
         DrawHZText12(msgtime, 0, x, y, gl_color_topbar_text, 1);
         last_hh = HH;
         last_mm = MM;
@@ -12781,10 +12769,16 @@ static void Launcher_ShowHelpTextPages(const char *title, const char *const *lin
 
 static void Launcher_DrawHelpOnline(void)
 {
-    Launcher_DrawThemeBGFull((const u16*)gImage_HELP);
+    static const char prompt[] = "For help visit:";
+    static const char address[] = "github.com/voluptuary/dssmm";
+
+    Launcher_DrawNorGridBackground();
     Launcher_DrawTopbarName(HELP);
     Launcher_DrawTopbarTitle(HELP, DSTEXT_HELP_TITLE);
     Launcher_DrawHelpClock(1);
+    Launcher_DrawPopupPanel(36, 25);
+    DrawHZText12((char*)prompt, 0, (240 - 6 * (sizeof(prompt) - 1)) / 2, 62, gl_color_text, 1);
+    DrawHZText12((char*)address, 0, (240 - 6 * (sizeof(address) - 1)) / 2, 82, gl_color_text, 1);
 }
 
 static void Launcher_ShowHelpOnline(void)
