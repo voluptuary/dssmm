@@ -240,6 +240,7 @@ while IFS= read -r shared_script; do
 done < "$(dirname "$project_root")/harnesses/superfw-shared-functional-tests.txt"
 
 queue_check test-build-set python3 "$project_root/tests/test-build-set.py"
+queue_check test-plug-bundle python3 "$project_root/tests/test-plug-bundle.py"
 queue_check test-theme-settings bash "$project_root/scripts/test-theme-settings.sh"
 queue_check test-settings-io bash "$project_root/scripts/test-settings-io.sh"
 queue_check test-recents bash "$project_root/scripts/test-recents.sh"

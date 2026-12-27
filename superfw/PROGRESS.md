@@ -6,6 +6,14 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-27 — Reject duplicate plugin bundle tags
+
+- On base `51cb4866`, a duplicate `PCEA` directory entry passed the release
+  bundle parser because the lookup and stored keys had different types. The
+  focused regression test now passes and is wired into `scripts/verify.sh`.
+  The corrected parser reads the same ten tags and sizes from the previously
+  verified Chis image. This change affects release tooling, not kernel inputs.
+
 ## 2026-12-26 — SYSTEM wrap-scope parity assertion
 
 - Added `test-launcher-wrap-system-host.sh` to the ordered SuperFW subset. It

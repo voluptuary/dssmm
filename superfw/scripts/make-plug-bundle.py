@@ -56,14 +56,15 @@ def bundled_assets(image: Path, elf: Path) -> tuple[str, dict[str, int]]:
     directory = data[offset:limit]
     cursor, end = 0, len(directory)
     while cursor + 8 <= end:
-        tag = directory[cursor:cursor + 4]
+        raw_tag = directory[cursor:cursor + 4]
         size = struct.unpack_from("<I", directory, cursor + 4)[0]
         cursor += 8
         if not size:
             break
+        tag = raw_tag.decode("ascii")
         if tag in assets or cursor + size > end:
             raise SystemExit("Invalid bundled asset directory")
-        assets[tag.decode("ascii")] = size
+        assets[tag] = size
         cursor += (size + 3) & ~3
     return board, assets
 
