@@ -14,7 +14,7 @@ for font in ${DSSMM_PREVIEW_FONTS:-1 0}; do
   if [[ "${DSSMM_PREVIEW_SAVE_CAROUSEL:-0}" = 1 ]]; then rm -f "$out/native-settings.sav"; fi
   rm -f "$out"/native-settings-*.png
   python3 "$root/scripts/build-native-settings-preview.py" --scene "$scene" --font "$font" --out "$out" "${extra[@]}"
-  SDL_AUDIODRIVER=dummy xvfb-run -a bash -c '
+  SDL_VIDEODRIVER=x11 SDL_AUDIODRIVER=dummy xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" bash -c '
    set -euo pipefail
    cd "$1"
    "$2" -1 native-settings.gba >/dev/null 2>&1 &

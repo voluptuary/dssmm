@@ -6,6 +6,13 @@ first; this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
+- The ordered SuperFW shared-functional subset now includes a production-backed
+  SYSTEM wrap-scope assertion matching the EZ “On, Not SYSTEM” behavior.
+  `scripts/test-launcher-wrap-system-host.sh` extracts `wrap_enabled_for()` and
+  covers Off/On/On-except-SYSTEM, case-insensitive SYSTEM descendants, sibling
+  prefixes and pathless NOR/Recents. Focused test and full three-board verifier
+  pass (546s; `build/verify-superfw.log`). Software evidence only.
+
 - Unpublished plugin-refresh candidate (2026-12-17, commit `316c9661`):
   refreshed source pins/docs for Satoru v1.13, GBAmp3 v1.0.8, GBAtxt,
   GBAvid, NGPGBA and Atari 2600. `python3 scripts/agent-flow.py verify

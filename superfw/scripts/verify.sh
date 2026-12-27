@@ -218,22 +218,38 @@ queue_check() {
   fi
 }
 
+run_ordered_shared_check() {
+  local script="$1" runner name
+  case "$script" in
+    scripts/*.py|tests/*.py) runner=python3 ;;
+    scripts/*.sh) runner=bash ;;
+    *) echo "Unsupported shared functional test: $script" >&2; return 2 ;;
+  esac
+  name="${script//\//-}"
+  queue_check "shared-${name%.*}" "$runner" "$project_root/$script"
+  finish_check
+}
+
+while IFS= read -r shared_script; do
+  [[ -n "$shared_script" ]] || continue
+  if [[ ! -f "$project_root/$shared_script" ]]; then
+    echo "Missing shared functional test: $project_root/$shared_script" >&2
+    exit 1
+  fi
+  run_ordered_shared_check "$shared_script"
+done < "$(dirname "$project_root")/harnesses/superfw-shared-functional-tests.txt"
+
 queue_check test-build-set python3 "$project_root/tests/test-build-set.py"
 queue_check test-theme-settings bash "$project_root/scripts/test-theme-settings.sh"
 queue_check test-settings-io bash "$project_root/scripts/test-settings-io.sh"
-queue_check test-clean-list bash "$project_root/scripts/test-clean-list.sh"
 queue_check test-recents bash "$project_root/scripts/test-recents.sh"
-queue_check test-favourites bash "$project_root/scripts/test-favourites.sh"
 queue_check test-recent-artwork bash "$project_root/scripts/test-recent-artwork.sh"
 queue_check test-carousel-source bash "$project_root/scripts/test-carousel-source.sh"
 queue_check test-fileutil-boundaries bash "$project_root/scripts/test-fileutil-boundaries.sh"
-queue_check test-latin1-lfn python3 "$project_root/scripts/test-latin1-lfn.py"
 queue_check test-patchengine-bounds bash "$project_root/scripts/test-patchengine-bounds.sh"
 queue_check test-nds-loader bash "$project_root/scripts/test-nds-loader.sh"
 queue_check test-loader-layout bash "$project_root/scripts/test-loader-layout.sh"
 queue_check test-nor-launch bash "$project_root/scripts/test-nor-launch.sh"
-queue_check test-superfw-directsave-cache bash "$project_root/scripts/test-superfw-directsave-cache.sh"
-queue_check test-superfw-save-bank-switch python3 "$project_root/scripts/test-superfw-save-bank-switch.py"
 queue_check test-pogo-plugins bash "$project_root/scripts/test-pogo-plugins.sh"
 queue_check test-artwork-cart-bus python3 "$project_root/scripts/test-artwork-cart-bus.py"
 queue_check test-background-video-bus python3 "$project_root/scripts/test-background-video-bus.py"
@@ -258,13 +274,11 @@ queue_check test-sfx-de bash "$project_root/scripts/test-sfx-de.sh"
 queue_check test-update-unlock bash "$project_root/scripts/test-update-unlock.sh"
 queue_check test-flash-update bash "$project_root/scripts/test-flash-update.sh"
 queue_check test-system-layout bash "$project_root/scripts/test-system-layout.sh"
-queue_check test-firmware-limits python3 "$project_root/tests/test-firmware-limits.py"
 queue_check test-letter-folder-pack bash "$project_root/scripts/test-letter-folder-pack.sh"
 queue_check test-dssmm-font bash "$project_root/scripts/test-dssmm-font.sh"
 queue_check test-dssmm-background bash "$project_root/scripts/test-dssmm-background.sh"
 queue_check test-dssmm-panel bash "$project_root/scripts/test-dssmm-panel.sh"
 queue_check test-preview-pixels python3 "$project_root/tests/test-preview-pixels.py"
-queue_check test-launcher-navigation bash "$project_root/scripts/test-launcher-navigation.sh"
 queue_check test-launcher-profile bash "$project_root/scripts/test-launcher-profile.sh"
 queue_check test-load-feedback bash "$project_root/scripts/test-load-feedback.sh"
 queue_check test-progress-panel bash "$project_root/scripts/test-progress-panel.sh"

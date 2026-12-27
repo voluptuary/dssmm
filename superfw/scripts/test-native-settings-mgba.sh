@@ -12,7 +12,7 @@ rm -f "$out/native-settings.sav" "$out"/native-settings-*.png
 # $1 is "down" to move the settings selector ten rows before the screenshot.
 launch_mgba() {
 	rm -f "$out"/native-settings-*.png
-	SDL_AUDIODRIVER=dummy xvfb-run -a bash -c '
+	SDL_VIDEODRIVER=x11 SDL_AUDIODRIVER=dummy xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" bash -c '
 		set -euo pipefail
 		cd "$1"
 		"$2" -1 native-settings.gba >/dev/null 2>&1 &

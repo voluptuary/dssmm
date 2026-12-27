@@ -33,7 +33,7 @@ PY
  rm -f "$out"/preview-*.png
  downs=9
  [[ "$kind" == pce ]] && downs=7
- SDL_AUDIODRIVER=dummy xvfb-run -a bash -c '
+ SDL_VIDEODRIVER=x11 SDL_AUDIODRIVER=dummy xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" bash -c '
   cd "$1"
   "$2" -1 preview.gba >/dev/null 2>&1 &
   preview_pid=$!

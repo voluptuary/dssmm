@@ -16,7 +16,7 @@ from pathlib import Path
 import sys
 p=Path(sys.argv[1]);data=bytearray(p.read_bytes());data[0xbd]=(-0x19-sum(data[0xa0:0xbd]))&255;p.write_bytes(data)
 PY
-SDL_AUDIODRIVER=dummy xvfb-run -a bash -c '
+SDL_VIDEODRIVER=x11 SDL_AUDIODRIVER=dummy xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" bash -c '
  set -euo pipefail
  cd "$1"
  "$2" -1 background-preview.gba >/dev/null 2>&1 & emulator_pid=$!

@@ -6,6 +6,26 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-26 — SYSTEM wrap-scope parity assertion
+
+- Added `test-launcher-wrap-system-host.sh` to the ordered SuperFW subset. It
+  extracts and tests production `wrap_enabled_for()` for Off, On, and the
+  “On, Not SYSTEM” exception, including case-insensitive descendants and
+  SYSTEM-like sibling names. Focused test, `make check-agent`, and full
+  `make verify-superfw` pass (546s; `build/verify-superfw.log`). Software only.
+
+## 2026-12-26 — mGBA 0.11.0 visual fixtures and clean virtual-SD reset
+
+- The native visual matrix now reruns the settings persistence/corruption
+  fixture and restores its pristine virtual-SD image before rendering scenes;
+  a previous final corruption case can no longer poison later visual captures.
+  Standalone background/browser matrices, native visuals, NOR carousel, Start
+  artwork/caption and the optional pinned Atari diagnostic/runtime fixtures pass
+  with mGBA 0.11.0.
+- `verify-superfw` passes in the full `make verify-all` run (510s). These are
+  emulator/host checks only; they do not qualify SuperCard storage protocols or
+  physical hardware.
+
 ## 2026-12-24 — Harden mGBA window discovery
 
 - Recent-carousel and browser-preview fixtures now poll for the mGBA window

@@ -10,7 +10,7 @@ for theme in ${DSSMM_RECENT_THEMES:-6 7}; do
   python3 "$root/scripts/build-native-settings-preview.py" \
    --scene "$scene" --theme "$theme" --out "$out"
   rm -f "$out"/native-settings-*.png "$out"/recent-capture-*.png "$out/native-settings.sav"
-  SDL_AUDIODRIVER=dummy xvfb-run -a bash -c '
+  SDL_VIDEODRIVER=x11 SDL_AUDIODRIVER=dummy xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" bash -c '
    set -euo pipefail
    out="$1";emulator="$2";tests="$3";scene="$4"
    cd "$out"

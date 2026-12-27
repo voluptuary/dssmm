@@ -4,16 +4,18 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 out="$root/build/native-settings"
 emulator="${MGBA_BIN:-/usr/games/mgba}"
-if [[ ! -f "$out/native-settings.sav" ]]; then
- bash "$root/scripts/test-native-settings-mgba.sh"
-fi
+# The settings test intentionally leaves its final corruption case in the
+# virtual SD image. Re-run it and restore the saved clean image so this visual
+# matrix never boots from a stale/corrupt fixture left by another test.
+bash "$root/scripts/test-native-settings-mgba.sh"
+cp "$out/native-settings.pristine.sav" "$out/native-settings.sav"
 python3 "$root/scripts/build-native-settings-preview.py" --scene 0 >/dev/null
 nor_supported=$(python3 -c 'import json,sys;print(int(json.load(open(sys.argv[1]))["nor_supported"]))' "$out/fixture.json")
 for font in ${DSSMM_PREVIEW_FONTS:-1 0}; do
 for scene in ${DSSMM_PREVIEW_SCENES:-1 2 3 4 5 6 7 8 9 10 11 12 13 14 20 21 22 36 37}; do
  if [[ ( "$scene" = 4 || "$scene" = 13 ) && "$nor_supported" = 0 ]]; then continue; fi
  python3 "$root/scripts/build-native-settings-preview.py" --scene "$scene" --font "$font" --theme "${DSSMM_PREVIEW_THEME:-6}" --topbar "${DSSMM_PREVIEW_TOPBAR:-0}"
- SDL_AUDIODRIVER=dummy xvfb-run -a bash -c '
+ SDL_VIDEODRIVER=x11 SDL_AUDIODRIVER=dummy xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" bash -c '
   set -euo pipefail
   cd "$1"
   "$2" -1 native-settings.gba >/dev/null 2>&1 &
@@ -91,7 +93,7 @@ for theme in 6 7; do
 for artwork in list title box; do
  python3 "$root/scripts/build-native-settings-preview.py" --scene 27 --font 1 --theme "$theme" \
   --recent-title "Native Save Fixture.gba" --pending-art "$artwork" >/dev/null
- SDL_AUDIODRIVER=dummy xvfb-run -a bash -c '
+ SDL_VIDEODRIVER=x11 SDL_AUDIODRIVER=dummy xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" bash -c '
   set -euo pipefail
   cd "$1"
   "$2" -1 native-settings.gba >/dev/null 2>&1 &
