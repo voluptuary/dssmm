@@ -15,6 +15,7 @@ the cartridge's NOR-mapped ROM window; production menus and panels still run.
 
 Scenarios (key scripts in tests/boot-bridge.c):
   write       start -> SD list -> ATEST.GBA menu -> Write to NOR clean
+  last-played-write open ATEST.GBA from Start while AAA.GBA owns SD index zero
   delete      start -> NOR list -> management menu -> Delete
   menu-walk   move the management-menu highlight twice and inspect old rows
   boot-menu-walk open a GBA game menu and inspect rows after two moves
@@ -22,7 +23,7 @@ Scenarios (key scripts in tests/boot-bridge.c):
               (stops on the "Are you sure?" confirmation)
   format-go   format, then confirm (Formatting panel, chip-erase hold)
 
-The verifier runs the write scenario end-to-end. Use
+The verifier runs the SD and Last Played write scenarios end-to-end. Use
 `bash scripts/test-boot-nor-pipeline.sh delete` for the slower delete-panel
 replay; production erase/progress assertions remain in
 `test-nor-delete-title-host.sh`, and the shared panel renderer is covered by the
@@ -40,6 +41,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from shutil import copyfile
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = ROOT.parent
@@ -62,6 +64,7 @@ FAULT_NOR_HOLD_CHIP = 1 << 18
 
 SCENARIOS = {
     "write": {"key": 10, "fault": FAULT_NOR_HOLD},
+    "last-played-write": {"key": 16, "fault": FAULT_NOR_HOLD},
     "delete": {"key": 11, "fault": FAULT_NOR_SEED | FAULT_NOR_HOLD},
     "menu-walk": {"key": 14, "fault": FAULT_NOR_SEED},
     "boot-menu-walk": {"key": 15, "fault": 0},
@@ -97,7 +100,7 @@ def expected_art_pixel(sx, sy):
     return tuple((v << 3) | (v >> 2) for v in (r, g, b))
 
 
-def make_art_bmp(path):
+def make_art_bmp(path, invert=False):
     """120x80 RGB555 BMP (top-down, negative height, like the scraper
     packs the kernel loads raw) with the preview gradient pattern, so
     captures can be asserted pixel-for-pixel like the old oracle."""
@@ -109,7 +112,8 @@ def make_art_bmp(path):
             r = sx * 31 // 119
             g = sy * 31 // 79
             b = (sx + sy) * 31 // 198
-            pixels += struct.pack("<H", (b << 10) | (g << 5) | r)
+            color = (b << 10) | (g << 5) | r
+            pixels += struct.pack("<H", color ^ 0x7FFF if invert else color)
     header = struct.pack("<2sIHHI", b"BM", 54 + len(pixels), 0, 0, 54)
     info = struct.pack("<IiiHHIIiiII", 40, w, -h, 1, 16, 0, len(pixels),
                        2835, 2835, 0, 0)
@@ -134,6 +138,23 @@ def build_sd_image(work):
     ):
         subprocess.run(cmd, check=True, capture_output=True)
     return image
+
+
+def build_last_played_image(work, image):
+    last_played_image = work / "last-played.img"
+    copyfile(image, last_played_image)
+    recent = work / "RECENT.TXT"
+    recent.write_text(f"/{TEST_ROM_NAME}\n")
+    other_art = work / "AAA.bmp"
+    make_art_bmp(other_art, invert=True)
+    for source, destination in (
+        (recent, "::/SYSTEM/RECENT.TXT"),
+        (work / TEST_ROM_NAME, "::/AAA.GBA"),
+        (other_art, "::/SYSTEM/IMGS/AAA.bmp"),
+    ):
+        subprocess.run(["mcopy", "-o", "-i", str(last_played_image),
+                        str(source), destination], check=True, capture_output=True)
+    return last_played_image
 
 
 def load_png(path):
@@ -200,7 +221,7 @@ def frame_uniform(img):
     return {**checks, "uniform": all(checks.values())}
 
 
-def art_match(img):
+def art_match(img, invert=False):
     mismatches = 0
     chromatic = 0
     for dy in range(64):
@@ -209,7 +230,10 @@ def art_match(img):
             if max(got) - min(got) > 40:
                 chromatic += 1
             sx, sy = dx * 120 // 96, dy * 80 // 64
-            if got != expected_art_pixel(sx, sy):
+            expected = expected_art_pixel(sx, sy)
+            if invert:
+                expected = tuple(255 - channel for channel in expected)
+            if got != expected:
                 mismatches += 1
     return {"mismatches": mismatches, "chromatic": chromatic}
 
@@ -219,10 +243,10 @@ def band_dark(img, x0, x1, y0, y1):
                if sum(px(img, x, y)) < 250)
 
 
-def art_present(img):
+def art_present(img, invert=False):
     # Exact gradient match only: the file-menupopup's blue highlight row
     # is "chromatic" enough to false-positive a loose check.
-    return art_match(img)["mismatches"] < 50
+    return art_match(img, invert)["mismatches"] < 50
 
 
 def confirm_present(img):
@@ -396,12 +420,12 @@ class MgbaRun:
         # Clean quit first so mGBA flushes the SRAM save file holding
         # the NOR mock counters; a hard kill leaves it empty.
         import signal
-        if self.proc.poll() is None:
-            subprocess.run(["xdotool", "key", "--window", self.window,
-                            "Escape"], timeout=10, capture_output=True)
+        if self.proc.poll() is None and self.window is not None:
             try:
+                subprocess.run(["xdotool", "key", "--window", self.window,
+                                "Escape"], timeout=10, capture_output=True)
                 self.proc.wait(timeout=4)
-            except subprocess.TimeoutExpired:
+            except (OSError, subprocess.TimeoutExpired):
                 pass
         if self.proc.poll() is None:
             self.proc.send_signal(signal.SIGINT)
@@ -450,9 +474,11 @@ def run_scenario(name, payload, sd_image, timeout):
     run = MgbaRun(rom_path, work)
     summary = {"scenario": name, "captures": {}}
     try:
-        if name == "write":
-            held = wait_for(run, lambda im: panel_present(im) and art_present(im), timeout)
-            final = run.screenshot()
+        if name in ("write", "last-played-write"):
+            final = wait_for(run, lambda im: panel_present(im) and (
+                art_present(im) or (name == "last-played-write" and
+                                    art_present(im, invert=True))),
+                timeout)
             summary["captures"]["write-panel"] = "write-panel.png"
             final.save(work / "write-panel.png")
             summary["write_panel"] = {"frame": frame_uniform(final),
@@ -544,23 +570,24 @@ def wait_for(run, predicate, timeout):
 def check_summary(name, summary):
     errors = []
     counters = summary.get("sav_counters") or {}
-    if name == "write":
+    expected_counters = None
+    if name in ("write", "last-played-write"):
         art = (summary.get("write_panel") or {}).get("art") or {}
-        if art.get("mismatches"):
+        if art.get("mismatches") != 0:
             errors.append(f"write art mismatches: {art}")
-        blocks = -(-TEST_ROM_SIZE // 0x20000)
-        if (counters.get("program_calls") or 0) < blocks:
-            errors.append(f"program_calls {counters}")
-        if (counters.get("program_bytes") or 0) < TEST_ROM_SIZE:
-            errors.append(f"program_bytes {counters}")
-        if (counters.get("erase_calls") or 0) < blocks:
-            errors.append(f"erase_calls {counters}")
+        block_size = 0x20000
+        blocks = -(-TEST_ROM_SIZE // block_size)
+        # Empty catalog at boot: one initialization, then one title commit.
+        expected_counters = dict(erase_calls=blocks, program_calls=blocks,
+                                 program_bytes=blocks * block_size,
+                                 chip_erase_calls=0, hold_state=2, catalog_saves=2)
     elif name == "delete":
         art = (summary.get("delete_panel") or {}).get("art") or {}
-        if art.get("mismatches"):
+        if art.get("mismatches") != 0:
             errors.append(f"delete art mismatches: {art}")
-        if (counters.get("erase_calls") or 0) < SEED_FILESIZE // 0x20000:
-            errors.append(f"erase_calls {counters}")
+        expected_counters = dict(erase_calls=SEED_FILESIZE // 0x20000,
+                                 program_calls=0, program_bytes=0,
+                                 chip_erase_calls=0, hold_state=2, catalog_saves=1)
     elif name == "menu-walk":
         menu = summary.get("menu_walk") or {}
         if not all(menu.get(key) for key in (
@@ -574,20 +601,23 @@ def check_summary(name, summary):
                 "row_73_selected_uniform")):
             errors.append(f"game boot menu row restoration failed: {menu}")
     elif name == "format-go":
-        if not (counters.get("chip_erase_calls") or 0) >= 1:
-            errors.append(f"chip_erase_calls {counters}")
-    for key in ("write_panel", "delete_panel", "format_confirm",
-                "formatting_panel"):
-        probe = (summary.get(key) or {}).get("frame") or {}
-        if probe and not probe.get("uniform", True):
-            errors.append(f"{key} frame not uniform: {probe}")
-    if name in ("format", "format-go"):
+        expected_counters = dict(erase_calls=0, program_calls=0, program_bytes=0,
+                                 chip_erase_calls=1, hold_state=2, catalog_saves=1)
+    if expected_counters is not None and counters != expected_counters:
+        errors.append(f"NOR counters: expected {expected_counters}, got {counters}")
+    panel_key = {"write": "write_panel", "last-played-write": "write_panel",
+                 "delete": "delete_panel", "format": "format_confirm",
+                 "format-go": "formatting_panel"}.get(name, name.replace("-", "_"))
+    probe = (summary.get(panel_key) or {}).get("frame") or {}
+    if not probe.get("uniform"):
+        errors.append(f"{panel_key} frame not uniform: {probe}")
+    if name == "format":
         confirmation = summary.get("format_confirm") or {}
         centre_x = confirmation.get("text_centre_x")
         centre_y = confirmation.get("text_centre_y")
-        if centre_x is not None and abs(centre_x - 120) > 4:
+        if centre_x is None or abs(centre_x - 120) > 4:
             errors.append(f"confirm text centre x {centre_x} != 120")
-        if name == "format" and (centre_y is None or abs(centre_y - 80) > 5):
+        if centre_y is None or abs(centre_y - 80) > 5:
             errors.append(f"confirm text centre y {centre_y} != 80")
     return errors
 
@@ -595,13 +625,13 @@ def check_summary(name, summary):
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("scenarios", nargs="*",
-                        metavar="{boot-menu-walk,delete,format,format-go,menu-walk,write}")
+                        metavar="{" + ",".join(SCENARIOS) + "}")
     parser.add_argument("--keep-going", action="store_true")
     parser.add_argument("--timeout", type=float, default=300,
                         help="seconds per screen wait (default: 300)")
     args = parser.parse_args(argv)
     if not args.scenarios:
-        args.scenarios = ["write"]
+        args.scenarios = ["write", "last-played-write"]
     invalid = [name for name in args.scenarios if name not in SCENARIOS]
     if invalid:
         parser.error("unknown scenario(s): " + ", ".join(invalid))
@@ -623,7 +653,9 @@ def main():
 
     failures = []
     for name in args.scenarios:
-        summary = run_scenario(name, payload, sd_image, args.timeout)
+        image = (build_last_played_image(OUT_ROOT, sd_image)
+                 if name == "last-played-write" else sd_image)
+        summary = run_scenario(name, payload, image, args.timeout)
         errors = check_summary(name, summary)
         for error in errors:
             print(f"[{name}] ASSERT: {error}", flush=True)

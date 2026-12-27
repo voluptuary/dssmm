@@ -6,6 +6,25 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-27 — Last Played NOR artwork and replay checks
+
+- Reproduced on base `51cb4866`: Start → Last Played wrote `ATEST.GBA` with
+  `AAA.GBA` artwork from SD index zero (6,144 mismatched pixels;
+  `build/audit-de-last-played-before.log`). Both NOR write actions now use
+  indexed artwork only from the SD browser, and Start uses the resolved path.
+- The linked replay now runs the production catalog callback through the
+  bridge's persistence seam, checks exact flash/hold/save counts, and exits
+  mGBA even when no window was discovered. `make verify-ezfomegade` passed
+  (192s, 47 host scripts) with mGBA 0.11.0. Both write paths had zero art
+  mismatches, 11 erase/program calls each and two catalog saves each (boot
+  initialization and title commit). Production kernel: 1,967,072 bytes.
+  Evidence: `build/verify-ezfomegade.log` and
+  `build-boot-harness/nor-pipeline/{write,last-played-write}/summary.json`.
+- Optional delete, NOR and boot-menu walks, format confirmation, and format
+  execution all passed (`build/audit-de-nor-optional.log`). Delete recorded
+  16 block erases and one catalog save; format recorded one chip erase and
+  one catalog save. Software evidence only.
+
 ## 2026-12-26 — Ordered EZ core and NOR replay budget
 
 - DE now dispatches the same ordered 33-test core as OMEGA and BLUE. On dirty

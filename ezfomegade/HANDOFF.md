@@ -6,10 +6,15 @@ this file replaces the pre-compaction chronological handoff.
 
 ## Current state
 
+- The default linked NOR replay covers SD-browser and Start → Last Played
+  writes. Last Played uses the resolved game's artwork and the replay requires
+  exact flash and catalog save counts. Full lane verifier passed in 192s.
+  See `PROGRESS.md` for the reproduction and evidence. Software only.
+
 - DE now dispatches the canonical ordered 33-test EZ core before lane-owned
   checks. On the dirty integrated worktree based on `90afc3f22e66`, all 47 host
   scripts passed in 108s and `make verify-ezfomegade` passed in 136s. The
-  default production boot/NOR replay is 28s; the slower delete replay remains
+  2026-12-26 production boot/NOR replay was 28s; the delete replay remains
   optional, with erase/progress behavior covered by a focused host test.
   Added `test-nor-format-host.sh` for production-backed format cancellation,
   confirmation, progress, erase/persistence failure paths and catalog clearing.

@@ -158,6 +158,16 @@ int NOR_MockFRead(FIL *file,void *buffer,UINT count,UINT *read) {
 int NOR_MockFClose(FIL *file){(void)file;return FR_OK;}
 u8 NOR_MockBlockErase(u32 block_add){(void)block_add;return 1;}
 u16 NOR_MockReadId(void){return 0x223D;}
+u8 __wrap_Save_NOR_info_with_art_path(u16 *buffer, u32 size, u32 slot,
+	const char *art_path, u8 clear_art_paths)
+{
+	(void)buffer;
+	(void)size;
+	(void)slot;
+	(void)art_path;
+	(void)clear_art_paths;
+	return 1;
+}
 int NOR_MockWrite32(u32 address,u8 *buffer,u32 size) {
     (void)address;(void)buffer;(void)size;
     if(preview_nor_hold) {

@@ -245,7 +245,7 @@ static void nor_sram_init(void)
 static void nor_mock_hold_once(int chip_erase)
 {
 	static u8 block_hold_done, chip_hold_done;
-	u16 *volatile keyinput = (volatile u16 *)0x04000130;
+	const volatile u16 *keyinput = (const volatile u16 *)0x04000130;
 	if(chip_erase)
 	{
 		if(chip_hold_done || !FAULT_NOR_HOLD_CHIP)
@@ -394,8 +394,7 @@ u8 NOR_MockChipErase(void)
 	nor_sram_init();
 	nor_sram_set32(4, nor_sram_get32(4) + 1);
 	nor_mock_hold_once(1);
-	/* A chip erase wipes the catalog together with the titles. */
-	memset(mock_catalog, 0, sizeof(mock_catalog));
+	/* The catalog lives outside NOR; only the save wrapper may change it. */
 	return 1;
 }
 u8 __wrap_Chip_Erase(void) { return NOR_MockChipErase(); }
@@ -411,6 +410,9 @@ typedef struct { u32 at; u16 keys; } KeyEvent;
 static const KeyEvent script_write[] = { /* start -> SD -> file menu -> Write NOR clean */
 	{420, KEY_DOWN}, {480, KEY_A}, {540, KEY_A},
 	{600, KEY_DOWN}, {660, KEY_DOWN}, {720, KEY_A},
+};
+static const KeyEvent script_last_played_write[] = { /* start -> Last Played -> Write NOR clean */
+	{420, KEY_A}, {540, KEY_DOWN}, {600, KEY_DOWN}, {660, KEY_A},
 };
 static const KeyEvent script_delete[] = { /* start -> NOR -> mgmt menu -> Delete */
 	{420, KEY_DOWN}, {480, KEY_RIGHT}, {540, KEY_A},
@@ -468,6 +470,12 @@ static u16 key_script_held(void)
 			events = script_boot_menu_walk;
 			count = sizeof(script_boot_menu_walk) /
 				sizeof(script_boot_menu_walk[0]);
+		}
+		else if(META_KEY_SCRIPT == 16)
+		{
+			events = script_last_played_write;
+			count = sizeof(script_last_played_write) /
+				sizeof(script_last_played_write[0]);
 		}
 		else if(META_KEY_SCRIPT != 10)
 			return 0;

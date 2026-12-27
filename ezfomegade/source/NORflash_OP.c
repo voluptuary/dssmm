@@ -53,13 +53,6 @@ typedef struct
 	u8 clear_art_paths;
 } NOR_CatalogPersistContext;
 
-#ifdef DSSMM_NOR_MOCK
-static int NOR_PersistCatalog(void *context)
-{
-	(void)context;
-	return 1;
-}
-#else
 static int NOR_PersistCatalog(void *context)
 {
 	NOR_CatalogPersistContext *persist = (NOR_CatalogPersistContext*)context;
@@ -70,7 +63,6 @@ static int NOR_PersistCatalog(void *context)
 		sizeof(FM_NOR_FS) * MAX_NOR, persist->art_path_slot,
 		persist->art_path, persist->clear_art_paths);
 }
-#endif
 
 #ifdef DSSMM_NOR_MOCK
 static u8 NOR_EraseAllPPB(void)

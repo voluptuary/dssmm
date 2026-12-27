@@ -38,7 +38,7 @@ files.append('native-menu-preview.c')
 (root/'build').mkdir(exist_ok=True)
 obj=root/'build-preview/native-menu-preview.o'
 if obj.exists():obj.unlink()
-subprocess.run(['make','-j2','BUILD=build-preview','TARGET=native-preview','SOURCES=source source/ff15 tests','CFILES='+' '.join(files),'PREVIEW_SCENE='+str(a.scene),'PREVIEW_THEME_INDEX='+str(a.theme),'PREVIEW_DARK='+str(int(a.dark)),'PREVIEW_NOR_MOCK=1'],cwd=root,check=True)
+subprocess.run(['make','-j2','BUILD=build-preview','TARGET=native-preview','SOURCES=source source/ff15 tests','CFILES='+' '.join(files),'PREVIEW_SCENE='+str(a.scene),'PREVIEW_THEME_INDEX='+str(a.theme),'PREVIEW_DARK='+str(int(a.dark)),'PREVIEW_NOR_MOCK=1','PREVIEW_LAUNCH_FLAGS=-Wl,--wrap=Save_NOR_info_with_art_path'],cwd=root,check=True)
 import shutil
 for suffix in ('elf','gba'):
  shutil.copy2(root/('native-preview.'+suffix),root/'build'/('native-preview.'+suffix))
