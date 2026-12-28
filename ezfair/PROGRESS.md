@@ -1,5 +1,13 @@
 # ezfair progress log
 
+## 2026-12-27 — Online Help panel
+
+- Online Help draws the DSSMM repository address in the same striped
+  double-frame style as DE, over AIR's existing NOR grid slot. The offline
+  help pages and fixed-offset image package still work independently.
+- In Settings, A and Right take priority for a forward edit; Left reverses
+  the value when pressed on its own.
+
 ## 2026-12-26 — Complete ordered AIR functional-parity audit
 
 - Classified all 33 EZ-core tests: 25 equivalent AIR assertions, eight
