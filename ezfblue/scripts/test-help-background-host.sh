@@ -1,53 +1,70 @@
 #!/usr/bin/env bash
 set -euo pipefail
 repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-kernel="$repo_root/source/ezkernelnew.c"
+kernel="$repo_root/targets/blue/source/ezbluekernel.c"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-awk '/^static void Launcher_DrawHelpOnline\(void\)/ { copy = 1 }
+awk '/^static void Launcher_DrawInfo\(void\)/ { copy = 1 }
      copy { print }
-     copy && /^}/ { exit }' "$kernel" > "$tmp/online-help.h"
-"${HOST_CC:-cc}" -std=c11 -Wall -Wextra -Werror -I "$tmp" -x c -o "$tmp/test" - <<'C'
+     copy && /^}/ { exit }' "$kernel" > "$tmp/info-page.h"
+"${HOST_CC:-cc}" -std=c11 -Wall -Wextra -Werror -I "$tmp" -I "$repo_root/targets/blue/source" -x c -o "$tmp/test" - <<'C'
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
+#include "info_logo.h"
+#include "launcher_version.h"
 
 #define HELP 1
-#define DSTEXT_HELP_TITLE "Help"
+#define RGB(r,g,b) ((r)|((g)<<5)|((b)<<10))
+typedef uint8_t u8;
+typedef uint16_t u16;
 
-static unsigned step;
+static unsigned row;
+static int launcher_dark_mode;
 static const unsigned gl_color_text = 123;
+static const u16 gImage_SD_LIST[1];
+static u16 VideoBuffer[240 * 160];
 
-static void Launcher_DrawNorGridBackground(void) { assert(step++ == 0); }
-static void Launcher_DrawTopbarName(unsigned page) { assert(step++ == 1 && page == HELP); }
+static void Launcher_DrawThemeBGFull(const u16 *bg) { assert(bg == gImage_SD_LIST); }
+static void Launcher_ClearListBodyBackground(void) { memset(VideoBuffer, 0x55, sizeof(VideoBuffer)); }
+static void Launcher_DrawTopbarName(unsigned page) { assert(page == HELP); }
 static void Launcher_DrawTopbarTitle(unsigned page, const char *title)
 {
-    assert(step++ == 2 && page == HELP && strcmp(title, "Help") == 0);
+    assert(page == HELP && strcmp(title, "Info") == 0);
 }
-static void Launcher_DrawHelpClock(unsigned force) { assert(step++ == 3 && force == 1); }
-static void Launcher_DrawPopupPanel(unsigned x, unsigned y)
+static void Launcher_DrawHelpClock(unsigned force) { assert(force == 1); }
+static void Launcher_DrawPopupRect(unsigned x, unsigned y, unsigned w, unsigned h, u16 ink)
 {
-    assert(step++ == 4 && x == 36 && y == 25);
+    assert(y == x + 15 && w + 2 * x == 240 && y + h <= 155);
+    assert(ink == (launcher_dark_mode ? RGB(15, 15, 15) : 0));
 }
 static void DrawHZText12(char *text, unsigned count, unsigned x, unsigned y,
                          unsigned color, int direct)
 {
     assert(count == 0 && color == gl_color_text && direct == 1);
-    unsigned width = 6 * strlen(text);
-    assert(x >= 39 && x + width <= 201 && 2 * x + width == 240);
-    if(step++ == 5)
-        assert(strcmp(text, "For help visit:") == 0 && y == 62);
-    else
-        assert(strcmp(text, "github.com/voluptuary/dssmm") == 0 && y == 82);
+    static const char *const expected[] = {
+        "DSSMM " LAUNCHER_VERSION_TEXT, "OMEGA DE BLUE",
+        "For more info visit:", "github.com/voluptuary/dssmm",
+    };
+    static const unsigned positions[] = {70, 106, 122, 136};
+    assert(row < 4 && !strcmp(text, expected[row]));
+    assert(y == positions[row++] && 2 * x + 6 * strlen(text) == 240);
 }
 
-#include "online-help.h"
+#include "info-page.h"
 
 int main(void)
 {
-    Launcher_DrawHelpOnline();
-    assert(step == 7);
-    puts("Online Help: NOR grid and popup with centered repository address.");
+    for(launcher_dark_mode = 0; launcher_dark_mode < 2; ++launcher_dark_mode)
+    {
+        row = 0;
+        Launcher_DrawInfo();
+        assert(row == 4);
+        assert(VideoBuffer[34 * 240 + 56] == (launcher_dark_mode ? 0x7fff : 0));
+        assert(VideoBuffer[34 * 240 + 55] == 0x5555);
+        assert(VideoBuffer[57 * 240 + 184] == 0x5555);
+    }
+    puts("Info logo, version, board and link align in both themes.");
     return 0;
 }
 C

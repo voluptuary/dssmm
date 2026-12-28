@@ -6,6 +6,13 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-27 — Themed Info page
+
+- Settings > Info presents the themed EZ-FLASH logo, kernel version, board
+  variant, and project link. Help retains offline topics. Source `8ee1ff40`
+  passed the full verifier and both theme captures; see
+  [validation](docs/info-page-validation.json).
+
 ## 2026-12-27 — Shared browser graphics and Online Help
 
 - NOR, Horizontal, and Vertical share a lossless scanline pool; List repeats

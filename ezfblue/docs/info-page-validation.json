@@ -1,0 +1,10 @@
+{
+  "source_commit": "8ee1ff402247a3d0448db94863ace4ab2b768e8c",
+  "source_dirty": false,
+  "command": "make verify-ezfblue",
+  "result": "PASS",
+  "log": "build/verify-ezfblue.log",
+  "visual_check": "Linked native mGBA scene 6 in Light and Dark; all 3072 pixels of each centered logo matched its source BMP in BGR555.",
+  "captures": ["ezfblue/build/info-light.png", "ezfblue/build/info-dark.png"],
+  "hardware_tested": false
+}

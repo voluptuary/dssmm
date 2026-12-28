@@ -28,6 +28,7 @@
 #include "GBApatch.h"
 #include "showcht.h"
 #include "launcher_version.h"
+#include "info_logo.h"
 #include "launcher_text.h"
 #include "launcher_navigation.h"
 #include "launcher_path_policy.h"
@@ -12644,23 +12645,34 @@ static void Launcher_ShowHelpTextPages(const char *title, const char *const *lin
     Launcher_ShowHelpTextPagesEx(title, lines, line_count, 0);
 }
 
-static void Launcher_DrawHelpOnline(void)
+static void Launcher_DrawInfo(void)
 {
-    static const char prompt[] = "For help visit:";
-    static const char address[] = "github.com/voluptuary/dssmm";
+    static const struct { const char *text; u8 y; } rows[] = {
+        {"DSSMM " LAUNCHER_VERSION_TEXT, 70},
+        {"OMEGA DE BLUE", 106},
+        {"For more info visit:", 122},
+        {"github.com/voluptuary/dssmm", 136},
+    };
 
-    Launcher_DrawNorGridBackground();
+    Launcher_DrawThemeBGFull((const u16*)gImage_SD_LIST);
+    Launcher_ClearListBodyBackground();
     Launcher_DrawTopbarName(HELP);
-    Launcher_DrawTopbarTitle(HELP, DSTEXT_HELP_TITLE);
+    Launcher_DrawTopbarTitle(HELP, "Info");
     Launcher_DrawHelpClock(1);
-    Launcher_DrawPopupPanel(36, 25);
-    DrawHZText12((char*)prompt, 0, (240 - 6 * (sizeof(prompt) - 1)) / 2, 62, gl_color_text, 1);
-    DrawHZText12((char*)address, 0, (240 - 6 * (sizeof(address) - 1)) / 2, 82, gl_color_text, 1);
+    u16 edge = launcher_dark_mode ? RGB(15, 15, 15) : RGB(0, 0, 0);
+    Launcher_DrawPopupRect(5, 20, 230, 135, edge);
+    Launcher_DrawPopupRect(7, 22, 226, 131, edge);
+    DrawInfoLogo(VideoBuffer, launcher_dark_mode);
+    for(unsigned i = 0; i < sizeof(rows) / sizeof(rows[0]); ++i)
+    {
+        const char *text = rows[i].text;
+        DrawHZText12((char*)text, 0, (240 - 6 * strlen(text)) / 2, rows[i].y, gl_color_text, 1);
+    }
 }
 
-static void Launcher_ShowHelpOnline(void)
+static void Launcher_ShowInfo(void)
 {
-    Launcher_DrawHelpOnline();
+    Launcher_DrawInfo();
     while(1)
     {
         VBlankIntrWait();
@@ -12694,8 +12706,7 @@ static void Launcher_DrawHelpControls(void)
 
 typedef enum
 {
-    HELP_TOPIC_ONLINE = 0,
-    HELP_TOPIC_CONTROLS,
+    HELP_TOPIC_CONTROLS = 0,
     HELP_TOPIC_OPERATION,
     HELP_TOPIC_ARTWORK,
     HELP_TOPIC_ABOUT,
@@ -12711,7 +12722,6 @@ static void Launcher_HelpTopicGetLine(u32 item, char *out, u32 out_size)
 
     switch(item)
     {
-        case HELP_TOPIC_ONLINE: label = DSTEXT_HELP_ONLINE; break;
         case HELP_TOPIC_CONTROLS: label = DSTEXT_CONTROLS_TITLE; break;
         case HELP_TOPIC_OPERATION: label = DSTEXT_HELP_OPERATION; break;
         case HELP_TOPIC_ARTWORK: label = DSTEXT_HELP_ARTWORK; break;
@@ -12905,9 +12915,6 @@ static void Launcher_ShowHelpTopic(u32 topic)
 
     switch(topic)
     {
-        case HELP_TOPIC_ONLINE:
-            Launcher_ShowHelpOnline();
-            break;
         case HELP_TOPIC_CONTROLS:
             Launcher_DrawHelpControls();
             break;
@@ -14272,6 +14279,7 @@ typedef enum
     SETTINGS_CATEGORY_GAMES,
     SETTINGS_CATEGORY_HARDWARE,
     SETTINGS_CATEGORY_SYSTEM,
+    SETTINGS_CATEGORY_INFO,
     SETTINGS_CATEGORY_HELP,
     SETTINGS_CATEGORY_TOTAL,
     SETTINGS_CATEGORY_VIEW = SETTINGS_CATEGORY_TOTAL,
@@ -14306,6 +14314,7 @@ static const char *Launcher_SettingsCategoryTitle(u32 category)
         case SETTINGS_CATEGORY_GAMES: return DSTEXT_CATEGORY_GAMES;
         case SETTINGS_CATEGORY_HARDWARE: return DSTEXT_CATEGORY_HARDWARE;
         case SETTINGS_CATEGORY_SYSTEM: return Launcher_SettingsText(SETTINGS_TEXT_SYSTEM);
+        case SETTINGS_CATEGORY_INFO: return "Info";
         case SETTINGS_CATEGORY_VIEW: return Launcher_SettingsText(SETTINGS_TEXT_VIEW_OPTIONS);
         case SETTINGS_CATEGORY_HELP: return DSTEXT_SETTINGS_HELP;
         default: return DSTEXT_SETTINGS_TITLE;
@@ -14707,7 +14716,9 @@ static u32 Launcher_SettingsWindow(void)
                     launcher_open_system_requested = 1;
                     return 0;
                 }
-                if(selected == SETTINGS_CATEGORY_HELP)
+                if(selected == SETTINGS_CATEGORY_INFO)
+                    Launcher_ShowInfo();
+                else if(selected == SETTINGS_CATEGORY_HELP)
                     Launcher_ShowHelpBOnly();
                 else
                     Launcher_SettingsCategoryWindow(selected);

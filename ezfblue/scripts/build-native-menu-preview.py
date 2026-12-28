@@ -8,6 +8,7 @@ preview=root/'build-preview';preview.mkdir(exist_ok=True)
 art='#define PREVIEW_EXTERNAL_ART '+str(int(bool(a.art_dir)))+'\n'
 art+='#define PREVIEW_ART_STYLE '+('LAUNCHER_THUMB_STYLE_BOX' if a.art_style=='box' else 'LAUNCHER_THUMB_STYLE_TITLE')+'\n'
 art+='#define PREVIEW_FOLDER_ART '+str(int(bool(a.folder_art_archive)))+'\n'
+art+='#define PREVIEW_DARK '+str(int(os.environ.get('DSSMM_PREVIEW_DARK') == '1'))+'\n'
 art+='#define PREVIEW_FOLDER_IN_ROM 1\n'
 art+='#define PREVIEW_FOLDER_ROM_ADDR 0x08ff0258u\n'
 art+='#define PREVIEW_FOLDER_PIXEL_COUNT '+str((80 if a.art_style=='box' else 120)*80)+'\n'
