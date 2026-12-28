@@ -175,7 +175,7 @@ $(OUTPUT).gba	:	$(OUTPUT).elf
 
 $(OUTPUT).elf	:	$(OFILES)
 
-$(filter ezkernelnew.o native-menu-%.o,$(OFILES_SOURCES)): dssmm-build.h
+$(filter ezkernelnew.o native-launch-preview.o native-menu-%.o,$(OFILES_SOURCES)): dssmm-build.h
 
 dssmm-build.h: FORCE
 	@number=$$(git -C "$(dir $(OUTPUT))" rev-list --count HEAD 2>/dev/null || printf 'unknown'); \
