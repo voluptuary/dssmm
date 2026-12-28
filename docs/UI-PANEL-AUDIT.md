@@ -29,7 +29,9 @@ renderer code, alignment, and final packaging.
 | BLUE | Shared browser rows, icons, and Online Help | 1,978,176 | 1,518,624 | 459,552 |
 
 On all four EZ-FLASH lanes, Settings → Info centers the themed EZ-FLASH
-logo above the kernel version, board variant, and repository link. DE also
+logo above the kernel version, board variant, and repository link. The board
+row starts at y=96. Light uses the white-background logo with a black outline;
+Dark uses the black-background logo with a white outline. DE also
 displays the build number. Help retains its offline topics and About
 credits. The List renderer keeps two
 DMA-aligned rows per theme and no extra framebuffer. Native scene 11 compares
@@ -38,9 +40,9 @@ Dark, including independently checking exposed pixels through transparent,
 rounded and bordered artwork. These results are software verification.
 Original OMEGA and BLUE share the indexed icons and List, Horizontal, and
 Vertical row sources with DE. AIR packages its Info logos without moving
-the asset segment or changing the LX16/FPGA bytes. SuperFW uses its shared
-lined panel for Online Help and aligns the Help topic list with the other
-Settings lists on all three boards.
+the asset segment or changing the LX16/FPGA bytes. SuperFW aligns its five
+Help topics with the other Settings lists on all three boards and shows the
+repository link in About.
 
 The Info and Help changes passed the hosted checks for
 [DE](https://github.com/voluptuary/dssmm/actions/runs/52231680013),
@@ -155,8 +157,8 @@ rounded, bordered artwork.
   rows and exceptions at y=42, 90, and 138 allow an even smaller description.
   This targets loaded EWRAM; SD/Lite flash savings depend on compression.
   The small SuperFW logo also serves the in-game menu.
-- **Help and Start in the OMEGA-family:** all three kernels now reuse the NOR
-  grid for Online Help. Ordinary topics still use rendered text.
+- **Help and Start in the OMEGA-family:** the older Online Help popup reused
+  the NOR grid. Settings → Info now shows the repository link.
   Start's 18,564-byte pair mixes pane outlines and static graphics. Simple
   row templating nearly matches the compressed size for Start and loses for
   Help. Identify and preserve the distinct artwork before replacing
