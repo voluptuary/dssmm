@@ -32,7 +32,11 @@
 #include "GBApatch.h"
 #include "showcht.h"
 #include "launcher_version.h"
+#ifdef DSSMM_BUILD_STAMP
 #include "dssmm-build.h"
+#else
+#define DSSMM_BUILD_TEXT "unknown"
+#endif
 #include "launcher_text.h"
 #include "launcher_navigation.h"
 #include "launcher_path_policy.h"

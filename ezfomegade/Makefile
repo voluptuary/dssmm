@@ -41,7 +41,7 @@ CFLAGS	:=	-g -Wall -O\
 		-ffunction-sections -fdata-sections \
 		$(ARCH)
 
-CFLAGS	+=	$(INCLUDE)
+CFLAGS	+=	$(INCLUDE) -DDSSMM_BUILD_STAMP
 ifneq ($(strip $(PREVIEW_SCENE)),)
 CFLAGS += -DPREVIEW_SCENE=$(PREVIEW_SCENE)
 PREVIEW_EXTRA_LDFLAGS := $(PREVIEW_LAUNCH_FLAGS)
