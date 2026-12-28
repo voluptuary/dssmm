@@ -16,7 +16,6 @@
 #include "file_transaction.h"
 #include "psram_load_policy.h"
 #include "kernel_boot_policy.h"
-#include "blank/NOR_lz.h"
 #include "draw.h"
 #include "ezkernel.h"
 #include "Ezcard_OP.h"
@@ -278,7 +277,6 @@ static u32 Launcher_LoadThumbnailAtPath(const TCHAR *filename, const TCHAR *rom_
 u32 Check_file_type(TCHAR *pfilename);
 
 #define LAUNCHER_THEME_ASSET_DEFINITIONS
-#undef gImage_HELP
 #undef gImage_SD_LIST
 #undef gImage_SD_HORIZONTAL
 #undef gImage_SD_VERTICAL
@@ -295,7 +293,6 @@ u32 Check_file_type(TCHAR *pfilename);
 #define LAUNCHER_CUSTOM_THEME_ENABLED 0
 #endif
 
-#define gImage_HELP (Launcher_ImageHELP())
 #define gImage_SD_LIST (Launcher_ImageSDList())
 #define gImage_SD_HORIZONTAL (Launcher_ImageSDHorizontal())
 #define gImage_SD_VERTICAL (Launcher_ImageSDVertical())
@@ -728,16 +725,10 @@ typedef struct
 	const char *name;
 	const unsigned char *set;
 	const unsigned char *start;
-	const unsigned char *help;
-	const unsigned char *sd_list;
-	const unsigned char *sd_horizontal;
-	const unsigned char *sd_vertical;
 	const unsigned char *sd_top;
 	const unsigned char *set_top;
 	const unsigned char *start_top;
 	const unsigned char *help_top;
-	const unsigned short *icon_gba;
-	const unsigned short *icon_folder;
 	const unsigned short *icon_chip;
 	u16 selected;
 	u16 text;
@@ -1183,17 +1174,15 @@ static const char *Launcher_ThemeName(void)
 	return Launcher_ActiveTheme()->name;
 }
 
-/* Interaction-only backgrounds (Help, Settings and
-   Start menu) are stored LZ77-compressed and materialized into the
-   file-cache buffer on demand; boot-path SD browser backgrounds stay
-   raw in ROM. The materialized copy is keyed by kind/variant plus a
+/* Settings and Start backgrounds are stored LZ77-compressed and materialized
+   into the file-cache buffer on demand. The materialized copy is keyed by kind/variant plus a
    generation counter bumped by every other pReadCache consumer
    (chunk reads, thumbnail scratch loads, thumb-cache resets, list-row
-   fill, shared audio buffer), so a clobbered buffer is re-decoded
-   before reuse. Pixels are identical to the raw grit arrays. */
+   fill, shared audio buffer, save-table staging), so a clobbered
+   buffer is re-decoded before reuse. Pixels are identical to the raw
+   grit arrays. */
 enum {
 	LAUNCHER_BG_NONE = 0,
-	LAUNCHER_BG_HELP,
 	LAUNCHER_BG_SET,
 	LAUNCHER_BG_START,
 };
@@ -1227,34 +1216,26 @@ static const u16 *Launcher_MaterializeBG(int kind, const void *blank_lz, const v
 	return (const u16*)pReadCache;
 }
 
-const unsigned char *Launcher_ImageHELP(void) {
-#if LAUNCHER_CUSTOM_THEME_ENABLED
-	if(launcher_custom_theme_mode)
-		return gImage_HELP_CUSTOM_THEME;
-#endif
-	return (const unsigned char*)Launcher_MaterializeBG(LAUNCHER_BG_HELP,
-		gImage_HELP_BLANK_LZ, gImage_HELP_DARK_LZ);
-}
 const unsigned char *Launcher_ImageSDList(void) {
 #if LAUNCHER_CUSTOM_THEME_ENABLED
 	if(launcher_custom_theme_mode)
 		return gImage_SD_LIST_CUSTOM_THEME;
 #endif
-	return launcher_dark_mode ? gImage_SD_LIST_DARK : Launcher_ActiveTheme()->sd_list;
+	return (const unsigned char *)(launcher_dark_mode ? launcher_list_dark[0] : launcher_list_light[0]);
 }
 const unsigned char *Launcher_ImageSDHorizontal(void) {
 #if LAUNCHER_CUSTOM_THEME_ENABLED
 	if(launcher_custom_theme_mode)
 		return gImage_SD_HORIZONTAL_CUSTOM_THEME;
 #endif
-	return launcher_dark_mode ? gImage_SD_HORIZONTAL_DARK : Launcher_ActiveTheme()->sd_horizontal;
+	return Launcher_CarouselBackground(LAUNCHER_HORIZONTAL_LIGHT + launcher_dark_mode);
 }
 const unsigned char *Launcher_ImageSDVertical(void) {
 #if LAUNCHER_CUSTOM_THEME_ENABLED
 	if(launcher_custom_theme_mode)
 		return gImage_SD_VERTICAL_CUSTOM_THEME;
 #endif
-	return launcher_dark_mode ? gImage_SD_VERTICAL_DARK : Launcher_ActiveTheme()->sd_vertical;
+	return Launcher_CarouselBackground(LAUNCHER_VERTICAL_LIGHT + launcher_dark_mode);
 }
 const unsigned char *Launcher_ImageSET(void) {
 #if LAUNCHER_CUSTOM_THEME_ENABLED
@@ -1274,8 +1255,33 @@ const unsigned char *Launcher_ImageSTART(void) {
 	return (const unsigned char*)Launcher_MaterializeBG(LAUNCHER_BG_START,
 		gImage_START_BLANK_LZ, gImage_START_DARK_LZ);
 }
-const unsigned short *Launcher_ImageIconGBA(void) { return Launcher_ActiveTheme()->icon_gba; }
-const unsigned short *Launcher_ImageIconFolder(void) { return Launcher_ActiveTheme()->icon_folder; }
+static u16 launcher_accent_gba[224] EWRAM_BSS __attribute__((aligned(4)));
+static u16 launcher_accent_folder[224] EWRAM_BSS __attribute__((aligned(4)));
+
+static void Launcher_LoadAccentIcons(void)
+{
+	static int loaded = -1;
+	if(loaded == launcher_theme_index)
+		return;
+	unsigned accent = launcher_theme_index % 16;
+	for(unsigned i = 0; i < 224; ++i)
+	{
+		unsigned folder = launcher_icon_folder_ids[i / 2];
+		launcher_accent_gba[i] = launcher_icon_gba_palettes[accent][launcher_icon_gba_ids[i]];
+		launcher_accent_folder[i] = launcher_icon_folder_palettes[accent][(folder >> (4 * (i & 1))) & 15];
+	}
+	loaded = launcher_theme_index;
+}
+const unsigned short *Launcher_ImageIconGBA(void)
+{
+	Launcher_LoadAccentIcons();
+	return launcher_accent_gba;
+}
+const unsigned short *Launcher_ImageIconFolder(void)
+{
+	Launcher_LoadAccentIcons();
+	return launcher_accent_folder;
+}
 const unsigned short *Launcher_ImageIconChip(void) { return launcher_dark_mode ? (const unsigned short*)gImage_icon_chip_DARK : Launcher_ActiveTheme()->icon_chip; }
 
 /* Procedural top-bar strips: accent index instead of the former
@@ -1286,8 +1292,6 @@ static int Launcher_GetThemeTopIndexForBase(const u16 *base)
 	(void)base;
 	return -1;
 #else
-	const LauncherTheme *theme = Launcher_ActiveTheme();
-
 	if(!base)
 		return -1;
 #if LAUNCHER_CUSTOM_THEME_ENABLED
@@ -1303,8 +1307,6 @@ static int Launcher_GetThemeTopIndexForBase(const u16 *base)
 			return (int)launcher_theme_index;
 		if(base == (const u16*)gImage_START_CUSTOM_THEME)
 			return (int)launcher_theme_index;
-		if(base == (const u16*)gImage_HELP_CUSTOM_THEME)
-			return (int)launcher_theme_index;
 	}
 #endif
 	/* Interaction backgrounds share the file-cache buffer; the
@@ -1315,21 +1317,9 @@ static int Launcher_GetThemeTopIndexForBase(const u16 *base)
 			return (int)launcher_theme_index;
 		if(launcher_bg_kind == LAUNCHER_BG_START)
 			return (int)launcher_theme_index;
-		if(launcher_bg_kind == LAUNCHER_BG_HELP)
-			return (int)launcher_theme_index;
 		return -1;
 	}
-	if(launcher_dark_mode)
-	{
-		if(base == (const u16*)gImage_SD_LIST_DARK)
-			return (int)launcher_theme_index;
-		if(base == (const u16*)gImage_SD_HORIZONTAL_DARK)
-			return (int)launcher_theme_index;
-		if(base == (const u16*)gImage_SD_VERTICAL_DARK)
-			return (int)launcher_theme_index;
-		}
-	if((base == (const u16*)theme->sd_list) || (base == (const u16*)theme->sd_horizontal) ||
-	(base == (const u16*)theme->sd_vertical))
+	if(Launcher_IsStripedListBG(base) || Launcher_IsIndexedCarouselBG(base))
 		return (int)launcher_theme_index;
 	return -1;
 #endif
@@ -1391,6 +1381,15 @@ static u32 launcher_popup_restore_redraw = 0;
 
 static void Launcher_ClearWithThemeBG(const u16 *base, u16 x, u16 y, u16 w, u16 h);
 static const u16 *Launcher_GetBGImage(void);
+static void Launcher_RestoreBGClip(const u16 *bg, int x, int y, int w, int h);
+
+static void Launcher_ClearBackgroundRegion(const u16 *base, u16 x, u16 y, u16 w, u16 h)
+{
+	if(Launcher_IsStripedListBG(base) || Launcher_IsIndexedCarouselBG(base))
+		Launcher_RestoreBGClip(base, x, y, w, h);
+	else
+		ClearWithBG((u16*)base, x, y, w, h, 1);
+}
 
 static u32 Launcher_CheatTitleMaxChars(void)
 {
@@ -1437,9 +1436,9 @@ static void Launcher_DrawThemeBGFull(const u16 *base)
     Launcher_EndLaunchIndicator();
 	int top = Launcher_GetThemeTopIndexForBase(base);
 
-	if(top >= 0 && (top == launcher_current_topbar) && (base == launcher_current_theme_bg))
+	if(top >= 0 && (top == launcher_current_topbar))
 	{
-		ClearWithBG((u16*)base, 0, LAUNCHER_TOP_BAR_HEIGHT, 240, 160 - LAUNCHER_TOP_BAR_HEIGHT, 1);
+		Launcher_ClearBackgroundRegion(base, 0, LAUNCHER_TOP_BAR_HEIGHT, 240, 160 - LAUNCHER_TOP_BAR_HEIGHT);
 		Launcher_ClearProceduralTop(top, 70, 2, 170, 15);
 		launcher_current_theme_bg = base;
 		launcher_counter_valid = 0;
@@ -1448,13 +1447,13 @@ static void Launcher_DrawThemeBGFull(const u16 *base)
 
 	if(top < 0 && (base == launcher_current_theme_bg))
 	{
-		ClearWithBG((u16*)base, 0, LAUNCHER_TOP_BAR_HEIGHT, 240, 160 - LAUNCHER_TOP_BAR_HEIGHT, 1);
-		ClearWithBG((u16*)base, 70, 2, 170, 15, 1);
+		Launcher_ClearBackgroundRegion(base, 0, LAUNCHER_TOP_BAR_HEIGHT, 240, 160 - LAUNCHER_TOP_BAR_HEIGHT);
+		Launcher_ClearBackgroundRegion(base, 70, 2, 170, 15);
 		launcher_counter_valid = 0;
 		return;
 	}
 
-	DrawPic((u16*)base, 0, 0, 240, 160, 0, 0, 1);
+	Launcher_ClearBackgroundRegion(base, 0, 0, 240, 160);
 	if(top >= 0)
 		Launcher_DrawProceduralTop(top);
 	launcher_current_topbar = top;
@@ -1487,21 +1486,27 @@ void Launcher_UpdateNORWriteClock(unsigned int force)
 	DrawHZText12(text, 0, 189, 3, gl_color_topbar_text, 1);
 }
 
-void Launcher_DrawNORWriteBackground(void)
+static void Launcher_DrawNorGridBackground(void)
 {
 	const u16 *base = (const u16*)gImage_SD_LIST;
 	int top = Launcher_GetThemeTopIndexForBase(base);
-	/* Decode directly to VRAM; preserve all file-transfer RAM and exact pixels. */
+	/* Copy the shared grid without using file-transfer RAM. */
 	Launcher_EndLaunchIndicator();
-	LZ77UnCompVram(nor_background_lz, (void*)0x06000000);
+	Launcher_ClearBackgroundRegion((const u16*)Launcher_CarouselBackground(LAUNCHER_NOR_GRID),
+		0, LAUNCHER_TOP_BAR_HEIGHT, 240, 160 - LAUNCHER_TOP_BAR_HEIGHT);
 	if(top >= 0)
 		Launcher_DrawProceduralTop(top);
 	else
-		DrawPic((u16*)base, 0, 0, 240, LAUNCHER_TOP_BAR_HEIGHT, 0, 0, 1);
+		Launcher_ClearBackgroundRegion(base, 0, 0, 240, LAUNCHER_TOP_BAR_HEIGHT);
 	/* This screen has its own background, so invalidate ordinary menu caches. */
 	launcher_current_topbar = -1;
 	launcher_current_theme_bg = 0;
 	launcher_counter_valid = 0;
+}
+
+void Launcher_DrawNORWriteBackground(void)
+{
+	Launcher_DrawNorGridBackground();
 	Launcher_DrawTopbarName(NOR_list);
 	Launcher_UpdateNORWriteClock(1);
 }
@@ -1530,13 +1535,13 @@ static void Launcher_ClearWithThemeBG(const u16 *base, u16 x, u16 y, u16 w, u16 
 		{
 			u16 body_y = LAUNCHER_TOP_BAR_HEIGHT;
 			u16 body_h = y_end - LAUNCHER_TOP_BAR_HEIGHT;
-			ClearWithBG((u16*)base, x, body_y, w, body_h, 1);
+			Launcher_ClearBackgroundRegion(base, x, body_y, w, body_h);
 		}
 
 		return;
 	}
 
-	ClearWithBG((u16*)base, x, y, w, h, 1);
+	Launcher_ClearBackgroundRegion(base, x, y, w, h);
 }
 //******************************************************************************
 #define REG_SOUNDCNT_L_UI   (*(volatile u16*)0x04000080)
@@ -2647,7 +2652,7 @@ static void Launcher_BuildSDListRowBufferState(u16 *row_buffer, u32 show_offset,
 	char msg[20];
 
 	for(y = 0; y < 14; y++)
-		Launcher_DmaCopyAligned32(bg + (showy + y) * 240, row_buffer + y * 240, 240 * 2);
+		Launcher_DmaCopyAligned32(Launcher_BackgroundRow(bg, showy + y), row_buffer + y * 240, 240 * 2);
 
 	if(selected)
 	{
@@ -4490,7 +4495,6 @@ static const u16 *Launcher_StartPreviewCachedImage(u32 index)
 }
 
 static void Launcher_ClearClip(int x, int y, int w, int h, u16 color);
-static void Launcher_RestoreBGClip(const u16 *bg, int x, int y, int w, int h);
 
 static void Launcher_DrawFavouriteHeart(int x, int y, u16 colour)
 {
@@ -5215,8 +5219,6 @@ static const u16 *Launcher_GetTopbarBG(u32 page_num)
         return (const u16*)gImage_SET;
     if(page_num == START_win)
         return (const u16*)gImage_START;
-    if(page_num == HELP)
-        return (const u16*)gImage_HELP;
     if((page_num == SD_list) && recents_view_active)
         return (const u16*)Launcher_GetBGImage();
     return (const u16*)Launcher_GetBGImage();
@@ -7690,11 +7692,12 @@ static void Launcher_PrepareBGPanel(const u16 *bg, u16 *dst, int dst_w, int dst_
 	for(y = 0; y < dst_h; y++)
 	{
 		int sy = screen_y + y;
+		const u16 *row = sy >= 0 && sy < 160 ? Launcher_BackgroundRow(bg, sy) : NULL;
 		for(x = 0; x < dst_w; x++)
 		{
 			int sx = screen_x + x;
-			if((sx >= 0) && (sx < 240) && (sy >= 0) && (sy < 160))
-				dst[y * dst_w + x] = bg[sy * 240 + sx];
+			if(row && sx >= 0 && sx < 240)
+				dst[y * dst_w + x] = row[sx];
 			else
 				dst[y * dst_w + x] = 0;
 		}
@@ -7734,7 +7737,7 @@ static void Launcher_RestoreBGClip(const u16 *bg, int x, int y, int w, int h)
 
 	for(row = y0; row < y1; row++)
 	{
-		dmaCopy((void*)(bg + (row * 240) + x0),
+		dmaCopy(Launcher_BackgroundRow(bg, row) + x0,
 		(void*)(dst_base + (row * 240) + x0),
 		(x1 - x0) * 2);
 	}
@@ -12278,7 +12281,7 @@ static void Launcher_DrawHelpClock(u32 force)
     if(force || HH != last_hh || MM != last_mm || SS != last_ss)
     {
         Launcher_FormatClock(msgtime, sizeof(msgtime), HH, MM, SS);
-        Launcher_ClearWithThemeBG(Launcher_GetTopbarBG(HELP), x, y, 8 * 6, 13);
+        Launcher_ClearWithThemeBG((const u16*)gImage_SD_LIST, x, y, 8 * 6, 13);
         DrawHZText12(msgtime, 0, x, y, gl_color_topbar_text, 1);
         last_hh = HH;
         last_mm = MM;
@@ -12643,10 +12646,16 @@ static void Launcher_ShowHelpTextPages(const char *title, const char *const *lin
 
 static void Launcher_DrawHelpOnline(void)
 {
-    Launcher_DrawThemeBGFull((const u16*)gImage_HELP);
+    static const char prompt[] = "For help visit:";
+    static const char address[] = "github.com/voluptuary/dssmm";
+
+    Launcher_DrawNorGridBackground();
     Launcher_DrawTopbarName(HELP);
     Launcher_DrawTopbarTitle(HELP, DSTEXT_HELP_TITLE);
     Launcher_DrawHelpClock(1);
+    Launcher_DrawPopupPanel(36, 25);
+    DrawHZText12((char*)prompt, 0, (240 - 6 * (sizeof(prompt) - 1)) / 2, 62, gl_color_text, 1);
+    DrawHZText12((char*)address, 0, (240 - 6 * (sizeof(address) - 1)) / 2, 82, gl_color_text, 1);
 }
 
 static void Launcher_ShowHelpOnline(void)

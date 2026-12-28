@@ -3,11 +3,11 @@
 
 DSSMM modification (2026-12-08): Settings
 (SET) and Start-menu (START) backgrounds are only shown after user
-interaction, so they are stored LZ77-compressed (like HELP_lz.h) and
+interaction, so they are stored LZ77-compressed and
 materialized into the file-cache buffer by
 Launcher_ImageSET() / Launcher_ImageSTART() instead of carrying their
-raw bytes in ROM. Boot-path browser backgrounds (SD_LIST /
-SD_HORIZONTAL / SD_VERTICAL) deliberately stay raw. The grit headers
+raw bytes in ROM. Boot-path carousel backgrounds (SD_HORIZONTAL /
+SD_VERTICAL) deliberately stay raw. The grit headers
 SET.h / START.h remain the canonical raw source; the *_lz.h
 files are generated from them and must decode byte-exact.
 """
