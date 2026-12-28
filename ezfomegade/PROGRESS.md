@@ -653,3 +653,7 @@ Added the live menu-flow fixture and recorder described in HANDOFF
 (2026-12-13) and replaced docs/media/ezflash-menus.gif with a single live
 30 fps capture through the real kernel main loop. Software/emulator
 evidence only.
+
+## Info board row and theme logo follow-up
+
+`43880c24`: `make verify-ezfomegade` passed (`build/verify-ezfomegade.log`). mGBA linked native scene 6 in Light and Dark: 3072 logo pixels matched the source BMP in BGR555, and all 308 outline pixels matched the theme color in each capture. The board row starts at y=96. Cartridge testing is pending.
