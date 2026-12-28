@@ -12765,7 +12765,7 @@ static void Launcher_DrawInfo(void)
 {
     static const struct { const char *text; u8 y; } rows[] = {
         {"DS Style " LAUNCHER_VERSION_TEXT, 70},
-        {"Original OMEGA", 106},
+        {"Original OMEGA", 96},
         {"For more info visit:", 122},
         {"github.com/voluptuary/dssmm", 136},
     };
