@@ -54,7 +54,7 @@ static void DrawHZText12(char *text, unsigned count, unsigned x, unsigned y,
         "DSSMM " LAUNCHER_VERSION_TEXT " Build 42", "OMEGA DE Rev. A/B",
         "For more info visit:", "github.com/voluptuary/dssmm",
     };
-    static const unsigned positions[] = {70, 106, 122, 136};
+    static const unsigned positions[] = {70, 96, 122, 136};
     assert(row < 4 && !strcmp(text, expected[row]));
     assert(y == positions[row++] && 2 * x + 6 * strlen(text) == 240);
 }
@@ -69,9 +69,20 @@ int main(void)
         frames = row = 0;
         Launcher_DrawInfo();
         assert(frames == 2 && row == 4);
-        assert(VideoBuffer[34 * 240 + 56] == (launcher_dark_mode ? 0x7fff : 0));
-        assert(VideoBuffer[34 * 240 + 55] == 0x5555);
-        assert(VideoBuffer[57 * 240 + 184] == 0x5555);
+        const u16 outline = launcher_dark_mode ? 0x7fff : 0x0000;
+        const u16 logo = launcher_dark_mode ? 0x0000 : 0x7fff;
+        assert(VideoBuffer[34 * 240 + 56] == logo);
+        assert(VideoBuffer[57 * 240 + 183] == logo);
+        assert(VideoBuffer[33 * 240 + 55] == outline);
+        assert(VideoBuffer[33 * 240 + 184] == outline);
+        assert(VideoBuffer[58 * 240 + 55] == outline);
+        assert(VideoBuffer[58 * 240 + 184] == outline);
+        assert(VideoBuffer[34 * 240 + 55] == outline);
+        assert(VideoBuffer[57 * 240 + 184] == outline);
+        assert(VideoBuffer[34 * 240 + 54] == 0x5555);
+        assert(VideoBuffer[33 * 240 + 54] == 0x5555);
+        assert(VideoBuffer[33 * 240 + 185] == 0x5555);
+        assert(VideoBuffer[59 * 240 + 184] == 0x5555);
     }
     check_info = 0;
     launcher_dark_mode = 0;
