@@ -6,6 +6,12 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-27 — Themed Info page
+
+- Info centers the uploaded EZ-FLASH logo above the kernel version, build,
+  board variant, and project link. Build 2479 (`66f053d8`) passed the full
+  verifier and both theme captures; see [validation](docs/info-page-validation.json).
+
 ## 2026-12-27 — Split Settings colors and move Info to the main menu
 
 - Load style is directly below Interface. Info is above Help and shows
