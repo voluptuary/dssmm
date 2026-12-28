@@ -1,0 +1,14 @@
+{
+  "source_commit": "a04ae2a73fde8839ebe7e85e31b34f8c90bdb36e",
+  "source_dirty": false,
+  "command": "make verify-ezfair",
+  "result": "PASS: pinned upstream package and LX16 validation, 25 host scripts, and all 27 mGBA cases.",
+  "log": "build/verify-ezfair.log",
+  "hosted_run": "https://github.com/voluptuary/dssmm/actions/runs/52232408890",
+  "package_bytes": 2123424,
+  "payload_bytes": 1040472,
+  "payload_headroom_bytes": 8104,
+  "visual_check": "Opened Settings > Info in mGBA over the virtual SD fixture in Light and Dark. All 3072 pixels of each centered logo matched its source BMP in BGR555. B returned to Settings in both themes.",
+  "captures": ["ezfair/build/info-preview/air-info-light.png", "ezfair/build/info-preview/air-info-dark.png"],
+  "hardware_tested": false
+}

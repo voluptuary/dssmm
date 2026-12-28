@@ -6,7 +6,7 @@ import struct
 import subprocess
 
 from air_theme import apply_theme
-from package_air import ASSET_OFFSET, ASSET_SIZE, assemble
+from package_air import ASSET_OFFSET, ASSET_SIZE, assemble, with_info_logos
 from verify_air_payload import validate
 
 
@@ -298,7 +298,7 @@ def main():
     else:
         assets = bytearray(ASSET_SIZE)
         struct.pack_into("<H", assets, 0x94410, 0x7fff)  # text
-        rom = payload.ljust(ASSET_OFFSET, b"\0") + apply_theme(assets)
+        rom = payload.ljust(ASSET_OFFSET, b"\0") + with_info_logos(apply_theme(assets))
     card = args.sd_image
     if card is None:
         card = out_dir / "fixture-sd.img"

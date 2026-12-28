@@ -97,11 +97,19 @@ class AirPayload(unittest.TestCase):
             self.assertEqual(payload, update[:len(payload)])
             self.assertEqual(bytes(CHECKER.ASSET_OFFSET - len(payload)),
                              update[len(payload):CHECKER.ASSET_OFFSET])
-            self.assertEqual(assets, update[CHECKER.ASSET_OFFSET:])
+            bundled = update[CHECKER.ASSET_OFFSET:]
+            start = package_air.INFO_LOGO_OFFSET
+            logos = package_air.INFO_LOGO_FILE.read_bytes()
+            end = start + len(logos)
+            self.assertEqual(assets[:start], bundled[:start])
+            self.assertEqual(logos, bundled[start:end])
+            self.assertEqual(assets[end:], bundled[end:])
             # Custom UI with same LX16 tail is allowed.
             custom = bytearray(assets)
             custom[0] ^= 1
-            self.assertEqual(bytes(custom), package_air.assemble(payload, bytes(custom))[CHECKER.ASSET_OFFSET:])
+            custom_update = package_air.assemble(payload, bytes(custom))[CHECKER.ASSET_OFFSET:]
+            self.assertEqual(bytes(custom[:start]), custom_update[:start])
+            self.assertEqual(bundled[start:], custom_update[start:])
             # Wrong size or corrupted LX16 tail rejected.
             with self.assertRaisesRegex(ValueError, "size"):
                 package_air.assemble(payload, assets + b"!")

@@ -17,6 +17,8 @@ LX16_OFFSET = 0x95000
 LX16_SIZE = 0x716A0
 LX16_SHA256 = "f2416cacb492792bb2c56a7df864b88c7b2f0069c83cda7eea6c74cd00037f67"
 UPSTREAM_IMAGE_SHA256 = "a97a46124faf5a73dda597c1d047ac1b1e020fee22b6431d1d8ce326a778c101"
+INFO_LOGO_OFFSET = 0x02648  # Unused stock English manual slot.
+INFO_LOGO_FILE = Path(__file__).resolve().parents[1] / "images/info-logos.idx"
 
 
 def verify_asset(assets):
@@ -27,10 +29,17 @@ def verify_asset(assets):
         raise ValueError("image.bin LX16/FPGA tail does not match the pinned upstream asset")
 
 
+def with_info_logos(assets):
+    logos = INFO_LOGO_FILE.read_bytes()
+    if len(logos) != 4 + 256 * 2 + 2 * 128 * 24 or not logos.startswith(b"EZL1"):
+        raise ValueError("invalid AIR Info logos")
+    return assets[:INFO_LOGO_OFFSET] + logos + assets[INFO_LOGO_OFFSET + len(logos):]
+
+
 def assemble(payload, assets):
     validate(payload)
     verify_asset(assets)
-    return payload.ljust(ASSET_OFFSET, b"\0") + assets
+    return payload.ljust(ASSET_OFFSET, b"\0") + with_info_logos(assets)
 
 
 def read_upstream(path):

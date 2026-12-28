@@ -31,7 +31,7 @@ if [ -n "${AIR_ASSETS:-}${AIR_UPSTREAM:-}" ] || [ -f .upstream/image.bin ]; then
 import os
 from pathlib import Path
 
-from package_air import ASSET_OFFSET, read_upstream, verify_asset
+from package_air import ASSET_OFFSET, read_upstream, verify_asset, with_info_logos
 
 payload = Path("build-verify/ezairverify.gba").read_bytes()
 package = Path("build-verify/ezairkernel.bin").read_bytes()
@@ -39,12 +39,12 @@ assets = package[ASSET_OFFSET:]
 verify_asset(assets)
 assert package[:ASSET_OFFSET] == payload.ljust(ASSET_OFFSET, b"\0")
 if os.environ.get("AIR_ASSETS"):
-    assert assets == Path(os.environ["AIR_ASSETS"]).read_bytes()
+    assert assets == with_info_logos(Path(os.environ["AIR_ASSETS"]).read_bytes())
 else:
     from air_theme import apply_theme
 
     upstream = read_upstream(Path(os.environ.get("AIR_UPSTREAM") or ".upstream/image.bin"))
-    assert assets == apply_theme(upstream)
+    assert assets == with_info_logos(apply_theme(upstream))
     Path("build-verify/fixture-image.bin").write_bytes(assets)
 print("AIR package smoke: payload, zero padding, UI and pinned LX16 tail verified")
 PYTHON

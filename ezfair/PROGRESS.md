@@ -1,5 +1,13 @@
 # ezfair progress log
 
+## 2026-12-27 — Themed Info page
+
+- Settings > Info shows the centered EZ-FLASH logo, kernel version, board
+  variant, and project link. The logos use the unused stock English-manual
+  slot, leaving the fixed asset layout and FPGA data intact. Source `a04ae2a7`
+  passed the full verifier and both theme captures; see
+  [validation](docs/info-page-validation.json).
+
 ## 2026-12-27 — Online Help panel
 
 - Online Help draws the DSSMM repository address in the same striped

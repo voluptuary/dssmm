@@ -1,6 +1,7 @@
 /* EZ-FLASH AIR upstream (Apache-2.0); DSSMM browser navigation,
    bounds fixes, NOR catalog safety and artwork, long-name aliases, Recents,
    Favorites, NOR carousel art and built-in GBAtxt (.txt/.md), 2026-12-16. */
+/* DSSMM (2026-12-27): add the themed Info page to Settings. */
 /* DSSMM (2026-12-27): draw Online Help as a striped panel over the NOR grid. */
 /* DSSMM (2026-12-05): align Settings categories and immediate edits with DE. */
 /* DSSMM (2026-12-05): use shared SD settings for Interface changes. */
@@ -4404,11 +4405,45 @@ static void Restore_TopBarRect(const u16 *bg, int x, int y, int w, int h, int di
 }
 
 
-static const char *const help_online_lines[] =
+static void Draw_Info_Page(void)
 {
-	"For help visit:",
-	"github.com/voluptuary/dssmm",
-};
+	static const struct { const char *text; u8 y; } rows[] = {
+		{"DSSMM 8.5.0", 70},
+		{"EZ-FLASH AIR", 106},
+		{"For more info visit:", 122},
+		{"github.com/voluptuary/dssmm", 136},
+	};
+
+	ClearWithBG((u16 *)gImage_SD, 0, 19, 240, 141, 1);
+	Draw_TopBarGradient(1);
+	Draw_Topbar_PageTitle("Info");
+	u16 edge = air_dark ? RGB(15, 15, 15) : 0;
+	for(unsigned inset = 0; inset <= 2; inset += 2)
+	{
+		Clear(5 + inset, 20 + inset, 230 - 2 * inset, 1, edge, 1);
+		Clear(5 + inset, 154 - inset, 230 - 2 * inset, 1, edge, 1);
+		Clear(5 + inset, 21 + inset, 1, 133 - 2 * inset, edge, 1);
+		Clear(234 - inset, 21 + inset, 1, 133 - 2 * inset, edge, 1);
+	}
+	/* The package reserves the unused stock English-manual slot for Info. */
+	const u32 *logo = gImage_English_manual;
+	if(logo[0] == 0x314c5a45) /* EZL1 */
+	{
+		const u16 *palette = (const u16 *)(logo + 1);
+		const u8 *pixels = (const u8 *)(palette + 256) + (air_dark ? 128 * 24 : 0);
+		for(unsigned y = 34; y < 58; ++y)
+		{
+			volatile u16 *dst = VideoBuffer + y * 240 + 56;
+			for(unsigned x = 0; x < 128; ++x)
+				dst[x] = palette[*pixels++];
+		}
+	}
+	for(unsigned i = 0; i < sizeof(rows) / sizeof(rows[0]); ++i)
+	{
+		const char *text = rows[i].text;
+		DrawHZText12(text, 0, (240 - 6 * strlen(text)) / 2, rows[i].y, gl_color_text, 1);
+	}
+}
 
 static const char *const help_controls_lines[] =
 {
@@ -4599,22 +4634,10 @@ static void Draw_Help_Text_Page(const char *title, const char *const *text_lines
 	u32 start = page * lines_per_page;
 	u32 y = 24;
 	char pagemsg[24];
-	int online = text_lines == help_online_lines;
-	ClearWithBG((u16 *)(online ? gImage_NOR : gImage_SD), 0, 19, 240, 141, 1);
+	ClearWithBG((u16 *)gImage_SD, 0, 19, 240, 141, 1);
 	Draw_TopBarGradient(1);
 	DrawHZText12("DS Style", 0, 7, 4, 0x7fff, 1);
 	DrawHZText12((char *)title, 0, (240 - (int)strlen(title) * 6) / 2, 4, 0x7fff, 1);
-	if(online)
-	{
-		Draw_MenuPanel();
-		for(unsigned line = 0; line < sizeof(help_online_lines) / sizeof(help_online_lines[0]); ++line)
-		{
-			const char *message = help_online_lines[line];
-			DrawHZText12((char *)message, 0, (240 - strlen(message) * 6) / 2,
-				62 + 20 * line, gl_color_text, 1);
-		}
-		return;
-	}
 	snprintf(pagemsg, sizeof(pagemsg), "%lu/%lu", (unsigned long)(page + 1),
 		(unsigned long)((line_count + lines_per_page - 1) / lines_per_page));
 	DrawHZText12(pagemsg, 0, 232 - (int)strlen(pagemsg) * 6, 4, 0x7fff, 1);
@@ -4689,10 +4712,24 @@ static void Show_Help_Text_Pages(const char *title, const char *const *text_line
 	}
 }
 
+static void Show_Info_Page(void)
+{
+	Draw_Info_Page();
+	do
+	{
+		VBlankIntrWait();
+		scanKeys();
+	} while(!(keysDown() & KEY_B));
+	AIR_SFX_BACK();
+}
+
+enum { AIR_SETTINGS_INFO = 4, AIR_SETTINGS_HELP, AIR_SETTINGS_TOTAL };
+
 static int Show_Help_System(void)
 {
-	static const char *const topic_labels[] = {"Online guides", "Controls", "Using DS Style", "Artwork", "About"};
-	static const char *const topic_values[] = {">", ">", ">", ">", ">"};
+	static const char *const topic_labels[] = {"Controls", "Using DS Style", "Artwork", "About"};
+	static const char *const topic_values[] = {">", ">", ">", ">"};
+	const u32 topic_count = sizeof(topic_labels) / sizeof(topic_labels[0]);
 	u32 selected = 0;
 	int dirty = 1;
 	for(;;)
@@ -4700,7 +4737,7 @@ static int Show_Help_System(void)
 		VBlankIntrWait();
 		if(dirty)
 		{
-			Draw_Settings_Panes(4, 0, 1, topic_labels, topic_values, 5, selected);
+			Draw_Settings_Panes(AIR_SETTINGS_HELP, 0, 1, topic_labels, topic_values, topic_count, selected);
 			dirty = 0;
 		}
 		scanKeys();
@@ -4715,12 +4752,12 @@ static int Show_Help_System(void)
 			return 2;
 		if(keys & KEY_DOWN)
 		{
-			AIR_SFX_MOVE(); selected = Wrap_setting(selected, 5, 1);
+			AIR_SFX_MOVE(); selected = Wrap_setting(selected, topic_count, 1);
 			dirty = 1;
 		}
 		else if(keys & KEY_UP)
 		{
-			AIR_SFX_MOVE(); selected = Wrap_setting(selected, 5, -1);
+			AIR_SFX_MOVE(); selected = Wrap_setting(selected, topic_count, -1);
 			dirty = 1;
 		}
 		else if(keys & (KEY_A | KEY_RIGHT))
@@ -4728,10 +4765,9 @@ static int Show_Help_System(void)
 			AIR_SFX_ACCEPT();
 			switch(selected)
 			{
-				case 0: Show_Help_Text_Pages("Online Help", help_online_lines, sizeof(help_online_lines) / sizeof(help_online_lines[0])); break;
-				case 1: Show_Help_Text_Pages("Controls", help_controls_lines, sizeof(help_controls_lines) / sizeof(help_controls_lines[0])); break;
-				case 2: Show_Help_Text_Pages("Using DS Style", help_operation_lines, sizeof(help_operation_lines) / sizeof(help_operation_lines[0])); break;
-				case 3: Show_Help_Text_Pages("Artwork", help_artwork_lines, sizeof(help_artwork_lines) / sizeof(help_artwork_lines[0])); break;
+				case 0: Show_Help_Text_Pages("Controls", help_controls_lines, sizeof(help_controls_lines) / sizeof(help_controls_lines[0])); break;
+				case 1: Show_Help_Text_Pages("Using DS Style", help_operation_lines, sizeof(help_operation_lines) / sizeof(help_operation_lines[0])); break;
+				case 2: Show_Help_Text_Pages("Artwork", help_artwork_lines, sizeof(help_artwork_lines) / sizeof(help_artwork_lines[0])); break;
 				default: Show_Help_Text_Pages("About", help_about_lines, sizeof(help_about_lines) / sizeof(help_about_lines[0])); break;
 			}
 			dirty = 1;
@@ -5036,7 +5072,7 @@ static u32 Show_Start_window(u32 *selection)
 }
 
 //---------------------------------------------------------------------------------
-static const char *const settings_categories[] = {"Interface", "Games", "Hardware", "System", "Help"};
+static const char *const settings_categories[AIR_SETTINGS_TOTAL] = {"Interface", "Games", "Hardware", "System", "Info", "Help"};
 static u32 settings_category_sel;
 static u32 settings_option_sel[6];
 
@@ -5075,7 +5111,7 @@ static void Draw_Settings_Panes(int category, int page, int focus_options,
 	}
 	if(!focus_options)
 	{
-		for(int i = 0; i < 5; i++)
+		for(int i = 0; i < AIR_SETTINGS_TOTAL; i++)
 		{
 			u32 y = 24 + i * 14;
 			if(i == category)
@@ -5408,7 +5444,7 @@ static int Show_Settings_menu(void)
 		{
 			labels = help_labels;
 			values = opener_values;
-			count = 1;
+			count = settings_category_sel == AIR_SETTINGS_HELP ? 1 : 0;
 			sel_ptr = &settings_option_sel[4];
 		}
 		if(*sel_ptr >= count)
@@ -5421,6 +5457,12 @@ static int Show_Settings_menu(void)
 			scanKeys();
 			keys = (keysDown() & ~(KEY_L | KEY_R)) | (keysUp() & (KEY_L | KEY_R));
 		} while(!(keys & (KEY_A | KEY_B | KEY_L | KEY_R | KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT)));
+		if(!focus_options && settings_category_sel == AIR_SETTINGS_INFO && (keys & (KEY_A | KEY_RIGHT | KEY_R)))
+		{
+			AIR_SFX_ACCEPT();
+			Show_Info_Page();
+			continue;
+		}
 		if(keys & KEY_R)
 		{
 			if(!focus_options)
@@ -5446,9 +5488,9 @@ static int Show_Settings_menu(void)
 		if(!focus_options)
 		{
 			if(keys & KEY_UP)
-			{ AIR_SFX_MOVE(); settings_category_sel = Wrap_setting(settings_category_sel, 5, -1); }
+			{ AIR_SFX_MOVE(); settings_category_sel = Wrap_setting(settings_category_sel, AIR_SETTINGS_TOTAL, -1); }
 			else if(keys & KEY_DOWN)
-			{ AIR_SFX_MOVE(); settings_category_sel = Wrap_setting(settings_category_sel, 5, 1); }
+			{ AIR_SFX_MOVE(); settings_category_sel = Wrap_setting(settings_category_sel, AIR_SETTINGS_TOTAL, 1); }
 			else if(keys & (KEY_A | KEY_RIGHT))
 				focus_options = 1;
 			continue;

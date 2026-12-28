@@ -19,7 +19,7 @@ must pass the same LX16 check.
 | Region | Offset | Bytes | Representation |
 | --- | ---: | ---: | --- |
 | Chinese_manual | 0x00000 | 9800 | 70×70 |
-| English_manual | 0x02648 | 9800 | 70×70 |
+| English_manual | 0x02648 | 9800 | Stock 70×70 slot; DSSMM packages store Info logos here |
 | splash | 0x04C90 | 76800 | 240×160 |
 | NOR | 0x17890 | 76800 | 240×160 |
 | SD | 0x2A490 | 76800 | 240×160 |
@@ -64,7 +64,12 @@ splash, browser, settings, help, Recents and dialog backgrounds. Use
 `AIR_UPSTREAM=/absolute/path/to/stock/image.bin` for an offline build, or place
 the pinned file at `ezfair/.upstream/image.bin`. Otherwise, the packager
 downloads the pinned base. Use `AIR_ASSETS=/absolute/path/to/image.bin` to
-package a finished asset image, including the original stock image.
+package a finished asset image, including the original stock image. Packaging
+adds the two required Info logos to the unused stock English-manual slot,
+preserving all bytes outside the logo data and the fixed FPGA offset. The
+logo data uses an `EZL1` header, a 256-entry BGR555 palette, and two top-down
+128×24 indexed images derived from `docs/media/ez-flash-logo.bmp` (Light) and
+`docs/media/ez-flash.bmp` (Dark).
 
 To edit the DSSMM assets:
 
