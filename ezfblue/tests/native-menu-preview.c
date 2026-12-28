@@ -77,8 +77,7 @@ static void preview_draw(unsigned scene,unsigned selected) {
         unsigned category=categories[scene-2];Launcher_SettingsSelectCategory(category);
         Launcher_SettingsDrawList(Launcher_SettingsCategoryTitle(category),launcher_settings_active_total,selected%launcher_settings_active_total,0,Launcher_SettingsActiveGetLine);
     } else if(scene==6) {
-        const char *lines[]={"DS Style visual reference","Actual kernel renderer","Deterministic test data","No flashcard IO"};
-        Launcher_DrawHelpTextPage("Info",lines,4,0);
+        Launcher_DrawInfo();
     } else {
         gl_show_Thumbnail=scene==8?LAUNCHER_VIEW_VERTICAL:LAUNCHER_VIEW_HORIZONTAL;
         launcher_effective_show_thumbnail=gl_show_Thumbnail;
@@ -100,6 +99,7 @@ int main(void) {
     LoadEnglish();
     strcpy(launcher_system_name,"Test User");
     launcher_theme_index=0;
+    launcher_dark_mode=PREVIEW_DARK;
     unsigned scene=PREVIEW_SCENE,selected=PREVIEW_SCENE==9?0:(PREVIEW_SCENE==10?3:(PREVIEW_SCENE>=7?1:0));
     const volatile u8 *request=(const volatile u8*)0x0e000000;
     if(request[0]==0xd6 && request[1]<11 && request[2]==0xaa)scene=request[1];
