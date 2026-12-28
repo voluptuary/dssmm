@@ -42,6 +42,15 @@ the asset segment or changing the LX16/FPGA bytes. SuperFW uses its shared
 lined panel for Online Help and aligns the Help topic list with the other
 Settings lists on all three boards.
 
+The Info and Help changes passed the hosted checks for
+[DE](https://github.com/voluptuary/dssmm/actions/runs/52231680013),
+[Original OMEGA](https://github.com/voluptuary/dssmm/actions/runs/52231682573),
+[BLUE](https://github.com/voluptuary/dssmm/actions/runs/52231689372),
+[AIR](https://github.com/voluptuary/dssmm/actions/runs/52232408890), and
+[SuperFW](https://github.com/voluptuary/dssmm/actions/runs/52231641577).
+Native mGBA captures checked SuperFW's Help list with both fonts in both
+themes.
+
 On DE, Top bar color and Accent color are independent and include Dark
 and Light. Either redraws without a synchronous card write. The final
 selection commits after 24 idle VBlanks, before another edit, or on exit.
