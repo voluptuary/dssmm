@@ -3640,22 +3640,18 @@ static const char *const help_about_lines[]={
   "SuperFW by davidgfnet",
   "DS Style by FrankieT19",
   "Mixed by Merkin",
-  NULL
-};
-static const char *const help_online_lines[]={
-  "For help visit:",
+  "For more info visit:",
   "github.com/voluptuary/dssmm",
   NULL
 };
-enum {HELP_ONLINE_TOPIC=5};
-static unsigned launcher_help_topic_total(void) {return HELP_ONLINE_TOPIC+1;}
+enum {HELP_TOPIC_COUNT=5};
+static unsigned launcher_help_topic_total(void) {return HELP_TOPIC_COUNT;}
 static const char *launcher_help_topic_name(unsigned topic) {
   switch(topic) {
   case 1:return "Operation";
   case 2:return "Artwork";
   case 3:return "Plugins";
   case 4:return "About";
-  case HELP_ONLINE_TOPIC:return "Online Help";
   default:return "Controls";
   }
 }
@@ -3665,7 +3661,6 @@ static const char *const *launcher_help_lines(unsigned topic) {
   case 2:return help_artwork_lines;
   case 3:return help_plugins_lines;
   case 4:return help_about_lines;
-  case HELP_ONLINE_TOPIC:return help_online_lines;
   default:return help_controls_lines;
   }
 }
@@ -3707,12 +3702,8 @@ static void render_launcher_help_topic(volatile uint8_t *frame) {
   const int line_h=14;
   unsigned rows=launcher_help_line_total(launcher_help_topic);
   if(rows>7)rows=7;
-  for(unsigned i=0;i<rows;++i) {
-    if(launcher_help_topic==HELP_ONLINE_TOPIC)
-      draw_central_text(lines[i],frame,120,62+(int)i*20);
-    else
-      draw_text_ovf(lines[i],frame,8,row0+(int)i*line_h,224);
-  }
+  for(unsigned i=0;i<rows;++i)
+    draw_text_ovf(lines[i],frame,8,row0+(int)i*line_h,224);
   /* One fixed hint row on every topic page, two pixels below the old
      seven-line position. */
   const int hint_y=menu_font==FONT_STYLE_DSSMM?134:132;
