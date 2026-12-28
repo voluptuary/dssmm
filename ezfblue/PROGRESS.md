@@ -6,6 +6,14 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-27 — Shared browser graphics and Online Help
+
+- NOR, Horizontal, and Vertical share a lossless scanline pool; List repeats
+  two aligned rows. Artwork motion and dirty repairs use the same background
+  source as a full draw. Accent icons share indexed shapes.
+- Online Help draws the repository address in a procedural popup over the
+  grid. Standalone payload measured 1,518,624 bytes; the stock seal remains.
+
 ## 2026-12-27 — Procedural popup chrome
 
 - Replace both built-in MENU textures (8,760 linked bytes) with the same
