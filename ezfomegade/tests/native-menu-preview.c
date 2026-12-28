@@ -390,7 +390,8 @@ static void preview_draw(unsigned scene,unsigned selected) {
         unsigned category=categories[scene-2];Launcher_SettingsSelectCategory(category);
         Launcher_SettingsDrawList(Launcher_SettingsCategoryTitle(category),launcher_settings_active_total,selected%launcher_settings_active_total,0,Launcher_SettingsActiveGetLine);
     } else if(scene==6) {
-        Launcher_DrawHelpOnline();
+        Launcher_DrawHelpTextPage("Info", launcher_info_lines,
+            sizeof(launcher_info_lines) / sizeof(launcher_info_lines[0]), 0);
     } else {
         gl_show_Thumbnail=scene==8?LAUNCHER_VIEW_VERTICAL:scene==11?LAUNCHER_VIEW_LIST_ART:scene==12?LAUNCHER_VIEW_LIST:LAUNCHER_VIEW_HORIZONTAL;
         launcher_effective_show_thumbnail=gl_show_Thumbnail;
@@ -428,6 +429,7 @@ int main(void) {
 #define PREVIEW_THEME_INDEX 0
 #endif
     launcher_theme_index=PREVIEW_THEME_INDEX;
+    launcher_topbar_colour=PREVIEW_THEME_INDEX;
 #ifdef PREVIEW_DARK
     launcher_dark_mode=PREVIEW_DARK;
 #endif

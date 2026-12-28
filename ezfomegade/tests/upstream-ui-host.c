@@ -13,7 +13,7 @@ typedef int PAGE_NUM;
 #define FR_OK 0
 #define SD_list 0
 #define SET_win 2
-#define SETTINGS_CATEGORY_SYSTEM 3
+#define SETTINGS_CATEGORY_SYSTEM 4
 #define DSTEXT_ON "On"
 #define DSTEXT_OFF "Off"
 #define LAUNCHER_WRAP_OFF 0

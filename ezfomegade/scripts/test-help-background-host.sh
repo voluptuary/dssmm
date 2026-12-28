@@ -4,50 +4,68 @@ repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 kernel="$repo_root/source/ezkernelnew.c"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-awk '/^static void Launcher_DrawHelpOnline\(void\)/ { copy = 1 }
+awk '/^static (int Launcher_HelpLineShouldCenter|const char \*Launcher_LayoutHelpLine|void Launcher_DrawHelpTextPage|const char \*const launcher_info_lines)/ { copy = 1 }
      copy { print }
-     copy && /^}/ { exit }' "$kernel" > "$tmp/online-help.h"
+     copy && /^}/ { copy = 0 }' "$kernel" > "$tmp/help-under-test.h"
 "${HOST_CC:-cc}" -std=c11 -Wall -Wextra -Werror -I "$tmp" -x c -o "$tmp/test" - <<'C'
 #include <assert.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 
 #define HELP 1
-#define DSTEXT_HELP_TITLE "Help"
+#define DSSMM_BUILD_TEXT "42"
+#define RGB(r,g,b) ((r)|((g)<<5)|((b)<<10))
+typedef unsigned long u32;
+typedef uint16_t u16;
+typedef char TCHAR;
+static const u16 fixture_bg[2];
+#define gImage_SD_LIST fixture_bg
+static int launcher_dark_mode;
 
-static unsigned step;
+static unsigned frames, links, prompt, build;
 static const unsigned gl_color_text = 123;
 
-static void Launcher_DrawNorGridBackground(void) { assert(step++ == 0); }
-static void Launcher_DrawTopbarName(unsigned page) { assert(step++ == 1 && page == HELP); }
-static void Launcher_DrawTopbarTitle(unsigned page, const char *title)
+static void Launcher_DrawThemeBGFull(const u16 *bg) { assert(bg == fixture_bg); }
+static void Launcher_ClearListBodyBackground(void) {}
+static void Launcher_DrawTopbarName(u32 page) { assert(page == HELP); }
+static void Launcher_DrawTopbarTitle(u32 page, const char *title) { assert(page == HELP && *title); }
+static void Launcher_DrawHelpPageNumber(u32 page, u32 total) { assert(page < total); }
+static const char *Launcher_MotionText(int item) { (void)item; return "Motion"; }
+static int DrawText12VisibleLength(char *text) { return strlen(text); }
+static void Launcher_DrawPopupRect(unsigned x, unsigned y, unsigned w, unsigned h, u16 ink)
 {
-    assert(step++ == 2 && page == HELP && strcmp(title, "Help") == 0);
-}
-static void Launcher_DrawHelpClock(unsigned force) { assert(step++ == 3 && force == 1); }
-static void Launcher_DrawPopupPanel(unsigned x, unsigned y)
-{
-    assert(step++ == 4 && x == 36 && y == 25);
+    assert(y == x + 15 && w + 2 * x == 240 && y + h <= 155 && ink == 0);
+    ++frames;
 }
 static void DrawHZText12(char *text, unsigned count, unsigned x, unsigned y,
                          unsigned color, int direct)
 {
     assert(count == 0 && color == gl_color_text && direct == 1);
-    unsigned width = 6 * strlen(text);
-    assert(x >= 39 && x + width <= 201 && 2 * x + width == 240);
-    if(step++ == 5)
-        assert(strcmp(text, "For help visit:") == 0 && y == 62);
-    else
-        assert(strcmp(text, "github.com/voluptuary/dssmm") == 0 && y == 82);
+    if(!strcmp(text, "For more info visit:"))
+    {
+        assert(y == 122 && 2 * x + 6 * strlen(text) == 240);
+        ++prompt;
+    }
+    if(!strcmp(text, "github.com/voluptuary/dssmm"))
+    {
+        assert(y == 136 && 2 * x + 6 * strlen(text) == 240);
+        ++links;
+    }
+    if(!strcmp(text, "DSSMM Build 42"))
+        ++build;
 }
 
-#include "online-help.h"
+#include "help-under-test.h"
 
 int main(void)
 {
-    Launcher_DrawHelpOnline();
-    assert(step == 7);
-    puts("Online Help: NOR grid and popup with centered repository address.");
+    Launcher_DrawHelpTextPage("Info", launcher_info_lines, 9, 0);
+    assert(frames == 2 && links == 1 && prompt == 1 && build == 1);
+    const char *wide[] = {"0123456789012345678901234567890123456789"};
+    Launcher_DrawHelpTextPage("Help", wide, 1, 0);
+    assert(frames == 2);
+    puts("Info link and build number are centered; Help frames require padding.");
     return 0;
 }
 C

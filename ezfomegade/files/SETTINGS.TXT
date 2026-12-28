@@ -6,10 +6,13 @@
 Theme = Light
 
 # Options: Pale Blue, Light Blue, Blue, Dark Blue, Green, Pale Green, Bright Green, Lime, Yellow, Red, Orange, Brown, Pink, Pale Pink, Magenta, Purple
-# Colour controls the top bar, icons, and selection colour.
+# Colour is the fallback for both controls and is used by older kernels.
 Colour = Pale Blue
+# Optional overrides accept the above colors plus Dark and Light.
+# Top bar color = Pale Blue
+# Accent color = Pale Blue
 
-# Load style reads .bin files from /SYSTEM/KERNELS.
+# Settings > Load style reads .bin files from /SYSTEM/KERNELS.
 # Select one from the settings menu to prepare it for installation.
 
 # Options: On, Off

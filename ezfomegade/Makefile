@@ -175,6 +175,13 @@ $(OUTPUT).gba	:	$(OUTPUT).elf
 
 $(OUTPUT).elf	:	$(OFILES)
 
+$(filter ezkernelnew.o native-menu-%.o,$(OFILES_SOURCES)): dssmm-build.h
+
+dssmm-build.h: FORCE
+	@number=$$(git -C "$(dir $(OUTPUT))" rev-list --count HEAD 2>/dev/null || printf 'unknown'); \
+	printf '#define DSSMM_BUILD_TEXT "%s"\n' "$$number" > "$@.tmp"; \
+	if cmp -s "$@.tmp" "$@"; then rm -f "$@.tmp"; else mv "$@.tmp" "$@"; fi
+
 satoru.gba: $(dir $(OUTPUT))scripts/build-satoru.sh FORCE
 	bash "$<" ezflash "$@"
 
