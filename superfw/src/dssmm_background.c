@@ -35,11 +35,40 @@ void dssmm_background_clear(volatile uint8_t *frame,bool dark,unsigned x,unsigne
     for(unsigned col=0;col<width/2;++col)dest[col]=color|(color<<8);
   }
 }
+static NOINLINE void draw_horizontal_caption(volatile uint8_t *frame,bool dark) {
+  const uint8_t *colors=dssmm_caption_colors[dark];
+  unsigned edge=colors[0], gap=colors[1], left=colors[2], right=colors[3], stripe=colors[4];
+  /* The panel occupies x=39..200. Preserve x=38 and x=201 in the
+     first and last Mode 4 halfwords. */
+  for(unsigned y=112;y<=157;++y) {
+    volatile uint16_t *row=(volatile uint16_t*)(frame+y*240+38);
+    row[0]=(row[0]&0xff)|(edge<<8);
+    row[81]=(row[81]&0xff00)|edge;
+    unsigned fill, first, last;
+    if(y==112 || y==157)
+      fill=first=last=edge|(edge<<8);
+    else if(y==113 || y==156)
+      fill=first=last=gap|(gap<<8);
+    else {
+      fill=(y==114 || y==155)?right:(y&1)?gap:stripe;
+      fill|=fill<<8;
+      first=gap|(left<<8);
+      last=right|(gap<<8);
+    }
+    row[1]=first;
+#ifdef __GBA__
+    dma_memset16(row+2,fill,78);
+#else
+    for(unsigned i=2;i<80;++i)row[i]=fill;
+#endif
+    row[80]=last;
+  }
+}
+
 IWRAM_CODE NOINLINE void dssmm_background_draw(volatile uint8_t *frame,bool dark,unsigned kind) {
-  /* Stream index: kinds 1..5 map to 0..4; LIST (0) is the appended
-     sixth stream (index 5, generated from DE SD_LIST). */
-  unsigned stream_index = kind==DSSMM_BG_LIST ? 5 : kind-1;
-  if(stream_index>5){dssmm_background_clear(frame,dark,0,0,240,160);return;}
+  static const uint8_t stream_indices[]={4,0,1,3,2,3};
+  if(kind>DSSMM_BG_GRID){dssmm_background_clear(frame,dark,0,0,240,160);return;}
+  unsigned stream_index=stream_indices[kind];
 #ifdef DSSMM_EXTERNAL_BACKGROUNDS
 #ifdef FONTS_EXT
   const unsigned base=DSSMM_BG_BASE_EXTENDED;
@@ -53,13 +82,13 @@ IWRAM_CODE NOINLINE void dssmm_background_draw(volatile uint8_t *frame,bool dark
   const uint16_t *source=(const uint16_t *)(asset+dssmm_stream_offsets[dark][stream_index]);
   unsigned words=dssmm_stream_lengths[dark][stream_index];
 #else
-  static const uint16_t * const streams[2][6]={
-    {dssmm_light_start,dssmm_light_settings,dssmm_light_horizontal,dssmm_light_vertical,dssmm_light_grid,dssmm_light_list},
-    {dssmm_dark_start,dssmm_dark_settings,dssmm_dark_horizontal,dssmm_dark_vertical,dssmm_dark_grid,dssmm_dark_list}
+  static const uint16_t * const streams[2][5]={
+    {dssmm_light_start,dssmm_light_settings,dssmm_light_vertical,dssmm_light_grid,dssmm_light_list},
+    {dssmm_dark_start,dssmm_dark_settings,dssmm_dark_vertical,dssmm_dark_grid,dssmm_dark_list}
   };
-  static const unsigned lengths[2][6]={
-    {sizeof(dssmm_light_start)/2,sizeof(dssmm_light_settings)/2,sizeof(dssmm_light_horizontal)/2,sizeof(dssmm_light_vertical)/2,sizeof(dssmm_light_grid)/2,sizeof(dssmm_light_list)/2},
-    {sizeof(dssmm_dark_start)/2,sizeof(dssmm_dark_settings)/2,sizeof(dssmm_dark_horizontal)/2,sizeof(dssmm_dark_vertical)/2,sizeof(dssmm_dark_grid)/2,sizeof(dssmm_dark_list)/2}
+  static const unsigned lengths[2][5]={
+    {sizeof(dssmm_light_start)/2,sizeof(dssmm_light_settings)/2,sizeof(dssmm_light_vertical)/2,sizeof(dssmm_light_grid)/2,sizeof(dssmm_light_list)/2},
+    {sizeof(dssmm_dark_start)/2,sizeof(dssmm_dark_settings)/2,sizeof(dssmm_dark_vertical)/2,sizeof(dssmm_dark_grid)/2,sizeof(dssmm_dark_list)/2}
   };
   const uint16_t *source=streams[dark][stream_index];
   unsigned words=lengths[dark][stream_index];
@@ -78,6 +107,7 @@ IWRAM_CODE NOINLINE void dssmm_background_draw(volatile uint8_t *frame,bool dark
       for(unsigned i=0;i<length;++i)out[pos+i]=value;
     pos+=length;
   }
+  if(kind==DSSMM_BG_HORIZONTAL)draw_horizontal_caption(frame,dark);
 }
 
 const uint8_t *dssmm_icon_pixels(unsigned expected_size) {

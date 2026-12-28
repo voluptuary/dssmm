@@ -33,7 +33,7 @@ static unsigned start_screen_enabled=1;
 static unsigned frame_count;
 typedef struct { int16_t x,y,w,h; } t_start_rect;
 static struct { t_start_rect from,to; unsigned start; bool active; } launcher_motion;
-static struct { int16_t from_y,to_y; unsigned start; bool active; } settings_motion;
+static struct { int16_t from_y,to_y; unsigned start; bool active; } settings_motion,set_motion;
 static struct {unsigned menu_tab;struct {int selector,seloff,maxentries;} recent;struct {unsigned selector;} set;struct {int selector,seloff;} uiset;struct {char cpath[256];} browser;} smenu;
 static unsigned ui_return_selector;
 static unsigned ui_option_position(unsigned option){return option;}
@@ -43,12 +43,24 @@ static void open_menu_clock(void){++clock_opens;}
 static void browser_invalidate_artwork(void){++invalidations;}
 static void launcher_invalidate(void){}
 static void keypress_menu_recent(unsigned keys){assert(keys==KEY_BUTTA);++recent_actions;}
+enum {MAX_BACKUP_CNT=5, hotkey_listcnt=3, PatchTotalCNT=3, RTC_SPEED_CNT=4};
+static unsigned fast_ewram, use_fastew, use_slowld;
+#ifdef SUPPORT_NORGAMES
+static unsigned use_verify_nor;
+#endif
+static unsigned hotkey_combo, backup_sram_default, patcher_default, rtcspeed_default;
+static unsigned boot_bios_splash, enable_cheats, ingamemenu_default, rtcpatch_default;
+static unsigned autoload_default, autosave_default, autosave_prefer_ds, rtcvalue_default;
+static struct {struct {unsigned val;bool menu_clock;void (*callback)(void);} rtcpop;} spop;
+static unsigned date2timestamp(unsigned *val){return *val;}
+static void timestamp2date(unsigned val,unsigned *out){*out=val;}
 '''+s[a:b]+'\nstatic void press(unsigned newkeys) {\n'
 a=s.index('enum {\n  SettTitle1');b=s.index('\n};',a)+3
 nav=s[s.index('static void launcher_move('):s.index('\n}',s.index('static void launcher_move('))+2]
 settings_nav=s[s.index('static void launcher_settings_move('):s.index('\n}',s.index('static void launcher_settings_move('))+2]
 motion=s[s.index('static t_start_rect launcher_selection_rect('):s.index('static void launcher_draw_selection(')]
-out=out.replace('static void press(unsigned newkeys) {\n',s[a:b]+'\n'+s[s.index('static unsigned settings_visible_rows('):s.index('static int set_sel_y(')]+'\n'+motion+'\n'+nav+'\n'+settings_nav+'\nstatic void press(unsigned newkeys) {\n')
+settings_press=s[s.index('static void keypress_menu_settings('):s.index('/* Keep saved palette IDs')]
+out=out.replace('static void press(unsigned newkeys) {\n',s[a:b]+'\n'+s[s.index('static unsigned settings_visible_rows('):s.index('static int set_sel_y(')]+'\n'+motion+'\n'+nav+'\n'+settings_nav+'\nstatic int set_motion_y(void){return 24;}\n#define fastew fast_ewram\n'+settings_press+'\nstatic void press(unsigned newkeys) {\n')
 a=s.index('    /* Queue a snapshot on exit',s.index('void menu_keypress('));b=s.index('    // Menu change via trigger buttons',a)
 out+=s[a:b]+'''}
 int main(void) {
@@ -98,12 +110,19 @@ int main(void) {
  assert(settings_row_visible(SettHotkey,0) && !settings_row_visible(SettFastSD,0));
  assert(settings_option_at(settings_group_total()-1)==DefsPrefDS);
  smenu.set.selector=SettHotkey;settings_move(KEY_BUTTDOWN);assert(smenu.set.selector==SettSaveBkp);
+ backup_sram_default=MAX_BACKUP_CNT;
+ keypress_menu_settings(KEY_BUTTA);assert(!backup_sram_default);
+ keypress_menu_settings(KEY_BUTTLEFT);assert(backup_sram_default==MAX_BACKUP_CNT);
+ keypress_menu_settings(KEY_BUTTA|KEY_BUTTLEFT);assert(!backup_sram_default);
+ smenu.set.selector=DefsGamMenu;keypress_menu_settings(KEY_BUTTA);assert(ingamemenu_default==1);
+ smenu.set.selector=DefsRTCVal;keypress_menu_settings(KEY_BUTTA);assert(spop.rtcpop.callback);
  for(unsigned i=0;i<30;++i)settings_move(KEY_BUTTDOWN);
  assert(smenu.set.selector==DefsPrefDS);settings_move(KEY_BUTTDOWN);assert(smenu.set.selector==DefsPrefDS);
  for(unsigned i=0;i<30;++i)settings_move(KEY_BUTTUP);
  assert(smenu.set.selector==SettHotkey);
  launcher_settings_group=2;
  assert(settings_option_at(0)==SettBootType);
+ smenu.set.selector=SettBootType;keypress_menu_settings(KEY_BUTTA);assert(boot_bios_splash==1);
  assert(settings_position(SettCheatEn)==settings_group_total());
  assert(!settings_row_visible(DefsPatchEng,0));
  for(unsigned i=0;i<settings_group_total();++i)assert(settings_position(settings_option_at(i))==i);

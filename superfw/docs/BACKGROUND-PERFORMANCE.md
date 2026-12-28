@@ -1,13 +1,17 @@
 # Background rendering and profiling
 
-Ten active Light/Dark backgrounds use the DBR2 run-fill resource pack. Each
+Ten stored Light/Dark streams use the DBR3 run-fill resource pack. Horizontal
+draws use the grid stream and rebuild the caption frame before caching the page.
+Each
 16-bit token stores two4-bit palette indices and a run length of1–256 halfwords.
 The decoder bounds each run against the remaining frame; DMA3 fills long runs,
 and aligned halfword stores handle short tails. Background/scaler hot functions
 run in IWRAM. Existing settled-frame and selected-image reuse remain unchanged.
 No new image buffer or hardware driver is added.
 
-The native font prefixes and header sizes remain byte-identical. Retiring unused
+The native font prefixes and header sizes remain byte-identical. DBR3 drops
+7,008 bytes of duplicate Horizontal streams. The SD/Lite UPKR benefit is much
+smaller; the Chis pack stores these bytes raw. Historically, retiring unused
 QR Help streams reduces the appended blob from58652 to33320bytes and leaves
 491520bytes in the rounded extended-font resource partition. Help now uses an
 opaque framed panel. Build624 used DBR1/twelve backgrounds; historical validation
