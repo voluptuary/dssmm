@@ -32,6 +32,7 @@
 #include "GBApatch.h"
 #include "showcht.h"
 #include "launcher_version.h"
+#include "info_logo.h"
 #ifdef DSSMM_BUILD_STAMP
 #include "dssmm-build.h"
 #else
@@ -12807,15 +12808,40 @@ static void Launcher_ShowHelpTextPages(const char *title, const char *const *lin
     Launcher_ShowHelpTextPagesEx(title, lines, line_count, 0);
 }
 
-static const char *const launcher_info_lines[] = {
-    "", "", "@center:DSSMM Build " DSSMM_BUILD_TEXT, "", "", "",
-    "", "@center:For more info visit:", "@center:github.com/voluptuary/dssmm"
-};
+static void Launcher_DrawInfo(void)
+{
+    static const struct { const char *text; u8 y; } rows[] = {
+        {"DSSMM " LAUNCHER_VERSION_TEXT " Build " DSSMM_BUILD_TEXT, 70},
+        {"OMEGA DE Rev. A/B", 106},
+        {"For more info visit:", 122},
+        {"github.com/voluptuary/dssmm", 136},
+    };
+
+    Launcher_DrawThemeBGFull((const u16*)gImage_SD_LIST);
+    Launcher_ClearListBodyBackground();
+    Launcher_DrawTopbarName(HELP);
+    Launcher_DrawTopbarTitle(HELP, "Info");
+    u16 edge = launcher_dark_mode ? RGB(15, 15, 15) : RGB(0, 0, 0);
+    Launcher_DrawPopupRect(5, 20, 230, 135, edge);
+    Launcher_DrawPopupRect(7, 22, 226, 131, edge);
+    DrawInfoLogo(VideoBuffer, launcher_dark_mode);
+    for(unsigned i = 0; i < sizeof(rows) / sizeof(rows[0]); ++i)
+    {
+        const char *text = rows[i].text;
+        DrawHZText12((char*)text, 0, (240 - 6 * strlen(text)) / 2, rows[i].y, gl_color_text, 1);
+    }
+}
 
 static void Launcher_ShowInfo(void)
 {
-    Launcher_ShowHelpTextPages("Info", launcher_info_lines,
-        sizeof(launcher_info_lines) / sizeof(launcher_info_lines[0]));
+    Launcher_DrawInfo();
+    do
+    {
+        VBlankIntrWait();
+        UIAudio_Update();
+        scanKeys();
+    } while(!(keysDown() & KEY_B));
+    UIAudio_PlayBack();
 }
 
 static void Launcher_DrawHelpControls(void)
