@@ -25,7 +25,7 @@
 - Result (2026-12-07): all six launch-matrix cases pass on BLUE, including
   `pocketnes-plugin`. Development kernel image: 1,978,464-byte compact payload (sealed stock-size image 2,124,252 bytes).
 
-Space note: embedding PocketNES (122,088-byte LZ payload) alongside
+Historical space note (2026-12-07): embedding PocketNES (122,088-byte LZ payload) alongside
 Satoru required reclaiming ROM space. The Help page backgrounds
 (`gImage_HELP_DARK`/`BLANK`) are only rendered after user interaction, so
 they are now stored LZ77-compressed (`images/{dark,blank}/HELP_lz.h`,

@@ -173,7 +173,7 @@ Output is log-first: the full transcript is in repository-root
   type as built-in plugin 8 in `Check_file_type()`, no `/SYSTEM/PLUG`
   lookup). Space was reclaimed by LZ77-compressing the interaction-only
   Help backgrounds (153,600 -> 18,524 bytes,
-  `scripts/generate-help-backgrounds.py`, materialized into the file-cache
+  [historical generator](https://github.com/voluptuary/dssmm/blob/7fb2d0fd787f66bd37e6ad5dc24ffd4d8646a92c/ezfomegade/scripts/generate-help-backgrounds.py), materialized into the file-cache
   buffer on Help entry; pixels identical). Kernel 2,042,224 bytes,
   54,928 below the 2 MiB limit. `pocketnes-plugin` launch-fixture case
   passes with `f_stat` always missing (see `docs/plugins/POCKETNES.md`).

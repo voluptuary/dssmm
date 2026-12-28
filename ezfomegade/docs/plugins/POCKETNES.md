@@ -26,7 +26,7 @@
   `pocketnes-plugin`. Kernel image 1,957,800 bytes (139,352 below the
   2 MiB limit).
 
-Space note: embedding PocketNES (122,088-byte LZ payload) alongside
+Historical space note (2026-12-07): embedding PocketNES (122,088-byte LZ payload) alongside
 Satoru required reclaiming ROM space. The Help page backgrounds
 (`gImage_HELP_DARK`/`BLANK`) are only rendered after user interaction, so
 they are now stored LZ77-compressed (`images/{dark,blank}/HELP_lz.h`,
