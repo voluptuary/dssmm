@@ -1,5 +1,5 @@
 {
-  "source_commit": "b15f072c62e0dfc480a2049aa78eac818b8fb6a3",
+  "source_commit": "fbf0aec977fa33ec08850300d92133a4226143e7",
   "source_dirty": false,
   "command": "make verify-ezfair",
   "result": "PASS: pinned upstream package and LX16 validation, 25 host scripts, and all 27 mGBA cases.",
