@@ -432,3 +432,7 @@ scripts: PCE pin sha; PocketNES now verifies + stages the vendored
 release binary. Full `make verify-ezfblue` PASS incl. gated boot
 harness and native plugin-launch fixtures for the updated payloads.
 Software/emulator evidence only; BLUE remains hardware-untested.
+
+## Info board row and theme logo follow-up
+
+`43880c24`: `make verify-ezfblue` passed (`build/verify-ezfblue.log`). mGBA linked native scene 6 in Light and Dark: 3072 logo pixels matched the source BMP in BGR555, and all 308 outline pixels matched the theme color in each capture. The board row starts at y=96. Cartridge testing is pending.
