@@ -85,6 +85,30 @@ class AirPayload(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "missing"):
             CHECKER.validate_ewram("__eheap_end A 2040000")
 
+    def test_info_logo_slot_matches_themed_sources(self):
+        logos = package_air.INFO_LOGO_FILE.read_bytes()
+        self.assertEqual(6660, len(logos))
+        self.assertEqual(b"EZL1", logos[:4])
+        palette = struct.unpack("<256H", logos[4:516])
+        media = ROOT.parent / "docs/media"
+        for offset, name in ((516, "ez-flash.bmp"),
+                             (516 + 128 * 24, "ez-flash-logo.bmp")):
+            bmp = (media / name).read_bytes()
+            width, height = struct.unpack_from("<ii", bmp, 18)
+            bpp = struct.unpack_from("<H", bmp, 28)[0]
+            data_offset = struct.unpack_from("<I", bmp, 10)[0]
+            self.assertEqual((128, 24, 32), (width, height, bpp))
+            expected = []
+            for y in range(abs(height)):
+                row = abs(height) - 1 - y if height > 0 else y
+                start = data_offset + row * width * 4
+                for x in range(width):
+                    blue, green, red, _ = bmp[start + x * 4:start + x * 4 + 4]
+                    expected.append((red >> 3) | ((green >> 3) << 5) |
+                                    ((blue >> 3) << 10))
+            pixels = logos[offset:offset + 128 * 24]
+            self.assertEqual(expected, [palette[index] for index in pixels])
+
     def test_update_layout_and_asset_pin(self):
         payload = bytes(valid_payload())
         assets = bytearray(b"synthetic AIR assets".ljust(package_air.LX16_OFFSET + package_air.LX16_SIZE, b"\0"))

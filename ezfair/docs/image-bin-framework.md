@@ -68,8 +68,9 @@ package a finished asset image, including the original stock image. Packaging
 adds the two required Info logos to the unused stock English-manual slot,
 preserving all bytes outside the logo data and the fixed FPGA offset. The
 logo data uses an `EZL1` header, a 256-entry BGR555 palette, and two top-down
-128×24 indexed images derived from `docs/media/ez-flash-logo.bmp` (Light) and
-`docs/media/ez-flash.bmp` (Dark).
+128×24 indexed images derived from `docs/media/ez-flash.bmp` (Light) and
+`docs/media/ez-flash-logo.bmp` (Dark). Info draws a one-pixel outline outside
+the image: black in Light and white in Dark.
 
 To edit the DSSMM assets:
 

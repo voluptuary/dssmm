@@ -2,6 +2,7 @@
    bounds fixes, NOR catalog safety and artwork, long-name aliases, Recents,
    Favorites, NOR carousel art and built-in GBAtxt (.txt/.md), 2026-12-16. */
 /* DSSMM (2026-12-27): add the themed Info page to Settings. */
+/* DSSMM (2026-12-28): center the Info board row and outline the logo. */
 /* DSSMM (2026-12-27): draw Online Help as a striped panel over the NOR grid. */
 /* DSSMM (2026-12-05): align Settings categories and immediate edits with DE. */
 /* DSSMM (2026-12-05): use shared SD settings for Interface changes. */
@@ -4409,7 +4410,7 @@ static void Draw_Info_Page(void)
 {
 	static const struct { const char *text; u8 y; } rows[] = {
 		{"DSSMM 8.5.0", 70},
-		{"EZ-FLASH AIR", 106},
+		{"EZ-FLASH AIR", 96},
 		{"For more info visit:", 122},
 		{"github.com/voluptuary/dssmm", 136},
 	};
@@ -4431,9 +4432,21 @@ static void Draw_Info_Page(void)
 	{
 		const u16 *palette = (const u16 *)(logo + 1);
 		const u8 *pixels = (const u8 *)(palette + 256) + (air_dark ? 128 * 24 : 0);
+		const u16 outline = air_dark ? 0x7fff : 0x0000;
+		volatile u16 *screen = (volatile u16 *)VideoBuffer;
+		for(unsigned x = 55; x <= 184; ++x)
+		{
+			screen[33 * 240 + x] = outline;
+			screen[58 * 240 + x] = outline;
+		}
 		for(unsigned y = 34; y < 58; ++y)
 		{
-			volatile u16 *dst = VideoBuffer + y * 240 + 56;
+			screen[y * 240 + 55] = outline;
+			screen[y * 240 + 184] = outline;
+		}
+		for(unsigned y = 34; y < 58; ++y)
+		{
+			volatile u16 *dst = screen + y * 240 + 56;
 			for(unsigned x = 0; x < 128; ++x)
 				dst[x] = palette[*pixels++];
 		}
