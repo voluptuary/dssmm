@@ -1,7 +1,7 @@
 /* EZ-FLASH logos supplied by the repository owner, 2026-12-27.
  * docs/media/ez-flash.bmp (Light) and ez-flash-logo.bmp (Dark), in that order.
  * Rows are top-down, indexed into the shared BGR555 palette.
- * DSSMM (2026-12-28): swapped the theme images and added the outer outline. */
+ * DSSMM (2026-12-28): swapped the theme images and removed the external outline; the logo interior is drawn exactly as in the source BMPs. */
 #ifndef INFO_LOGO_H
 #define INFO_LOGO_H
 
@@ -430,17 +430,6 @@ static inline void DrawInfoLogo(volatile uint16_t *screen, int dark)
     const uint8_t *pixels = info_logo_pixels[!!dark];
     const unsigned left = (240 - INFO_LOGO_WIDTH) / 2;
     const unsigned top = 46 - INFO_LOGO_HEIGHT / 2;
-    const uint16_t outline = dark ? 0x7fff : 0x0000;
-    for (unsigned x = left - 1; x <= left + INFO_LOGO_WIDTH; ++x)
-    {
-        screen[(top - 1) * 240 + x] = outline;
-        screen[(top + INFO_LOGO_HEIGHT) * 240 + x] = outline;
-    }
-    for (unsigned y = top; y < top + INFO_LOGO_HEIGHT; ++y)
-    {
-        screen[y * 240 + left - 1] = outline;
-        screen[y * 240 + left + INFO_LOGO_WIDTH] = outline;
-    }
     for (unsigned row = 0; row < INFO_LOGO_HEIGHT; ++row)
     {
         volatile uint16_t *dst = screen + (top + row) * 240 + left;

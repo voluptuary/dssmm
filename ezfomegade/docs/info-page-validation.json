@@ -5,7 +5,7 @@
   "command": "make verify-ezfomegade",
   "result": "PASS",
   "log": "build/verify-ezfomegade.log",
-  "visual_check": "mGBA linked native scene 6 in Light and Dark: 3072 logo pixels matched the source BMP in BGR555, and all 308 outline pixels matched the theme color in each capture.",
+  "visual_check": "Host Info renderer test in both themes confirms the logo interior is drawn without an external outline (border pixels remain background) and the board row sits at y=96. Full lane verifier passed. Physical cartridge testing is pending.",
   "captures": [
     "ezfomegade/build/info-light.png",
     "ezfomegade/build/info-dark.png"

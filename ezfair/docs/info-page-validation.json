@@ -7,7 +7,7 @@
   "package_bytes": 2123424,
   "payload_bytes": 1040552,
   "payload_headroom_bytes": 8024,
-  "visual_check": "mGBA AIR virtual SD fixture in Light and Dark: 3072 logo pixels matched the source BMP in BGR555, and all 308 outline pixels matched the theme color in each capture.",
+  "visual_check": "Host/packaged logo checks and full lane verifier passed; Info draws the logo interior without an external outline and the board row sits at y=96. Physical cartridge testing is pending.",
   "captures": [
     "ezfair/build/info-preview/air-info-light.png",
     "ezfair/build/info-preview/air-info-dark.png"

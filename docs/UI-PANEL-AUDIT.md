@@ -30,8 +30,8 @@ renderer code, alignment, and final packaging.
 
 On all four EZ-FLASH lanes, Settings → Info centers the themed EZ-FLASH
 logo above the kernel version, board variant, and repository link. The board
-row starts at y=96. Light uses the white-background logo with a black outline;
-Dark uses the black-background logo with a white outline. DE also
+row starts at y=96. The logo interior is drawn without an external outline;
+it matches the source BMP interiors for both themes. DE also
 displays the build number. Help retains its offline topics and About
 credits. The List renderer keeps two
 DMA-aligned rows per theme and no extra framebuffer. Native scene 11 compares
