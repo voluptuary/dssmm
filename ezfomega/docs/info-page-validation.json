@@ -1,0 +1,10 @@
+{
+  "source_commit": "b413e836e880d5ebe97f0e53230fde6ce6f75241",
+  "source_dirty": false,
+  "command": "make verify-ezfomega",
+  "result": "PASS",
+  "log": "build/verify-ezfomega.log",
+  "visual_check": "Linked native mGBA scene 6 in Light and Dark; all 3072 pixels of each centered logo matched its source BMP in BGR555.",
+  "captures": ["ezfomega/build/info-light.png", "ezfomega/build/info-dark.png"],
+  "hardware_tested": false
+}
