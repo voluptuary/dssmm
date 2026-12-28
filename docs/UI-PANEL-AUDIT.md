@@ -7,7 +7,7 @@ renderer code, alignment, and final packaging.
 
 | Lane / boards | Implemented | Remaining candidates |
 | --- | --- | --- |
-| DE Rev. A and Rev. B | Shared kernel. Procedural popup and Online Help, repeating List rows, shared Horizontal/Vertical/NOR scanlines, and indexed Color icons. | Settings and Start still use lossless LZ77 backdrops. |
+| DE Rev. A and Rev. B | Shared kernel. Procedural popup and Info frame, repeating List rows, shared Horizontal/Vertical/NOR scanlines, and indexed accent icons. | Settings and Start still use lossless LZ77 backdrops. |
 | Original OMEGA | The same visual sources as DE, with its own kernel and cart I/O. | Settings and Start still use lossless LZ77 backdrops. |
 | BLUE | The same visual sources as DE. The update is padded and sealed to the stock size. | Future kernel reductions reclaim payload headroom inside the seal. |
 | AIR | Procedural popup and Online Help. The stock `HELP` slot supplies vertical carousel art; `help_reserved` supplies horizontal art. | Assets occupy a fixed-offset segment. Removing a reference does not shrink the update or the kernel. |
@@ -28,22 +28,24 @@ renderer code, alignment, and final packaging.
 | Original OMEGA | Shared browser rows, icons, and Online Help | 1,952,688 | 1,492,624 | 460,064 |
 | BLUE | Shared browser rows, icons, and Online Help | 1,978,176 | 1,518,624 | 459,552 |
 
-The DE Help popup reads “For help visit: github.com/voluptuary/dssmm”.
-The detailed offline topics remain available. The List renderer keeps two
+The audited DE Online Help popup was later replaced by a framed Settings →
+Info page with the build number and centered repository link. Help retains
+its offline topics and About credits. The List renderer keeps two
 DMA-aligned rows per theme and no extra framebuffer. Native scene 11 compares
 selection and scroll updates against an immediate full redraw in Light and
 Dark, including independently checking exposed pixels through transparent,
 rounded and bordered artwork. These results are software verification.
-Original OMEGA and BLUE now use the same Online Help panel, indexed Color
-icons, and List, Horizontal, and Vertical row sources as DE. AIR draws its
+Original OMEGA and BLUE retain the Online Help popup and share the indexed
+icons and List, Horizontal, and Vertical row sources with DE. AIR draws its
 Online Help panel over the existing NOR grid without changing the asset
 offsets or the LX16/FPGA segment. SuperFW uses its shared lined panel for
 Online Help on all three boards.
 
-On DE, changing Color edits the strip and highlighted value without a
-synchronous card write. The final selection is committed after 24 idle
-VBlanks, before another edit, or on exit. The host oracle checks all sixteen
-forward transitions, backward wrap, and preserved top-bar glyphs. On
+On DE, Top bar color and Accent color are independent and include Dark
+and Light. Either redraws without a synchronous card write. The final
+selection commits after 24 idle VBlanks, before another edit, or on exit.
+The host oracle checks all eighteen top-bar transitions, backward wrap,
+preserved top-bar glyphs, and legacy settings migration. On
 SuperFW, A applies the forward action on Games and Hardware value rows, and
 backup count wraps in both directions. Existing clock and confirmation
 actions still open or confirm their editor.

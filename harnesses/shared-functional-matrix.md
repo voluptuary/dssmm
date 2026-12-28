@@ -20,7 +20,7 @@ pixel layouts are identical.
 | 6 | `test-custom-manifest-host.sh` | **Unsupported by design** — AIR resolves artwork using its conventional mirrored path and legacy fallback; it has no DE custom-thumbnail manifest or manifest policy. |
 | 7 | `test-fat-table-builder-host.sh` | **Equivalent** — AIR-local `test-fat-table-builder-host.sh` covers the production FPGA FAT/parameter table bounds. |
 | 8 | `test-fatfs-long-name-host.sh` | **Equivalent** — AIR-local `test-fatfs-long-name-host.sh` checks its configured FatFs long-name lookup and encoding. |
-| 9 | `test-help-background-host.sh` | **Unsupported by design** — DE, Original OMEGA, and BLUE check the Online Help popup over their shared NOR scanline source. AIR draws the same text over its fixed-layout NOR asset using its own Help renderer. |
+| 9 | `test-help-background-host.sh` | **Unsupported by design** — DE checks the Info link and text-page frame. Original OMEGA and BLUE check the Online Help popup over their shared NOR scanline source. AIR draws its Online Help text over its fixed-layout NOR asset using its own Help renderer. |
 | 10 | `test-interaction-background-host.sh` | **Unsupported by design** — AIR redraws its stock backgrounds and has no DE materialized-background cache whose generation must be invalidated after thumbnail writes. |
 | 11 | `test-kernel-size-guard-host.sh` | **Equivalent** — AIR-local `test-kernel-size-guard-host.sh` enforces its linked payload and fixed asset boundary. |
 | 12 | `test-launcher-artwork-draw-host.sh` | **Equivalent** — AIR's linked `test-air-sd-mgba.sh` asserts actual Title/Box, mirrored, fallback, scaled, clipped and transparent output. The DE differential helper is not shared with AIR's renderer. |
