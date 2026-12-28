@@ -1639,7 +1639,7 @@ static void draw_lined_panel(volatile uint8_t *frame) {
   bool dark = menu_theme == THEME_DSSMM_DARK;
   dssmm_background_clear(frame, dark, 0, 16, 240, 144);
   for (unsigned y = 21; y < 152; ++y) {
-    const uint8_t *p = dssmm_panel_profile[dark][y - 21];
+    const uint8_t *p = dssmm_panel_profile[dark][dssmm_panel_rows[y - 21]];
     volatile uint16_t *row = (volatile uint16_t *)(frame + y * 240);
     dma_memset16(row + 1, dup8(p[1]), 118);
     row[1] = (p[0] & 15) | ((p[0] >> 4) << 8);
@@ -3642,13 +3642,20 @@ static const char *const help_about_lines[]={
   "Mixed by Merkin",
   NULL
 };
-static unsigned launcher_help_topic_total(void) {return 5;}
+static const char *const help_online_lines[]={
+  "For help visit:",
+  "github.com/voluptuary/dssmm",
+  NULL
+};
+enum {HELP_ONLINE_TOPIC=5};
+static unsigned launcher_help_topic_total(void) {return HELP_ONLINE_TOPIC+1;}
 static const char *launcher_help_topic_name(unsigned topic) {
   switch(topic) {
   case 1:return "Operation";
   case 2:return "Artwork";
   case 3:return "Plugins";
   case 4:return "About";
+  case HELP_ONLINE_TOPIC:return "Online Help";
   default:return "Controls";
   }
 }
@@ -3658,6 +3665,7 @@ static const char *const *launcher_help_lines(unsigned topic) {
   case 2:return help_artwork_lines;
   case 3:return help_plugins_lines;
   case 4:return help_about_lines;
+  case HELP_ONLINE_TOPIC:return help_online_lines;
   default:return help_controls_lines;
   }
 }
@@ -3699,8 +3707,12 @@ static void render_launcher_help_topic(volatile uint8_t *frame) {
   const int line_h=14;
   unsigned rows=launcher_help_line_total(launcher_help_topic);
   if(rows>7)rows=7;
-  for(unsigned i=0;i<rows;++i)
-    draw_text_ovf(lines[i],frame,8,row0+(int)i*line_h,224);
+  for(unsigned i=0;i<rows;++i) {
+    if(launcher_help_topic==HELP_ONLINE_TOPIC)
+      draw_central_text(lines[i],frame,120,62+(int)i*20);
+    else
+      draw_text_ovf(lines[i],frame,8,row0+(int)i*line_h,224);
+  }
   /* One fixed hint row on every topic page, two pixels below the old
      seven-line position. */
   const int hint_y=menu_font==FONT_STYLE_DSSMM?134:132;
@@ -5082,11 +5094,13 @@ static void keypress_menu_settings(unsigned newkeys) {
     set_motion.start=frame_count;
     set_motion.active=true;
   }
+  if((newkeys & KEY_BUTTA) && smenu.set.selector != DefsRTCVal)
+    newkeys=(newkeys & ~KEY_BUTTLEFT)|KEY_BUTTRIGHT;
   if (newkeys & KEY_BUTTLEFT) {
     if (smenu.set.selector == SettHotkey)
       hotkey_combo = (hotkey_combo + hotkey_listcnt - 1) % hotkey_listcnt;
     else if (smenu.set.selector == SettSaveBkp)
-      backup_sram_default = backup_sram_default ? backup_sram_default - 1 : 0;
+      backup_sram_default = backup_sram_default ? backup_sram_default - 1 : MAX_BACKUP_CNT;
     else if (smenu.set.selector == DefsPatchEng)
       patcher_default = (patcher_default + PatchTotalCNT - 1) % PatchTotalCNT;
     else if (smenu.set.selector == DefsRTCSpeed)
@@ -5096,7 +5110,7 @@ static void keypress_menu_settings(unsigned newkeys) {
     if (smenu.set.selector == SettHotkey)
       hotkey_combo = (hotkey_combo + 1) % hotkey_listcnt;
     else if (smenu.set.selector == SettSaveBkp)
-      backup_sram_default = MIN(MAX_BACKUP_CNT, backup_sram_default + 1);
+      backup_sram_default = backup_sram_default < MAX_BACKUP_CNT ? backup_sram_default + 1 : 0;
     else if (smenu.set.selector == DefsPatchEng)
       patcher_default = (patcher_default + 1) % PatchTotalCNT;
     else if (smenu.set.selector == DefsRTCSpeed)
@@ -5163,7 +5177,7 @@ static void keypress_menu_uisettings(unsigned newkeys) {
   /* DE parity: A on a value row applies the same change as Right. The rows
      with a dedicated A action still handle it below. */
   if (newkeys & KEY_BUTTA)
-    newkeys |= KEY_BUTTRIGHT;
+    newkeys = (newkeys & ~KEY_BUTTLEFT) | KEY_BUTTRIGHT;
   int previous=smenu.uiset.selector,previous_off=smenu.uiset.seloff;
   int from=interface_motion_y();
   unsigned previous_font=menu_font;

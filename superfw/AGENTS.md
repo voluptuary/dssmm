@@ -288,8 +288,8 @@ loads and SDRAM diagnostics can overwrite external fonts/backgrounds. Keep phase
 labels accurate (ROMs use SDRAM; saves use SRAM), and use the shared framed
 progress renderer. Native scenes13/14 poison the font pointer and check the
 corrected fill at (20,78), width200; preserve these checks.
-Existing icon tiles now reside in the read-only DBR2 resource tail as ICN1:
-standard4096/extended4352 bytes, independently checked against the C tile array.
+Icon tiles reside in the read-only DBR3 resource tail as ICN1:
+standard 6,912/extended 7,168 bytes, independently checked against the C tile array.
 Do not restore the main-RAM icon copy. Topbar shade slots249–255 must not overlap
 artwork, logo, text or fixture marker palette roles.
 Pogoshell return reserves EWRAM0203FFE0..0203FFF3 for a consumed DRET+image-digest

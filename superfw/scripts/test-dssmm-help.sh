@@ -26,7 +26,11 @@ static uint8_t launcher_help_topic;
 static struct { int16_t from_y,to_y; unsigned start; bool active; } help_motion;
 '''+data+'\n'+input_fn+'''
 int main(void) {
-  assert(launcher_help_topic_total()==5);
+  assert(launcher_help_topic_total()==6);
+  assert(!strcmp(launcher_help_topic_name(HELP_ONLINE_TOPIC),"Online Help"));
+  assert(launcher_help_line_total(HELP_ONLINE_TOPIC)==2);
+  assert(!strcmp(launcher_help_lines(HELP_ONLINE_TOPIC)[0],"For help visit:"));
+  assert(!strcmp(launcher_help_lines(HELP_ONLINE_TOPIC)[1],"github.com/voluptuary/dssmm"));
   for(unsigned t=0;t<launcher_help_topic_total();++t) {
     assert(launcher_help_topic_name(t) && *launcher_help_topic_name(t));
     const char *const *lines=launcher_help_lines(t);
@@ -47,8 +51,9 @@ int main(void) {
   launcher_help_move(KEY_BUTTDOWN);assert(launcher_help_topic==2);
   launcher_help_move(KEY_BUTTDOWN);assert(launcher_help_topic==3);
   launcher_help_move(KEY_BUTTDOWN);assert(launcher_help_topic==4);
-  launcher_help_move(KEY_BUTTDOWN);assert(launcher_help_topic==4);
-  launcher_help_move(KEY_BUTTUP);assert(launcher_help_topic==3);
+  launcher_help_move(KEY_BUTTDOWN);assert(launcher_help_topic==HELP_ONLINE_TOPIC);
+  launcher_help_move(KEY_BUTTDOWN);assert(launcher_help_topic==HELP_ONLINE_TOPIC);
+  launcher_help_move(KEY_BUTTUP);assert(launcher_help_topic==4);
   launcher_help_topic=0;help_motion.active=false;
   launcher_help_move(KEY_BUTTUP);
   assert(launcher_help_topic==0 && !help_motion.active);

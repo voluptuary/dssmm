@@ -6,6 +6,17 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-27 — Share the Horizontal grid and add Online Help
+
+- DBR3 drops the duplicate Horizontal streams (7,008 raw bytes). Build the
+  caption frame on the matching Light/Dark grid when populating the existing
+  cache. The linked ARM bus oracle checks every pixel and halfword writes.
+- The shared lined panel now uses one scanline map and compact Light/Dark
+  profiles. Online Help uses that panel; the existing topics remain.
+- A advances highlighted Games, Hardware, and Interface values. The backup
+  count wraps from maximum to zero and wraps backward with Left; clock
+  actions still open their editor and confirm normally.
+
 ## 2026-12-27 — Carousel rendering and Chis splash sound
 
 - From `82ef75fe`: adjacent carousel moves now interpolate four cards between
