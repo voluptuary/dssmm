@@ -891,3 +891,7 @@ at 4,500 B free), resolved transparently in
 address the real file. Full `make verify-ezfair` PASS incl.
 long-name host test and placement guard. Software/emulator
 evidence only; AIR hardware remains unavailable and unqualified.
+
+## Info board row and theme logo follow-up
+
+`b15f072c`: `make verify-ezfair` passed (`build/verify-ezfair.log`). mGBA AIR virtual SD fixture in Light and Dark: 3072 logo pixels matched the source BMP in BGR555, and all 308 outline pixels matched the theme color in each capture. The board row starts at y=96. Cartridge testing is pending.
