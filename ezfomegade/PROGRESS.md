@@ -6,6 +6,15 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-27 — Shared carousel rows and faster Color changes
+
+- Horizontal, Vertical, and the NOR grid share an exact ROM scanline pool;
+  both clipped background and animation restoration use those same rows.
+  Accent icons share indexed shapes with per-Color palettes.
+- Settings redraw Color immediately and coalesce the SD write until idle,
+  another edit, or exit. The Color oracle checks all 16 accent transitions,
+  the wrap in both directions, and preservation of the top-bar glyphs.
+
 ## 2026-12-27 — Generate the List background from two repeating rows
 
 - Replaced both full-screen built-in SD List textures with two aligned

@@ -9,6 +9,7 @@ trap 'rm -rf "$tmp"' EXIT
 #include <stdint.h>
 #include <stdio.h>
 typedef uint16_t u16;
+typedef uint8_t u8;
 #define RGB(r, g, b) ((r) | ((g) << 5) | ((b) << 10))
 #include "list_background.h"
 #include "blank/SD_LIST.h"
