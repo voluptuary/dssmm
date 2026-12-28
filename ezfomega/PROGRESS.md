@@ -425,3 +425,7 @@ copy with explicit NUL, directory copy bounded too) and
 Host tests updated for the `Launcher_LoadThumbnailFromRomHeader`
 signature (rom_dir parameter). Full `make verify-ezfomega` PASS.
 Software/emulator evidence only; OMEGA remains hardware-untested.
+
+## Info board row and theme logo follow-up
+
+`43880c24`: `make verify-ezfomega` passed (`build/verify-ezfomega.log`). mGBA linked native scene 6 in Light and Dark: 3072 logo pixels matched the source BMP in BGR555, and all 308 outline pixels matched the theme color in each capture. The board row starts at y=96. Cartridge testing is pending.
