@@ -638,7 +638,8 @@ static void Replay_browser_input(void)
 	static const u16 nor_list_sequence[] = {KEY_R, KEY_R, KEY_DOWN, KEY_DOWN};
 	static const u16 start_sequence[] = {
 		KEY_DOWN, KEY_A, KEY_START, KEY_DOWN, KEY_A,
-		KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_A, KEY_A, KEY_R, KEY_B
+		/* From Interface, pass Info to open Help and reach Recents. */
+		KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_A, KEY_A, KEY_R, KEY_B
 	};
 	static const u16 interface_sequence[] = {
 		KEY_DOWN, KEY_DOWN, KEY_A, KEY_RIGHT,
