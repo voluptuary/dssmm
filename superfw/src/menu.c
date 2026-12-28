@@ -3676,8 +3676,7 @@ static unsigned launcher_help_line_total(unsigned topic) {
   return count;
 }
 static int launcher_help_line_y(unsigned row) {
-  const int line_h=menu_font==FONT_STYLE_DSSMM?14:18;
-  return (menu_font==FONT_STYLE_DSSMM?22:24)+(int)row*line_h;
+  return 24+(int)row*14;
 }
 static int launcher_help_highlight_y(void) {
   if(!help_motion.active)return launcher_help_line_y(launcher_help_topic);
@@ -3691,11 +3690,12 @@ static int launcher_help_highlight_y(void) {
 static void render_launcher_help_list(volatile uint8_t *frame) {
   render_dssmm_settings_background(frame,"Help");
   draw_menu_selection(frame,launcher_help_highlight_y(),112,224);
-  for(unsigned i=0;i<launcher_help_topic_total();++i)
-    draw_text_ovf_color(">",frame,119,launcher_help_line_y(i),104,
+  for(unsigned i=0;i<launcher_help_topic_total();++i) {
+    int y=launcher_help_line_y(i);
+    draw_text_ovf(launcher_help_topic_name(i),frame,19,y,93);
+    draw_text_ovf_color(">",frame,119,y,104,
                         i==launcher_help_topic?SELECTED_TEXT:FT_COLOR);
-  for(unsigned i=0;i<launcher_help_topic_total();++i)
-    draw_text_ovf(launcher_help_topic_name(i),frame,23,launcher_help_line_y(i),88);
+  }
 }
 
 static void render_launcher_help_topic(volatile uint8_t *frame) {
