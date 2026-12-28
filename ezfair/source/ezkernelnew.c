@@ -26,7 +26,6 @@
 #include <gba_timers.h>
 
 #include "air_settings.h"
-#include "info_logo.h"
 #include "ez_define.h"
 #include "ff.h"
 #include "draw.h"
@@ -4426,7 +4425,19 @@ static void Draw_Info_Page(void)
 		Clear(5 + inset, 21 + inset, 1, 133 - 2 * inset, edge, 1);
 		Clear(234 - inset, 21 + inset, 1, 133 - 2 * inset, edge, 1);
 	}
-	DrawInfoLogo(VideoBuffer, air_dark);
+	/* The package reserves the unused stock English-manual slot for Info. */
+	const u32 *logo = gImage_English_manual;
+	if(logo[0] == 0x314c5a45) /* EZL1 */
+	{
+		const u16 *palette = (const u16 *)(logo + 1);
+		const u8 *pixels = (const u8 *)(palette + 256) + (air_dark ? 128 * 24 : 0);
+		for(unsigned y = 34; y < 58; ++y)
+		{
+			volatile u16 *dst = VideoBuffer + y * 240 + 56;
+			for(unsigned x = 0; x < 128; ++x)
+				dst[x] = palette[*pixels++];
+		}
+	}
 	for(unsigned i = 0; i < sizeof(rows) / sizeof(rows[0]); ++i)
 	{
 		const char *text = rows[i].text;
