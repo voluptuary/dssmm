@@ -10,7 +10,7 @@ renderer code, alignment, and final packaging.
 | DE Rev. A and Rev. B | Shared kernel. Procedural popup and Info frame, repeating List rows, shared Horizontal/Vertical/NOR scanlines, and indexed accent icons. | Settings and Start still use lossless LZ77 backdrops. |
 | Original OMEGA | The same visual sources as DE, with its own kernel and cart I/O. | Settings and Start still use lossless LZ77 backdrops. |
 | BLUE | The same visual sources as DE. The update is padded and sealed to the stock size. | Future kernel reductions reclaim payload headroom inside the seal. |
-| AIR | Procedural popup and Online Help. The stock `HELP` slot supplies vertical carousel art; `help_reserved` supplies horizontal art. | Assets occupy a fixed-offset segment. Removing a reference does not shrink the update or the kernel. |
+| AIR | Procedural popup and Info frame. The stock `HELP` slot supplies vertical carousel art; `help_reserved` supplies horizontal art. The unused English-manual slot stores the indexed Info logos. | Assets occupy a fixed-offset segment. Removing a reference does not shrink the update or the kernel. |
 | SuperFW SD | Mode 4. Info and Help share the compact lined panel. Horizontal builds the caption over the grid. | Measure the compressed pack and linked firmware separately; SD/Lite resources already compress well. |
 | SuperFW Lite | Same UI/resource paths as SD, with a smaller flash limit. | Compare firmware alignment and board budgets independently. |
 | SuperFW Chis | Same compact panel and Horizontal compositor; stores the extended resource pack raw. | Keep firmware flash and loaded EWRAM deltas separate. |
@@ -28,18 +28,19 @@ renderer code, alignment, and final packaging.
 | Original OMEGA | Shared browser rows, icons, and Online Help | 1,952,688 | 1,492,624 | 460,064 |
 | BLUE | Shared browser rows, icons, and Online Help | 1,978,176 | 1,518,624 | 459,552 |
 
-The audited DE Online Help popup was later replaced by a framed Settings →
-Info page with the build number and centered repository link. Help retains
-its offline topics and About credits. The List renderer keeps two
+On all four EZ-FLASH lanes, Settings → Info centers the themed EZ-FLASH
+logo above the kernel version, board variant, and repository link. DE also
+displays the build number. Help retains its offline topics and About
+credits. The List renderer keeps two
 DMA-aligned rows per theme and no extra framebuffer. Native scene 11 compares
 selection and scroll updates against an immediate full redraw in Light and
 Dark, including independently checking exposed pixels through transparent,
 rounded and bordered artwork. These results are software verification.
-Original OMEGA and BLUE retain the Online Help popup and share the indexed
-icons and List, Horizontal, and Vertical row sources with DE. AIR draws its
-Online Help panel over the existing NOR grid without changing the asset
-offsets or the LX16/FPGA segment. SuperFW uses its shared lined panel for
-Online Help on all three boards.
+Original OMEGA and BLUE share the indexed icons and List, Horizontal, and
+Vertical row sources with DE. AIR packages its Info logos without moving
+the asset segment or changing the LX16/FPGA bytes. SuperFW uses its shared
+lined panel for Online Help and aligns the Help topic list with the other
+Settings lists on all three boards.
 
 On DE, Top bar color and Accent color are independent and include Dark
 and Light. Either redraws without a synchronous card write. The final
