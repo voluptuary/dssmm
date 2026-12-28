@@ -6,5 +6,8 @@
   "result": "PASS",
   "log": "build/verify-superfw.log",
   "checks": "All three board builds, Help row anchors and selection motion, linked ARM checks, and native mGBA settings fixtures.",
+  "focused_visual_command": "DSSMM_PREVIEW_SCENES='36 37' bash superfw/scripts/test-native-menu-visuals-mgba.sh",
+  "focused_visual_result": "PASS: linked Help topic list and topic page rendered in Light with both the DSSMM and native fonts.",
+  "focused_visual_log": "build/verify-superfw-help-visuals.log",
   "hardware_tested": false
 }

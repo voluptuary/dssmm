@@ -64,9 +64,13 @@ if scene in (36,37):
  bg=lambda x,y:tuple((((source[y*240+x]>>b)&31)<<3)|(((source[y*240+x]>>b)&31)>>2) for b in (0,5,10))
  bands=range(5) if scene==36 else range(7)
  for band in bands:
-  if scene==36: y=22+band*14 if font==1 else 24+band*18
-  else: y=26+band*(14 if font==1 else 16)
-  ink=sum(1 for yy in range(y,y+12) for x in range(20,220) if rgb(x,yy)!=bg(x,yy))
+  if scene==36:
+   y=24+band*14
+   columns=range(19,112)
+  else:
+   y=26+band*(14 if font==1 else 16)
+   columns=range(20,220)
+  ink=sum(1 for yy in range(y,y+12) for x in columns if rgb(x,yy)!=bg(x,yy))
   assert ink>20,f'Scene{scene}: Help row {band} has no rendered text'
 if scene==20 and font==1 and not dark:
  # DE glyphs/baseline identical; owner-directed -4px label shift (x23->19,
