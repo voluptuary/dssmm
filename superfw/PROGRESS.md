@@ -1643,3 +1643,7 @@ byte-identical to the EZ lanes/release (144,456 B, sha256
 138,659 B). Full `make verify-superfw` PASS. Owner A/B meter
 check requested (builtin vs PLUG on Chis; expect identical now
 that the payload matches).
+
+## Help repository link follow-up
+
+`e791ae39`: `make verify-superfw` passed on SD, Lite, and Chis (Build 2520; `build/verify-superfw.log`). The focused Help test checks five topics and the repository link in About. The staged Chis Build 2511 uses the same firmware source with an earlier build stamp. Cartridge testing is pending.
