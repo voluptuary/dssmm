@@ -1,13 +1,10 @@
 {
-  "source_commit": "a1bbc837d75dbf0405b03163427ccb88c4f6b227",
+  "source_commit": "e791ae39c467be11069b25c6df93d50e1c5ea5a0",
   "source_dirty": false,
-  "build": 2479,
+  "build": 2520,
   "command": "make verify-superfw",
   "result": "PASS",
   "log": "build/verify-superfw.log",
-  "checks": "All three board builds, Help row anchors and selection motion, linked ARM checks, and native mGBA settings fixtures.",
-  "focused_visual_command": "DSSMM_PREVIEW_SCENES='36 37' bash superfw/scripts/test-native-menu-visuals-mgba.sh",
-  "focused_visual_result": "PASS: linked Help topic list and topic page rendered in Light with both the DSSMM and native fonts.",
-  "focused_visual_log": "build/verify-superfw-help-visuals.log",
+  "checks": "All three board builds, focused host Help/About assertions, linked ARM checks, and native mGBA fixtures passed. Help has five topics and About contains the repository link.",
   "hardware_tested": false
 }
