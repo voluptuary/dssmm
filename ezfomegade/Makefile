@@ -41,7 +41,7 @@ CFLAGS	:=	-g -Wall -O\
 		-ffunction-sections -fdata-sections \
 		$(ARCH)
 
-CFLAGS	+=	$(INCLUDE)
+CFLAGS	+=	$(INCLUDE) -DDSSMM_BUILD_STAMP
 ifneq ($(strip $(PREVIEW_SCENE)),)
 CFLAGS += -DPREVIEW_SCENE=$(PREVIEW_SCENE)
 PREVIEW_EXTRA_LDFLAGS := $(PREVIEW_LAUNCH_FLAGS)
@@ -174,6 +174,13 @@ $(OUTPUT).gba	:	$(OUTPUT).elf
 	echo "Kernel image: $$rom_size bytes, $$(( $(KERNEL_SIZE_LIMIT) - rom_size )) bytes below the 2 MiB limit"
 
 $(OUTPUT).elf	:	$(OFILES)
+
+$(filter ezkernelnew.o native-launch-preview.o native-menu-%.o,$(OFILES_SOURCES)): dssmm-build.h
+
+dssmm-build.h: FORCE
+	@number=$$(git -C "$(dir $(OUTPUT))" rev-list --count HEAD 2>/dev/null || printf 'unknown'); \
+	printf '#define DSSMM_BUILD_TEXT "%s"\n' "$$number" > "$@.tmp"; \
+	if cmp -s "$@.tmp" "$@"; then rm -f "$@.tmp"; else mv "$@.tmp" "$@"; fi
 
 satoru.gba: $(dir $(OUTPUT))scripts/build-satoru.sh FORCE
 	bash "$<" ezflash "$@"

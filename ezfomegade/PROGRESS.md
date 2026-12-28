@@ -6,6 +6,15 @@ preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.m
 Keep new entries short: what changed, how it was verified, the exact source
 commit/build, and the evidence file. Do not paste full logs or release bodies.
 
+## 2026-12-27 — Split Settings colors and move Info to the main menu
+
+- Load style is directly below Interface. Info is above Help and shows
+  the Git build count and centered project link. Help keeps its framed
+  offline topics and About credits; the Online guides entry is gone.
+- Top bar color and Accent color cycle independently, including Dark and
+  Light. Old Colour/Color choices seed both when no overrides are saved.
+  The fast top-bar repaint also handles the black/white glyph transition.
+
 ## 2026-12-27 — Shared carousel rows and faster Color changes
 
 - Horizontal, Vertical, and the NOR grid share an exact ROM scanline pool;

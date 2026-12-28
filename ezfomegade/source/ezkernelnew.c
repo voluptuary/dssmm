@@ -32,6 +32,11 @@
 #include "GBApatch.h"
 #include "showcht.h"
 #include "launcher_version.h"
+#ifdef DSSMM_BUILD_STAMP
+#include "dssmm-build.h"
+#else
+#define DSSMM_BUILD_TEXT "unknown"
+#endif
 #include "launcher_text.h"
 #include "launcher_navigation.h"
 #include "launcher_path_policy.h"
@@ -759,6 +764,12 @@ static const LauncherTheme launcher_themes[LAUNCHER_THEME_COUNT] =
 };
 
 static u16 launcher_theme_index = 0;
+static u16 launcher_topbar_colour = 0;
+enum {
+	LAUNCHER_COLOUR_DARK = LAUNCHER_THEME_COUNT,
+	LAUNCHER_COLOUR_LIGHT,
+	LAUNCHER_COLOUR_COUNT
+};
 static u16 launcher_dark_mode = 0;
 static u16 launcher_auto_theme = 0;
 static u16 launcher_auto_theme_pending = 0;
@@ -989,9 +1000,7 @@ static u16 Launcher_AutoThemeTextColour(u16 dark_style)
 
 static const LauncherTheme *Launcher_ActiveTheme(void)
 {
-	if(launcher_theme_index >= LAUNCHER_THEME_COUNT)
-		launcher_theme_index = 0;
-	return &launcher_themes[launcher_theme_index];
+	return &launcher_themes[launcher_theme_index < LAUNCHER_THEME_COUNT ? launcher_theme_index : 0];
 }
 
 static void Launcher_ApplyThemeColours(void)
@@ -1001,7 +1010,10 @@ static void Launcher_ApplyThemeColours(void)
 	u16 default_text = (theme->text == RGB(0, 0, 0));
 	gl_color_selected = theme->selected;
 	gl_color_text = (dark_style && default_text) ? RGB(31, 31, 31) : theme->text;
-	gl_color_topbar_text = (theme->topbar_text == LAUNCHER_COLOUR_AUTO) ? RGB(31, 31, 31) : theme->topbar_text;
+	gl_color_topbar_text = launcher_topbar_colour == LAUNCHER_COLOUR_LIGHT ? 0 : RGB(31, 31, 31);
+	if(launcher_topbar_colour < LAUNCHER_THEME_COUNT &&
+	   launcher_themes[launcher_topbar_colour].topbar_text != LAUNCHER_COLOUR_AUTO)
+		gl_color_topbar_text = launcher_themes[launcher_topbar_colour].topbar_text;
 	gl_color_heart = (theme->heart == LAUNCHER_COLOUR_AUTO) ? Launcher_AutoThemeTextColour(dark_style) : theme->heart;
 	gl_color_selectBG_sd = theme->select_sd;
 	gl_color_selectBG_nor = theme->select_nor;
@@ -1011,14 +1023,14 @@ static void Launcher_ApplyThemeColours(void)
 	gl_color_title_stripe = dark_style ? theme->dark_title_stripe : theme->title_stripe;
 	gl_color_body_fill = dark_style ? theme->dark_body_fill : theme->body_fill;
 	gl_color_body_stripe = dark_style ? theme->dark_body_stripe : theme->body_stripe;
-}
-
-static void Launcher_SetThemeIndex(u16 index)
-{
-	if(index >= LAUNCHER_THEME_COUNT)
-		index = 0;
-	launcher_theme_index = index;
-	Launcher_ApplyThemeColours();
+	if(launcher_theme_index >= LAUNCHER_COLOUR_DARK)
+	{
+		u16 light = launcher_theme_index == LAUNCHER_COLOUR_LIGHT;
+		u16 neutral = light ? RGB(28, 28, 28) : RGB(12, 12, 12);
+		gl_color_selected = light ? 0 : RGB(31, 31, 31);
+		gl_color_selectBG_sd = gl_color_selectBG_nor = gl_color_btn_clean = neutral;
+		gl_color_MENU_btn = light ? RGB(15, 15, 15) : neutral;
+	}
 }
 
 static u16 Launcher_FindThemeByName(const char *name)
@@ -1026,6 +1038,10 @@ static u16 Launcher_FindThemeByName(const char *name)
 	u16 i;
 	if(!name || !name[0])
 		return 0;
+	if(!strcasecmp(name, "Dark"))
+		return LAUNCHER_COLOUR_DARK;
+	if(!strcasecmp(name, "Light"))
+		return LAUNCHER_COLOUR_LIGHT;
 	for(i = 0; i < LAUNCHER_THEME_COUNT; i++)
 	{
 		if(!strcasecmp(name, launcher_themes[i].name))
@@ -1109,7 +1125,8 @@ static void Launcher_LoadTheme(void)
 	launcher_dark_mode = 0;
 	launcher_custom_theme_mode = 0;
 	memset(buf, 0, sizeof(buf));
-	if(Launcher_SettingsReadValue("Colour", buf, sizeof(buf)))
+	if(Launcher_SettingsReadValue("Colour", buf, sizeof(buf)) ||
+	   Launcher_SettingsReadValue("Color", buf, sizeof(buf)))
 	{
 		launcher_theme_index = Launcher_FindThemeByName(buf);
 	}
@@ -1138,6 +1155,11 @@ static void Launcher_LoadTheme(void)
 	}
 	if(Launcher_SettingsReadValue("Theme", buf, sizeof(buf)) && Launcher_IsThemeModeName(buf))
 		Launcher_SetThemeModeName(buf);
+	launcher_topbar_colour = launcher_theme_index;
+	if(Launcher_SettingsReadValue("Top bar color", buf, sizeof(buf)))
+		launcher_topbar_colour = Launcher_FindThemeByName(buf);
+	if(Launcher_SettingsReadValue("Accent color", buf, sizeof(buf)))
+		launcher_theme_index = Launcher_FindThemeByName(buf);
 	Launcher_ApplyThemeColours();
 }
 
@@ -1147,18 +1169,19 @@ static void Launcher_SaveTheme(void)
 	Launcher_SaveUnifiedSettings();
 }
 
-static void Launcher_CycleTheme(int dir)
+static void Launcher_CycleColour(u16 *colour, int dir)
 {
-	u16 index = launcher_theme_index;
+	u16 index = *colour;
 	if(dir < 0)
-		index = (index == 0) ? (LAUNCHER_THEME_COUNT - 1) : (index - 1);
+		index = index ? index - 1 : LAUNCHER_COLOUR_COUNT - 1;
 	else
 	{
 		index++;
-		if(index >= LAUNCHER_THEME_COUNT)
+		if(index >= LAUNCHER_COLOUR_COUNT)
 			index = 0;
 	}
-	Launcher_SetThemeIndex(index);
+	*colour = index;
+	Launcher_ApplyThemeColours();
 }
 
 static void Launcher_CycleThemeMode(int dir)
@@ -1174,9 +1197,11 @@ static void Launcher_CycleThemeMode(int dir)
 
 #include "settings_auto_theme.h"
 
-static const char *Launcher_ThemeName(void)
+static const char *Launcher_ColourName(u16 index)
 {
-	return Launcher_ActiveTheme()->name;
+	if(index == LAUNCHER_COLOUR_DARK) return "Dark";
+	if(index == LAUNCHER_COLOUR_LIGHT) return "Light";
+	return launcher_themes[index < LAUNCHER_THEME_COUNT ? index : 0].name;
 }
 
 /* Settings and Start backgrounds are stored LZ77-compressed and materialized
@@ -1256,17 +1281,29 @@ const unsigned char *Launcher_ImageSTART(void) {
 static u16 launcher_accent_gba[224] EWRAM_BSS __attribute__((aligned(4)));
 static u16 launcher_accent_folder[224] EWRAM_BSS __attribute__((aligned(4)));
 
+static u16 Launcher_NeutralIconPixel(u16 pixel, u32 light)
+{
+	if(!pixel)
+		return 0;
+	unsigned shade = ((pixel & 31) + 2 * ((pixel >> 5) & 31) + ((pixel >> 10) & 31)) / 4;
+	shade = light ? 8 + (shade * 3) / 4 : 1 + (shade * 3) / 5;
+	return RGB(shade, shade, shade);
+}
+
 static void Launcher_LoadAccentIcons(void)
 {
 	static int loaded = -1;
 	if(loaded == launcher_theme_index)
 		return;
-	unsigned accent = launcher_theme_index % 16;
+	unsigned neutral = launcher_theme_index >= LAUNCHER_COLOUR_DARK;
+	unsigned accent = neutral ? 0 : launcher_theme_index;
 	for(unsigned i = 0; i < 224; ++i)
 	{
 		unsigned folder = launcher_icon_folder_ids[i / 2];
-		launcher_accent_gba[i] = launcher_icon_gba_palettes[accent][launcher_icon_gba_ids[i]];
-		launcher_accent_folder[i] = launcher_icon_folder_palettes[accent][(folder >> (4 * (i & 1))) & 15];
+		u16 gba = launcher_icon_gba_palettes[accent][launcher_icon_gba_ids[i]];
+		u16 folder_pixel = launcher_icon_folder_palettes[accent][(folder >> (4 * (i & 1))) & 15];
+		launcher_accent_gba[i] = neutral ? Launcher_NeutralIconPixel(gba, launcher_theme_index == LAUNCHER_COLOUR_LIGHT) : gba;
+		launcher_accent_folder[i] = neutral ? Launcher_NeutralIconPixel(folder_pixel, launcher_theme_index == LAUNCHER_COLOUR_LIGHT) : folder_pixel;
 	}
 	loaded = launcher_theme_index;
 }
@@ -1296,15 +1333,15 @@ static int Launcher_GetThemeTopIndexForBase(const u16 *base)
 	if(launcher_custom_theme_mode)
 	{
 		if(base == (const u16*)gImage_SD_LIST_CUSTOM_THEME)
-			return (int)launcher_theme_index;
+			return (int)launcher_topbar_colour;
 		if(base == (const u16*)gImage_SD_HORIZONTAL_CUSTOM_THEME)
-			return (int)launcher_theme_index;
+			return (int)launcher_topbar_colour;
 		if(base == (const u16*)gImage_SD_VERTICAL_CUSTOM_THEME)
-			return (int)launcher_theme_index;
+			return (int)launcher_topbar_colour;
 		if(base == (const u16*)gImage_SET_CUSTOM_THEME)
-			return (int)launcher_theme_index;
+			return (int)launcher_topbar_colour;
 		if(base == (const u16*)gImage_START_CUSTOM_THEME)
-			return (int)launcher_theme_index;
+			return (int)launcher_topbar_colour;
 	}
 #endif
 	/* Interaction backgrounds share the file-cache buffer; the
@@ -1312,13 +1349,13 @@ static int Launcher_GetThemeTopIndexForBase(const u16 *base)
 	if(base == (const u16*)pReadCache)
 	{
 		if(launcher_bg_kind == LAUNCHER_BG_SET)
-			return (int)launcher_theme_index;
+			return (int)launcher_topbar_colour;
 		if(launcher_bg_kind == LAUNCHER_BG_START)
-			return (int)launcher_theme_index;
+			return (int)launcher_topbar_colour;
 		return -1;
 	}
 	if(Launcher_IsStripedListBG(base) || Launcher_IsIndexedCarouselBG(base))
-		return (int)launcher_theme_index;
+		return (int)launcher_topbar_colour;
 	return -1;
 #endif
 }
@@ -10643,7 +10680,7 @@ typedef enum
     SETTINGS_LANGUAGE,
     SETTINGS_THEME_MODE,
     SETTINGS_THEME,
-    SETTINGS_LOAD_STYLE,
+    SETTINGS_ACCENT_COLOUR,
     SETTINGS_HIDE_SYSTEM,
     SETTINGS_LIST_FOLDERS,
     SETTINGS_CLEAN_LIST,
@@ -10695,8 +10732,8 @@ static void Launcher_SettingsGetLine(u32 item, char *out, u32 out_size)
         case SETTINGS_SOUNDS: label = DSTEXT_SETTINGS_SOUNDS; value = Launcher_OnOffText(launcher_sounds_enabled); break;
         case SETTINGS_LANGUAGE: label = DSTEXT_SETTINGS_LANGUAGE; value = Launcher_LanguageName(); break;
         case SETTINGS_THEME_MODE: label = DSTEXT_SETTINGS_THEME; value = launcher_auto_theme ? Launcher_SettingsText(SETTINGS_TEXT_AUTO) : Launcher_ThemeModeName(); break;
-        case SETTINGS_THEME: label = DSTEXT_SETTINGS_COLOUR; value = Launcher_ThemeName(); break;
-        case SETTINGS_LOAD_STYLE: label = DSTEXT_SETTINGS_LOAD_STYLE; value = ">"; break;
+        case SETTINGS_THEME: label = "Top bar color"; value = Launcher_ColourName(launcher_topbar_colour); break;
+        case SETTINGS_ACCENT_COLOUR: label = "Accent color"; value = Launcher_ColourName(launcher_theme_index); break;
         case SETTINGS_CLEAN_LIST: label = DSTEXT_SETTINGS_CLEAN_LIST; value = Launcher_OnOffText(launcher_clean_list); break;
         case SETTINGS_HIDE_SYSTEM: label = DSTEXT_SETTINGS_HIDE_SYSTEM; value = Launcher_OnOffText(launcher_hide_system_files); break;
         case SETTINGS_START_ENABLED: label = DSTEXT_SETTINGS_START_SCREEN; value = Launcher_StartEnabledText(); break;
@@ -10928,13 +10965,14 @@ static void Launcher_SettingsDrawList(const char *title, u32 total, u32 selected
    Custom palettes with different body art/text still require a complete repaint. */
 static u32 Launcher_SettingsRefreshColour(int old_top, u16 old_text, u16 old_top_text)
 {
-    int top = launcher_theme_index;
+    int top = launcher_topbar_colour;
     volatile u16 *screen = (volatile u16*)0x06000000;
     /* Color changes the stock strip and selection, not the Settings body. */
-    if(old_top < 0 || launcher_custom_theme_mode ||
-       old_text != gl_color_text || old_top_text != gl_color_topbar_text)
+    if(old_top < 0 || launcher_custom_theme_mode || old_text != gl_color_text)
         return 1;
-    for(unsigned y = 0; y < LAUNCHER_TOP_BAR_HEIGHT; ++y)
+    /* The separator is black in every palette, including Light. Exclude it
+       when translating black header glyphs back to white. */
+    for(unsigned y = 0; y < LAUNCHER_TOP_BAR_HEIGHT - 1; ++y)
     {
         const u16 *old = launcher_topbar_rows[old_top][y];
         const u16 *next = launcher_topbar_rows[top][y];
@@ -10942,11 +10980,13 @@ static u32 Launcher_SettingsRefreshColour(int old_top, u16 old_text, u16 old_top
         for(unsigned parity = 0; parity < 2; ++parity)
         {
             u16 from = old[parity], to = next[parity];
-            if(from == to)
+            if(from == to && old_top_text == gl_color_topbar_text)
                 continue;
             for(unsigned x = parity; x < 240; x += 2)
                 if(row[x] == from)
                     row[x] = to;
+                else if(row[x] == old_top_text && old_top_text != gl_color_topbar_text)
+                    row[x] = gl_color_topbar_text;
         }
     }
     launcher_current_topbar = top;
@@ -11617,8 +11657,11 @@ static void Launcher_SaveUnifiedSettings(void)
         f_printf(&f, ", Custom");
 #endif
         f_printf(&f, "\n");
-        f_printf(&f, "# Colour controls the top bar, icons, and selection colour.\n");
-        f_printf(&f, "Colour = %s\n", Launcher_ThemeName());
+        f_printf(&f, "# Top bar color and Accent color can also be set to Dark or Light.\n");
+        f_printf(&f, "# Colour is retained for older kernels.\n");
+        f_printf(&f, "Colour = %s\n", Launcher_ActiveTheme()->name);
+        f_printf(&f, "Top bar color = %s\n", Launcher_ColourName(launcher_topbar_colour));
+        f_printf(&f, "Accent color = %s\n", Launcher_ColourName(launcher_theme_index));
         f_printf(&f, "\n# Load style reads .bin files from /SYSTEM/KERNELS.\n");
         f_printf(&f, "# Select one from the settings menu to prepare it for installation.\n");
         f_printf(&f, "\n# Options: On, Off\n");
@@ -12263,10 +12306,10 @@ static void Launcher_SettingsToggle(u32 item, int dir)
             Launcher_CycleThemeMode(dir);
             break;
         case SETTINGS_THEME:
-            Launcher_CycleTheme(dir);
+            Launcher_CycleColour(&launcher_topbar_colour, dir);
             break;
-        case SETTINGS_LOAD_STYLE:
-            Launcher_LoadStylePopup();
+        case SETTINGS_ACCENT_COLOUR:
+            Launcher_CycleColour(&launcher_theme_index, dir);
             break;
         case SETTINGS_HIDE_SYSTEM:
             launcher_hide_system_files ^= 1;
@@ -12379,7 +12422,6 @@ static u32 Launcher_SettingsItemNeedsFullRedraw(u32 item)
         case SETTINGS_TIME_SETTINGS:
         case SETTINGS_LANGUAGE:
         case SETTINGS_THEME_MODE:
-        case SETTINGS_LOAD_STYLE:
         case SETTINGS_ADDON_SETTINGS:
         case SETTINGS_SLEEP_HOTKEY:
         case SETTINGS_ADDON_HOTKEY:
@@ -12387,43 +12429,6 @@ static u32 Launcher_SettingsItemNeedsFullRedraw(u32 item)
             return 1;
         default:
             return 0;
-    }
-}
-
-static void Launcher_DrawHelpClock(u32 force)
-{
-    static u8 last_hh = 0xFF;
-    static u8 last_mm = 0xFF;
-    static u8 last_ss = 0xFF;
-    u8 datetime[3];
-    u8 HH;
-    u8 MM;
-    u8 SS;
-    char msgtime[12];
-    const int x = 240 - 3 - (8 * 6);
-    const int y = 3;
-
-    rtc_enable();
-    rtc_gettime(datetime);
-    rtc_disenable();
-    delay(5);
-
-    HH = UNBCD(datetime[0]&0x3F);
-    MM = UNBCD(datetime[1]&0x7F);
-    SS = UNBCD(datetime[2]&0x7F);
-    Launcher_QueueAutoTheme(HH);
-    if(HH > 23) HH = 0;
-    if(MM > 59) MM = 0;
-    if(SS > 59) SS = 0;
-
-    if(force || HH != last_hh || MM != last_mm || SS != last_ss)
-    {
-        Launcher_FormatClock(msgtime, sizeof(msgtime), HH, MM, SS);
-        Launcher_ClearWithThemeBG((const u16*)gImage_SD_LIST, x, y, 8 * 6, 13);
-        DrawHZText12(msgtime, 0, x, y, gl_color_topbar_text, 1);
-        last_hh = HH;
-        last_mm = MM;
-        last_ss = SS;
     }
 }
 
@@ -12453,6 +12458,17 @@ static int Launcher_HelpLineShouldCenter(const char *line)
            (strcmp(line, "Credits") == 0);
 }
 
+static const char *Launcher_LayoutHelpLine(const char *line, int *x, int *width)
+{
+    int center = !strncmp(line, "@center:", 8) || !strcmp(line, "@motion.0");
+    if(!strncmp(line, "@center:", 8)) line += 8;
+    if(!strncmp(line, "@motion.", 8)) line = Launcher_MotionText(4 + line[8] - '0');
+    *width = DrawText12VisibleLength((char*)line) * 6;
+    *x = center || Launcher_HelpLineShouldCenter(line) ? (240 - *width) / 2 : 14;
+    if(*x < 0) *x = 0;
+    return line;
+}
+
 static void Launcher_DrawHelpTextPage(const char *title, const char *const *lines, u32 line_count, u32 page)
 {
     const u32 lines_per_page = 9;
@@ -12464,21 +12480,30 @@ static void Launcher_DrawHelpTextPage(const char *title, const char *const *line
     Launcher_ClearListBodyBackground();
     Launcher_DrawTopbarName(HELP);
     Launcher_DrawTopbarTitle(HELP, title);
-    Launcher_DrawHelpPageNumber(page, (line_count + lines_per_page - 1) / lines_per_page);
+    if(line_count > lines_per_page)
+        Launcher_DrawHelpPageNumber(page, (line_count + lines_per_page - 1) / lines_per_page);
+
+    /* Keep a little space between the glyphs and frame. A wide localized
+       line keeps the normal full-width drawing surface. */
+    u32 frame_fits = 1;
+    for(i = 0; i < lines_per_page && (start + i) < line_count; i++)
+    {
+        int x, width;
+        Launcher_LayoutHelpLine(lines[start + i], &x, &width);
+        if(width && (x < 11 || x + width > 230))
+            frame_fits = 0;
+    }
+    if(frame_fits)
+    {
+        u16 edge = launcher_dark_mode ? RGB(15, 15, 15) : RGB(0, 0, 0);
+        Launcher_DrawPopupRect(5, 20, 230, 135, edge);
+        Launcher_DrawPopupRect(7, 22, 226, 131, edge);
+    }
 
     for(i = 0; i < lines_per_page && (start + i) < line_count; i++)
     {
-        const char *line = lines[start + i];
-        u32 motion_heading = !strcmp(line, "@motion.0");
-        if(!strncmp(line, "@motion.", 8)) line = Launcher_MotionText(4 + line[8] - '0');
-        int x = 14;
-        if(motion_heading || Launcher_HelpLineShouldCenter(line))
-        {
-            int w = DrawText12VisibleLength((char*)line) * 6;
-            x = (240 - w) / 2;
-            if(x < 0)
-                x = 0;
-        }
+        int x, width;
+        const char *line = Launcher_LayoutHelpLine(lines[start + i], &x, &width);
         DrawHZText12((TCHAR*)line, 0, x, y, gl_color_text, 1);
         y += 14;
     }
@@ -12782,35 +12807,15 @@ static void Launcher_ShowHelpTextPages(const char *title, const char *const *lin
     Launcher_ShowHelpTextPagesEx(title, lines, line_count, 0);
 }
 
-static void Launcher_DrawHelpOnline(void)
-{
-    static const char prompt[] = "For help visit:";
-    static const char address[] = "github.com/voluptuary/dssmm";
+static const char *const launcher_info_lines[] = {
+    "", "", "@center:DSSMM Build " DSSMM_BUILD_TEXT, "", "", "",
+    "", "@center:For more info visit:", "@center:github.com/voluptuary/dssmm"
+};
 
-    Launcher_DrawNorGridBackground();
-    Launcher_DrawTopbarName(HELP);
-    Launcher_DrawTopbarTitle(HELP, DSTEXT_HELP_TITLE);
-    Launcher_DrawHelpClock(1);
-    Launcher_DrawPopupPanel(36, 25);
-    DrawHZText12((char*)prompt, 0, (240 - 6 * (sizeof(prompt) - 1)) / 2, 62, gl_color_text, 1);
-    DrawHZText12((char*)address, 0, (240 - 6 * (sizeof(address) - 1)) / 2, 82, gl_color_text, 1);
-}
-
-static void Launcher_ShowHelpOnline(void)
+static void Launcher_ShowInfo(void)
 {
-    Launcher_DrawHelpOnline();
-    while(1)
-    {
-        VBlankIntrWait();
-        UIAudio_Update();
-        Launcher_DrawHelpClock(0);
-        scanKeys();
-        if(keysDown() & KEY_B)
-        {
-            UIAudio_PlayBack();
-            return;
-        }
-    }
+    Launcher_ShowHelpTextPages("Info", launcher_info_lines,
+        sizeof(launcher_info_lines) / sizeof(launcher_info_lines[0]));
 }
 
 static void Launcher_DrawHelpControls(void)
@@ -12832,8 +12837,7 @@ static void Launcher_DrawHelpControls(void)
 
 typedef enum
 {
-    HELP_TOPIC_ONLINE = 0,
-    HELP_TOPIC_CONTROLS,
+    HELP_TOPIC_CONTROLS = 0,
     HELP_TOPIC_OPERATION,
     HELP_TOPIC_ARTWORK,
     HELP_TOPIC_ABOUT,
@@ -12849,7 +12853,6 @@ static void Launcher_HelpTopicGetLine(u32 item, char *out, u32 out_size)
 
     switch(item)
     {
-        case HELP_TOPIC_ONLINE: label = DSTEXT_HELP_ONLINE; break;
         case HELP_TOPIC_CONTROLS: label = DSTEXT_CONTROLS_TITLE; break;
         case HELP_TOPIC_OPERATION: label = DSTEXT_HELP_OPERATION; break;
         case HELP_TOPIC_ARTWORK: label = DSTEXT_HELP_ARTWORK; break;
@@ -12907,12 +12910,12 @@ static void Launcher_ShowHelpTopic(u32 topic)
         "",
         "",
         "Interface",
-        "- Colour changes accents.",
-        "- Load style prepares another",
-        "  kernel from SYSTEM/KERNELS",
-        "  for installation.",
+        "- Top bar color changes the",
+        "  header. Accent color changes",
+        "  highlights and file icons.",
         "- View mode chooses List, List",
         "  + Art, Horizontal or Vertical.",
+        "",
         "",
         "",
         "Interface",
@@ -12925,10 +12928,10 @@ static void Launcher_ShowHelpTopic(u32 topic)
         "",
         "",
         "System files",
-        "- Open SYSTEM in Settings to",
-        "  browse system files and saves.",
-        "- Press B to go up a folder.",
-        "  From SYSTEM, B returns to Settings.",
+        "- Load style stages a kernel",
+        "  from SYSTEM/KERNELS.",
+        "- Open SYSTEM to browse saves.",
+        "  B at its root returns to Settings.",
         "- Hold Start on a file to",
         "  delete it after confirming.",
         "  Back up saves before deleting.",
@@ -13022,12 +13025,12 @@ static void Launcher_ShowHelpTopic(u32 topic)
     {
         "DS Style Merkin Mix " LAUNCHER_VERSION_TEXT,
         "Nintendo DS inspired kernel",
-        "for EZ-Flash Omega and",
-        "Omega Definitive Edition.",
+        "for EZ-FLASH OMEGA and DE.",
         "",
         "Created by FrankieT19.",
         "Free and open source.",
         "Credit requested when shared.",
+        "",
         "",
         "Credits",
         "Original kernel source by",
@@ -13043,9 +13046,6 @@ static void Launcher_ShowHelpTopic(u32 topic)
 
     switch(topic)
     {
-        case HELP_TOPIC_ONLINE:
-            Launcher_ShowHelpOnline();
-            break;
         case HELP_TOPIC_CONTROLS:
             Launcher_DrawHelpControls();
             break;
@@ -14408,9 +14408,11 @@ static u32 Launcher_StartWindow(void)
 typedef enum
 {
     SETTINGS_CATEGORY_INTERFACE = 0,
+    SETTINGS_CATEGORY_LOAD_STYLE,
     SETTINGS_CATEGORY_GAMES,
     SETTINGS_CATEGORY_HARDWARE,
     SETTINGS_CATEGORY_SYSTEM,
+    SETTINGS_CATEGORY_INFO,
     SETTINGS_CATEGORY_HELP,
     SETTINGS_CATEGORY_TOTAL,
     SETTINGS_CATEGORY_VIEW = SETTINGS_CATEGORY_TOTAL,
@@ -14419,7 +14421,7 @@ typedef enum
 
 static const u32 launcher_settings_interface_items[] = {
     SETTINGS_TIME_SETTINGS, SETTINGS_CLOCK_FORMAT, SETTINGS_LANGUAGE, SETTINGS_SOUNDS,
-    SETTINGS_THEME_MODE, SETTINGS_THEME, SETTINGS_LOAD_STYLE, SETTINGS_VIEW_MODE,
+    SETTINGS_THEME_MODE, SETTINGS_THEME, SETTINGS_ACCENT_COLOUR, SETTINGS_VIEW_MODE,
     SETTINGS_VIEW_OPTIONS, SETTINGS_WRAP_AROUND, SETTINGS_START_ENABLED, SETTINGS_BOOT_TO, SETTINGS_START_SOURCE };
 static const u32 launcher_settings_view_items[] = {
     SETTINGS_HIDE_SYSTEM, SETTINGS_CLEAN_LIST, SETTINGS_LIST_FOLDERS, SETTINGS_THUMBNAILS,
@@ -14442,9 +14444,11 @@ static const char *Launcher_SettingsCategoryTitle(u32 category)
     switch(category)
     {
         case SETTINGS_CATEGORY_INTERFACE: return DSTEXT_CATEGORY_INTERFACE;
+        case SETTINGS_CATEGORY_LOAD_STYLE: return DSTEXT_SETTINGS_LOAD_STYLE;
         case SETTINGS_CATEGORY_GAMES: return DSTEXT_CATEGORY_GAMES;
         case SETTINGS_CATEGORY_HARDWARE: return DSTEXT_CATEGORY_HARDWARE;
         case SETTINGS_CATEGORY_SYSTEM: return Launcher_SettingsText(SETTINGS_TEXT_SYSTEM);
+        case SETTINGS_CATEGORY_INFO: return "Info";
         case SETTINGS_CATEGORY_VIEW: return Launcher_SettingsText(SETTINGS_TEXT_VIEW_OPTIONS);
         case SETTINGS_CATEGORY_HELP: return DSTEXT_SETTINGS_HELP;
         default: return DSTEXT_SETTINGS_TITLE;
@@ -14576,12 +14580,13 @@ static void Launcher_SettingsCategoryWindow(u32 category)
             u16 keysdown = keysDown();
             u16 keysrepeat = keysDownRepeat();
             u16 edit = keysdown & (KEY_A | KEY_RIGHT | KEY_LEFT);
+            u32 item = launcher_settings_active_items[selected];
+            u32 editing_colour = item == SETTINGS_THEME || item == SETTINGS_ACCENT_COLOUR;
             /* Draw on the keypress; coalesce the SD transaction while
                cycling. Flush before a tab/modal exit or another edit. */
             if(colour_save_delay &&
                ((keysdown & (KEY_B | KEY_L | KEY_R)) ||
-                (edit ? launcher_settings_active_items[selected] != SETTINGS_THEME :
-                 --colour_save_delay == 0)))
+                (edit ? !editing_colour : --colour_save_delay == 0)))
             {
                 Launcher_SaveTheme();
                 colour_save_delay = 0;
@@ -14663,7 +14668,7 @@ static void Launcher_SettingsCategoryWindow(u32 category)
                 int dir = (keysdown & (KEY_A | KEY_RIGHT)) ? 1 : -1;
                 UIAudio_PlaySfx(UI_SFX_ACCEPT);
                 Launcher_SettingsToggle(changed_item, dir);
-                if(changed_item == SETTINGS_THEME)
+                if(editing_colour)
                     colour_save_delay = 24;
                 if(launcher_settings_tab_return != -1)
                 {
@@ -14829,7 +14834,11 @@ static u32 Launcher_SettingsWindow(void)
                     launcher_open_system_requested = 1;
                     return 0;
                 }
-                if(selected == SETTINGS_CATEGORY_HELP)
+                if(selected == SETTINGS_CATEGORY_LOAD_STYLE)
+                    Launcher_LoadStylePopup();
+                else if(selected == SETTINGS_CATEGORY_INFO)
+                    Launcher_ShowInfo();
+                else if(selected == SETTINGS_CATEGORY_HELP)
                     Launcher_ShowHelpBOnly();
                 else
                     Launcher_SettingsCategoryWindow(selected);
