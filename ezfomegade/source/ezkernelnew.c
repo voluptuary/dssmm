@@ -12812,7 +12812,7 @@ static void Launcher_DrawInfo(void)
 {
     static const struct { const char *text; u8 y; } rows[] = {
         {"DSSMM " LAUNCHER_VERSION_TEXT " Build " DSSMM_BUILD_TEXT, 70},
-        {"OMEGA DE Rev. A/B", 106},
+        {"OMEGA DE Rev. A/B", 96},
         {"For more info visit:", 122},
         {"github.com/voluptuary/dssmm", 136},
     };
