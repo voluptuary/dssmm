@@ -10,6 +10,8 @@ commit/build, and the evidence file. Do not paste full logs or release bodies.
 
 - Help labels and arrows use the same x positions and 14-pixel rows as
   Settings. The selection highlight and its motion share the Help row anchor.
+- Build 2479 (`a1bbc837`): full SD/Lite/Chis verifier passed; see
+  [software validation](docs/help-alignment-validation.json).
 
 ## 2026-12-27 — Share the Horizontal grid and add Online Help
 

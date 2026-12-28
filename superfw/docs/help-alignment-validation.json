@@ -1,0 +1,10 @@
+{
+  "source_commit": "a1bbc837d75dbf0405b03163427ccb88c4f6b227",
+  "source_dirty": false,
+  "build": 2479,
+  "command": "make verify-superfw",
+  "result": "PASS",
+  "log": "build/verify-superfw.log",
+  "checks": "All three board builds, Help row anchors and selection motion, linked ARM checks, and native mGBA settings fixtures.",
+  "hardware_tested": false
+}
