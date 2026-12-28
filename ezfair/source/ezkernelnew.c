@@ -1,6 +1,7 @@
 /* EZ-FLASH AIR upstream (Apache-2.0); DSSMM browser navigation,
    bounds fixes, NOR catalog safety and artwork, long-name aliases, Recents,
    Favorites, NOR carousel art and built-in GBAtxt (.txt/.md), 2026-12-16. */
+/* DSSMM (2026-12-27): draw Online Help as a striped panel over the NOR grid. */
 /* DSSMM (2026-12-05): align Settings categories and immediate edits with DE. */
 /* DSSMM (2026-12-05): use shared SD settings for Interface changes. */
 /* DSSMM (2026-12-05): add the Settings categories and Interface editor. */
@@ -1030,18 +1031,13 @@ void Filename_loop(u32 shift,u32 show_offset,u32 file_select,u32 haveThumbnail)
 //---------------------------------------------------------------------------------
 static void Draw_MenuPanel(void)
 {
-	/* DE MENU panel (168x110 at 36,25) drawn procedurally: black border, */
-	/* shade-30 rows with a shade-29 stripe every fourth row. */
-	for(int row = 1; row < 109; row++)
-	{
-		u8 shade = (row % 4 == 0) ? 29 : 30;
-		if(air_dark) shade = AirAppearance_DarkShade(shade);
-		Clear(37, 25 + row, 166, 1, RGB(shade, shade, shade), 1);
-	}
-	Clear(36, 25, 168, 1, 0, 1);
-	Clear(36, 134, 168, 1, 0, 1);
-	Clear(36, 25, 1, 110, 0, 1);
-	Clear(203, 25, 1, 110, 0, 1);
+	u16 fill = air_dark ? RGB(4, 4, 4) : RGB(31, 31, 31);
+	u16 stripe = air_dark ? RGB(2, 2, 2) : RGB(28, 28, 28);
+	Clear(36, 25, 168, 110, 0, 1);
+	Clear(37, 26, 166, 108, fill, 1);
+	Clear(38, 27, 164, 106, 0, 1);
+	for(unsigned row = 3; row < 107; ++row)
+		Clear(39, 25 + row, 162, 1, (row & 1) ? fill : stripe, 1);
 }
 
 void Show_MENU_btn()
@@ -4410,15 +4406,8 @@ static void Restore_TopBarRect(const u16 *bg, int x, int y, int w, int h, int di
 
 static const char *const help_online_lines[] =
 {
-	"DS Style manual:",
+	"For help visit:",
 	"github.com/voluptuary/dssmm",
-	"",
-	"EZ-Flash manual:",
-	"www.ezflash.cn",
-	"",
-	"Project files, artwork packs",
-	"and releases live in the",
-	"repository.",
 };
 
 static const char *const help_controls_lines[] =
@@ -4610,10 +4599,22 @@ static void Draw_Help_Text_Page(const char *title, const char *const *text_lines
 	u32 start = page * lines_per_page;
 	u32 y = 24;
 	char pagemsg[24];
-	ClearWithBG((u16 *)gImage_SD, 0, 19, 240, 141, 1);
+	int online = text_lines == help_online_lines;
+	ClearWithBG((u16 *)(online ? gImage_NOR : gImage_SD), 0, 19, 240, 141, 1);
 	Draw_TopBarGradient(1);
 	DrawHZText12("DS Style", 0, 7, 4, 0x7fff, 1);
 	DrawHZText12((char *)title, 0, (240 - (int)strlen(title) * 6) / 2, 4, 0x7fff, 1);
+	if(online)
+	{
+		Draw_MenuPanel();
+		for(unsigned line = 0; line < sizeof(help_online_lines) / sizeof(help_online_lines[0]); ++line)
+		{
+			const char *message = help_online_lines[line];
+			DrawHZText12((char *)message, 0, (240 - strlen(message) * 6) / 2,
+				62 + 20 * line, gl_color_text, 1);
+		}
+		return;
+	}
 	snprintf(pagemsg, sizeof(pagemsg), "%lu/%lu", (unsigned long)(page + 1),
 		(unsigned long)((line_count + lines_per_page - 1) / lines_per_page));
 	DrawHZText12(pagemsg, 0, 232 - (int)strlen(pagemsg) * 6, 4, 0x7fff, 1);
@@ -4727,7 +4728,7 @@ static int Show_Help_System(void)
 			AIR_SFX_ACCEPT();
 			switch(selected)
 			{
-				case 0: Show_Help_Text_Pages("Online guides", help_online_lines, sizeof(help_online_lines) / sizeof(help_online_lines[0])); break;
+				case 0: Show_Help_Text_Pages("Online Help", help_online_lines, sizeof(help_online_lines) / sizeof(help_online_lines[0])); break;
 				case 1: Show_Help_Text_Pages("Controls", help_controls_lines, sizeof(help_controls_lines) / sizeof(help_controls_lines[0])); break;
 				case 2: Show_Help_Text_Pages("Using DS Style", help_operation_lines, sizeof(help_operation_lines) / sizeof(help_operation_lines[0])); break;
 				case 3: Show_Help_Text_Pages("Artwork", help_artwork_lines, sizeof(help_artwork_lines) / sizeof(help_artwork_lines[0])); break;
@@ -5464,14 +5465,14 @@ static int Show_Settings_menu(void)
 		}
 		{
 			AIR_SFX_ACCEPT();
-			int direction = keys & KEY_LEFT ? -1 : 1;
 			int activate = (keys & (KEY_A | KEY_RIGHT)) != 0;
+			int direction = activate ? 1 : -1;
 			if(!activate && !(keys & KEY_LEFT))
 				continue;
 			u32 row = *sel_ptr;
 			if(page == 3)
 			{
-				Air_TimeAdjust(row, (keys & KEY_LEFT) ? -1 : 1);
+				Air_TimeAdjust(row, direction);
 				continue;
 			}
 			if(page == 2)
