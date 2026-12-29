@@ -144,15 +144,17 @@ DSTATUS __wrap_disk_status(BYTE drive)
 DRESULT __wrap_disk_read(BYTE drive, BYTE *buffer, LBA_t sector, UINT count)
 {
 	memory_canary_init();
-	/* Scenario 24: the Satoru load streams without polling keys, so
-	   watch the RAM catalog from here while it is populated. */
+
 	if(CARD_META[3] == 24)
 	{
-		for(int i = 0; i < MAX_NOR; i++)
-			if(!strcmp(pNorFS[i].filename, "TEST.GB") && pNorFS[i].rompage == 0x40)
-				TRACE[39] = 0x69;
+		/* Observe the ABI during streaming, before the unmodeled NOR write. */
+		volatile u32 *args = (volatile u32 *)0x0203fc00;
+		const char *argv = (const char *)&args[2];
+		if(args[0] == 0xFAB0BABE && args[1] == 2 && args[-2] == 32768 &&
+		   args[-1] > 0x08000000 && !strcmp(argv, "/GB.gba") &&
+		   !strcmp(argv + 8, "/TEST.GB"))
+			TRACE[39] = 0x69;
 	}
-
 	if(drive != 0 || !count || sector >= CARD_META[1] || count > CARD_META[1] - sector)
 		return RES_PARERR;
 
@@ -860,14 +862,7 @@ void __wrap_scanKeys(void)
 
 	const volatile u16 *pixels = VideoBuffer;
 	const u16 *background = gImage_SD;
-	if(CARD_META[3] == 24)
-	{
-		/* The Satoru loader registers this catalog entry in RAM while
-		   streaming (the fixture flash itself is not modelled). */
-		for(int i = 0; i < MAX_NOR; i++)
-			if(!strcmp(pNorFS[i].filename, "TEST.GB") && pNorFS[i].rompage == 0x40)
-				TRACE[39] = 0x69;
-	}
+
 	if(CARD_META[3] == 25)
 	{
 		/* Builtin PocketNES load writes the PogoShell argument block. */

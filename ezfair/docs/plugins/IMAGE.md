@@ -3,7 +3,7 @@
 The AIR kernel embeds the JPG/BMP/GIF/PNG viewer plugin from
 [voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba)
 (`main` at `26e45aa`, `image/` directory, GBA Image Viewer 1.0.4)
-as a built-in PogoShell payload next to Satoru and PocketNES. The
+as a built-in PogoShell payload next to PocketNES. The
 corresponding source is the vendored tree in `third_party/image`
 (building against the already-vendored `third_party/gbavid/gbaSD`);
 the kernel build copies those trees and builds the plugin with

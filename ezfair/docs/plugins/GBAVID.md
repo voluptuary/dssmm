@@ -3,7 +3,7 @@
 Development builds embed the GBAvid video player (FluBBa,
 from the vendored source in `third_party/gbavid`, pinned in
 `third_party/gbavid/UPSTREAM.md`) as a built-in payload,
-like Satoru, PocketNES, the image viewer and the Atari 2600
+like PocketNES, the image viewer and the Atari 2600
 player. `scripts/build-gbavid.sh` builds it with devkitARM
 in a temporary copy; the Makefile LZ-compresses the result
 (`gbalzss --vram e`). Generated plugin images stay in the

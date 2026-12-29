@@ -51,8 +51,9 @@ def write_thumbnail(path, pixel, width=120, transparent=False, transparent_point
 def make_gb_test_rom(path):
     """Minimal DMG cartridge (SuperFW preview style): LCD on, BGP set."""
     logo = bytes.fromhex(
-        'CEED6666CC0D000B03730083000C000D0008111F8889000EDCCC6EE6DDD999'
-        'BBBB67636E0EECCCDDDC9999BB9B33 3E'.replace(' ', ''))
+        'CE ED 66 66 CC 0D 00 0B 03 73 00 83 00 0C 00 0D 00 08 11 1F 88 89 00 0E '
+        'DC CC 6E E6 DD DD D9 99 BB BB 67 63 6E 0E EC CC DD DC 99 9F BB B9 33 3E')
+    assert len(logo) == 48
     rom = bytearray(32768)
     rom[0x100:0x104] = bytes.fromhex('c3500100')
     rom[0x104:0x134] = logo
@@ -145,6 +146,9 @@ def make_fixture_card(payload, card, box, favorites, empty_favorites=False,
     ):
         subprocess.run(["mcopy", "-i", str(card), str(local), dest], check=True)
     if gb_test:
+        plugin = card.parent / "satoru.gba"
+        subprocess.run(["bash", str(ROOT / "scripts/build-satoru.sh"), "ezflash", str(plugin)], check=True)
+        subprocess.run(["mcopy", "-i", str(card), str(plugin), "::/SYSTEM/PLUG/gb.gba"], check=True)
         gb_rom = BUILD / "gb-test.gb"
         make_gb_test_rom(gb_rom)
         subprocess.run(["mcopy", "-i", str(card), str(gb_rom), "::/ROMS/TEST.GB"], check=True)
@@ -272,7 +276,7 @@ def main():
     mode.add_argument("--plugin-launch", action="store_true", help="verify PogoShell plugin launch arguments")
     mode.add_argument("--boot-last-game", action="store_true", help="verify Boot to Last game selection")
     mode.add_argument("--quickstart-launch", action="store_true", help="verify held-hotkey quick launch")
-    mode.add_argument("--gb-test", action="store_true", help="verify GB launch into the built-in Satoru core")
+    mode.add_argument("--gb-test", action="store_true", help="verify GB launch into the external Satoru plugin")
     mode.add_argument("--nes-test", action="store_true", help="verify NES launch into the built-in PocketNES plugin")
     mode.add_argument("--image-test", action="store_true", help="verify JPG launch into the built-in image viewer plugin")
     mode.add_argument("--a26-test", action="store_true", help="verify A26 launch into the built-in Atari 2600 plugin")
