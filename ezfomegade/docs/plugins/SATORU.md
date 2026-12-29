@@ -1,7 +1,7 @@
 # Built-in GB/GBC emulator
 
-Development builds use Merkin's Mix Satoru v1.13 from
-[voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba) (`main` at `d361a2e`,
+Development builds use Merkin's Mix Satoru v2.0 from
+[voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba) (`main` at `ffa4229b`,
 based on Excalica's Satoru) with its `ezflash` build
 configuration. The GPL-licensed corresponding source is the vendored tree in
 `third_party/satoru`. The kernel build copies that tree and builds the core
