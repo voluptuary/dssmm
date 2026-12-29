@@ -10,7 +10,7 @@ CJK coverage and all languages, using the native composed Hangul font with
 its NOR icon set. SD/Lite retain built-in Satoru v1.20; Chis keeps
 all its existing bundled plugins, including Satoru. The Chis boot copier
 joins the two pieces of Satoru's compressed stream around the fixed NOR
-payloads. The first 464 KiB of the media directory (including the `GCEM`
+payloads. The first 296 KiB of the media directory (including the `GCEM`
 header) fits before `0x190000`; the rest follows the trampoline at
 `0x198000`. Firmware, patches, and the Chis font pack stay raw. Recheck
 the split when updating Satoru: the prefix must fit below directsave and

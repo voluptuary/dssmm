@@ -57,7 +57,7 @@
 #define FONT_BASE_ADDR   0x08E80000     @ Unpacked font glyph database (1.5MiB)
 #define HISCRATCH_ADDR   0x09000000     @ Place here any temporary data
 #define PATCH_DB_ADDR    0x09D00000     @ Where patch db lives
-#define SATORU_PREFIX_BYTES (464 * 1024)
+#define SATORU_PREFIX_BYTES (296 * 1024)
 /* SDRAM asset directory for emulators and menu resources. */
 #define ASSETS_ADDR      0x09E00000
 
