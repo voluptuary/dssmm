@@ -1,6 +1,7 @@
 /* EZ-FLASH AIR upstream (Apache-2.0); DSSMM browser navigation,
    bounds fixes, NOR catalog safety and artwork, long-name aliases, Recents,
    Favorites, NOR carousel art and built-in GBAtxt (.txt/.md), 2026-12-16. */
+/* DSSMM (2026-12-28): load GB/GBC via SD plugins and retain legacy NOR saves. */
 /* DSSMM (2026-12-27): add the themed Info page to Settings. */
 /* DSSMM (2026-12-28): center the Info board row and draw the logo without an external outline. */
 /* DSSMM (2026-12-27): draw Online Help as a striped panel over the NOR grid. */
@@ -46,7 +47,6 @@
 #include "fat_table_builder.h"
 
 
-extern const u32 satoru_lz[]; /* LZ77-built Satoru core (see satoru_payload.s). */
 extern const u32 pocketnes_lz[]; /* LZ77 PocketNES plugin (see pocketnes_payload.s). */
 extern const u32 image_lz[]; /* LZ77 image viewer plugin (see image_payload.s). */
 extern const u32 a26_lz[]; /* LZ77 Atari 2600 plugin (see a26_payload.s). */
@@ -72,6 +72,9 @@ extern const u32 gbatxt_lz[]; /* LZ77 GBAtxt plugin (see gbatxt_payload.s). */
 /* File-type list icon, extension-aware inside the SEGA 8-bit type. */
 static const u16 *Air_FileTypeIcon(const char *filename, u32 type)
 {
+	const char *extension = filename ? strrchr(filename, '.') : NULL;
+	if(extension && !strcasecmp(extension, ".gb")) return (const u16*)gImage_icon_GB;
+	if(extension && !strcasecmp(extension, ".gbc")) return (const u16*)gImage_icon_GBC;
 	switch(type) {
 		case 0: return (u16*)gImage_icon_gba;
 		case 1: return (u16*)gImage_icon_GBC;
@@ -391,10 +394,6 @@ static u32 Check_file_type(const TCHAR *pfilename)
 		return 7;
 	if(!strcasecmp(ext, "gba"))
 		return 0;
-	else if(!strcasecmp(ext, "gbc"))
-		return 1;
-	else if(!strcasecmp(ext, "gb"))
-		return 2;
 	else if(!strcasecmp(ext, "nes"))
 		return 3;
 	else if(!strcasecmp(ext, "jpg") || !strcasecmp(ext, "jpeg") ||
@@ -1654,10 +1653,6 @@ void ShowTime(u32 page_num ,u32 page_mode)
 //---------------------------------------------------------------
 static int Air_FlushNorBlock(u32 address, u8 *block);
 static int air_nor_flush_failed;
-/* GB/GBC launch via the built-in Satoru core (replaces Goomba): the
-   LZ77 payload decompresses straight into the NOR stream and the game
-   ROM follows at the exact decoded size, mirroring DE's ezode loader.
-   The .esv save path (Process_savefile) is unchanged. */
 static u8 air_lz_window[4096];
 
 static int Air_LzStreamWrite(const u32 *lz, u8 *block, u32 *pos_io, u32 *nor_addr_io,
@@ -1740,7 +1735,7 @@ static void Air_BuildSelectedFullPath(const char *filename, char *out, size_t ou
 		out[0] = 0; /* truncated path: fail open downstream, never a wrong file */
 }
 
-/* Shared NOR streaming loops for the builtin/satoru/plugin loaders:
+/* Shared NOR streaming loops for the built-in and external plugin loaders:
  * file-fed blocks and zero-pad-to-boundary blocks, both latching the
  * first flush failure so callers abort promptly with the file closed. */
 static int Air_StreamFileToNorBlock(FIL *fil, u32 remaining, u8 *block, u32 *pos_io, u32 *nor_addr_io)
@@ -1856,64 +1851,6 @@ static u32 Air_LoadBuiltinPlugin2NOR(TCHAR *filename, u32 is_EMU,
 	return 0;
 }
 
-static u32 Air_LoadSatoru2NOR(TCHAR *filename, u32 is_EMU)
-{
-	FM_NOR_FS tmpNorFS;
-	u32 filesize, rom_start, need, res, nor_addr, pos = 0, remaining;
-	UINT br;
-	u8 *block = pReadCache;
-
-	if((satoru_lz[0] & 0xFF) != 0x10)
-		return 1;
-	rom_start = satoru_lz[0] >> 8;
-	if(!rom_start || (rom_start & 3))
-		return 1;
-	res = f_open(&gfile, filename, FA_READ);
-	if(res != FR_OK)
-		return 1;
-	filesize = f_size(&gfile);
-	f_close(&gfile);
-	if(!filesize)
-		return 1;
-	need = (rom_start + filesize + 0x3FFFF) & ~0x3FFFF;
-	Check_NOR_flash();
-	u32 Write2Addr = Find_NOR_space(need);
-	if(Write2Addr == 0)
-		return 2;
-	if(game_total_NOR >= MAX_NOR)
-		return 2;
-	memset(&tmpNorFS, 0, sizeof(tmpNorFS));
-	tmpNorFS.rompage = Write2Addr >> 17;
-	tmpNorFS.filesize = need;
-	tmpNorFS.have_patch = 0;
-	tmpNorFS.is_64MBrom = 0;
-	tmpNorFS.savemode = 0xee;
-	tmpNorFS.reserved1 = (u8)is_EMU;
-	snprintf(tmpNorFS.filename, sizeof(tmpNorFS.filename), "%s", filename);
-	memcpy(tmpNorFS.gamename, "SATORU GB/GBC   ", 16);
-	dmaCopy(&tmpNorFS, &pNorFS[game_total_NOR], sizeof(FM_NOR_FS));
-	memset(block, 0xFF, 0x20000);
-	nor_addr = Write2Addr;
-	air_nor_flush_failed = 0;
-	if(!Air_LzStreamWrite(satoru_lz, block, &pos, &nor_addr, rom_start)) return 3;
-	res = f_open(&gfile, filename, FA_READ);
-	if(res != FR_OK)
-		return 1;
-	remaining = filesize;
-	if(!Air_StreamFileToNorBlock(&gfile, remaining, block, &pos, &nor_addr)) { f_close(&gfile); return 3; }
-	f_close(&gfile);
-	remaining = need - (rom_start + filesize);
-	if(!Air_PadNorBlock(remaining, block, &pos, &nor_addr)) return 3;
-	if(pos && !Air_FlushNorBlock(nor_addr, block)) return 3;
-	if(air_nor_flush_failed) return 3;
-	Save_NORgame_info((u16*)pNorFS, sizeof(FM_NOR_FS)*0x40);
-	Read_NORgame_info();
-	if(pNorFS[game_total_NOR].rompage != (Write2Addr >> 17) ||
-	   pNorFS[game_total_NOR].filesize != need)
-		return 3;
-	return 0;
-}
-
 u32 IWRAM_CODE LoadEMU2NOR(TCHAR *filename, u32 NORaddress,u32 is_EMU)
 {
 	UINT  ret;
@@ -1935,8 +1872,6 @@ u32 IWRAM_CODE LoadEMU2NOR(TCHAR *filename, u32 NORaddress,u32 is_EMU)
 	
 	Clear(60,160-15,120,15,gl_color_cheat_black,1);
 	DrawHZText12(gl_writing,0,78,160-15,gl_color_text,1);
-	if(is_EMU == 1 || is_EMU == 2)
-		return Air_LoadSatoru2NOR(filename, is_EMU);
 	if(is_EMU == 3)
 		return Air_LoadBuiltinPlugin2NOR(filename, is_EMU, pocketnes_lz,
 			"nes.gba", "PocketNES       ");
@@ -2204,9 +2139,11 @@ u32 IWRAM_CODE LoadPlugin2NOR(TCHAR *filename, u32 is_EMU)
 	f_close(&gfile);
 	if(!filesize)
 		return 1;
-	if((unsigned long long)rom_start + filesize > 0xE00000)
+	if((unsigned long long)plugin_size + filesize > 0xE00000)
 		return 2;
 	rom_start = Air_AlignUp(plugin_size, 4);
+	if(rom_start + filesize > 0xE00000)
+		return 2;
 	args_offset = Air_AlignUp(rom_start + filesize, 0x8000);
 	need = Air_AlignUp(args_offset + 0x58, 0x40000);
 	Check_NOR_flash();
@@ -4044,13 +3981,15 @@ u8 Process_savefile(u32 is_EMU,TCHAR *pfilename,u32 gamefilesize,BYTE saveMODE)
 	savfilename[99] = 0;
 	strlen8 = strlen(savfilename);
 	if(strlen8 < 4) return 2;		
-	if(is_EMU == 2 && strlen8 > 98)
+	const char *ext = strrchr(pfilename, '.');
+	int short_gb_ext = is_EMU == 2 || (is_EMU && ext && !strcasecmp(ext, ".gb"));
+	if(short_gb_ext && strlen8 > 98)
 	{
 		strlen8 = 98;
 		savfilename[strlen8] = 0;
 	}
 	if(is_EMU){
-		if(is_EMU ==2){//gb
+		if(short_gb_ext){//gb
 			(savfilename)[strlen8-2] = 'e';
 			(savfilename)[strlen8-1] = 's';
 			(savfilename)[strlen8-0] = 'v';		

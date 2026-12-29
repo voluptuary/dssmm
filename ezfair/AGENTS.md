@@ -26,7 +26,8 @@ DSSMM AIR skin on the pinned upstream asset base. The upstream Windows linker
 and asset image are not committed. `AIR_UPSTREAM` selects a local pinned
 base and `AIR_ASSETS` selects a finished image. The package verifies payload
 layout and the pinned LX16/FPGA tail. See `docs/image-bin-framework.md` for the
-editable image targets and preservation rules. Publishing
+editable image targets and preservation rules. Development packages include
+Satoru v2.0 separately under `build-package/SYSTEM/PLUG/` for GB/GBC. Publishing
 follows the normal root release gate: only when the owner requests it, after
 the lane checks pass and downloaded assets match local bytes. Do not claim AIR
 hardware compatibility.

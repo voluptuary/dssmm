@@ -106,8 +106,10 @@ int main(void) {
         {"x.a26", "", BUILTIN_A26},
         {"x.ngc", "", BUILTIN_NGP},
         {"x.gba", "", 0},
-        {"x.gbc", "", 1},
-        {"x.gb", "", 2},
+        {"x.gbc", "", 0xff},
+        {"x.gbc", "/SYSTEM/PLUG/gbc.gba", 5},
+        {"x.gb", "", 0xff},
+        {"x.GB", "/SYSTEM/PLUG/gb.gba", 5},
         {"x.unknown", "/SYSTEM/PLUG/unknown.gba", 5},
         {"x.unknown", "", 0xFF},
     };

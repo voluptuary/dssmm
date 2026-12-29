@@ -1,6 +1,6 @@
 # Origin: EZ-FLASH AIR Kernel by EZ-FLASH team; Apache-2.0.
 # DSSMM modification: package AIR assets, enable fixture hooks and embed the
-# GBAtxt built-in payload. Date: 2026-12-16.
+# GBAtxt built-in payload and stage Satoru separately. Date: 2026-12-28.
 #---------------------------------------------------------------------------------
 .SUFFIXES:
 #---------------------------------------------------------------------------------
@@ -136,6 +136,10 @@ $(BUILD):
 package: $(BUILD)
 	python3 scripts/package_air.py "$(OUTPUT).gba" "build-package/ezairkernel.bin" \
 		$(if $(AIR_ASSETS),--assets "$(AIR_ASSETS)",--dssmm $(if $(AIR_UPSTREAM),--upstream "$(AIR_UPSTREAM)"))
+	mkdir -p build-package/SYSTEM/PLUG
+	bash scripts/build-satoru.sh ezflash build-package/satoru.gba
+	cp build-package/satoru.gba build-package/SYSTEM/PLUG/gb.gba
+	cp build-package/satoru.gba build-package/SYSTEM/PLUG/gbc.gba
 
 # Image.bin framework: extract/edit/rebuild UI assets while preserving the
 # pinned LX16/FPGA tail. Set AIR_ASSETS to a custom or upstream image.bin.
@@ -186,14 +190,6 @@ $(OUTPUT).gba	:	$(OUTPUT).elf
 	@gbafix $@ -t$(GAME_TITLE) -c$(GAME_CODE) -m$(MAKER_CODE)
 
 $(OUTPUT).elf	:	$(OFILES)
-
-satoru.gba: $(CURDIR)/../scripts/build-satoru.sh FORCE
-	bash "$<" ezflash "$@"
-
-satoru.gba.lz: satoru.gba
-	gbalzss --vram e "$<" "$@"
-
-satoru_payload.o: satoru.gba.lz
 
 pocketnes.gba: $(CURDIR)/../scripts/build-pocketnes.sh FORCE
 	bash "$<" "$@"
