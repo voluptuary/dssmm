@@ -1,5 +1,5 @@
 # Origin: SuperFW by David Guillen Fandos, GPL-3.0-or-later.
-# DSSMM modification: validate and reuse exact UPKR encodings and font seeds, 2026-12-04.
+# DSSMM modification: keep Chis boot resources raw and split its Satoru asset, 2026-12-28.
 
 VERSION_WORD := 0x00000018
 DSSMM_RELEASE_VERSION := 8.5.0
@@ -49,9 +49,11 @@ ifeq ($(BOARD),lite)
   FIRMWARE_OPT := -Os
   COMPRESSED_FONTS := res/fonts-dssmm-lite.pack.upkr
   DROP_LANGS := zh
-  BUNDLE_GBC_EMULATOR = 1
   BUNDLE_POCKETNES = 1
-  # A26 not bundled: Satoru v1.20 no longer fits the 496 KiB Lite image.
+  GLOBAL_DEFINES += -DBUNDLE_SATORU
+  BIEMUFILES += build/satoru.gba.comp
+  SATORU_BUILD := legacy
+  # Keep the same bundled player set as SD.
   BUNDLE_GBAVID = 1
   BUNDLE_GBAMP3 = 1
   BUNDLE_S8GBA = 1
@@ -66,8 +68,10 @@ else ifeq ($(BOARD),sd)
   COMPRESSED_FONTS := res/fonts-dssmm-lite.pack.upkr
   DROP_LANGS := zh
   GLOBAL_DEFINES += -DSUPERCARD_FLASH_ADDRPERM -DDSSMM_SFXD_NOSTARTUP -DDSSMM_DE_GESTURES -DDSSMM_FAVOURITES -DDSSMM_HELP_CATEGORY
-  BUNDLE_GBC_EMULATOR = 1
   BUNDLE_POCKETNES = 1
+  GLOBAL_DEFINES += -DBUNDLE_SATORU
+  BIEMUFILES += build/satoru.gba.comp
+  SATORU_BUILD := legacy
   # Matches Lite: if a plugin does not fit Lite it is not bundled here.
   BUNDLE_GBAVID = 1
   BUNDLE_GBAMP3 = 1
@@ -80,17 +84,18 @@ else ifeq ($(BOARD),sd)
   FWFLAVOUR = "SD"
 else ifeq ($(BOARD),chis)
   GLOBAL_DEFINES += -DSUPPORT_NORGAMES -DSUPERCHIS_IO -DFONTS_EXT -DDSSMM_DE_LIST_ART_RAIL -DDSSMM_HELP_CATEGORY -DDSSMM_FAVOURITES -DDSSMM_DE_GESTURES -DDSSMM_BOOT_SPLASH
-  BUNDLE_GBC_EMULATOR = 1
+  GLOBAL_DEFINES += -DBUNDLE_CHIS_SATORU
+  BIEMUFILES += build/satoru.gba.comp
   BUNDLE_POCKETNES = 1
-  BUNDLE_A26 = 1
   BUNDLE_GBAVID = 1
   BUNDLE_IMAGE = 1
-  BUNDLE_SFX = 1
   BUNDLE_OTHER_EMULATORS = 1
   BUNDLE_S8GBA = 1
   BUNDLE_PCEADVANCE = 1
   BUNDLE_GBAMP3 = 1
   BUNDLE_TXT = 1
+  BUNDLE_A26 = 1
+  BUNDLE_SFX = 1
   # Can't be over 2MiB (hardlimit)
   MAXFSIZE = 2048
   FWFLAVOUR = "Chis"
@@ -113,9 +118,7 @@ ifeq ($(SAVE_DIAGNOSTICS),1)
   PAYLOADFLAGS += -DENABLE_SAVE_DIAGNOSTICS
 endif
 
-# Compression is opt-in per resource so Chis can compress firmware and
-# patches (reclaiming flash for bundled assets) without switching its
-# raw FONTS_EXT pack path.
+# Compression is opt-in; Chis leaves all boot-path resources raw.
 ifeq ($(COMPRESS_FIRMWARE),1)
   GLOBAL_DEFINES += -DCOMPRESS_FIRMWARE
   FWBINFILES := $(filter-out firmware.ewram.gba,$(FWBINFILES)) firmware.ewram.gba.comp
@@ -127,11 +130,6 @@ endif
 ifeq ($(COMPRESS_FONTS),1)
   GLOBAL_DEFINES += -DCOMPRESS_FONTS
   FWBINFILES := $(filter-out res/fonts-dssmm.pack,$(FWBINFILES)) $(COMPRESSED_FONTS)
-endif
-
-ifeq ($(BUNDLE_GBC_EMULATOR),1)
-  GLOBAL_DEFINES += -DBUNDLE_GBC_EMULATOR
-  BIEMUFILES += build/satoru.gba.comp
 endif
 
 ifeq ($(BUNDLE_POCKETNES),1)
@@ -343,7 +341,7 @@ firmware.ewram.gba.comp:	firmware.ewram.gba ./upkr.elf scripts/compress-resource
 
 build/satoru.gba: scripts/build-satoru.sh FORCE
 	mkdir -p build
-	bash "$<" supercard "$@"
+	bash "$<" supercard "$@" $(SATORU_BUILD)
 
 build/satoru.gba.comp: build/satoru.gba ./upkr.elf scripts/compress-resource.py
 	python3 scripts/compress-resource.py ./upkr.elf $(COMPRESSION_RATIO) $< $@

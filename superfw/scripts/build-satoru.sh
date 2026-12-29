@@ -4,8 +4,17 @@ set -euo pipefail
 variant=$1
 output=$(realpath -m "$2")
 script_dir=$(cd -- "$(dirname -- "$0")" && pwd)
-revision=d361a2ed10c9246cdb11cf8f3ea36efbd091cdf2
-vendor=$(cd -- "$script_dir/../../third_party/satoru" && pwd)
+revision=ffa4229b1830ebb51ed05656050c4701a56d7b89
+source=satoru
+case "${3:-}" in
+    legacy)
+        revision=57a07b399585683d36df6b9dbb074b6976aafb4d
+        source=satoru-v1.20
+        ;;
+    '') ;;
+    *) echo "Unknown Satoru build selection: $3" >&2; exit 2 ;;
+esac
+vendor=$(cd -- "$script_dir/../../third_party/$source" && pwd)
 name="satoru${variant:+_$variant}"
 
 if [ ! -f "$vendor/Makefile" ] || [ ! -d "$vendor/src" ]; then

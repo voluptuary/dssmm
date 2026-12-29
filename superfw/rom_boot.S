@@ -1,3 +1,5 @@
+/* Original project: SuperFW by David Guillen Fandos, GPL-3.0-or-later.
+ * DSSMM modification: join the split Chis Satoru asset in SDRAM, 2026-12-28. */
 /*
  * Copyright (C) 2024 David Guillen Fandos <david@davidgf.net>
  *
@@ -55,7 +57,9 @@
 #define FONT_BASE_ADDR   0x08E80000     @ Unpacked font glyph database (1.5MiB)
 #define HISCRATCH_ADDR   0x09000000     @ Place here any temporary data
 #define PATCH_DB_ADDR    0x09D00000     @ Where patch db lives
-#define ASSETS_ADDR      0x09E00000     @ Where assets (emu/menu) live
+#define SATORU_PREFIX_BYTES (464 * 1024)
+/* SDRAM asset directory for emulators and menu resources. */
+#define ASSETS_ADDR      0x09E00000
 
 #if (defined(SUPERCARD_LITE_IO) || defined(SUPERCARD_FLASH_ADDRPERM)) && defined(COMPRESS_FONTS)
 #define LITE_FONT_PLANES
@@ -388,10 +392,19 @@ boot_fonts_unpack_end:
   #endif
 
   @ Go ahead and copy assets to SDRAM locations.
-#if defined(BUNDLE_GBAMP3)
-  @ The MP3G chunk lives in the slack before the fixed directsave
-  @ offset (Chis only; see the chunk after font_end). Copy it first
-  @ so the SDRAM asset directory stays contiguous for get_vfile_ptr.
+#if defined(BUNDLE_CHIS_SATORU)
+  @ Reassemble the split Satoru stream across the fixed NOR payloads.
+chis_assets_copy:
+  ldr r0, =satoru_prefix
+  mov r1, $ASSETS_ADDR
+  mov r2, $(SATORU_PREFIX_BYTES / 2048)
+  bl sdram_copy
+  ldr r0, =assets_start
+  ldr r1, =(ASSETS_ADDR + SATORU_PREFIX_BYTES)
+  mov r2, $((assets_end - assets_start + 2047) / 2048)
+  bl sdram_copy
+chis_assets_copy_end:
+#elif defined(BUNDLE_GBAMP3)
   ldr r0, =gbamp3_emu_start-8
   mov r1, $ASSETS_ADDR
   mov r2, $(((gbamp3_emu_end-gbamp3_emu_start+8+2047) / 2048))
@@ -819,13 +832,17 @@ font_start:
   .balign 4
 font_end:
 
-#if defined(BUNDLE_GBAMP3)
-  @ Slack before the fixed directsave offset (0x190000): on Chis the
-  @ post-trampoline assets region has no room for MP3G within the
-  @ 2 MiB cap, and boot-loaded assets stay raw (owner rule, Build
-  @ 1542). This user-launched plugin chunk is UPKR-compressed like
-  @ the other bundled plugins; the copier above places its directory
-  @ entry first in SDRAM.
+#if defined(BUNDLE_CHIS_SATORU)
+  @ A whole number of copier blocks, including the directory header.
+satoru_prefix:
+  .ascii "GCEM"
+  .word SATORU_PREFIX_BYTES - 8 + satoru_tail_end - assets_start
+  .incbin "build/satoru.gba.comp", 0, SATORU_PREFIX_BYTES - 8
+satoru_prefix_end:
+#endif
+
+#if defined(BUNDLE_GBAMP3) && !defined(BUNDLE_CHIS_SATORU)
+  @ Copied ahead of the main asset directory on SD/Lite.
   .ascii "MP3G"
   .word (gbamp3_emu_end - gbamp3_emu_start)
   gbamp3_emu_start:
@@ -846,12 +863,25 @@ font_end:
 #endif
 
 assets_start:
-  #ifdef BUNDLE_GBC_EMULATOR
-  .ascii "GCEM"                                       @ Satoru GB/GBC core, SuperCard configuration
-  .word (satoru_emu_end - satoru_emu_start)
-  satoru_emu_start:
-    .incbin "build/satoru.gba.comp"
-  satoru_emu_end:
+  #ifdef BUNDLE_SATORU
+  .ascii "GCEM"
+  .word satoru_end - satoru_start
+satoru_start:
+  .incbin "build/satoru.gba.comp"
+satoru_end:
+  .balign 4
+  #endif
+  #ifdef BUNDLE_CHIS_SATORU
+  .incbin "build/satoru.gba.comp", SATORU_PREFIX_BYTES - 8
+satoru_tail_end:
+  .balign 4
+  #endif
+  #ifdef BUNDLE_CHIS_SATORU
+  .ascii "MP3G"
+  .word (gbamp3_emu_end - gbamp3_emu_start)
+  gbamp3_emu_start:
+    .incbin "build/gbamp3.gba.comp"
+  gbamp3_emu_end:
   .balign 4
   #endif
 

@@ -14,7 +14,7 @@ with tempfile.TemporaryDirectory() as tmp:
   subprocess.run(['arm-none-eabi-gcc','-O2','-mthumb','-mcpu=arm7tdmi','-DDSSMM_EXTERNAL_BACKGROUNDS',*flags,'-I',str(root/'src'),str(source),str(root/'src/dssmm_background.c'),'-nostartfiles','-Wl,-Ttext=0x02000000','-Wl,-e,main','-specs=nosys.specs','-o',str(elf)],check=True)
   data=elf.read_bytes();entry,phoff=struct.unpack_from('<II',data,24);phsz,phnum=struct.unpack_from('<HH',data,42)
   symbols={r.split()[-1]:int(r.split()[0],16)for r in subprocess.check_output(['arm-none-eabi-nm',str(elf)],text=True).splitlines()if len(r.split())==3}
-  native=root/('res/fonts-ext.pack' if flags else 'res/fonts.pack');packed=native.with_name(native.stem+'-dssmm.pack').read_bytes()
+  native=root/'res/fonts.pack';packed=(root/('res/fonts-ext-dssmm.pack' if flags else 'res/fonts-dssmm.pack')).read_bytes()
   assert packed[:native.stat().st_size]==native.read_bytes(),'Native font prefix changed'
   tag=packed.rfind(b'ICN1');size=struct.unpack_from('<I',packed,tag+4)[0]
   assert size==(7168 if flags else 6912) and tag+8+size==len(packed)

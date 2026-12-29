@@ -29,6 +29,21 @@ class BundledAssets(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "Invalid bundled asset directory"):
             self.parse([b"PCEA", b"PCEA"])
 
+    def test_split_chis_directory(self):
+        header = bytearray(0xE0)
+        header[0xD0:0xD4] = b"Chis"
+        prefix = struct.pack("<4sI4s", b"GCEM", 8, b"head")
+        tail = b"tail" + struct.pack("<4sI4s", b"GBAV", 4, b"test")
+        start = len(header) + len(prefix) + 16
+        image = Mock(spec=Path)
+        image.read_bytes.return_value = bytes(header) + prefix + bytes(16) + tail
+        symbols = {"_start": 0, "satoru_prefix": len(header),
+                   "satoru_prefix_end": len(header) + len(prefix),
+                   "assets_start": start, "assets_end": start + len(tail)}
+        with patch.dict(bundled_assets.__globals__, {"symbols": lambda _: symbols}):
+            self.assertEqual(bundled_assets(image, Path("firmware.elf")),
+                             ("chis", {"GCEM": 8, "GBAV": 4}))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -31,6 +31,8 @@ boot_syms = {r.split()[-1]: int(r.split()[0], 16)
                  ['arm-none-eabi-nm', str(root / 'firmware.elf')], text=True).splitlines()
              if len(r.split()) == 3}
 assets = rom[boot_syms['assets_start'] - 0x08000000:boot_syms['assets_end'] - 0x08000000]
+if 'satoru_prefix' in boot_syms:
+ assets=rom[boot_syms['satoru_prefix']-0x08000000:boot_syms['satoru_prefix_end']-0x08000000]+assets
 tag = assets.index(b'SFXD')
 asset_size = struct.unpack_from('<I', assets, tag + 4)[0]
 asset_base = 0x09E00000 + tag + 8

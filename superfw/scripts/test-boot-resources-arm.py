@@ -2,7 +2,7 @@
 """Replay packaged boot resources with the linked, halfword-safe ARM decoder."""
 from pathlib import Path
 import struct,subprocess
-from unicorn import Uc,UC_ARCH_ARM,UC_MODE_ARM,UC_HOOK_MEM_WRITE
+from unicorn import Uc,UC_ARCH_ARM,UC_MODE_ARM,UC_HOOK_MEM_WRITE,UC_HOOK_INTR
 from unicorn.arm_const import *
 root=Path(__file__).resolve().parents[1]
 image=(root/'superfw.gba').read_bytes()
@@ -22,6 +22,33 @@ if board=='chis':
  assert start%2048==0 and ((end+2047)&~2047)<=len(image),'Media copy must fit in the packaged image'
 assets={};offset=symbols['assets_start']-base;limit=symbols['assets_end']-base
 directory=image[offset:limit]
+if board=='chis':
+ prefix=image[symbols['satoru_prefix']-base:symbols['satoru_prefix_end']-base]
+ assert len(prefix)%2048==0 and symbols['satoru_prefix_end']-base<=0x190000
+ directory=prefix+directory
+ packed=(root/'build/satoru.gba.comp').read_bytes()
+ assert directory[:8]==struct.pack('<4sI',b'GCEM',len(packed))
+ assert directory[8:8+len(packed)]==packed
+ # Execute the linked split copier. Model only BIOS CpuFastSet and the
+ # cartridge mapping registers; both image fragments use production addresses.
+ cpu=Uc(UC_ARCH_ARM,UC_MODE_ARM)
+ cpu.mem_map(0x03000000,0x8000)
+ cpu.mem_map(base,0x2000000)
+ cpu.mem_write(base,image)
+ cpu.reg_write(UC_ARM_REG_R12,1)
+ def fast_copy(uc, interrupt, _):
+  pc=uc.reg_read(UC_ARM_REG_PC)
+  assert uc.mem_read(pc-4,4)==struct.pack('<I',0xef0c0000)
+  source,dest,words=(uc.reg_read(reg) for reg in
+                     (UC_ARM_REG_R0,UC_ARM_REG_R1,UC_ARM_REG_R2))
+  assert words==512
+  uc.mem_write(dest,bytes(uc.mem_read(source,words*4)))
+ cpu.hook_add(UC_HOOK_INTR,fast_copy)
+ stop=symbols['chis_assets_copy_end']
+ cpu.emu_start(symbols['chis_assets_copy'],stop,count=100000)
+ assert cpu.reg_read(UC_ARM_REG_PC)==stop
+ assert bytes(cpu.mem_read(0x09e00000,len(directory)))==directory
+ print('Chis split media: linked boot copier reconstructs the full SDRAM directory.')
 offset=0;limit=len(directory)
 while offset+8<=limit:
  tag=directory[offset:offset+4];size=struct.unpack_from('<I',directory,offset+4)[0];offset+=8
@@ -30,7 +57,7 @@ while offset+8<=limit:
  assets[tag.decode('ascii')]=size;offset+=(size+3)&~3
 # SD now bundles the same media set as Lite (the 512 KiB boot ROM is tight).
 expected={'sd':{'GCEM','PNES','GBAV','SFXD','S8GB','MP3G'},'lite':{'GCEM','PNES','GBAV','SFXD','S8GB','MP3G'},'chis':{'GCEM','PNES','A260','GBAV','IMGV','SFXD','NGPG','PCEA','S8GB','MP3G','GBTX'}}
-if 'gbamp3_emu_start' in symbols:
+if board!='chis' and 'gbamp3_emu_start' in symbols:
  # MP3G lives in the pre-assets slack chunk; the boot copier
  # places it first in the SDRAM asset directory on every board that bundles it.
  chunk=symbols['gbamp3_emu_start']-base-8
