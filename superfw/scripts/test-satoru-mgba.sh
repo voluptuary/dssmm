@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
+make -C "$root" BOARD=chis build/satoru.gba
 python3 "$root/scripts/build-satoru-preview.py"
 out="$root/build/satoru-preview"
 for system in gb gbc; do

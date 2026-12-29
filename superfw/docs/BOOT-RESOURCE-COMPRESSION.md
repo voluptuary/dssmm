@@ -6,10 +6,16 @@ artwork; board guards omit Chis-only NOR data/icons and extended fonts on
 SD/Lite. SD/Lite also omit Chinese: their font packs zero the CJK Unified
 Ideographs glyph block and their message tables drop the `zh` language (see
 "SD/Lite size fix after the Satoru v0.99-rc1 update" below); Chis keeps full
-CJK coverage and all languages. SD/Lite bundle GB/GBC and PocketNES;
-Chis additionally bundles Wasabi, NGPGBA, PCEAdvance and S8GBA.
+CJK coverage and all languages, using the native composed Hangul font with
+its NOR icon set. SD/Lite retain built-in Satoru v1.20; Chis keeps
+all its existing bundled plugins, including Satoru. The Chis boot copier
+joins the two pieces of Satoru's compressed stream around the fixed NOR
+payloads. The first 464 KiB of the media directory (including the `GCEM`
+header) fits before `0x190000`; the rest follows the trampoline at
+`0x198000`. Firmware, patches, and the Chis font pack stay raw. Recheck
+the split when updating Satoru: the prefix must fit below directsave and
+must not exceed the complete compressed stream plus its header.
 
-With the built-in Satoru core, Lite builds the main firmware for size (`-Os`).
 SD and Lite use UPKR level 9 for static resources and level 6 by default for
 the changing EWRAM firmware payload. Verified precompressed font data avoids
 recompressing matching inputs on a fresh checkout. The [font seed record](../res/upkr-seeds/README.md)
@@ -19,7 +25,7 @@ compresses assets. The flash limits are 512 KiB for SD, 496 KiB for Lite and
 
 On SD/Lite the CJK glyph block is zeroed by `tools/zero-cjk-glyphs.py`
 before compression (directory and offsets unchanged), so those boards render
-CJK ideographs as blank cells; Chis packs are untouched. Lite stores each
+CJK ideographs as blank cells; Chis retains those glyphs. Lite stores each
 16-column CJK glyph as its 16 low bytes followed by its 16
 high bytes before compression; with the block zeroed the plane pass copies
 zeros and the bootloader restore is a no-op over them. The normal UPKR decoder runs first, then the

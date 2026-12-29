@@ -1,41 +1,27 @@
-# Built-in GB/GBC emulator
+# GB/GBC emulator
 
-Development builds use Merkin's Mix Satoru v1.13 from
-[voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba) (`main` at `d361a2e`,
-based on Excalica's Satoru) with its `supercard` build configuration
-(`SLOW_ROM_CART=1`). The GPL-licensed corresponding source is the vendored
-tree in `third_party/satoru`. The build copies that tree and generates the
-asset in `build/`; it does not use the network. (The former
-`scripts/satoru-dssmm.patch` customisations are already merged in the
-pogo.gba tree.)
+Development builds use Merkin's Mix Satoru v2.0 (`ffa4229b`) from
+[pogo.gba](https://github.com/voluptuary/pogo.gba), based on Excalica's Satoru.
+The vendored source in `third_party/satoru` builds offline with
+`VARIANT=supercard`, which selects SuperCard cartridge timing.
 
-- **L+R** opens the text menu. Use Up/Down to select, A to enter, and B to go back.
-- Tap **L** for 240×160 fullscreen or **R** for the original 160×144 image.
-  The change happens on release. A shoulder used with another button cannot
-  also activate a single-button display shortcut.
-- Satoru's L+Left display cycle, L+Start speed shortcut, and R+Select/R+Start
-  quick save/load remain available.
-- Main-menu entries are text rows; entries that open another menu end in `->`.
-  The redundant first-level Palette entry is removed: the Display row reads
-  `Palette: <name>->` and opens the same palette list. The emulator version
-  line is centered on the bottom row.
+- Chis includes Satoru and the full existing player set. The boot copier
+  joins the two pieces of the compressed `GCEM` plugin in SDRAM. The
+  firmware, patch database and font resources are raw; the two fixed NOR
+  payload offsets are preserved. The font pack uses the existing composed
+  Hangul glyphs and keeps the Chis icon set.
+- SD and Lite still embed Satoru v1.20 from `third_party/satoru-v1.20`.
+  The full v2.0 payload has no room beside the SD/Lite firmware. A full
+  v2.0 `supercard` build can be installed as `/SYSTEM/PLUG/gb.gba` and
+  `/SYSTEM/PLUG/gbc.gba` to override the built-in version.
+- **L+R** opens the text menu. Tap **L** for fullscreen or **R** for native
+  size. Back up existing `.esv` files before trying a new emulator version.
 
-Native GB/GBC launch still uses `GCEM`, the halfword-safe asset decoder,
-and the existing game append and SRAM handling. External plugins retain their
-precedence. Old emulator save-state compatibility is unverified.
-On Chis, the bundled media directory follows the two fixed NOR payloads
-(`0x190000` and `0x198000`), which retain their original offsets.
+`test-native-plugins-arm.py --native-gbc` checks the `.gb` and `.gbc`
+built-in handoff on all three boards. `test-satoru-mgba.sh` runs synthetic GB/GBC
+cartridges through the SuperCard build in stock mGBA.
 
-The linked ARM loader test verifies the complete packaged core and game at the
-handoff. After building a board, assemble a GB/GBC ROM using the native loader
-and exercise the resulting image with Satoru's libmGBA harness:
-
-```sh
-python3 scripts/test-native-plugins-arm.py --native-gbc \
-    --game-rom /path/to/cgb-acid2.gbc --output-rom build/cgb-acid2.gba
-python3 scripts/test-satoru-controls.py /path/to/Satoru/tools/gbtest \
-    build/cgb-acid2.gba build/satoru.elf
-```
+## Earlier built-in Satoru verification
 
 The earlier MiGoomba documentation describes the published 8.4.2 release.
 

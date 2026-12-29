@@ -6,7 +6,7 @@ This project targets SuperCard GBA flash carts and derivatives/clones. Its codeb
 
 On branch `superfw`, edit only `superfw/`, including its journals. All six repository branches retain the complete shared tree of five projects; never remove other project directories. Merge this lane normally into `dssmm`, then synchronize `dssmm` back to this lane. Integrate through `dssmm`, not another hardware branch. Root build/CI/policy changes belong on `dssmm`.
 
-Build one board with `make superfw BOARD=sd|lite|chis`. On a clean checkout with `flock` available and identical source bytes in detached worktrees, `make verify-superfw` builds SD and Lite in those local worktrees while Chis builds in the main checkout, then runs the shared host/ARM and native smoke tests. Dirty trees, missing `flock`, or checkout-byte differences fall back to sequential builds. Use `bash superfw/scripts/verify.sh sd` (also `lite` or `chis`) for an individual board. Direct board builds share intermediates and must remain sequential. This uses local Git objects and vendored sources; builds and verification do not fetch or download dependencies. The Satoru upstream tree stays unmodified; DSSMM's patch is applied in an external temporary directory without changing repository-wide Git or line-ending settings. Full NOR/font matrices and Start caption/artwork comparisons remain standalone under `scripts/test-*-mgba.sh` for parity work. Use the firmware for the exact board.
+Build one board with `make superfw BOARD=sd|lite|chis`. On a clean checkout with `flock` available and identical source bytes in detached worktrees, `make verify-superfw` builds SD and Lite in those local worktrees while Chis builds in the main checkout, then runs the shared host/ARM and native smoke tests. Dirty trees, missing `flock`, or checkout-byte differences fall back to sequential builds. Use `bash superfw/scripts/verify.sh sd` (also `lite` or `chis`) for an individual board. Direct board builds share intermediates and must remain sequential. This uses local Git objects and vendored sources; builds and verification do not fetch or download dependencies. Satoru builds from the unmodified pogo.gba vendor tree with `VARIANT=supercard`. Full NOR/font matrices and Start caption/artwork comparisons remain standalone under `scripts/test-*-mgba.sh` for parity work. Use the firmware for the exact board.
 
 Preserve upstream copyright headers, `COPYING`, component notices and attribution. Most firmware source is GPL-3.0-or-later; individual components retain their own licenses. Do not move SuperFW code into another kernel directory or relabel its license. The upstream firmware is intended for SuperCard-family hardware; DSSMM's integration and this repository's builds still require independent validation. Do not claim physical hardware testing without recorded evidence.
 
@@ -32,7 +32,8 @@ Development GB/GBC builds use Satoru; see `docs/plugins/SATORU.md`. The
 bundled `IMGV` image viewer (pogo.gba) serves `.jpg/.jpeg/.png/.gif/.bmp`
 through the portable PogoShell loader with `ICON_IMAGE`; see
 `docs/plugins/IMAGE.md`. Preserve
-the native `GCEM` and SRAM path and verify all three board images. Lite's
+the native `GCEM` and SRAM path and verify all three board images. SD/Lite
+retain Satoru v1.20 while Chis embeds v2.0. Lite's
 `-Os` and higher resource compression keep the existing 496 KiB flash limit.
 
 ## Active Prime port continuation

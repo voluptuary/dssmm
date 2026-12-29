@@ -54,6 +54,11 @@ def bundled_assets(image: Path, elf: Path) -> tuple[str, dict[str, int]]:
     assets: dict[str, int] = {}
     offset, limit = syms["assets_start"] - base, syms["assets_end"] - base
     directory = data[offset:limit]
+    if "satoru_prefix" in syms:
+        directory = data[syms["satoru_prefix"] - base:syms["satoru_prefix_end"] - base] + directory
+    elif "gbamp3_emu_start" in syms:
+        prefix = data[syms["gbamp3_emu_start"] - base - 8:syms["gbamp3_emu_end"] - base]
+        directory = prefix.ljust((len(prefix) + 3) & ~3, b"\0") + directory
     cursor, end = 0, len(directory)
     while cursor + 8 <= end:
         raw_tag = directory[cursor:cursor + 4]

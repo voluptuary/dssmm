@@ -39,6 +39,8 @@ if a.native_gbc or a.native_image or a.native_s8gba:
  boot_syms={r.split()[-1]:int(r.split()[0],16) for r in subprocess.check_output(['arm-none-eabi-nm',str(root/'firmware.elf')],text=True).splitlines() if len(r.split())==3}
  boot=(root/'superfw.gba').read_bytes()
  assets=boot[boot_syms['assets_start']-0x08000000:boot_syms['assets_end']-0x08000000]
+ if 'satoru_prefix' in boot_syms:
+  assets=boot[boot_syms['satoru_prefix']-0x08000000:boot_syms['satoru_prefix_end']-0x08000000]+assets
  tags=set();position=0
  while position+8<=len(assets):
   tag=assets[position:position+4];size=struct.unpack_from('<I',assets,position+4)[0]
@@ -181,7 +183,9 @@ for extension,suffix,payload in cases:
     if symbol in syms:
      address=syms[symbol]
      cpu.hook_add(UC_HOOK_CODE,code,begin=address,end=address)
-  try:cpu.emu_start(entry|1,0x01000000,count=2000000 if expect_fault else 30000000)
+  # Full v2.0 Chis Satoru replays a larger UPKR stream than other players.
+  instruction_limit = 2000000 if expect_fault else 200000000 if a.native_gbc else 30000000
+  try:cpu.emu_start(entry|1,0x01000000,count=instruction_limit)
   except Exception:
    print(f'{extension}: PC={cpu.reg_read(UC_ARM_REG_PC):08x} LR={cpu.reg_read(UC_ARM_REG_LR):08x} SP={cpu.reg_read(UC_ARM_REG_SP):08x}')
    raise
