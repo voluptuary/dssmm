@@ -1,6 +1,8 @@
 	.text
 	global_func SaveIo
 	global_func LoadIo
+	global_func SaveSound
+	global_func LoadSound
 	global_func SaveRegs
 	global_func LoadRegs
 	global_func AfterLoadState
@@ -72,7 +74,9 @@ SaveIo:
 	mov r1,#0
 	bl memset32_
 	
-	mov r4,#0
+	ldrb_ r0,joy0serial		@FF00: joy0_R would look at the game's next instructions, for more reads of it
+	strb r0,[r3]
+	mov r4,#1
 0:
 	mov r0,#0
 	mov r2,r4
@@ -110,6 +114,86 @@ SaveIo:
 	bx lr
 	
 	
+@void SaveSound(u8 *io), void LoadSound(u8 *io) (ui.c greeting): the game's sound registers, FF10-FF3F, to io[$10-$3F] and
+@back, as SaveIo and LoadIo do it for a state. r0 = io
+SaveSound:
+	stmfd sp!,{r3-r11,lr}
+	ldr r10,=GLOBAL_PTR_BASE
+	ldr_ cycles,cpuregs+0x14
+	mov r3,r0
+	mov r4,#0x10
+0:	mov r0,#0
+	mov r2,r4
+	bl IO_High_R
+	strb r0,[r3,r4]
+	add r4,r4,#1
+	cmp r4,#0x40
+	blt 0b
+	ldrb_ r0,sound_shadow+0		@write-only
+	strb r0,[r3,#0x11]
+	ldrb_ r0,sound_shadow+1
+	strb r0,[r3,#0x13]
+	ldrb_ r0,sound_shadow+2
+	strb r0,[r3,#0x14]
+	ldrb_ r0,sound_shadow+3
+	strb r0,[r3,#0x16]
+	ldrb_ r0,sound_shadow+4
+	strb r0,[r3,#0x18]
+	ldrb_ r0,sound_shadow+5
+	strb r0,[r3,#0x19]
+	ldrb_ r0,sound_shadow+6
+	strb r0,[r3,#0x1B]
+	ldrb_ r0,sound_shadow+7
+	strb r0,[r3,#0x1D]
+	ldrb_ r0,sound_shadow+8
+	strb r0,[r3,#0x1E]
+	ldmfd sp!,{r3-r11,lr}
+	bx lr
+LoadSound:
+	stmfd sp!,{r3-r11,lr}
+	ldr r10,=GLOBAL_PTR_BASE
+	ldr_ cycles,cpuregs+0x14
+	mov r3,r0
+	mov r0,#0
+	mov r2,#0x26
+	bl_long IO_High_W
+	ldrb r0,[r3,#0x26]
+	mov r2,#0x26
+	bl_long IO_High_W
+	mov r4,#0x30
+1:	ldrb r0,[r3,r4]
+	mov r2,r4
+	bl_long IO_High_W
+	add r4,r4,#1
+	cmp r4,#0x40
+	blt 1b
+	ldrb r1,[r3,#0x26]		@the channels that played start again, but for those whose envelope falls (LoadIo)
+	add r2,r3,#0x14
+	mov r4,#4
+3:	ldrb r0,[r2]
+	movs r1,r1,lsr#1
+	biccc r0,r0,#0x80
+	bcc 4f
+	cmp r4,#2
+	ldrneb r5,[r2,#-2]
+	tstne r5,#7
+	eorne r5,r5,#8
+	tstne r5,#8
+	orreq r0,r0,#0x80
+4:	strb r0,[r2],#5
+	subs r4,r4,#1
+	bne 3b
+	mov r4,#0x10
+0:	ldrb r0,[r3,r4]
+	mov r2,r4
+	bl_long IO_High_W
+	add r4,r4,#1
+	cmp r4,#0x30
+	blt 0b
+	ldmfd sp!,{r3-r11,lr}
+	bx lr
+	.ltorg
+
 LoadIo:
 	@TODO: write this
 	@r0 = address to read 256 bytes from
@@ -138,7 +222,49 @@ LoadIo:
 	ldrb r0,[r3,#0x0F]
 	strb_ r0,gb_if
 	
-	@write IO registers 10-3F directly
+	@write IO registers 10-3F directly, NR52 first: with the sound off now the GBA would not take
+	@the others, and a state saved with it on came back silent. Off before that: channel 3 takes
+	@its wave (30-3F, next) only while it does not play
+	mov r0,#0
+	mov r2,#0x26
+	bl_long IO_High_W
+	ldrb r0,[r3,#0x26]
+	mov r2,#0x26
+	bl_long IO_High_W
+	ldr r0,[r3,#0x30]		@(all the same: no sound, a state up to v1.20 had the wave of the bank
+	ldr r1,[r3,#0x34]		@not played, mostly empty. The one there is the better guess)
+	ldr r2,[r3,#0x38]
+	ldr r4,[r3,#0x3C]
+	cmp r0,r1
+	cmpeq r0,r2
+	cmpeq r0,r4
+	cmpeq r0,r0,ror#8
+	beq 2f
+	mov r4,#0x30
+1:	ldrb r0,[r3,r4]
+	mov r2,r4
+	bl_long IO_High_W
+	add r4,r4,#1
+	cmp r4,#0x40
+	blt 1b
+2:
+	ldrb r1,[r3,#0x26]		@the channels off, those that played have to start again, whatever the
+	add r2,r3,#0x14			@game wrote last to their NRx4 (Aladdin, Turok 2 and Ultimate Surfing start
+	mov r4,#4			@channel 3 once and then only change its frequency: silent). Not
+3:	ldrb r0,[r2]			@one whose envelope falls: NR52 has it as playing long after it is silent
+	movs r1,r1,lsr#1		@(Star Hawk), and its note would be heard from the start. And a note that
+	biccc r0,r0,#0x80		@was over is not heard again
+	bcc 4f
+	cmp r4,#2			@channel 3: no envelope
+	ldrneb r5,[r2,#-2]
+	tstne r5,#7
+	eorne r5,r5,#8			@(rising: it stays at the top)
+	tstne r5,#8
+	orreq r0,r0,#0x80
+4:	strb r0,[r2],#5
+	subs r4,r4,#1
+	bne 3b
+
 	mov r4,#0x10
 0:
 	ldrb r0,[r3,r4]
@@ -151,7 +277,7 @@ LoadIo:
 	mov r2,r4
 	bl_long IO_High_W
 	add r4,r4,#1
-	cmp r4,#0x40
+	cmp r4,#0x30
 	blt 0b
 	
 	@lcd control, lcd status, scrolling
@@ -159,6 +285,17 @@ LoadIo:
 	strb_ r0,lcdctrl
 	mov r1,r0
 	bl_long FF40W_entry
+	ldrb r0,[r3,#0x40]		@STAT reads as FF40_W_onoff sets them up, which the above skips: with
+	tst r0,#0x80			@the LCD of the running game off at this moment STAT stayed in mode 0
+	ldreq r1,=FF41_R_lcdoff		@(Millipede's title screen had the wrong picture from line 96)
+	beq 1f
+	ldrb_ r1,lcdhack
+	cmp r1,#0
+	ldreq r1,=FF41_R
+	ldrne r1,=FF41_R_hack
+1:	str_ r1,FF41_R_function
+	ldr r0,=FF41_R_ptr
+	str r1,[r0]
 	ldrb r0,[r3,#0x41]
 	ldr r1,=lcdstat
 	strb r0,[r1]
@@ -234,6 +371,16 @@ LoadIo:
 	cmp r4,#0x100
 	blt 0b
 
+	@FF0F once more: STAT and LYC were written as a game writes them, and that may raise the STAT interrupt (an old
+	@Game Boy does at any write to STAT). The game had none there: Spirou had the bank of its handler not mapped then,
+	@and hung
+	ldrb r0,[r3,#0x0F]
+	strb_ r0,gb_if
+	ldr_ r0,nexttimeout		@That write also took 1,024 cycles for a look at the interrupts (timeout.s
+	ldr r1,=no_more_irq_hack	@immediate_check_irq_2); LoadRegs sets the cycles anew, so they are not given back
+	cmp r0,r1
+	ldreq_ r0,nexttimeout_alt
+	streq_ r0,nexttimeout
 	
 	ldmfd sp!,{r3-r11,lr}
 	mov r0,#1
@@ -304,6 +451,7 @@ AfterLoadState:
 	mov r1,#0			@opl_state: a large one, Test Drive Le Mans'): no entries, no
 	str r1,[r0,#4]			@rows, before the two below look at them (cleanup_ewram clears
 					@the rest afterwards)
+	bl_long sgb_after_load		@the state's SGB colours
 	bl_long copy_gbc_palette
 	bl_long transfer_palette
 	bl_long display_sprites
@@ -311,6 +459,9 @@ AfterLoadState:
 	bl_long render_dirty_tiles
 	mov r4,#0			@(the rows in dirty_map_words)
 	bl_long render_dirty_bg
+	ldr r1,=bd_state		@(rows changed that bd_look has not seen, lcd.s)
+	mov r0,#0
+	str r0,[r1]
 	
 	ldmfd sp!,{r3-r11,lr}
 	bx lr

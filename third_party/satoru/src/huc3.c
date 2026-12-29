@@ -202,3 +202,11 @@ void huc3_menu_set(const gclock_t *c, const u8 *gba_time)
 	r[0] = m; r[1] = m >> 8; r[2] = d; r[3] = d >> 8; r[4] = 0;
 	rtc_slot_store(gba_time, r);
 }
+
+void huc3_frames(u32 more)	//frametotal becomes so much more
+{
+	if (huc3_started)
+	{
+		huc3_frame += more;
+	}
+}

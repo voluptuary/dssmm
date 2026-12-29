@@ -10,17 +10,47 @@
  C = 0b00010000	@carry
 
 
-	.macro encodePC		@translate gb_pc from GB-Z80 PC to rom offset
-	and r1,gb_pc,#0xF000
+	@Where the program counter's banks stand. The PC tool can add translated code to a game (layout.c): the
+	@program counter then runs in copies of its banks with marks in them, and only then it needs a table of
+	@its own, code_tbl. Without, all of this goes by memmap_tbl, and nothing keeps a second table up to date.
+	@The tool changes these instructions when it does: .pcsites, which is not in the ROM, has each one's
+	@address and what comes there (code in IWRAM and VRAM only)
+	.macro pcsite ins:vararg
+	.pushsection .pcsites,"",%progbits
+	.word 88f
+	\ins
+	.popsection
+88:
+	.endm
+
+	.macro adr_pc			@r2 = the table
+	pcsite add r2,globalptr,#code_tbl
 	adr_ r2,memmap_tbl
+	.endm
+
+	.macro adr_pcr			@the same in ROM code
+	ldr r2,=pc_tbl
+	ldr r2,[r2]
+	.endm
+
+	.macro encodePC_rom		@encodePC in ROM code
+	and r1,gb_pc,#0xF000
+	adr_pcr
 	ldr r0,[r2,r1,lsr#10]
 	str_ r0,lastbank
 	add gb_pc,gb_pc,r0
 	.endm
 
-	.macro encodePC_afterpush16		@push16 (and pop16) already does "adr r2,memmap_tbl"
+	.macro encodePC		@translate gb_pc from GB-Z80 PC to rom offset
 	and r1,gb_pc,#0xF000
-@	adr r2,memmap_tbl
+	adr_pc
+	ldr r0,[r2,r1,lsr#10]
+	str_ r0,lastbank
+	add gb_pc,gb_pc,r0
+	.endm
+
+	.macro encodePC_afterpush16		@push16_novram and pop16_pc already do "adr_pc"
+	and r1,gb_pc,#0xF000
 	ldr r0,[r2,r1,lsr#10]
 	str_ r0,lastbank
 	add gb_pc,gb_pc,r0
@@ -99,7 +129,7 @@
 	.macro push16_novram		@push r0 with no VRAM check (because who would fill VRAM with PC?)
 	subs gb_sp,gb_sp,#0x00020000	@use "negative flag" as indicator we are writing to ROM
 	and r1,gb_sp,#0xF0000000
-	adr_ r2,memmap_tbl
+	adr_pc				@(from $8000 up the same as memmap_tbl)
 	ldr addy,[r2,r1,lsr#26]
 	strmib r0,[addy,gb_sp,lsr#16]		@reject rom write
 	adds r1,gb_sp,#0x00010000
@@ -107,9 +137,19 @@
 	strmib r0,[addy,r1,lsr#16]		@reject rom write
 	.endm		@r1,r2=?
 
-	.macro pop16 x		@pop BC,DE,HL,PC
+	.macro pop16 x			@pop BC,DE,HL,PC
 	and r1,gb_sp,#0xF0000000
 	adr_ r2,memmap_tbl
+	pop16_2 \x
+	.endm
+
+	.macro pop16_pc			@pop PC, for encodePC_afterpush16
+	and r1,gb_sp,#0xF0000000
+	adr_pc
+	pop16_2 gb_pc
+	.endm
+
+	.macro pop16_2 x
 	ldr r1,[r2,r1,lsr#26]
 	ldrb \x,[r1,gb_sp,lsr#16]
 	add gb_sp,gb_sp,#0x00010000

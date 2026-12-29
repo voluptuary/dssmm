@@ -7,7 +7,11 @@
 #define SRAM_SIZE 64
 #endif
 
-#define VERSION "v1.20"
+#define VERSION "v2.0"
+//What the menu shows. A correction has a letter behind the number (v2.0a): VERSION_PAD is "" then, else a space in front that is
+//not shown. So the text is always as long, and nothing behind it in the ROM moves: translated games go by the addresses
+#define VERSION_PAD " "
+#define SATORU_VERSION (&(VERSION_PAD "Satoru " VERSION)[sizeof(VERSION_PAD) - 1])
 
 //#define LITTLESOUNDDJ 0
 //Little Sound DJ Hack requires M3/G6/Supercard

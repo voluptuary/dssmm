@@ -23,7 +23,8 @@ extern BYTE tiaRead[0x0e];
 
 extern int reset_flag;
 
-extern int beam_origin, beam_offset, ebeamy, sbeamx;
+extern int beam_origin, beam_offset, ebeamy;
+void reset_hsync(void);
 #define ebeamx (beam_origin + beam_offset)
 static inline void set_beam_x(int x) { beam_offset = x - beam_origin; }
 
@@ -47,7 +48,7 @@ extern int timer_res, timer_count, timer_clks;
 extern struct PlayField {
     BYTE pf0,pf1,pf2;
     BYTE ref, col;
-} pf[2];  
+} pf[1];
 
 /* Subtract from clk to get the paddle's elapsed instruction clocks. */
 extern CLOCK paddle_clock_base;
@@ -100,7 +101,7 @@ extern void use_pfraster_change( struct PlayField *pf, struct RasterChange *rc);
 
 extern void init_hardware(void);
 /* set_timer/do_timer are static inlines in timer.h (decRead/decWrite sites). */
-extern void do_screen(int clks);
+extern void do_screen(int next_offset);
 
 #endif
 

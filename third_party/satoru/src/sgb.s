@@ -20,6 +20,8 @@
 
 
  .section .iwram.end.104, "ax", %progbits
+	.global g_sgb_flags
+g_sgb_flags:		@12 bytes, to sgb_mask: in saved states (savestate.c)
 	.word 0	@packetcursor
 	.word 0   @packetbitcursor
 	.byte 0	@packetstate   ;0=invalid, 1=reset, 2=awaiting_stopbit, 3=awaiting_reset
@@ -353,9 +355,17 @@ finishpacket:
 	@SGB speedhack to remove 6 frame delay. Not for Pac-In-Time (E): the shortened delays after its
 	@fade packets bring the VBlank in between the LCDC copy losing bit 7 and the clear of its
 	@VBlank flag ($3513): the handler turns the LCD off, the game then waits in HALT for a VBlank
-	@that never comes (hangs at the first Start). (J) and (U) are not affected
+	@that never comes (hangs at the first Start). (J) and (U) are not affected. Nor for Moguranya (Mole Mania): it fades with
+	@packets, and these delays are the time that each step is on the screen
 	stmfd sp!,{r1,r2}
 	ldr_ r0,memmap_tbl+0
+	ldr r1,[r0,#0x134]
+	ldr r2,=0x55474F4D		@"MOGU"
+	cmp r1,r2
+	ldreq r1,[r0,#0x138]
+	ldreq r2,=0x594E4152		@"RANY"
+	cmpeq r1,r2
+	beq 1f
 	ldrb r1,[r0,#0x14D]		@header checksum, global checksum
 	ldrb r2,[r0,#0x14E]
 	orr r1,r1,r2,lsl#8
@@ -363,6 +373,7 @@ finishpacket:
 	orr r1,r1,r2,lsl#16
 	ldr r0,=0x2F6057
 	cmp r1,r0
+1:
 	ldmfd sp!,{r1,r2}
 	beq 0f
 	adr r0,sgb_speedhack_nop
@@ -420,6 +431,11 @@ PAL01:     @Set SGB Palette 0,1 Data
 	strb r0,[r2],#1
 	subs r1,r1,#1
 	bne 0b
+sgb_new_colours:	@not on screen yet (MASK_EN)
+	ldrb_ r0,bg_cache_updateok
+	cmp r0,#0
+	orrne r0,r0,#0x20
+	strb_ r0,bg_cache_updateok
 	b update_sgb_palette
 PAL23:     @Set SGB Palette 2,3 Data
 	ldr r2,=SGB_PALETTE+16+2
@@ -486,7 +502,7 @@ PAL_SET:   @Set SGB Palette Indirect
 	tst r0,#0x80
 	andne r0,r0,#0x3F
 	blne set_atf
-	bl update_sgb_palette
+	bl sgb_new_colours
 	ldmfd sp!,{r3-r4,pc}
 PAL_TRN:   @Set System Color Palette Data
 	.if RESIZABLE
@@ -653,8 +669,15 @@ set_atf:
 MASK_EN:   @Game Boy Window Mask
 	ldrb r0,[addy,#1]!
 	and r0,r0,#3
+	ldrb_ r1,sgb_mask
 	strb_ r0,sgb_mask
-	bx lr
+	cmp r0,#1			@frozen: the picture stays, in the colours set so far (lcd.s)
+	cmpeq r1,#0
+	bxne lr
+	ldrb_ r1,bg_cache_updateok	@(0: no picture yet)
+	cmp r1,#0
+	bxeq lr
+	b_long sgb_freeze_colours
 	
 	
 OBJ_TRN:   @Super NES OBJ Mode
@@ -733,6 +756,10 @@ draw_sgb_border:
 	add r6,r6,#(32-20)*2
 	subs r7,r7,#1
 	bne 1b
+	ldr r6,=sgb_attr_applied	@(but for the cells' colour 0: lcd.s sb_cells)
+	ldrb r0,[r6]
+	and r0,r0,#1
+	strb r0,[r6]
 	
 	mov r0,#1
 	strb_ r0,update_border_palette

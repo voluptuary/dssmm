@@ -205,18 +205,12 @@ void __attribute__((section(".iwram"))) decWrite ( ADDRESS a, BYTE b) {
 			/* The legacy paddle counter counts instructions, not WSYNC waits. */
 			paddle_clock_base += skipped;
 		}
-		hbeam_state=HSYNCSTATE;
-		update_beam_edge();
-		set_beam_x(-tv_hsync);
-		sbeamx=0;
+		reset_hsync();
 		break;
 	case RSYNC:
 		/* Hardware resets the horizontal beam to the start of the line
 		 * (no clock skip, unlike WSYNC). */
-		hbeam_state=HSYNCSTATE;
-		update_beam_edge();
-		set_beam_x(-tv_hsync);
-		sbeamx=0;
+		reset_hsync();
 		break;
 	case NUSIZ0:
 		if (pl[0].nusize != (b & 0x07) || ml[0].width != ((b & 0x30) >> 4)) a26_mask_dirty++;
@@ -441,10 +435,9 @@ void __attribute__((section(".iwram"))) decWrite ( ADDRESS a, BYTE b) {
 		a=a & 0xfff;
 		/* SuperChip RAM (FA carts and the F8SC/F6SC variants): 128 bytes,
 		   write port $F000-$F07F, read port $F080-$F0FF (Stella layout). */
-		if (app_data.bank == 3 || app_data.sc) {
-			if (a < 0x80) cartram[a] = b;
-		}
-		switch_bank_hotspot(a);
+		if (a < 0x80 && (app_data.bank == 3 || app_data.sc))
+			cartram[a] = b;
+		if (a >= 0xfe0) switch_bank_hotspot(a);
 		return;
    }
    else
@@ -551,25 +544,11 @@ BYTE __attribute__((section(".iwram"))) decRead (ADDRESS a)
 
 	if (a & 0x1000) {
 		a=a & 0xfff;
-		res=theRom[a];
-		if (app_data.bank == 0 && !app_data.sc) return res;
-		if (app_data.sc || app_data.bank == 3) {
-			/* SuperChip read port $F080-$F0FF (see decWrite). */
-			if (a > 0x7f && a < 0x100) {
-				res=cartram[a & 0x7f];
-				return res;
-			}
-		}
-		/* Fast path: bank-switch triggers are rare (>= 0xFE0/0xFF6/0xFF8). */
-		if (app_data.bank == 0) return res;
-		if (app_data.bank == 1 && a < 0xFF6) return res;
-		if (app_data.bank == 2 && a < 0xFF8) return res;
-		if (app_data.bank == 3 && a < 0xFF8) return res;
-		if (app_data.bank == 4 && a < 0xFE0) return res;
-		if (app_data.bank == 5 && a < 0xFF4) return res;
-		switch_bank_hotspot(a);
-		/* The read that triggers the switch returns the byte from the
-		 * newly selected bank (Stella peek semantics), not the stale one. */
+		/* Only $080-$0FF can read cart RAM. The earliest hotspot
+		 * among supported mappers is E0's $FE0. Switch before reading. */
+		if (a >= 0xfe0) return hotspot_fetch(a);
+		if ((a >> 7) == 1 && (app_data.sc || app_data.bank == 3))
+			return cartram[a & 0x7f];
 		return theRom[a];
 	}
 

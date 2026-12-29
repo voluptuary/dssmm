@@ -60,7 +60,7 @@ static __inline u8* GetRealAddress(int address)
 	return (u8*)(g_memmap_tbl[address >> 12] + address);
 }
 
-static __inline VRAM_CODE void SetBits(u32 *base, int firstBit, int lastBit)
+static void SetBits(u32 *base, int firstBit, int lastBit)
 {
 	int firstWord = firstBit / 32;
 	int firstBitNumber = firstBit & 0x1F;
@@ -86,7 +86,7 @@ static __inline VRAM_CODE void SetBits(u32 *base, int firstBit, int lastBit)
 	}
 }
 
-static __inline VRAM_CODE void SetDirtyTiles(int dest, int byteCount)
+static void SetDirtyTiles(int dest, int byteCount)
 {
 	if (dest < 0x9800)
 	{
@@ -101,36 +101,16 @@ static __inline VRAM_CODE void SetDirtyTiles(int dest, int byteCount)
 	}
 }
 
-//Copies DMA data to the tiles and marks those that change as dirty. Games send the same tiles again and
-//again (Shantae goes through all of its tiles, a few every frame): what is there already is left alone, so
-//nothing is drawn again for it.
-static VRAM_CODE void CopyTiles(u8 *destAddress, u8 *sourceAddress, int dest, int byteCount)
+//Copies DMA data to the tiles and marks those that change as dirty (io.s, with the short way for HBlank DMAs).
+//Games send the same tiles again and again (Shantae goes through all of its tiles, a few every frame): what is
+//there already is left alone, so nothing is drawn again for it.
+void CopyTiles(u8 *destAddress, u8 *sourceAddress, int dest, int byteCount);
+
+//io.s CopyTiles: a source that is not word aligned
+void CopyTiles_bytes(u8 *destAddress, u8 *sourceAddress, int dest, int byteCount)
 {
-	if ((((u32)destAddress | (u32)sourceAddress | byteCount) & 3) == 0)
-	{
-		u32 *d = (u32*)destAddress, *s = (u32*)sourceAddress;
-		int n = byteCount >> 2, first = -1, i;
-		for (i = 0; i < n; i++)
-		{
-			u32 v = s[i];
-			if (d[i] != v)
-			{
-				d[i] = v;
-				if (first < 0) first = i;
-			}
-			else if (first >= 0)
-			{
-				SetDirtyTiles(dest + first * 4, (i - first) * 4);
-				first = -1;
-			}
-		}
-		if (first >= 0) SetDirtyTiles(dest + first * 4, (n - first) * 4);
-	}
-	else
-	{
-		memcpy(destAddress, sourceAddress, byteCount);	//may be word-unaligned: memcpy32 requires alignment
-		SetDirtyTiles(dest, byteCount);
-	}
+	memcpy(destAddress, sourceAddress, byteCount);	//may be word-unaligned: memcpy32 requires alignment
+	SetDirtyTiles(dest, byteCount);
 }
 
 void VRAM_CODE DoDma(int byteCountRemaining) 
@@ -164,6 +144,8 @@ void VRAM_CODE DoDma(int byteCountRemaining)
 		}
 		
 		int dest = _dma_dest;
+		if (dest < 0x8000) break;	//FF53 never written (Aevilia): 0, no target. The bytes went over the game's
+						//own first bank; in mGBA they go to $9FF0, the very end of VRAM
 		int destEnd = dest + byteCount;
 		
 		int destEndBlock = (destEnd - 1) & 0xF800;

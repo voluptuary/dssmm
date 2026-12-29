@@ -20,7 +20,6 @@ extern u8 g_satoru_border;	//satoru_border in equates.h
 extern u8 _autoborderstate;	//1: the SGB border dry run (sgb.s)
 void satoru_border_load(void);	//satoruborder.c
 void satoru_border_clear(void);
-void satoru_border_colours(void);
 extern u8 darkness;
 //extern u8 border_visible;
 extern int ui_x;
@@ -31,6 +30,7 @@ extern u8 sgb_palette_number;
 extern u32 ewram_canary_1;
 extern u32 ewram_canary_2;
 void bgp_reset(void);
+void sgb_attr_now(void);	//a state loaded: its SGB attributes to the display (lcd.s)
 void set_sram_writer(int live32);
 
 #if !GCC
@@ -70,6 +70,8 @@ extern u32 _lastbank;
 
 extern u8 *rommap[16];
 extern u8 *g_memmap_tbl[16];
+extern u8 *g_code_tbl[16];	//the same for the program counter, while translated code is there (layout.c)
+extern u8 **pc_tbl;		//which of the two the program counter goes by
 
 extern void* g_readmem_tbl[8];
 extern void* g_writemem_tbl[8];
@@ -100,6 +102,10 @@ extern u8 XGB_SRAM[0x8000];
 #endif
 extern u8 XGB_VRAM[0x4000];
 extern u8 GBC_EXRAM[0x6000];
+extern u8 g_sgb_flags[12];	//sgb.s
+#if !RESIZABLE
+extern u8 SGB_ATTRIBUTES[360+112], SGB_ATFS[4096+4096], SGB_PALETTE[64];	//(with SGB_PACKET; with SGB_PALS)
+#endif
 
 #if RESIZABLE
 extern u8 *XGB_sram, *XGB_vram, *GBC_exram, *END_of_exram;
@@ -116,6 +122,10 @@ extern u8 font_lz77[];				//from boot.s
 //cart.s
 
 extern u8* INSTANT_PAGES[256];
+extern u8* CODE_PAGES[256];	//the same for g_code_tbl: layout.c code_pages
+void code_pages(void);
+void code_umzug(void);
+void layout_start(void);
 
 extern u32 g_rammask;
 extern u32 g_banks[2];

@@ -16,6 +16,20 @@ u8 cachepages;
 u32* pageoffsets;
 #endif
 
+//a 16 KB bank of the ROM as the cart has it (INSTANT_PAGES can point to a copy: bank 0 in VRAM,
+//cheats.c's banks with Game Genie codes)
+const u8 *rom_page(const u8 *rom_base, int i)
+{
+#if USETRIM
+	const u32 *p=(const u32*)rom_base;
+	if (*p==TRIM)
+	{
+		return rom_base+p[2+i];
+	}
+#endif
+	return rom_base+16384*i;
+}
+
 u8 *make_instant_pages(u8* rom_base)
 {
 	//this is for cases where there is no caching!
@@ -60,9 +74,19 @@ u8 *make_instant_pages(u8* rom_base)
 	{
 		//copy bank 0 to VRAM
 //		memcpy(bank_1,page0_rom,16384);
+		extern const u8 *layout_bild;	//(layout.c: translated code lies there)
+		if (layout_bild) INSTANT_PAGES[0]=(u8*)layout_bild;
+		else
+		{
 		memcpy(bank_1,page0_rom,16384+CRAP_AMOUNT);
 		INSTANT_PAGES[0]=bank_1;
+		}
 	}
+	{
+		extern void cheat_stale(void);
+		cheat_stale();		//(a game started again with Game Genie codes on: cheats.c)
+	}
+	code_pages();		//(layout.c)
 	return page0_rom;
 }
 
@@ -79,14 +103,14 @@ static int sachen_unscramble(int a)
 //wait forever). The boot ROM reads the logo while the cart is still locked: from $0180-$01B3,
 //scrambled. Satoru starts without a boot ROM: make those tiles (and the (R) and the map) here.
 extern u32 DIRTY_TILE_BITS[];
-void sachen_boot_logo(const u8 *rom)
+static void boot_logo(const u8 *rom, int scrambled)
 {
 	static const u8 reg[8]={0x3C,0x42,0xB9,0xA5,0xB9,0xA5,0x42,0x3C};
 	u8 *v=XGB_VRAM+0x10;
 	int i, j;
 	for (i=0; i<48; i++)
 	{
-		int b=rom[sachen_unscramble((0x104+i)|0x80)];
+		int b=rom[scrambled ? sachen_unscramble((0x104+i)|0x80) : 0x104+i];
 		for (j=0; j<2; j++)
 		{
 			int n=(j ? b : b>>4) & 15, k, r=0;
@@ -106,6 +130,20 @@ void sachen_boot_logo(const u8 *rom)
 	XGB_VRAM[0x1910]=0x19;
 	memset(DIRTY_TILE_BITS, 0xFF, 48);
 	memset(dirty_map_words, 0xFF, 64);
+}
+
+void sachen_boot_logo(const u8 *rom)
+{
+	boot_logo(rom, 1);
+}
+
+//Exodus, Joshua and the Bibles write "is a registered trademark of Nintendo of America, Inc." below the logo and scroll both
+//up: the sentence began in the middle
+extern int wisdom_tree(const u8 *p);	//main.c
+void wisdom_boot_logo(const u8 *rom)
+{
+	if (wisdom_tree(rom))
+		boot_logo(rom, 0);
 }
 
 //Sachen multicarts (mappers.s): bank 0 copy with another 16KB bank, its $0100-$01FF page

@@ -183,7 +183,7 @@ CEW0Skip:
 	
 	mov	r0, #0				@ int argc
 	mov	r1, #0				@ char	*argv[]
-	ldr	r3, =main
+	ldr	r3, =late_entry			@ (late.s: then main)
 	bl	_blx_r3_stub
 @---------------------------------------------------------------------------------
 @ Clear memory to 0x00 if length != 0

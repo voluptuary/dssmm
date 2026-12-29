@@ -43,24 +43,29 @@ RamSelect:
 @----------------------------------------------------------------------------
 RamEnable:
 @----------------------------------------------------------------------------
+	ldr_ r2,frame			@(for the menu: sram.c ui_key)
+	strb_ r2,sram_used
 	ldrb_ r1,mapperdata+2
+	eor r1,r1,r0
+	tst r1,#0x0F
+	strneb_ r2,sram_toggled
+	eor r1,r1,r0
 	strb_ r0,mapperdata+2
 	and r0,r0,#0x0F
 	cmp r0,#0x0A
 	beq 1f
 	@Auto save: RAM disabled after a 32KB game wrote to its cart RAM while it is not
-	@written through to GBA SRAM (sram_W4 sets sram_dirty_flag): pack it into the save
-	@once it stays disabled for 30 frames (frame_work in timeout.s). Only when it was
+	@written through to GBA SRAM (sram_W4 sets sram_dirty): pack it into the save
+	@once it stays disabled for 20 frames (frame_work in timeout.s). Only when it was
 	@enabled: a game that keeps writing the disable, or selects a RAM bank while it is
 	@disabled (RamSelect: Pocket Family GB2, every 20 frames), would start the count
 	@anew each time and never be saved
 	and r1,r1,#0x0F
 	cmp r1,#0x0A
 	bne 1f
-	ldr r1,=sram_dirty_flag
-	ldrb r1,[r1]
+	ldrb_ r1,sram_dirty
 	movs r1,r1
-	movne r1,#30
+	movne r1,#20
 	strneb_ r1,autosave_wait
 1:	cmp r0,#0x0A
 	ldrne r1,=empty_W
@@ -226,6 +231,12 @@ MBC2map:	@$0000-$3FFF: address bit 8 clear = RAM enable, set = ROM bank
 @----------------------------------------------------------------------------
 MBC2RamEnable:	@like RamEnable, but with MBC2's 512 x 4-bit RAM handlers
 @----------------------------------------------------------------------------
+	ldr_ r2,frame
+	strb_ r2,sram_used
+	ldrb_ r1,mapperdata+2
+	eor r1,r1,r0
+	tst r1,#0x0F
+	strneb_ r2,sram_toggled
 	strb_ r0,mapperdata+2
 	and r0,r0,#0x0F
 	cmp r0,#0x0A
@@ -299,7 +310,9 @@ mbc30_map:	@MBC30 on its own (sram.c mbc30_raw): cart RAM bank 0-7 is GBA SRAM $
 	sub r1,r1,#0xA000
 	add r1,r1,r0,lsl#13
 	str_ r1,memmap_tbl+40
+	str_ r1,code_tbl+40
 	str_ r1,memmap_tbl+44
+	str_ r1,code_tbl+44
 	ldr pc,=flush
 3:	@not on its own (a compilation, 32KB of GBA SRAM, another game's saves there): Satoru keeps
 	@32KB of cart RAM, banks 0-3, where the game has its save and its boxes. Of banks 4 and 5
@@ -326,7 +339,9 @@ mbc30_map:	@MBC30 on its own (sram.c mbc30_raw): cart RAM bank 0-7 is GBA SRAM $
 	sub r1,r1,r0,lsl#13
 	add r1,r1,#0x6000
 	str_ r1,memmap_tbl+40
+	str_ r1,code_tbl+40
 	str_ r1,memmap_tbl+44
+	str_ r1,code_tbl+44
 	ldr r1,=mbc30_hi_W
 	str_ r1,writemem_tbl+40
 	str_ r1,writemem_tbl+44
@@ -525,9 +540,13 @@ map4567_any:	@map4567_ for any bank (also state load): INSTANT_PAGES has banks 0
 	sub r0,r0,#2
 	add r0,r1,r0,lsl#14
 	str_ r0,memmap_tbl+16
+	str_ r0,code_tbl+16
 	str_ r0,memmap_tbl+20
+	str_ r0,code_tbl+20
 	str_ r0,memmap_tbl+24
+	str_ r0,code_tbl+24
 	str_ r0,memmap_tbl+28
+	str_ r0,code_tbl+28
 	ldr pc,=flush
 	.ltorg
 	.popsection
@@ -550,19 +569,34 @@ MBC5RAMB:
 	ldr r1,=DoRumble
 	str r0,[r1]
  .if EZFLASH_DE_BUILD
+	b_long ezode_ramb		@(IWRAM is full: all of it elsewhere, or .bss ends later than in the other builds)
+	.pushsection .text
+ezode_ramb:
 	@Only rumble carts (cartflags & MBC_RUM, as in RumbleGpio above) may run
 	@the DE sequence: bit 3 of a $4000-$5FFF write is the RAM-bank bit on
 	@plain MBC5/HuC-3 carts and must not fire flashcart control writes (F5).
 	ldrb_ r1,cartflags
 	tst r1,#MBC_RUM
-	beq no_Rumble
-	ldr r1,=DoRumble
+	beq_long RamSelect
 	cmp r0,#0x8
-	beq ezode_rumble		@the Omega DE's rumble sequence; back to no_Rumble
-no_Rumble:
+ .if RUMBLE_GPIO_BUILD
+	bne_long RumbleGpio
+ .else
+	bne_long RamSelect
+ .endif
+	stmfd sp!,{r1-r3,lr}
+	bl_long ezode_rumble		@the Omega DE's rumble sequence
+	ldmfd sp!,{r1-r3,lr}
+ .if RUMBLE_GPIO_BUILD
+	b_long RumbleGpio
+ .else
+	b_long RamSelect
+ .endif
+	.ltorg
+	.popsection
 	.pushsection .ewram,"ax",%progbits	@in EWRAM: not in ROM, as it addresses the cart, and not
 ezode_rumble:				@in IWRAM: its 120 bytes there left the stack too short
-	STMFD   SP!, {R1-R3}		@(stackcheck.py on this build: -52 bytes while saving)
+					@(stackcheck.py on this build: -52 bytes while saving). r1-r3 = ?
 	ldr 	r1,=0xD200
 	ldr 	r2,=0x1500
 	ldr 	r3,=0x9fe0000
@@ -588,15 +622,14 @@ ezode_rumble:				@in IWRAM: its 120 bytes there left the stack too short
 set_off:
 	mov		r3,#0
 	strh  r3,[r2]
-	LDMFD   SP!, {R1-R3}
-	b no_Rumble
+	bx lr
 	.ltorg
 	.popsection
  .endif
  .endif
  .if RUMBLE && RUMBLE_GPIO_BUILD
 	b_long RumbleGpio
- .else
+ .elseif !(RUMBLE && EZFLASH_DE_BUILD)
 	b_long RamSelect
  .endif
 
@@ -761,7 +794,25 @@ huc1init:
 HUC1ramenable:	@$0000-$1FFF: $0E selects the infrared port, anything else cart RAM
 @----------------------------------------------------------------------------
 	cmp r0,#0x0E
-	movne r0,#0x0A
+	beq RamEnable
+	and r1,r0,#0x0F
+	mov r0,#0x0A
+	cmp r1,#0x0A
+	ldrne r1,=autosave_early
+	ldrneb r1,[r1]
+	cmpne r1,#0
+	beq RamEnable
+	@Pokemon Card GB switches it off after each access all the same, as the European version does with its MBC5, and
+	@says as soon that it is saved. It stays on, but the count for the auto save starts as in RamEnable. (The other
+	@games on this cart: sram.c auto_save_check. $1A: timeout.s frame_work_save)
+	mov r0,#0x1A
+	ldrb_ r1,mapperdata+2
+	cmp r1,#0x0A
+	bne RamEnable
+	ldrb_ r1,sram_dirty
+	cmp r1,#0
+	movne r1,#20
+	strneb_ r1,autosave_wait
 	b RamEnable
 @----------------------------------------------------------------------------
 HUC1ramb:	@$4000-$5FFF: cart RAM bank only (not MBC1's upper ROM bank bits)
@@ -942,6 +993,8 @@ mbc6_rom_:
 	add r1,globalptr,addy
 	str r0,[r1,#memmap_tbl+16]
 	str r0,[r1,#memmap_tbl+20]
+	str r0,[r1,#code_tbl+16]
+	str r0,[r1,#code_tbl+20]
 	b_long flush
 mbc6_hdma:	@an HBlank DMA from this window is pending: the game starts it in HBlank, where the
 	@first block moves at once, and maps the old bank back right after (the font in the minigame
@@ -984,11 +1037,13 @@ mbc6_ram:	@cart RAM: enable (mapperdata+2), 4KB banks of $A000 and $B000 (mapper
 	and r0,r0,#7
 	add r0,r2,r0,lsl#12
 	str_ r0,memmap_tbl+40
+	str_ r0,code_tbl+40
 	ldrb_ r0,mapperdata+5
 	and r0,r0,#7
 	add r0,r2,r0,lsl#12
 	sub r0,r0,#0x1000
 	str_ r0,memmap_tbl+44
+	str_ r0,code_tbl+44
 	b_long flush
 @----------------------------------------------------------------------------
 mbc6_RB0:	@$B000-$BFFF read
@@ -1162,6 +1217,10 @@ sachen_map0_:
 	str_ r1,memmap_tbl+4
 	str_ r1,memmap_tbl+8
 	str_ r1,memmap_tbl+12
+	str_ r1,code_tbl
+	str_ r1,code_tbl+4
+	str_ r1,code_tbl+8
+	str_ r1,code_tbl+12
 	b_long flush
 sachen_restore:	@after a state load: the bank in the copy is unknown
 	ldr_ r0,bank0

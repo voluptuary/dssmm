@@ -211,7 +211,7 @@ _FC:@	Shantae Speed Hack (off-page call)
 	bl_long map4567_
 	@jump to hl
 	mov gb_pc,gb_hl,lsr#16
-	encodePC
+	encodePC_rom
 	fetch 224
 	
 	@.text
@@ -834,6 +834,10 @@ game_specific_hacks_reset:
 	str r2,[r1]
 	strb_ r0,speedhack_mode
 	strb_ r0,lcdhack
+	ldr r1,=delay_apply1		@no hack_phase
+	str_ r1,hack_vec1
+	ldr r1,=delay_apply2
+	str_ r1,hack_vec2
 
 	bl update_lcdhack
 
@@ -841,12 +845,22 @@ game_specific_hacks_reset:
 	mov r0,#0
 	ldr r1,=_dmamode
 	strb r0,[r1]
+	strb_ r0,hdma_kind
+	ldr r1,=game_flags
+	strb r0,[r1]
+	ldr r1,=ONT_STATE		@(fullscreen.s fs_w463)
+	str r0,[r1]
+	ldr r1,=WIN_STATE		@(lcd.s win_look, bd_look)
+	str r0,[r1]
+	str r0,[r1,#4]
 
 	@ld a,(nnnn) and cp (hl) without the RAM wait check (hack_rampoll, hack_cphlpoll)
 	ldr r1,=_FA
 	str r1,[r10,#0xFA*4]
 	ldr r1,=_BE
 	str r1,[r10,#0xBE*4]
+	ldr r1,=_F9			@ld sp,hl (hack_pushram)
+	str r1,[r10,#0xF9*4]
 
 	@clear wayforward hacks
 	ldr r12,=wayforward_hack_bytes
@@ -867,69 +881,138 @@ game_specific_hacks_reset:
 	bgt 9b
 	str r1,[r10,#0xFD*4]
 	
+	ldr r1,=_E8_cycles		@ADD SP,e (hack_ldhl)
+	ldr r0,.L_add_sp_12
+	str r0,[r1]
+	ldr r0,.L_add_sp_16		@LD DE,nn and LD HL,nn (hack_ldnn)
+	ldr r1,=_11_cycles
+	str r0,[r1]
+	ldr r1,=_21_cycles
+	str r0,[r1]
+	
 	bl hack_get_game_number
-	ldrpl pc,[pc,r0,lsl#2]
-	b hack_countwait
-hack_table:
-	.word wayforward_hacks	@shantae
-	.word wayforward_hacks	@wendy
-	.word wayforward_hacks	@spooked
-	.word wayforward_hacks	@betrayal
-	.word wayforward_hacks	@zapped
-	.word hack_done			@xtremesport
-	.word hack_dw3			@dw 3
-	.word hack_drymouth		@drymouth
-	.word hack_lcd			@alice
-	@.word hack_lcd			@wario land 2
-	@.word hack_lcd			@scooby doo
-	.word hack_lcd_high		@megaman x2
-	.word hack_done			@balloon gb
-	.word hack_conker		@conker
-	@.word hack_done			@donkey kong land
-	.word hack_bionic
-	.word hack_rampoll		@die maus
-	.word hack_cphlpoll		@evel knievel
-	.word hack_heroes		@heroes of might and magic
-	.word hack_popeye		@popeye (j)
-	.word hack_halt_flag		@star wars episode i
-	.word hack_mode3_bands		@pocket love 2
-	.word hack_dw3			@dragon quest 3 (j): the same RNG code at the same addresses
-	.word hack_harobots		@gb harobots (j)
-	.word hack_handsoftime		@hands of time (ue)
-	.word hack_konami3		@konami gb collection vol.3 (e)
-	.word hack_kokings		@knockout kings (ue)
-	.word hack_doki			@doki x doki sasete!! (j)
-	.word hack_doki			@bouken! dondoko-tou (j)
-	.word hack_doki			@sylvanian families 3 (j)
-	.word hack_bmmax		@bomberman max: ain version (j)
-	.word hack_bmmax		@blue champion (u)
-	.word hack_bmmax		@hikari no yuusha (j)
-	.word hack_bmmax		@red challenger (u)
-	.word hack_bmmax		@yami no senshi (j)
-	.word hack_missile		@missile command (e) (cgb)
-	.word hack_qix			@qix adventure (e)
-	.word hack_gta			@grand theft auto (e)
-	.word hack_andpoll		@konami winter games (e)
-	.word hack_crndiv		@cruis'n exotica (u)
-	.word hack_crndiv		@david beckham soccer (e)
-	.word hack_elmo			@elmo in grouchland (e)
-	.word hack_elmo			@elmo in grouchland (u)
-	.word hack_flint		@flintstones - burgertime in bedrock (e)
-	.word hack_flint		@flintstones - burgertime in bedrock (u)
-	.word hack_cphlpoll		@golden goal (g)
-	.word hack_cphlpoll		@golden goal (e)
-	.word hack_ntnew		@digimon 2 (unl)
-	.word hack_ntnew		@digimon 4 (unl)
-	.word hack_chongwu		@chong wu xiao jing ling (unl)
-	.word hack_nodelay		@shengui diguo zhi emo cheng (unl)
-	.word hack_oaml0		@lucky luke (gb, gbc e/u)
-	.word hack_oaml0		@smurfs' nightmare (gb, gbc e/u)
-	.word hack_oaml0_cgb		@bugs bunny & lola bunny - operation carrot patch / carrot crazy (gbc)
-	.word hack_objsnap		@the smurfs 2 (gb)
-	.word hack_nogba		@pocket music (e)
-	.word hack_nogba		@chee-chai alien (j)
-	.word hack_qix			@qix adventure (j)
-	.word hack_mode3_bands		@tales of phantasia - narikiri dungeon (j)
+hack_list:
+	bmi hack_countwait
+	adr r12,hack_table
+	add lr,r12,r0,lsl#1
+	ldrsh lr,[lr]
+	add pc,r12,lr
+hack_table:	@halfwords: how far each one is from here
+	.hword wayforward_hacks-hack_table	@shantae
+	.hword wayforward_hacks-hack_table	@wendy
+	.hword wayforward_hacks-hack_table	@spooked
+	.hword wayforward_hacks-hack_table	@betrayal
+	.hword wayforward_hacks-hack_table	@zapped
+	.hword hack_done-hack_table			@xtremesport
+	.hword hack_dw3-hack_table			@dw 3
+	.hword hack_drymouth-hack_table		@drymouth
+	.hword hack_lcd-hack_table			@alice
+	@.hword hack_lcd-hack_table			@wario land 2
+	@.hword hack_lcd-hack_table			@scooby doo
+	.hword hack_lcd_high-hack_table		@megaman x2
+	.hword hack_balloon_far-hack_table		@balloon gb
+	.hword hack_conker-hack_table		@conker
+	@.hword hack_done-hack_table			@donkey kong land
+	.hword hack_bionic-hack_table
+	.hword hack_rampoll-hack_table		@die maus
+	.hword hack_cphlpoll-hack_table		@evel knievel
+	.hword hack_heroes-hack_table		@heroes of might and magic
+	.hword hack_popeye-hack_table		@popeye (j)
+	.hword hack_obiwan_e-hack_table		@star wars episode i - obi-wan's adventures (e)
+	.hword hack_mode3_bands-hack_table		@pocket love 2
+	.hword hack_dw3-hack_table			@dragon quest 3 (j): the same RNG code at the same addresses
+	.hword hack_harobots-hack_table		@gb harobots (j)
+	.hword hack_handsoftime-hack_table		@hands of time (ue)
+	.hword hack_konami3-hack_table		@konami gb collection vol.3 (e)
+	.hword hack_kokings-hack_table		@knockout kings (ue)
+	.hword hack_doki-hack_table			@doki x doki sasete!! (j)
+	.hword hack_doki-hack_table			@bouken! dondoko-tou (j)
+	.hword hack_doki-hack_table			@sylvanian families 3 (j)
+	.hword hack_bmmax-hack_table		@bomberman max: ain version (j)
+	.hword hack_bmmax-hack_table		@blue champion (u)
+	.hword hack_bmmax-hack_table		@hikari no yuusha (j)
+	.hword hack_bmmax-hack_table		@red challenger (u)
+	.hword hack_bmmax-hack_table		@yami no senshi (j)
+	.hword hack_missile-hack_table		@missile command (e) (cgb)
+	.hword hack_qix-hack_table			@qix adventure (e)
+	.hword hack_gta-hack_table			@grand theft auto (e)
+	.hword hack_andpoll-hack_table		@konami winter games (e)
+	.hword hack_crndiv-hack_table		@cruis'n exotica (u)
+	.hword hack_crndiv-hack_table		@david beckham soccer (e)
+	.hword hack_elmo-hack_table			@elmo in grouchland (e)
+	.hword hack_elmo-hack_table			@elmo in grouchland (u)
+	.hword hack_flint-hack_table		@flintstones - burgertime in bedrock (e)
+	.hword hack_flint-hack_table		@flintstones - burgertime in bedrock (u)
+	.hword hack_cphlpoll-hack_table		@golden goal (g)
+	.hword hack_cphlpoll-hack_table		@golden goal (e)
+	.hword hack_ntnew-hack_table		@digimon 2 (unl)
+	.hword hack_ntnew-hack_table		@digimon 4 (unl)
+	.hword hack_chongwu-hack_table		@chong wu xiao jing ling (unl)
+	.hword hack_nodelay-hack_table		@shengui diguo zhi emo cheng (unl)
+	.hword hack_oaml0-hack_table		@lucky luke (gb, gbc e/u)
+	.hword hack_oaml0-hack_table		@smurfs' nightmare (gb, gbc e/u)
+	.hword hack_oaml0_cgb-hack_table		@bugs bunny & lola bunny - operation carrot patch / carrot crazy (gbc)
+	.hword hack_objsnap-hack_table		@the smurfs 2 (gb)
+	.hword hack_nogba_far-hack_table		@pocket music (e)
+	.hword hack_nogba_far-hack_table		@chee-chai alien (j)
+	.hword hack_qix-hack_table			@qix adventure (j)
+	.hword hack_mode3_bands-hack_table		@tales of phantasia - narikiri dungeon (j)
+	.hword hack_obiwan-hack_table		@star wars episode i - obi-wan's adventures (u)
+	.hword hack_oamperm-hack_table		@castlevania ii - belmont's revenge (u)
+	.hword hack_oamperm-hack_table		@dracula densetsu ii (j)
+	.hword hack_oamperm-hack_table		@konami gb collection vol.4 (e)
+	.hword hack_pcm-hack_table			@3d pocket pool (e)
+	.hword hack_ldhl-hack_table			@mickey's speedway
+	.hword hack_ldnn-hack_table			@star wars (e, u)
+	.hword hack_ldnn-hack_table			@star wars (ue)
+	.hword hack_toshinden-hack_table		@battle arena toshinden (e, u)
+	.hword hack_toshinden-hack_table		@nettou toushinden (j)
+	.hword hack_mode3_bands-hack_table		@puzzle bobble millennium (j)
+	.hword hack_phase-hack_table		@boxxle (u, ue)
+	.hword hack_phase-hack_table		@double dragon 3 (u)
+	.hword hack_phase-hack_table		@ferrari - grand prix challenge (j)
+	.hword hack_snaphdma-hack_table		@gold and glory - the road to el dorado (e, u)
+	.hword hack_winlook-hack_table		@tetris dx
+	.hword hack_winlook-hack_table		@pac-man - special color edition (u)
+	.hword hack_winlook-hack_table		@pac-man - special colour edition (e)
+	.hword hack_winlook-hack_table		@ms. pac-man - special color edition (u)
+	.hword hack_winlook-hack_table		@ms. pac-man - special colour edition (e)
+	.hword hack_winlook-hack_table		@croc (ue), croc - 25th anniversary edition
+	.hword hack_noasdrawn-hack_table		@mortal kombat 3
+	.hword hack_noasdrawn-hack_table		@battle crusher (j)
+	.hword hack_above-hack_table		@the wild thornberrys - rambler (u)
+	.hword hack_bandline-hack_table		@godzilla - the series - monster wars (u)
+	.hword hack_bandline-hack_table		@godzilla - the series - monster wars (e)
+	.hword hack_bandline-hack_table		@godzilla - the series (u)
+	.hword hack_bandline-hack_table		@godzilla - the series (e)
+	.hword hack_slugfest-hack_table		@ken griffey jr.'s slugfest (u)
+	.hword hack_bandline-hack_table		@aladdin
+	.hword hack_bandline-hack_table		@test drive cycles (u)
+	.hword hack_bandline-hack_table		@nascar racers (u)
+	.hword hack_bandline-hack_table		@gute zeiten schlechte zeiten quiz (g)
+	.hword hack_nowait-hack_table		@nba jam 2001 (ue)
+	.hword hack_spriteline-hack_table		@wedding peach - jamapii panic (j)
+	.hword hack_nobehind_far-hack_table		@scooby-doo - classic creep capers
+	.hword hack_nobehind60_far-hack_table		@tintin in tibet
+	.hword hack_nobehind60_far-hack_table		@pocket smash out & race time (e), race time (e)
+	.hword hack_mode3_bands-hack_table		@fifa 2000
+	.hword hack_torn4_far-hack_table		@dance dance revolution gb 3 (j)
+	.hword hack_torn4_far-hack_table		@dance dance revolution gb 2 (j)
+	.hword hack_tornok_far-hack_table		@roger clemens' mvp baseball
+	.hword hack_grinch_far-hack_table		@the grinch
+	.hword hack_rugrats_far-hack_table		@les razmoket - voyages dans le temps (f)
+	.hword hack_rugrats_far-hack_table		@rugrats - time travelers (ue)
+	.hword hack_pushram-hack_table		@wizardry gaiden 3 (j)
+	.hword hack_noblink-hack_table		@little nicky (u)
+	.hword hack_noblink-hack_table		@nba hoopz (u)
+	.hword hack_noblink-hack_table		@zelda - oracle of seasons (e), (u), fushigi no kinomi - daichi no shou (j)
+	.hword hack_noblink-hack_table		@zelda - oracle of ages (e)
+	.hword hack_noblink-hack_table		@zelda - oracle of ages (u)
+	.hword hack_noblink-hack_table		@zelda no densetsu - fushigi no kinomi - jikuu no shou (j)
+	.hword hack_nodelay2-hack_table		@airaki
+	.hword hack_dmaread-hack_table		@super connard
+	.hword hack_over4000-hack_table		@grub glide
+	.hword hack_prism_far-hack_table	@pokemon prism (prism.s)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -991,9 +1074,276 @@ hack_game_names:
 	.asciz "C-ALIEN"		@Chee-Chai Alien (J): the same
 	.asciz "QIXADVENTURAQSJ"	@Qix Adventure (J): the same wait at 1780 as (E) (hack_qix)
 	.asciz "TOPNARIKIRIAN6J"	@0E26: copies 6 bytes to VRAM in mode 0, checks STAT after them and repeats: needs the lines without sprites (hack_mode3_bands)
+	.asciz "STAR WARS EBOWE"	@Obi-Wan's Adventures (U) (hack_obiwan)
+	.asciz "CASTLEVANIA2 BE"	@Castlevania II - Belmont's Revenge (U) (hack_oamperm)
+	.asciz "DRACURA2"		@Dracula Densetsu II (J): the same game
+	.asciz "GB PACK 4"		@Konami GB Collection Vol.4 (E): Belmont's Revenge is in it
+	.asciz "3DPOCKTPOOLBVPP"	@3C9D: refills channel 3's wave RAM for its samples 480 times a second (hack_pcm)
+	.asciz "MIKSPEEDWAYBSNE"	@its logos write 40 palette bytes for every line in a loop timed to the cycle (hack_ldhl)
+	.asciz "STAR WARS"		@(the one of 1992, no other has just that) waits for line 0 (hack_ldnn)
+	.asciz "STAR WARS-NOA"
+	.asciz "BA.TOSHINDEN"		@asks for four SGB pads twice in some frames, with interrupts off (hack_toshinden)
+	.asciz "NETTOU TOSHINDE"
+	.asciz "PUZ BUB MILBP5J"	@its title writes 32 palette bytes a line, and has 8 sprites on a few lines (hack_mode3_bands)
+	.asciz "BOXXLE"			@they run ahead of the GB when their wait loops begin anew in every line (hack_phase)
+	.asciz "DOUBLE DRAGON 3"
+	.asciz "FERRARI G-PRIX"
+	.asciz "EL DORADO"		@its hero's tiles by HBlank DMA from its status bar on, the sprites off (hack_snaphdma)
+	.asciz "TETRIS DX"		@sprites behind the BG show on a window from the middle of the lines (lcd.s win_look)
+	.asciz "PAC-MAN SCEAACE"
+	.asciz "PAC-MAN"		@(the Game Boy's one, too: no GBC game, win_look does not look)
+	.asciz "MSPACMANSCEAQCE"
+	.asciz "MS PAC-MAN"
+	.asciz "CROC"
+	.asciz "MORTAL KOMBAT 3"
+	.asciz "BATTLE CRUSHER "
+	.asciz "THORNBERRYSBWTE"
+	.asciz "GODZILLA-TSBGDE"		@moves sprites down the screen while it is drawn (fullscreen.s fs_bandline)
+	.asciz "GODZILLA-TSBGDP"
+	.asciz "GODZILLA:TSAZIE"
+	.asciz "GODZILLA:TSAZIP"
+	.asciz "CGBSLUGFESTAYAE"		@Ken Griffey Jr.'s Slugfest: its title
+	.asciz "ALADDIN"
+	.asciz "TD CYCLES"
+	.asciz "NASCAR RACEBNRE"
+	.asciz "GZSZQUIZ"
+	.asciz "NBAJAM2001"		@fullscreen.s fs_lateask, fs_w40win
+	.asciz "WPGB"			@lcd.s FF40_W_rare
+	.asciz "SCOOBY DOO"		@fullscreen.s fs_behind, and the next two
+	.asciz "TINTIN IN TBT6P"
+	.asciz "04"
+	.asciz "FIFA 2000"		@2EFE: waits for mode 0 between two looks at STAT, 15 cycles a pass, and it came 150 after the start of every line
+	.asciz "DDR GB3"		@fullscreen.s fs_ontime: less time to wait for the display
+	.asciz "DDR GB2"
+	.asciz "CLEMENS BASEBAL"	@fullscreen.s fs_ontjudge: drawn as they come
+	.asciz "THE GRINCH"		@tiles in front of its sprites, and a window on the right of every line (hack_grinch)
+	.asciz "LESRAZMOKETBRTF"	@fullscreen.s fs_w463
+	.asciz "RUGRATS TWOAVME"
+	.asciz "WIZARDRY SOD"		@clears its cartridge RAM with push hl (hack_pushram)
+	.asciz "LITTLENICKYBLNE"	@to the last but four: no blinking sprite is added (hack_noblink)
+	.asciz "NBA HOOPZ"
+	.asciz "ZELDA DIN"		@fsblink.c fs_blinkcovered
+	.asciz "ZELDA NAYRUAZ8P"
+	.asciz "ZELDA NAYRUAZ8E"
+	.asciz "ZELDA NAYRUAZ8J"
+	.asciz "AIRAKI1     "	@adds up its own ROM at the start: nothing is replaced in bank 0 (hack_nodelay2)
+	.asciz "SUPERCONNARD"		@the same (hack_dmaread)
+	.asciz "MAIN"			@Grub Glide (hack_over4000)
+	.asciz "PM_PRISM"
 	.byte 0
 	.align 2
-	
+hack_dmaread:	@Super Connard: while its sprite DMA runs it reads work RAM (0402 ld a,($DF00) / cp $A0 / jr nz), which
+	@the CPU cannot on the GB, and stops with a message if it gets the byte. Satoru's DMA is done at once: the
+	@jr nz (0407) becomes a jr, as it goes on the GB, and a free byte (3FA2-3FFF are 0) takes what that changes
+	@in the sum of its ROM
+	ldr_ r1,memmap_tbl+0
+	add r1,r1,#0x400
+	ldrh r0,[r1,#6]
+	mov r2,r0,lsr#8
+	cmp r2,#0x20
+	subeq r0,r0,#0x0800
+	streqh r0,[r1,#6]
+	addeq r1,r1,#0x3BC0
+	moveq r0,#0x0008
+	streqh r0,[r1]
+	b hack_nodelay2
+hack_over4000:	@Grub Glide runs on from $3FFF into the second bank, for 700 bytes. Behind the copy of the first in VRAM
+	@are only 512 bytes of it (cache.c CRAP_AMOUNT), then come the sprite tiles. Its first instruction there that
+	@does not begin in the first bank (4002) becomes $FD, which sees where it is and goes on in the second bank
+	@itself (gbz80.s _lockup, jr_wrapped)
+	ldr_ r1,memmap_tbl+0
+	add r1,r1,#0x4000
+	ldr r0,[r1]
+	ldr r2,0f
+	cmp r0,r2
+	moveq r0,r0,lsr#16
+	addeq r0,r0,#0xFD-0x11
+	streqh r0,[r1,#2]
+	b hack_countwait
+0:	.word 0x96111280
+hack_prism_far:	b hack_prism
+hack_balloon_far:	b hack_balloon
+hack_nogba_far:	b hack_nogba
+hack_nobehind_far:	b hack_nobehind
+hack_nobehind60_far:	b hack_nobehind60
+hack_torn4_far:	b hack_torn4
+hack_tornok_far:	b hack_tornok
+hack_grinch_far:	b hack_grinch
+hack_rugrats_far:	b hack_rugrats
+	.org hack_list+0x70C		@(so what follows stays where it was)
+hack_pcm:	@3D Pocket Pool plays 4-bit samples of the ROM through channel 3: its timer interrupt, every 2 ms, mutes
+	@the sound, stops the channel, writes 16 bytes of wave RAM and starts it again. That hums at 480 Hz, and
+	@here the writes do not come at their time either: the emulator runs ahead of the GBA's sound and then
+	@waits for the VBlank. pcm.c plays the sample from the ROM on its own; the driver keeps its state and its
+	@time, but both of its copies (3C25 the start, 3C9D the interrupt) become $D3, which leaves the sound
+	@registers alone. That also takes 8 x 100 instructions a frame off the CPU.
+	@Only where the ROM is in the cart (multiboot has it in EWRAM and can move it)
+#if PERF_PROFILE
+	b hack_done			@(it has timer 1)
+#endif
+	ldr_ r4,memmap_tbl+0
+	ldr r0,=0x3C25
+	add r4,r4,r0
+	adr r12,.L_pcm_bytes
+	mov r1,#0
+0:	ldrb r0,[r4,r1]			@"ldh a,($AC) / ldh ($25),a / xor a / ldh (n),a": n is not looked at
+	ldrb r2,[r12,r1]
+	cmp r0,r2
+	addeq r3,r4,#0x78
+	ldreqb r0,[r3,r1]
+	cmpeq r0,r2
+	bne hack_done
+	add r1,r1,#1
+	cmp r1,#6
+	bne 0b
+	ldr_ r0,rombase
+	cmp r0,#0x08000000
+	blo hack_done
+	ldr r1,=0x3C25
+	mov r0,#0xD3
+	bl _pokevram
+	ldr r1,=0x3C9D
+	mov r0,#0xD3
+	bl _pokevram
+	ldr r1,=_D3_pcm
+	str r1,[r10,#0xD3*4]
+	ldr r1,=PCM_STATE
+	mov r0,#0
+	str r0,[r1,#12]
+	b hack_done
+.L_pcm_bytes:
+	.byte 0xF0,0xAC,0xE0,0x25,0xAF,0xE0
+	.align 2
+	.macro pcm_byte at		@two samples, the high one first, through the driver's volume table: r14 from bit \at on
+	ldrb r0,[r1],#1
+	ldrb r0,[r12,r0]
+	ldrb r2,[r3,r0,lsr#4]
+	orr lr,lr,r2,lsl#\at
+	and r0,r0,#15
+	ldrb r0,[r3,r0]
+	orr lr,lr,r0,lsl#\at+8
+	.endm
+pcm_irq:	@lcd.s irqhandler: the interrupts that are not the display's (r0), of them timer 1's: the FIFO has taken 16 samples of
+	@pcm.c's, here are the next ones (as its pcm_fill). The VBlank's interrupt can come in here, and a VCOUNT one in that: the
+	@stack has to hold them all, so nothing goes there from here (in C it was 48 bytes)
+	tst r0,#0x10
+	ldrne r12,=REG_BASE+REG_TM0D+4	@timer 1
+	ldrne r1,[r12]
+	tstne r1,#0x800000
+	bxeq lr
+	ldr r3,=PCM_STATE+16		@pcm.c pcm_state_t: level; -16 src, -12 vol, -8 left
+	ldrsh r0,[r3,#-8]
+	cmn r0,#16			@the driver takes its time from the timer, a line or so off: the last bytes play to their end
+	ble 0f
+	cmp r0,#48
+	ble 1f
+	ldr r1,=XGB_RAM-0xC000+0xCEFC	@the driver's: a sample plays. 0 also when the game stops it
+	ldrb r1,[r1]
+	cmp r1,#0
+	bne 1f
+0:	mov r1,#0			@pcm_stop
+	str r1,[r12]
+	str r1,[r12,#-4]		@timer 0
+	mov r1,#0x0800
+	orr r1,r1,#2
+	strh r1,[r12,#REG_SGCNT_H-REG_TM0D-4]
+	bx lr
+1:	ldr r1,[r3,#-16]
+	ldr r12,[r3,#-12]
+	.irp n,0,2,4,6
+	ldrsh r0,[r3,#-8]
+	mov lr,#0
+	cmp r0,#\n
+	ble 2f				@(none left: silence)
+	pcm_byte 0
+	pcm_byte 16
+2:	mov r0,#REG_BASE
+	str lr,[r0,#REG_FIFO_A_L]
+	.endr
+	str r1,[r3,#-16]
+	ldrh r0,[r3,#-8]
+	sub r0,r0,#8
+	strh r0,[r3,#-8]
+	b_long irq0
+_D3_pcm:	@the "ldh a,($AC)" at the head of the two copies (hack_pcm). The cycles of what is left out go by as
+	@they did, those of one line at a time, so that interrupts between them come when they did
+	ldr r2,=PCM_STATE
+	ldrh r1,[r2,#14]		@cycles still to go by
+	cmp r1,#0
+	bne 1f
+	ldrb r0,[gb_pc,#5]
+	cmp r0,#0x1A
+	beq 0f
+	@the start: HL = the sample, D = the page of its volume table, (CEF5) = its bytes less 8, (FFAB) = 256 -
+	@its timer ticks per 8 bytes
+	mov r0,gb_hl,lsr#16
+	strh r0,[r2,#10]
+	mov r0,gb_hl,lsr#28
+	adr_ r1,memmap_tbl
+	ldr r0,[r1,r0,lsl#2]
+	add r0,r0,gb_hl,lsr#16
+	ldr_ r1,memmap_tbl+0
+	mov r2,gb_de,lsr#24
+	add r1,r1,r2,lsl#8
+	ldr r12,=XGB_RAM-0xC000+0xCEF5
+	ldrb r2,[r12]
+	ldrb r12,[r12,#1]
+	add r2,r2,r12,lsl#8
+	str gb_flg,[sp,#-4]!
+	adr_ r12,xgb_hram-0x80
+	ldrb r3,[r12,#0xAB]
+	blx_long pcm_start
+	ldr gb_flg,[sp],#4
+	ldr r2,=PCM_STATE
+	ldr r1,=784			@3C25-3C4E
+	b 1f
+0:	ldrb r0,[r2,#12]		@pcm.c has the sample, still or no more
+	cmp r0,#0
+	beq 2f				@(a state loaded in the middle of one: the game's own way)
+	@The driver takes TIMA / 8 more bytes than 8 off its count, for the time its interrupt is late. Here that
+	@may come up to a line before the overflow: TIMA is $FF then, and 31 bytes too many ended a sample early
+	ldrh r0,[r2,#10]
+	mov r1,gb_hl,lsr#16		@its source now
+	strh r1,[r2,#10]
+	sub r0,r1,r0
+	sub r0,r0,#8
+	sub r1,r0,#28
+	cmp r1,#3
+	bhi 0f
+	ldr r12,=XGB_RAM-0xC000+0xCEF5
+	ldrb r1,[r12]
+	add r0,r0,r1
+	strb r0,[r12]
+	ldrb r1,[r12,#1]
+	add r1,r1,r0,lsr#8
+	strb r1,[r12,#1]
+0:
+	ldr r1,=636			@3C9D-3D03
+1:	mov r0,cycles,asr#CYC_SHIFT
+	cmp r1,r0
+	bhi 3f
+	mov r0,#0			@all of it
+	strh r0,[r2,#14]
+	sub cycles,cycles,r1,lsl#CYC_SHIFT
+	ldrb r0,[gb_pc,#5]
+	cmp r0,#0x1A
+	addeq gb_pc,gb_pc,#0x3D04-0x3C9E
+	addne gb_pc,gb_pc,#0x3C4F-0x3C26
+	fetch 0
+3:	add r0,r0,#4			@up to the end of the line, then this again
+	subs r1,r1,r0
+	movle r1,#1
+	strh r1,[r2,#14]
+	sub cycles,cycles,r0,lsl#CYC_SHIFT
+	sub gb_pc,gb_pc,#1
+	fetch 0
+2:	adr_ r1,xgb_hram-0x80
+	ldrb r0,[r1,#0xAC]
+	mov gb_a,r0,lsl#24
+	add gb_pc,gb_pc,#1
+	fetch 12
+	.ltorg
+
 hack_noopl:	@no rows per OBJ palette and line (lcd.s opl_ocps): the game selects OBJ palettes in
 	@the lines every frame and its picture is the same without them
 	ldr r1,=oaml0_on
@@ -1002,6 +1352,11 @@ hack_noopl:	@no rows per OBJ palette and line (lcd.s opl_ocps): the game selects
 	strb r0,[r1]
 	b hack_done
 
+hack_noblink:	@fullscreen.s fs_enterx, by the first letter: Zelda - Oracle of Seasons and Ages, or fsblink.c adds no sprites: Little Nicky
+	mov r0,#0xC0	@loads other tiles for them before the next picture is drawn, NBA Hoopz had some of its players added in parts
+	b 1f
+
+	.pushsection .text,1	@(to hack_nobehind60, only run when a game is loaded: behind all the rest, which stays where it was)
 hack_nogba:	@a GBC game that shows "only for Game Boy Color" on a GBA (as on the hardware; the GB mode
 	@menu's "Sign in as GBA" is Yes on a GBA): it is not told so (gbamode_now)
 	ldr r1,=oaml0_on
@@ -1018,6 +1373,110 @@ gbamode_now:	@cpu_reset: r0 = 1 if the game is told it runs on a GBA (B = 1 at t
 	bic r0,r0,r1,lsr#3
 	bx lr
 
+hack_nobehind:	@Scooby-Doo, The Flintstones (hack_flint): slower in full screen with the wait of fs_behind, and no better to look at
+	mov r0,#3
+	b 1f
+hack_torn4:	@Dance Dance Revolution GB 2 and 3: with 16 lines for every frame it lost a tenth of those it shows, and halves of its arrows
+	mov r0,#8
+	b 1f
+hack_tornok:	@Roger Clemens' MVP Baseball: its frames are hardly ever torn, but shown less evenly if they wait for the display
+	mov r0,#0x20
+	b 1f
+hack_balloon:	@Balloon Fight GB: as the next ones, and no loop hacks
+	mov r0,#1
+	ldr r1,=game_flags
+	strb r0,[r1]
+	b hack_done
+hack_rugrats:	@Rugrats - Time Travelers, Les Razmoket - Voyages dans le Temps: fullscreen.s fs_w463
+	mov r0,#0x40
+	b 1f
+hack_grinch:	@lcd.s wp_obj: sprites on tiles with priority go behind the BG
+	mov r0,#0x10
+	b 1f
+hack_nobehind60:	@Tintin in Tibet, Pocket Smash Out & Race Time: at a fixed rate of 60 only
+	mov r0,#1
+1:	ldr r1,=game_flags
+	strb r0,[r1]
+	b hack_countwait		@(as a game that is not in the list)
+	.ltorg
+	.popsection
+
+hack_pushram:	@Wizardry Gaiden 3: gbz80.s _F9ram
+	ldr r1,=_F9ram
+	str r1,[r10,#0xF9*4]
+	b hack_countwait		@(as a game that is not in the list)
+
+hack_above:	@The Wild Thornberrys - Rambler: lcd.s ob_above. Others gained nothing by it, and Halloween Racer was 1 % slower
+	mov r0,#0x10
+	b 0f
+hack_spriteline:	@Wedding Peach: lcd.s FF40_W_rare, fullscreen.s fs_w40t
+	mov r0,#0x80
+	b 0f
+hack_nowait:	@NBA Jam 2001: fullscreen.s fs_lateask, fs_w40win
+	mov r0,#0x40
+	b 0f
+hack_slugfest:	@Ken Griffey Jr.'s Slugfest: lcd.s objl_batch_W, fullscreen.s fs_oam_mark; and hack_bandline
+	ldr r1,=game_flags
+	mov r0,#4
+	strb r0,[r1]
+hack_bandline:	@Godzilla and others: fullscreen.s fs_bandline. It is no use to the others, and NBA Jam 2001 lost sprites by it
+	mov r0,#0x20
+	b 0f
+hack_noasdrawn:	@Mortal Kombat 3, Battle Crusher: fullscreen.s fs_asdrawn
+	mov r0,#8
+	b 0f
+hack_winlook:	@lcd.s win_look: BG2 is only the window's
+	mov r0,#4
+	b 0f
+hack_snaphdma:	@Gold and Glory: io.s start_hdma puts the tiles written so far away for this frame (tiles_snap)
+	mov r0,#1
+0:	strb_ r0,hdma_kind
+	b hack_countwait		@(as a game that is not in the list)
+
+hack_phase:	@The wait loops' passes that come back within the line are done at once, and the rest of the line is run: the
+	@CPU is where it would be on the GB as the line ends (phase_apply1). With the whole line gone (gbz80.s
+	@speedhack_apply) the loop begins anew in every line, and when the VBlank comes between its read of the flag and
+	@its branch, the game loses one more line behind it. These ran out of step with the GB by that: Boxxle's demo,
+	@Double Dragon 3. It costs some 100 cycles a line of the wait, more than Logical has to spare: only for games that need it
+	ldr r1,=phase_apply1
+	str_ r1,hack_vec1
+	ldr r1,=phase_apply2
+	str_ r1,hack_vec2
+	b hack_countwait		@(as a game that is not in the list)
+
+hack_toshinden:	@Battle Arena Toshinden: more reads of FF00 in a frame (io.s JOY_POLL_SGB)
+	mov r0,#0x80
+	b 0f
+hack_oamperm:	@Castlevania II - Belmont's Revenge: the sprites are in another OAM order in every frame;
+	@full screen draws lines again only for other sprites (fs_oamperm)
+	mov r0,#0x40
+0:	ldr r1,=oaml0_on
+	strb r0,[r1]
+	b hack_countwait		@(as a game that is not in the list)
+
+hack_ldhl:	@Mickey's Speedway: ld rr,nn is charged 16 cycles, 4 too many. Its logos' loop runs one
+	@ld hl,$FF69 a line, right after its write to BCPS: that write gives the 4 back (FF68_W_ldhl).
+	@And 15 add sp,e, which are charged 12 cycles, 4 too few
+	ldr r1,=io_write_tbl
+	ldr r0,=FF68_W_ldhl
+	str r0,[r1,#0x68*4]
+	ldr r1,=_E8_cycles
+	ldr r0,.L_add_sp_16
+	str r0,[r1]
+	b hack_done
+hack_ldnn:	@Star Wars: ld de,nn and ld hl,nn at their 12 cycles, not 16. Its VBlank interrupt was a line too long with
+	@16 (lcd.s ff44_want_eq_0_or_1_handler)
+	ldr r0,.L_add_sp_12
+	ldr r1,=_11_cycles
+	str r0,[r1]
+	ldr r1,=_21_cycles
+	str r0,[r1]
+	b hack_countwait		@(as a game that is not in the list)
+.L_add_sp_12:
+	subs cycles,cycles,#12*CYCLE
+.L_add_sp_16:
+	subs cycles,cycles,#16*CYCLE
+
 hack_objsnap:	@The Smurfs 2: the tiles go to the screen as they are when the game switches the
 	@sprites off (lcd.s FF40_W_rare)
 	ldr r1,=oaml0_on
@@ -1028,7 +1487,7 @@ hack_objsnap:	@The Smurfs 2: the tiles go to the screen as they are when the gam
 hack_get_game_number:
 	ldr_ r1,memmap_tbl+0
 	add r1,r1,#0x134
-	adr r12,hack_game_names
+	adrl r12,hack_game_names
 	
 	mov r0,#0	@list entry number
 	
@@ -1289,6 +1748,9 @@ hack_flint:	@The Flintstones - Burgertime in Bedrock (E, U): 2359: call 022D / l
 	@jp c,2359 waits for its VBlank handler to count $C1AA, stirring its random number on every
 	@pass (022D: x = x*17 + $5C93, low byte at $DFFF, high at $C0A2): half of the game's time
 	@(76 % of full speed). The call becomes $EB (_EB_flint)
+	ldr r1,=game_flags		@(hack_nobehind)
+	mov r0,#3
+	strb r0,[r1]
 	ldr_ r2,memmap_tbl+0
 	ldr r1,=0x2359
 	add r2,r2,r1
@@ -1653,6 +2115,7 @@ hack_nodelay:	@Shengui Diguo Zhi Emo Cheng (Unl): sums $0200-$3FFF at the start 
 	cmp r0,#0x0B
 	cmpeq r2,#0x0B
 	bne hack_countwait
+hack_nodelay2:	@Airaki: adds up its whole ROM at the start, "CHECKSUM ERROR" with a byte replaced
 	adr r1,_F4_nodelay
 	str r1,[r10,#0xF4*4]
 	b hack_countwait
@@ -1917,6 +2380,20 @@ hack_oaml0_cgb:	@hack_oaml0 for a GBC game only (CGB flag at $0143)
 	bne hack_oaml0
 	b hack_done
 
+hack_obiwan_e:	@(E): the HALT flag too
+	mov r0,#48
+	ldr r1,=oaml0_on
+	strb r0,[r1]
+	b hack_halt_flag
+hack_obiwan:	@Star Wars Episode I - Obi-Wan's Adventures writes the hero's OBJ palette anew on nearly
+	@every line he stands on, never in the vblank, and is slower than real time:
+	@bit 4: full screen does not wait for the vblank when behind (fs_behind)
+	@bit 5: palette 0 has its rows also when he stands across line 75 (lcd.s opl_frame_end)
+	mov r0,#48
+	ldr r1,=oaml0_on
+	strb r0,[r1]
+	b hack_countwait		@(as a game that is not in the list)
+
 hack_halt_flag:	@only the HALT flag counts as halted in checkIRQDelayed (Star Wars Episode I)
 	ldr r1,=halt_at_pc_cmp
 	ldr r0,=0xE3520C01		@cmp r2,#0x100: never
@@ -1993,6 +2470,7 @@ wayforward_hacks:
 	mov r1,#2
 	ldr r2,=_dmamode
 	strb r1,[r2]
+	strb_ r1,hdma_kind
 	
 	adr r3,wayforward_hack_bytes
 	adr r4,wayforward_hack_instructions
@@ -2814,6 +3292,30 @@ _E3_addloop:	@the jr of "L: ld a,n / ld hl,nn / add a,(hl) / ld (hl),a / jr L" (
 	add gb_pc,gb_pc,r0
 	fetch 8
 	.ltorg
+phase_apply2:	@hack_phase: as phase_apply1, for the second hack, counted on its own (as speedhack_apply2)
+	ldrb_ r1,phase_pass2
+	cmp r1,#0
+	beq delay_apply2
+	ldr_ r2,speedhack_uses2
+	add r2,r2,#1
+	str_ r2,speedhack_uses2
+	b 0f
+phase_apply1:	@hack_phase: from gbz80.s speedhack_check (speedhack_b1): a branch back to the first hack's loop was taken, a
+	@wait loop, or a delay loop (phase_pass1 0). r1,r2 = ?
+	ldrb_ r1,phase_pass1
+	cmp r1,#0
+	beq delay_apply1
+	mov r2,#1
+	strb_ r2,quickhackused
+0:	ldr r2,=delay_recip		@whole passes = cycles / a pass (the reciprocal rounded up: exact for up to 912 cycles)
+	add r2,r2,r1,lsl#1
+	ldrh r2,[r2]
+	add r2,r2,#1
+	mul r2,cycles,r2
+	mov r2,r2,lsr#(18+CYC_SHIFT)
+	mul r0,r2,r1
+	sub cycles,cycles,r0,lsl#(CYC_SHIFT+2)
+	bx lr
 delay_apply2:	@from gbz80.s speedhack_check (speedhack_b2): a jr nz back to the second hack's loop was taken,
 	@and that is a delay loop in a ROM bank (speedhack.c find_delay). Counted as speedhack_apply2 counts,
 	ldr_ r1,speedhack_uses2

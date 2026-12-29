@@ -20,8 +20,8 @@ components keep their all-rights-reserved notices; the noncommercial repo-use
 clarification is recorded at
 [FluBBaOfWard/NGPGBA#6](https://github.com/FluBBaOfWard/NGPGBA/issues/6).
 
-Development GB/GBC builds bundle Merkin's Mix [Satoru](https://github.com/Excalica/Satoru),
-by **Excalica**, configured per card. Its GPL-2.0 corresponding source is
+Development GB/GBC builds use Merkin's Mix [Satoru](https://github.com/Excalica/Satoru),
+by **Excalica**, configured per card. AIR and SuperCard SD/Lite load it from SD. Its GPL-2.0 corresponding source is
 vendored under `third_party/satoru`; the card-specific build configuration
 and current pin are documented in each project's `docs/plugins/SATORU.md`.
 Development builds also bundle the JPG/BMP/GIF/PNG image viewer plugin from

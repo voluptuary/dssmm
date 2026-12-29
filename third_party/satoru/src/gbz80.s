@@ -27,6 +27,9 @@
  .else
 	.global XGB_VRAM
 	.global GBC_EXRAM
+	.global SGB_PALETTE
+	.global SGB_ATFS
+	.global SGB_ATTRIBUTES
  .endif
 	global_func update_doublespeed_ui
 	
@@ -37,6 +40,9 @@
 	.global cpustate
 	.global rommap
 	.global g_memmap_tbl
+	.global g_code_tbl
+	.global _lastbank
+	.global _lockup
 	.global frametotal
 	.global sleeptime
 	.global novblankwait
@@ -46,6 +52,7 @@
 	global_func checkIRQ
 	global_func _00
 	.global gbc_mode
+	.global sgb_mode
 	
 	.global g_hackflags
 	.global doubletimer
@@ -117,17 +124,23 @@ _lockup:	@D3 DB DD E3 E4 EB EC ED F4 FC FD are no instructions: real hardware ha
 	sub r1,r1,#1			@this opcode's GB address
 	cmp r1,#0x10000
 	bhs jr_wrapped
+	and r0,r1,#0xF000
+	adr_pcr
+	ldr r0,[r2,r0,lsr#10]
+	ldr_ r2,lastbank
+	cmp r0,r2			@this page runs from somewhere else: translated code is in place (layout.c), and
+	bne jr_wrapped			@the way led over the end of the pages in VRAM, where such opcodes stand, too
 	bic cycles,cycles,#CYC_IE
 	sub gb_pc,gb_pc,#1
 	and cycles,cycles,#CYC_MASK
 	fetch 4
-jr_wrapped:	@not in the 64K: a JR in $0000-$007D went back past $0000 (Polished Crystal's LCD vector:
+jr_wrapped:	@not in the 64K (or see above): a JR in $0000-$007D went back past $0000 (Polished Crystal's LCD vector:
 	@$0048 push af / $0049 jr -84 -> $FFF7 in HRAM) and met the sled, 128 bytes of $FD that the
 	@linker script puts at the end of .vram1, right in front of the bank 0 copy (cache.c bank_1).
 	@Its place in the 64K: r1's low 16 bits. The JR handlers do not look for this themselves
 	mov r1,r1,lsl#16
 	mov gb_pc,r1,lsr#16
-	encodePC
+	encodePC_rom
 	fetch 0
 	.popsection
 	.pushsection .vramsled, "a", %progbits
@@ -247,6 +260,7 @@ _11:@	LD DE,#nnnn
 @----------------------------------------------------------------------------
 	opLDIM16
 	mov gb_de,r0,lsl#16
+_11_cycles:	@(12 on a Game Boy: hack_ldnn, gamespecific.s, writes that here)
 	fetch 16
 @----------------------------------------------------------------------------
 _12:@	LD (DE),A	write A to (DE)
@@ -420,6 +434,7 @@ _21:@	LD HL,#nnnn
 @----------------------------------------------------------------------------
 	opLDIM16
 	mov gb_hl,r0,lsl#16
+_21_cycles:	@(as _11_cycles)
 	fetch 16
 @----------------------------------------------------------------------------
 _22:@	LDI (HL),A	write A to (HL), incr HL
@@ -843,11 +858,13 @@ _50:@	LD D,B
 	orr gb_de,gb_de,r0
 	fetch 4
 @----------------------------------------------------------------------------
+	.pushsection .text	@rare: in the cartridge, so that translated code has room and the stack keeps its own (layout.c)
 _51:@	LD D,C
 @----------------------------------------------------------------------------
 	and gb_de,gb_de,#0x00FF0000
 	orr gb_de,gb_de,gb_bc,lsl#8
 	fetch 4
+	.popsection
 @----------------------------------------------------------------------------
 @_52;	LD D,D
 @----------------------------------------------------------------------------
@@ -899,11 +916,13 @@ _59:@	LD E,C
 	orr gb_de,gb_de,r0
 	fetch 4
 @----------------------------------------------------------------------------
+	.pushsection .text	@rare: in the cartridge, so that translated code has room and the stack keeps its own (layout.c)
 _5A:@	LD E,D
 @----------------------------------------------------------------------------
 	and gb_de,gb_de,#0xFF000000
 	orr gb_de,gb_de,gb_de,lsr#8
 	fetch 4
+	.popsection
 @----------------------------------------------------------------------------
 @_5B;	LD E,E
 @----------------------------------------------------------------------------
@@ -956,11 +975,13 @@ _62:@	LD H,D
 	orr gb_hl,gb_hl,r0
 	fetch 4
 @----------------------------------------------------------------------------
+	.pushsection .text	@rare: in the cartridge, so that translated code has room and the stack keeps its own (layout.c)
 _63:@	LD H,E
 @----------------------------------------------------------------------------
 	and gb_hl,gb_hl,#0x00FF0000
 	orr gb_hl,gb_hl,gb_de,lsl#8
 	fetch 4
+	.popsection
 @----------------------------------------------------------------------------
 @_64;	LD H,H
 @----------------------------------------------------------------------------
@@ -1300,9 +1321,11 @@ _A3:@	AND E
 @----------------------------------------------------------------------------
 	opANDL gb_de
 @----------------------------------------------------------------------------
+	.pushsection .text	@rare: in the cartridge, so that translated code has room and the stack keeps its own (layout.c)
 _A4:@	AND H
 @----------------------------------------------------------------------------
 	opANDH gb_hl
+	.popsection
 @----------------------------------------------------------------------------
 _A5:@	AND L
 @----------------------------------------------------------------------------
@@ -1333,9 +1356,11 @@ _AB:@	XOR E
 @----------------------------------------------------------------------------
 	opXORL gb_de
 @----------------------------------------------------------------------------
+	.pushsection .text	@rare: in the cartridge, so that translated code has room and the stack keeps its own (layout.c)
 _AC:@	XOR H
 @----------------------------------------------------------------------------
 	opXORH gb_hl
+	.popsection
 @----------------------------------------------------------------------------
 _AD:@	XOR L
 @----------------------------------------------------------------------------
@@ -1505,7 +1530,7 @@ _C9_:@
 @----------------------------------------------------------------------------
 _C9:@	RET
 @----------------------------------------------------------------------------
-	pop16 gb_pc
+	pop16_pc
 	encodePC_afterpush16
 	fetch 16
 @----------------------------------------------------------------------------
@@ -1663,12 +1688,15 @@ _E8:@	ADD SP,dd
 	and gb_flg,gb_flg,#PSR_h
 	add gb_sp,gb_sp,r0,lsl#16
 	orrcs gb_flg,gb_flg,#PSR_C
+_E8_cycles:	@It takes 16 cycles, and Mickey's Speedway needs them (hack_ldhl writes them here). The others keep 12:
+	@LD rr,nn is charged 4 too many, and a compiler's code has the two together (with 16 Austin Powers'
+	@Underground Lair lost a palette in a fade, Indiana Jones ran another way)
 	fetch 12
 @----------------------------------------------------------------------------
 _E9:@	JP HL
 @----------------------------------------------------------------------------
 	mov r1,gb_hl,lsr#28
-	adr_ r2,memmap_tbl
+	adr_pc
 	ldr r0,[r2,r1,lsl#2]
 	str_ r0,lastbank
 	add gb_pc,r0,gb_hl,lsr#16
@@ -1813,6 +1841,38 @@ push_io:	@r0 = the 16-bit value
 	str r1,[gb_optbl,#0xF5*4]
 	push16
 	fetch 16
+@----------------------------------------------------------------------------
+@SP in the cartridge RAM. Wizardry Gaiden 3 clears its 24 KB with PUSH HL the first time it is switched on. push16
+@went past sram_W3: the live copy in the GBA's SRAM kept its $FF, and the game read them back the next time. Here
+@LD SP,HL is _F9ram (gamespecific.s hack_pushram, no other game does this), and PUSH HL goes through writemem until
+@SP is elsewhere again.
+@----------------------------------------------------------------------------
+	.global _F9ram
+_F9ram:
+	mov gb_sp,gb_hl
+	sub r1,gb_sp,#0x00010000	@SP-1 in $A000-$BFFF?
+	sub r1,r1,#0xA0000000
+	cmp r1,#0x20000000
+	ldrlo r0,=_E5ram
+	strlo r0,[gb_optbl,#0xE5*4]
+	fetch 8
+_E5ram:
+	sub r1,gb_sp,#0x00010000
+	sub r1,r1,#0xA0000000
+	cmp r1,#0x20000000
+	ldrhs r1,=_E5
+	strhs r1,[gb_optbl,#0xE5*4]
+	bxhs r1
+	sub gb_sp,gb_sp,#0x00010000	@high byte to SP-1, low byte to SP-2, as the CPU
+	mov addy,gb_sp,lsr#16
+	mov r0,gb_hl,lsr#24
+	writemem
+	sub gb_sp,gb_sp,#0x00010000
+	mov addy,gb_sp,lsr#16
+	mov r0,gb_hl,lsr#16
+	and r0,r0,#0xFF
+	writemem
+	fetch 16
 	.ltorg
 	.popsection
 @----------------------------------------------------------------------------
@@ -1837,12 +1897,12 @@ _FA:@	LD A,(nnnn)	load A from (nnnn)
 @----------------------------------------------------------------------------
 _D9:@	RETI, return and enable interrupt
 @----------------------------------------------------------------------------
-	pop16 gb_pc
+	pop16_pc
 	encodePC_afterpush16
 	orr cycles,cycles,#CYC_IE		@unlike EI, takes effect immediately
 	subs cycles,cycles,#16*CYCLE
 	bpl checkIRQ
-	strb_ gb_pc,reti_late		@it ran past the line's end: an interrupt that line start raises is due
+	str_ gb_pc,reti_late		@it ran past the line's end: an interrupt that line start raises is due
 	b checkIRQ			@right behind it (timeout.s line144)
 @----------------------------------------------------------------------------
 _FB:@	EI, enable interrupt
@@ -1860,12 +1920,37 @@ _FB:@	EI, enable interrupt
 	ldrb r2,[gb_pc]
 	cmp r2,#0xF3
 	beq _GO
-	cmp r2,#0xC9
-	cmpne r2,#0xD9
-	bne irqGBZ80
-	b_long ei_ret		@EI;RET: the RET first (Sachen 4B-008 Captain Knick-Knack)
+	b_long ei_next
+	.word 0,0,0		@(what is behind it stays where it was)
 	.ltorg
 	.pushsection .text
+ei_next:	@EI, an interrupt pending: r0 = which, r1 = gb_if, r2 = the next opcode. Those it matters for come first
+	cmp r2,#0xC9		@EI;RET (Sachen 4B-008 Captain Knick-Knack)
+	cmpne r2,#0xD9
+	beq ei_ret
+	cmp r2,#0xE0
+	beq 2f
+	cmp r2,#0xEA
+	ldrne pc,=irqGBZ80
+	ldrb addy,[gb_pc,#1]	@LD (nn),A: Vegas Stakes switches the bank, EI, and then notes which one it is. The interrupt switches back to
+	ldrb r0,[gb_pc,#2]	@the one noted: it went on in the old bank
+	add gb_pc,gb_pc,#3
+	orr addy,addy,r0,lsl#8
+	mov r0,gb_a,lsr#24
+	writemem
+	sub cycles,cycles,#16*CYCLE
+	b 3f
+2:	ldrb addy,[gb_pc,#1]	@LDH (n),A
+	add gb_pc,gb_pc,#2
+	orr addy,addy,#0xFF00
+	mov r0,gb_a,lsr#24
+	writemem
+	sub cycles,cycles,#12*CYCLE
+3:	ldrb_ r0,gb_ie		@(it can have written IE or IF)
+	ldrb_ r1,gb_if
+	ands r0,r0,r1
+	ldrne pc,=irqGBZ80
+	b_long _GO
 ei_ret:	@EI, an interrupt pending, then RET or RETI: hardware returns before it takes the interrupt.
 	@A game that returns from another ROM bank (and whose handler switches banks) needs that,
 	@and one whose handler ends in EI / RETI and can take longer than a frame: taken in front
@@ -1873,7 +1958,7 @@ ei_ret:	@EI, an interrupt pending, then RET or RETI: hardware returns before it 
 	@17 of them while a level is built ran over the stack of a sleeping task, which then
 	@returned to $B40C)
 	pop16 gb_pc
-	encodePC
+	encodePC_rom
 	sub cycles,cycles,#16*CYCLE
 	ldrb_ r0,gb_ie
 	ldrb_ r1,gb_if
@@ -2540,6 +2625,9 @@ updatespeed:
 	mov r0,r0,ror r12
 	ldr r12,=mode0_start
 	str r0,[r12]
+	ldr r12,=split_mode3		@(and for STAT reads on a split line)
+	mov r0,#(456-80-204)*CYCLE
+	str r0,[r12]
 	ldr r12,=FF41_modify2
 	ldr r0,FF41_modifydata+4
 	str r0,[r12]
@@ -2589,6 +2677,9 @@ updatespeed:
 	mov r12,r12,lsr#7
 	mov r0,r0,ror r12
 	ldr r12,=mode0_start
+	str r0,[r12]
+	ldr r12,=split_mode3		@(and for STAT reads on a split line)
+	mov r0,#(456-80-204)*CYCLE*2
 	str r0,[r12]
 	ldr r12,=FF41_modify2
 	ldr r0,FF41_modifydata+12
@@ -2682,14 +2773,7 @@ emu_reset:	@called by loadcart (r0-r9 are free to use)
 	bl_long updatespeed
 cpu_reset:
 	@reset SRAM size - so it can tell the actual SRAM size detected
-	ldr r0,=save_start
-	ldr r0,[r0]
-	cmp r0,#0x6000			@32K GBA SRAM (any other save_start is a 64K layout)
-	
-	ldrne r0,sram_W2_instruction_save64
-	ldreq r0,sram_W2_instruction_save32
-	ldr r1,=sram_W2_modify
-	str r0,[r1]
+	bl_long sram_writer_linked	@(memory.s)
 
 	bl_long ff41_cache_clear	@no STAT polling loops known
 
@@ -2756,7 +2840,7 @@ cpu_reset:
 
 	mov gb_pc,#0x100
 @	mov gb_pc,#0		;for BIOS
-	encodePC			@get RESET vector
+	encodePC_rom			@get RESET vector
 
 	adr_ r0,cpuregs
 	stmia r0,{gb_flg-gb_pc,gb_sp}
@@ -2867,6 +2951,11 @@ speedhack_swap:	@the two hacks change places: the first is the one counted then 
 	ldrne r1,speedhack_b_words
 	str r1,[r3]
 	str r0,[r3,#speedhack_b2-speedhack_b1]
+	ldr r3,=GLOBAL_PTR_BASE
+	ldrb r0,[r3,#phase_pass1]
+	ldrb r1,[r3,#phase_pass2]
+	strb r1,[r3,#phase_pass1]
+	strb r0,[r3,#phase_pass2]
 	bx lr
 speedhack_b_words:	@the instructions at speedhack_b1 and speedhack_b2: for a wait loop, for a delay loop
 	.word 0x0A000000+((speedhack_apply-speedhack_b1-8)/4)
@@ -2879,7 +2968,8 @@ install_speedhack:
 	mov r11,r11
 	@r0 = PC after the loop's branch (or after a jump's opcode), r1 = bit 0: it is a jump, bit 1:
 	@the loop's pattern counts, bit 2: it is a delay loop (speedhack.c delay_form; speedhack_b1,
-	@speedhack_b2). Its loop becomes the first of the two hacks (speedhack_pc, its
+	@speedhack_b2), bits 8-12: the M-cycles of a pass of a wait loop, or 0 (for the games of
+	@hack_phase). Its loop becomes the first of the two hacks (speedhack_pc, its
 	@pattern) and the first the second, unless it is the first's already (another branch of
 	@it). Each kind of branch has one offset to look for (_20x_modify ...): the last one put
 	@counts. r0-r3,r12 = ?
@@ -2920,7 +3010,7 @@ install_speedhack:
 	orrle r1,r1,r3,lsl#16
 	tst lr,#2
 	mvneq r1,#0
-	and r0,lr,#4
+	bic r0,lr,#3
 	bl speedhack_slot
 0:
 	ldmfd sp!,{r10,lr}
@@ -2944,7 +3034,8 @@ speedhack_jumps:
 	cmp r0,#0xDA
 	beq speedhack_jpc
 	b 0b
-speedhack_slot:	@r12 = the PC kept for the hack, r1 = its loop's pattern or -1, r0 = 4: a delay loop. r2,r3 = ?
+speedhack_slot:	@r12 = the PC kept for the hack, r1 = its loop's pattern or -1, r0 = 4: a delay loop, | a pass's M-cycles
+	@<< 8. r1-r3 = ?
 	ldr_ r3,speedhack_pc
 	cmp r3,r12
 	beq 1f
@@ -2960,13 +3051,22 @@ speedhack_slot:	@r12 = the PC kept for the hack, r1 = its loop's pattern or -1, 
 	ldreq r3,speedhack_b_words+12
 	ldrne r3,speedhack_b_words+4
 	str r3,[r2,#speedhack_b2-speedhack_b1]
+	ldrb_ r1,phase_pass1
+	strb_ r1,phase_pass2
 	b 2f
 1:	cmn r1,#1			@(the first already: its pattern stays if this branch has none)
 	beq 2f
 	str_ r1,speedhack_ram_address
-2:	cmp r0,#4
-	ldreq r3,speedhack_b_words+8
-	ldrne r3,speedhack_b_words
+2:	ldr_ r3,hack_vec1		@a game of hack_phase? Its wait loops go through hack_vec1, too, if a pass's
+	ldr r2,=delay_apply1		@length is known
+	cmp r3,r2
+	moveq r2,#0
+	movne r2,r0,lsr#8
+	strb_ r2,phase_pass1
+	tst r0,#4
+	cmpeq r2,#0
+	ldrne r3,speedhack_b_words+8
+	ldreq r3,speedhack_b_words
 	ldr r2,=speedhack_b1
 	str r3,[r2]
 	ldr_ r3,speedhack_ram_address	@the second chance is on while there is a pattern
@@ -3008,6 +3108,8 @@ speedhack_jpc:
  .section .iwram.end.100, "ax", %progbits
 @----------------------------------------------------------------------------
 
+g_code_tbl:
+	.skip 16*4 @code_tbl
 _speedhack_ram_address:
 	.byte 0,0
 	.byte 0,0
@@ -3108,7 +3210,9 @@ gbc_mode:
 _sgbmode:
 sgb_mode:
 	.byte 0 @sgbmode
-	.byte 0 @_
+	.global autosave_count
+autosave_count:
+	.byte 0 @autosave_wait
 
 _dividereg:
 	.word 0 @dividereg
@@ -3120,7 +3224,9 @@ _timerctrl:
 	.byte 0 @timerctrl
 _stctrl:
 	.byte 0 @stctrl
-	.byte 0 @_
+	.global sram_dirty_flag
+sram_dirty_flag:
+	.byte 0 @sram_dirty
 frametotal:		@let ui.c see frame count for savestates
 _frame:
 	.word 0 @frame
@@ -3182,8 +3288,11 @@ wf_rng_addr:	.skip 4		@gamespecific.s (wayforward_hacks): RNG address in XGB_RAM
 wf_fc_byte:	.skip 1		@_FC's stored byte (5, Zapped 4)
 wf_f4_add:	.skip 1		@_F4's add (0x7E Shantae, 0x7B others)
 hdma_early:	.skip 1		@io.s FF55_R: line+1 whose HDMA block moved in its HBlank (tick_hdma
-	.align			@then skips it), 0: none
-CANARY1:	.skip 4
+				@then skips it), 0: none
+oph_any:	.skip 1		@lcd.s oph_frame: not 0: a game writes OCPS in the lines, or did in the last 20 frames
+	.align
+	.global win_early
+win_early:	.skip 4		@WININ and WINOUT for the picture from line 0 on, as winin_set had it last (lcd.s do_gba_hdma)
 gbc_palette:	.skip 128	@CGB $FF68-$FF6D???
 gbc_palette2:	.skip 128
 CHR_DECODE: .skip 0x400

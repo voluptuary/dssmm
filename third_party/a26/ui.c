@@ -16,9 +16,9 @@
 #define VCOUNT (*(volatile uint16_t *)0x04000006)
 #define VIDEO ((volatile uint16_t *)0x06000000)
 #define LR 0x300u
-/* Keep in sync with the bare-version release tag (0.3.19); shown in
+/* Keep in sync with the bare-version release tag (1.0.0); shown in
  * the footer and on the About page. Bump with each a26.gba release. */
-#define A26_VERSION_STRING "0.3.20"
+#define A26_VERSION_STRING "1.0.0"
 static uint16_t saved_frame[240 * 160] __attribute__((section(".sbss")));
 static uint8_t goomba_font_tiles[2752] __attribute__((section(".sbss")));
 static uint16_t goomba_font_colors[32] __attribute__((section(".sbss")));
@@ -235,33 +235,33 @@ void atari_bad_rom(void) {
 static void draw_menu(unsigned page,unsigned selected,unsigned sub) {
     blank();footer();
     if(!page) {
-        text("Controls->",8,40,0==selected);
-        text("Display->",8,48,1==selected);
-        text(app_data.audio==A26_AUDIO_PSG?"Audio: PSG":app_data.audio==A26_AUDIO_PCM?"Audio: PCM":"Audio: Off",8,56,2==selected);
-        text("About->",8,64,3==selected);
-        text("Restart",8,72,4==selected);
-        text("Exit",8,80,5==selected);
-        text("*",0,40+selected*8,1);
+        text("Controls->",8,56,0==selected);
+        text("Display->",8,64,1==selected);
+        text(app_data.audio==A26_AUDIO_PSG?"Audio: PSG":app_data.audio==A26_AUDIO_PCM?"Audio: PCM":"Audio: Off",8,72,2==selected);
+        text("About->",8,80,3==selected);
+        text("Restart",8,88,4==selected);
+        text("Exit",8,96,5==selected);
+        text("*",0,56+selected*8,1);
     } else if(page==1) {
         title("Controls");
-        text("*",0,40+sub*8,1);
-        text(app_data.swap?"Player: 2":"Player: 1",8,40,sub==0);
+        text("*",0,64+sub*8,1);
+        text(app_data.swap?"Player: 2":"Player: 1",8,64,sub==0);
         /* The font's "I" starts three pixels into its tile; shift this
            line so its ink aligns with the other labels at x=8. */
-        text(app_data.left==PADDLE?"Input: Paddle":"Input: Joystick",5,48,sub==1);
+        text(app_data.left==PADDLE?"Input: Paddle":"Input: Joystick",5,72,sub==1);
         /* Action list in the standardized two columns used by the
            GBAvid/GBAmp3 Controls pages (keys x=8, actions x=104). */
-        text("D-pad",8,64,0);text("Joystick/Paddle",104,64,0);
-        text("A",8,72,0);text("Fire",104,72,0);
-        text("B",8,80,0);text("Paddle button",104,80,0);
-        text("Start",8,88,0);text("Reset",104,88,0);
-        text("Select",8,96,0);text("Game select",104,96,0);
+        text("D-pad",8,88,0);text("Joystick/Paddle",104,88,0);
+        text("A",8,96,0);text("Fire",104,96,0);
+        text("B",8,104,0);text("Paddle button",104,104,0);
+        text("Start",8,112,0);text("Reset",104,112,0);
+        text("Select",8,120,0);text("Game select",104,120,0);
     } else if(page==2) {
         title("Display Settings");
-        text("*",0,40+sub*8,1);
-        text(app_data.scaling==2?"Scaling: PAL":app_data.scaling?"Scaling: NTSC":"Scaling: NONE",8,40,sub==0);
-        text(app_data.renderer==3?"Renderer: Plaid":app_data.renderer==2?"Renderer: Turbo":app_data.renderer==1?"Renderer: Fast":"Renderer: Normal",8,48,sub==1);
-        text(riotRead[0x282]&8?"Console: Color":"Console: B/W",8,56,sub==2);
+        text("*",0,64+sub*8,1);
+        text(app_data.scaling==2?"Scaling: PAL":app_data.scaling?"Scaling: NTSC":"Scaling: NONE",8,64,sub==0);
+        text(app_data.renderer==3?"Renderer: Plaid":app_data.renderer==2?"Renderer: Turbo":app_data.renderer==1?"Renderer: Fast":"Renderer: Normal",8,72,sub==1);
+        text(riotRead[0x282]&8?"Console: Color":"Console: B/W",8,80,sub==2);
     } else {
         /* Same layout as the GBAvid/GBAmp3 About pages: Version line
            with the version highlighted, description, then credits

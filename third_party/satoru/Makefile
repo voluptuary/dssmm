@@ -86,7 +86,7 @@ CXXFLAGS := $(CFLAGS) \
  			-fno-rtti -fno-exceptions
 
 ASFLAGS	:=	$(ARCH)
-LDFLAGS	=	-g $(ARCH) -Wl,-Map,$(notdir $@).map -Wl,--no-warn-rwx-segments
+LDFLAGS	=	-g $(ARCH) -Wl,-Map,$(notdir $@).map -Wl,--no-warn-rwx-segments -Wl,--emit-relocs
 
 ifeq ($(VARIANT),ezflash)
 VARIANTDEFS	:=	-DEZFLASH_OMEGA_BUILD -DEZFLASH_DE_BUILD=1 -DRUMBLE_GPIO_BUILD=1
@@ -158,10 +158,11 @@ CFILES		:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
 ifneq ($(VARIANT),batteryless_carts)
 CFILES		:=	$(filter-out batteryless.c,$(CFILES))	# only that build has it
 endif
+CFILES		:=	$(filter-out fsblink.c,$(CFILES))	# (behind the others, see OFILES)
 CPPFILES	:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.cpp)))
 SFILES		:=	all.s
 DATA1		:=	font.lz77
-DATA2		:=	designs.bin
+DATA2		:=	designs.bin borders.bin titles.bin plates.bin cheatdb.bin xmas.bin xmaspal.bin
 DATA3		:=	#../satoru_mb.gba
 
 #---------------------------------------------------------------------------------
@@ -178,7 +179,8 @@ else
 endif
 #---------------------------------------------------------------------------------
 
-export OFILES	:= $(CPPFILES:.cpp=.o) $(CFILES:.c=.o) $(SFILES:.s=.o) $(addsuffix .o,$(DATA1) $(DATA2) $(DATA3))
+# fsblink.o last: the veneers the linker makes in the IWRAM keep their places
+export OFILES	:= $(CPPFILES:.cpp=.o) $(CFILES:.c=.o) $(SFILES:.s=.o) $(addsuffix .o,$(DATA1) $(DATA2) $(DATA3)) fsblink.o
 
 #---------------------------------------------------------------------------------
 # build a list of include paths

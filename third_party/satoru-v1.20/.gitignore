@@ -1,0 +1,8 @@
+Notes.txt
+SymbolTable.txt
+*.gba
+*.elf
+build
+build_*
+hwtest/
+tools/multipatcher/*.syso

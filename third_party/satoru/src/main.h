@@ -49,7 +49,7 @@ int odd_cart(const u8 *p);
 u32 odd_cart_rommask(const u8 *p);
 u32 big_cart_rommask(const u8 *p);
 u8 *findrom(int n);
-int drawmenu(int sel);
+int drawmenu(int sel, int was, char *g);
 int getinput(void);
 //void cls(int chrmap);
 //void drawtext(int row,char *str,int hilite);

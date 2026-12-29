@@ -2,13 +2,13 @@
 
 This directory contains the build inputs from
 [voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba)
-branch `main` at commit `75e1f1b5070d0a235f0ca74877944e07a291e5e8`
-(2600 GBA v0.3.19; see the dated refresh history below), directory `a26/`: the Atari 2600 emulator for GBA in its
+branch `main` at commit `d1b1269a4d08c47176808ac31c5e4761959b7ab5`
+(2600 GBA v1.0.0), directory `2600gba/`: the Atari 2600 emulator for GBA in its
 PogoShell plugin form (standard argument block at `0x0203FBF8`, ROM
 appended after the plugin image with the layout from
 `pogo_harness_layout.c`).
 
-Included: the full `a26/` source tree as upstream (`build.sh`,
+Included: the full `2600gba/` source tree as upstream (`build.sh`,
 sources, `COPYING`, `CREDITS`, `readme.txt`).
 
 Licensing note: the tree's `COPYING` text is authoritative for the

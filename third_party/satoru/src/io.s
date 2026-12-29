@@ -129,8 +129,13 @@ doReset:
 	#endif
 
 @----------------------------------------------------------------------------
-suspend:	@called from ui.c and 6502.s
+suspend:	@called from ui.c and timeout.s
 @----------------------------------------------------------------------------
+	stmfd sp!,{lr}
+	ldr r1,=auto_sleep		@(sram.c: what is not packed yet, with the auto save switched off)
+	mov lr,pc
+	bx r1
+	ldmfd sp!,{lr}
 	mov r3,#REG_BASE
 
 	ldr r1,=REG_P1CNT
@@ -266,7 +271,20 @@ refreshNESjoypads:	@call every frame
 @is my multiplayer code butt-ugly?  yes, I thought so.
 @i'm not trying to win any contests here.
 @----------------------------------------------------------------------------
-	mov r1,#0			@new buttons: polling FF00 counts from here (joy0_R_subsequent_check).
+	ldr r0,=CHEAT_STATE		@cheats.c: save code may have run over the ROM banks with Game Genie
+	ldrb r0,[r0,#68]		@codes in them (the menu, the save keys and the auto save are through,
+	cmp r0,#0			@the CPU's registers still in cpuregs): build them again
+	beq 0f
+	stmfd sp!,{r12,lr}
+	blx_long cheat_rebuild
+	ldmfd sp!,{r12,lr}
+0:
+	ldrb_ r1,sgbmode		@new buttons: polling FF00 counts from here (joy0_R_subsequent_check).
+	cmp r1,#0
+	ldrne r1,=oaml0_on
+	ldrneb r1,[r1]
+	andnes r1,r1,#0x80
+	mvnne r1,#JOY_POLL_SGB-1
 	strb_ r1,joy_read_count		@Here, not in joy0_W_live: SGB games write FF00 through joy0_W_SGB,
 					@which never reads live, and their count never cleared (Millipede/
 					@Centipede: every read ended the line, its VBlank handler ran into
@@ -911,6 +929,8 @@ _FF70W:@		SVBK - CGB Mode Only - WRAM Bank
 	bge select_gbc_ram
 	ldr_ r1,memmap_tbl+48
 	str_ r1,memmap_tbl+52
+	pcsite str r1,[globalptr,#code_tbl+52]
+	mov r0,r0
 	ldr r1,=wram_W
 	str_ r1,writemem_tbl+52
     
@@ -934,6 +954,8 @@ select_gbc_ram:
 	add r1,r1,r0,lsl#12
 	@D000
 	str_ r1,memmap_tbl+52
+	pcsite str r1,[globalptr,#code_tbl+52]
+	mov r0,r0
 	ldr r1,=wram_W_2
 	str_ r1,writemem_tbl+52
 
@@ -964,6 +986,10 @@ _FF70R:@		SVBK - CGB Mode Only - WRAM Bank
 
 @----------------------------------------------------------------------------
 JOY_POLL_LIMIT = 12		@joy0_R_subsequent_check: FF00 reads between two live button reads
+JOY_POLL_SGB = 24		@so many more in Battle Arena Toshinden on an SGB (hack_toshinden), which gets new buttons once a
+				@frame only: it asks for four pads, 12 reads each time, twice in some frames and with interrupts
+				@off. Its LYC interrupt was a line late then, and line 24 had the scroll of the lines above. Not
+				@in every SGB game: the texts before Jeopardy! Teen Tournament went faster
 @----------------------------------------------------------------------------
 joy0_W:		@FF00 (IWRAM: Babe and Friends and Casper write it some 800 times a frame)
 @----------------------------------------------------------------------------
@@ -1027,11 +1053,11 @@ joy0_R_subsequent_check:
 	@every 16 lines, refreshNESjoypads clears the count) is polling in a loop: it cannot see a
 	@change before the next one, so each further read ends the line (Toy Story Racer waits for
 	@Start so, calling its joypad routine over and over). Runs of ldh a,($00) count once
-	ldrb_ r1,joy_read_count
+	ldrsb r1,[globalptr,#joy_read_count]
 	cmp r1,#JOY_POLL_LIMIT
-	addlo r1,r1,#1
-	strlob_ r1,joy_read_count
-	andhs cycles,cycles,#CYC_MASK
+	addlt r1,r1,#1
+	strltb r1,[globalptr,#joy_read_count]
+	andge cycles,cycles,#CYC_MASK
 	
 	#if JOYSTICK_READ_HACKS
 	@joystick polling speed hack
@@ -1061,7 +1087,7 @@ joy0_R_runs:	@in: r1 = next opcode, $F0 or $F2
 	ldreqb r1,[gb_pc,#1]
 	cmpeq r1,#0x00
 	ldreqb r1,[gb_pc,#2]!
-	cmp r1,#0xF0
+	cmpeq r1,#0xF0			@(only behind a $00: ldh a,($F0) is F0 F0, and this went on for ever)
 	beq 0b
 	subs r2,r9,r2
 	@r2 = number of bytes advanced, add half to get number of instructions * 3
@@ -1091,6 +1117,28 @@ FF55_W:	@HDMA5
     ldrb_ r1,dma_blocks_total
     cmp r1,#0
     beq general_dma
+	@An HDMA runs. In the HBlank of a visible line hardware has moved this line's block by now, which comes at the line's end here
+	@(tick_hdma): now, as FF55_R does it. If that was the last one this is no stop, but the next blocks at once: The Mummy loads the
+	@tiles of its figures that way, one block in the HBlank and one right behind it. Both were lost, and the hero was in pieces
+	tst cycles,#CYC_LCD_ENABLED
+	beq cancel_hdma
+	ldrb_ r1,scanline
+	cmp r1,#144
+	bhs cancel_hdma
+	ldr_ r2,scanline_oam_position
+	cmp cycles,r2
+	bge cancel_hdma
+	ldr r2,=hdma_early
+	ldrb r2,[r2]
+	sub r2,r2,#1
+	cmp r2,r1
+	beq cancel_hdma			@(it has)
+	stmfd sp!,{r0,lr}
+	bl_long FF55_hblank
+	ldmfd sp!,{r0,lr}
+	ldrb_ r1,dma_blocks_total
+	cmp r1,#0
+	beq general_dma
 cancel_hdma:
     stmfd sp!,{r0-r12,lr}
     ldrb_ r0,dma_blocks_total
@@ -1128,35 +1176,53 @@ general_dma:
 	blx_long DoDma
 	ldmfd sp!,{r0-r12,pc}
     
+start_hdma_kind:	@start_hdma: hdma_kind is not 0
+	cmp r1,#2
+	beq general_dma			@For compatibility with Shantae and its multitude of speed hacks
+	ldrb_ r2,lcdctrl		@1 (gamespecific.s hack_snaphdma). The sprites were switched off during the lines (Gold and
+	tst r2,#0x02			@Glory, for its status bar), and tiles of sprites come ($8000-$8FFF): they are the next
+	bne start_hdma_7				@frame's. This one showed them, with the sprites as they were: the hero was in pieces for
+	ldr_ r2,dma_src			@a frame at every change of his pose
+	mov r2,r2,lsr#28
+	cmp r2,#8
+	bne start_hdma_7
+	stmfd sp!,{r0,r12,lr}
+	ldrb_ r2,lcdctrl
+	bl_long tiles_snap
+	ldmfd sp!,{r0,r12,lr}
+	b start_hdma_7
+
 start_hdma:
-    ldrb_ r1,dmamode
-    cmp r1,#2
-    beq general_dma  @ For compatibility with Shantae and its multitude of speed hacks
+    ldrb_ r1,hdma_kind
+    tst r1,#3
+    bne start_hdma_kind
 
     @ HDMA code below
+start_hdma_7:
     ldr r1,=hdma_early
     mov r2,#0
     strb r2,[r1]
     ldr r1,=ff55_no
     str r2,[r1]
     add r0,r0,#1
-    ldr r1,=_dma_blocks_remaining
-    ldr r2,=_dma_blocks_total
-    strb r0,[r1]
-    strb r0,[r2]
+    strb_ r0,dma_blocks_remaining
+    strb_ r0,dma_blocks_total
 	ldr r2,=HDMA_ROMMAP		@the ROM and VRAM banks it uses (DoDma_hdma)
-	ldr_ r1,memmap_tbl+16
-	str r1,[r2]
+	ldr_ r0,memmap_tbl+16
 	ldr_ r1,memmap_tbl+24
-	str r1,[r2,#4]
+	stmia r2!,{r0,r1}
 	ldrb_ r1,vrambank
-	str r1,[r2,#8]
-	@started in the HBlank of a visible line: its first block moves now, as on hardware, not at
+	str r1,[r2]
+	ldrb_ r1,dma_src+1		@from $D000-$DFFF: FF70_W_hdma
+	and r1,r1,#0xF0
+	cmp r1,#0xD0
+	beq 3f
+2:	@started in the HBlank of a visible line: its first block moves now, as on hardware, not at
 	@the line's end (tick_hdma). The Little Mermaid II - Pinball Frenzy sends its map rows one
 	@block a line, started at the HBlank's start, and switches VBK right behind the second: the
 	@attributes of the map's right half went to bank 0 and its four columns showed other tiles
 	tst cycles,#CYC_LCD_ENABLED
-	bxeq lr
+	beq 4f
 	ldrb_ r1,scanline
 	cmp r1,#144
 	bxhs lr
@@ -1164,6 +1230,23 @@ start_hdma:
 	cmp cycles,r2
 	bxge lr
 	b FF55_hblank			@(r1 = the line; hdma_early = 0: this line's block is not moved yet)
+3:	ldr r1,=io_write_tbl
+	ldr r2,=FF70_W_hdma
+	str r2,[r1,#0x70*4]
+	b 2b
+4:	@with the LCD off: the first block at once, the others wait until it is on again (tick_hdma). Barca Total 2000 starts
+	@11 blocks so and clears their source then: its players were gone. Worms Armageddon starts single ones
+	stmfd sp!,{r3,r12,lr}
+	mov r0,#16
+	bl_long DoDma_hdma
+	ldrb_ r0,dma_blocks_total
+	subs r0,r0,#1
+	strb_ r0,dma_blocks_total
+	strb_ r0,dma_blocks_remaining
+	ldrne r1,=hdma_early
+	movne r0,#255
+	strneb r0,[r1]
+	ldmfd sp!,{r3,r12,pc}
 	.ltorg
 	.popsection
 	
@@ -1651,7 +1734,8 @@ tima_set:	@in: r0 = TIMA<<24 (and fraction of a tick). r0-r2=?
 	str_ r0,timercounter
 	mov pc,lr
 1:	ldrb_ r1,timermodulo
-	add r0,r0,r1,lsl#24
+	adds r0,r0,r1,lsl#24
+	movcs r0,r1,lsl#24		@(as in checkTimerIRQ)
 	str_ r0,timercounter
 	ldrb_ r0,gb_if
 	orr r0,r0,#0x04		@4=Timer
@@ -1713,7 +1797,7 @@ _FF02R:@		SC - Serial Transfer Ctrl
 @----------------------------------------------------------------------------
 _FF56R:@		RP - Infrared Port
 @----------------------------------------------------------------------------
-	mov r0,#0
+	mov r0,#0x3E			@bits 2-5 read as 1, bit 1: no light (Pocket GT has no music while this reads 0)
 	mov pc,lr
 @----------------------------------------------------------------------------
 _FF04R:@		DIV - Divider Register
@@ -1837,21 +1921,19 @@ FF55_hblank:	@FF55_R in the HBlank of a visible line (r0 = blocks left - 1, r1 =
 	ldreq pc,=FF55_poll		@moved already
 	ldr r2,=hdma_early
 	strb r1,[r2]
-	ldr r1,=_dma_blocks_remaining
-	ldrb r0,[r1]
+	ldrb_ r0,dma_blocks_remaining
 	subs r0,r0,#1
-	strb r0,[r1]
+	strb_ r0,dma_blocks_remaining
 	subne r0,r0,#1
 	andne r0,r0,#0x7F
 	bxne lr
-	stmfd sp!,{r0-r12,lr}
+	stmfd sp!,{r2,r3,r12,lr}	@(DoDma_hdma keeps r4-r11)
 	ldrb_ r0,dma_blocks_total
 	mov r0,r0,lsl#4
-	bl DoDma_hdma
-	ldmfd sp!,{r0-r12,lr}
+	bl_long DoDma_hdma
+	ldmfd sp!,{r2,r3,r12,lr}
 	mov r0,#0
-	ldr r1,=_dma_blocks_total
-	strb r0,[r1]
+	strb_ r0,dma_blocks_total
 	mov r0,#0xFF
 	bx lr
 FF55_more:	@FF55_poll's other loops, here in ROM (IWRAM is full): "rla / jr nc" back to the read
@@ -1876,13 +1958,16 @@ FF55_more:	@FF55_poll's other loops, here in ROM (IWRAM is full): "rla / jr nc" 
 	bx lr
 	.ltorg
 
-DoDma_hdma:	@DoDma (r0 = bytes) for an HBlank DMA. Its blocks are copied all at once, at its end or
+DoDma_hdma_long:	@DoDma (r0 = bytes) for an HBlank DMA. Its blocks are copied all at once, at its end or
 	@when the next DMA is set up (hdma_flush), with the ROM bank ($4000-$7FFF source) and VRAM
 	@bank it started with, not the ones mapped now: Anpanman (5tsu no Tou) starts one from its
 	@bank $21, waits for the blocks on STAT mode changes, which come sooner here, and maps its
 	@bank $17 back before the last block (its checkered background showed bank $17's bytes),
 	@and switches VBK between DMAs. HDMA_ROMMAP is in EWRAM that saves can overwrite: its
-	@entries are used only if they look right (same kind of memory, VBK 0 or 1)
+	@entries are used only if they look right: VBK 0 or 1, and one bank at $4000 and $6000 or
+	@(MBC6) the same kind of memory as now. That was asked of every mapper, and bank 0 is a copy
+	@in VRAM: with it mapped at $4000 before the block moved, the block came from bank 0 (Test
+	@Drive Le Mans, Wacky Races)
 	stmfd sp!,{r4-r7,lr}
 	mov r7,r0
 	ldr r4,=HDMA_ROMMAP
@@ -1901,14 +1986,21 @@ DoDma_hdma:	@DoDma (r0 = bytes) for an HBlank DMA. Its blocks are copied all at 
 	cmp r6,#0x4000
 	bne 1f
 	ldmia r4,{r1,r3}		@$4000, $6000 as it started
-	eor r6,r1,r0
+	cmp r1,r3
+	bne 2f
+	sub r6,r1,#0x01000000		@one bank: from EWRAM, VRAM or the cartridge ($4000 below it)
+	cmp r6,#0x0D000000
+	blo 3f
+	b 1f
+2:	eor r6,r1,r0
 	tst r6,#0xFF000000
 	eoreq r6,r3,r2
 	tsteq r6,#0xFF000000
-	streq r1,[r12]
-	streq r1,[r12,#4]
-	streq r3,[r12,#8]
-	streq r3,[r12,#12]
+	bne 1f
+3:	str r1,[r12]
+	str r1,[r12,#4]
+	str r3,[r12,#8]
+	str r3,[r12,#12]
 1:	mov r0,r7
 	blx_long DoDma
 	ldmfd sp!,{r0-r3}
@@ -1922,6 +2014,94 @@ DoDma_hdma:	@DoDma (r0 = bytes) for an HBlank DMA. Its blocks are copied all at 
 	.ltorg
 
 
+	.pushsection .vram1, "ax", %progbits
+DoDma_hdma:	@DoDma_hdma_long's usual case, the short way: tiles, from within 4 KB, the ROM bank still as it
+	@was when it started. To the VRAM bank it started with, whichever is mapped now. in: r0 = bytes.
+	@r0-r3,r12=?. Racing games send 60-70 of these a frame (Wacky Races, Test Drive Le Mans)
+	stmfd sp!,{r4-r11,lr}
+	mov r3,r0
+	ldr_ r4,dma_src			@and dma_dest behind it
+	ldrb_ r6,dmamode		@0, and a target from $8000 up (bit 31): without one (FF53 never written)
+	cmn r6,r4,asr#31		@this overwrote the emulator's own code
+	bpl 9f
+	mov r2,r4,lsr#16
+	mov r4,r4,lsl#16
+	mov r4,r4,lsr#16
+	add r9,r2,r3
+	cmp r9,#0x9800
+	bhi 9f
+	add r8,r4,r3
+	sub r6,r8,#1
+	mov r7,r4,lsr#12
+	cmp r7,r6,lsr#12
+	bne 9f
+	ldr r12,=HDMA_ROMMAP		@$4000, $6000 and VBK as it started
+	ldmia r12,{r5,r6,r11}
+	cmp r11,#1
+	bhi 9f
+	add r12,globalptr,#memmap_tbl
+	ldr r1,[r12,r7,lsl#2]
+	and r0,r7,#0x0C
+	cmp r0,#4			@$4000-$7FFF
+	bne 0f
+	tst r7,#2
+	movne r5,r6
+	cmp r1,r5
+	bne 9f
+0:	add r1,r1,r4
+	tst r1,#3
+	bne 9f
+	add r0,r2,r11,lsl#13
+	add r0,r0,#(XGB_VRAM-0x8000)&0xFF000000
+	add r0,r0,#(XGB_VRAM-0x8000)&0x00FFFFFF
+	mov r8,r8,lsl#16
+	mov r8,r8,lsr#16
+	orr r8,r8,r9,lsl#16
+	str_ r8,dma_src
+	add r11,r11,r11,lsl#1
+	ldr lr,=DIRTY_TILE_BITS		@24 bytes a bank (lcd.s FF4F_W_)
+	add lr,lr,r11,lsl#3
+	b 1f
+9:	mov r0,r3
+	ldmfd sp!,{r4-r11,lr}
+	ldr pc,=DoDma_hdma_long
+
+	global_func CopyTiles
+CopyTiles:	@dma.c: r0 = the tiles in GB VRAM, r1 = source, r2 = their GB address, r3 = bytes (16 a block)
+	tst r1,#3
+	ldrne r12,=CopyTiles_bytes
+	bxne r12
+	stmfd sp!,{r4-r11,lr}
+	ldr lr,=_dirty_tile_bits
+	ldr lr,[lr]
+1:	mov r12,#0
+	sub r2,r2,#0x8000
+	mov r2,r2,lsr#4			@the tile
+2:	ldmia r1!,{r4-r7}
+	ldmia r0!,{r8-r11}
+	cmp r4,r8
+	cmpeq r5,r9
+	cmpeq r6,r10
+	cmpeq r7,r11
+	beq 3f
+	stmdb r0,{r4-r7}
+	ldrb r6,[lr,r2,lsr#4]		@a bit for 2 tiles
+	and r4,r2,#14
+	mov r4,r4,lsr#1
+	mov r5,#1
+	orr r12,r6,r5,lsl r4
+	strb r12,[lr,r2,lsr#4]
+3:	add r2,r2,#1
+	subs r3,r3,#16
+	bne 2b
+	cmp r12,#0
+	ldrne r1,=fs_dmachg
+	strne r12,[r1]
+	ldmfd sp!,{r4-r11,lr}
+	bx lr
+	.ltorg
+	.popsection
+
 hdma_flush:	@an HBlank DMA still pending is copied now (all registers kept). Its blocks move here
 	@at the start of the line after their HBlank, a line later than on hardware: a game that
 	@waits for them on STAT modes sets up its next DMA before the last one moved, and that
@@ -1931,13 +2111,62 @@ hdma_flush:	@an HBlank DMA still pending is copied now (all registers kept). Its
 	ldrb_ r0,dma_blocks_total
 	movs r0,r0,lsl#4
 	beq 0f
-	bl DoDma_hdma
+	ldr r1,=hdma_early		@(waits for the LCD: nothing of it is due)
+	ldrb r1,[r1]
+	cmp r1,#255
+	blne_long DoDma_hdma
 	mov r0,#0
 	ldr r1,=_dma_blocks_total
 	strb r0,[r1]
 	ldr r1,=_dma_blocks_remaining
 	strb r0,[r1]
 0:	ldmfd sp!,{r0-r3,r12,pc}
+
+FF70_W_hdma:	@SVBK, from the start of an HBlank DMA whose source is $D000-$DFFF: Satoru moves the blocks when the last one is
+	@due, hardware one a line, each from the bank that is mapped then. So those that are due by now are moved before
+	@another bank is mapped (Pokemon Gold and Silver (K) send their Korean letters from bank 2, two blocks, and map
+	@bank 1 before Satoru had moved them: there was no text). The others go on, and FF55 counts on: Madden NFL 2000
+	@waits for its 0, the last block, and its VBlank handler maps bank 0 and back meanwhile
+	stmfd sp!,{r0,r2,r3,r12,lr}
+	ldrb_ r1,dma_blocks_total
+	cmp r1,#0
+	beq 1f
+	ldrb_ r1,dma_src+1
+	and r1,r1,#0xF0
+	cmp r1,#0xD0
+	bne 1f
+	ldrb_ r1,rambank
+	eor r1,r1,r0
+	tst r1,#7
+	beq 2f
+	ldr r2,=hdma_early
+	ldrb r2,[r2]
+	cmp r2,#255			@(started with the LCD off: none is due)
+	beq 2f
+	tst cycles,#CYC_LCD_ENABLED	@in the HBlank of a visible line: this line's, too (FF55_hblank)
+	beq 3f
+	ldrb_ r1,scanline
+	cmp r1,#144
+	bhs 3f
+	ldr_ r3,scanline_oam_position
+	cmp cycles,r3
+	bge 3f
+	add r3,r1,#1
+	cmp r2,r3
+	blne FF55_hblank
+3:	ldrb_ r0,dma_blocks_total
+	ldrb_ r1,dma_blocks_remaining
+	subs r0,r0,r1
+	beq 2f
+	strb_ r1,dma_blocks_total
+	mov r0,r0,lsl#4
+	bl_long DoDma_hdma
+	b 2f
+1:	ldr r1,=io_write_tbl		@no such DMA any more
+	ldr r2,=_FF70W
+	str r2,[r1,#0x70*4]
+2:	ldmfd sp!,{r0,r2,r3,r12,lr}
+	ldr pc,=_FF70W
 
 FF51_W:	@HDMA1  Src High
 	ldrb_ r1,dma_blocks_total	@a DMA still pending: copy it first (hdma_flush)

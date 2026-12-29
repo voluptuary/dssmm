@@ -128,8 +128,10 @@ and troubleshooting; OMEGA-family owners can use their card’s guide below.
 
 ## GB/GBC games
 
-The kernels include [Satoru](https://github.com/Excalica/Satoru) by Excalica for
+The kernels use [Satoru](https://github.com/Excalica/Satoru) by Excalica for
 Game Boy and Game Boy Color; Satoru is heavily based on MiGoomba by michyprima.
+In development builds, AIR loads it from `/SYSTEM/PLUG`; SuperCard SD and
+Lite retain built-in v1.20, and Chis and the OMEGA family embed v2.0.
 Back up `.esv` saves before updating; old emulator save states are not guaranteed
 compatible. Prefer in-game battery saves when moving between emulator versions.
 Satoru is GPL-2.0; its corresponding source is vendored under `third_party/satoru`.

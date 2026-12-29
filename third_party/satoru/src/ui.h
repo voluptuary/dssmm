@@ -4,6 +4,9 @@
 extern u8 autoA,autoB;				//0=off, 1=on, 2=R
 extern u8 stime;
 extern u8 autostate;
+#define AUTOSAVE_OFF 2	//autostate: the auto save of 32KB games is switched off (kept in the config, sram.c)
+#define AUTOSAVE_ONCE 4	//but for one: the menu opened while the game was saving (sram.c ui_wait)
+#define LOAD_UNASKED 8	//a state the player loads himself replaces another save without a question (kept in the config, sram.c load_sure)
 extern int selected;//selected menuitem.  used by all menus.
 extern u32 oldkey;//init this before using getmenuinput
 
@@ -44,6 +47,8 @@ void fadetowhite(void);
 void swapAB(void);
 void menukeyset(void);
 void autostateset(void);
+void loadaskset(void);
+void autosaveset(void);
 void chpalette(void);
 void gbtype(void);
 void gbmodeset(void);
@@ -55,9 +60,14 @@ void screenset(void);
 void fsrateset(void);
 void fslinepalset(void);
 void designset(void);
-#define DESIGN_COUNT 11
-#define DESIGN_EGG 10	//"Easteregg", the white one (lcd.s _add_ui_border_2): in the list once the hidden picture was seen (egg_seen)
+extern u32 ui_sound;	//the game's NR50 and NR51 while the menu has the sound off, with bit 16; 0: menu closed (sram.c)
+#define DESIGN_COUNT 12
+#define DESIGN_WHITE 10	//the white one (lcd.s _add_ui_border_2), in the list while white_seen is set
+#define DESIGN_XMAS 11	//"Christmas": snow (ui.c). In the list it comes before the white one, the last one there:
+#define DESIGN_ROW(d) ((d) >= DESIGN_WHITE ? DESIGN_WHITE + DESIGN_XMAS - (d) : (d))	//design <-> its line in the list
 #define DESIGN_NOW ((g_satoru_border >> 3) & 15)	//the menu's design: bits 3-6 of satoru_border (equates.h)
+#define BORDER_NOW (((rtc >> 4) & 3) % 3)	//which of the design's three Satoru borders (satoruborder.c): bits 4 and 5 of rtc (main.c), kept in the config
+#define BORDER_SET(n) (rtc = (rtc & ~0x30) | (n) << 4)
 #define DESIGN_SET(d) (g_satoru_border = (g_satoru_border & 0x87) | (d) << 3)
 //R+Select saves a state (n = 0), R+Start loads it (n = 1): only if switched on in the Save / Load menu
 //(sram.c). Bits 2 and 7 of satoru_border, off in a new config
@@ -67,7 +77,7 @@ const u8 *design_colours(void);
 extern const char *const design_names[DESIGN_COUNT];
 extern u8 stretchmode;
 extern u8 fs_rate;
-#define egg_seen ((rtc >> 2) & 1)	//the hidden picture was shown once: bit 2 of rtc (main.c), kept in the config
+#define white_seen ((rtc >> 2) & 1)	//the white design is in the list: bit 2 of rtc (main.c), kept in the config
 extern u8 fs_linepal_off;
 void sgbpalnum(void);
 extern u8 colorcorrect;

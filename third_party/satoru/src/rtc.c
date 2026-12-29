@@ -441,6 +441,23 @@ int clock_kind(void)
 	return CLK_NONE;
 }
 
+//A state is loaded, and the frame count with it (sram.c loadstate2): the clock goes on from there. After a state from a longer
+//session than this one it was ahead by the difference, and stayed so without a clock in the GBA cart (up to v1.20)
+void clock_frames(u32 frames)
+{
+	gclock_t c;
+	switch (clock_kind())
+	{
+	case CLK_MBC3:
+		rtc_menu_get(&c);	//(up to date)
+		rtc_t0 = (u64)frames * DOTS_PER_FRAME;
+		break;
+	case CLK_HUC3:
+		huc3_frames(frames - frametotal);
+		break;
+	}	//(TAMA5: its clock is in the state)
+}
+
 //the GBA cart clock into t (gettime: year, month, day, weekday, hours, minutes, seconds; BCD), or 0
 //without one. gettime leaves it in mapperdata+24, which is put back (HuC-3 keeps nothing there,
 //but this is called from the menu too)

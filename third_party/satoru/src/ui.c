@@ -1,11 +1,13 @@
 /* Modified in this repository; see Git history for details. */
 #include "includes.h"
+#include "cheats.h"
 #include "rtcmenu.h"
 
 EWRAM_BSS u8 autoA,autoB;				//0=off, 1=on, 2=R
-EWRAM_BSS u8 stime=0;
-EWRAM_BSS u8 autostate=0;
+extern u8 stime;			//(sgbattr.c)
+EWRAM_BSS u8 autostate=0;	//bit 0: load the state at the start, bit 1: no auto save (AUTOSAVE_OFF)
 EWRAM_BSS int main_ui_selection;
+u32 ui_sound;	//ui.h (4 bytes of IWRAM: .sbss must not grow)
 //EWRAM_BSS int selected;//selected menuitem.  used by all menus.
 //EWRAM_BSS u32 oldkey;//init this before using getmenuinput
 
@@ -126,7 +128,7 @@ go_multiboot,
 #endif
 restart,exit_,credits};
 
-const fptr fnlist2[]={vblset,fpsset,sleepset,autostateset,
+const fptr fnlist2[]={vblset,fpsset,sleepset,autostateset,loadaskset,autosaveset,
 #if SPEEDHACKS_OLD
 autodetect_speedhack,
 #endif
@@ -146,6 +148,8 @@ const fptr *const fnlistX[]={fnlist1,multifnlist,fnlist2,fnlist3,fnlist4,fnlist5
 
 //How many values each entry above steps through (0: not a value, e.g. a submenu): Right or A takes
 //the next value, Left the previous one (the function called count-1 times).
+static const char rate_30[]="30";	//for fsratetxt. In a gap here: as a text of its own it could be the end of another one, of the version for example
+				//(config.h), and with the next version all behind it would move
 static const u8 vals_multi[]={3,3,LANG_COUNT,0,0,0,
 #if MULTIBOOT
 0,
@@ -163,12 +167,12 @@ static const u8 vals1[]={3,3,LANG_COUNT,0,0,0,
 0,
 #endif
 0,0,0};
-static const u8 vals2[]={3,2,4,2,
+static const u8 vals2[]={3,2,4,2,2,2,
 #if SPEEDHACKS_OLD
 0,
 #endif
 2};
-static const u8 vals3[]={0,5,2,4,5,2,4,2,0};
+static const u8 vals3[]={0,5,2,4,5,2,4,4,0};
 static const u8 vals4[]={
 #if SPEEDHACKS_OLD
 0,
@@ -233,9 +237,10 @@ u32 getmenuinput(int menuitems)
 
 // Main menu actions, shared by the text renderer and input loop.
 enum { T_SAVE, T_LOAD, T_DISPLAY, T_PALETTE, T_BUTTONS, T_OPTIONS, T_SPEED, T_LANG,
-	T_SRAM, T_SLEEP, T_RESTART, T_EXIT, T_CREDITS, T_LINK, T_MBOOT, T_CLOCK, T_GBMODE };	//(make_icons.py's order)
+	T_SRAM, T_SLEEP, T_RESTART, T_EXIT, T_CREDITS, T_LINK, T_MBOOT, T_CLOCK, T_GBMODE, T_CHEATS };	//(make_icons.py's order)
 typedef struct { u8 id; fptr fn; } tile_t;
 static void rtc_menu(void);
+static void cheats_menu(void);
 static const tile_t tiles_cart[] = {
 #if CARTSRAM
 	{T_SAVE,savestatemenu}, {T_LOAD,loadstatemenu},
@@ -245,7 +250,7 @@ static const tile_t tiles_cart[] = {
 #if CARTSRAM
 	{T_SRAM,managesram},
 #endif
-	{T_CLOCK,rtc_menu},
+	{T_CLOCK,rtc_menu}, {T_CHEATS,cheats_menu},
 	{T_SLEEP,sleep_},
 #if MULTIBOOT
 	{T_LINK,multiboot},
@@ -256,7 +261,7 @@ static const tile_t tiles_cart[] = {
 	{T_RESTART,restart}, {T_CREDITS,credits}, {T_EXIT,exit_}};
 static const tile_t tiles_multi[] = {
 	{T_DISPLAY,ui3}, {T_BUTTONS,ui5}, {T_OPTIONS,ui2}, {T_SPEED,ui4},
-	{T_LANG,langset}, {T_GBMODE,ui6}, {T_CLOCK,rtc_menu},
+	{T_LANG,langset}, {T_GBMODE,ui6}, {T_CLOCK,rtc_menu}, {T_CHEATS,cheats_menu},
 #if MULTIBOOT
 	{T_LINK,multiboot},
 #endif
@@ -264,14 +269,20 @@ static const tile_t tiles_multi[] = {
 #define UI_MB ((u32)textstart<0x8000000)		//running from RAM (multiboot): no cart SRAM
 #define grid (UI_MB ? tiles_multi : tiles_cart)
 #define grid_n ((int)(UI_MB ? ARRSIZE(tiles_multi) : ARRSIZE(tiles_cart)))
-//The text menu hides the clock entry for a game with no clock (rtc.c clock_kind), as the icon menu did.
+//The text menu hides the clock entry for a game with no clock (rtc.c clock_kind) and the
+//cheats entry for a game the cheat tables don't know (cheats.c cheat_game).
+static int tile_hidden(int id)
+{
+	cheat_list_t l;
+	return (id == T_CLOCK && clock_kind() == CLK_NONE) || (id == T_CHEATS && cheat_game(&l) <= 0);
+}
 static const tile_t *grid_entry(int i)
 {
 	const tile_t *tbl = grid;
-	int k, hide_clock = clock_kind() == CLK_NONE;
+	int k;
 	for (k = 0; k < grid_n; k++)
 	{
-		if (hide_clock && tbl[k].id == T_CLOCK)
+		if (tile_hidden(tbl[k].id))
 			continue;
 		if (i-- == 0)
 			return &tbl[k];
@@ -280,7 +291,7 @@ static const tile_t *grid_entry(int i)
 }
 static int grid_visible(void)
 {
-	return grid_n - (clock_kind() == CLK_NONE);
+	return grid_n - tile_hidden(T_CLOCK) - tile_hidden(T_CHEATS);
 }
 //Sprite cells the clock menu (rtc_menu below) draws its card with, as the icon menu's tiles did:
 //icons_take keeps the game's DISPCNTs and sprite tiles behind them, icons_hide gives them back.
@@ -344,45 +355,52 @@ void ui6()
 //Display > Design: the list of designs, with four menu tiles beside it (the second one selected)
 //in the colours of the one under the cursor, as are the texts and the title's tile: Up/Down show
 //another design at once, A keeps it, B goes back to the one from before.
-static void draw_design_list(void)
+//The tiles take half a frame to draw: that is done in the first four tiles' cells, which do not show. In the next vblank they
+//come into the cells of the other four, and the colours and the texts change with them.
+static void draw_design_list(int selected, int from, int count)
 {
 	char head[24];
 	int k;
-	DESIGN_SET(selected);
 	loadfontpal();
-	memcpy32((u16*)0x05000200 + 14 * 16, design_colours(), 64);
 	cls(2);
 	strcpy(head, L->design);
-	for (k = 0; head[k] && head[k] != ':'; k++);
+	for (k = 0; head[k] != ':' && head[k] != 0; k++);
 	head[k] = 0;
 	title3(" # ", head);
-	for (k = 0; k < DESIGN_COUNT - !egg_seen; k++)
+	for (k = 0; k < count; k++)
 	{
-		chipline(35 + k, design_names[k], selected == k);
+		chipline(35 + k, design_names[DESIGN_ROW(k)], selected == k);
 	}
+	(void)from;
 }
+
 void designset(void)	//text version (Merkin's Mix): the Design submenu as a list, no icon tiles
 {
+	int key, from = DESIGN_ROW(DESIGN_NOW < DESIGN_COUNT ? DESIGN_NOW : 0), count = DESIGN_COUNT - !white_seen;
 	setdarkness(16);		//black behind the list, also while a preview of the game was fading
-	int key, from = DESIGN_NOW < DESIGN_COUNT ? DESIGN_NOW : 0, count = DESIGN_COUNT - !egg_seen;
 	selected = from;
-	draw_design_list();
+	draw_design_list(selected, from, count);
 	oldkey = ~REG_P1;		//reset key input
 	do {
 		key = getmenuinput(0);
 		if (key & (UP + DOWN))
 		{
 			selected = (selected + (key & UP ? count - 1 : 1)) % count;
-			draw_design_list();
+			DESIGN_SET(DESIGN_ROW(selected));
+			draw_design_list(selected, from, count);
+			if ((g_satoru_border & 3) == 3)
+				satoru_border_load();	//the Satoru border, if it shows: the design's own
+			waitframe();	//(does not wait: the vblank it has come to is this one, and getmenuinput waits for the next)
 		}
 	} while (!(key & (A_BTN + B_BTN + R_BTN + L_BTN)));
 	if (!(key & A_BTN))
 	{
 		selected = from;
-		draw_design_list();
+		DESIGN_SET(DESIGN_ROW(selected));
+		draw_design_list(selected, from, count);
 	}
 	if ((g_satoru_border & 3) == 3)
-		satoru_border_colours();	//the Satoru border, if it shows, in the design's colours
+		satoru_border_load();	//the Satoru border, if it shows: the design's own
 	while (key & (B_BTN + L_BTN + R_BTN))
 	{
 		waitframe();		//(polling REG_P1 too fast seems to cause problems)
@@ -392,7 +410,7 @@ void designset(void)	//text version (Merkin's Mix): the Design submenu as a list
 
 void ui()
 {
-	int key,soundvol,tm0cnt;
+	int key,tm0cnt;
 	int mb=(u32)textstart<0x8000000;
 	int savesuccess=1;
 	int usefade=1;
@@ -409,7 +427,7 @@ void ui()
 
 	FPSValue=0;					//Stop FPS meter
 
-	soundvol=REG_SGCNT0_L;
+	ui_sound=REG_SGCNT0_L|0x10000;
 	REG_SGCNT0_L=0;				//stop sound (GB)
 	tm0cnt=REG_TM0CNT;
 	REG_TM0CNT=0;				//stop sound (directsound)
@@ -446,7 +464,9 @@ void ui()
 		*/
 	}
 #if CARTSRAM
-	savesuccess=backup_gb_sram(1);
+	u32 work[2], now = frametotal;
+	autosave_work(work, 0);
+	savesuccess=(sram_unpacked & 4) || backup_gb_sram(1);
 #endif
 	if (!savesuccess)
 	{
@@ -482,11 +502,23 @@ void ui()
 			}
 			drawui1();
 		}
-	} while(!(key&B_BTN));
+	} while(!(key&(L_BTN+R_BTN)));
 #if CARTSRAM
-	if (get_sram_owner()==0)
+	if (sram_unpacked & 4)		//the game is in the middle of saving (sram.c ui_wait): its cart RAM stays as it is
 	{
+		sram_unpacked &= ~4;
+	}
+	else if (get_sram_owner()==0 && (!(sram_unpacked & 2) || backup_gb_sram(2)))	//no room for the game's cart RAM, and still
+	{							//none: it stays as it is, the packed one is older
 		get_saved_sram();
+	}
+	if (frametotal == now)
+	{
+		autosave_work(work, 1);		//(the same game goes on)
+		if (!savesuccess)
+		{
+			autosave_went_on();
+		}
 	}
 #if !defined(EZFLASH_OMEGA_BUILD) || EZFLASH_DE_BUILD
 	writeconfig();			//save any changes
@@ -508,7 +540,8 @@ void ui()
 		waitframe();		//(polling REG_P1 too fast seems to cause problems)
 		key=~REG_P1;
 	}
-	REG_SGCNT0_L=soundvol;	//resume sound (GB)
+	REG_SGCNT0_L=ui_sound;	//resume sound (GB)
+	ui_sound=0;
 	REG_TM0CNT=tm0cnt;		//resume sound (directsound)
 	cls(3);
 	make_ui_invisible();
@@ -720,20 +753,19 @@ char *const paltxt[]=
 };
 //char *const dmamodetxt[]={"Buffered", "Direct to VRAM", "WayForward"};
 
-#define EMUNAME "Satoru"
 char *const palnumtxt[]={"0","1","2","3"};
 EWRAM_BSS u8 fs_rate;	//full screen: 0 auto (every 2nd frame, every 4th while behind), else every fs_rate-th frame (fullscreen.s)
 EWRAM_BSS u8 fs_linepal_off;	//full screen: 1 = no per-line palettes (fullscreen.s fs_palrec)
 //The menu's design (Display > Design): the colours of the icon tiles, texts, menu tiles and the 3D
 //logo, 160 bytes each in designs.bin (tools/menuicons/make_designs.py, same order as the names)
 extern const u8 designs_bin[];
-const char *const design_names[DESIGN_COUNT] = {"Satoru", "Berry", "Indigo", "Glacier", "Arctic", "Lime", "Sunset", "Onyx", "Gold", "Classic", "Easteregg"};
+const char *const design_names[DESIGN_COUNT] = {"Satoru", "Berry", "Indigo", "Glacier", "Arctic", "Lime", "Sunset", "Onyx", "Gold", "Classic", "Easteregg", "Christmas"};
 const u8 *design_colours(void)	//icon palettes (64 bytes), font palettes (64), 3D logo palette (32)
 {
 	int d = DESIGN_NOW;
 	return designs_bin + (d < DESIGN_COUNT ? d : 0) * 160;
 }
-const char *const fsratetxt[] = {"Auto", "60", "30", "20", "15"};
+const char *const fsratetxt[] = {"Auto", "60", rate_30, "20", "15"};
 EWRAM_BSS u8 stretchmode;	//screen: 0 normal, 1 full screen, 2 full screen 4:3, 3 full screen 10:9 (fullscreen.s)
 EWRAM_BSS u8 colorcorrect;	//GBC colours as the GBC's LCD shows them: 0 off, 1 on (redo all), 2 on
 
@@ -743,7 +775,7 @@ char *const hacknames[]={"jr nz","jr z", "jr nc", "jr c"};
 
 void draw_menu_header(void)	//the menus' first line (drawui1, the ROM menu's drawmenu in main.c)
 {
-	strcpy(str, EMUNAME " " VERSION);
+	strcpy(str, SATORU_VERSION);
 	drawtext(0, str, -1);
 }
 
@@ -757,7 +789,7 @@ void drawui1()
 		 * name and release version, centered. */
 		char line[32];
 		int len, pad, i;
-		strcpy(str, EMUNAME " " VERSION);
+		strcpy(str, SATORU_VERSION);
 		len = strlen(str);
 		pad = len < 29 ? (29 - len) / 2 : 0;
 		for (i = 0; i < pad; ++i)
@@ -768,13 +800,13 @@ void drawui1()
 	const char *names[] = {
 		L->save, L->load, L->display, L->palette, L->buttons, L->other,
 		L->speed, L->langname, L->sram, L->sleep, L->restart, L->exit,
-		L->credits, "", "", L->tile[T_CLOCK], L->tile[T_GBMODE]
+		L->credits, "", "", L->tile[T_CLOCK], L->tile[T_GBMODE], L->cheats[0]
 	};
 	//First-level entries that open another menu end with an arrow.
-	static const unsigned char submenu[T_GBMODE + 1] = {
+	static const unsigned char submenu[T_CHEATS + 1] = {
 		[T_SAVE] = 1, [T_LOAD] = 1, [T_DISPLAY] = 1,
 		[T_BUTTONS] = 1, [T_OPTIONS] = 1, [T_SPEED] = 1, [T_SRAM] = 1, [T_CLOCK] = 1,
-		[T_GBMODE] = 1, [T_CREDITS] = 1
+		[T_GBMODE] = 1, [T_CREDITS] = 1, [T_CHEATS] = 1
 	};
 	for (int i = 0; i < grid_visible(); ++i)
 	{
@@ -836,7 +868,17 @@ void drawui2()
 	print_2(L->fps,L->onoff[fpsenabled]);
 	print_2(L->autosleep,L->sleepv[stime]);
 	print_2(L->autoload,L->onoff[autostate&1]);
+	print_2(L->askload,L->onoff[!(autostate&LOAD_UNASKED)]);
+	print_2(L->autosave,L->onoff[!(autostate&AUTOSAVE_OFF)]);
 	print_2(L->sgbborder,L->onoff[auto_border]);
+	if (autostate & AUTOSAVE_OFF)		//lines of plain text, no entries: what that means
+	{
+		int i;
+		for (i = 0; i < 4; i++)
+		{
+			drawtext(35+2+row+1+i, L->autosaveoff[i], 0);
+		}
+	}
 }
 
 void drawui3()
@@ -858,7 +900,7 @@ void drawui3()
 	print_2(L->fsrate,fsratetxt[fs_rate]);
 	print_2(L->fslinepal,L->onoff[!fs_linepal_off]);
 	print_2(L->sgbpalnum,palnumtxt[sgb_palette_number]);
-	print_2(L->satoruborder,L->onoff[g_satoru_border&1]);
+	print_2(L->satoruborder,g_satoru_border&1 ? palnumtxt[BORDER_NOW+1] : L->onoff[0]);
 	print_2(L->design,design_names[DESIGN_NOW < DESIGN_COUNT ? DESIGN_NOW : 0]);
 }
 
@@ -907,7 +949,7 @@ void drawclock()	//the time at the right of the menu's header line, after the he
 		//It used to write the whole line, 20 spaces and the time, over the header "Satoru v.. on
 		//GBA" (always on the EZ-Flash Omega DE build, and on every cart with a clock). Now only
 		//its own columns, ending at column 28: hh:mm:ss where the header leaves room, else hh:mm
-		len=strlen(EMUNAME " " VERSION)+strlen(L->on)+strlen(hostname[(u32)gbaversion]);
+		len=strlen(SATORU_VERSION)+strlen(L->on)+strlen(hostname[(u32)gbaversion]);
 		n=len<=20 ? 8 : len<=23 ? 5 : 0;
 		for(i=0;i<n;i++)
 			drawtile(0,29-n+i,t[i],0);
@@ -957,11 +999,13 @@ void sleepset()
 	sleepapply();
 }
 
+void speedhack_tempo(void);		//speedhack.c
 void vblset()
 {
 	novblankwait++;
 	if(novblankwait>=3)
 		novblankwait=0;
+	speedhack_tempo();
 }
 
 void fpsset()
@@ -996,6 +1040,202 @@ void multiboot()
 }
 #endif
 
+//Cheats (main menu, for a game the cheat tables know: cheats.c): its cheats, a line each with ON or
+//OFF; A switches one, Left and Right turn the page (12 lines). A cheat that asks for its value
+//shows it instead of ON: A opens it, Up/Down change it by 1, Left/Right by 16, A switches it on.
+#define CHEAT_ROWS 12
+static const u8 *cheat_at(const cheat_list_t *l, int i)
+{
+	const u8 *c = l->first;
+	while (i-- > 0)
+	{
+		c = cheat_next(c);
+	}
+	return c;
+}
+static char *cheat_num(char *d, int v)		//v in decimal, then a 0
+{
+	char t[6];
+	int k = 0;
+	do
+	{
+		t[k++] = '0' + v % 10;
+		v /= 10;
+	} while (v);
+	while (k)
+	{
+		*d++ = t[--k];
+	}
+	*d = 0;
+	return d;
+}
+static void draw_cheats_menu(const cheat_list_t *l, int n, int sel, int msg, int edit)
+{
+	int r, top = sel / CHEAT_ROWS * CHEAT_ROWS;
+	const u8 *c = cheat_at(l, top);
+	cls(2);
+	title2(" # ", L->cheats[0]);
+	for (r = 0; r < CHEAT_ROWS && top + r < n; r++, c = cheat_next(c))
+	{
+		static const char hex[] = "0123456789ABCDEF";
+		const char *name = cheat_name(l, c), *v;
+		char val[4];
+		int i, vl, value = 0, on = cheat_is_on(c, &value);
+		if (cheat_asks(c) && (on || (edit >= 0 && top + r == sel)))
+		{
+			if (edit >= 0 && top + r == sel)
+			{
+				value = edit;
+			}
+			val[0] = hex[value >> 4];
+			val[1] = hex[value & 15];
+			val[2] = 0;
+			v = val;
+		}
+		else
+		{
+			v = cheat_asks(c) ? "--" : L->onoff[on];
+		}
+		vl = strlen(v);
+		for (i = 0; i < 27; i++)	//(the chip takes the first two columns)
+		{
+			str[i] = i >= 2 && *name ? *name++ : ' ';
+		}
+		str[27 - vl - 1] = ' ';
+		strcpy(str + 27 - vl, v);
+		chipline(35 + 2 + r, str, top + r == sel);
+	}
+	strcpy(str, " ");
+	strcat(str, L->cheats[msg]);
+	if (msg == 3 && n > CHEAT_ROWS)		//" 3/12": the page
+	{
+		char *e = str + strlen(str);
+		*e++ = ' ';
+		e = cheat_num(e, top / CHEAT_ROWS + 1);
+		*e++ = '/';
+		cheat_num(e, (n + CHEAT_ROWS - 1) / CHEAT_ROWS);
+		for (e = str; strlen(str) > 29 && *e; e++)	//" 100/100" is one more than fits: a space less in front of "<"
+		{
+			if (e[0] == ' ' && e[1] == ' ')
+			{
+				char *p;
+				for (p = e; (p[0] = p[1]) != 0; p++);
+			}
+		}
+	}
+	drawtext(51, str, -1);
+}
+static int cheat_msg(int r)		//the line for what cheat_set says
+{
+	return r > 0 ? 3 : r < 0 ? 5 : 2;
+}
+static int cheats_menu_run(u32 unused)
+{
+	(void)unused;
+	cheat_list_t l;
+	int n = cheat_game(&l), sel = 0, key, msg = 3, edit = -1, rep = 0, changed = 0;
+	if (n <= 0)
+	{
+		return 0;
+	}
+	draw_cheats_menu(&l, n, sel, msg, edit);
+	scrolll(0);
+	oldkey = ~REG_P1;
+	for (;;)
+	{
+		const u8 *c;
+		key = getmenuinput(0);
+		if (oldkey & (UP + DOWN + LEFT + RIGHT))	//held: repeats after a third of a second
+		{
+			if (++rep > 20 && (rep & 3) == 0)
+			{
+				key |= oldkey & (UP + DOWN + LEFT + RIGHT);
+			}
+		}
+		else
+		{
+			rep = 0;
+		}
+		if ((oldkey & (L_BTN + R_BTN)) == L_BTN + R_BTN)
+		{
+			break;
+		}
+		if (!key)
+		{
+			continue;
+		}
+		c = cheat_at(&l, sel);
+		if (edit >= 0)				//the value of a cheat that asks for it
+		{
+			if (key & UP) edit = (edit + 1) & 255;
+			if (key & DOWN) edit = (edit + 255) & 255;
+			if (key & RIGHT) edit = (edit + 16) & 255;
+			if (key & LEFT) edit = (edit + 240) & 255;
+			if (key & A_BTN)
+			{
+				msg = cheat_msg(cheat_set(c, 1, edit));
+				edit = -1;
+				changed = 1;
+			}
+			else if (key & B_BTN)
+			{
+				edit = -1;
+				msg = 3;
+			}
+		}
+		else
+		{
+			int value = 0;
+			if (key & B_BTN)
+			{
+				break;
+			}
+			msg = 3;
+			if (key & UP) sel = (sel + n - 1) % n;
+			if (key & DOWN) sel = (sel + 1) % n;
+			if (key & RIGHT) sel = sel + CHEAT_ROWS < n ? sel + CHEAT_ROWS : n - 1;
+			if (key & LEFT) sel = sel >= CHEAT_ROWS ? sel - CHEAT_ROWS : 0;
+			if ((key & A_BTN) && !(key & (UP + DOWN + LEFT + RIGHT)))
+			{
+				if (cheat_is_on(c, &value))
+				{
+					cheat_set(c, 0, 0);
+					changed = 1;
+				}
+				else if (cheat_asks(c))
+				{
+					edit = value;
+					msg = 4;
+				}
+				else
+				{
+					msg = cheat_msg(cheat_set(c, 1, 0));
+					changed = 1;
+				}
+			}
+		}
+		draw_cheats_menu(&l, n, sel, msg, edit);
+	}
+	while (~REG_P1 & (B_BTN + L_BTN + R_BTN))
+	{
+		waitframe();
+	}
+	drawui1();
+	scrollr(0);
+#if CARTSRAM
+	if (changed && !cheat_remember())
+	{
+		writeerror();
+	}
+#endif
+	return 0;
+}
+
+static void cheats_menu(void)
+{
+	menu_stack(cheats_menu_run, 0);
+}
+
 //Credits (main menu): the people and projects Satoru builds on, as in the README's list
 //(Satoru's own author is in the menu header), then the special thanks and who gave test carts.
 //Pages of up to 16 lines, separated by 0; names and project names are not translated. No #, $, %,
@@ -1020,6 +1260,8 @@ static const char *const credits_text[] = {
 	"   saving",
 	"Sindre Aamas, libretro -",
 	"   Gambatte",
+	"libretro-database - cheats",
+	"   (CC BY-SA 4.0)",
 	"Nintendo Power 62-83 -",
 	"   Super Game Boy palettes",
 	"gbdev - Pan Docs",
@@ -1112,6 +1354,9 @@ void exit_()
 	REG_BG0HOFS=0;
 	REG_BG0VOFS=0;
 	REG_BLDMOD=0;					//no blending
+#if POGOSHELL
+	*(vu32*)0x0203FBFC = 0;			//Satoru looks here at its start whether Pogoshell has started it (main.c), and the game's
+#endif								//cart RAM was here: with a word like $08080404 in it there was no list, only an empty screen
 	doReset();
 }
 
@@ -1176,7 +1421,17 @@ void menukeyset()	//the keys that open the menu in a game: L+R or L+Select (time
 
 void autostateset()
 {
-	autostate = (autostate^1)&1;
+	autostate ^= 1;
+}
+
+void loadaskset()	//sram.c quickload_run, loadstatemenu
+{
+	autostate ^= LOAD_UNASKED;
+}
+
+void autosaveset()	//sram.c auto_save_sram_hook, auto_save_check
+{
+	autostate ^= AUTOSAVE_OFF;
 }
 
 int palette_builtin_count(void)	//the palettes in GBPalettes (gbpalettes.s); own ones follow
@@ -1518,13 +1773,15 @@ void changeautoborder()
 {
 	auto_border=!auto_border;
 }
-//Satoru border (satoruborder.c) around the picture of games without an SGB border of their own: on
-//shows it at once (the menu's way out moves it in), off empties it if it is the one shown
+//Satoru border (satoruborder.c) around the picture of games without an SGB border of their own: off or
+//one of the design's three. On shows it at once (the menu's way out moves it in), off empties it if it is the one shown
 void satoruborderset()
 {
-	g_satoru_border ^= 1;
-	if (g_satoru_border & 1)
+	int n = ((g_satoru_border & 1 ? BORDER_NOW + 1 : 0) + 1) & 3;	//(0 off, 1-3)
+	g_satoru_border = (g_satoru_border & ~1) | (n != 0);
+	if (n)
 	{
+		BORDER_SET(n - 1);
 		if (!(ui_border_visible & 2) || (g_satoru_border & 2))	//no border, or ours (emptied)
 			satoru_border_load();
 	}
@@ -1947,7 +2204,7 @@ static void ck_card(const gclock_t *c)		//the card: the clock in large digits
 static void ck_load(void)		//the chips, the bar's strip, the palette
 {
 	u16 *v = (u16*)ICON_VRAM + CK_ICONS * 16;
-	int k, x, y, egg = DESIGN_NOW == DESIGN_EGG;	//the white design: its font runs from white to dark
+	int k, x, y, white = DESIGN_NOW == DESIGN_WHITE;	//the white design: its font runs from white to dark
 	for (k = 0; k < 7; k++, v += 64)	//16x16: cells (0,0) (1,0) (0,1) (1,1)
 	{
 		int b = 3 + 2 * ck_hue[k];
@@ -1973,14 +2230,14 @@ static void ck_load(void)		//the chips, the bar's strip, the palette
 	v = (u16*)0x05000200 + CK_PAL * 16;	//palette 13: the card, the bar, the font's colours
 	for (k = 2; k < 10; k++)
 	{
-		v[k] = egg ? (6 + (k - 2) * 25 / 7) * 0x0421 : CK_FONTPAL[k];	//(the white design: greys up to white, for the dark card)
+		v[k] = white ? (6 + (k - 2) * 25 / 7) * 0x0421 : CK_FONTPAL[k];	//(the white design: greys up to white, for the dark card)
 	}
 	v[CK_FILL] = 0x1462;			//(22,26,40)
 	v[CK_LINE] = 0x2D07;			//(60,68,92)
-	v[CK_BAR] = egg ? 0x5B9E : 0x20A3;	//(28,44,70); the white design: pale gold (240,224,176)
+	v[CK_BAR] = white ? 0x5B9E : 0x20A3;	//(28,44,70); the white design: pale gold (240,224,176)
 	v[CK_GREEN] = 0x3324;			//(34,200,100)
 	v[CK_RED] = 0x2D3C;			//(225,75,95)
-	v[CK_BLUE] = egg ? ((const u16*)design_colours())[16 + 3] : CK_FONTPAL[16 + 8];	//the highlighted font's colour (white design: the chosen tile's)
+	v[CK_BLUE] = white ? ((const u16*)design_colours())[16 + 3] : CK_FONTPAL[16 + 8];	//the highlighted font's colour (white design: the chosen tile's)
 	memcpy32((u16*)0x05000200 + 14 * 16, design_colours(), 64);	//the chips: as the icon tiles
 	CK_FONTPAL[16 + 1] = v[CK_BAR];		//the selected line's background
 }

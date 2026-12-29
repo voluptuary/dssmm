@@ -1,5 +1,6 @@
 /* Modified in this repository; see Git history for details. */
 #include "includes.h"
+#include "cheats.h"
 
 //#define UI_TILEMAP_NUMBER 30
 //#define SCREENBASE (u16*)(MEM_VRAM+UI_TILEMAP_NUMBER*2048)
@@ -39,8 +40,8 @@ EWRAM_BSS char pogoshell_romname[32];	//keep track of rom name (for state saving
 EWRAM_BSS char pogoshell=0;
 #endif
 //Always defined, also with RTCSUPPORT 0: the UI and the config keep the
-//clock/egg flags even when the clock code is not built.
-EWRAM_BSS char rtc=0;	//bit 0: the cart has a clock, bit 1: not used for the games' clocks (ui.c), bit 2: egg_seen (ui.h)
+//clock/design/border flags even when the clock code is not built.
+EWRAM_BSS char rtc=0;	//bit 0: the cart has a clock, bit 1: not used for the games' clocks (ui.c), bit 2: white_seen (ui.h), bits 4 and 5: Satoru border 0-2 (ui.h BORDER_NOW)
 EWRAM_BSS char gameboyplayer=0;
 EWRAM_BSS char gbaversion;
 
@@ -344,13 +345,20 @@ int rom_fast(void)
 {
 	return (REG_WAITCNT & ROM_WAIT_BITS) == ROM_WAIT_FAST;
 }
+//The Satoru borders, the title pictures and the tiles' plates are left out: only pictures, but
+//290 KB, and the start would take 7 frames longer. n: the bytes in front of them, m: behind them
+static u32 rom_sums(u32 (*sum)(u32 address, u32 bytes), u32 n, u32 behind, u32 m)
+{
+	return sum(0x08000000, n) + sum(behind, m);
+}
 void rom_speed(int fast)
 {
 	extern const u32 romsum[], romsum_end[];
+	extern const u8 borders_bin[], plates_bin_end[];	//(next to each other: Makefile DATA2)
 	extern u8 __rom_end__[];
 	u32 code[24];
 	u32 (*sum)(u32 address, u32 bytes) = (u32 (*)(u32, u32))code;
-	u32 n, slow;
+	u32 n, m, behind, slow;
 	u16 old = REG_WAITCNT;
 	if (!fast)
 	{
@@ -361,11 +369,13 @@ void rom_speed(int fast)
 	{
 		return;
 	}
-	n = ((u32)__rom_end__ - 0x08000000) & ~31;
+	n = ((u32)borders_bin - 0x08000000) & ~31;
+	behind = ((u32)plates_bin_end + 31) & ~31;
+	m = ((u32)__rom_end__ - behind) & ~31;
 	memcpy(code, romsum, (u8*)romsum_end - (u8*)romsum);
-	slow = sum(0x08000000, n);
+	slow = rom_sums(sum, n, behind, m);
 	REG_WAITCNT = (old & ~ROM_WAIT_BITS) | ROM_WAIT_FAST;
-	if (sum(0x08000000, n) != slow || sum(0x08000000, n) != slow)
+	if (rom_sums(sum, n, behind, m) != slow || rom_sums(sum, n, behind, m) != slow)
 	{
 		REG_WAITCNT = old;
 	}
@@ -433,6 +443,7 @@ void C_entry()
         rtc=1;
     #endif
 	rom_speed(1);
+	layout_start();
 	gbaversion=CheckGBAVersion();
 	request_gba_mode=gbaversion==1 || gbaversion==2;	//a GBA: GBC games are told so (GB mode menu), until switched off there
 	vblankfptr=&vbldummy;
@@ -469,6 +480,7 @@ void C_entry()
 			romnames=textstart;
 			textstart+=((u32*)textstart)[4];
 		}
+		textstart+=cheat_table_skip(textstart);	//the cheat table behind it (cheats.c)
 		#if SPLASH
 		bool wantToSplash = false;
 		const u16 *splashImage = NULL;
@@ -518,7 +530,7 @@ void C_entry()
 			drawtext(8,"flash block for saves.",0);
 			drawtext(10,"Use fewer or smaller",0);
 			drawtext(11,"Game Boy ROMs.",0);
-			drawtext(19,"Satoru " VERSION,0);
+			drawtext(19,SATORU_VERSION,0);
 			while (1)
 			{
 				waitframe();
@@ -539,7 +551,7 @@ void C_entry()
 			drawtext(3,"  game.gb > game.gba",0);
 			drawtext(4,"or use Pogoshell with a",0);
 			drawtext(5,"supported flash cartridge.",0);
-			drawtext(19,"Satoru " VERSION,0);
+			drawtext(19,SATORU_VERSION,0);
 			while (1)
 			{
 				waitframe();
@@ -712,6 +724,12 @@ void jump_to_rommenu(void)
 void autoborder_frame(void);
 void rommenu(void)
 {
+	cheat_clear();	//the cheats switched on were the last game's (cheats.c)
+	{
+		extern int main_ui_selection;
+		ui_sound = 0;
+		main_ui_selection = -1;	//from the in-game menu's Restart: its tile glyphs (# $ % [ ] _ and & black)
+	}				//are not the ROM menu's: a name's & was a gap (pocketnes_text.c make_ui_visible)
 	cls(3);
 	ui_x=0x100;
 
@@ -725,6 +743,10 @@ void rommenu(void)
 	cls(3);
 	make_ui_visible();
 #if CARTSRAM
+	if (sram_unpacked & 2)
+	{
+		backup_gb_sram(1);	//Restart, and the game's cart RAM had no room: the last chance
+	}
 	backup_gb_sram(0); //includes emergency delete menu
 #endif
 
@@ -763,6 +785,7 @@ void rommenu(void)
 
 		int romz=roms;	//globals=bigger code :P
 		int sel=selectedrom;
+		char glyphs[4];	//drawmenu's, for as long as the list is up (no static: the games keep their RAM)
 
 		oldinput=AGBinput=~REG_P1;
 
@@ -770,7 +793,7 @@ void rommenu(void)
 #if CARTSRAM
 			rom_preview=1;	//the games under the cursor only run as a preview
 #endif
-			i=drawmenu(sel);
+			i=drawmenu(sel,-1,glyphs);
 			loadcart(sel,i|(g_emuflags&0x300));  //(keep old gfxmode)
 //#if CARTSRAM
 //			get_saved_sram();
@@ -800,7 +823,7 @@ void rommenu(void)
 				sel++;
 			selectedrom=sel%=romz;
 			if(lastselected!=sel) {
-				i=drawmenu(sel);
+				i=drawmenu(sel,lastselected,glyphs);
 #if CARTSRAM
 				if(romz>1) sram_preview_leave();	//what the last one wrote isn't kept (one ROM: no list, nothing loaded yet)
 #endif
@@ -830,7 +853,9 @@ void rommenu(void)
 		}
 	}
 #if CARTSRAM
-	if(autostate)quickload();
+	cheat_restore();	//the cheats switched on in this game the last time (cheats.c)
+	if (_autoborderstate != 1)	//not into the SGB border's dry run: the game starts again after it
+		autoload();		//(sram.c autoload_after_border)
 #endif
 	extern u8 stretchmode;
 	stretchmode = 0;
@@ -980,10 +1005,14 @@ const char *rom_listname(int n)
 }
 
 //the name the game list shows for ROM n: the Multi-Patcher's (romnames), else the header's
+static int headername(u32 n)
+{
+	return (int)getcartname(findrom(n));
+}
 static char *menuname(int n)
 {
 	const char *s = rom_listname(n);
-	return s ? (char*)s : getcartname(findrom(n));
+	return s ? (char*)s : (char*)menu_stack(headername, n);	//(where a ROM begins goes deep)
 }
 
 //returns options for selected rom
@@ -992,8 +1021,9 @@ static char *menuname(int n)
 #define ROMS_PAGE 14
 static void drawmenu_page(int page, int pages)
 {
-	char t[8];
+	char t[8], c[2];
 	int n = 0, i, col;
+	c[1] = 0;
 	t[n++] = '<';
 	if (page + 1 >= 10) t[n++] = '0' + (page + 1) / 10;
 	t[n++] = '0' + (page + 1) % 10;
@@ -1003,7 +1033,10 @@ static void drawmenu_page(int page, int pages)
 	t[n++] = '>';
 	col = (30 - n) / 2;
 	for (i = 0; i < n; i++)
-		drawtile(19, col + i, t[i], t[i] >= '0' && t[i] <= '9' && i < n / 2 ? 1 : 0);
+	{	//(drawtextat, not drawtile: the first page is drawn before it is scrolled in, into the text buffer)
+		c[0] = t[i];
+		drawtextat(19, col + i, c, t[i] >= '0' && t[i] <= '9' && i < n / 2);
+	}
 }
 
 //The logo small, top right: 3x5 blocks of its two blues, like the in-game menu's S, and a small
@@ -1021,7 +1054,7 @@ static int name_shows(const char *s, int c)
 			return 1;
 	return 0;
 }
-static int menu_glyphs(int first, int n, char *g)
+static int menu_glyphs_find(int first, int n, char *g)
 {
 	static const char cand[] = "#$%[]_@^=;:?!*+";	//(not < > /: the marker and the page line)
 	int k = 0, i, j, r;
@@ -1036,8 +1069,39 @@ static int menu_glyphs(int first, int n, char *g)
 		if (j == n)
 			g[k++] = cand[i];
 	}
+	return k;
+}
+//The font's own glyphs for menu_glyphs_find's characters (@ is #'s), as loadfont() makes them from
+//font.lz77. All of the font again took longer than the blanking: with names that leave no three
+//glyphs free in the whole list, half the list showed for a frame at a new page
+static const char glyph_chars[] = "#$%[]_^=;:?!*+";
+static const u32 glyph_font[sizeof(glyph_chars) - 1][8] = {
+	{ 0x11111111, 0x11811811, 0x18888881, 0x11711711, 0x11611611, 0x15555551, 0x11511511, 0x11111111 },	//#
+	{ 0x11118111, 0x11888881, 0x18418148, 0x11127471, 0x11646211, 0x15315135, 0x12555551, 0x11115111 },	//$
+	{ 0x11111111, 0x28111881, 0x14811661, 0x11371111, 0x11136111, 0x15513511, 0x14411351, 0x11111121 },	//%
+	{ 0x11688811, 0x11116811, 0x11116811, 0x11114711, 0x11114611, 0x11114511, 0x11455511, 0x11111111 },	//[
+	{ 0x11688811, 0x11681111, 0x11681111, 0x11471111, 0x11461111, 0x11451111, 0x11455511, 0x11111111 },	//]
+	{ 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x14555555, 0x11111111 },	//_
+	{ 0x11114811, 0x11148181, 0x11114821, 0x27117371, 0x13461136, 0x11541115, 0x25134551, 0x11111111 },	//^
+	{ 0x11111111, 0x11111111, 0x16888888, 0x11111111, 0x14666666, 0x11111111, 0x11111111, 0x11111111 },	//=
+	{ 0x11881881, 0x11881881, 0x11661661, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111 },	//;
+	{ 0x11111111, 0x11188111, 0x11166111, 0x11111111, 0x11166111, 0x11144111, 0x11111111, 0x11111111 },	//:
+	{ 0x11888811, 0x18814881, 0x18811881, 0x13771111, 0x11366111, 0x11111111, 0x11255111, 0x11111111 },	//?
+	{ 0x11188111, 0x11168111, 0x11168111, 0x11137111, 0x11111111, 0x11155111, 0x11144111, 0x11111111 },	//!
+	{ 0x11118111, 0x12818181, 0x11286811, 0x11127111, 0x11264611, 0x12515251, 0x11115111, 0x11111111 },	//*
+	{ 0x11116111, 0x11118111, 0x11118111, 0x14777777, 0x11116111, 0x11115111, 0x11115111, 0x11111111 },	//+
+};
+static void menu_glyphs_restore(void)
+{
+	int i;
+	for (i = 0; glyph_chars[i]; i++)
+		memcpy32((u32*)FONT_MEM + lookup_character(glyph_chars[i]) * 8, glyph_font[i], 32);
+}
+static void menu_glyphs_draw(int k, const char *g)
+{
+	int i, r;
 	if (k < 2)
-		return k;
+		return;
 	for (i = 0; i < 2; i++)
 	{
 		u32 *t = (u32*)FONT_MEM + lookup_character(g[i]) * 8;
@@ -1054,21 +1118,29 @@ static int menu_glyphs(int first, int n, char *g)
 		for (r = 0; r < 8; r++)
 			t[r] = chip[r];
 	}
-	return k;
 }
 static void menu_logo(const char *g)
 {
 	static const u8 shape[15] = { 1,1,1, 1,0,0, 1,1,1, 0,0,2, 2,2,2 };
+	char c[2];
 	int i;
+	c[1] = 0;
 	for (i = 0; i < 15; i++)
 		if (shape[i])
-			drawtile(i / 3, 26 + i % 3, g[shape[i] - 1], 0);
+		{
+			c[0] = g[shape[i] - 1];
+			drawtextat(i / 3, 26 + i % 3, c, 0);	//(as the page number: also before the page is scrolled in)
+		}
 }
 
-int drawmenu(int sel)
+//was: the game the marker was on, when the list is on screen (-1: draw all of it). On the same page
+//only its line and the new one are drawn again: all of it, cleared first, took a frame or more with
+//the list gone or half there (the game behind it can have an interrupt on every line), a black
+//flicker at every step
+int drawmenu(int sel, int was, char *g)
 {
 	int i, n, page, pages, first, have;
-	char title[32], g[3], line[28];
+	char title[32], line[28];
 
 	if (roms <= 1)
 		return 0;
@@ -1076,14 +1148,50 @@ int drawmenu(int sel)
 	pages = (roms + ROMS_PAGE - 1) / ROMS_PAGE;
 	first = page * ROMS_PAGE;
 	n = roms - first < ROMS_PAGE ? roms - first : ROMS_PAGE;
-	cls(1);
-	move_ui_wait();
+	//g[4], rommenu's: the three glyphs (' ': none left), g[3] if no name in the whole list uses them.
+	//The same glyphs on every page, if the names leave three: with a choice per page, the page being left
+	//showed the new one's for a frame, and a name could have a character that was the last page's logo.
+	//Per page they are looked for once, not at every step: the lines were drawn late then, half of them
+	//a frame after the others
+	if (was < 0)
+		g[3] = menu_glyphs_find(0, roms, g) == 3;
+	if (!g[3] && (was < 0 || was / ROMS_PAGE != page))
+		for (i = menu_glyphs_find(first, n, g); i < 3; i++)
+			g[i] = ' ';
+	have = g[2] != ' ' ? 3 : g[1] != ' ' ? 2 : 0;
+	if (was >= 0 && was / ROMS_PAGE == page)
+	{
+		//The picture reaches the first of the two lines while they are drawn, and is not past the
+		//second (the game behind the list let the key through late): in the blanking then. The
+		//next picture was the first complete one anyway, and this one had both markers
+		i = REG_VCOUNT;
+		if (i < 160 && i + 40 >= (4 + (was < sel ? was : sel) - first) * 8
+			&& i < (5 + (was > sel ? was : sel) - first) * 8)
+			while (REG_VCOUNT < 160);
+		for (i = 0; i < n; i++)
+		{
+			if (first + i != sel && first + i != was)
+				continue;
+			line[0] = have == 3 ? g[2] : ' ';
+			line[1] = ' ';
+			strncpy(line + 2, menuname(first + i), 23);
+			line[25] = 0;
+			drawtextl(4 + i, line, first + i == sel, 25);
+		}
+		if (have >= 2 && (sel == first || was == first))	//(the first name's line has the logo's last row)
+			menu_logo(g);
+		return 0;
+	}
+	move_ui_wait();		//(the wait first: with it after cls the list was gone for a frame at every step,
+	cls(1);			//a black flicker; cleared and drawn again in the same blanking it stays)
+	if (!g[3] && was >= 0)
+		menu_glyphs_restore();	//the last page's logo glyphs may be in a name of this one
+	menu_glyphs_draw(have, g);
 	draw_menu_header();
 	title[0] = ' ';
 	strncpy(title + 1, LANG->selectrom, 29);
 	title[30] = 0;
 	drawtext(2, title, -2);
-	have = menu_glyphs(first, n, g);
 	for (i = 0; i < n; i++)
 	{
 		line[0] = have == 3 ? g[2] : ' ';	//the chip, a space, the name
@@ -1091,11 +1199,13 @@ int drawmenu(int sel)
 		strncpy(line + 2, menuname(first + i), 23);	//(a header's title has 16; the logo is at column 26)
 		line[25] = 0;
 		drawtextl(4 + i, line, first + i == sel, 25);
+		if (i == 0 && have >= 2)	//the logo (rows 0-4, over what the lines above left blank there) as soon
+			menu_logo(g);		//as its rows are through: from the top down, ahead of the picture's lines
 	}
+	if (n == 0 && have >= 2)
+		menu_logo(g);
 	if (pages > 1)
 		drawmenu_page(page, pages);
-	if (have >= 2)
-		menu_logo(g);
 	return 0;
 }
 

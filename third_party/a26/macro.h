@@ -34,9 +34,13 @@ static inline BYTE fast_exec_read(ADDRESS a) {
  * from the newly selected bank. Only the PC fetch sites use this, so
  * the IWRAM mainloop does not grow a check at every LOADEXEC site. */
 static inline BYTE fetch_exec_byte(ADDRESS a) {
-	if ((a & 0x1FE0) == 0x1FE0)	/* ROM bit set and slot >= $FE0, one compare */
-		return hotspot_fetch(a & 0x0fff);
-	return (a & 0x1000) ? theRom[a & 0xfff] : theRam[a & 0x7f];
+	/* Put the 13-bit bus address at the top of a word. Flipping A12
+	 * puts regular ROM below the hotspot range, then RAM mirrors.
+	 * $FE0 shifted left 19 is the first excluded offset. */
+	unsigned bus = ((unsigned)a << 19) ^ 0x80000000u;
+	if (__builtin_expect(bus < 0x7f000000u, 1))
+		return theRom[bus >> 19];
+	return (a & 0x1000) ? hotspot_fetch(a & 0xfff) : theRam[a & 0x7f];
 }
 #define LOADEXEC(a)      	fast_exec_read(a)
 #define DLOAD(a)                dbgRead(a)

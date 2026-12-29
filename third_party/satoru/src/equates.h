@@ -134,25 +134,38 @@ RECENT_TILENUM_SIZE = 128
 	.else
  SGB_PALS	= Next-4096
  SGB_ATFS	= SGB_PALS-4096
- SGB_PACKET	= SGB_ATFS-112
+
+ Next	= SGB_ATFS
+	.endif
+
+@The full screen, which needs neither of these two, keeps rows of palettes there for a CGB game that
+@changes six or more a line, up into SGB_ATFS (fullscreen.s FS_ROWSE)
+ BG0CNT_SCROLL_BUFF	= Next-144*24
+ BG0CNT_SCROLL_BUFF2	= BG0CNT_SCROLL_BUFF-144*24
+
+ Next	= BG0CNT_SCROLL_BUFF2
+
+	.if RESIZABLE
+	.else
+ SGB_PACKET	= Next-112
  SGB_ATTRIBUTES = SGB_PACKET-360
+ SGB_CELLS	= XGB_VRAM+0x3800	@full screen, a Super Game Boy game: the cells as of the last frame's end, 32 bytes a row (sgbattr.c sgb_linecells)
+ SGB_RUNS	= SGB_CELLS+19*32	@and which rows are alike
+ SGB_EDGES	= SGB_RUNS+64		@and where cells side by side differ
+ SGB_SPRC	= SGB_EDGES+18*4	@and what fs_sgbcell found for each of the 40 sprites
+ SGB_SPRS	= SGB_CELLS+0x390	@and fs_sprsel's sprites, 40 of them (there is room for 56) of 5 words (fs_sgbdls; sgb_linecells clears it)
 
  Next	= SGB_ATTRIBUTES
 	.endif
-
-
-
 
  GBOAMBUFF1	= Next-160
  GBOAMBUFF2	= GBOAMBUFF1-160
  GBOAMBUFF3	= GBOAMBUFF2-160
 
- BG0CNT_SCROLL_BUFF	= GBOAMBUFF3-144*24
- WINDOWBUFF	= BG0CNT_SCROLL_BUFF-144*2
+ WINDOWBUFF	= GBOAMBUFF3-144*2
  DISPCNTBUFF	= WINDOWBUFF-144*2
 
- BG0CNT_SCROLL_BUFF2	= DISPCNTBUFF-144*24
- WINDOWBUFF2	= BG0CNT_SCROLL_BUFF2-144*2
+ WINDOWBUFF2	= DISPCNTBUFF-144*2
  DISPCNTBUFF2	= WINDOWBUFF2-144*2
 
  Next	= DISPCNTBUFF2
@@ -166,6 +179,56 @@ RECENT_TILENUM_SIZE = 128
 @XSCROLLBUFF2	EQU YSCROLLBUFF2-144
 @LCDCBUFF2	EQU XSCROLLBUFF2-144
 
+
+ @cheats switched on (cheats.c cheat_state_t): a count and 16 codes. Above both canaries: save code
+ @that runs past the first one (a big state: cleanup_ewram rebuilds what is between them) leaves it
+ CHEAT_STATE = Next - 72
+ Next = CHEAT_STATE
+
+ @the sample that pcm.c plays (pcm_state_t). Above both canaries too: its interrupt reads it at any time
+ PCM_STATE = Next - 32
+ Next = PCM_STATE
+ SQ_STATE = Next - 8		@sound.s _FF14W_again: when channels 1 and 2 were started last ((frame << 8 | line) << 2, + how often). Anything may be there
+ Next = SQ_STATE
+ WIN_STATE = Next - 8		@lcd.s win_look: byte 0: a window from the middle of a line in this frame, byte 1: 1: BG2 is only the window's. Byte 2: 1: the last frame had one,
+				@byte 3: the line in which a write met WY, + 1 (newmode_above), word 1: where the window was on the screen (lcd.s bd_look), even: not known
+ Next = WIN_STATE
+ HBL_STATE = Next - 16		@lcd.s hbl_state: the HBlank handler's pointers. Above both canaries: it writes them while save code packs into the
+				@EWRAM below (they were in cgbp_state: autosave_pack's data had them in the middle)
+ Next = HBL_STATE
+
+ @what lies in the fast RAM for this game, and where its translated code is (layout.c, which declares these). Above both
+ @canaries too: the program counter's banks go by it, also right behind a save
+ LAYOUT_STATE = Next - 48
+ layout_rec = LAYOUT_STATE
+ layout_key = LAYOUT_STATE + 4
+ layout_bild = LAYOUT_STATE + 8
+ layout_rom = LAYOUT_STATE + 12
+ pc_tbl = LAYOUT_STATE + 16
+ code_bank0 = LAYOUT_STATE + 32	@4 words, one for every 4 KB
+ layout_want = LAYOUT_STATE + 24
+ layout_now = LAYOUT_STATE + 25
+ layout_voll = LAYOUT_STATE + 26
+ wp_show = LAYOUT_STATE + 27	@(lcd.s win_prio: BG2 only shows in the window in the frame on the screen)
+ idle_lines = LAYOUT_STATE + 28	@GBA lines spent waiting for the VBlank (waitframe2) since the last page (fullscreen.s FS_PAGE)
+ Next = LAYOUT_STATE
+
+ @What the interrupts have of the OBJ palettes that the display changes by itself (lcd.s oph_state). Above both canaries too:
+ @they write it at any time, also while a save is packed below, and would write into that
+ OPH_HEAD = Next - 128
+ Next = OPH_HEAD
+ @Its lists, three for the lines 0-74 and three for the others, in the normal picture. A CGB game has no use for the SGB's
+ @tables. (The full screen's FS_HS and FS_ROWSE are there too, FS_HS before the second three.) A Game Boy game has them so
+ @many bytes behind that, in GBC_EXRAM, which only CGB games have
+ OPH_GREY = 0x2000
+ OPH_LISTA = SGB_PALS - 3*864
+ OPH_LISTB = SGB_PALS + 4096 - 3*800
+
+ @the palettes copied at line 75 while those of the frame before wait for the vblank (lcd.s copy_gbc_palette_75)
+ ONT_STATE = Next - 4		@fullscreen.s fs_ontjudge: FS_ONTR
+ Next = ONT_STATE
+ PAL_NEXT = Next - 128
+ Next = PAL_NEXT
 
  TEXTMEM = Next - 632
  Next = TEXTMEM
@@ -190,7 +253,8 @@ RECENT_TILENUM_SIZE = 128
  Next = vram_packets_dirty
 
  INSTANT_PAGES	= Next-1024
- Next = INSTANT_PAGES
+ CODE_PAGES	= INSTANT_PAGES-1024	@the same for code_tbl (map4567_ relies on the distance)
+ Next = CODE_PAGES
 
  ewram_canary_1 = Next - 4
  Next = ewram_canary_1
@@ -204,9 +268,17 @@ RECENT_TILENUM_SIZE = 128
 
 @OBJ palettes changed during the lines (lcd.s opl_state). Save code may run over it: only display
 @data, cleared by bgp_reset
- OPL_STATE_SIZE = 2376
+ OPL_STATE_SIZE = 2468 + 16*19 + 16 + 16 + 768
  OPL_STATE = Next - OPL_STATE_SIZE
  Next = OPL_STATE
+
+OBJL_ONE = 0	@1: a sprite that is moved on every line and has another number in every frame is tracked, too (lcd.s objl_first_W:
+				@Spider-Man's thread. No picture of 2639 to 2642 was better for it, with four sets of keys)
+
+@The full screen's OAMs after the 4th sprite DMA during a frame's lines and the ones behind it (fullscreen.s fs_oamx)
+ FS_XMAX = 10
+ FS_XSTATE = Next - 16 - FS_XMAX*160
+ Next = FS_XSTATE
 
 @GBC colour correction (lcd.s copy_gbc_palette): the CGB palettes last converted. Save code may
 @run over it: cleanup_ewram marks it stale (colorcorrect = 1)
@@ -235,9 +307,35 @@ RECENT_TILENUM_SIZE = 128
  HDMA_ROMMAP = Next - 12
  Next = HDMA_ROMMAP
 
+@what the auto save knows of the cart RAM packed last (sram.c autosave_t). Save code may run over it: cleanup_ewram
+@makes it unknown
+ AUTOSAVE_STATE = Next - 300
+ AUTOSAVE_MENU = AUTOSAVE_STATE + 284	@(its byte menu)
+ Next = AUTOSAVE_STATE
+
+@The sprite bands (lcd.s oband_state): up to 80 sprites besides the 40 of the OAM, of the frame being drawn and of the
+@one on screen. Save code may run over them: the first word is OPL_MAGIC while they are intact, as OPL_STATE's. Above
+@GG_BANK: a state is unpacked from ewram_start + 64 KB on, and cleanup_ewram clears this while it is still there
+ OBAND_STATE_SIZE = 4 + 24 + 2*80*4 + 84
+ OBAND_STATE = Next - OBAND_STATE_SIZE
+ Next = OBAND_STATE
+
+@Game Genie codes in switched ROM banks (cheats.c gg_sync): 3 banks with the codes in them, where
+@INSTANT_PAGES points for those banks. Save code may run over them: they are built again before
+@the game goes on (cheat_stale, cheat_rebuild). Not more: a fourth would be in the save code's copy of the GBA's SRAM
+@(64 KB from ewram_start), which it keeps while the game runs
+ GG_BANK = Next - 3*16384
+ Next = GG_BANK
+
 @ _FF41_PC_4 = Next - 168
 @ Next = _FF41_PC_4
 
+
+@A packed state lies from ewram_start + 64 KB on until it is on the cart, after cleanup_ewram: what that clears must not
+@be in it. No entry is longer than SAVE_START_64K (56 KB). ewram_start is behind .sbss: 0x0200021C, 0x0200022C in the batteryless build
+	.if OBAND_STATE < 0x0200022C + 0x10000 + 0xE000
+	.error "EWRAM: cleanup_ewram would clear a part of a packed state (savestate2): OBAND_STATE is too low"
+	.endif
 
  END_OF_EXRAM = Next
 
@@ -347,7 +445,8 @@ RECENT_TILENUM_SIZE = 128
 
 @everything in wram_globals* areas:
 
- start_map -19*4,globalptr	@gbz80.s
+ start_map -19*4-16*4,globalptr	@gbz80.s
+ _m_ code_tbl,16*4	@as memmap_tbl, but for the program counter, while translated code is there (gbz80mac.h pcsite, layout.c): a ROM bank can be a copy with marks
  _m_ speedhack_ram_address,4
  _m_ quickhackused,1
  _m_ quickhackcounter,1
@@ -378,7 +477,7 @@ RECENT_TILENUM_SIZE = 128
  _m_ timermodulo,1
  _m_ timerctrl,1
  _m_ stctrl,1
- _m_ ,1
+ _m_ sram_dirty,1	@sram_dirty_flag (sram.c): a 32KB game's cart RAM was written to since it was packed
  _m_ frame,4
  _m_ nexttimeout,4
  _m_ nexttimeout_alt,4
@@ -456,6 +555,7 @@ RECENT_TILENUM_SIZE = 128
 	_m_ windowyscroll,4
 	_m_ buffer_lastscanline,4
  wy_met = buffer_lastscanline+1	@a line of this frame met WY with the window on (lcd.s entermode1_n)
+ fs_wyline = buffer_lastscanline+2	@full screen: the line of the last LCDC, WX or WY write (fullscreen.s fs_wy)
 
  _m_ lcdctrl0midframe,1
  _m_ lcdctrl0frame,1
@@ -501,7 +601,10 @@ RECENT_TILENUM_SIZE = 128
 @	_m_ lcdhack,1
 @	_m_ dmamode,1
 
- _m_ sound_shadow,12
+ _m_ sound_shadow,9
+ _m_ phase_pass1,1	@gamespecific.s phase_apply1, phase_apply2: M-cycles of a pass of the hacks' wait loops (hack_phase),
+ _m_ phase_pass2,1	@0: a delay loop
+ _m_ hdma_kind,1	@bits 0-1: io.s start_hdma: 2 as dmamode 2, 1 hack_snaphdma, else 0. Bit 2: hack_winlook. Bit 3: hack_noasdrawn. Bit 4: hack_above. Bit 5: hack_bandline. Bit 6: hack_nowait. Bit 7: hack_spriteline
  _m_ map_off,1		@display_bg's map rows: 0 dirty_map_words, 64 dirty_map_pending (lcd.s dirty_map_latch)
  _m_ bg_cache_updateok,1
 	_m_ lcdhack,1
@@ -528,7 +631,7 @@ RECENT_TILENUM_SIZE = 128
  _m_ cartflags,1
  _m_ sramsize,1
  _m_ map_pending,1	@dirty_map_pending may hold rows (lcd.s dirty_map_latch)
- _m_ reti_late,1	@low byte of gb_pc after a RETI that ran past a line's end, else 0 (gbz80.s _D9, timeout.s line144)
+ _m_ shown_now,1	@the GBA's picture that begins now is this frame (lcd.s dirty_map_latch, newframe_shown)
 			@io.s (wram_globals3)
  _m_ joy0state,1
  _m_ joy1state,1
@@ -536,7 +639,8 @@ RECENT_TILENUM_SIZE = 128
  _m_ joy3state,1
  _m_ joy0serial,1
  _m_ serialdata,1	@SB ($FF01), zeroed with joy0serial by IO_reset
-	_m_ ,2
+ _m_ palwait,1	@fs_palwait (late.s): how many vblanks full screen has waited for the colours, zeroed there, too
+	_m_ ,1
 
 			@sgb.s (wram_globals4)
  _m_ packetcursor,4
@@ -563,7 +667,7 @@ RECENT_TILENUM_SIZE = 128
     _m_ dontstop_,1
 	 _m_ hackflags,1
 	 _m_ hackflags2,1
- _m_ ,1
+ _m_ sram_used,1	@sram_used_frame (sram.c): the frame in which the game enabled or disabled its cart RAM last
 			@lcd.s (wram_globals6)
  _m_ FF41_R_function,4
  _m_ FF41_R_vblank_function,4
@@ -576,13 +680,13 @@ RECENT_TILENUM_SIZE = 128
  _m_ FF41_handler_2,4
  _m_ speedhack_pc2,4	@(were FF41_PC_3, FF41_handler_3)
  _m_ irq_pc,4
- _m_ FF41_PC_4,4		@(unused, as FF41_handler_6)
+ _m_ FF41_PC_4,4		@the third LY polling place (lcd.s FF44_analyze_code)
  _m_ FF41_handler_4,4
- _m_ lcd_fresh,4		@$80: the LCD was turned on, the screen white, in the frame being recorded: not shown
+ _m_ lcd_fresh,4		@$80: the LCD was turned on, the screen white, in the frame being recorded: not shown. The bits above: white_palette
 				@(lcd.s FF40_W_onoff, newframe_vblank; was FF41_PC_5)
  _m_ speedhack_uses2,4
  _m_ speedhack_pattern2,4
- _m_ FF41_handler_6,4
+ _m_ reti_late,4	@gb_pc after a RETI that ran past a line's end, else 0 (gbz80.s _D9, timeout.s line144)
  
  _m_ FF44_PC,4
  _m_ FF44_handler,4
@@ -593,7 +697,8 @@ RECENT_TILENUM_SIZE = 128
  _m_ pr_more,24		@(the other three)
  _m_ pr_flags,1		@bank 0 has such a run of a line's colours with bit 0: ld (de),a, bit 1: ld (c),a, bit 2: ld (bc),a (gamespecific.s hack_palruns)
  _m_ pr_age,1		@frames (d1h_put's) since _02h did a run at once (0-63), or since its handlers went out (193-255)
- _m_ ,2
+ _m_ sram_toggled,1	@sram_toggled_frame (sram.c): the same, only if that changed anything
+ _m_ ,1
  _m_ hack_vec1,4	@gamespecific.s delay_apply1 and delay_apply2: where gbz80.s speedhack_check goes for a delay loop
  _m_ hack_vec2,4	@(its speedhack_b1, speedhack_b2 load PC from here then)
  _m_ pr_credit,4	@what _02h's runs done at once have gained over the writes that went there for nothing (lcd.s pr_in).

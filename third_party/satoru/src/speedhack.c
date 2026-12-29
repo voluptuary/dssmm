@@ -78,8 +78,8 @@ const u8 INS_TABLE[] =
 /*90*/0x1A,0x1A,0x1A,0x1A,0x1A,0x1A,0x1A,0x50,0x1A,0x1A,0x1A,0x1A,0x1A,0x1A,0x1A,0x1A,
 /*A0*/0x1A,0x1A,0x1A,0x1A,0x1A,0x1A,0x1C,0x10,0x1A,0x1A,0x1A,0x1A,0x1A,0x1A,0x1A,0x50,
 /*B0*/0x1A,0x1A,0x1A,0x1A,0x1A,0x1A,0x1C,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x1C,0x10,
-/*C0*/0x18,0x1F,0x26,0x27,0x2F,0x1F,0x1A,0x1F,0x18,0x19,0x26,0x2E,0x2F,0x2F,0x2A,0x1F,
-/*D0*/0x18,0x1F,0x26,0x1F,0x2F,0x1F,0x1A,0x1F,0x18,0x19,0x26,0x1F,0x2F,0x1F,0x2A,0x1F,
+/*C0*/0x18,0x1F,0x26,0x27,0x2F,0x1F,0x2A,0x1F,0x18,0x19,0x26,0x2E,0x2F,0x2F,0x2A,0x1F,
+/*D0*/0x18,0x1F,0x26,0x1F,0x2F,0x1F,0x2A,0x1F,0x18,0x19,0x26,0x1F,0x2F,0x1F,0x2A,0x1F,
 /*E0*/0xA1,0x1F,0x9B,0x1F,0x1F,0x1F,0x2A,0x1F,0x3F,0x1F,0xB3,0x1F,0x1F,0x1F,0x2A,0x1F,
 /*F0*/0x61,0x1F,0x1F,0x1F,0x1F,0x1F,0x2A,0x1F,0x22,0x1F,0x73,0x10,0x1F,0x1F,0x22,0x1F
 };
@@ -399,7 +399,6 @@ static const u8 *find_first_instruction(const u8 *initpc, const u8 *lastbank, co
 	}
 	return NULL;
 }
-
 //regreads: reads through BC, DE and HL are allowed (the registers are the loop's: cpustate)
 static const u8 *find_hack(const u8 *start_pc, const u8 *branchpc, const u8 *lastbank, int regreads)
 {
@@ -879,6 +878,27 @@ static int find_delay(const u8 *pc, loop_t *l)
 	return 0;
 }
 
+//The loop from pc to its branch counts in A: add a,n and sub n are only taken as a compare, with a branch, cp n, and n or
+//or a behind it. Where A is kept after it, it is a counter: Yars' Revenge counts 16 bits down in "ld a,($C086) / sub 1 /
+//ld ($C086),a / jp nc,back". (The table had both as 1 byte long, so n was read as an instruction: this loop passed as a
+//wait, a scanline for each pass, and the logo stayed for a minute.) Not in find_hack or find_loop: the stack is deepest
+//there
+static int __attribute__((noinline)) counts(const u8 *pc, const u8 *branchpc)
+{
+	while (pc < branchpc)
+	{
+		int len = (ins_table(*pc) >> 4) & 3;
+		if (*pc == 0xC6 || *pc == 0xD6)
+		{
+			u32 op = pc[2], next = ins_table(op) & 0x0F;
+			if (next != ConditionalBranch && next != ConditionalJump && next != ConditionalReturn
+				&& op != 0xFE && op != 0xE6 && op != 0xA7 && op != 0xB7) return 1;
+		}
+		pc += len ? len : 1;
+	}
+	return 0;
+}
+
 //The wait loop at pc, if there is one.
 //A loop can have two branches back to its start, and which one a waiting game takes is not in the
 //code: Flintstones - King Rock Treasure Island takes both of "ldh a,($9E) / bit 7,a / jr z,-6 /
@@ -968,11 +988,51 @@ static const u8 *delay_form(const u8 *after)
 	return NULL;
 }
 
-static void put_hack(const u8 *hackpc, int pat)
+//How long a pass of the wait loop l takes, in M-cycles, for the hack that keeps its place in the loop (gamespecific.s
+//phase_apply1, only for the games of hack_phase): 0 if it has a jump or another branch back, or a branch that stays in it,
+//or takes more than 31. And 0 in fast forward (speedhack_tempo): the hack that ends the line at once costs much less
+static int pass_length(const loop_t *l)
+{
+	const u8 *p = l->start, *end = l->hack[1] - 2;
+	int n = 3;	//the jr back
+	if (novblankwait == 1 || l->hack[0] != NULL || is_jump(l->hack[1]) || delay_form(l->hack[1]) != NULL) return 0;
+	while (p < end)
+	{
+		int op = *p, len = (ins_table(op) >> 4) & 3, lo = op & 7, c = 1;
+		if (len == 0) len = 1;
+		if (op == 0xCB) c = (p[1] & 7) == 6 ? 3 : 2;
+		else if (op >= 0x40 && op < 0xC0) c = (lo == 6 || (op & 0xF8) == 0x70) ? 2 : 1;
+		else if (op < 0x40)
+		{
+			if ((op & 0xE7) == 0x20 || op == 0x18)		//jr: out of the loop, not taken
+			{
+				const u8 *to = p + 2 + gets8(p, 1);
+				if (op == 0x18 || (to >= l->start && to <= end)) return 0;
+				c = 2;
+			}
+			else if ((op & 0x0F) == 1) c = 3;			//ld rr,nn
+			else if (op == 0x08) return 0;
+			else if (lo == 6 || lo == 2 || lo == 3 || (op & 0x0F) == 9) c = op == 0x36 || op == 0x34 || op == 0x35 ? 3 : 2;
+			else if (op == 0x34 || op == 0x35) c = 3;
+		}
+		else if (lo == 6) c = 2;						//add a,n .. cp n
+		else if (op == 0xFA || op == 0xEA) c = 4;
+		else if (op == 0xF0 || op == 0xE0 || op == 0xF8) c = 3;
+		else if (op == 0xF2 || op == 0xE2) c = 2;
+		else if ((op & 0xE7) == 0xC0) c = 2;			//ret cc, not taken
+		else if ((op & 0xE7) == 0xC2) c = 3;			//jp cc, not taken: it leaves the loop
+		else if (op != 0xF3 && op != 0xFB) return 0;
+		n += c;
+		p += len;
+	}
+	return p == end && n > 3 && n < 32 ? n : 0;	//(3: a jr to itself)
+}
+
+static void put_hack(const u8 *hackpc, int pat, int pass)
 {
 	if (hackpc == NULL) return;
 	if (delay_form(hackpc) != NULL) install_speedhack(hackpc, 4);
-	else install_speedhack(hackpc, is_jump(hackpc) | (pat ? 2 : 0));
+	else install_speedhack(hackpc, is_jump(hackpc) | (pat ? 2 : 0) | pass << 8);
 }
 
 //The hacks of the two slots, the first slot's last: it is speedhack_pc then, the second speedhack_pc2.
@@ -1010,7 +1070,7 @@ static void put_slots(quickhack_t *q)
 		{
 			const u8 *x = k == 2 ? q->slot[0].hack[1] : q->slot[1].hack[k];
 			if (x == NULL) continue;
-			put_hack(x, 0);
+			put_hack(x, 0, k == 2 ? 0 : pass_length(&q->slot[1]));
 			if (!is_jump(x) && x[-2] == 0x20 && 0x100u - x[-1] > n) n = 0x100 - x[-1];
 		}
 		speedhack_range(n);
@@ -1022,8 +1082,8 @@ static void put_slots(quickhack_t *q)
 		if (q->paired && j == 1) continue;	//(the wait loop's turn: the delay loop has no hack)
 		if (q->slot[j].start != NULL)
 		{
-			put_hack(q->slot[j].hack[0], q->pat & (1 << j));
-			put_hack(q->slot[j].hack[1], q->pat & (1 << j));
+			put_hack(q->slot[j].hack[0], q->pat & (1 << j), 0);
+			put_hack(q->slot[j].hack[1], q->pat & (1 << j), pass_length(&q->slot[j]));
 		}
 	}
 	if (q->duel && q->slot[0].start != NULL && q->slot[1].start != NULL) speedhack_swap();
@@ -1085,6 +1145,44 @@ static void swap_slots(quickhack_t *q)
 //  only for a loop that stands nearby a second time (copies) or was met at another place (same
 //  sig, another address).
 static int finder(const u8 *initpc, const u8 *lastbank, u32 uses1, u32 uses2);
+
+//The program counter's banks move (layout.c): the places of the loops go with them. f gives an address its new form.
+//Called twice, before the move and behind it (again: the hacks are put there anew). Without this they stood at the
+//old places until the finder met the loops again: Happy Hippo-Insel ran at 75 % for its first second in full screen
+void speedhack_umzug(u32 (*f)(u32), int again)
+{
+	quickhack_t *q = &QUICKHACK_STATE;
+	int k, i;
+	if (q->slot[0].start == NULL && q->slot[1].start == NULL) return;
+	for (k = 0; k < 2; k++)
+	{
+		q->slot[k].start = (const u8*)f((u32)q->slot[k].start);
+		for (i = 0; i < 2; i++)
+		{
+			const u8 *x = q->slot[k].hack[i];	//(the PC behind the branch: it can be the next page's first)
+			if (x != NULL) q->slot[k].hack[i] = (const u8*)f((u32)x - 1) + 1;
+		}
+	}
+	if (again)
+	{
+		u32 ime = REG_IME;
+		REG_IME = 0;		//(an interrupt in there would go too deep for the stack)
+		put_slots(q);
+		REG_IME = ime;
+	}
+}
+
+//Fast forward was switched on or off (ui.c vblset): the hacks are put anew (pass_length)
+void speedhack_tempo(void)
+{
+	quickhack_t *q = &QUICKHACK_STATE;
+	u32 ime = REG_IME;
+	if (q->slot[0].start == NULL && q->slot[1].start == NULL) return;
+	REG_IME = 0;			//(as speedhack_umzug)
+	put_slots(q);
+	REG_IME = ime;
+}
+
 int quickhackfinder(const u8 *initpc, const u8 *lastbank, u32 uses1, u32 uses2)
 {
 	quickhack_t *q = &QUICKHACK_STATE;
@@ -1255,10 +1353,10 @@ static int finder(const u8 *initpc, const u8 *lastbank, u32 uses1, u32 uses2)
 	{
 		for (k = 0; k < 16; k++)
 		{
-			u32 a = (u32)(irqpc - g_memmap_tbl[k]);
+			u32 a = (u32)(irqpc - pc_tbl[k]);
 			if (a - (u32)k * 0x1000 < 0x1000)
 			{
-				have[0] = find_loop(irqpc, g_memmap_tbl[k], 0, &l[0]);
+				have[0] = find_loop(irqpc, pc_tbl[k], 0, &l[0]);
 				break;
 			}
 		}
@@ -1267,13 +1365,23 @@ static int finder(const u8 *initpc, const u8 *lastbank, u32 uses1, u32 uses2)
 			//not in what is mapped now: a ROM bank the interrupt handler has switched away
 			//(Wings of Fury waits there). Banks follow each other in the ROM
 			u32 b = (u32)(irqpc - (INSTANT_PAGES[1] - 0x4000)) >> 14;
-			if (b >= 1 && b < 256 && (u32)(irqpc - INSTANT_PAGES[b]) < 0x4000)
+			if (!(b >= 1 && b < 256 && (u32)(irqpc - INSTANT_PAGES[b]) < 0x4000))
 			{
-				have[0] = find_loop(irqpc, INSTANT_PAGES[b] - 0x4000, 0, &l[0]);
+				for (b = 1; b < 256 && (u32)(irqpc - CODE_PAGES[b]) >= 0x4000; b++);	//(a copy of it: layout.c)
+			}
+			if (b < 256 && (u32)(irqpc - CODE_PAGES[b]) < 0x4000)
+			{
+				have[0] = find_loop(irqpc, CODE_PAGES[b] - 0x4000, 0, &l[0]);
 			}
 		}
 	}
 	have[1] = initpc != NULL && find_loop(initpc, lastbank, 1, &l[1]);
+	for (k = 0; k < 2; k++)
+	{
+		if (!have[k]) continue;
+		if (counts(l[k].start, l[k].hack[1])) have[k] = 0;
+		else if (l[k].hack[0] != NULL && counts(l[k].start, l[k].hack[0])) l[k].hack[0] = NULL;
+	}
 
 	if ((uses1 | uses2) == 0)
 	{

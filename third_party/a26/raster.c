@@ -29,8 +29,6 @@ typedef unsigned short u16;
 extern u16 *screen;
 /* Playfield screen position */
 BYTE *pf_pos;
-unsigned int line_ptr;
-BYTE bkc;
 //BYTE vline=0;
 /* Precomputed k=5->4 output pointer for each Atari line. Entry = 40+240*row
  * where row = line+2-line/5; 0xFFFF means no output row (every 5th line and
@@ -640,15 +638,6 @@ static inline void draw_player(int line, int num)
 /* Draw one tv raster line */
 void __attribute__((section(".iwram"))) tv_raster1( int line )
 {
-	if (!app_data.scaling && line>=16 && line<176) {
-		/* Native 1:1 pixels, centered horizontally, with a 16-line crop.
-		   Derive absolutely from the line number: an incremental counter
-		   goes stale when scaling is toggled mid-frame (or a savestate
-		   load starts mid-frame) and can overrun bscreen. */
-		line_ptr=40u + (unsigned int)(line-16)*240u;
-	}
-	bkc=tiaWrite[COLUBK];
-
 	if(tiaWrite[CTRLPF] & 0x02) {
 	/* Alterate priority */
 	draw_missile(line,1);
@@ -710,39 +699,34 @@ static u16 a26_output_color(BYTE pad)
     return c;
 }
 
-/* Collision bits for mask 0..63, packed into the eight contiguous tiaRead
- * collision bytes as two little-endian words. The old set_collisions() call
- * performed these byte ORs on every mask transition; the raster line is
- * composed before the 6507 resumes, so they can be accumulated locally and
- * written once at the end of draw_vector1(). */
-static const unsigned int a26_coll_lo[64] = {
-	0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000040, 0x00000080, 0x000000C0,
-	0x00000000, 0x00008000, 0x00004000, 0x0000C000, 0x00000000, 0x00008040, 0x00004080, 0x0000C0C0,
-	0x00000000, 0x00400000, 0x40000000, 0x40400000, 0x00000000, 0x00400040, 0x40000080, 0x404000C0,
-	0x00000000, 0x00408000, 0x40004000, 0x4040C000, 0x00000000, 0x00408040, 0x40004080, 0x4040C0C0,
-	0x00000000, 0x00800000, 0x80000000, 0x80800000, 0x00000000, 0x00800040, 0x80000080, 0x808000C0,
-	0x00000000, 0x00808000, 0x80004000, 0x8080C000, 0x00000000, 0x00808040, 0x80004080, 0x8080C0C0,
-	0x00000000, 0x00C00000, 0xC0000000, 0xC0C00000, 0x00000000, 0x00C00040, 0xC0000080, 0xC0C000C0,
-	0x00000000, 0x00C08000, 0xC0004000, 0xC0C0C000, 0x00000000, 0x00C08040, 0xC0004080, 0xC0C0C0C0,
-};
-static const unsigned int a26_coll_hi[64] = {
-	0x00000000, 0x00000000, 0x00000000, 0x80000000, 0x00000000, 0x00000000, 0x00000000, 0x80000000,
-	0x00000000, 0x00000000, 0x00000000, 0x80000000, 0x40000000, 0x40000000, 0x40000000, 0xC0000000,
-	0x00000000, 0x00000000, 0x00000000, 0x80000000, 0x00000040, 0x00000040, 0x00000040, 0x80000040,
-	0x00004000, 0x00004000, 0x00004000, 0x80004000, 0x40004040, 0x40004040, 0x40004040, 0xC0004040,
-	0x00000000, 0x00000000, 0x00000000, 0x80000000, 0x00000080, 0x00000080, 0x00000080, 0x80000080,
-	0x00008000, 0x00008000, 0x00008000, 0x80008000, 0x40008080, 0x40008080, 0x40008080, 0xC0008080,
-	0x00800000, 0x00800000, 0x00800000, 0x80800000, 0x008000C0, 0x008000C0, 0x008000C0, 0x808000C0,
-	0x0080C000, 0x0080C000, 0x0080C000, 0x8080C000, 0x4080C0C0, 0x4080C0C0, 0x4080C0C0, 0xC080C0C0,
+/* Indexed by the six object bits. Each byte holds the priority selector
+ * for one (CTRLPF >> 1) & 3 mode in bits 0..2, CX register n in bits
+ * 6..7 and CX register n+4 in bits 4..5. Only the collision fields
+ * survive the final scanline OR. */
+static const unsigned int pixel_info[64] = {
+	0x00000000u, 0x02020202u, 0x03030303u, 0x22020202u,
+	0x02020202u, 0x02020242u, 0x02020282u, 0x220202C2u,
+	0x03030303u, 0x02028202u, 0x03034303u, 0x2202C202u,
+	0x12020202u, 0x12028242u, 0x12024282u, 0x3202C2C2u,
+	0x04010401u, 0x04410202u, 0x44010303u, 0x64410202u,
+	0x04010212u, 0x04410252u, 0x44010292u, 0x644102D2u,
+	0x04011303u, 0x04419202u, 0x44015303u, 0x6441D202u,
+	0x14011212u, 0x14419252u, 0x54015292u, 0x7441D2D2u,
+	0x04010401u, 0x04810202u, 0x84010303u, 0xA4810202u,
+	0x04010222u, 0x04810262u, 0x840102A2u, 0xA48102E2u,
+	0x04012303u, 0x0481A202u, 0x84016303u, 0xA481E202u,
+	0x14012222u, 0x1481A262u, 0x940162A2u, 0xB481E2E2u,
+	0x04210401u, 0x04E10202u, 0xC4210303u, 0xE4E10202u,
+	0x04210232u, 0x04E10272u, 0xC42102B2u, 0xE4E102F2u,
+	0x04213303u, 0x04E1B202u, 0xC4217303u, 0xE4E1F202u,
+	0x14213232u, 0x14E1B272u, 0xD42172B2u, 0xF4E1F2F2u,
 };
 
-/* Pad selector per (ctrlpf&6)>>1 row, mask: 0=BG 1=PF 2=PL0 3=PL1 4=score-half. */
-static const unsigned char a26_pad_sel[4][64] = {
-	{0,2,3,2,2,2,2,2,3,2,3,2,2,2,2,2,1,2,3,2,2,2,2,2,3,2,3,2,2,2,2,2,1,2,3,2,2,2,2,2,3,2,3,2,2,2,2,2,1,2,3,2,2,2,2,2,3,2,3,2,2,2,2,2},
-	{0,2,3,2,2,2,2,2,3,2,3,2,2,2,2,2,4,2,3,2,2,2,2,2,3,2,3,2,2,2,2,2,4,2,3,2,2,2,2,2,3,2,3,2,2,2,2,2,4,2,3,2,2,2,2,2,3,2,3,2,2,2,2,2},
-	{0,2,3,2,2,2,2,2,3,2,3,2,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1},
-	{0,2,3,2,2,2,2,2,3,2,3,2,2,2,2,2,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4},
-};
+static inline void latch_collisions(unsigned int bits)
+{
+	*(unsigned int *)tiaRead |= bits & 0xc0c0c0c0u;
+	*(unsigned int *)(tiaRead+4) |= (bits << 2) & 0xc0c0c0c0u;
+}
 
 void __attribute__((target("arm"),section(".iwram"),optimize("no-schedule-insns2"))) draw_vector1(unsigned int start_ptr)
 {
@@ -754,7 +738,7 @@ void __attribute__((target("arm"),section(".iwram"),optimize("no-schedule-insns2
 	BYTE last_mask=0xFF;
 	int split80=0;
 	unsigned int mask4,pad4,rep4,c32,bg_word,bg_pair;
-	unsigned int coll_lo=0,coll_hi=0;
+	unsigned int collisions=0;
 	/* c16 is always set before use: the first pixel always has mask !=
 	 * last_mask (0xFF vs colvect masks <= 0x3F), and on later pixels an
 	 * unchanged mask keeps the previously resolved value. The initializer
@@ -859,10 +843,10 @@ void __attribute__((target("arm"),section(".iwram"),optimize("no-schedule-insns2
 	if (mask != last_mask) {
 		last_mask=mask;
 		/* colvect contains only the six object bits defined in collisio.h. */
-		coll_lo |= a26_coll_lo[mask];
-		coll_hi |= a26_coll_hi[mask];
 	{
-		int sel = a26_pad_sel[(ctrlpf>>1)&3][mask];
+		unsigned int info = pixel_info[mask];
+		int sel = (info >> ((ctrlpf & 6) << 2)) & 7;
+		collisions |= info;
 		if (sel == 4) {
 			if (i > 79) { pad=pl1col; c16=pl1c16; }
 			else { pad=pl0col; c16=pl0c16; }
@@ -926,8 +910,7 @@ void __attribute__((target("arm"),section(".iwram"),optimize("no-schedule-insns2
 	}
 #endif
 	/* Publish the accumulated collision bits before the 6507 resumes. */
-	*(unsigned int *)tiaRead |= coll_lo;
-	*(unsigned int *)(tiaRead+4) |= coll_hi;
+	latch_collisions(collisions);
 	while(uct < pending_unified_count)
 	use_unified_change(&unified[uct++]);
 	unified_count=0;
@@ -975,51 +958,38 @@ static void __attribute__((always_inline)) update_registers(void)
 
 /* Collision-only pass for lines that are composed but not rendered
  * (scaled-out rows, frame-skip frames, overscan): OR the same mask
- * tables draw_vector1 uses, over every pixel (idempotent, so the
+ * table draw_vector1 uses, over every pixel (idempotent, so the
  * per-run change guard there is not needed) and publish identically.
  * colvect must already be composed by tv_raster1(). */
 static void __attribute__((target("arm"))) collide_only(void)
 {
-	unsigned int lo=0, hi=0;
+	unsigned int collisions=0;
 	int i;
 	BYTE last=0xFF;
 	const unsigned int *cw=(const unsigned int *)colvect;
-	for (i=0; i<(tv_width>>2); i++) {
-		unsigned int w = cw[i];
-		if (w==0) {
-			last = 0;
+	/* Empty and playfield-only pixels contribute no collision bits.
+	 * Skip whole spans without disturbing the last accumulated mask. */
+	for (i=0; i+16<=tv_width; i+=16) {
+		const unsigned int *p=cw+(i>>2);
+		int k, end=i+16;
+		if (!((p[0]|p[1]|p[2]|p[3]) & ~(PF_MASK * 0x01010101u)))
 			continue;
-		}
-		if (w==0x20202020u) {	/* PF_MASK in every byte */
-			if (last != PF_MASK) {
-				last = PF_MASK;
-				lo |= a26_coll_lo[PF_MASK];
-				hi |= a26_coll_hi[PF_MASK];
-			}
-			continue;
-		}
-		{
-			int k;
-			for (k=0; k<4; k++) {
-				BYTE mask = (BYTE)(w >> (k*8));
-				if (mask != last) {
-					last = mask;
-					lo |= a26_coll_lo[mask];
-					hi |= a26_coll_hi[mask];
-				}
+		for (k=i; k<end; k++) {
+			BYTE mask = colvect[k];
+			if (mask != last) {
+				last = mask;
+				collisions |= pixel_info[mask];
 			}
 		}
 	}
-	for (i=(tv_width&~3); i<tv_width; i++) {
+	for (; i<tv_width; i++) {
 		BYTE mask = colvect[i];
 		if (mask != last) {
 			last = mask;
-			lo |= a26_coll_lo[mask];
-			hi |= a26_coll_hi[mask];
+			collisions |= pixel_info[mask];
 		}
 	}
-	*(unsigned int *)tiaRead |= lo;
-	*(unsigned int *)(tiaRead+4) |= hi;
+	latch_collisions(collisions);
 }
 
 /* The PF bits in colvect are current when no PF register change has
@@ -1100,7 +1070,8 @@ void __attribute__((target("arm"),section(".iwram"))) tv_raster( int line ){
 		tv_raster1(line);
 		pf_mask_valid=1;
 		mask_composed_seq=a26_mask_dirty;
-		draw_vector1(line_ptr);
+		/* Absolute native row stays valid across mid-frame scale changes. */
+		draw_vector1(40u + (unsigned int)(line-16)*240u);
 	} else {
 		/* Overscan/non-visible lines still compose and collide. */
 		compose_collide_line(line);

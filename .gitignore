@@ -36,6 +36,7 @@ desktop.ini
 
 # Vendored third-party binary data is a source input, not generated output.
 !third_party/satoru/src/*.bin
+!third_party/satoru-v1.20/src/designs.bin
 
 !third_party/pocketnes/src/fontpal.bin
 !third_party/a26/font/goomba-fontpal.bin

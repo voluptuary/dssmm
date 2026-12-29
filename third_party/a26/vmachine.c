@@ -61,7 +61,7 @@ int timer_clks=0;
 extern int beamadj;
 
 /* Electron beam position */
-int beam_origin, beam_offset, ebeamy, sbeamx;
+int beam_origin, beam_offset, ebeamy;
 #define ebeamx (beam_origin + beam_offset)
 
 /* The state of the electron beam */
@@ -93,7 +93,7 @@ void __attribute__((section(".iwram"))) update_beam_edge(void)
 /* The PlayField structure */
 struct PlayField {
 	BYTE pf0,pf1,pf2,ref,col;
-} pf[2];  
+} pf[1];
 
 BYTE keypad[8];
 
@@ -368,36 +368,30 @@ void __attribute__((section(".iwram"))) use_plraster_change( struct Player *pl, 
 	}
 }
 
-/*
-   Called when the timer is set .
-   Note that res is the bit shift, not absolute value.
-   Assumes that any timer interval set will last longer than the instruction
-   setting it.
-*/
-/* Main screen logic */
-void __attribute__((target("arm"),section(".iwram"))) do_screen(int clks)
+/* WSYNC and RSYNC replace the old horizontal position entirely. */
+void __attribute__((section(".iwram"))) reset_hsync(void)
+{
+	hbeam_state=HSYNCSTATE;
+	beam_origin=vbeam_state == OVERSTATE ? -512 : 0;
+	beam_offset=-tv_hsync-beam_origin;
+}
+
+/* Called only for a running beam. Its origin is zero during horizontal
+ * sync and the visible width during drawing (see update_beam_edge). */
+void __attribute__((target("arm"),section(".iwram"))) do_screen(int next_offset)
 {
 	int in_draw = (vbeam_state == DRAWSTATE);
-	if (vbeam_state == OVERSTATE || hbeam_state == OVERSTATE) return;
-	beam_offset += clks * 3;
-	if (hbeam_state == HSYNCSTATE) {
+	beam_offset = next_offset;
+	if (beam_origin == 0) {
 		if (beam_offset >= 0) {
 			hbeam_state = DRAWSTATE;
 			beam_origin = tv_width;
 			beam_offset -= tv_width;
-			if (in_draw) {
-				/* Copy across left playfield mask to right playfield */
-				pf[1].pf0=pf[0].pf0;
-				pf[1].pf1=pf[0].pf1;
-				pf[1].pf2=pf[0].pf2;
-				pf[1].col=pf[0].col;
-			}
 		}
 		return;
 	}
 	if (beam_offset >= 0) {
 		/* Insert hsync stuff here */
-		sbeamx=ebeamx;
 		beam_offset-=(tv_hsync+tv_width);
 		tv_raster(ebeamy);
 		if (in_draw) {

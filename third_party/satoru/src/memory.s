@@ -134,10 +134,11 @@ wram_W_2:	@wram write ($D000-$DFFF)
 	mov pc,lr
 .text
 @----------------------------------------------------------------------------
-sram_W3:	@32KB cart RAM write ($A000-$BFFF): emulated sram AND its live copy in
-@----------------------------------------------------------------------------
-	@GBA SRAM $8000-$FFFF, which sram.c keeps while a 32KB game runs (ROM: cart RAM
-	@writes are rare)
+@The two writers of a 32KB game's cart RAM ($A000-$BFFF). The one in use lies in IWRAM, where sram_W2
+@and sram_W are, which such a game does not need (set_sram_writer). They ran from ROM, as cart RAM
+@writes are rare: NASCAR 2000 draws there, 800 bytes a frame, and each took 45 cycles more
+sram_W3:	@emulated sram AND its live copy in GBA SRAM $8000-$FFFF, which sram.c keeps while a
+	@32KB game runs. Six instructions
 	.if RESIZABLE
 	.error "sram_W3 needs a fixed XGB_SRAM"
 	.endif
@@ -147,29 +148,31 @@ sram_W3:	@32KB cart RAM write ($A000-$BFFF): emulated sram AND its live copy in
 	sub r1,r1,#0x0C000000-(AGB_SRAM+0x8000-XGB_SRAM)
 	strb r0,[r1]
 	mov pc,lr
-@----------------------------------------------------------------------------
-sram_W4:	@32KB cart RAM write while it is not written through (32K GBA SRAM, or no room):
-@----------------------------------------------------------------------------
-	@emulated sram, and mark it for the auto save when the game disables cart RAM (ROM:
-	@cart RAM writes are rare)
+sram_W4:	@while it is not written through (32K GBA SRAM, or no room): emulated sram, and mark it
+	@for the auto save when the game disables cart RAM. Six instructions
 	ldr_ r1,memmap_tbl+40
 	strb r0,[r1,addy]
-	stmfd sp!,{r0}
-	ldr r1,=sram_dirty_flag
-	mov r0,#1
-	strb r0,[r1]			@(1: written since frame_work last looked; it starts a running count again)
-	ldmfd sp!,{r0}
+	mov r1,#1			@(1: written since frame_work last looked; it starts a running count again)
+	strb_ r1,sram_dirty
 	mov pc,lr
+	mov r0,r0
 @----------------------------------------------------------------------------
 set_sram_writer:	@void set_sram_writer(int mode): cart RAM writes of a 32KB game
 @----------------------------------------------------------------------------
 	@go to sram_W (0), sram_W3 (1: live32) or sram_W4 (2: auto save)
-	ldr r12,=GLOBAL_PTR_BASE	@(r12 for globalptr: called from C only)
-	ldr r1,=sram_W
+	stmfd sp!,{r4-r7,lr}
 	cmp r0,#1
-	ldreq r1,=sram_W3
-	cmp r0,#2
-	ldreq r1,=sram_W4
+	blo 1f
+	adreq r1,sram_W3
+	adrhi r1,sram_W4
+	ldmia r1,{r1,r2,r4-r7}
+	ldr r3,=sram_W2
+	stmia r3,{r1,r2,r4-r7}
+	mov r1,r3
+	b 2f
+1:	bl sram_writer_linked
+	ldr r1,=sram_W
+2:	ldr r12,=GLOBAL_PTR_BASE	@(r12 for globalptr: called from C only)
 	ldr r0,[r12,#sramwptr]
 	str r1,[r12,#sramwptr]
 	ldr r2,[r12,#writemem_tbl+40]
@@ -179,6 +182,26 @@ set_sram_writer:	@void set_sram_writer(int mode): cart RAM writes of a 32KB game
 0:	ldr r2,[r12,#writemem_tbl+44]	@$B000 on its own: MBC6 has a handler there that calls sramwptr
 	cmp r2,r0
 	streq r1,[r12,#writemem_tbl+44]
+	ldmfd sp!,{r4-r7,lr}
+	bx lr
+sram_writer_linked:	@cpu_reset, set_sram_writer: sram_W2 and sram_W as linked, sram_W2 for the size of
+	@the GBA's SRAM. r0-r3=?
+	stmfd sp!,{r4-r7}
+	ldr r0,=__iwram_lma
+	ldr r1,=sram_W2
+	sub r2,r1,#0x03000000
+	add r0,r0,r2
+	ldmia r0,{r2-r7}
+	stmia r1,{r2-r7}
+	ldmfd sp!,{r4-r7}
+	ldr r0,=save_start
+	ldr r0,[r0]
+	cmp r0,#0x6000			@32K GBA SRAM (any other save_start is a 64K layout)
+	ldreq r0,=sram_W2_instruction_save32
+	ldrne r0,=sram_W2_instruction_save64
+	ldr r0,[r0]
+	ldr r1,=sram_W2_modify
+	str r0,[r1]
 	bx lr
 	.ltorg
 

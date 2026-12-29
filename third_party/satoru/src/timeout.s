@@ -61,7 +61,7 @@ shoulder_done:
 	and r2,r0,r3
 	cmp r2,r3		@both are held (C set, Z set)..
 	tsteq r1,r3		@and one of them was pressed now (Z clear)
-	ldrhi r1,=ui
+	ldrhi r1,=ui_key
 	bxhi r1			@do menu
 
 	tst r0,#0x100		@R is held and LEFT or RIGHT pressed now: the screen mode before or the
@@ -168,8 +168,8 @@ mode3_hook_a:	mov r0,r0		@gamespecific.s: bl mode3_band_hook (Pocket Love 2)
 	strb_ r0,lcdctrl0midframe		@Chase HQ likes this
 	
 	ldrb_ r0,sgb_mask
-	movs r0,r0
-	bleq_long copy_gbc_palette
+	movs r0,r0			@(not 0: masked, nearly always nothing to do)
+	bl_long copy_gbc_palette_75
 	
 	@@@
 	@@@bl gbc_chr_update
@@ -356,6 +356,10 @@ vbl_irq:	@line144, LCD on: STAT reads mode 1, raise VBlank. Line 143's HBlank ST
 	ldrb r0,[r1]		@vbl flag
 	and r0,r0,#0xFC
 	orr r0,r0,#0x01
+	ldrb_ r2,lcdyc		@LYC 144: LY=LYC from the start of the line, not only with the VBlank interrupt 24
+	cmp r2,#144		@cycles later, which a loop polling for it never got past (Network Boukenki Bug
+	tsteq r0,#0x40		@Site, whose handler takes over a line). With its own interrupt on it comes with
+	orreq r0,r0,#0x04	@that as before (lyc_changed)
 	strb r0,[r1]		@vbl flag
 	strb r0,[r1,#-12] @FIXME
 	ldrb_ r0,gb_if
@@ -370,10 +374,9 @@ vbl_irq:	@line144, LCD on: STAT reads mode 1, raise VBlank. Line 143's HBlank ST
 	@interrupt comes right behind that RETI. With 24 cycles to go Gex - Enter the Gecko as a GB ran
 	@nop / ld a,(flag) of its wait first, took the interrupt before the and a, went back to HALT with
 	@the flag set and, having just switched the LCD off, never woke. 4 cycles then (VBL_Hook4)
-	ldrb_ r1,reti_late		@(gbz80.s _D9)
-	strb_ r0,reti_late
-	and r2,gb_pc,#0xFF
-	cmp r1,r2
+	ldr_ r1,reti_late		@(gbz80.s _D9)
+	str_ r0,reti_late
+	cmp r1,gb_pc
 	ldrne pc,=vbl_irq_ret
 	add cycles,cycles,#4*CYCLE
 	mov r1,#144
@@ -521,16 +524,59 @@ serial_internal:	@from checkTimerIRQ: a transfer on the internal clock is runnin
 
 	.pushsection .iwram.3, "ax", %progbits	@STAT polling on split lines (Pokémon Prism)
 FF41_R_split:	@STAT before HBlank on a split line: mode 2, then mode 3 (never mode 0)
-	ldr r1,=lcdstat
-	ldrb r0,[r1]
+	ldrb r0,lcdstat
+	adr r1,split_off
+	ldmia r1,{r1,r2}
 	orr r0,r0,#0x03
-	ldr_ r1,cyclesperscanline
-	cmp r1,#SINGLE_SPEED
-	moveq r2,#(456-80-204)*CYCLE
-	movne r2,#(456-80-204)*CYCLE*2
 	cmp cycles,r2			@mode 2 (OAM search) the first 80 dots
 	bicge r0,r0,#0x01
+	cmp r1,gb_pc			@a loop that had nothing to skip: as it is
+	bxeq lr
+	cmp cycles,#72*CYCLE		@time for two passes of a polling loop, or more?
+	ldrge pc,=FF41_split_poll
 	bx lr
+split_off:	.word 0			@(FF41_split_poll)
+split_mode3:	.word (456-80-204)*CYCLE	@(updatespeed)
+	.popsection
+
+	.pushsection .text
+FF41_split_poll:	@from FF41_R_split, r0 = STAT. A polling loop skips whole passes, as on other lines (lcd.s
+	@FF41_R_look_at_top_3): with T added cycles is what the handlers expect. Test Drive Le Mans waits so for the
+	@HBlank some 60 times a frame, 5 passes each, Chiki Chiki Machine Mou Race too. r1,r2 = ?
+	ldr r1,=mode0_start
+	ldr r1,[r1]			@T
+	stmfd sp!,{r1,cycles,lr}
+	add cycles,cycles,r1
+	mov lr,pc
+	ldr pc,=FF41_R_look_at_top_3
+	ldr r2,[sp],#4
+	subs cycles,cycles,r2
+	ldmfd sp!,{r2,lr}
+	bmi 1f
+	cmp cycles,r2			@Nothing skipped, and time enough? It waits for mode 3 or something else: left alone
+	bxne lr				@from now on, this way is much longer than such a read (Antz World Sportz, 4 reads a
+	cmp r2,#128*CYCLE		@line: 16 % slower)
+	ldrge r1,=split_off
+	strge gb_pc,[r1]
+	bx lr
+1:	@It waits for VBlank, the handler has skipped to the line's end and past the interrupt (Bear in the Big Blue
+	@House, Ottifanten - Kommando Stoertebeker): the whole passes before it, the last one reads mode 3. r1 = the
+	@M-cycles of a pass
+	mov cycles,r2
+	orr r0,r0,#0x01
+	mov r1,r1,lsl#(2+CYC_SHIFT)
+	cmp cycles,r1,lsl#4
+	subge cycles,cycles,r1,lsl#4
+	cmp cycles,r1,lsl#3
+	subge cycles,cycles,r1,lsl#3
+	cmp cycles,r1,lsl#2
+	subge cycles,cycles,r1,lsl#2
+	cmp cycles,r1,lsl#1
+	subge cycles,cycles,r1,lsl#1
+	cmp cycles,r1
+	subge cycles,cycles,r1
+	bx lr
+	.ltorg
 	.popsection
 
 	.pushsection .iwram.3, "ax", %progbits
@@ -645,12 +691,11 @@ checkTimerIRQ:
 	str_ r0,dividereg
 
 	ldrb_ r1,timerctrl
-	tst r1,#0x4
-	beq noTimer
-	ands r1,r1,#3
-	moveq r1,#4
-	mov r0,#18
-	sub r1,r0,r1,lsl#1
+	movs r1,r1,lsl#30	@bit 2 (on) to C
+	bcc noTimer
+	mov r1,r1,lsr#29	@bits 0-1, * 2
+	moveq r1,#8
+	rsb r1,r1,#18
 	@timercounter is TIMA<<24 half a line ahead (_FF05W), so the IRQ comes at the line
 	@start nearest the overflow
 	ldr_ r0,timercounter
@@ -660,7 +705,8 @@ checkTimerIRQ:
 	orr r1,r1,#0x04		@4=Timer
 	strb_ r1,gb_if
 	ldrb_ r1,timermodulo
-	add r0,r0,r1,lsl#24	@keep the ticks past the overflow
+	adds r0,r0,r1,lsl#24	@keep the ticks past the overflow
+	movcs r0,r1,lsl#24	@(more of them than TMA leaves to count: Yakouchuu, TMA $FF. It wrapped to 0 there)
 noTimerIRQ:
 	str_ r0,timercounter
 noTimer:
@@ -711,7 +757,13 @@ tick_hdma:
 	@"and $7F" = 0 and hung when the last block went in VBlank). LCD off: one a line, as before
 	ldr r1,=hdma_early		@the line before moved its block already (FF55_R in its HBlank)
 	ldrb r2,[r1]
-	cmp r2,#0
+	cmp r2,#255			@started with the LCD off: waits until it is on (start_hdma)
+	bne 1f
+	tst cycles,#CYC_LCD_ENABLED
+	ldreq pc,=_checkScanlineIRQ
+	mov r2,#0
+	strb r2,[r1]
+1:	cmp r2,#0
 	movne r2,#0
 	strneb r2,[r1]
 	ldrne pc,=_checkScanlineIRQ
@@ -721,31 +773,19 @@ tick_hdma:
 	cmp r1,#144
 	ldrhs pc,=_checkScanlineIRQ
 0:
-    @ Decrement _dma_blocks_remaining
-    ldr r1,=_dma_blocks_remaining
-    ldrb r2,[r1]
-    sub r2,r2,#1
-    strb r2,[r1]
-    
-    @ If _dma_blocks_remaining == 0, call DoDma
-    cmp r2,#0
+    ldrb_ r2,dma_blocks_remaining
+    subs r2,r2,#1
+    strb_ r2,dma_blocks_remaining
     ldrne pc,=_checkScanlineIRQ
-    @ Fall through to call_dodma
-call_dodma:
-    @ Call DoDma
-    
-    stmfd sp!,{r0-r12,lr}
+    @ the last block: copy them all (ROM banks as it started). DoDma_hdma keeps r4-r11
+    stmfd sp!,{r0,r3,r12,lr}
     ldrb_ r0,dma_blocks_total
-    lsl r0,r0,#4
-    bl_long DoDma_hdma  @ Call DoDma if we're doing HDMA (ROM banks as it started)
-    ldmfd sp!,{r0-r12,lr}
-    
-    @ Set _dma_blocks_remaining and _dma_blocks_total to 0
+    mov r0,r0,lsl#4
+    bl_long DoDma_hdma
+    ldmfd sp!,{r0,r3,r12,lr}
     mov r2,#0
-    ldr r1,=_dma_blocks_remaining
-    strb r2,[r1]
-    ldr r1,=_dma_blocks_total
-    strb r2,[r1]
+    strb_ r2,dma_blocks_remaining
+    strb_ r2,dma_blocks_total
     ldr pc,=_checkScanlineIRQ
 	.ltorg
 	.popsection
@@ -856,6 +896,14 @@ quickhack_frame:	@from line144, every 3rd or 4th frame: quickhackfinder (speedha
 @----------------------------------------------------------------------------
 line0_work:	@from line0, every frame. r0,r1 = ?
 @----------------------------------------------------------------------------
+	ldr r0,=layout_want		@another layout of the fast RAM (layout.c)? Only here: no code that
+	ldrb r0,[r0]			@moves is running
+	cmp r0,#0
+	beq 0f
+	stmfd sp!,{r3,r12,lr}
+	blx_long layout_tick		@(may move the GB's banks: gb_pc in cpuregs, where line0 has saved it)
+	ldmfd sp!,{r3,r12,lr}
+0:
 	ldrb_ r0,lcdctrl		@line 0 starts with the window on and WY 0: WY is met for this frame
 	ldrb_ r1,windowY		@(lcd.s entermode1_n). What newmode noted in VBlank does not count.
 	and r0,r0,#0x20
@@ -879,19 +927,50 @@ line0_work:	@from line0, every frame. r0,r1 = ?
 	ldrne r1,=fs_idle_hook
 	cmpne r0,r1
 	ldrne r2,=OBJL_LEARN_ON
+0:	ldr r1,=objl_learn_W		@(objl_learn_lit: full screen has fs_oam_W there for the rest of
+	.if OBJL_ONE			@a frame with OAM writes during its lines, objl_band)
+	cmp r0,#1
+	bne 0f
+	ldr r0,=objl_src		@tracking, and this frame is sampled: its first write only
+	ldr r0,[r0]
+	cmp r0,#0
+	ldrne r2,=OBJL_LEARN_ON
+	ldrne r1,=objl_first_W
+	.endif
 0:	ldr r0,=objl_learning
 	str r2,[r0]
-	ldr r2,=objl_learn_W		@(objl_learn_lit: full screen has fs_oam_W there for the rest of
-	str r2,[r0,#12]			@a frame with OAM writes during its lines, objl_band)
+	str r1,[r0,#12]
 	ldrb_ r0,autoborderstate	@SGB border reboot pending (1), or the auto save counting down:
-	ldrb_ r1,autosave_wait		@frame_work (otherwise nothing to do)
+	ldrb_ r1,sram_dirty		@frame_work (otherwise nothing to do); or no count, if the game never
+					@disables its cart RAM. (A count that runs means nothing without a write)
 	cmp r0,#1
 	orreq r1,r1,#1
 	movs r1,r1
 	bxeq lr
 @----------------------------------------------------------------------------
-frame_work:	@from line0, once per frame while autoborderstate is 1 or autosave_wait is set
+frame_work:	@from line0, once per frame while autoborderstate is 1 or cart RAM was written to
 @----------------------------------------------------------------------------
+	stmfd sp!,{lr}
+	bl frame_work_save
+	ldr r0,=AUTOSAVE_MENU		@the menu waits until the game has finished saving (sram.c ui_key)
+	ldrb r0,[r0]
+	cmp r0,#0
+	ldmeqfd sp!,{pc}
+	ldr r1,=ui_wait
+	mov lr,pc
+	bx r1
+	cmp r0,#0
+	ldmfd sp!,{lr}
+	bxeq lr
+	ldr r1,=REG_P1			@now: as the keys do it in line0
+	ldrh r0,[r1]
+	eor r0,r0,#0xff
+	eor r0,r0,#0x300
+	str_ r0,AGBjoypad
+	ldr lr,=line0x
+	ldr r1,=ui
+	bx r1
+frame_work_save:
 	stmfd sp!,{lr}
 	ldrb_ r0,autoborderstate
 	cmp r0,#1
@@ -902,45 +981,160 @@ frame_work:	@from line0, once per frame while autoborderstate is 1 or autosave_w
 	ldr_ r0,frame
 	ldr_ r1,auto_border_reboot_frame
 	cmp r0,r1
-	blge_long loadcart_after_sgb_border
+	blt 0f
+	bl_long loadcart_after_sgb_border
+#if CARTSRAM
+	blx_long autoload_after_border	@(sram.c)
+#endif
 0:	@Auto save: pack the cart RAM once the game has kept it disabled for autosave_wait frames
 	@(RamEnable starts the count), not at every disable: games that switch cart RAM on and
 	@off for every few bytes (Polished Crystal's new game) would otherwise pack it thousands
 	@of times
-	@A count that runs starts again in a frame with a cart RAM write: the save comes 30 frames
-	@after the last one (Robopon, HuC-3, writes in nearly every frame). sram_W4 sets
-	@sram_dirty_flag to 1 at each write and this makes it 2: the count is not restarted by the
+	@A count that runs starts again in a frame with a cart RAM write: the save comes 20 frames
+	@after the last one (Pokemon Gold says about 38 frames after it that the game is saved: it has to be by
+	@then. Robopon, HuC-3, writes in nearly every frame). sram_W4 sets
+	@sram_dirty to 1 at each write and this makes it 2: the count is not restarted by the
 	@write itself, which cost every game that works in 32KB of cart RAM 4 instructions in ROM a
 	@write (Zen-Nihon Shounen Soccer Taikai: 4.4k cycles a frame, 92.6 -> 90.3 % of full speed)
 	ldrb_ r0,autosave_wait
 	cmp r0,#0
-	ldmeqfd sp!,{pc}
-	ldr r1,=sram_dirty_flag
-	ldrb r2,[r1]
+	beq autosave_look
+	ldr r1,=autosave_early		@(a hack of Pokemon: does it say that the game is saved?)
+	ldrb r1,[r1]
+	cmp r1,#1
+	bne 3f
+	ldr r1,=autosave_said
+	mov lr,pc
+	bx r1
+	movs r1,r0
+	mov r0,#0
+	strneb_ r0,autosave_wait
+	bne 1f
+	ldrb_ r0,autosave_wait
+3:	ldrb_ r2,sram_dirty
 	cmp r2,#1
 	moveq r2,#2
-	streqb r2,[r1]
-	moveq r0,#30
+	streqb_ r2,sram_dirty
+	moveq r0,#20
+	ldreq r3,=autosave_writes	@(sram.c: does the game write in one frame, or in many?)
+	ldreqb r1,[r3]
+	addeq r1,r1,#1
+	streqb r1,[r3]
 	subs r0,r0,#1
+	ldrne r1,=autosave_early	@0, or 18: Pokemon TCG says so soon that it is saved
+	ldrneb r1,[r1]
+	cmpne r0,r1
+	movls r0,#0
 	strb_ r0,autosave_wait
-	ldmnefd sp!,{pc}
-	ldrb_ r0,mapperdata+2		@cart RAM still disabled?
-	and r0,r0,#0x0F
+	cmp r0,#0
+	bne autosave_look
+	ldrb_ r1,mapperdata+2		@cart RAM still disabled?
+	and r0,r1,#0x0F
 	cmp r0,#0x0A
 	bne 1f
 	ldr_ r0,memmap_tbl+0		@enabled again: its next disable starts a new count. Not
 	ldrb r0,[r0,#0x147]		@on a HuC-3 cart ($FE; mappers.s huc3mode): Robopon has
 	cmp r0,#0xFE			@cart RAM on in nearly every frame, and the count ran from
-	ldmnefd sp!,{pc}		@its last write (sram_W4)
+	beq 1f				@its last write (sram_W4)
+	cmp r0,#0xFF			@HuC-1: $1A is disabled, too (HUC1ramenable)
+	cmpeq r1,#0x1A
+	ldmnefd sp!,{pc}
 1:
-	ldr r1,=sram_dirty_flag
-	ldrb r1,[r1]
+	ldrb_ r1,sram_dirty
 	movs r1,r1
 	ldmeqfd sp!,{pc}
 	ldr r1,=auto_save_sram_hook
 	mov lr,pc
 	bx r1
 	ldmfd sp!,{pc}
+autosave_look:	@games that never let the count end, or never start it (sram.c auto_save_check)
+	ldr_ r0,frame
+	tst r0,#15
+	ldmnefd sp!,{pc}
+	mov r0,r0,lsr#4
+	and r0,r0,#7
+	ldrb_ r1,mapperdata+2
+	and r1,r1,#0x0F
+	subs r1,r1,#0x0A		@(0: cart RAM enabled, but for HuC-3, as above)
+	bne 2f
+	ldr_ r2,memmap_tbl+0
+	ldrb r2,[r2,#0x147]
+	cmp r2,#0xFE
+	moveq r1,#1
+	cmp r2,#0xFF
+	ldreqb_ r1,mapperdata+2
+	subeq r1,r1,#0x0A
+2:	ldrb_ r2,autosave_wait
+	ldr r3,=auto_save_check
+	mov lr,pc
+	bx r3
+	ldmfd sp!,{pc}
+	global_func on_stack
+on_stack:	@int on_stack(int (*f)(u32), u8 *sp, u32 arg) (C): f(arg) with its stack below sp
+	ldr r3,=OBAND_STATE		@in or above the per-line state that interrupts write to? They see by the word before each of its
+	cmp r1,r3			@blocks (OPL_MAGIC) that it is intact, and save code comes to that word last, or not at all. Taken
+	bls 0f				@away, they leave it alone until cleanup_ewram. Only if it is there: else it is save data by now,
+	str lr,[sp,#-4]!		@and bgp_reset would write into that
+	ldr lr,=OPL_MAGIC
+	ldr r12,[r3]
+	cmp r12,lr
+	moveq r12,#0
+	streq r12,[r3]
+	ldr r3,=OPL_STATE
+	ldr r12,[r3]
+	cmp r12,lr
+	moveq r12,#0
+	streq r12,[r3]
+	ldr lr,[sp],#4
+0:	stmfd r1!,{r4,lr}
+	mov r4,sp
+	mov sp,r1
+	mov r1,r0
+	mov r0,r2
+	mov lr,pc
+	bx r1
+	mov r1,sp
+	mov sp,r4
+	ldmfd r1!,{r4,lr}
+	bx lr
+	global_func autosave_sum
+autosave_sum:	@u32 autosave_sum(const u8 *p, u32 size) (C). Each word changes the sum by a step that can be undone (add
+	stmfd sp!,{r4-r10}	@or eor), so that a single other word never gives the same one. The sum is turned, not
+	ldr r2,=0x9E3779B9	@the words, and never as regular as they are (r2 at the start, and the number added):
+0:	ldmia r0!,{r3-r10}	@with list_sum32 32 bytes of $00 gave the same as 32 of $FF, and a game that had cleared
+	add r2,r3,r2,ror#7	@its cart RAM had changed nothing
+	add r2,r4,r2,ror#28
+	add r2,r5,r2,ror#11
+	add r2,r6,r2,ror#13
+	add r2,r7,r2,ror#18
+	add r2,r8,r2,ror#25
+	add r2,r9,r2,ror#4
+	eor r2,r10,r2,ror#15
+	add r2,r2,#0x9D000000
+	subs r1,r1,#32
+	bgt 0b
+	mov r0,r2
+	ldmfd sp!,{r4-r10}
+	bx lr
+	.ltorg
+	global_func list_sum32
+list_sum32:	@the same (C), for sram.c list_sum: it is in GBA SRAM while the list is changed (listnote), where the
+	stmfd sp!,{r4-r10}	@next version of Satoru has to find it right. Not to be changed
+	mov r2,#1
+0:	ldmia r0!,{r3-r10}
+	add r2,r3,r2,ror#27
+	eor r2,r2,r4,ror#31
+	add r2,r2,r5,ror#22
+	eor r2,r2,r6,ror#13
+	add r2,r7,r2,ror#19
+	eor r2,r2,r8,ror#5
+	add r2,r2,r9,ror#17
+	eor r2,r2,r10,ror#9
+	subs r1,r1,#32
+	bgt 0b
+	mov r0,r2
+	ldmfd sp!,{r4-r10}
+	bx lr
 
 _irqGBZ80_:
 	tst r0,#0x08			@Serial
@@ -983,7 +1177,7 @@ ie_push:	@in: gb_pc=vector, gb_sp=new SP, addy=memmap base for $Fxxx, r0=PC high
 	mov r1,#1
 	bic r2,r2,r1,lsl r0		@acknowledge the new choice
 1:	strb_ r2,gb_if
-2:	adr_ r2,memmap_tbl
+2:	adr_pcr
 	ldr pc,=doIRQ_pushed
 	.ltorg
 .popsection
@@ -996,5 +1190,6 @@ sleeptime: .word 0x7F000000 @sleeptime_
 dontstop: .byte 0 @dontstop_
 g_hackflags: .byte 0 @hackflags
 g_hackflags2: .byte 0 @hackflags2
- .byte 0
+	.global sram_used_frame
+sram_used_frame: .byte 0 @sram_used
 @----------------------------------------------------------------------------

@@ -2,27 +2,14 @@
 
 This directory contains the build inputs from
 [voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba)
-branch `main` at commit `b3a1c086ef5aa84865db62a21bf09e54c50ce782`
-(GBAvid v1.0.5; bounded launch-ABI parser and upstream audit fixes). (File Browser
-controls moved to Controls page 3; on top of
-`0bd5dbe1ef11106a70e7ef0fd56d32b1ce39719a`
-`3afa421`: PocketNES palette-ramp menu text at full brightness
-(`d40ee52`) and tidied Controls/About text with the 1.0.2 version
-string (`0bd5dbe`); earlier `7fa3526` menu-font/About/oversize-
-autoplay fixes remain: PocketNES-font menu text, B-exit removal,
-anywhere large-file streaming with a robust SuperCard exit
-fallback, shaded-font/single-pass BFS card scan, and direct play
-by kernel-passed full path — the third ABI string added by DSSMM
-PR #34 in SuperFW and ported to the EZ lanes),
-directory `gbavid/`:
+branch `main` at commit `6a2dcd7ad05d66e3190a57cb680c4ed0e1953a4f`
+(GBAvid v1.0.6), directory `gbavid/`:
 the AGV video player PogoShell plugin (`plugin/`, DSSMM entry
 preserving the kernel argument block, appended-file autoplay and SD
 streaming) plus the `gbaSD` SD-access layer it builds against
 (`gbaSD/src`, `gbaSD/include`, `gbaSD/fatfs`, with its `LICENSE` and
-`CREDITS.md`). The upstream offline converter bundle
-(`converter/`, including the WASM ffmpeg core) and the pristine
-`upstream-player/` reference copies are excluded: they are host-side
-encoding/reference material, not firmware build inputs. The synthetic
+`CREDITS.md`). The host-only `converter/ffmpeg-core/ffmpeg-core.wasm` remains excluded.
+The synthetic
 sample encoder (`encoder/make_sample_agv.py`) is included for test
 sample generation.
 
@@ -39,8 +26,7 @@ efbbd4a7545e469a2f886b35eda8da1d62f5bf040f31536bbc08acb3d82ba538,
 with the documented devkitARM toolchain).
 Generated outputs are never committed. Vendor history is a squashed
 copy from the pinned upstream tree; this note is the provenance
-record. The upstream offline encoder GUI (`exe/`, `converter/`) is
-excluded as host-side material, as before.
+record.
 
 Update (2026-12-14): `plugin/Makefile` BUILD_NUMBER pinned to
 the `gbavid-v1.0.3` tag count (1660) and the browser/scanning

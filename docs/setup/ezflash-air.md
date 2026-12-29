@@ -50,8 +50,9 @@ art, `0x0000` is transparent and a nonzero near-black remains visible.
 
 ## Other systems and plugins
 
-Third-party plugin execution is not implemented as a supported AIR feature.
-The host test image contains a plugin fixture, but that is test coverage, not
-user-facing compatibility. Do not copy `SYSTEM/PLUG` files expecting them to
-launch. GB/GBC, NES and other system icons or artwork do not imply an AIR
-emulator is available.
+The development AIR package stages Satoru v2.0 separately. Copy
+`SYSTEM/PLUG/gb.gba` and `SYSTEM/PLUG/gbc.gba` from `ezfair/build-package/`
+to those same paths on the SD card for Game Boy and Game Boy Color.
+The published v8.5.0 package has its own built-in Satoru.
+AIR plugin tests exercise the software loader; cartridge execution is
+still untested.

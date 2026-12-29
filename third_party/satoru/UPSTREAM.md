@@ -2,18 +2,18 @@
 
 This directory contains the build inputs from
 [voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba)
-branch `main` at commit `d361a2ed10c9246cdb11cf8f3ea36efbd091cdf2`
-(Merkin’s Mix Satoru v1.13 plus PogoShell ROM-name walk hardening),
-directory `satoru/`:
+branch `main` at commit `ffa4229b1830ebb51ed05656050c4701a56d7b89`
+(Merkin’s Mix Satoru v2.0), directory `satoru/`:
 
 - `Makefile`
 - `src/`
 - `LICENSE` (GNU GPL v2)
 - `PERMISSIONS.md`
+- `src/minilzo.107/COPYING` (GPL v2 or later, Markus F. X. J. Oberhumer)
 
-That tree is Merkin's Mix of Excalica's Satoru v0.99-rc1 (upstream credits
+The current copy has no DSSMM-local edits. That tree is Merkin's Mix of Excalica's Satoru v2.0 (upstream credits
 to FluBBa, Dwedit, and others are in the pogo.gba release notes and
-`LICENSES/THIRD_PARTY_NOTICES.md` in the v0.99-rc1 download). It supersedes
+`LICENSES/THIRD_PARTY_NOTICES.md` at the pinned pogo.gba commit). It supersedes
 the previous direct Excalica vendoring (commit
 `5dc935226636a009af70a1350a05e32f67a52cfe`): the DSSMM menu/loader
 adaptations that used to live in per-lane `scripts/satoru-dssmm.patch`
