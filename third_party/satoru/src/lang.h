@@ -7,7 +7,7 @@ enum { CT_TITLE, CT_DAYS, CT_HOUR, CT_MIN, CT_SEC, CT_HALT, CT_CARRY, CT_YEAR, C
 	CT_WDAY, CT_GBA, CT_ADD_H, CT_ADD_D, CT_ADD_W, CT_RESET, CT_SAVE, CT_SAVED, CT_DISCARD, CT_NOGBA,
 	CT_HELP, CT_USEGBA, CT_EDIT, CT_CARDDAY, CT_HELP2, CT_GAMETIME, CT_LOADSAVE, CT_NOTIME, CT_NOTFOR, CT_COUNT };
 typedef struct {
-	const char *bauto, *aauto, *lang, *langname, *display, *other, *speed, *sleep, *save, *load, *sram, *restart, *exit, *on, *by, *vsync, *fps, *autosleep, *swapab, *autoload, *askload, *gameboy, *sgbborder, *satoruborder, *gbmode, *gbmodeline, *gborder, *loading, *selectrom, *identgba, *palette, *gamma, *gbccolors, *screen, *sgbpalnum, *autosave, *dblspeed, *lcdhack, *ewram, *romspeed, *statesave, *stateload, *erase, *selectdel, *new, *writeerr, *deletesaves, *saving, *freeup, *bytes, *enough, *romnotfound;
+	const char *bauto, *aauto, *lang, *langname, *display, *other, *speed, *sleep, *save, *load, *sram, *restart, *exit, *on, *by, *vsync, *fps, *autosleep, *swapab, *autoload, *askload, *gameboy, *sgbborder, *gbmode, *gbmodeline, *gborder, *loading, *selectrom, *identgba, *palette, *gamma, *gbccolors, *screen, *sgbpalnum, *autosave, *dblspeed, *lcdhack, *ewram, *romspeed, *statesave, *stateload, *erase, *selectdel, *new, *writeerr, *deletesaves, *saving, *freeup, *bytes, *enough, *romnotfound;
 	const char *notsaved[3];	//no room, and the delete menu was left: what that means, back, go on (sram.c not_saved)
 	const char *notloaded[3];	//the same for the cart RAM of a state to be loaded
 	const char *nostates[2];	//a game whose save takes all of GBA SRAM has no saved states (sram.c no_states)
@@ -16,7 +16,6 @@ typedef struct {
 	const char *half[5];		//a game that needs more cart RAM than there is, at its start, and go on (sram.c half_save)
 	const char *noload, *nostate[2];	//no room to load a state; or to save one, for it is kept for the games' cart RAM
 	const char *autosaveoff[4];	//other settings, with the auto save off: some games are only saved when the menu opens
-	const char *greeting[3];	//the Christmas design's picture (ui.c greeting_run), and how to go on
 	const char *onoff[3];
 	const char *yesno[2];
 	const char *vsyncv[3];

@@ -1,5 +1,6 @@
 #include "includes.h"
 #include "cheats.h"
+#if CHEATS
 
 //Cheats: GameShark codes for the Game Boy, 8 hex digits TTVVLLHH: the byte VV goes to the address
 //HHLL once a frame, as the GameShark cartridge writes it from its VBlank routine. TT is 01 (or 00)
@@ -635,3 +636,24 @@ void cheat_apply(void)
 		*p = c[1];
 	}
 }
+
+
+#else
+
+int cheat_table_skip(const u8 *p) { (void)p; return 0; }
+u32 cheat_key(const u8 *rom) { (void)rom; return 0; }
+int cheat_game(cheat_list_t *l) { if (l) { l->table = 0; l->first = 0; } return 0; }
+const u8 *cheat_next(const u8 *c) { return c; }
+const char *cheat_name(const cheat_list_t *l, const u8 *c) { (void)l; (void)c; return ""; }
+int cheat_asks(const u8 *c) { (void)c; return 0; }
+void cheat_clear(void) {}
+int cheat_is_on(const u8 *c, int *value) { (void)c; if (value) *value = 0; return 0; }
+int cheat_set(const u8 *c, int on, int value) { (void)c; (void)on; (void)value; return 0; }
+void cheat_apply(void) {}
+void cheat_rebuild(void) {}
+void cheat_stale(void) {}
+int cheat_remember(void) { return 1; }
+void cheat_restore(void) {}
+int cheat_bank0(void) { return 0; }
+
+#endif

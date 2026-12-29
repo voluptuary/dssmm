@@ -105,12 +105,16 @@ else ifeq ($(VARIANT),everdrive_tilt)
 VARIANTDEFS	:=	-DRTC_ALWAYS_ON=1 -DEVERDRIVE_TILT=1
 else ifeq ($(VARIANT),superchis)
 VARIANTDEFS	:=	-DSLOW_ROM_CART=1
+else ifeq ($(VARIANT),superfw)
+# SuperFW SD/Lite lane: SuperCard-family wait states, no cheat DB/menu.
+VARIANTDEFS	:=	-DSLOW_ROM_CART=1
+CHEATS		?=	0
 else ifeq ($(VARIANT),rumble)
 VARIANTDEFS	:=	-DRUMBLE_GPIO_BUILD=1
 else ifeq ($(VARIANT),batteryless_carts)
 VARIANTDEFS	:=	-DFLASHCART=1
 else ifneq ($(VARIANT),)
-$(error Unknown VARIANT "$(VARIANT)": use ezflash, supercard, ezo, ezode, everdrive, everdrive_tilt, superchis, rumble or batteryless_carts)
+$(error Unknown VARIANT "$(VARIANT)": use ezflash, supercard, superfw, ezo, ezode, everdrive, everdrive_tilt, superchis, rumble or batteryless_carts)
 endif
 
 # Optional feature overrides for the DSSMM lanes (and any cart without a
@@ -118,6 +122,9 @@ endif
 ifdef RTCSUPPORT
 VARIANTDEFS	+=	-DRTCSUPPORT=$(RTCSUPPORT)
 endif
+# Optional cheat database/menu. The superfw variant defaults to 0.
+CHEATS	?=	1
+VARIANTDEFS	+=	-DCHEATS=$(CHEATS)
 
 CFLAGS	+=	$(VARIANTDEFS)
 ASFLAGS	+=	$(VARIANTDEFS)
@@ -162,7 +169,11 @@ CFILES		:=	$(filter-out fsblink.c,$(CFILES))	# (behind the others, see OFILES)
 CPPFILES	:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.cpp)))
 SFILES		:=	all.s
 DATA1		:=	font.lz77
-DATA2		:=	designs.bin borders.bin titles.bin plates.bin cheatdb.bin xmas.bin xmaspal.bin
+ifeq ($(CHEATS),1)
+DATA2		:=	designs.bin cheatdb.bin
+else
+DATA2		:=	designs.bin
+endif
 DATA3		:=	#../satoru_mb.gba
 
 #---------------------------------------------------------------------------------

@@ -151,12 +151,6 @@ sgb_reset:
 	bic r1,r1,#2
 	strb_ r1,satoru_border
 0:
-	ldrb_ r1,satoru_border	@menu switch on and no border shown: the Satoru border
-	tst r1,#1
-	ldrneb_ r1,_ui_border_visible
-	eorne r1,r1,#2
-	tstne r1,#2
-	blxne_long satoru_border_load
 	bl move_ui
 	bl_long update_ui_border_masks
 	ldrb_ r0,autoborder_wait	@dry run ends 255 frames on, or as autoborder_lookup listed the game

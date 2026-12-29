@@ -82,5 +82,9 @@
 
 #define SPEEDHACKS_OLD 0
 
+#ifndef CHEATS
+#define CHEATS 1
+#endif
+
 
 #endif

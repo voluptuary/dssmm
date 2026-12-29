@@ -9,7 +9,6 @@ EWRAM_BSS u8 language;	//0 English, 1 German, 2 Spanish, 3 French, 4 Italian (co
 const lang_t langs[LANG_COUNT] =
 {
 	{	//EN
-		.greeting = { "Merry Christmas", "and a Happy New Year!", "Press any key" },
 		.bauto = "B autofire: ",
 		.aauto = "A autofire: ",
 		.lang = "Language: ",
@@ -35,7 +34,6 @@ const lang_t langs[LANG_COUNT] =
 		.autosaveoff = { " Save in the game, then open", " this menu! Or some games", " lose it when switched off.", " Pokemon saves at once." },
 		.gameboy = "Game Boy: ",
 		.sgbborder = "Auto SGB border: ",
-		.satoruborder = "Satoru border: ",
 		.gbmode = "GB mode",
 		.gbmodeline = "Mode: ",
 		.gborder = "Order: ",
@@ -96,7 +94,6 @@ const lang_t langs[LANG_COUNT] =
 		.paledit = { "Pad: colour, A: edit", "Left/Right: R G B", "Up/Down: value, A: done", "B: save and back" },
 	},
 	{	//DE
-		.greeting = { "Frohe Weihnachten", "und ein gutes neues Jahr!", "Taste druecken" },
 		.bauto = "B-Dauerfeuer: ",
 		.aauto = "A-Dauerfeuer: ",
 		.lang = "Sprache: ",
@@ -122,7 +119,6 @@ const lang_t langs[LANG_COUNT] =
 		.autosaveoff = { " Nach dem Speichern dieses", " Menue oeffnen! Sonst ist der", " Stand mancher Spiele weg.", " Pokemon sichert sofort." },
 		.gameboy = "Game Boy: ",
 		.sgbborder = "Auto-SGB-Rahmen: ",
-		.satoruborder = "Satoru-Rahmen: ",
 		.gbmode = "GB-Modus",
 		.gbmodeline = "Modus: ",
 		.gborder = "Reihenfolge: ",
@@ -183,7 +179,6 @@ const lang_t langs[LANG_COUNT] =
 		.paledit = { "Pad: Farbe, A: aendern", "Links/Rechts: R G B", "Hoch/Runter: Wert, A: fertig", "B: speichern und zurueck" },
 	},
 	{	//ES
-		.greeting = { "Feliz Navidad", "y felices fiestas!", "Pulsa un boton" },
 		.bauto = "Turbo B: ",
 		.aauto = "Turbo A: ",
 		.lang = "Idioma: ",
@@ -209,7 +204,6 @@ const lang_t langs[LANG_COUNT] =
 		.autosaveoff = { " Tras guardar en el juego,", " abre este menu! Si no, en", " algunos se pierde al apagar.", " Pokemon guarda al momento." },
 		.gameboy = "Game Boy: ",
 		.sgbborder = "Borde SGB auto: ",
-		.satoruborder = "Borde Satoru: ",
 		.gbmode = "Modo GB",
 		.gbmodeline = "Modo: ",
 		.gborder = "Orden: ",
@@ -270,7 +264,6 @@ const lang_t langs[LANG_COUNT] =
 		.paledit = { "Cruceta: color, A: editar", "Izq./Der.: R G B", "Arriba/Abajo: valor, A: ok", "B: guardar y volver" },
 	},
 	{	//FR
-		.greeting = { "Joyeux Noel", "et bonne annee !", "Appuie sur une touche" },
 		.bauto = "Tir auto B: ",
 		.aauto = "Tir auto A: ",
 		.lang = "Langue: ",
@@ -296,7 +289,6 @@ const lang_t langs[LANG_COUNT] =
 		.autosaveoff = { " Apres avoir sauve dans le", " jeu, ouvrez ce menu, sinon", " la partie peut etre perdue.", " Pokemon sauve aussitot." },
 		.gameboy = "Game Boy: ",
 		.sgbborder = "Bordure SGB auto: ",
-		.satoruborder = "Bordure Satoru: ",
 		.gbmode = "Mode GB",
 		.gbmodeline = "Mode: ",
 		.gborder = "Ordre: ",
@@ -357,7 +349,6 @@ const lang_t langs[LANG_COUNT] =
 		.paledit = { "Croix: couleur, A: modifier", "Gauche/Droite: R G B", "Haut/Bas: valeur, A: fini", "B: sauver et retour" },
 	},
 	{	//IT
-		.greeting = { "Buon Natale", "e felice anno nuovo!", "Premi un tasto" },
 		.bauto = "Turbo B: ",
 		.aauto = "Turbo A: ",
 		.lang = "Lingua: ",
@@ -383,7 +374,6 @@ const lang_t langs[LANG_COUNT] =
 		.autosaveoff = { " Dopo aver salvato nel gioco", " apri questo menu! O alcuni", " giochi perdono la partita.", " Pokemon salva subito." },
 		.gameboy = "Game Boy: ",
 		.sgbborder = "Bordo SGB auto: ",
-		.satoruborder = "Bordo Satoru: ",
 		.gbmode = "Modo GB",
 		.gbmodeline = "Modo: ",
 		.gborder = "Ordine: ",

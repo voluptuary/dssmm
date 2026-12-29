@@ -41,7 +41,7 @@ EWRAM_BSS char pogoshell=0;
 #endif
 //Always defined, also with RTCSUPPORT 0: the UI and the config keep the
 //clock/design/border flags even when the clock code is not built.
-EWRAM_BSS char rtc=0;	//bit 0: the cart has a clock, bit 1: not used for the games' clocks (ui.c), bit 2: white_seen (ui.h), bits 4 and 5: Satoru border 0-2 (ui.h BORDER_NOW)
+EWRAM_BSS char rtc=0;	//bit 0: the cart has a clock, bit 1: not used for the games' clocks (ui.c), bit 2: white_seen (ui.h)
 EWRAM_BSS char gameboyplayer=0;
 EWRAM_BSS char gbaversion;
 
@@ -345,8 +345,8 @@ int rom_fast(void)
 {
 	return (REG_WAITCNT & ROM_WAIT_BITS) == ROM_WAIT_FAST;
 }
-//The Satoru borders, the title pictures and the tiles' plates are left out: only pictures, but
-//290 KB, and the start would take 7 frames longer. n: the bytes in front of them, m: behind them
+//The large DATA2 blobs are left out: only data, but big, and the start would take longer.
+//n: the bytes in front of them, m: behind them.
 static u32 rom_sums(u32 (*sum)(u32 address, u32 bytes), u32 n, u32 behind, u32 m)
 {
 	return sum(0x08000000, n) + sum(behind, m);
@@ -354,7 +354,12 @@ static u32 rom_sums(u32 (*sum)(u32 address, u32 bytes), u32 n, u32 behind, u32 m
 void rom_speed(int fast)
 {
 	extern const u32 romsum[], romsum_end[];
-	extern const u8 borders_bin[], plates_bin_end[];	//(next to each other: Makefile DATA2)
+	extern const u8 designs_bin[];
+#if CHEATS
+	extern const u8 cheatdb_bin_end[];	//(next to each other in Makefile DATA2)
+#else
+	extern const u8 designs_bin_end[];
+#endif
 	extern u8 __rom_end__[];
 	u32 code[24];
 	u32 (*sum)(u32 address, u32 bytes) = (u32 (*)(u32, u32))code;
@@ -369,8 +374,12 @@ void rom_speed(int fast)
 	{
 		return;
 	}
-	n = ((u32)borders_bin - 0x08000000) & ~31;
-	behind = ((u32)plates_bin_end + 31) & ~31;
+	n = ((u32)designs_bin - 0x08000000) & ~31;
+#if CHEATS
+	behind = ((u32)cheatdb_bin_end + 31) & ~31;
+#else
+	behind = ((u32)designs_bin_end + 31) & ~31;
+#endif
 	m = ((u32)__rom_end__ - behind) & ~31;
 	memcpy(code, romsum, (u8*)romsum_end - (u8*)romsum);
 	slow = rom_sums(sum, n, behind, m);

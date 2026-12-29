@@ -2,7 +2,7 @@
 
 This directory contains the build inputs from
 [voluptuary/pogo.gba](https://github.com/voluptuary/pogo.gba)
-branch `main` at commit `ffa4229b1830ebb51ed05656050c4701a56d7b89`
+branch `main` at commit `e2ca54eb34504cbb997afb8cf3bc4010ee69b44e`
 (Merkin’s Mix Satoru v2.0), directory `satoru/`:
 
 - `Makefile`
@@ -93,3 +93,8 @@ not firmware build inputs and are omitted from this curated vendor tree;
 the checked source contains the applied fix.
 
 Refresh (2026-12-22): Satoru from pogo.gba `f134835a` (upstream v1.20 subtree merge `d8512d12`, regenerated Merkin's Mix patches `960e2bd0`, savestate loader fixes, menu markers). Three-way merged with our adapted tree as base/ours/theirs; our RTCSUPPORT guards survived. Merged by commit, not version.
+
+Refresh (2026-12-29): the current pin `e2ca54eb34504cbb997afb8cf3bc4010ee69b44e`
+includes pogo.gba's removal of redundant art and its optional no-cheat build.
+DSSMM uses the default cheat-enabled `ezflash` and `supercard` variants.
+SuperCard SD/Lite are pinned separately to v1.20 under `third_party/satoru-v1.20`.
