@@ -3,7 +3,7 @@ set -euo pipefail
 
 output=$(realpath -m "$1")
 script_dir=$(cd -- "$(dirname -- "$0")" && pwd)
-revision=75e1f1b5070d0a235f0ca74877944e07a291e5e8
+revision=d1b1269a4d08c47176808ac31c5e4761959b7ab5
 vendor=$(cd -- "$script_dir/../../third_party/a26" && pwd)
 
 if [ ! -f "$vendor/build.sh" ] || [ ! -d "$vendor" ]; then
