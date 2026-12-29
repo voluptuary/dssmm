@@ -587,6 +587,23 @@ log.
   body was updated by appending one kernel-fix bullet to the existing notes.
   Hosted CI run `50542666121` succeeded; the other AIR assets were preserved.
 
+### 2026-12-29 — pogo.gba plugin roll and hardware-test builds
+
+- Build 2546 source `d38fb9f8`: stripped Satoru v2.0 (`e2ca54eb`), 2600 GBA
+  v1.0.0 (`d1b1269a`), and GBAvid v1.0.6 (`6a2dcd7a`). SuperCard SD and Lite
+  stay pinned to Satoru v1.20. Chis retains all previous players, including
+  cheat-enabled Satoru v2.0, with the two-part SDRAM asset copy around the
+  fixed NOR payloads. AIR stages Satoru under `SYSTEM/PLUG` separately.
+- All five lane verifiers and `make check-agent` passed.
+  Logs: `build/verify-ezfomegade.log`, `build/verify-ezfomega.log`, `build/verify-ezfblue.log`,
+  `build/verify-ezfair.log`, and `build/verify-superfw.log`. The Chis linked
+  boot replay verified the full plugin directory, original NOR offsets,
+  and raw firmware, patch database, and fonts. No physical results yet.
+- DE and Chis test files, instructions, and hashes are under
+  `hardware-test/ezfomegade/d38fb9f8/` and
+  `hardware-test/superfw/build-2546/`. The superseded staged Build 2524
+  files were removed after verifying both replacements. No release uploaded.
+
 Earlier history is condensed in `PROGRESS.md` and fully archived in
 `docs/history/root-journals-2026-11-26/`.
 
