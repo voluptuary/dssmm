@@ -1,6 +1,6 @@
 # GB/GBC emulator
 
-Development builds use Merkin's Mix Satoru v2.0 (`ffa4229b`) from
+Development builds use Merkin's Mix Satoru v2.0 (`e2ca54eb`) from
 [pogo.gba](https://github.com/voluptuary/pogo.gba), based on Excalica's Satoru.
 The vendored source in `third_party/satoru` builds offline with
 `VARIANT=supercard`, which selects SuperCard cartridge timing.
@@ -10,7 +10,7 @@ The vendored source in `third_party/satoru` builds offline with
   firmware, patch database and font resources are raw; the two fixed NOR
   payload offsets are preserved. The font pack uses the existing composed
   Hangul glyphs and keeps the Chis icon set.
-- SD and Lite still embed Satoru v1.20 from `third_party/satoru-v1.20`.
+- SD and Lite remain pinned to Satoru v1.20 from `third_party/satoru-v1.20`.
   The full v2.0 payload has no room beside the SD/Lite firmware. A full
   v2.0 `supercard` build can be installed as `/SYSTEM/PLUG/gb.gba` and
   `/SYSTEM/PLUG/gbc.gba` to override the built-in version.
