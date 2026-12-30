@@ -1,5 +1,12 @@
 # ezfomega progress (compact)
 
+## 2026-12-29 — Remove redundant cheat section guards
+
+- Removed the duplicate `section_len` check in both cheat section readers;
+  the original `MAX_KEY_LEN - 1` bound remains. Source `67a87381` passed
+  `make verify-ezfomega` (113s); Cppcheck no longer reports
+  `identicalInnerCondition`. See `build/verify-ezfomega.log`. Software only.
+
 ## 2026-12-29 — Reclassify save-recovery popup parity
 
 - Code-path review confirmed Original OMEGA's `Check_save_flag()` is a no-op
