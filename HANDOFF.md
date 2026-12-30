@@ -157,8 +157,9 @@ log.
 
 - Added explicit ordered manifests for the 33-test DE/OMEGA/BLUE core and the
   applicable AIR/SuperFW subsets; the cross-lane matrix records implementation
-  differences, Original OMEGA's save-popup artwork gap, and SuperFW's SYSTEM
-  wrap-scope assertion.
+  differences, the initially reported Original OMEGA save-popup artwork gap
+  (reclassified 2026-12-29 as not applicable to its save protocol), and
+  SuperFW's SYSTEM wrap-scope assertion.
 - Full verifiers pass on the dirty integrated worktree based on `90afc3f22e66`:
   DE 136s (47 host scripts/108s), OMEGA 105s (42 host scripts/77s), BLUE 115s
   (36 suites), AIR 199s (25 host scripts/80s and 27 mGBA cases), and SuperFW

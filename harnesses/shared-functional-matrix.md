@@ -70,10 +70,13 @@ AIR-only checks also cover its NOR catalog, SD transfer, image package, linked
 memory placement, launcher aliases and Recents persistence. All host, linked
 kernel and emulator results are software evidence only.
 
-Save-popup artwork is a confirmed software parity gap in Original OMEGA: its
-active save/launch path uses the generic launch-progress overlay and has no
-matching save-popup artwork helper/call. DE and BLUE exercise that artwork.
-This must not be reported as a hardware limitation or as a passing OMEGA test.
+Save-recovery popup artwork is not applicable to Original OMEGA's save
+protocol. DE and BLUE use a persisted save-info recovery record, which their
+popup displays; Original OMEGA's `Check_save_flag()` is intentionally empty
+because its save write-back is driven by the firmware FAT table and has no
+matching recovery record. The generic launch-progress overlay is therefore
+not evidence of a missing OMEGA recovery feature. Keep this distinction in
+parity reports; it is a software design difference, not a hardware result.
 
 All emulator, host, and linked-kernel results are software evidence only.
 
