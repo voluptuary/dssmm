@@ -15,10 +15,11 @@ this file replaces the pre-compaction chronological handoff.
   actual `/SYSTEM` path and favourite-lookup guards. OMEGA has no
   `launcher_navigation.h`; the stale generic C fixture remains deleted, and
   `test-launcher-navigation-host.sh` now runs the production-backed wrap-scope
-  and fixed-repeat checks instead. Cross-lane parity audit confirms Original
-  OMEGA's save/launch path has no DE/BLUE save-popup artwork helper or call; it
-  uses the generic launch-progress overlay. This is a software parity gap, not
-  a hardware limitation, and is documented in the shared functional matrix.
+  and fixed-repeat checks instead. Cross-lane review confirms DE/BLUE's
+  save-recovery popup is tied to their persisted save-info record. Original
+  OMEGA has no such record: save write-back is driven by its firmware FAT
+  table, so the DE/BLUE recovery popup is not applicable to this protocol.
+  The shared functional matrix records this implementation difference.
   The canonical ordered EZ core is dispatched before lane-owned checks; on
   dirty integrated worktree based on `90afc3f22e66`, the 42-script host suite
   passed in 77s and the full verifier passed in 105s. Added production-backed

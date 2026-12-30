@@ -1,5 +1,14 @@
 # ezfomega progress (compact)
 
+## 2026-12-29 — Reclassify save-recovery popup parity
+
+- Code-path review confirmed Original OMEGA's `Check_save_flag()` is a no-op
+  because its save write-back uses the firmware FAT table; it has no DE/BLUE
+  save-info recovery record. The DE/BLUE save-recovery popup is not applicable
+  to that protocol. Corrected the current lane handoff and shared functional
+  matrix; no firmware behavior changed. `make verify-ezfomega` passed (112s)
+  during the lane audit. Software evidence only.
+
 Purpose: current working record, newest first. The full pre-compaction journal is
 preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.md`.
 
