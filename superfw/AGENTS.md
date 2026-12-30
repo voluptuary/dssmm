@@ -147,6 +147,13 @@ palette0..15 backgrounds separate from UI16..19/artwork20..235 and Info logo.
 Host sanitizer executables now disable PIE to avoid recurrent ASAN startup loops;
 sanitizers remain enabled. Firmware optimization flags are separate.
 
+Current status correction (2026-12-30): Chis NOR carousel presentation is
+implemented and covered by the native verifier; SD/Lite have no NOR hardware.
+The known PogoShell return paths, including native PCE, have production adapters
+and ARM/mGBA coverage. The owner reported on 2026-12-20 that PCE, GG/SMS and
+PogoShell Exit work on SuperChis Prime. This supersedes older open-status text
+below. It does not qualify SD/Lite hardware or arbitrary card-specific plugins.
+
 Enforce board image budgets on every candidate: SD512KiB/Lite496KiB/Chis2MiB.
 Keep native linker MAX_FLASH_SIZE plus independent build/set size gates; record
 used/limit/headroom and GBA RAM separately. Never raise hardware budgets to fit
