@@ -188,7 +188,7 @@ Verify live release state on GitHub; `docs/current-builds.md` and
 `docs/releases/README.md` are the current index and procedure. Publish only on
 owner request, from a clean committed tree, after the affected lane's full
 verifier and hosted checks pass; download and compare every uploaded asset.
-Current SuperFW release: `v8.5.0-superfw`, Build 2368, tag `b675fb7`;
+Current SuperFW release: `v8.5.0-superfw`, Build 2565 (2026-12-29 refresh), tag `b675fb7`;
 corrected 8.4.3 assets retain `dcc53bc`.
 Follow the release guide for note format, plugin links and in-place refreshes.
 The live body is authoritative: never restore owner-deleted text, and preserve

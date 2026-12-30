@@ -99,7 +99,7 @@ Verify on GitHub before relying on release state.
 
 Current releases: DE `v8.5.0` (stable/latest), OMEGA `v8.5.0-omega`,
 BLUE `v8.5.0-blue`, AIR `v8.5.0-air` (prerelease), and SuperFW
-`v8.5.0-superfw` (Build 2368). OMEGA/BLUE/AIR are hardware-untested; SuperFW
+`v8.5.0-superfw` (Build 2565). OMEGA/BLUE/AIR are hardware-untested; SuperFW
 is software-qualified with no board-specific physical qualification. See
 [`docs/current-builds.md`](current-builds.md) and lane publication records for
 asset hashes, plugin rolls and validation evidence.

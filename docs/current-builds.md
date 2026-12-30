@@ -36,11 +36,11 @@ in the integration worktree and hosted CI.
 
 | Project | Validated checkpoint | Evidence |
 | --- | --- | --- |
-| DE Rev.A/B | 8.5.0 assets refreshed from `ba1b1cad` (tag remains `b675fb7`) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0); local lane verifier PASS and downloaded asset match; Fast boot engine default; 2026-12-22 plugin roll (Satoru v1.20, GBAmp3 v1.0.10, GBAtxt v1.0.3, GBAvid v1.0.5, Image v1.0.4, NGPGBA v0.6.0, PCEAdvance v7.7.4, S8GBA v1.1.9, 2600 GBA v0.3.20) |
-| Original OMEGA | 8.5.0 assets refreshed from `ba1b1cad` (tag remains `b675fb7`) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-omega); local lane verifier PASS and downloaded asset match; Fast boot engine default; hardware untested |
-| BLUE | 8.5.0 assets refreshed from `ba1b1cad` (tag remains `b675fb7`) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-blue); sealed stock-size image; local lane verifier PASS and downloaded asset match; Fast boot engine default; hardware untested |
-| AIR | 8.5.0 package refreshed from `ba1b1cad` (tag remains `b675fb7`) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-air); prerelease; local AIR verifier PASS and downloaded package match (`8905ed33`); hardware untested |
-| SuperFW SD/Lite/Chis | 8.5.0 Build 2368, source `ba1b1cad` (tag remains `b675fb7`) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-superfw); local three-board verification PASS; downloaded firmware hashes match; software-qualified, no board-specific physical qualification; SD/Lite unqualified |
+| DE Rev.A/B | 8.5.0 assets refreshed 2026-12-29 from `3c135fba` (tag remains `b675fb7`) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0); five-lane source verification passed; Info/Online Help and independent top-bar colors; current player roll recorded in release notes |
+| Original OMEGA | 8.5.0 assets refreshed 2026-12-29 from `3c135fba` (tag remains `b675fb7`) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-omega); full lane verifier passed; Info/Online Help and independent top-bar colors; hardware untested |
+| BLUE | 8.5.0 assets refreshed 2026-12-29 from `3c135fba` (tag remains `b675fb7`) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-blue); sealed stock-size image; full lane verifier passed; Info/Online Help and independent top-bar colors; hardware untested |
+| AIR | 8.5.0 package refreshed 2026-12-29 from `3c135fba` (tag remains `b675fb7`) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-air); prerelease; full AIR verifier passed; includes Satoru v2.0 GB/GBC bundle; hardware untested |
+| SuperFW SD/Lite/Chis | 8.5.0 Build 2565, source `3c135fba` (tag remains `b675fb7`) | [Release](https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-superfw); all three board images verified; software-qualified, no board-specific physical qualification; SD/Lite unqualified |
 
 To reproduce a checkpoint's exact build stamp, make a detached worktree at the
 full source commit recorded in its JSON report and run the matching project

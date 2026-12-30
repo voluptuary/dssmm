@@ -56,7 +56,7 @@ See `docs/plugins/IMAGE.md` for the source pin, launch policy and
 the `icon_IMG` system icon. Run the linked payload test and project
 verifier after changing the core.
 
-Current stable: v8.5.0 tag `v8.5.0` remains at `b675fb7`; its firmware asset was refreshed in place from `ba1b1cad` on 2026-12-22. It includes the 2026-12-22 plugin roll (Satoru v1.20, GBAmp3 v1.0.10, GBAtxt v1.0.3, Image v1.0.4, NGPGBA v0.6.0, PCEAdvance v7.7.4, S8GBA v1.1.9; Atari 2600 v0.3.20) and fixed carousel press-vs-hold timing (10-frame window, one step per full 5-frame animation). Full lane verifier passed; software evidence only. 2026-11-29 current stable: v8.4.2, source `0667532b`, includes the alias-free/clipped-name SD-launch fix and MiGoomba. Full local/source/native mGBA checks passed; no affected physical-card confirmation claimed. Preserve card-specific hardware protocols and release evidence under docs/releases/.
+Current stable: v8.5.0 tag `v8.5.0` remains at `b675fb7`; firmware refreshed in place from `3c135fba` on 2026-12-29. Current players include Satoru v2.0, S8GBA v1.1.13, NGPGBA v0.6.4, PocketNES v9.99, PCEAdvance v7.7.4, Atari 2600 v1.0.0, GBAvid v1.0.6, GBAmp3 v1.0.10, GBAtxt v1.0.3 and Image Viewer v1.0.4. The Info page, Online Help and independent top-bar colors are included. Full lane verifier passed; software evidence only. 2026-11-29 current stable: v8.4.2, source `0667532b`, includes the alias-free/clipped-name SD-launch fix and MiGoomba. Full local/source/native mGBA checks passed; no affected physical-card confirmation claimed. Preserve card-specific hardware protocols and release evidence under docs/releases/.
 
 The `#ifndef LAUNCHER_*` compile-time knobs near the top of
 `source/ezkernelnew.c` (start selection/navigation modes, custom-theme

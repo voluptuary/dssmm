@@ -11,9 +11,12 @@ plugin type 8 for `.jpg/.jpeg/.png/.gif/.bmp` files (a user
 `docs/plugins/IMAGE.md`.
 The current development kernel also embeds GBAtxt v1.0.3 as built-in plugin
 type 15 for `.txt` and `.md`; `/SYSTEM/PLUG/txt.*` still overrides it. The
-published v8.5.0 AIR package was refreshed in place on 2026-12-22 from
-`ba1b1cad` (`8905ed33`) and includes the 2026-12-22 plugin roll (GBAtxt v1.0.3;
-NGPGBA remains unbundled). See `docs/plugins/GBATXT.md`.
+published v8.5.0 AIR package was refreshed in place on 2026-12-29 from
+`3c135fba`; it includes the Info page, Online Help and an external Satoru v2.0
+GB/GBC bundle. Current built-in plugin versions are PocketNES v9.99,
+PCEAdvance v7.7.4, S8GBA v1.1.13, GBAvid v1.0.6, GBAtxt v1.0.3, Image Viewer
+v1.0.4, Atari 2600 v1.0.0 and GBAmp3 v1.0.10; NGPGBA remains unbundled. See
+`docs/plugins/GBATXT.md`.
 
 Keep AIR hardware code, drivers and protocol changes inside `ezfair/`. Do not
 reuse another EZ-FLASH model's card protocol. Develop on branch `ezfair` and

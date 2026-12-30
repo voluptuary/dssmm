@@ -12,13 +12,15 @@ Preserve upstream copyright headers, `COPYING`, component notices and attributio
 
 ## Current published checkpoint
 
-`v8.5.0-superfw` is Build 2368 (assets refreshed in place from source
-`ba1b1cad` on 2026-12-22; release title updated to Build 2368). Its tag
-still points to `b675fb7`. The current plugin roll includes Satoru v1.20,
-GBAmp3 v1.0.10, GBAtxt v1.0.3, Image Viewer v1.0.4, NGPGBA v0.6.0,
-PCEAdvance v7.7.4, S8GBA v1.1.9 and Atari 2600 v0.3.20. See the publication record for verified asset hashes. See `docs/releases/v8.5.0-superfw.md` and the
-publication record `docs/releases/v8.5.0-superfw-publication.json` (original
-Build 1672 record plus dated correction sections). The owner
+`v8.5.0-superfw` is Build 2565 (assets refreshed in place from source
+`3c135fba` on 2026-12-29; release title updated to Build 2565). Its tag
+still points to `b675fb7`. Current pins include Satoru v2.0 on Chis and v1.20
+on SD/Lite, GBAmp3 v1.0.10, GBAtxt v1.0.3, GBAvid v1.0.6, Image Viewer v1.0.4,
+NGPGBA v0.6.4, PocketNES v9.99, PCEAdvance v7.7.4, S8GBA v1.1.13 and Atari
+2600 v1.0.0. See the publication record for asset hashes. See
+`docs/releases/v8.5.0-superfw.md` and the publication record
+`docs/releases/v8.5.0-superfw-publication.json` (original Build 1672 record
+plus dated correction sections). The owner
 reports Build 1096 fixes the Recents 128 KiB flash-save issue, but the test
 board, save settings and sequence were not recorded. Only earlier Build 822
 has board-identified owner Chis observations; SD/Lite remain physically
