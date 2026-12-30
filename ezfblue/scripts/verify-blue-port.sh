@@ -6,6 +6,7 @@ python3 tests/test-blue-launch-paths.py
 python3 tests/test-latin1-lfn.py
 python3 tests/test-gbk-utf8-abi.py
 python3 tests/test-plugin-priority.py
+python3 tests/test-patch-file-directory.py
 make
 
 # Full ARM-preprocessed cppcheck overlaps the rest of the verifier

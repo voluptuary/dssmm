@@ -351,3 +351,11 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
 - Published the current ezbluekernel.bin candidate from source `3c135fbaca7e17d53f58f991ba0968bd966afe69`; make verify-ezfblue PASS (121s). Hosted isolated-kernel run `52678812085` passed.
 - Downloaded replacements match local candidates byte-for-byte; firmware SHA-256 `d799bc9222d4798c758ef0fb4c4bf256d4c0d646b3197408d2d9a3db8195d06e`. The release ID and tag were retained. Notes are synchronized from the live release body and the plugin roll is dated 2026-12-29.
 - Software evidence only. No new physical qualification is claimed.
+
+## 2026-12-30 — shared EZ patch-file directory
+
+- BLUE per-ROM `.pat` reads and writes now use `/SYSTEM/PATCH`, matching
+  OMEGA DE and Original OMEGA. Added a focused directory-path regression to
+  the lane verifier.
+- Focused test and full `make verify-ezfblue` passed (120s). Software evidence
+  only; BLUE hardware remains untested.
