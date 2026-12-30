@@ -1127,3 +1127,8 @@ docs/AUDIT-2026-12-21.md for continuation. verify-superfw PASS (876s).
   text colors. Queued in `verify.sh`.
 - `verify.sh` PASS: host tests, SD/Lite/Chis builds and mGBA preview checks
   (software only).
+## 2026-12-29 — v8.5.0 release refreshed in place
+
+- Published the current SD/Lite/Chis plus plugin bundle candidate from source `3c135fbaca7e17d53f58f991ba0968bd966afe69`; make verify-superfw PASS (493s; Build 2565). Hosted isolated-kernel run `52678812085` passed.
+- Downloaded replacements match local candidates byte-for-byte; SD/Lite plugin-bundle SHA-256 `e59e238aad684268355a576969be2e96105c41ca31e680553080aed214dc22b1`; all three firmware hashes are recorded in the publication JSON. The release ID and tag were retained. Notes are synchronized from the live release body and the plugin roll is dated 2026-12-29.
+- Software evidence only. No new physical qualification is claimed.

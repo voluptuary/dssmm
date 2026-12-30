@@ -28,8 +28,10 @@ class AgentFlow(unittest.TestCase):
     def test_docs_scope_allows_cross_tree_docs_only(self):
         self.assertIsNone(flow['validate_scope'](
             ['README.md', 'AGENTS.md', 'ezfblue/AGENTS.md', 'docs/pointers.json',
+             'ezfblue/docs/releases/v8.5.0-blue-publication.json',
              'scripts/check-doc-pointers.py', 'tests/test-doc-pointers.py'], 'docs'))
-        for paths in (['superfw/src/main.c'], ['projects.json'], ['scripts/project.py']):
+        for paths in (['superfw/src/main.c'], ['ezfblue/source/docs/private.json'],
+                      ['projects.json'], ['scripts/project.py']):
             with self.assertRaises(flow['FlowError']):
                 flow['validate_scope'](paths, 'docs')
 

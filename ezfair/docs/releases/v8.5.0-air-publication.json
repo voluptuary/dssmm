@@ -6,26 +6,34 @@
   "release_type": "prerelease",
   "release_body_matches_canonical_notes": true,
   "physical_qualification": "Hardware-untested; software-only verification and downloaded-asset match. No physical qualification claimed.",
-  "recorded_utc": "2026-12-17T00:58:35+00:00",
+  "recorded_utc": "2026-12-30T04:37:04+00:00",
   "release_name": "DS Style Merkin's Mix 8.5.0 — EZ-FLASH Air",
-  "source_commit": "e6eb969af614a2e59c8ef95547e0ca6b2269688b",
+  "source_commit": "3c135fbaca7e17d53f58f991ba0968bd966afe69",
   "local_verify_all": {
     "exit_code": 0,
     "project_result": "PASS",
-    "source": "e6eb969a",
+    "source": "3c135fba",
     "log": "build/verify-ezfair.log",
-    "verification": "verify-ezfair passed after the DIR label fix (308s)"
+    "duration": "252s",
+    "verification": "Full lane verifier passed on the release source; software evidence only."
   },
   "hosted_isolated_kernels": {
-    "run_id": 50542666121,
+    "run_id": 52678812085,
     "conclusion": "success",
-    "url": "https://github.com/voluptuary/dssmm/actions/runs/50542666121"
+    "url": "https://github.com/voluptuary/dssmm/actions/runs/52678812085",
+    "head_commit": "6545aced74d440ff14a07c6ba388bfd7b52e6d6e"
   },
   "downloaded_assets": [
     {
+      "name": "ezair-satoru-bundle.zip",
+      "size": 735814,
+      "sha256": "ff1473b8e78cf243586ae671903c03cf5899e6dd0f9276c63fc6844708e32c53",
+      "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-air/ezair-satoru-bundle.zip"
+    },
+    {
       "name": "ezairkernel.bin",
       "size": 2123424,
-      "sha256": "a820d779c4c3380b665834ad6871af62fa5b68f6151bd05e50dc84ea566949bc",
+      "sha256": "2e6821751a659265caf6e038968e6e5acf276c58cf81b7e2369b58e0110c86f9",
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-air/ezairkernel.bin"
     },
     {
@@ -146,5 +154,30 @@
         "sha256": "8905ed3380d3c0aacbc4977c7a4fee3c5ff07226631e866982dc7b9d720c289c"
       }
     ]
+  },
+  "asset_refresh_2026_12_29": {
+    "source_commit": "3c135fbaca7e17d53f58f991ba0968bd966afe69",
+    "release": "v8.5.0-air",
+    "date": "2026-12-29",
+    "notes": "In-place refresh after full local lane verification and successful hosted isolated-kernel checks. Release notes updated from the live body without restoring owner-deleted text. Changed downloads were compared byte-for-byte with local candidates; release ID and tag were preserved.",
+    "assets": [
+      {
+        "name": "ezairkernel.bin",
+        "size": 2123424,
+        "sha256": "2e6821751a659265caf6e038968e6e5acf276c58cf81b7e2369b58e0110c86f9",
+        "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-air/ezairkernel.bin"
+      },
+      {
+        "name": "ezair-satoru-bundle.zip",
+        "size": 735814,
+        "sha256": "ff1473b8e78cf243586ae671903c03cf5899e6dd0f9276c63fc6844708e32c53",
+        "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-air/ezair-satoru-bundle.zip"
+      }
+    ],
+    "hosted_isolated_kernels": {
+      "run_id": 52678812085,
+      "conclusion": "success",
+      "url": "https://github.com/voluptuary/dssmm/actions/runs/52678812085"
+    }
   }
 }

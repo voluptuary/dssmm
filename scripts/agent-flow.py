@@ -85,7 +85,10 @@ def validate_scope(paths, scope):
             raise FlowError('root commit would touch hardware projects: ' + ', '.join(foreign[:8]))
     elif scope == 'docs':
         def allowed(path):
+            parts = path.split('/')
             return (path.endswith('.md') or path.startswith('docs/')
+                    or (len(parts) > 2 and parts[0] in TARGETS
+                        and parts[1] == 'docs')
                     or path in SHARED_DOC_TOOLS)
 
         foreign = [path for path in paths if not allowed(path)]

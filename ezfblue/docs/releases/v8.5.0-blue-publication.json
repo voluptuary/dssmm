@@ -1,24 +1,26 @@
 {
-  "recorded_utc": "2026-12-17T00:58:35+00:00",
+  "recorded_utc": "2026-12-30T04:37:04+00:00",
   "release_url": "https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-blue",
   "release_id": 476086025,
   "release_name": "DS Style Merkin's Mix 8.5.0 — EZ-FLASH BLUE",
   "tag": "v8.5.0-blue",
   "tag_commit": "b675fb73d4391bfcd4a760653419f88be969eca7",
-  "source_commit": "4c45732038023772016ed91e66e7f01749c1dffc",
+  "source_commit": "3c135fbaca7e17d53f58f991ba0968bd966afe69",
   "release_type": "normal",
   "release_body_matches_canonical_notes": true,
   "local_verify_all": {
     "exit_code": 0,
     "project_result": "PASS",
-    "source": "4c457320",
+    "source": "3c135fba",
     "log": "build/verify-ezfblue.log",
-    "verification": "full lane verifier passed after the 2026-12-18 plugin update"
+    "duration": "121s",
+    "verification": "Full lane verifier passed on the release source; software evidence only."
   },
   "hosted_isolated_kernels": {
-    "run_id": 50408972057,
+    "run_id": 52678812085,
     "conclusion": "success",
-    "url": "https://github.com/voluptuary/dssmm/actions/runs/50408972057"
+    "url": "https://github.com/voluptuary/dssmm/actions/runs/52678812085",
+    "head_commit": "6545aced74d440ff14a07c6ba388bfd7b52e6d6e"
   },
   "downloaded_assets": [
     {
@@ -181,5 +183,24 @@
         "sha256": "c2323df3e8d0434224523b9e047542b9bfb64c523f2780c6eb90ba7889fdb17b"
       }
     ]
+  },
+  "asset_refresh_2026_12_29": {
+    "source_commit": "3c135fbaca7e17d53f58f991ba0968bd966afe69",
+    "release": "v8.5.0-blue",
+    "date": "2026-12-29",
+    "notes": "In-place refresh after full local lane verification and successful hosted isolated-kernel checks. Release notes updated from the live body without restoring owner-deleted text. Changed downloads were compared byte-for-byte with local candidates; release ID and tag were preserved.",
+    "assets": [
+      {
+        "name": "ezbluekernel.bin",
+        "size": 2124252,
+        "sha256": "d799bc9222d4798c758ef0fb4c4bf256d4c0d646b3197408d2d9a3db8195d06e",
+        "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-blue/ezbluekernel.bin"
+      }
+    ],
+    "hosted_isolated_kernels": {
+      "run_id": 52678812085,
+      "conclusion": "success",
+      "url": "https://github.com/voluptuary/dssmm/actions/runs/52678812085"
+    }
   }
 }

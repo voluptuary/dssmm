@@ -360,3 +360,8 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
 - Follow-up: alias flag only on real truncation, scroll by display units, value-buffer terminator reserved, .mde result kept, 16px trim rounding fixed, cheat-file open failure returns, text surface clips, comments corrected. verify-ezfomega PASS (149s).
 - Follow-up: the Fast/Manual boot-engine condition matches its labels (Fast uses the FPGA loader when supported).
 - Follow-up: the boot engine defaults to Fast (FPGA loader) when no valid value is stored.
+## 2026-12-29 — v8.5.0 release refreshed in place
+
+- Published the current ezkernel.bin candidate from source `3c135fbaca7e17d53f58f991ba0968bd966afe69`; make verify-ezfomega PASS (113s). Hosted isolated-kernel run `52678812085` passed.
+- Downloaded replacements match local candidates byte-for-byte; firmware SHA-256 `fda39d4504802f8531a7d5e01a81894c2dc9bb4d9398b5f0d48937ea755edcee`. The release ID and tag were retained. Notes are synchronized from the live release body and the plugin roll is dated 2026-12-29.
+- Software evidence only. No new physical qualification is claimed.

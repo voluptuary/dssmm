@@ -1,43 +1,51 @@
 {
-  "recorded_utc": "2026-12-17T00:58:35+00:00",
+  "recorded_utc": "2026-12-30T04:37:04+00:00",
   "release_url": "https://github.com/voluptuary/dssmm/releases/tag/v8.5.0-superfw",
   "release_id": 476086208,
-  "release_name": "DS Style Merkin's Mix 8.5.0 — SuperFW Build 2277",
+  "release_name": "DS Style Merkin's Mix 8.5.0 — SuperFW Build 2565",
   "tag": "v8.5.0-superfw",
   "tag_commit": "b675fb73d4391bfcd4a760653419f88be969eca7",
-  "source_commit": "cec602c09efba33dc616a827123b4fead74934d6",
+  "source_commit": "3c135fbaca7e17d53f58f991ba0968bd966afe69",
   "release_type": "normal",
   "release_body_matches_canonical_notes": true,
   "local_verify_all": {
     "exit_code": 0,
     "project_result": "PASS",
-    "source": "cec602c0",
+    "source": "3c135fba",
     "log": "build/verify-superfw.log",
-    "verification": "verify-superfw passed after the carousel trajectory and settings changes (692s)"
+    "duration": "493s",
+    "verification": "Full lane verifier passed on the release source; software evidence only."
   },
   "hosted_isolated_kernels": {
-    "run_id": 50508540693,
+    "run_id": 52678812085,
     "conclusion": "success",
-    "url": "https://github.com/voluptuary/dssmm/actions/runs/50508540693"
+    "url": "https://github.com/voluptuary/dssmm/actions/runs/52678812085",
+    "head_commit": "6545aced74d440ff14a07c6ba388bfd7b52e6d6e"
   },
   "downloaded_assets": [
     {
-      "name": "superfw-sd.fw",
-      "size": 524288,
-      "sha256": "6e4aa00fb1dc002799a5b152286c4a53bd219b3ed876edfa4310fcb8cda71bc6",
-      "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-superfw/superfw-sd.fw"
+      "name": "superfw-chis.fw",
+      "size": 2066944,
+      "sha256": "a16b65733bd45d97713b3cc9371730870ccc0fd3135166053c9fe56c11fe4616",
+      "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-superfw/superfw-chis.fw"
     },
     {
       "name": "superfw-lite.fw",
-      "size": 500736,
-      "sha256": "d69bfb7dd1a9cf3d96c3c0a7015f1d9482738fec65af342a4eab58ae80831bcf",
+      "size": 481792,
+      "sha256": "292bb078c1dedf1018188f1162730fff9c23069b6514a502bef7c8652fe0fd7a",
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-superfw/superfw-lite.fw"
     },
     {
-      "name": "superfw-chis.fw",
-      "size": 2073088,
-      "sha256": "e80dea073e9d422cb1bb9a6cd7b288117581e40c019a9d4e01aaeab7e5c07593",
-      "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-superfw/superfw-chis.fw"
+      "name": "superfw-plug-bundle-sd-lite.zip",
+      "size": 525718,
+      "sha256": "e59e238aad684268355a576969be2e96105c41ca31e680553080aed214dc22b1",
+      "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-superfw/superfw-plug-bundle-sd-lite.zip"
+    },
+    {
+      "name": "superfw-sd.fw",
+      "size": 482304,
+      "sha256": "20f04731c41cbce8a8c27a27878cab9e36b39ab671febff1df07c4ccc02f5e92",
+      "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-superfw/superfw-sd.fw"
     },
     {
       "name": "folder-art.zip",
@@ -369,31 +377,47 @@
       {
         "name": "PCEAdvance",
         "version": "v7.7.4",
-        "extensions": ["pce"],
+        "extensions": [
+          "pce"
+        ],
         "sha256": "8ba9407e58b193ae39e7893d14a18ffc58e623ba352d3dea49be8b34364a372d"
       },
       {
         "name": "2600 GBA",
         "version": "v0.3.20",
-        "extensions": ["a26"],
+        "extensions": [
+          "a26"
+        ],
         "sha256": "9864cebf35ea3f8ee9ea4315e51c1fff01cd42a65ab59fb2cee984ab1600d4ab"
       },
       {
         "name": "NGPGBA",
         "version": "v0.6.0",
-        "extensions": ["ngp", "ngc"],
+        "extensions": [
+          "ngp",
+          "ngc"
+        ],
         "sha256": "2349f0e808da0c90c88f7c8dc60cb76697af6e3542e2e14967936e282e86eb2e"
       },
       {
         "name": "GBAtxt",
         "version": "v1.0.3",
-        "extensions": ["txt", "md"],
+        "extensions": [
+          "txt",
+          "md"
+        ],
         "sha256": "a1a8917af18b465d483c092ddbec5332841aeb5891c91a9a79281af6427463e8"
       },
       {
         "name": "Image Viewer",
         "version": "v1.0.4",
-        "extensions": ["jpg", "jpeg", "png", "gif", "bmp"],
+        "extensions": [
+          "jpg",
+          "jpeg",
+          "png",
+          "gif",
+          "bmp"
+        ],
         "sha256": "4dfc7f0e11fafa80839bca6fd49b35571d94aa9c73b55a1e798be750ac1be215"
       }
     ],
@@ -405,5 +429,42 @@
         "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-superfw/superfw-plug-bundle-sd-lite.zip"
       }
     ]
+  },
+  "asset_refresh_2026_12_29": {
+    "source_commit": "3c135fbaca7e17d53f58f991ba0968bd966afe69",
+    "release": "v8.5.0-superfw",
+    "date": "2026-12-29",
+    "notes": "In-place refresh after full local lane verification and successful hosted isolated-kernel checks. Release notes updated from the live body without restoring owner-deleted text. Changed downloads were compared byte-for-byte with local candidates; release ID and tag were preserved.",
+    "assets": [
+      {
+        "name": "superfw-sd.fw",
+        "size": 482304,
+        "sha256": "20f04731c41cbce8a8c27a27878cab9e36b39ab671febff1df07c4ccc02f5e92",
+        "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-superfw/superfw-sd.fw"
+      },
+      {
+        "name": "superfw-lite.fw",
+        "size": 481792,
+        "sha256": "292bb078c1dedf1018188f1162730fff9c23069b6514a502bef7c8652fe0fd7a",
+        "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-superfw/superfw-lite.fw"
+      },
+      {
+        "name": "superfw-chis.fw",
+        "size": 2066944,
+        "sha256": "a16b65733bd45d97713b3cc9371730870ccc0fd3135166053c9fe56c11fe4616",
+        "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-superfw/superfw-chis.fw"
+      },
+      {
+        "name": "superfw-plug-bundle-sd-lite.zip",
+        "size": 525718,
+        "sha256": "e59e238aad684268355a576969be2e96105c41ca31e680553080aed214dc22b1",
+        "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0-superfw/superfw-plug-bundle-sd-lite.zip"
+      }
+    ],
+    "hosted_isolated_kernels": {
+      "run_id": 52678812085,
+      "conclusion": "success",
+      "url": "https://github.com/voluptuary/dssmm/actions/runs/52678812085"
+    }
   }
 }

@@ -346,3 +346,8 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
 - Follow-up: alias flag only on real truncation, pCHEAT bound matches, corrupt patch count rejected, reset-table sentinel checked, .mde result kept, thumbnail loads invalidate the background, empty-folder delete prompt bounded, 3-line title row aligned. verify-ezfblue PASS (185s).
 - Follow-up: the Fast/Manual boot-engine condition matches its labels (Fast uses the FPGA loader when supported).
 - Follow-up: the boot engine defaults to Fast (FPGA loader) when no valid value is stored.
+## 2026-12-29 — v8.5.0 release refreshed in place
+
+- Published the current ezbluekernel.bin candidate from source `3c135fbaca7e17d53f58f991ba0968bd966afe69`; make verify-ezfblue PASS (121s). Hosted isolated-kernel run `52678812085` passed.
+- Downloaded replacements match local candidates byte-for-byte; firmware SHA-256 `d799bc9222d4798c758ef0fb4c4bf256d4c0d646b3197408d2d9a3db8195d06e`. The release ID and tag were retained. Notes are synchronized from the live release body and the plugin roll is dated 2026-12-29.
+- Software evidence only. No new physical qualification is claimed.

@@ -137,6 +137,23 @@ qualification. Do not rely on temporary worktrees or absolute `/tmp` paths.
 Newest first. Detailed entries are in `PROGRESS.md`; this is the short takeover
 log.
 
+### 2026-12-29 — Five-lane 8.5.0 in-place refresh
+
+- Refreshed the existing DE, Original OMEGA, BLUE, AIR and SuperFW 8.5.0
+  releases from source `3c135fbaca7e17d53f58f991ba0968bd966afe69`; release IDs
+  and tags remain unchanged. SuperFW is Build 2565. The DE release remains
+  GitHub latest.
+- All five full local lane verifiers passed; hosted run `52678812085` passed
+  policy and all seven kernel jobs. Every replaced firmware/bundle was
+  downloaded and compared byte-for-byte with its candidate. The existing folder art and license bundle hashes are unchanged.
+- Refreshed current plugin versions and user-visible feature notes from the
+  live release bodies, preserving owner edits and plugin order. Added AIR's
+  Satoru v2.0 GB/GBC bundle and rebuilt the SuperFW SD/Lite missing-player ZIP.
+  Sponsor buttons are last in each note; plugin roll paragraphs are penultimate.
+- Exact asset hashes, sizes, release IDs and workflow evidence are in the five
+  lane publication records. Physical qualification remains unchanged: OMEGA,
+  BLUE and AIR untested; SuperFW software evidence only.
+
 ### 2026-12-26 — mGBA 0.11.0 setup and Xvfb reset-race audit
 
 - Pinned the SHA-verified upstream 0.11.0 source build in the devcontainer and

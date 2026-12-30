@@ -1,30 +1,32 @@
 {
-  "recorded_utc": "2026-12-17T00:58:35+00:00",
+  "recorded_utc": "2026-12-30T04:37:04+00:00",
   "release_url": "https://github.com/voluptuary/dssmm/releases/tag/v8.5.0",
   "release_id": 476086336,
   "release_name": "DS Style Merkin Mix 8.5.0 — EZ-FLASH OMEGA DE Rev. A/B",
   "tag": "v8.5.0",
   "tag_commit": "b675fb73d4391bfcd4a760653419f88be969eca7",
-  "source_commit": "4c45732038023772016ed91e66e7f01749c1dffc",
+  "source_commit": "3c135fbaca7e17d53f58f991ba0968bd966afe69",
   "release_type": "normal",
   "release_body_matches_canonical_notes": true,
   "local_verify_all": {
     "exit_code": 0,
     "project_result": "PASS",
-    "source": "4c457320",
+    "source": "3c135fba",
     "log": "build/verify-ezfomegade.log",
-    "verification": "full lane verifier passed after the 2026-12-18 plugin update"
+    "duration": "195s",
+    "verification": "Full lane verifier passed on the release source; software evidence only."
   },
   "hosted_isolated_kernels": {
-    "run_id": 50408972057,
+    "run_id": 52678812085,
     "conclusion": "success",
-    "url": "https://github.com/voluptuary/dssmm/actions/runs/50408972057"
+    "url": "https://github.com/voluptuary/dssmm/actions/runs/52678812085",
+    "head_commit": "6545aced74d440ff14a07c6ba388bfd7b52e6d6e"
   },
   "downloaded_assets": [
     {
       "name": "ezkernelnew.bin",
-      "size": 1957800,
-      "sha256": "831abc6cbe58fec40fd85a84305a5eddd28d57d83647de2dc1cd641b87758f2d",
+      "size": 1836152,
+      "sha256": "4856090d7c14741abb93b7448b3d6014f29f53ec11cc0c02688d25b05dc05914",
       "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0/ezkernelnew.bin"
     },
     {
@@ -181,5 +183,24 @@
         "sha256": "e736765c54c5478ab75f4d5dee1d957f911c2cdcc05e7880f6f9beebfedf021c"
       }
     ]
+  },
+  "asset_refresh_2026_12_29": {
+    "source_commit": "3c135fbaca7e17d53f58f991ba0968bd966afe69",
+    "release": "v8.5.0",
+    "date": "2026-12-29",
+    "notes": "In-place refresh after full local lane verification and successful hosted isolated-kernel checks. Release notes updated from the live body without restoring owner-deleted text. Changed downloads were compared byte-for-byte with local candidates; release ID and tag were preserved.",
+    "assets": [
+      {
+        "name": "ezkernelnew.bin",
+        "size": 1836152,
+        "sha256": "4856090d7c14741abb93b7448b3d6014f29f53ec11cc0c02688d25b05dc05914",
+        "download_url": "https://github.com/voluptuary/dssmm/releases/download/v8.5.0/ezkernelnew.bin"
+      }
+    ],
+    "hosted_isolated_kernels": {
+      "run_id": 52678812085,
+      "conclusion": "success",
+      "url": "https://github.com/voluptuary/dssmm/actions/runs/52678812085"
+    }
   }
 }

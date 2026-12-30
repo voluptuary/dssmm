@@ -788,3 +788,8 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
 - Follow-up: the cheat list clamps its window, error 6 has a fallback text, the .mde write result is kept, directory classification is bitwise, and the EMU-to-NOR loader closes its file and checks the catalog before allocation. verify-ezfair PASS (308s).
 - Follow-up: favourite hearts use the full LFN, the save file is closed before replacement, the CUSTOM art path cannot truncate, a failed delete is shown, and 64-bit math guards the NOR layout sums. verify-ezfair PASS (304s).
 - Follow-up: the cheat-ID file is closed on the no-match path. verify-ezfair PASS (294s).
+## 2026-12-29 — v8.5.0 release refreshed in place
+
+- Published the current ezairkernel.bin and Satoru v2.0 bundle candidates from source `3c135fbaca7e17d53f58f991ba0968bd966afe69`; make verify-ezfair PASS (252s). Hosted isolated-kernel run `52678812085` passed.
+- Downloaded replacements match local candidates byte-for-byte; firmware SHA-256 `2e6821751a659265caf6e038968e6e5acf276c58cf81b7e2369b58e0110c86f9`. The release ID and tag were retained. Notes are synchronized from the live release body and the plugin roll is dated 2026-12-29.
+- Software evidence only. No new physical qualification is claimed.

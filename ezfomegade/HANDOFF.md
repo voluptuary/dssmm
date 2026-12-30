@@ -767,3 +767,8 @@ Update: the rebuilt asset above was uploaded in place and downloaded byte-for-by
   Linked-kernel mGBA scene 12 and all six NOR pipeline scenarios pass.
   Local package refreshed at `hardware-test/ezfomegade/game-boot-menu-2026-12-24/`.
   Software/emulator evidence only; no physical-card qualification.
+## 2026-12-29 — v8.5.0 release refreshed in place
+
+- Published the current ezkernelnew.bin candidate from source `3c135fbaca7e17d53f58f991ba0968bd966afe69`; make verify-ezfomegade PASS (195s). Hosted isolated-kernel run `52678812085` passed.
+- Downloaded replacements match local candidates byte-for-byte; firmware SHA-256 `4856090d7c14741abb93b7448b3d6014f29f53ec11cc0c02688d25b05dc05914`. The release ID and tag were retained. Notes are synchronized from the live release body and the plugin roll is dated 2026-12-29.
+- Software evidence only. No new physical qualification is claimed.
