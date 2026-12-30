@@ -2583,7 +2583,7 @@ static u16 Read_thumbnail_file(const TCHAR *path, u16 width, int *transparent)
 {
 	u8 *bitmap = pReadCache + 0x10000;
 	const UINT size = THUMBNAIL_HEADER + width * THUMBNAIL_HEIGHT * 2;
-	UINT bytes_read;
+	UINT bytes_read = 0;
 	if(f_open(&gfile, path, FA_READ) != FR_OK)
 		return 0;
 	FRESULT result = f_read(&gfile, bitmap, size, &bytes_read);
@@ -2665,7 +2665,7 @@ static u16 Load_Thumbnail(TCHAR *filename, u32 file_type, int *transparent)
 
 	TCHAR picpath[40];
 	u8 gamecode[4];
-	UINT bytes_read;
+	UINT bytes_read = 0;
 	FRESULT res;
 	if(f_open(&gfile, filename, FA_READ) != FR_OK)
 		return 0;
