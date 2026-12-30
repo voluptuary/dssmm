@@ -386,16 +386,17 @@ checked during assembly while renderer assertions use the synthetic DSSMM skin.
   navigation, scaling and completed motion with incoming transparent art. Its
   NOR fixture checks both artwork sizes and
   side previews against a stubbed catalog without accessing the cartridge NOR.
-- Continue with the DE Start artwork and last-played tile, full runtime
-  theme asset parity, fuller Settings categories and boot preferences,
-  NOR catalog controls and
-  shared plugin execution path/ABI fixtures. The current linked image leaves
+- The DE-derived Start artwork and last-played tile are implemented. Continue
+  with the remaining runtime theme assets, fuller Settings categories and
+  boot preferences, NOR catalog controls, and shared third-party plugin
+  execution/ABI fixtures. AIR's current linked image leaves
   7,156 static EWRAM bytes free; recover headroom before adding substantial UI
   caches. Keep AIR's cartridge protocols local.
 - The next Settings slice starts in `Show_Settings_menu`,
   `Show_Interface_settings` and `Show_View_options` in `source/ezkernelnew.c`.
   Continue with distinct Horizontal/Vertical layouts, additional View
-  options, AIR-supported System actions, and the DE last-played Start tile.
+  options and AIR-supported System actions. The DE-derived Start artwork and
+  last-played tile are already present.
   Preserve unrelated cartridge settings and SD keys. The
   `--interface-settings` scenario in `scripts/build-air-mgba.py` replays
   immediate edits, the nested View options and Back. Run `make verify-ezfair`

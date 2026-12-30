@@ -69,11 +69,12 @@ START opens the Start screen from either browser; B returns. SELECT on
 Start toggles the originating SD entry in Favorites. Help > SELECT also
 opens Favorites, where START removes an entry and A opens it. AIR stores
 up to ten paths in `/SYSTEM/FAVOURITE.TXT` using
-staged replacement and backup recovery. Adjacent valid artwork now slides
-through the selected slot in SD and NOR Title/Box carousels; full carousel
-motion/catalog presentation, DE Start artwork and custom theme parity,
-third-party plugin execution and
-physical cartridge operation remain open. NOR deletion validates the selected
+staged replacement and backup recovery. Valid neighboring artwork animates
+through the selected slot in SD and NOR Title/Box carousels. The Start screen
+has DE-derived artwork and a last-played tile. Remaining DE menu parity work
+includes the full runtime theme asset set, fuller Settings categories and boot
+preferences, and shared third-party plugin execution/ABI coverage. AIR has no
+physical cartridge qualification. NOR deletion validates the selected
 catalog entry and allocated NOR/FAT extent before erase; keep this AIR
 allocation logic separate from other card kernels. NOR format cancellation
 preserves its catalog and allocation metadata.
