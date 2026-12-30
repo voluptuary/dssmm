@@ -1,5 +1,14 @@
 # Emulator plugins
 
+## Current return status (2026-12-30)
+
+The recognized PogoShell and native PCE return paths are implemented and covered
+by the production ARM return tests and stock-mGBA plugin preview in the full
+verifier. The owner reported on 2026-12-20 that PCE, GG/SMS and PogoShell Exit
+work on SuperChis Prime. This does not qualify SD/Lite hardware or arbitrary
+plugins that depend on card-specific behavior. Older dated failure reports
+below describe earlier builds.
+
 ## Build769 hardware follow-up and native PCE candidate
 
 Owner reports GG/SMS operation working at746. At769 PCE games load, but Exit

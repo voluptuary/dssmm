@@ -1,5 +1,21 @@
 # DSSMM presentation and performance continuation
 
+## Current status (2026-12-30)
+
+Two items listed as open in older checkpoints are now implemented:
+
+- Chis NOR carousel presentation is covered by `verify.sh`'s native NOR
+  carousel checks, including ordinary rendering, settings saves during motion
+  and carousel effects. SD/Lite do not have NOR hardware.
+- Production plugin-return adapters cover the recognized PogoShell reset paths,
+  including native PCE. ARM return tests and the stock-mGBA plugin preview are
+  part of the SuperFW verifier. On 2026-12-20 the owner reported PCE, GG/SMS and
+  PogoShell Exit working on SuperChis Prime. SD/Lite physical operation and
+  arbitrary card-specific plugins remain unqualified.
+
+Older dated sections below preserve their checkpoint findings; use this status
+and the latest lane handoff for current state.
+
 ## 8.4.2 Start navigation benchmark (2026-11-29)
 
 The linked SuperFW Start preview now accepts directional input when scene 10
@@ -46,10 +62,11 @@ Unsupported hardware features remain excluded.
 | Surface | Current implementation | Remaining qualification/work |
 | --- | --- | --- |
 | SD browser | List/horizontal/vertical, filename artwork, CUSTOM priority, Title code fallback, palette, scrolling labels | Header Title still failed on owner561; legacy fallback needs physical result. Full DE chrome/typography and recent/NOR artwork remain incomplete. |
-| Carousel | DE neighbor positions, clipped scaling, focused-last drawing, no SD reads during motion, settled-page reuse | Physically sluggish on561; later hot-cache/lookup optimizations not measured on card. Fluidity is not established. |
+| Carousel | SD/Recents and Chis NOR use DE neighbor positions, clipped scaling, focused-last drawing, no SD reads during motion, and settled-page reuse | Physical timing and responsiveness remain board-specific qualification; SD/Lite have no NOR hardware. |
 | Artwork storage | Halfword SDRAM pixels; byte metadata in IWRAM; focused image hot copy in EWRAM | 561 filename result confirms metadata fix. Current cache is selected±2; outer prefetch avoids redraw/copy. |
 | Main/UI settings and Tools | Bounded left-aligned rows, solid accent selections on Light/Dark; native themes retained | Actual renderers previewed; production UI-settings input exercised in mGBA for toggles, scrolling and top bound. Storage/filter boundaries are mocked; persistence remains host-tested. Long localized strings may truncate. |
 | ROM info/patch/loading | Bounded left labels, solid Light/Dark selections, navigation-safe headings, compact English labels/date | Actual renderer previews pass; real launch/NOR actions not exercised by previews. |
+| Plugin launch/return | Known PogoShell return patterns and native PCE use the production return adapter; ARM and mGBA fixtures cover return paths | Owner-confirmed on Chis for PCE, GG/SMS and PogoShell Exit; SD/Lite and arbitrary card-specific plugins remain physically unqualified. |
 | In-game menus | Theme palette inherited; solid selection rows across main/reset/save/RTC update/cheats/states | All six renderers previewed with fake state, including memory/disk/make-persistent views. Game-state/save/restore qualification needs real card. Logo, dialogs, typography and slot composition retain native SuperFW elements. |
 | Confirmation/RTC/file-manager/system dialogs | Native behavior, inherited palette and earlier alignment fixes | Continue visual consistency, wrapping/bounds and interactive coverage. |
 
@@ -148,9 +165,9 @@ settings-snapshot notice and lined NOR progress/capacity presentation. Native
 NOR allocation/write/verification remains unchanged. Full DE parity is unfinished:
 next visual pass should match Start fallback artwork and recent-caption vertical
 centering, then compare category/settings/dialog spacing against native captures.
-NOR/Recents carousel support and hardware performance remain separate goals.
-Owner585/657 confirmed artwork/cache and settings persistence on Chis; the new
-plugin return path, PCE loading, SD/Lite and new menus remain physically unqualified.
+NOR/Recents carousel support is implemented. Hardware performance remains a
+separate qualification. Later owner feedback (2026-12-20) confirms plugin Exit
+for PCE, GG/SMS and PogoShell paths on Chis; see the current status above.
 
 ## Settings row alignment checkpoint
 
