@@ -79,7 +79,8 @@ NOR timing and the update itself remain physically unverified. Back up the
 complete SD card and saves first, and do not interrupt any update, save or NOR
 operation. See the [AIR package and image workflow](ezfair/docs/image-bin-framework.md)
 for the pinned asset layout and local package steps. This package is not
-compatible with OMEGA-family cards.
+compatible with OMEGA-family cards. GB/GBC support uses the separate
+[Satoru v2.0 bundle](https://github.com/voluptuary/dssmm/releases/download/v8.5.0-air/ezair-satoru-bundle.zip); extract it to the SD card root.
 
 ## SuperCard and SuperChis
 
