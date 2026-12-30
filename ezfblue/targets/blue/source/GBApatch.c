@@ -1,3 +1,9 @@
+/*
+ * Origin: EZ-FLASH BLUE kernel, Apache-2.0, baseline
+ * 109f1a050d9c35008379ce61ae40d05dc528c614.
+ * DSSMM modification: store per-ROM patch files in /SYSTEM/PATCH to match the
+ * OMEGA-family lanes. 2026-12-30.
+ */
 #include <stdio.h>
 #include <stdlib.h>
 #include <gba_base.h>
@@ -843,7 +849,7 @@ u32 Check_pat(TCHAR* gamefilename)
 	
 	TCHAR patnamebuf[100];	
 	make_pat_name(patnamebuf,gamefilename);
-	res=f_chdir("/PATCH");
+	res=f_chdir("/SYSTEM/PATCH");
 	if(res == FR_OK)
 	{
 		res = f_open(&gfile,patnamebuf, FA_READ);
@@ -900,8 +906,8 @@ void Make_pat_file(TCHAR* gamefilename)
 	u32 written;
 	u32 w_buffer[16];
 	
-	res = f_mkdir("/PATCH");
-	res=f_chdir("/PATCH");
+	res = f_mkdir("/SYSTEM/PATCH");
+	res=f_chdir("/SYSTEM/PATCH");
 	
 	memset(w_buffer, 0x00, sizeof(w_buffer));
 
