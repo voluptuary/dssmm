@@ -1,5 +1,12 @@
 # ezfblue progress (compact)
 
+## 2026-12-29 — Remove redundant cheat section guards
+
+- Removed the duplicate `section_len` check in both cheat section readers;
+  the original `MAX_KEY_LEN - 1` bound remains. Source `56e1b46b` passed
+  `make verify-ezfblue` (121s); Cppcheck no longer reports
+  `identicalInnerCondition`. See `build/verify-ezfblue.log`. Software only.
+
 Purpose: current working record, newest first. The full pre-compaction journal is
 preserved verbatim at `docs/history/journal-pre-compaction-2026-11-26/PROGRESS.md`.
 
