@@ -1,5 +1,14 @@
 # ezfair progress log
 
+## 2026-12-29 — Initialize thumbnail read counts
+
+- Initialized both FatFs read counts so open/read/seek failure paths have a
+  defined count. Added a production-extracted host test for open failure, read
+  failure with an untouched count, short reads, and marked artwork. The test
+  passed directly and in `make verify-ezfair` (252s); Cppcheck no longer
+  reports `legacyUninitvar`. Source `5a0bcdc4`; see
+  `build/verify-ezfair.log`. Software only.
+
 ## 2026-12-27 — Themed Info page
 
 - Settings > Info shows the centered EZ-FLASH logo, kernel version, board
