@@ -443,7 +443,7 @@ u32 Get_CHT_val(FIL* file,char*KEY_section,char*KEY_secval/*,char getbuff[]*/)
             if(is_section == 1 && buf[i] != ']')
             {
                 if(section_len < MAX_KEY_LEN - 1)
-                    if(section_len < MAX_KEY_LEN - 1) section[section_len++] = buf[i];
+                    section[section_len++] = buf[i];
                 continue;
             }
       else if (buf[i] == ']')
@@ -618,7 +618,7 @@ u32 Get_all_Section_val(FIL* file)
             if(is_section == 1 && buf[i] != ']')
             {
                 if(section_len < MAX_KEY_LEN - 1)
-                    if(section_len < MAX_KEY_LEN - 1) section[section_len++] = buf[i];
+                    section[section_len++] = buf[i];
                 continue;
             }
       else if (buf[i] == ']')
